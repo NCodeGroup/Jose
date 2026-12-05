@@ -27,8 +27,8 @@ has a `FrameworkReference` (read 2026-12-05).
 ## Decision
 
 **Each capability of the product ships an `.Abstractions` package of contracts and an implementation package beside it.
-An implementation depends only on abstractions, foundation packages and `NCode.Registration`, and an opt-in package
-implements another capability's contracts.**
+An implementation depends only on abstractions, foundation packages and allowed packages, `NCode.Registration` among
+them, never on another implementation, and an opt-in package implements another capability's contracts.**
 
 1. **Pairs.** A capability's `.Abstractions` package holds its contracts and data, its registration marker
    ([ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)),
@@ -36,8 +36,9 @@ implements another capability's contracts.**
    every implementation applies one rule. It holds no service logic. The implementation shares its namespace, so a pair
    is one namespace across two assemblies (NCodeGroup/identity ADR-1538 decision 5).
 2. **Implementations depend on abstractions.** An implementation references `.Abstractions` packages, foundation
-   packages and `NCode.Registration`, and collaborates with another capability through its abstractions resolved from
-   DI. It never references another implementation project. It registers with `TryAdd*` from its `DefaultRegistration`,
+   packages and the allowed packages of ADR-1549 decision 6, `NCode.Registration` among them, and collaborates with
+   another capability through its abstractions resolved from DI. It never references another implementation project.
+   It registers with `TryAdd*` from its `DefaultRegistration`,
    and its default type is named as
    [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md) says. The
    application's host is the composition root that references and wires the implementations.
@@ -50,9 +51,9 @@ implements another capability's contracts.**
    (`NCode.Jose.EdDsa`, `NCode.Jose.Secp256k1`), remote key providers (`NCode.Jose.Secrets.AwsKms`,
    `NCode.Jose.Secrets.AzureKeyVault`, `NCode.Jose.Secrets.GoogleCloudKms`) or a protocol over a library
    (`NCode.Jwt.SdJwt`), is an implementation package named under what it extends (NCodeGroup/identity ADR-1538
-   decision 3) and references only abstractions and foundation packages. Its own contracts, such as `NCode.Jwt.SdJwt`'s
-   `ISdJwtIssuer` and `ISdJwtHolder`, stay in it while no other package of the product consumes them, and move to an
-   `.Abstractions` package of their own when a second package does.
+   decision 3) and references only abstractions, foundation packages and allowed packages, as decision 2 says. Its own
+   contracts, such as `NCode.Jwt.SdJwt`'s `ISdJwtIssuer` and `ISdJwtHolder`, stay in it while no other package of the
+   product consumes them, and move to an `.Abstractions` package of their own when a second package does.
 5. **Framework-free.** No package of the product carries a `FrameworkReference`, such as ASP.NET Core's; the check of
    [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
    decision 6 fails one.

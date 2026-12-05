@@ -33,7 +33,10 @@ same file imports
 [`build/NCode.Jose.Boundary.targets`](https://github.com/NCodeGroup/identity/blob/v0.7.4/build/NCode.Jose.Boundary.targets),
 which
 [NCodeGroup/identity ADR-1544](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1544-the-ncode-jose-packages-reference-only-each-other-and-an-allowed-set-of-packages-and-the-build-enforces-it.md)
-adds for the product's allowed packages and namespaces.
+adds for the product's allowed packages and namespaces. Its decision 7 deletes that file and its target from
+NCodeGroup/identity on the move, because the product's repository holds no NCode.Identity project to reference; the
+allowed packages of its decision 2 and the namespaces of NCodeGroup/identity ADR-1538 decision 5 still govern the
+product.
 
 The template's own rules bind this repository already
 ([project-template ADR-0100](project-template/0100-warnings-are-errors-in-every-project.md),
@@ -77,10 +80,10 @@ only NCode.Identity's code.**
    to Microsoft.IdentityModel's handler, a package outside the allowed list, so no shipping project here reaches either
    type, and the list never bound tests.
 6. **Allowed-package check kept.** `build/NCode.Jose.Boundary.targets`, imported by `Directory.Build.targets`, keeps the
-   `NCodeJoseAllowedPackage` list of NCodeGroup/identity ADR-1544 decision 2 without `NCode.Identity.Registration`, with
-   `Project` metadata for each SDK. It fails a shipping project (`IsPackable` not `false`) whose `PackageReference` that
-   is not `PrivateAssets="all"`, implicit or a `GlobalPackageReference` is outside the list or its `Project`, or that
-   has a `FrameworkReference`. `RequireNCodeJoseNamespaces` stays
+   `NCodeJoseAllowedPackage` list of NCodeGroup/identity ADR-1544 decision 2, with `Project` metadata for each SDK. It
+   fails a shipping project (`IsPackable` not `false`) whose `PackageReference` that is not `PrivateAssets="all"`,
+   implicit or a `GlobalPackageReference` is outside the list or its `Project`, or that has a `FrameworkReference`.
+   `RequireNCodeJoseNamespaces` stays
    ([NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
    decision 5). The `NCodeJoseProject` and `NCodeJoseAllowedProject` items and the project-reference check go, because
    every project here is the product's. A check proves it, as identity's
@@ -97,8 +100,9 @@ identity's.
 - **The conventions in prose only.** Rejected: review misses what the analyzers catch, and the code builds clean under
   them.
 - **Identity's lists unchanged.** Rejected: the legacy JWT bans steer code to a package this repository does not allow.
-- **Central package management as the only list.** Rejected: `Directory.Packages.props` lists test packages, such as
-  xunit, Moq, jose-jwt and BouncyCastle.Cryptography, too, so it cannot say what a shipping package may take.
+- **Central package management as the only list.** Rejected: a central package list names test packages too, as
+  NCodeGroup/identity's [`Directory.Packages.props`](https://github.com/NCodeGroup/identity/blob/v0.7.4/Directory.Packages.props)
+  lists xunit, Moq, jose-jwt and BouncyCastle.Cryptography, so it cannot say what a shipping package may take.
 - **Copies of this repository's own (chosen).**
 
 ## Consequences
@@ -132,7 +136,8 @@ identity's.
 - [NCodeGroup/identity ADR-1544](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1544-the-ncode-jose-packages-reference-only-each-other-and-an-allowed-set-of-packages-and-the-build-enforces-it.md)
   — the allowed packages
 - identity's [`Directory.Build.props`](https://github.com/NCodeGroup/identity/blob/v0.7.4/Directory.Build.props),
-  [`Directory.Build.targets`](https://github.com/NCodeGroup/identity/blob/v0.7.4/Directory.Build.targets), lists
+  [`Directory.Build.targets`](https://github.com/NCodeGroup/identity/blob/v0.7.4/Directory.Build.targets),
+  [`Directory.Packages.props`](https://github.com/NCodeGroup/identity/blob/v0.7.4/Directory.Packages.props), lists
   [`BannedSymbols.txt`](https://github.com/NCodeGroup/identity/blob/v0.7.4/BannedSymbols.txt),
   [`BannedSymbols.Encoding.txt`](https://github.com/NCodeGroup/identity/blob/v0.7.4/BannedSymbols.Encoding.txt),
   [`BannedSymbols.Buffers.txt`](https://github.com/NCodeGroup/identity/blob/v0.7.4/BannedSymbols.Buffers.txt) and

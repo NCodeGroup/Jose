@@ -59,7 +59,7 @@ line stays at major 0 until the product's own stable release.**
 
 - [NCodeGroup/identity ADR-1545](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1545-the-ncode-jose-packages-carry-the-familys-version-until-they-move-to-their-own-repository.md)
   — the product's own version line
-- [NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
   — the product and its package names
 - [project-template ADR-0015](project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md) — the
   pre-release changelog

@@ -78,7 +78,7 @@ before the platform imports it.
 
 - [NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md),
   [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md),
-  [NCodeGroup/identity ADR-1392](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
+  [ADR-1392](1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
   [NCodeGroup/identity ADR-1398](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1398-a-key-is-generated-on-one-named-curve-and-only-symmetric-keys-are-checked-by-size.md)
 - `src/NCode.Jose.Secrets/KeyTypes/EccSecretKeyTypeDescriptor.cs`,
   `src/NCode.Jose.Secrets.Abstractions/KeyTypes/EccCurveDomain.cs`

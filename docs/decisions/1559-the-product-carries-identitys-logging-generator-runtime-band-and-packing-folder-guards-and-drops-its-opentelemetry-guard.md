@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
+- **Supersedes:** [project-template ADR-0145](project-template/0145-outbound-calls-are-bounded-and-caller-supplied-urls-are-guarded.md), decision 1, for every shipping package
 
 ## Context
 
@@ -82,9 +83,11 @@ checks of this repository's own, in `Directory.Build.targets` with their message
    `DisableMicrosoftExtensionsLoggingSourceGenerator`, as NCodeGroup/identity ADR-1385 decision 3 says. The product's
    packages are libraries, their consumers declare `[LoggerMessage]` methods of their own, and the package reaches
    those consumers through a dependency of a dependency as surely as through a reference, which only this check reads.
-   A test project may resolve it, since none ships. The product's code makes no outbound HTTP call, so
-   project-template ADR-0145 decision 1 has no call site here; a package that adds one starts with a record that says
-   how the call is bounded without `Microsoft.Extensions.Http.Resilience`.
+   A test project may resolve it, since none ships. `Microsoft.Extensions.Http.Resilience` brings that package, so
+   this record supersedes project-template ADR-0145 decision 1's choice of it for every shipping package: a shipping
+   package that makes an outbound HTTP call bounds it with the per-attempt and total timeouts and the bounded,
+   exponential, jittered retries that decision sets, through a pipeline that brings neither package, and the change
+   that adds the call names that pipeline in a record of its own. The product's code makes no outbound HTTP call.
 2. **Runtime band: carried.** `RequireRuntimeBand` fails every project whose target framework is .NET
    (`.NETCoreApp`), tests and the benchmark included, that resolves a package of the .NET release at a major other than
    its target framework's: the ids starting `Microsoft.Extensions.`, `Microsoft.AspNetCore.` and

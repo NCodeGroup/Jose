@@ -65,3 +65,4 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
+| [ADR-1547](1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md) | NCode.Jose's versions start at 0.1.0, above every version nuget.org lists for its packages | Accepted |

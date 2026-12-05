@@ -81,9 +81,10 @@ only NCode.Identity's code.**
    type, and the list never bound tests.
 6. **Allowed-package check kept.** `build/NCode.Jose.Boundary.targets`, imported by `Directory.Build.targets`, keeps the
    `NCodeJoseAllowedPackage` list of NCodeGroup/identity ADR-1544 decision 2, with `Project` metadata for each SDK. It
-   fails a shipping project (`IsPackable` not `false`) whose `PackageReference` that is not `PrivateAssets="all"`,
-   implicit or a `GlobalPackageReference` is outside the list or its `Project`, or that has a `FrameworkReference`.
-   `RequireNCodeJoseNamespaces` stays
+   fails a shipping project (`IsPackable` not `false`) that has a `PackageReference` outside the list or outside its
+   `Project`, or a `FrameworkReference`. A reference with `PrivateAssets="all"`, one the SDK adds implicitly and a
+   `GlobalPackageReference` reach no consumer, so the check skips them, as identity's does. `RequireNCodeJoseNamespaces`
+   stays
    ([NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
    decision 5). The `NCodeJoseProject` and `NCodeJoseAllowedProject` items and the project-reference check go, because
    every project here is the product's. A check proves it, as identity's

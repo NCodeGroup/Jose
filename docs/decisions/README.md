@@ -70,6 +70,7 @@ records are indexed in [project-template/](project-template/README.md).
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [ADR-1068](1068-elliptic-curves-are-one-extensible-catalog-and-an-imported-point-is-checked-against-its-curve.md) | Elliptic curves are one extensible catalog, and an imported point is checked against its curve | Accepted |
+| [ADR-1118](1118-ml-dsa-post-quantum-signatures-ship-in-the-core-libraries-over-the-bcl-mldsa-type.md) | ML-DSA post-quantum signatures ship in the core libraries over the BCL MLDsa type | Accepted |
 | [ADR-1547](1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md) | NCode.Jose's versions start at 0.1.0, above every version nuget.org lists for its packages | Accepted |
 | [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md) | The product's code arrives as a copy of NCodeGroup/identity at a release tag, and its history stays there | Accepted |
 | [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md) | The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of its own | Accepted |

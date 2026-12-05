@@ -52,7 +52,7 @@ one `OKP` key type, with no third-party cryptographic dependency in shipping cod
    key and an optional certificate. Its internal has-private and public-only implementations are reached through DI
    ([project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md)). Its public
    material is SPKI DER written through the buffer writer
-   ([NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md)),
+   ([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)),
    and the private seed is held encrypted in memory and exported only by `ExportPrivateKey`. The descriptor generates
    keys, imports and exports JWK and PEM, and reads stored PKCS#8 and SPKI (RFC 8410, OIDs `1.3.101.110` to
    `1.3.101.113`).
@@ -109,7 +109,7 @@ one `OKP` key type, with no third-party cryptographic dependency in shipping cod
 - [RFC 7748](https://datatracker.ietf.org/doc/html/rfc7748), [RFC 8032](https://datatracker.ietf.org/doc/html/rfc8032),
   [RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037), [RFC 8410](https://datatracker.ietf.org/doc/html/rfc8410)
 - [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md),
-  [NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md),
+  [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
   [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md),
   [ADR-1392](1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
   [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md),

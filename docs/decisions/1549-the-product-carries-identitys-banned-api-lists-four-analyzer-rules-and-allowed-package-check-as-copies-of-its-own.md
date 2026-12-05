@@ -35,7 +35,7 @@ which
 [NCodeGroup/identity ADR-1544](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1544-the-ncode-jose-packages-reference-only-each-other-and-an-allowed-set-of-packages-and-the-build-enforces-it.md)
 adds for the product's allowed packages and namespaces. Its decision 7 deletes that file and its target from
 NCodeGroup/identity on the move, because the product's repository holds no NCode.Identity project to reference; the
-allowed packages of its decision 2 and the namespaces of NCodeGroup/identity ADR-1538 decision 5 still govern the
+allowed packages of its decision 2 and the namespaces of ADR-1538 decision 5 still govern the
 product.
 
 The template's own rules bind this repository already
@@ -85,7 +85,7 @@ only NCode.Identity's code.**
    `Project`, or a `FrameworkReference`. A reference with `PrivateAssets="all"`, one the SDK adds implicitly and a
    `GlobalPackageReference` reach no consumer, so the check skips them, as identity's does. `RequireNCodeJoseNamespaces`
    stays
-   ([NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+   ([ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
    decision 5). The `NCodeJoseProject` and `NCodeJoseAllowedProject` items and the project-reference check go, because
    every project here is the product's. A check proves it, as identity's
    [`build/tests/build-guards.tests.ps1`](https://github.com/NCodeGroup/identity/blob/v0.7.4/build/tests/build-guards.tests.ps1)
@@ -132,7 +132,7 @@ identity's.
   — the property-bag ban
 - [NCodeGroup/identity ADR-1522](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1522-an-analyzer-fails-the-build-on-a-call-await-or-object-creation-nested-in-another-calls-arguments.md)
   — NCID0006's rule
-- [NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
   — the product's namespaces
 - [NCodeGroup/identity ADR-1544](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1544-the-ncode-jose-packages-reference-only-each-other-and-an-allowed-set-of-packages-and-the-build-enforces-it.md)
   — the allowed packages

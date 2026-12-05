@@ -13,7 +13,7 @@ implementation drags that one's dependencies along
 [project-template ADR-0133](project-template/0133-abstractions-are-framework-free-and-tiered.md)).
 [NCodeGroup/identity ADR-1500](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1500-every-package-names-one-capability-under-the-ncode-identity-prefix-as-an-abstractions-and-implementation-pair.md)
 gives each capability an `.Abstractions` package and an implementation beside it, and
-[NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+[ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
 names the product's packages and holds that the pair rule fits any NCode product.
 
 At NCodeGroup/identity `v0.7.4` the product's nineteen packages are five pairs, `NCode.Jose.Secrets.Abstractions` and
@@ -34,7 +34,7 @@ them, never on another implementation, and an opt-in package implements another 
    ([ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)),
    and the form rules of the values its contracts carry, pure checks and builders over the BCL and `NCode.Buffers`, so
    every implementation applies one rule. It holds no service logic. The implementation shares its namespace, so a pair
-   is one namespace across two assemblies (NCodeGroup/identity ADR-1538 decision 5).
+   is one namespace across two assemblies (ADR-1538 decision 5).
 2. **Implementations depend on abstractions.** An implementation references `.Abstractions` packages, foundation
    packages and the allowed packages of ADR-1549 decision 6, `NCode.Registration` among them, and collaborates with
    another capability through its abstractions resolved from DI. It never references another implementation project.
@@ -50,7 +50,7 @@ them, never on another implementation, and an opt-in package implements another 
 4. **Opt-in packages.** A package that adds implementations to a capability, such as algorithms, key types and curves
    (`NCode.Jose.EdDsa`, `NCode.Jose.Secp256k1`), remote key providers (`NCode.Jose.Secrets.AwsKms`,
    `NCode.Jose.Secrets.AzureKeyVault`, `NCode.Jose.Secrets.GoogleCloudKms`) or a protocol over a library
-   (`NCode.Jwt.SdJwt`), is an implementation package named under what it extends (NCodeGroup/identity ADR-1538
+   (`NCode.Jwt.SdJwt`), is an implementation package named under what it extends (ADR-1538
    decision 3) and references only abstractions, foundation packages and allowed packages, as decision 2 says. Its own
    contracts, such as `NCode.Jwt.SdJwt`'s `ISdJwtIssuer` and `ISdJwtHolder`, stay in it while no other package of the
    product consumes them, and move to an `.Abstractions` package of their own when a second package does.
@@ -84,7 +84,7 @@ them, never on another implementation, and an opt-in package implements another 
 
 - [NCodeGroup/identity ADR-1500](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1500-every-package-names-one-capability-under-the-ncode-identity-prefix-as-an-abstractions-and-implementation-pair.md)
   — the rule this record takes
-- [NCodeGroup/identity ADR-1538](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
   — the product's package names and namespaces
 - [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md),
   [ADR-0132](project-template/0132-implementation-packages-depend-only-on-abstractions.md) and

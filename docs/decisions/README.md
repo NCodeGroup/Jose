@@ -76,3 +76,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1551](1551-the-documentation-site-is-narrative-guides-published-to-github-pages-and-served-at-jose-ncode-io.md) | The documentation site is narrative guides, published to GitHub Pages and served at jose.ncode.io | Accepted |
 | [ADR-1552](1552-behavior-is-a-service-or-a-strategy-collection-and-the-product-has-no-mediator-seam.md) | Behavior is a service or a strategy collection, and the product has no mediator seam | Accepted |
 | [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md) | Registration proves every prerequisite at compile time through NCode.Registration's marker builders | Accepted |
+| [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) | Vocabularies are open unless provably closed | Accepted |

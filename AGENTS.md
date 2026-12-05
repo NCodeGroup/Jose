@@ -8,7 +8,11 @@ This file belongs to the project: template updates never change it. Keep it unde
 
 ## Outside Contributions
 
-For an agent working for someone without write access to this repository. First read the contribution policy at the top of [CONTRIBUTING.md](CONTRIBUTING.md); it is `curated`. Code is by invitation: open no pull request unless a maintainer asked for it on its issue, and post no comment that only claims an issue. A person may file an issue in their own words.
+For an agent working for someone without write access to this repository. First read the contribution policy at the top of [CONTRIBUTING.md](CONTRIBUTING.md); it is `open`.
+
+- Work only on an issue that exists, and name it in the pull request with a `Closes #<issue>` line.
+- Run the build and test commands under Commands before you push.
+- Say in the pull request which tools helped, as `CONTRIBUTING.md` asks, never in commit trailers.
 
 ## Instructions
 
@@ -44,7 +48,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - review-bots: ncode-review
 - max-review-rounds: 3
 - board: none
-- planning: none
+- planning: NCodeGroup/planning
 - prelude: none
 - template-feedback: NCodeGroup/project-template
 

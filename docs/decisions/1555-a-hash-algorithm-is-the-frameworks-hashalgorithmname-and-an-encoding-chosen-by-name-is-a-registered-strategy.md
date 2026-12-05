@@ -29,8 +29,12 @@ framework computes the digest; a binary encoding the product's API takes by name
 2. **The digest.** `HashAlgorithmNameExtensions` computes a digest with `CryptographicOperations.TryHashData` and its
    size with `IncrementalHash`, so every algorithm the platform implements works without a library change, and the
    size comes from the framework, never from an ordinal.
-3. **Refused names.** An empty name, `MD5`, whose collision resistance is broken (RFC 6151), and a name the platform
-   does not implement fail with an `ArgumentException` that names the algorithm.
+3. **Refused names.** `HashAlgorithmNameExtensions` refuses an empty name, `MD5`, whose collision resistance is broken
+   (RFC 6151), and a name the platform does not implement, with an `ArgumentException` that names the algorithm, so
+   every algorithm that resolves its hash through it, such as the signature and SD-JWT digest algorithms, refuses them
+   too. `JsonWebKey.ComputeThumbprint`, in the foundation package `NCode.Jwk`, which `NCode.Jose.Abstractions` depends
+   on, hashes with `IncrementalHash` directly, so a name the platform does not implement fails there with the
+   framework's `CryptographicException`.
 4. **Encodings.** The product's wire encodings, such as base64url (RFC 7515 section 2), are fixed by the specifications
    it implements and form no vocabulary. A binary-to-text encoding the product's API takes by name is an open
    vocabulary under ADR-1554: each name is the `Name` of a registered strategy, resolved through a catalog that throws

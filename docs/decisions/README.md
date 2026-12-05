@@ -78,3 +78,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md) | Registration proves every prerequisite at compile time through NCode.Registration's marker builders | Accepted |
 | [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) | Vocabularies are open unless provably closed | Accepted |
 | [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md) | A hash algorithm is the framework's HashAlgorithmName, and an encoding chosen by name is a registered strategy | Accepted |
+| [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md) | Primitives are benchmarked in a project the build compiles and nothing runs | Accepted |

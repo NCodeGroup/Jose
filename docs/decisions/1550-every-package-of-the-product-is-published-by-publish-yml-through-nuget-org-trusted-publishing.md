@@ -23,8 +23,10 @@ nuget.org trusted publishing exchanges the job's OIDC token for an API key valid
 every package its owner owns ([Microsoft Learn](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing),
 read 2026-12-05).
 
-The product's nineteen packages reference `NCode.Registration`, a standalone package in a repository of its own
-([NCodeGroup/identity ADR-1541](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1541-the-registration-builder-is-ncode-registration-a-standalone-package-in-a-repository-of-its-own.md)).
+Every package of the product but `NCode.Jose.Json`, `NCode.Jose.Time` and `NCode.Jwk` depends on the registration
+builder, seven of them directly, at NCodeGroup/identity's `v0.7.4` tag (read 2026-12-05), and
+[NCodeGroup/identity ADR-1541](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1541-the-registration-builder-is-ncode-registration-a-standalone-package-in-a-repository-of-its-own.md)
+makes it `NCode.Registration`, a standalone package in a repository of its own.
 
 ## Decision
 

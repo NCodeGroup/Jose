@@ -44,7 +44,9 @@ and has no record that repeats them; central pinning of transitive packages stay
 3. **Zero warnings (ADR-1127 decisions 1 to 5 and 8).** Every project, tests included, at zero warnings, `CA1707`,
    `CA1816`, `CA1859`, `CA1861`, `CA1869` and `CS1591` off for test projects, and `IDE0005` a warning with
    documentation generated: [project-template ADR-0100](project-template/0100-warnings-are-errors-in-every-project.md).
-   Unused usings removed with `dotnet format style --diagnostics IDE0005` before CSharpier:
+   Unused usings removed with `dotnet format style --diagnostics IDE0005`: `build/ProjectTemplate.globalconfig` and
+   [`.github/instructions/csharp.instructions.md`](../../.github/instructions/csharp.instructions.md). CSharpier runs
+   after it, because the two can disagree on the layout and the gate's `Format` stage checks CSharpier's:
    [project-template ADR-0148](project-template/0148-csharp-is-formatted-in-the-gate-and-files-carry-the-spdx-header.md).
    The public API analyzer only where `IsPackable` is not `false`:
    [project-template ADR-0131](project-template/0131-public-api-is-tracked-and-evolves-compatibly.md). The

@@ -46,7 +46,7 @@ as built-in data and takes any other member from its caller as an argument.**
    URI. Every user shares that one representation: `ExportedPublicKey.Jwk`, a `JsonWebKeySet` and DPoP
    (`DPoPProof.PublicKey.ComputeThumbprint()`).
 5. **`JsonWebKey` is one generic wire model.** The secret key type descriptor
-   ([NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md))
+   ([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md))
    still produces each key type's members. `JsonWebKey` wraps them and adds parse, serialize and thumbprint; it is not
    a per-key-type converter registry.
 6. **A key type's JWK rules are registered data.** `JsonWebKeyTypeDescriptor(name, thumbprintMembers, privateMembers)`
@@ -139,7 +139,7 @@ as built-in data and takes any other member from its caller as an argument.**
 - Issues [NCodeGroup/identity#72](https://github.com/NCodeGroup/identity/issues/72),
   [NCodeGroup/identity#328](https://github.com/NCodeGroup/identity/issues/328) and
   [NCodeGroup/identity#329](https://github.com/NCodeGroup/identity/issues/329)
-- [NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
   — the secret key type descriptor seam
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) — open vocabularies
 - [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md)

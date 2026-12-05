@@ -35,14 +35,14 @@ before the platform imports it.
    supports, such as brainpoolP256r1.
 3. **Curves are selected by identity.** `TryGetByName` and `TryGetByCurve` (the key's actual named-curve OID) name a
    key's `crv` unambiguously. A size (`GetByCurveSizeBits`) selects a curve only when no other curve shares it
-   ([NCodeGroup/identity ADR-1398](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1398-a-key-is-generated-on-one-named-curve-and-only-symmetric-keys-are-checked-by-size.md)).
+   ([ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)).
 4. **Generation takes the curve.** `SecretKeyGenerationParameters { KeySizeBits, Curve? }` carries the request. The
    ECC descriptor resolves the curve by name and refuses a size that differs from it. The `okp` and `AKP` descriptors
    take a curve too, an `AKP` key naming its parameter set there
-   ([NCodeGroup/identity ADR-1398](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1398-a-key-is-generated-on-one-named-curve-and-only-symmetric-keys-are-checked-by-size.md)).
+   ([ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)).
    The symmetric and RSA descriptors refuse a curve.
 5. **Publication reads the catalog.** The ECC descriptor's `ExportPublicKey`
-   ([NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md))
+   ([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md))
    reads `crv` from the catalog by the key's actual curve.
 6. **The descriptor checks the point first.** `EccSecretKeyTypeDescriptor.ParseJwkPublicKey` calls
    `EccCurveDomain.ContainsPoint(x, y)` before the platform imports. The point is valid when each coordinate is exactly
@@ -76,9 +76,9 @@ before the platform imports it.
 
 ## References
 
-- [NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md),
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
   [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md),
   [ADR-1392](1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
-  [NCodeGroup/identity ADR-1398](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1398-a-key-is-generated-on-one-named-curve-and-only-symmetric-keys-are-checked-by-size.md)
+  [ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
 - `src/NCode.Jose.Secrets/KeyTypes/EccSecretKeyTypeDescriptor.cs`,
   `src/NCode.Jose.Secrets.Abstractions/KeyTypes/EccCurveDomain.cs`

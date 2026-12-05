@@ -6,7 +6,7 @@
 
 ## Context
 
-At the `v0.7.4` tag of NCodeGroup/identity the product is 19 projects under `src/`, 16 test projects under `tests/` and
+At the `v0.7.4` tag of NCodeGroup/identity the product is 19 projects under `src/`, 15 test projects under `tests/` and
 `benchmarks/NCode.Jose.EdDsa.Benchmarks`. `git log v0.7.4` lists 7 commits under those folders, each subject citing an
 NCodeGroup/identity issue or pull request as `#N`, and their older history is under the `NCode.Identity.*` folders they
 had (read 2026-12-05).

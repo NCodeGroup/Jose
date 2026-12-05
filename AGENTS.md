@@ -50,4 +50,4 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- (Add the project's conventions here, and any template rule this project overrides.)
+- [ADR-1559](docs/decisions/1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md) supersedes project-template ADR-0145's decision 1 for every shipping package: no shipping package takes `Microsoft.Extensions.Http.Resilience`, because its `Microsoft.Extensions.Telemetry.Abstractions` dependency switches off the `[LoggerMessage]` generator of the package's consumers, and an outbound call is bounded through a pipeline that brings neither.

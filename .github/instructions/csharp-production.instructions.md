@@ -1,0 +1,12 @@
+---
+description: NCode.Jose's own C# conventions for production code, beside the project template's
+applyTo: "src/**/*.cs"
+---
+
+# NCode.Jose C# Conventions
+
+NCode.Jose's own rules for its production code, the `.cs` files under `src/`. The project template's [`csharp.instructions.md`](csharp.instructions.md) holds the general C# conventions and applies to every `.cs` file; this file holds what NCode.Jose adds to them, and where the two differ, this file wins. The reasons behind each rule are in the decision record it links, in [`docs/decisions/`](../../docs/decisions/README.md).
+
+## Dates and Times
+
+- Parse a date or time string only through `NCode.Jose.Json.DateCoercion`, with `DateCoercion.TryParseDateTimeOffset` or `DateCoercion.TryParseDateTime`, never with a hand-rolled `DateTime.TryParse` or `DateTimeOffset.TryParse`. `DateCoercion` is the product's one date and time policy: lenient, in the invariant culture, a zone-less value read as UTC, an explicit offset kept, and an instant outside the `DateTimeOffset` range failing instead of clamping, so every package accepts the same formats and produces the same values. Apply it only to a value declared to be a date, such as by a `#dateTime` claim value type or a date-typed target, and never to test whether an arbitrary string looks like a date: lenient parsing reads `"1.2"` and `"10:30"` as dates and would rewrite them, so a decoded JSON string claim stays a verbatim `ClaimValueTypes.String`. See [ADR-1122](../../docs/decisions/1122-jwt-claim-values-map-to-and-from-json-by-their-declared-type-alone.md).

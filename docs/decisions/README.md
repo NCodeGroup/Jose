@@ -18,6 +18,10 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   are the project template's, in [project-template/](project-template/README.md), so an ADR number names one record
   across both folders. `.template/Test-AdrIndex.ps1` fails a new record numbered below 1000; records the project
   already had keep their numbers.
+- Records that
+  [NCodeGroup/identity ADR-1546](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1546-a-record-that-decides-only-ncode-joses-code-moves-with-it-and-keeps-its-number.md)
+  moves here keep their numbers, all 1540 or below; this repository's own records take numbers from 1547
+  ([ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md)).
 - Take a number no one else holds. Fetch first, then take the next number above both the highest record numbered 1000
   or more on `origin/<default branch>` and any record an open branch, pull request or worktree is writing. Check again
   after rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title,
@@ -65,3 +69,8 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
+| [ADR-1547](1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md) | NCode.Jose's versions start at 0.1.0, above every version nuget.org lists for its packages | Accepted |
+| [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md) | The product's code arrives as a copy of NCodeGroup/identity at a release tag, and its history stays there | Accepted |
+| [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md) | The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of its own | Accepted |
+| [ADR-1550](1550-every-package-of-the-product-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md) | Every package of the product is published by publish.yml through nuget.org trusted publishing | Accepted |
+| [ADR-1551](1551-the-documentation-site-is-narrative-guides-published-to-github-pages-and-served-at-jose-ncode-io.md) | The documentation site is narrative guides, published to GitHub Pages and served at jose.ncode.io | Accepted |

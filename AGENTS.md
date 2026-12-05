@@ -15,6 +15,7 @@ For an agent working for someone without write access to this repository. First 
 - @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
 - `.github/instructions/csharp.instructions.md` — C# conventions, from the project template; read it before editing `.cs` files.
 - `.github/instructions/csharp-tests.instructions.md` — C# test conventions, from the project template; read it too before editing a test project's `.cs` files.
+- @.github/instructions/csharp-production.instructions.md — NCode.Jose's own C# conventions for production code under `src/`, such as parsing a date or time string only through `NCode.Jose.Json.DateCoercion`; read it too before editing a `.cs` file there.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
 - Project instruction files: add one line for each, `@<path> — what it covers`.
 

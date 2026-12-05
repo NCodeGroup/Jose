@@ -54,7 +54,7 @@ before the platform imports it.
 
 ## Options considered
 
-- **Size-keyed registries in generation and in the JWKS layer.** Two curves can share a size, so the registry cannot
+- **Size-keyed registries in generation and in publication.** Two curves can share a size, so the registry cannot
   generate a chosen same-size curve, mis-names a non-NIST key's `crv`, and the two registries drift apart.
 - **Catching `PlatformNotSupportedException` beside `CryptographicException`.** It hides a real unsupported-curve
   error as an invalid point and leaves the check defined by the platform.

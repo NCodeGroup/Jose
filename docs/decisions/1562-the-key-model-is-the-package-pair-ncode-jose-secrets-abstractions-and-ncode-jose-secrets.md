@@ -19,7 +19,8 @@ and each package is named for what it implements
 
 A key that a key management service holds signs, decrypts and agrees keys through `IRemoteKeyResolver` and
 `IRemoteKeyProvider`. `IRemoteKeyProvider` is one contract that also creates, lists, retags and destroys a key,
-described by its `RemoteKeyProviderDescriptor`, and its members take every type of `RemoteKeys/`. Each provider is a
+described by its `RemoteKeyProviderDescriptor`. Its members take the request, result and listing types of
+`RemoteKeys/`, and every other type of the folder serves the providers. Each provider is a
 package of the product: `NCode.Jose.Secrets.AwsKms`, `NCode.Jose.Secrets.AzureKeyVault` and
 `NCode.Jose.Secrets.GoogleCloudKms`.
 
@@ -35,8 +36,8 @@ implementation.**
 1. **The key model's contracts.** `NCode.Jose.Secrets.Abstractions` holds `Keys/`, with `SecretKey` and
    `IRemoteSecretKey`, `KeyTypes/`, `KeyMaterial/`, `Collections/`, all of `RemoteKeys/`, and `SecretEncodings`,
    `SecretKeyTypes`, `SecretKeyUses` and `SecretsLibrary`. It holds all of `RemoteKeys/` because a remote key signs
-   through `IRemoteKeyProvider`, one contract whose members take every type of the folder, and each provider is a
-   package of the product.
+   through `IRemoteKeyProvider`, one contract whose members take the folder's request, result and listing types,
+   every other type of the folder serves the providers, and each provider is a package of the product.
 2. **The key model's implementation.** `NCode.Jose.Secrets` implements the key model and holds nothing else.
    `AddSecretsLibrary()` registers it and returns `IServiceBuilder<SecretsLibrary>`.
 
@@ -55,8 +56,8 @@ implementation.**
 - The product's other packages build on `NCode.Jose.Secrets.Abstractions`; each provider package implements
   `IRemoteKeyProvider` over it and references no `NCode.Jose.Secrets`.
 - A host registers the key model with `AddSecretsLibrary()`.
-- Smell: a key-model contract in `NCode.Jose.Secrets` or in another package, or a provider package that references
-  `NCode.Jose.Secrets`.
+- Smell: a key-model contract that `NCode.Jose.Secrets` implements declared outside `NCode.Jose.Secrets.Abstractions`,
+  or a provider package that references `NCode.Jose.Secrets`.
 
 ## References
 

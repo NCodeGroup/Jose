@@ -79,3 +79,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) | Vocabularies are open unless provably closed | Accepted |
 | [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md) | A hash algorithm is the framework's HashAlgorithmName, and an encoding chosen by name is a registered strategy | Accepted |
 | [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md) | Primitives are benchmarked in a project the build compiles and nothing runs | Accepted |
+| [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md) | Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions | Accepted |

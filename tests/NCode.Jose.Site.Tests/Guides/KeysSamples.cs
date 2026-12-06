@@ -27,6 +27,8 @@ public class KeysSamples
     [Fact]
     public async Task SiteKeysServicesSample_Runs()
     {
+        // Resolving each service is the assertion: GetRequiredService throws when one
+        // isn't registered.
         // begin-snippet: SiteKeysServices
         var services = new ServiceCollection();
         services.AddSecretsLibrary();

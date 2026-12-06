@@ -26,6 +26,8 @@ public class CoseAndCwtSamples
     [Fact]
     public async Task SiteCoseServicesSample_Runs()
     {
+        // Resolving each service is the assertion: GetRequiredService throws when one
+        // isn't registered.
         // begin-snippet: SiteCoseServices
         var services = new ServiceCollection();
         services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();

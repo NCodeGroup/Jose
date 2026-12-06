@@ -80,9 +80,9 @@ public sealed class AzureDirectoryClients
             );
         }
 
-        // A cached client of a versionless identifier would keep wrapping with the version that was current when it was
-        // created, even after the key is rotated and that version disabled. Wraps are rare, so downloading the key
-        // again for each one is cheap.
+        // A cached client of a versionless identifier would keep running public-key operations with the version that was
+        // current when it was created, even after the key is rotated and that version disabled. Calls with a versionless
+        // identifier are rare, so downloading the key again for each one is cheap.
         return CreateClient(keyId, Credential);
     }
 

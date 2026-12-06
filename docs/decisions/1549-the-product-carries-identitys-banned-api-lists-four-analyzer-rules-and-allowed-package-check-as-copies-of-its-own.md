@@ -120,7 +120,7 @@ identity's.
   — the Unix-time bans
 - [NCodeGroup/identity ADR-1127](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1127-every-project-builds-with-zero-warnings-and-the-familys-own-banned-apis-bind-shipping-code.md)
   — the lists and their scopes
-- [NCodeGroup/identity ADR-1266](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1266-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
   — the encoding and buffer bans
 - [NCodeGroup/identity ADR-1486](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1486-the-repositorys-own-analyzer-project-fails-the-build-on-a-field-an-auto-property-could-replace.md)
   — NCID0001's rule

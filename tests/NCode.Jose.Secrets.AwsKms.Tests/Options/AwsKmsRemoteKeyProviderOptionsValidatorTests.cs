@@ -221,14 +221,16 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
         Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
     }
 
-    [Fact]
-    public void Validate_RegionWithoutTagPrefix_Fails()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Validate_RegionWithoutTagPrefix_Fails(string? tagPrefix)
     {
         var validator = CreateValidator();
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2" }
+            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2", TagPrefix = tagPrefix }
         );
 
         Assert.True(result.Failed);
@@ -239,6 +241,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
     [InlineData("my-app")]
     [InlineData("ncode-identity")]
     [InlineData("a1-b2")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz-abcde")]
     public void Validate_TagPrefix_Succeeds(string tagPrefix)
     {
         var validator = CreateValidator();

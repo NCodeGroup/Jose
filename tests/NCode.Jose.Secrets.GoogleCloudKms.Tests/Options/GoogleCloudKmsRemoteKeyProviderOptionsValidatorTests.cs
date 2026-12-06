@@ -136,8 +136,10 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Succeeded);
     }
 
-    [Fact]
-    public void Validate_KeyRingWithoutLabelPrefix_Fails()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Validate_KeyRingWithoutLabelPrefix_Fails(string? labelPrefix)
     {
         var validator = CreateValidator();
 
@@ -146,6 +148,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
             new GoogleCloudKmsRemoteKeyProviderOptions
             {
                 KeyRing = "projects/my-project/locations/us-central1/keyRings/my-key-ring",
+                LabelPrefix = labelPrefix,
             }
         );
 
@@ -157,6 +160,7 @@ public class GoogleCloudKmsRemoteKeyProviderOptionsValidatorTests
     [InlineData("my-app")]
     [InlineData("ncode-identity")]
     [InlineData("a1-b2")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz-abcde")]
     public void Validate_LabelPrefix_Succeeds(string labelPrefix)
     {
         var validator = CreateValidator();

@@ -85,8 +85,10 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
         Assert.True(result.Succeeded);
     }
 
-    [Fact]
-    public void Validate_VaultUriWithoutTagPrefix_Fails()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Validate_VaultUriWithoutTagPrefix_Fails(string? tagPrefix)
     {
         var validator = CreateValidator();
 
@@ -95,6 +97,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
             new AzureKeyVaultRemoteKeyProviderOptions
             {
                 VaultUri = "https://contoso.vault.azure.net",
+                TagPrefix = tagPrefix,
             }
         );
 
@@ -106,6 +109,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
     [InlineData("my-app")]
     [InlineData("ncode-identity")]
     [InlineData("a1-b2")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz-abcde")]
     public void Validate_TagPrefix_Succeeds(string tagPrefix)
     {
         var validator = CreateValidator();

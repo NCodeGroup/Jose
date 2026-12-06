@@ -811,6 +811,13 @@ internal class AwsKmsRemoteKeyProvider(
         } while (marker is not null);
     }
 
+    /// <summary>
+    /// Gets the configured tag prefix, which the key of every tag that the provider writes or reads begins with.
+    /// </summary>
+    /// <returns>The configured tag prefix.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured tag prefix is not set.
+    /// </exception>
     private string GetTagPrefix()
     {
         var tagPrefix = ProviderOptions.Value.TagPrefix;
@@ -824,6 +831,19 @@ internal class AwsKmsRemoteKeyProvider(
         return tagPrefix;
     }
 
+    /// <summary>
+    /// Reads the tags and metadata of a key and returns its listing when the key is an enabled customer-managed key
+    /// whose group tag under the tag prefix is set and whose deployment tag equals the requested deployment.
+    /// </summary>
+    /// <param name="region">The region whose service holds the key.</param>
+    /// <param name="keyArn">The ARN of the key, as the service lists it.</param>
+    /// <param name="deployment">The deployment whose keys are listed.</param>
+    /// <param name="tagPrefix">The configured tag prefix, which the keys of the tags read begin with.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// The listing of the key, or <see langword="null"/> when the key is not one of the deployment's enabled keys or
+    /// its tags cannot be read.
+    /// </returns>
     private async ValueTask<RemoteKeyListing?> ReadListingAsync(
         string region,
         string? keyArn,

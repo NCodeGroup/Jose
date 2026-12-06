@@ -487,8 +487,9 @@ internal sealed class DefaultJwtValidator(
 
         Debug.Assert(exceptions != null);
 
+        // The message names the keys tried and their failures, never the token (ADR-1564 decision 6).
         throw new JwtDecodeException(
-            $"{JwtDecodeException.DefaultMessage}.\n\nToken:\n{joseToken}\n\nKeys attempted:\n{attemptedKeys}\nInner exceptions:\n{exceptions}"
+            $"{JwtDecodeException.DefaultMessage}\n\n{attemptedKeys}\n{exceptions}"
         )
         {
             FailureCode = decodeFailureCode,

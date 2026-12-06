@@ -160,6 +160,13 @@
           "summary": "Describes a single secret key type (for example `symmetric`, `rsa`, or `ecc`) and its intrinsic capabilities. The set of registered descriptors is the single source of truth for which key types exist, how their key sizes are validated, how their material is generated, imported, deserialized, and which expose exportable public-key material."
         },
         {
+          "id": "ncode-jose-secrets-keytypes-secretkeytypecatalogextensions",
+          "name": "SecretKeyTypeCatalogExtensions",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "static class",
+          "summary": "Provides extension members for the `ISecretKeyTypeCatalog` abstraction that screen a JSON Web Key element for private key material under the registered key types' rules."
+        },
+        {
           "id": "ncode-jose-secrets-keytypes-secretkeytypedescriptorextensions",
           "name": "SecretKeyTypeDescriptorExtensions",
           "namespace": "NCode.Jose.Secrets.KeyTypes",

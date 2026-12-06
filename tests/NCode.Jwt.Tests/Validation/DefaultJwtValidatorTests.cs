@@ -696,6 +696,53 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenNoValidationKeyVerifies_DecodeFailureOmitsTheToken()
+    {
+        var otherKey = CreateRsaKey("server-sig", ServerRsa, use: null, algorithm: null);
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x => x.UseValidationKeys([otherKey]),
+            CancellationToken.None
+        );
+
+        var exception = Assert.IsType<JwtDecodeException>(result.Exception);
+        Assert.Equal(JwtValidationFailureCodes.InvalidSignature, exception.FailureCode);
+        Assert.Contains("'server-sig'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Inner exceptions:", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, exception.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenNoDecryptionKeyDecrypts_DecodeFailureOmitsTheToken()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            CreateEncryptionCredentials(),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x => x.UseValidationKeys([SigningKey]).UseDecryptionKeys([SigningKey]),
+            CancellationToken.None
+        );
+
+        var exception = Assert.IsType<JwtDecodeException>(result.Exception);
+        Assert.Equal(JwtValidationFailureCodes.DecryptionFailed, exception.FailureCode);
+        Assert.Contains("'client-sig'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Inner exceptions:", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, exception.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenKeyDeclaresAnotherUse_DoesNotVerifyWithIt()
     {
         var encryptionOnlyKey = CreateRsaKey(

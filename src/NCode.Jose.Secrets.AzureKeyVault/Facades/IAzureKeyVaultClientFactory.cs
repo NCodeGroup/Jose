@@ -22,7 +22,7 @@ public interface IAzureKeyVaultClientFactory
     /// </summary>
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="keyId">The identifier of a Key Vault or Managed HSM key, with or without a version, such as
-    /// <c>https://contoso.vault.azure.net/keys/ncode-identity-root</c>.</param>
+    /// <c>https://contoso.vault.azure.net/keys/my-key</c>.</param>
     /// <param name="operation">The operation to run with the <see cref="CryptographyClient"/> that performs
     /// cryptographic operations with the key.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

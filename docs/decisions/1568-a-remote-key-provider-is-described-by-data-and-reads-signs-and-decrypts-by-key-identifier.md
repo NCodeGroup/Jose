@@ -23,11 +23,11 @@ decision 4). These forces shape the provider contract:
   key the provider refuses is not.
 - **Signatures are returned as arrays.** Each signature would allocate an array that the caller then copies into its own
   buffer.
-- **A location serves creation only.** Each vendor has a key-creation location: `Region` for AWS KMS, `VaultUri` for
-  Azure Key Vault and `KeyRing` for Google Cloud KMS. A provider uses it only to create and list keys; it reads, signs
-  with, decrypts with and destroys a key where the key's own identifier names it. A host that only uses keys an
-  operator created has no location to name, and an identity without permission to create or list keys still uses
-  them.
+- **A location serves creating and listing keys.** Each vendor has a key-creation location: `Region` for AWS KMS,
+  `VaultUri` for Azure Key Vault and `KeyRing` for Google Cloud KMS. A provider uses it only to create and list keys
+  and, in `IsInLocation`, to tell whether a key lies in it; it reads, signs with, decrypts with and destroys a key where
+  the key's own identifier names it. A host that only uses keys an operator created has no location to name, and an
+  identity without permission to create or list keys still uses them.
 
 This record holds decisions 1 to 11 and 13 of
 [NCodeGroup/identity ADR-1474](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1474-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md),

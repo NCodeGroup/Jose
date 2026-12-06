@@ -15,7 +15,7 @@ dependency injection, which ASP.NET Core and the generic host register.
 
 ## Related Packages
 
-- A foundation of the NCode.Jose product that any of its packages and any NCode.Identity package may reference
+- A foundation of the NCode.Jose product that any of its packages may reference
   ([ADR-1566](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)).
 - `NCode.Jwt` and `NCode.Cwt` validate token lifetimes with these values.
 

@@ -17,7 +17,7 @@ The package registers nothing: its types are static readers, converters and exte
 
 ## Related Packages
 
-- A foundation of the NCode.Jose product that any of its packages and any NCode.Identity package may reference; it
+- A foundation of the NCode.Jose product that any of its packages may reference; it
   references `NCode.Buffers` and nothing else
   ([ADR-1566](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)).
 - `NCode.Jwk`, `NCode.Jose` and `NCode.Jwt` build their key, token and claim models on it.

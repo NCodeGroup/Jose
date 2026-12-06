@@ -110,6 +110,8 @@ public class IssueAndValidateAJwtSamples
     [Fact]
     public async Task SiteJwtServicesSample_Runs()
     {
+        // Resolving each service is the assertion: GetRequiredService throws when one
+        // isn't registered.
         // begin-snippet: SiteJwtServices
         var services = new ServiceCollection();
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();

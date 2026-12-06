@@ -108,6 +108,8 @@ public class SdJwtSamples
     [Fact]
     public async Task SiteSdJwtServicesSample_Runs()
     {
+        // Resolving each service is the assertion: GetRequiredService throws when one
+        // isn't registered.
         // begin-snippet: SiteSdJwtServices
         var services = new ServiceCollection();
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary().AddSdJwt();

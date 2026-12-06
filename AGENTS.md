@@ -25,7 +25,9 @@ Run from the repository root in PowerShell 7.6 or later.
 
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): the build guards check, `./build/Test-BuildGuards.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): the build guards check, `./build/Test-BuildGuards.ps1`, `dotnet tool restore`, the sample key and README samples checks, each tested offline first, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes and whose Test stage runs the site's samples and the API map test; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`, then rewrite the API map with `$env:NCODE_JOSE_UPDATE_API_MAP = '1'; dotnet test tests/NCode.Jose.Site.Tests --filter FullyQualifiedName~ApiMapTests -- RunConfiguration.TreatNoTestsAsError=true; Remove-Item Env:NCODE_JOSE_UPDATE_API_MAP`
+- Samples: `dotnet mdsnippets` copies the README samples from the tests
+- Site: `node build/site.mjs build --out <folder>` builds the documentation site with the NCodeGroup/docs toolchain cloned beside the main checkout, `node build/site.mjs check --out <folder>` checks its layout, and `node build/site.mjs dev` serves it
 
 ## Landing
 
@@ -51,4 +53,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
+- The C# samples in `README.md`, `src/NCode.Jose/README.md`, `src/NCode.Jwt/README.md` and `src/NCode.Cwt/README.md` are copied by MarkdownSnippets from the `ReadmeSamplesTests` files of `tests/NCode.Jose.Tests`, `tests/NCode.Jwt.Tests` and `tests/NCode.Cwt.Tests` ([ADR-1570](docs/decisions/1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md)): change a sample in its test, between `// begin-snippet: <Key>` and `// end-snippet`, then run `dotnet mdsnippets`; never edit a README's `<!-- snippet: -->` block, which `./build/gate.ps1` checks against the tests.
+- A site page never holds C# that must compile: it includes a sample with an empty `cs snippet=<Key>` code block. Site samples are facts in `tests/NCode.Jose.Site.Tests`, one file per page, named for the page's file in a folder named for its folder (`docs/site/guides/sign-and-verify-a-jws.mdx` has `Guides/SignAndVerifyAJwsSamples.cs`), each named `<Key>Sample_Runs`. A key is PascalCase letters and digits, defined once; a site sample's key starts with `Site` and no README sample's does, and `./build/gate.ps1` checks the markers and keys.
+- A guide has a `## Pitfalls` section, which `docs/site/site.config.json` requires. `docs/site/_components/data/api-map.json` is written by `ApiMapTests`, never by hand: a change that adds, removes or renames a public type, or changes its summary, rewrites it as the Gate command says.
 - [ADR-1559](docs/decisions/1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md) supersedes project-template ADR-0145's decision 1 for every shipping package: no shipping package takes `Microsoft.Extensions.Http.Resilience`, because its `Microsoft.Extensions.Telemetry.Abstractions` dependency switches off the `[LoggerMessage]` generator of the package's consumers, and an outbound call is bounded through a pipeline that brings neither.

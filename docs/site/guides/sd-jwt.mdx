@@ -1,0 +1,49 @@
+---
+title: SD-JWT
+description: Issue an SD-JWT whose claims the holder can disclose one by one, present some of them with a Key Binding JWT, and verify the presentation.
+---
+
+A Selective Disclosure JWT (SD-JWT, RFC 9901) lets its holder show a verifier some of its claims and hide the rest. The issuer signs digests of the claims, the holder sends the disclosures of the claims it chooses, and a Key Binding JWT proves the holder sent them. `NCode.Jwt.SdJwt` adds all three parties to the JWT library.
+
+## Register the services
+
+`AddSdJwt()` extends the builder `AddJwtLibrary()` returns:
+
+```cs snippet=SiteSdJwtServices
+```
+
+`AddSdJwt(options => …)` sets `SdJwtOptions`: the salt size, at least 16 bytes, and the most disclosures and the deepest nesting a verifier accepts.
+
+## Issue an SD-JWT
+
+`SdJwtIssuanceOptions` takes the claims as JSON and the JSON Pointers of the claims the holder may disclose. `HolderKey` is the holder's public key as a JWK, which the issuer binds into the token's `cnf` claim:
+
+```cs snippet=SiteSdJwtIssue
+```
+
+`ToString()` is the SD-JWT the holder stores: the issuer-signed JWT and one disclosure for each disclosable claim, separated by `~`. `DecoyDigestCount` adds digests that disclose nothing, so a verifier can't count the hidden claims, and `Profile` issues under a profile such as the SD-JWT VC profile in `SdJwtProfiles`.
+
+## Present some claims
+
+The holder parses its SD-JWT, picks the disclosures to show, and signs a Key Binding JWT for the verifier's audience and nonce with the key the issuer bound:
+
+```cs snippet=SiteSdJwtPresent
+```
+
+`ResolveDisclosures` lists each disclosure with the JSON Pointer of the claim it discloses.
+
+## Verify a presentation
+
+The verifier validates the issuer-signed JWT under a JWT policy, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) states one, checks the Key Binding JWT against its own audience and nonce, and rebuilds the claims the presentation discloses:
+
+```cs snippet=SiteSdJwtVerify
+```
+
+`result.Claims` holds the always-visible claims and the disclosed ones, and no claim the holder kept back.
+
+## Pitfalls
+
+- Without `KeyBinding` in the verification parameters, anyone who copied a presentation can replay it. Require key binding, with a fresh nonce for each presentation and a short `MaxAge`.
+- A claim not listed in `DisclosablePaths` is always visible. List every claim the holder should be able to hide.
+- A presentation that fails is a result: read `IsValid` and `FailureCode`, and never read `Claims` of a failed result.
+- `IssuerJwtParameters` is a whole JWT policy: state its algorithms and keys as you would for any JWT.

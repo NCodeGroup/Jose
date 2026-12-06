@@ -1,0 +1,57 @@
+---
+title: COSE and CWT
+description: Sign and MAC CBOR messages with COSE, and issue and validate CBOR Web Tokens, over the same keys and algorithms as JOSE.
+---
+
+CBOR Object Signing and Encryption (COSE, RFC 9052 and RFC 9053) is JOSE for CBOR, a compact binary format, and a CBOR Web Token (CWT, RFC 8392) is a JWT in COSE. `NCode.Cose` and `NCode.Cwt` are opt-in packages over the same keys and algorithms as the JOSE library.
+
+## Register the services
+
+`AddCoseLibrary()` extends the builder `AddJoseLibrary()` returns, and `AddCwtLibrary()` extends the one `AddCoseLibrary()` returns:
+
+```cs snippet=SiteCoseServices
+```
+
+## Sign a message
+
+`EncodeSign1Async` signs content as a `COSE_Sign1` message with `CoseCredentials`, a key and a COSE algorithm, and returns its CBOR bytes. `Verify` checks it against the algorithms and keys you name, by their COSE identifiers in `CoseAlgorithmIdentifiers`, and returns the content:
+
+```cs snippet=SiteCoseSign1
+```
+
+`EncodeSignAsync` makes a `COSE_Sign` with several signers. `CoseEncodingOptions` adds protected and unprotected headers, external additional data, and detached content.
+
+## MAC a message
+
+A `COSE_Mac0` authenticates content with a shared key. `Verify` reads it too:
+
+```cs snippet=SiteCoseMac0
+```
+
+`EncodeEncrypt0` and `EncodeEncrypt` encrypt content as `COSE_Encrypt0` and `COSE_Encrypt`, and `Decrypt` decrypts them.
+
+## Issue a CWT
+
+`ICwtIssuer` signs the claims as a `COSE_Sign1`, or as a `COSE_Mac0` with MAC credentials, and with `EncryptionCredentials` or `EncryptionRecipients` encrypts the result too:
+
+```cs snippet=SiteCwtIssue
+```
+
+## Validate it
+
+`CwtValidationParameters` is the policy: the algorithms and keys, the issuers, the audiences and the lifetime rules. A token whose COSE layer doesn't verify, or whose claims break the policy, is a failed result with a `FailureCode`, and its claims are read only after its COSE layer verifies:
+
+```cs snippet=SiteCwtValidate
+```
+
+`result.Claims` has the registered claims as typed properties, `Issuer`, `Subject`, `Audiences`, `ExpiresAt`, `NotBefore`, `IssuedAt` and `CwtId`, and every claim by its CBOR label in `Claims`.
+
+```cs snippet=SiteCwtFailureCode
+```
+
+## Pitfalls
+
+- `ValidAlgorithms` and `ValidIssuers` are required, and `ValidateAsync` throws `ArgumentException` when either is empty: a CWT policy always names the algorithms and issuers it accepts.
+- A failed result has no claims: `result.Claims` is `null` unless `IsValid` is `true`.
+- `RequireExpirationTime` is on by default, and `MaxLifetime` caps how long a token may live.
+- COSE identifies algorithms by numbers, such as `-7` for `ES256`; use the constants of `CoseAlgorithmIdentifiers` rather than literal numbers.

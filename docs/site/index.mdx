@@ -1,0 +1,50 @@
+---
+title: NCode.Jose
+description: JOSE for .NET — JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
+tableOfContents: false
+hero:
+  title: Tokens you can trust, keys you don't leak.
+  tagline: Sign, encrypt and validate JOSE, JWT, SD-JWT, COSE and CWT under a policy you state, with keys whose private material stays encrypted in memory or never leaves your key management service.
+  actions:
+    - text: Get started
+      link: /start/getting-started/
+      icon: right-arrow
+      variant: primary
+    - text: View on GitHub
+      link: https://github.com/NCodeGroup/Jose
+      icon: external
+      variant: secondary
+---
+
+import { Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+
+```sh
+dotnet add package NCode.Jose.Secrets
+dotnet add package NCode.Jose
+dotnet add package NCode.Jwt
+```
+
+<CardGrid>
+  <Card title="Fail closed." icon="approve-check">
+    A JWT validates only as a signed token, under the algorithms, keys, issuer, audience, type and lifetime you state. `none` and `RSA1_5` aren't implemented.
+  </Card>
+  <Card title="Keys stay protected." icon="seti:lock">
+    A key's private material stays encrypted in memory, and a remote key signs and decrypts inside AWS KMS, Azure Key Vault or Google Cloud KMS.
+  </Card>
+  <Card title="One product, every format." icon="puzzle">
+    JWS, JWE, JWT, JWK, SD-JWT, COSE and CWT share one key model and one set of algorithms, registered as data.
+  </Card>
+</CardGrid>
+
+## Where to go next
+
+<CardGrid>
+  <LinkCard title="Getting started" description="Register the libraries, issue a JWT and validate it." href="/start/getting-started/" />
+  <LinkCard title="Sign and verify a JWS" description="HMAC, RSA, ECDSA and detached payloads." href="/guides/sign-and-verify-a-jws/" />
+  <LinkCard title="Encrypt and decrypt a JWE" description="RSA-OAEP, direct and password-based encryption." href="/guides/encrypt-and-decrypt-a-jwe/" />
+  <LinkCard title="Issue and validate a JWT" description="A stated policy, failure codes and your own requirements." href="/guides/issue-and-validate-a-jwt/" />
+  <LinkCard title="Keys" description="Key types, JWKs and remote keys." href="/guides/keys/" />
+  <LinkCard title="SD-JWT" description="Issue, present and verify selective disclosure." href="/guides/sd-jwt/" />
+  <LinkCard title="COSE and CWT" description="Sign CBOR messages and issue CBOR Web Tokens." href="/guides/cose-and-cwt/" />
+  <LinkCard title="API map" description="Every public type of every package." href="/reference/api-map/" />
+</CardGrid>

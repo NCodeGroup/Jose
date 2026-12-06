@@ -1,0 +1,214 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Cose;
+using NCode.Cose.Algorithms;
+using NCode.Cwt;
+using NCode.Cwt.Issuance;
+using NCode.Cwt.Validation;
+using NCode.Jose.Secrets;
+using NCode.Jose.Secrets.KeyMaterial;
+using NCode.Jose.Secrets.Keys;
+
+namespace NCode.Jose.Site.Guides;
+
+public class CoseAndCwtSamples
+{
+    private static ServiceProvider CreateProvider()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task SiteCoseServicesSample_Runs()
+    {
+        // Resolving each service is the assertion: GetRequiredService throws when one
+        // isn't registered.
+        // begin-snippet: SiteCoseServices
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
+        await using var provider = services.BuildServiceProvider();
+
+        var serializer = provider.GetRequiredService<ICoseSerializer>();
+        var issuer = provider.GetRequiredService<ICwtIssuer>();
+        var validator = provider.GetRequiredService<ICwtValidator>();
+        // end-snippet
+    }
+
+    [Fact]
+    public async Task SiteCoseSign1Sample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<ICoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteCoseSign1
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var verificationKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-1" },
+            ecdsa
+        );
+
+        var content = "Hello"u8.ToArray();
+        var message = await serializer.EncodeSign1Async(
+            content,
+            new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+            new CoseEncodingOptions(),
+            cancellationToken
+        );
+
+        var verified = serializer.Verify(
+            message,
+            new CoseVerificationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = [verificationKey],
+            }
+        );
+        // end-snippet
+
+        Assert.Equal(CoseMessageType.Sign1, verified.MessageType);
+        var verifiedContent = verified.Content.ToArray();
+        Assert.Equal(content, verifiedContent);
+    }
+
+    [Fact]
+    public async Task SiteCoseMac0Sample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<ICoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+
+        // begin-snippet: SiteCoseMac0
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
+        var macKey = keyFactory.CreateSymmetric(
+            new KeyMetadata { KeyId = "mac-1" },
+            keyBytes
+        );
+
+        var content = "Hello"u8.ToArray();
+        var message = serializer.EncodeMac0(
+            content,
+            new CoseCredentials(macKey, CoseAlgorithms.HmacSha256),
+            new CoseEncodingOptions()
+        );
+
+        var verified = serializer.Verify(
+            message,
+            new CoseVerificationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+                Keys = [macKey],
+            }
+        );
+        // end-snippet
+
+        Assert.Equal(CoseMessageType.Mac0, verified.MessageType);
+        var verifiedContent = verified.Content.ToArray();
+        Assert.Equal(content, verifiedContent);
+    }
+
+    [Fact]
+    public async Task SiteCwtIssueAndValidateSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var issuer = provider.GetRequiredService<ICwtIssuer>();
+        var validator = provider.GetRequiredService<ICwtValidator>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var verificationKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-1" },
+            ecdsa
+        );
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteCwtIssue
+        var now = TimeProvider.System.GetUtcNow();
+        var token = await issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+                Issuer = "coap://as.example.com",
+                Subject = "erikw",
+                Audiences = ["coap://light.example.com"],
+                IssuedAt = now,
+                NotBefore = now,
+                ExpiresAt = now.AddMinutes(5),
+            },
+            cancellationToken
+        );
+        // end-snippet
+
+        // begin-snippet: SiteCwtValidate
+        var result = await validator.ValidateAsync(
+            token,
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                ValidationKeys = [verificationKey],
+                ValidIssuers = ["coap://as.example.com"],
+                ValidAudiences = ["coap://light.example.com"],
+            },
+            cancellationToken
+        );
+        if (!result.IsValid || result.Claims is null)
+            throw new UnauthorizedAccessException($"CWT refused: {result.FailureCode}");
+
+        var subject = result.Claims.Subject;
+        // end-snippet
+
+        Assert.Equal("erikw", subject);
+    }
+
+    [Fact]
+    public async Task SiteCwtFailureCodeSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var issuer = provider.GetRequiredService<ICwtIssuer>();
+        var validator = provider.GetRequiredService<ICwtValidator>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var verificationKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-1" },
+            ecdsa
+        );
+        var now = TimeProvider.System.GetUtcNow();
+        var token = await issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+                Issuer = "coap://attacker.example",
+                Audiences = ["coap://light.example.com"],
+                IssuedAt = now,
+                ExpiresAt = now.AddMinutes(5),
+            },
+            CancellationToken.None
+        );
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidationKeys = [verificationKey],
+            ValidIssuers = ["coap://as.example.com"],
+            ValidAudiences = ["coap://light.example.com"],
+        };
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteCwtFailureCode
+        var result = await validator.ValidateAsync(token, parameters, cancellationToken);
+        var refusedForIssuer =
+            !result.IsValid
+            && result.FailureCode == CwtValidationFailureCodes.InvalidIssuer;
+        // end-snippet
+
+        Assert.True(refusedForIssuer);
+        Assert.Null(result.Claims);
+    }
+}

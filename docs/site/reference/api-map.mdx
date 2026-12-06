@@ -1,0 +1,104 @@
+---
+title: API map
+description: Every public type of every NCode.Jose package, with its kind, its namespace and what it is.
+---
+
+import ApiMap from '@site/components/ApiMap.astro';
+
+This page lists every public type of the nineteen packages, with the summary of its documentation. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
+
+## Keys
+
+The key model, which every other package signs, encrypts and verifies with: [Keys](/guides/keys/).
+
+### NCode.Jose.Secrets.Abstractions
+
+<ApiMap package="NCode.Jose.Secrets.Abstractions" />
+
+### NCode.Jose.Secrets
+
+<ApiMap package="NCode.Jose.Secrets" />
+
+### NCode.Jose.Secrets.AwsKms
+
+<ApiMap package="NCode.Jose.Secrets.AwsKms" />
+
+### NCode.Jose.Secrets.AzureKeyVault
+
+<ApiMap package="NCode.Jose.Secrets.AzureKeyVault" />
+
+### NCode.Jose.Secrets.GoogleCloudKms
+
+<ApiMap package="NCode.Jose.Secrets.GoogleCloudKms" />
+
+### NCode.Jwk
+
+<ApiMap package="NCode.Jwk" />
+
+## JOSE
+
+Signing and encryption: [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) and [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/).
+
+### NCode.Jose.Abstractions
+
+<ApiMap package="NCode.Jose.Abstractions" />
+
+### NCode.Jose
+
+<ApiMap package="NCode.Jose" />
+
+### NCode.Jose.EdDsa
+
+<ApiMap package="NCode.Jose.EdDsa" />
+
+### NCode.Jose.Secp256k1
+
+<ApiMap package="NCode.Jose.Secp256k1" />
+
+## JWT
+
+Tokens and selective disclosure: [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) and [SD-JWT](/guides/sd-jwt/).
+
+### NCode.Jwt.Abstractions
+
+<ApiMap package="NCode.Jwt.Abstractions" />
+
+### NCode.Jwt
+
+<ApiMap package="NCode.Jwt" />
+
+### NCode.Jwt.SdJwt
+
+<ApiMap package="NCode.Jwt.SdJwt" />
+
+## COSE and CWT
+
+CBOR messages and tokens: [COSE and CWT](/guides/cose-and-cwt/).
+
+### NCode.Cose.Abstractions
+
+<ApiMap package="NCode.Cose.Abstractions" />
+
+### NCode.Cose
+
+<ApiMap package="NCode.Cose" />
+
+### NCode.Cwt.Abstractions
+
+<ApiMap package="NCode.Cwt.Abstractions" />
+
+### NCode.Cwt
+
+<ApiMap package="NCode.Cwt" />
+
+## Shared
+
+The JSON value model with its strict readers, and the whole-second time helpers, which the other packages build on.
+
+### NCode.Jose.Json
+
+<ApiMap package="NCode.Jose.Json" />
+
+### NCode.Jose.Time
+
+<ApiMap package="NCode.Jose.Time" />

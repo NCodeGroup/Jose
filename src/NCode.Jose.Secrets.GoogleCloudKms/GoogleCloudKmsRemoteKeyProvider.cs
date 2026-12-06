@@ -28,9 +28,9 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// <para>
 /// The group of a creation request names a Cloud KMS crypto key in the configured key ring, and every key the provider
 /// creates for the group is a version of that crypto key. The provider creates the crypto key, a signing or decryption
-/// key as the requested row says, with the algorithm of the row, the configured protection level and labels under the configured label prefix that name
-/// its group, algorithm and deployment, the first time a version is created in a crypto key that does not exist. The identifier of
-/// a key is the resource name of its crypto key version.
+/// key as the requested row says, with the algorithm of the row, the configured protection level and labels under the
+/// configured label prefix that name its group, algorithm and deployment, the first time a version is created in a
+/// crypto key that does not exist. The identifier of a key is the resource name of its crypto key version.
 /// </para>
 /// <para>
 /// A version of a hardware key is generated asynchronously, so reading the public key of a version polls the version
@@ -70,7 +70,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     internal const string DeploymentLabelName = "deployment";
 
     /// <summary>
-    /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as <c>my-app-group</c>.
+    /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as
+    /// <c>my-app-group</c>.
     /// </summary>
     /// <param name="labelPrefix">The configured label prefix.</param>
     /// <param name="name">The name of the label, such as <see cref="GroupLabelName"/>.</param>
@@ -451,6 +452,9 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// <exception cref="ArgumentException">
     /// Thrown when <paramref name="keyId"/> is not a Cloud KMS crypto key version name.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured label prefix is not set.
+    /// </exception>
     public async ValueTask RetagKeyAsync(
         string keyId,
         string deployment,
@@ -522,7 +526,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured key ring is not a Cloud KMS key ring name.
+    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set.
     /// </exception>
     public async IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,

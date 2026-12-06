@@ -1,0 +1,282 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace NCode.Jose.Site.Reference;
+
+/// <summary>
+/// The API map on /reference/api-map/: docs/site/_components/data/api-map.json lists every public type of every
+/// package, with its kind and the summary of its XML documentation, as this test computes them from the packages'
+/// assemblies (ADR-1570). With NCODE_JOSE_UPDATE_API_MAP set to 1, the test writes the file instead of comparing it.
+/// </summary>
+public partial class ApiMapTests
+{
+    private const string MapPath = "docs/site/_components/data/api-map.json";
+    private const string UpdateVariable = "NCODE_JOSE_UPDATE_API_MAP";
+
+    private static string[] Packages { get; } =
+    [
+        "NCode.Jose.Secrets.Abstractions",
+        "NCode.Jose.Secrets",
+        "NCode.Jose.Secrets.AwsKms",
+        "NCode.Jose.Secrets.AzureKeyVault",
+        "NCode.Jose.Secrets.GoogleCloudKms",
+        "NCode.Jwk",
+        "NCode.Jose.Abstractions",
+        "NCode.Jose",
+        "NCode.Jose.EdDsa",
+        "NCode.Jose.Secp256k1",
+        "NCode.Jwt.Abstractions",
+        "NCode.Jwt",
+        "NCode.Jwt.SdJwt",
+        "NCode.Cose.Abstractions",
+        "NCode.Cose",
+        "NCode.Cwt.Abstractions",
+        "NCode.Cwt",
+        "NCode.Jose.Json",
+        "NCode.Jose.Time",
+    ];
+
+    private static UTF8Encoding Utf8 { get; } =
+        new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    private static JsonSerializerOptions JsonOptions { get; } =
+        new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            WriteIndented = true,
+            IndentSize = 2,
+            NewLine = "\n",
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
+
+    [Fact]
+    public void ApiMap_ListsEveryPublicType()
+    {
+        var path = Path.Combine(FindRepositoryRoot(), MapPath);
+        var expected = CreateMap();
+
+        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
+        {
+            File.WriteAllText(path, expected, Utf8);
+            return;
+        }
+
+        Assert.True(File.Exists(path), $"{MapPath} does not exist: {Remedy}");
+        var actual = File.ReadAllText(path, Utf8);
+        Assert.True(
+            string.Equals(expected, actual, StringComparison.Ordinal),
+            $"{MapPath} differs from the packages' public types: {Remedy}"
+        );
+    }
+
+    private static string Remedy =>
+        $"set {UpdateVariable}=1, run this test again and commit the file it writes.";
+
+    private static string FindRepositoryRoot()
+    {
+        for (
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            directory is not null;
+            directory = directory.Parent
+        )
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "NCode.Jose.slnx")))
+                return directory.FullName;
+        }
+
+        throw new InvalidOperationException(
+            "No folder above the test holds NCode.Jose.slnx."
+        );
+    }
+
+    private static string CreateMap()
+    {
+        var map = new ApiMapDocument(
+            "The API map on /reference/api-map/, drawn by ApiMap.astro. ApiMapTests in "
+                + "tests/NCode.Jose.Site.Tests writes it from the packages' public types and XML "
+                + "documentation; never edit it by hand (ADR-1570).",
+            [.. Packages.Select(CreatePackage)]
+        );
+        return JsonSerializer.Serialize(map, JsonOptions) + "\n";
+    }
+
+    private static ApiMapPackage CreatePackage(string packageName)
+    {
+        var assembly = Assembly.Load(new AssemblyName(packageName));
+        var documentation = LoadDocumentation(assembly);
+        var types = assembly
+            .GetExportedTypes()
+            .Where(type => !type.Name.Contains('<', StringComparison.Ordinal))
+            .Where(type =>
+                !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)
+            )
+            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .Select(type => CreateType(type, documentation));
+        return new ApiMapPackage(ToId(packageName), packageName, [.. types]);
+    }
+
+    private static ApiMapType CreateType(
+        Type type,
+        Dictionary<string, string> documentation
+    )
+    {
+        var docId = "T:" + type.FullName!.Replace('+', '.');
+        var summary = documentation.GetValueOrDefault(docId, string.Empty);
+        var name = FormatName(type);
+        var ns = type.Namespace ?? string.Empty;
+        return new ApiMapType(ToId(ns + "." + name), name, ns, GetKind(type), summary);
+    }
+
+    private static string FormatName(Type type)
+    {
+        var prefix = type.DeclaringType is { } outer
+            ? FormatName(outer) + "."
+            : string.Empty;
+        var name = type.Name;
+        var tick = name.IndexOf('`', StringComparison.Ordinal);
+        if (tick < 0)
+            return prefix + name;
+
+        var outerCount = type.DeclaringType?.GetGenericArguments().Length ?? 0;
+        var parameters = type.GetGenericArguments().Skip(outerCount).Select(x => x.Name);
+        return prefix + name[..tick] + "<" + string.Join(", ", parameters) + ">";
+    }
+
+    private static string GetKind(Type type)
+    {
+        if (type.IsEnum)
+            return "enum";
+        if (type.IsInterface)
+            return "interface";
+        if (typeof(Delegate).IsAssignableFrom(type))
+            return "delegate";
+
+        const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var isRecord =
+            type.GetMethod("<Clone>$") is not null
+            || (type.IsValueType && type.GetMethod("PrintMembers", instance) is not null);
+        if (type.IsValueType)
+            return isRecord ? "record struct" : "struct";
+        if (type is { IsAbstract: true, IsSealed: true })
+            return "static class";
+        if (isRecord)
+            return type.IsAbstract ? "abstract record" : "record";
+        return type.IsAbstract ? "abstract class" : "class";
+    }
+
+    private static string ToId(string name) =>
+        IdPattern().Replace(name.ToLowerInvariant(), "-").Trim('-');
+
+    private static Dictionary<string, string> LoadDocumentation(Assembly assembly)
+    {
+        var path = Path.ChangeExtension(assembly.Location, ".xml");
+        Assert.True(
+            File.Exists(path),
+            $"{path} does not exist: the package has no XML docs."
+        );
+        var document = XDocument.Parse(File.ReadAllText(path, Utf8));
+        var documentation = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var member in document.Descendants("member"))
+        {
+            var name = (string?)member.Attribute("name");
+            var summary = member.Element("summary");
+            if (
+                name is not null
+                && name.StartsWith("T:", StringComparison.Ordinal)
+                && summary is not null
+            )
+                documentation[name] = ToText(summary);
+        }
+
+        return documentation;
+    }
+
+    private static string ToText(XElement summary)
+    {
+        var builder = new StringBuilder();
+        AppendText(builder, summary);
+        return WhitespacePattern().Replace(builder.ToString(), " ").Trim();
+    }
+
+    private static void AppendText(StringBuilder builder, XElement element)
+    {
+        foreach (var node in element.Nodes())
+        {
+            switch (node)
+            {
+                case XText text:
+                    builder.Append(text.Value.Replace('`', '\''));
+                    break;
+                case XElement { Name.LocalName: "see" or "seealso" } see
+                    when see.Attribute("cref") is { } cref:
+                    builder.Append('`').Append(ShortName(cref.Value)).Append('`');
+                    break;
+                case XElement { Name.LocalName: "see" } see
+                    when see.Attribute("langword") is { } word:
+                    builder.Append('`').Append(word.Value).Append('`');
+                    break;
+                case XElement { Name.LocalName: "paramref" or "typeparamref" } reference:
+                    builder
+                        .Append('`')
+                        .Append((string?)reference.Attribute("name"))
+                        .Append('`');
+                    break;
+                case XElement { Name.LocalName: "c" } code:
+                    builder.Append('`').Append(code.Value.Replace('`', '\'')).Append('`');
+                    break;
+                case XElement child:
+                    builder.Append(' ');
+                    AppendText(builder, child);
+                    builder.Append(' ');
+                    break;
+            }
+        }
+    }
+
+    private static string ShortName(string cref)
+    {
+        var name = cref.Length > 2 && cref[1] == ':' ? cref[2..] : cref;
+        var parenthesis = name.IndexOf('(', StringComparison.Ordinal);
+        if (parenthesis >= 0)
+            name = name[..parenthesis];
+        var dot = name.LastIndexOf('.');
+        if (dot >= 0)
+            name = name[(dot + 1)..];
+        var tick = name.IndexOf('`', StringComparison.Ordinal);
+        return tick >= 0 ? name[..tick] : name;
+    }
+
+    [GeneratedRegex("[^a-z0-9]+")]
+    private static partial Regex IdPattern();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespacePattern();
+
+    private sealed record ApiMapDocument(
+        [property: JsonPropertyName("$comment")] string Comment,
+        IReadOnlyList<ApiMapPackage> Packages
+    );
+
+    private sealed record ApiMapPackage(
+        string Id,
+        string Name,
+        IReadOnlyList<ApiMapType> Types
+    );
+
+    private sealed record ApiMapType(
+        string Id,
+        string Name,
+        string Namespace,
+        string Kind,
+        string Summary
+    );
+}

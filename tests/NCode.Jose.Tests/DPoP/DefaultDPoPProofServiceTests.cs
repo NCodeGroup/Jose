@@ -533,6 +533,26 @@ public class DefaultDPoPProofServiceTests : BaseTests
         );
     }
 
+    [Theory]
+    [InlineData("""{"crv":"P-256","x":"AA","y":"AA"}""")]
+    [InlineData("""{"kty":1,"crv":"P-256","x":"AA","y":"AA"}""")]
+    [InlineData("""{"kty":"","crv":"P-256","x":"AA","y":"AA"}""")]
+    public void TryValidateProof_WhenJwkKeyTypeIsMissingNotAStringOrEmpty_Fails(string jwkJson)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var header = new Dictionary<string, object>
+        {
+            ["typ"] = "dpop+jwt",
+            ["alg"] = "ES256",
+            ["jwk"] = JsonElement.Parse(jwkJson),
+        };
+        var payload = CreatePayload();
+        var proof = BuildEs256Proof(ecdsa, header, payload);
+        var parameters = CreateParameters();
+
+        AssertRejected(proof, parameters, "is not a valid JSON Web Key");
+    }
+
     [Fact]
     public void TryValidateProof_WhenSymmetricAlgorithmAllowed_StillFails()
     {

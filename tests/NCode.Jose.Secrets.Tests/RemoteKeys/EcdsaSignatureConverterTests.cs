@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.Secrets.RemoteKeys;
 
-// See ADR-1575.
+// See ADR-1568 decision 11.
 public class EcdsaSignatureConverterTests
 {
     private static byte[] BuildDer(byte[] r, byte[] s)

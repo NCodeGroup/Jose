@@ -33,11 +33,16 @@ Not written yet.
 
 [//]: # "Maintainers: add the tests and the coverage the project keeps."
 
-- **Gate:** `./build/dod.ps1` builds in Release with warnings as errors
-  ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers and the
-  banned-API list in `build/BannedSymbols.txt`
-  ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), and runs the tests; CI runs
-  the commands on every pull request.
+- **Gate:** `./build/gate.ps1` checks the build guards of `Directory.Build.targets` and
+  `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`,
+  [ADR-1559](decisions/1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)),
+  then runs the Definition of Done, `./build/dod.ps1`, which builds in Release with warnings as errors
+  ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers, the
+  repository's own in `analyzers/NCode.Jose.Analyzers` included, and the banned-API lists, `build/BannedSymbols.txt`
+  and the `BannedSymbols.*.txt` files at the repository root
+  ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md),
+  [ADR-1549](decisions/1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)),
+  and runs the tests; CI runs `./build/gate.ps1` on every pull request.
 - **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
   else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
   request that adds a CodeQL alert at warning level or above, or a security alert of any severity

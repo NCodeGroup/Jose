@@ -62,8 +62,9 @@ code is set.
    `init` and defaults to `invalid_claim`; `ValidateIssuer` sets `invalid_issuer` and `ValidateAudience` sets
    `invalid_audience`. An assertion that wants its own code calls `Fail(code, reason)` before it returns `false`, and
    that first code is the one the context keeps.
-6. **Reasons are for people and never carry the token.** A reason passed to `Fail` says in words what failed and never
-   contains the token. Code acts on `FailureCode`, never on a reason or a message.
+6. **Reasons are for people and never carry the token.** A reason passed to `Fail` and the message of a
+   `JwtValidationException` the validator throws say in words what failed and never contain the token. Code acts on
+   `FailureCode`, never on a reason or a message.
 
 ## Options considered
 

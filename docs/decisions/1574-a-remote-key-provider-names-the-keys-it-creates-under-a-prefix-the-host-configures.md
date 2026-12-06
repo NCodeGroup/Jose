@@ -69,7 +69,7 @@ application's name onto a key.**
    and no listing returns it.
 
 This record amends ADR-1568 decision 12: `ListKeysAsync` lists the keys whose group and deployment tags or labels
-carry the host's prefix and the request's deployment, and the product holds no `RemoteKeyGroupNames.Prefix`.
+carry the host's prefix and the request's deployment, and the product holds no group-name prefix.
 
 ## Options considered
 

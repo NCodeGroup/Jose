@@ -18,11 +18,10 @@ implementation.
 
 ## Documentation
 
-- [NCode.Identity](https://github.com/NCodeGroup/identity#readme), the family's overview: what it is, its packages and
-  how they compose.
-- [ADR-1389](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md):
+- [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [ADR-1389](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md):
   one algorithm name serves every key type and curve it declares.
-- [ADR-1472](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1472-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md):
+- [ADR-1565](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md):
   signing and content-key unwrapping are asynchronous from the algorithm to every caller.
-- NCode.Identity is pre-release: its API, settings and stored formats change without a deprecation cycle
-  ([ADR-1025](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1025-the-family-is-greenfield-and-pre-release-tracks-its-public-api-and-models-auth0-parity-plus.md)).
+- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
+  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

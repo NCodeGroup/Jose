@@ -12,13 +12,11 @@ dependency injection, which ASP.NET Core and the generic host register.
 ## Related Packages
 
 - A foundation of the NCode.Jose product that any of its packages and any NCode.Identity package may reference
-  ([ADR-1543](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1543-the-json-value-model-and-the-whole-second-time-helpers-go-with-ncode-jose-and-the-payload-serializer-and-periods-stay.md)).
+  ([ADR-1566](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)).
 - `NCode.Jwt` and `NCode.Cwt` validate token lifetimes with these values.
-- `NCode.Identity.Time` holds the periods NCode.Identity's settings and tokens define.
 
 ## Documentation
 
-- [NCode.Identity](https://github.com/NCodeGroup/identity#readme), the family's overview: what it is, its packages and
-  how they compose.
-- NCode.Identity is pre-release: its API, settings and stored formats change without a deprecation cycle
-  ([ADR-1025](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1025-the-family-is-greenfield-and-pre-release-tracks-its-public-api-and-models-auth0-parity-plus.md)).
+- [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
+  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

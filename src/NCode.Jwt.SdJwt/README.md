@@ -18,10 +18,9 @@ options validated when the host starts. It is safe to call more than once.
 
 ## Documentation
 
-- [NCode.Identity](https://github.com/NCodeGroup/identity#readme), the family's overview: what it is, its packages and
-  how they compose.
-- [Selective disclosure](https://github.com/NCodeGroup/identity/blob/main/docs/capabilities/selective-disclosure.md)
-- [ADR-1405](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
+- [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [Selective disclosure](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/selective-disclosure.md)
+- [ADR-1405](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
   selective disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator.
-- NCode.Identity is pre-release: its API, settings and stored formats change without a deprecation cycle
-  ([ADR-1025](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1025-the-family-is-greenfield-and-pre-release-tracks-its-public-api-and-models-auth0-parity-plus.md)).
+- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
+  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

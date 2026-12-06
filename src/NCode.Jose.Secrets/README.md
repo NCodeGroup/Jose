@@ -15,21 +15,18 @@ registrations keep any made before them.
 ## Related Packages
 
 - `NCode.Jose.Secrets.Abstractions` holds the contracts this package implements.
-- `NCode.Identity.Secrets.Persistence` stores secrets under a key hierarchy, and `NCode.Jose` signs and encrypts with
-  the keys.
 
 ## Documentation
 
-- [NCode.Identity](https://github.com/NCodeGroup/identity#readme), the family's overview: what it is, its packages and
-  how they compose.
-- [Encryption at rest](https://github.com/NCodeGroup/identity/blob/main/docs/capabilities/encryption-at-rest.md)
-- [Remote keys](https://github.com/NCodeGroup/identity/blob/main/docs/capabilities/remote-keys.md)
-- [Key rollover](https://github.com/NCodeGroup/identity/blob/main/docs/capabilities/key-rollover.md)
-- [ADR-1474](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1474-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md):
+- [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [Encryption at rest](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/encryption-at-rest.md)
+- [Remote keys](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/remote-keys.md)
+- [Key rollover](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/key-rollover.md)
+- [ADR-1568](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md):
   a remote key provider is described by data and reads, signs and decrypts by key identifier.
-- [ADR-1540](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
+- [ADR-1540](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
   a secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam.
-- [ADR-1539](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1539-the-key-model-is-a-package-pair-of-ncode-jose-and-secrets-management-stays-in-ncode-identity-and-builds-on-it.md):
-  the key model is a package pair of NCode.Jose, and secrets management stays in NCode.Identity and builds on it.
-- NCode.Identity is pre-release: its API, settings and stored formats change without a deprecation cycle
-  ([ADR-1025](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1025-the-family-is-greenfield-and-pre-release-tracks-its-public-api-and-models-auth0-parity-plus.md)).
+- [ADR-1562](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md):
+  the key model is the package pair NCode.Jose.Secrets.Abstractions and NCode.Jose.Secrets.
+- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
+  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

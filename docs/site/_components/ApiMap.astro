@@ -4,7 +4,8 @@
 
 // One package of the API map on /reference/api-map/: the public types api-map.json lists for the package, in file order,
 // as one table whose rows are drawn as cards, so no field is hidden at any width. Each row has the type's id as its
-// anchor. ApiMapTests in tests/NCode.Jose.Site.Tests writes api-map.json; the summary takes `code`. Usage:
+// anchor. ApiMapTests in tests/NCode.Jose.Site.Tests writes api-map.json, and inline() of lib/text.ts draws each
+// summary, reading a span in backticks as code and [text](href) as a link. Usage:
 // <ApiMap package="NCode.Jose" />
 import apiMap from '@site/components/data/api-map.json';
 import { inline } from '@site/components/lib/text';

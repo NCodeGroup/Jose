@@ -160,5 +160,6 @@ Invoke-Case 'other key with Site' @{ $readme = 'SiteZeroed'; $signatures = 'SITE
     -Problems "${beside}:3: SiteExtra starts with Site, as only a site sample's key does", `
     "${readme}:3: SiteZeroed starts with Site, as only a site sample's key does"
 Invoke-Case 'no key at all' -Lines @{ $readme = '    _ = 1;' } -Problems 'No C# file git lists defines a sample.'
-# Every case passed. The last one left the check's exit code, 1, in $LASTEXITCODE, which build/gate.ps1 reads.
+# Every case passed. The last case's check exited 1 and left that code in $LASTEXITCODE, which build/gate.ps1 reads
+# after this script returns, so exit 0 sets it to 0.
 exit 0

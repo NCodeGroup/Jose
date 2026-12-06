@@ -44,8 +44,17 @@ public sealed class JsonWebKey
             ["SHA3-512"] = "sha3-512",
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    // HashAlgorithmNameExtensions' refused names, copied: NCode.Jwk cannot depend on NCode.Jose.Abstractions
-    // (ADR-1571).
+    // A copy of HashAlgorithmNameExtensions' refused-name check and message (GetSupportedName, CreateNotSupported):
+    // NCode.Jwk cannot depend on NCode.Jose.Abstractions, so a change to one copy changes both, and
+    // HashAlgorithmNameExtensionsTests compares them (ADR-1571).
+    /// <summary>
+    /// Returns the name of <paramref name="hashAlgorithmName"/> when a thumbprint may hash with it. A null or empty
+    /// name and <c>MD5</c>, compared ordinally ignoring case, are refused before any other check with an
+    /// <see cref="ArgumentException"/> that names the algorithm.
+    /// </summary>
+    /// <param name="hashAlgorithmName">The hash algorithm to check.</param>
+    /// <returns>The hash algorithm's name.</returns>
+    /// <exception cref="ArgumentException">The name is null, empty or <c>MD5</c>.</exception>
     private static string GetPermittedHashName(HashAlgorithmName hashAlgorithmName)
     {
         var name = hashAlgorithmName.Name;
@@ -60,6 +69,14 @@ public sealed class JsonWebKey
         return name;
     }
 
+    /// <summary>
+    /// Creates an <see cref="IncrementalHash"/> for <paramref name="hashAlgorithmName"/>. A hash the platform does not
+    /// implement is reported as an <see cref="ArgumentException"/> that names the algorithm, with the framework's
+    /// <see cref="CryptographicException"/> or <see cref="PlatformNotSupportedException"/> as its inner exception.
+    /// </summary>
+    /// <param name="hashAlgorithmName">The hash algorithm to create.</param>
+    /// <returns>The incremental hash.</returns>
+    /// <exception cref="ArgumentException">The platform does not implement the hash algorithm.</exception>
     private static IncrementalHash CreateHasher(HashAlgorithmName hashAlgorithmName)
     {
         try
@@ -73,6 +90,14 @@ public sealed class JsonWebKey
         }
     }
 
+    /// <summary>
+    /// Creates the <see cref="ArgumentException"/> that refuses a hash algorithm. Its parameter is
+    /// <c>hashAlgorithmName</c>, and its message, <c>The &lt;name&gt; hash algorithm is not supported.</c>, names the
+    /// algorithm.
+    /// </summary>
+    /// <param name="hashAlgorithmName">The hash algorithm that is refused.</param>
+    /// <param name="innerException">The exception that caused the refusal, or <c>null</c> when there is none.</param>
+    /// <returns>The exception to throw.</returns>
     private static ArgumentException CreateUnsupportedHash(
         HashAlgorithmName hashAlgorithmName,
         Exception? innerException
@@ -361,7 +386,8 @@ public sealed class JsonWebKey
     /// <exception cref="NotSupportedException">The key has no <see cref="KeyTypeDescriptor"/>.</exception>
     public string ComputeThumbprint(HashAlgorithmName hashAlgorithmName)
     {
-        GetPermittedHashName(hashAlgorithmName);
+        // Refuses MD5 and an empty name before any other check; only the exception is wanted (ADR-1571).
+        _ = GetPermittedHashName(hashAlgorithmName);
 
         var descriptor = KeyTypeDescriptor
             ?? throw new NotSupportedException(

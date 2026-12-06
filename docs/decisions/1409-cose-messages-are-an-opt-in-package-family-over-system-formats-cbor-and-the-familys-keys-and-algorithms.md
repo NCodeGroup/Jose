@@ -74,7 +74,7 @@ JOSE stack and the keys of the product.
 6. **Messages.** `ICoseSerializer` handles `COSE_Sign1`, `COSE_Sign`, `COSE_Mac0`, `COSE_Mac`, `COSE_Encrypt0` and
    `COSE_Encrypt` with external additional data, detached content and an optional tag. `EncodeSign1Async` and
    `EncodeSignAsync` sign asynchronously
-   ([NCodeGroup/identity ADR-1472](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1472-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md));
+   ([ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md));
    MAC and encryption are synchronous. Content is readable only from `Verify` or `Decrypt`, and `Inspect` returns headers
    only. A MAC is the JOSE HMAC truncated to the descriptor's tag size and compared in fixed time. Encryption is the JOSE
    AES-GCM with a random `IV`. Each encoder returns a new `byte[]`: non-secret wire data the caller keeps or sends whole.
@@ -144,7 +144,7 @@ The chosen design is the registered, bounded implementation over `System.Formats
   [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md),
   [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md),
   [ADR-1392](1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
-  [NCodeGroup/identity ADR-1472](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1472-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md),
+  [ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md),
   [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)
 - Issue [NCodeGroup/identity#76](https://github.com/NCodeGroup/identity/issues/76)
 - `NCode.Cose.Abstractions`: `ICoseSerializer`, `CoseAlgorithms`, `CoseKeyTypeDescriptors`, `CoseKeyIdentifiers`;

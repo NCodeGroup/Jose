@@ -1,5 +1,1 @@
 #nullable enable
-NCode.Cwt.DefaultRegistration
-NCode.Cwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!)
-NCode.Cwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!).AddCwtLibrary() -> NCode.Registration.IServiceBuilder<NCode.Cwt.CwtLibrary>!
-static NCode.Cwt.DefaultRegistration.AddCwtLibrary(this NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Cwt.CwtLibrary>!

@@ -29,10 +29,15 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
     private const int IntermediateBitCount = ChunkBitCount << 1; // i.e. 128
     internal const int IntermediateByteCount = IntermediateBitCount >> 3;
 
-    // The input block and the output block of one AES call.
+    /// <summary>
+    /// The number of bytes in the input block and the output block of one AES call.
+    /// </summary>
     private const int BlockPairByteCount = IntermediateByteCount << 1; // i.e. 32
 
-    // The block pair, then the 64-bit A register, then the 64-bit (A ^ t) that UnwrapKey decrypts.
+    /// <summary>
+    /// The number of bytes of the working buffer each key wrap rents: the block pair, then the 64-bit A register,
+    /// then the 64-bit (A ^ t) that UnwrapKey decrypts, which WrapKey leaves unused.
+    /// </summary>
     private const int WorkspaceByteCount = BlockPairByteCount + (ChunkByteCount << 1); // i.e. 48
 
     private static IEnumerable<KeySizes> StaticLegalCekByteSizes { get; } =

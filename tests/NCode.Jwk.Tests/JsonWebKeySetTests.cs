@@ -60,7 +60,7 @@ public class JsonWebKeySetTests
     }
 
     [Fact]
-    public void ToString_NamesTheCountAndEachKeysTextFormOnly()
+    public void ToString_WhenSetHasKeys_NamesTheCountAndEachKeysTextFormOnly()
     {
         var set = JsonWebKeySet.Parse(KeySetJson);
 

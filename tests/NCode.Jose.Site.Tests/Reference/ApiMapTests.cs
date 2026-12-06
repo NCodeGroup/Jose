@@ -81,6 +81,17 @@ public partial class ApiMapTests
     }
 
     [Fact]
+    public void ApiMap_SeparatesAdjacentCodeSpans()
+    {
+        // A summary's own backticks are written as apostrophes, so two backticks in a
+        // row can only be two code spans with nothing between them, which the page runs
+        // together.
+        var map = CreateMap();
+
+        Assert.DoesNotContain("``", map, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Packages_ListEveryProjectUnderSrc()
     {
         var root = FindRepositoryRoot();

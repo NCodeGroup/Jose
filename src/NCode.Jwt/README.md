@@ -15,9 +15,11 @@ lifetime policy.
 `IJwtEncoder`, `IJwtValidator` and the built-in validation handlers, and returns `IServiceBuilder<JwtLibrary>`.
 `AddJwtValidationHandler<THandler>()` on that builder adds a handler of a requirement of your own.
 
-```csharp
+<!-- snippet: JwtRegistration -->
+```cs
 services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
 ```
+<!-- endSnippet -->
 
 ## Related Packages
 

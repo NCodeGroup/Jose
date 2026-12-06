@@ -19,9 +19,11 @@ it, as the opt-in EdDSA and secp256k1 packages do.
 registers the JOSE serializer, encoder, credentials and default algorithms, and returns `IServiceBuilder<JoseLibrary>`,
 which `AddJwtLibrary()`, `AddCoseLibrary()` and the opt-in algorithm packages extend.
 
-```csharp
+<!-- snippet: JoseRegistration -->
+```cs
 services.AddSecretsLibrary().AddJoseLibrary();
 ```
+<!-- endSnippet -->
 
 ## Related Packages
 

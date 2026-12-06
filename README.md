@@ -32,11 +32,87 @@ dotnet add package NCode.Jose
 
 ## Quick start
 
-<!-- The shortest code that uses NCode.Jose: what to register or create, and the first call. -->
+Add the key model and the JWT library too:
+
+```shell
+dotnet add package NCode.Jose.Secrets
+dotnet add package NCode.Jwt
+```
+
+Register the libraries, create a key, issue a JWT and validate it under a stated policy: the algorithms it accepts, its key, its issuer, its audience and its lifetime.
+
+<!-- snippet: QuickStart -->
+```cs
+var services = new ServiceCollection();
+services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+await using var provider = services.BuildServiceProvider();
+
+var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+var encoder = provider.GetRequiredService<IJwtEncoder>();
+var validator = provider.GetRequiredService<IJwtValidator>();
+
+var key = keyFactory.CreateSymmetric(
+    new KeyMetadata { KeyId = "hmac-1" },
+    RandomNumberGenerator.GetBytes(32)
+);
+if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
+    throw new InvalidOperationException("HS256 is not registered.");
+
+var now = TimeProvider.System.GetUtcNow();
+var token = await encoder.EncodeAsync(
+    new JwtEncodingParameters
+    {
+        SigningCredentials = new JoseSigningCredentials(key, hs256),
+        Issuer = "https://issuer.example",
+        Audience = "https://api.example",
+        IssuedAt = now,
+        NotBefore = now,
+        Expires = now.AddMinutes(5),
+        SubjectClaims = [new Claim("sub", "alice")],
+    },
+    cancellationToken
+);
+
+var result = await validator.ValidateAsync(
+    token,
+    new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
+        .UseValidationKeys([key])
+        .ValidateIssuer("https://issuer.example")
+        .ValidateAudience("https://api.example")
+        .ValidateTokenLifeTime(),
+    cancellationToken
+);
+```
+<!-- endSnippet -->
 
 ## Usage
 
-<!-- The library's main tasks, one ### section each, with a short example. -->
+The [documentation site](https://jose.ncode.io/) has a guide for each task, and an [API map](https://jose.ncode.io/reference/api-map/) of every public type.
+
+### Sign and verify a JWS
+
+[Sign and verify a JWS](https://jose.ncode.io/guides/sign-and-verify-a-jws/) with an HMAC, RSA, ECDSA or ML-DSA key, with the payload in the token or detached from it.
+
+### Encrypt and decrypt a JWE
+
+[Encrypt and decrypt a JWE](https://jose.ncode.io/guides/encrypt-and-decrypt-a-jwe/) to an RSA or elliptic-curve key, a shared key or a password.
+
+### Issue and validate a JWT
+
+[Issue and validate a JWT](https://jose.ncode.io/guides/issue-and-validate-a-jwt/) under a policy you state, and add a requirement of your own.
+
+### Keys
+
+[Keys, key types and remote keys](https://jose.ncode.io/guides/keys/): create and import keys, export a JWK, and hold keys in AWS KMS, Azure Key Vault or Google Cloud KMS.
+
+### SD-JWT
+
+[Selective disclosure](https://jose.ncode.io/guides/sd-jwt/): issue an SD-JWT, present some of its claims, and verify the presentation.
+
+### COSE and CWT
+
+[COSE and CWT](https://jose.ncode.io/guides/cose-and-cwt/): sign and MAC CBOR messages, and issue and validate CBOR Web Tokens.
 
 ## Development
 

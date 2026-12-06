@@ -13,9 +13,11 @@ lifetime and token type. A token's claims are read only after its COSE layer ver
 `builder.AddCwtLibrary()` extends the `IServiceBuilder<CoseLibrary>` that `AddCoseLibrary()` returns, registers
 `ICwtIssuer` and `ICwtValidator`, and returns `IServiceBuilder<CwtLibrary>`.
 
-```csharp
+<!-- snippet: CwtRegistration -->
+```cs
 services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
 ```
+<!-- endSnippet -->
 
 ## Related Packages
 

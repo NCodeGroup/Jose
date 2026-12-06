@@ -61,16 +61,15 @@ public class IssueAndValidateAJwtSamples
         ServiceProvider provider
     )
     {
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
         var key = provider
             .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
+            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
+            Assert.Fail("HS256 is not registered.");
         return (key, new JoseSigningCredentials(key, hs256));
     }
 
@@ -150,7 +149,9 @@ public class IssueAndValidateAJwtSamples
         );
         // end-snippet
 
-        Assert.Equal(3, token.Split('.').Length);
+        var parts = token.Split('.');
+
+        Assert.Equal(3, parts.Length);
     }
 
     [Fact]
@@ -229,28 +230,32 @@ public class IssueAndValidateAJwtSamples
             [new Claim("sub", "alice"), new Claim("tid", "contoso")],
             CancellationToken.None
         );
-        var otherToken = await IssueAsync(
+        var policy = CreatePolicy(key).AddRequirement(new TenantRequirement("contoso"));
+
+        var result = await validator.ValidateAsync(token, policy, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheTenantDiffers_FailsWithInvalidClaim()
+    {
+        await using var provider = CreateProvider(withTenantHandler: true);
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(
             provider,
             credentials,
             "https://issuer.example",
             [new Claim("sub", "alice"), new Claim("tid", "fabrikam")],
             CancellationToken.None
         );
+        var policy = CreatePolicy(key).AddRequirement(new TenantRequirement("contoso"));
 
-        var result = await validator.ValidateAsync(
-            token,
-            CreatePolicy(key).AddRequirement(new TenantRequirement("contoso")),
-            CancellationToken.None
-        );
-        var otherResult = await validator.ValidateAsync(
-            otherToken,
-            CreatePolicy(key).AddRequirement(new TenantRequirement("contoso")),
-            CancellationToken.None
-        );
+        var result = await validator.ValidateAsync(token, policy, CancellationToken.None);
 
-        Assert.True(result.IsValid);
-        Assert.False(otherResult.IsValid);
-        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, otherResult.FailureCode);
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
     }
 
     [Fact]

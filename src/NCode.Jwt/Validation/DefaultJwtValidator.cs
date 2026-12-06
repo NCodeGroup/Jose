@@ -344,7 +344,7 @@ internal sealed class DefaultJwtValidator(
     // neither may serve any. A key verifies or decrypts only within its validity window, judged with the same clock
     // skew the token's own lifetime gets: an expired key is never tried, so a token it signed, or that was encrypted
     // to it, is refused once the key has expired, while a retired key still serves what it signed until then.
-    // See [NCodeGroup/identity ADR-1403](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1403-a-stored-secret-has-an-active-window-inside-its-validity-window-honored-on-every-use.md).
+    // See ADR-1579 decision 4.
     private IEnumerable<SecretKey> FilterKeys(
         IEnumerable<SecretKey> secretKeys,
         string use,

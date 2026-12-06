@@ -100,7 +100,7 @@ public class DefaultCredentialSelectorTests : BaseTests
     public void TryGetSigningCredentials_WhenTheFirstKeyIsNotActiveYet_SelectsTheActiveKey()
     {
         // The upcoming key is published ahead of its activation and fits the algorithm, yet it signs nothing until
-        // it activates ([NCodeGroup/identity ADR-1403](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1403-a-stored-secret-has-an-active-window-inside-its-validity-window-honored-on-every-use.md)).
+        // it activates (ADR-1579 decision 3).
         var upcomingKey = CreateKey(
             ECCurve.NamedCurves.nistP256,
             new KeyMetadata { KeyId = "upcoming", ActivatesWhen = Now.AddSeconds(1) }

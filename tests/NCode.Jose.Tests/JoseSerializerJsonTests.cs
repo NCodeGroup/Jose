@@ -428,6 +428,38 @@ public class JoseSerializerJsonTests : BaseTests
     }
 
     [Fact]
+    public async Task EncodeJwe_GeneralMultipleRecipients_GeneratesNewContentKeyEachTime()
+    {
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [AesKwRecipient("aes-1"), AesKwRecipient("aes-2")],
+        };
+
+        var firstToken = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var secondToken = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+
+        // A256KW wraps deterministically, so equal encrypted keys would mean an equal content key
+        var firstEncryptedKey = JsonElement
+            .Parse(firstToken)
+            .GetProperty("recipients")[0]
+            .GetProperty("encrypted_key")
+            .GetString();
+        var secondEncryptedKey = JsonElement
+            .Parse(secondToken)
+            .GetProperty("recipients")[0]
+            .GetProperty("encrypted_key")
+            .GetString();
+        Assert.NotEqual(firstEncryptedKey, secondEncryptedKey);
+    }
+
+    [Fact]
     public async Task EncodeJwe_WithSharedUnprotectedHeaderAndAad_RoundTrips()
     {
         var recipient = RsaRecipient("rsa-1");

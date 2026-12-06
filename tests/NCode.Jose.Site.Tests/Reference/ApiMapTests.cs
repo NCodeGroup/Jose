@@ -60,8 +60,10 @@ public partial class ApiMapTests
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
 
+    #region ApiMap Tests
+
     [Fact]
-    public void ApiMap_ListsEveryPublicType()
+    public void ApiMap_WhenComparedWithThePackages_ListsEveryPublicType()
     {
         var path = Path.Combine(FindRepositoryRoot(), MapPath);
         var expected = CreateMap();
@@ -81,7 +83,7 @@ public partial class ApiMapTests
     }
 
     [Fact]
-    public void ApiMap_SeparatesAdjacentCodeSpans()
+    public void ApiMap_WhenASummaryHasAdjacentCodeSpans_KeepsThemApart()
     {
         // A summary's own backticks are written as apostrophes, so two backticks in a
         // row can only be two code spans with nothing between them, which the page runs
@@ -91,8 +93,12 @@ public partial class ApiMapTests
         Assert.DoesNotContain("``", map, StringComparison.Ordinal);
     }
 
+    #endregion
+
+    #region Packages Property Tests
+
     [Fact]
-    public void Packages_ListEveryProjectUnderSrc()
+    public void Packages_WhenComparedWithSrc_ListEveryProject()
     {
         var root = FindRepositoryRoot();
         var source = Path.Combine(root, "src");
@@ -110,8 +116,12 @@ public partial class ApiMapTests
         Assert.Equal(packages, projects);
     }
 
+    #endregion
+
+    #region ApiMapPage Tests
+
     [Fact]
-    public void ApiMapPage_ShowsEveryPackage()
+    public void ApiMapPage_WhenRead_ShowsEveryPackage()
     {
         var root = FindRepositoryRoot();
         var path = Path.Combine(root, PagePath);
@@ -123,6 +133,8 @@ public partial class ApiMapTests
             Assert.Contains(component, page, StringComparison.Ordinal);
         }
     }
+
+    #endregion
 
     private static string Remedy =>
         $"set {UpdateVariable}=1, run this test again and commit the file it writes.";

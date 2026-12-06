@@ -120,8 +120,8 @@ public static class DefaultRegistration
                 DefaultRemoteKeyProviderCatalog
             >();
 
-            // The remote key resolver reads a key's public half and creates the remote key for the secret generator,
-            // the serializer and every key ring ([NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md)).
+            // The remote key resolver is the one path that resolves, reads and creates a remote key, for every caller
+            // that creates, binds, reads or loads one (ADR-1578 decision 1).
             serviceCollection.TryAddSingleton<IRemoteKeyResolver, DefaultRemoteKeyResolver>();
 
             var symmetricDescriptor = ServiceDescriptor.Singleton<

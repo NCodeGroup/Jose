@@ -234,12 +234,10 @@ public partial class ApiMapTests
             File.Exists(path),
             $"{path} does not exist: the package has no XML docs."
         );
+        var text = File.ReadAllText(path, Utf8);
         // White space between two elements, as in <c>JWK</c> <c>crv</c>, keeps their
         // code spans apart.
-        var document = XDocument.Parse(
-            File.ReadAllText(path, Utf8),
-            LoadOptions.PreserveWhitespace
-        );
+        var document = XDocument.Parse(text, LoadOptions.PreserveWhitespace);
         var documentation = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var member in document.Descendants("member"))
         {

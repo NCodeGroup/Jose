@@ -3,7 +3,6 @@
 
 namespace NCode.Jose.Secrets.RemoteKeys;
 
-// See ADR-1576.
 // See ADR-1568.
 public class DefaultRemoteKeyProviderCatalogTests : BaseTests
 {

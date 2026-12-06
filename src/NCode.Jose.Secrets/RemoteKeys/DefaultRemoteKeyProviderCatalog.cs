@@ -15,7 +15,6 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
 /// <exception cref="InvalidOperationException">A provider name is invalid or registered twice, a provider has no
 /// descriptor, or a descriptor has no provider.</exception>
-// See ADR-1576.
 // See ADR-1568.
 internal sealed class DefaultRemoteKeyProviderCatalog(
     IEnumerable<IRemoteKeyProvider> providers,

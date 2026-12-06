@@ -23,8 +23,8 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// <remarks>
 /// <para>
 /// AWS KMS has no versions of an asymmetric key, so every key the provider creates is a new KMS key in the configured
-/// region, tagged under the configured tag prefix with its owner, secret, algorithm, group and deployment. The identifier of a key is its ARN, and
-/// every call that uses the key goes to the region that the ARN names.
+/// region, tagged under the configured tag prefix with its owner, secret, algorithm, group and deployment. The
+/// identifier of a key is its ARN, and every call that uses the key goes to the region that the ARN names.
 /// </para>
 /// <para>
 /// The provider refuses a public key that is not a key of the requested usage and specification for the requested
@@ -687,6 +687,9 @@ internal class AwsKmsRemoteKeyProvider(
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
     /// Thrown when <paramref name="keyId"/> is not a KMS key ARN.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured tag prefix is not set.
     /// </exception>
     public async ValueTask RetagKeyAsync(
         string keyId,

@@ -68,8 +68,10 @@ public class EncryptAndDecryptAJweSamples
         );
         // end-snippet
 
+        var parts = token.Split('.');
+
         Assert.Equal(Payload, payload);
-        Assert.Equal(5, token.Split('.').Length);
+        Assert.Equal(5, parts.Length);
     }
 
     [Fact]
@@ -84,9 +86,10 @@ public class EncryptAndDecryptAJweSamples
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJweDirect
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
         var contentKey = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "aes-1" },
-            RandomNumberGenerator.GetBytes(32)
+            keyBytes
         );
 
         if (
@@ -126,9 +129,10 @@ public class EncryptAndDecryptAJweSamples
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJwePassword
+        const string password = "correct horse battery staple";
         var passwordKey = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "backup" },
-            "correct horse battery staple".AsSpan()
+            password
         );
 
         if (
@@ -166,12 +170,12 @@ public class EncryptAndDecryptAJweSamples
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        Assert.True(
-            algorithms.TryGetKeyManagementAlgorithm("RSA-OAEP-256", out var rsaOaep256)
-        );
-        Assert.True(
-            algorithms.TryGetAuthenticatedEncryptionAlgorithm("A256GCM", out var a256Gcm)
-        );
+        if (!algorithms.TryGetKeyManagementAlgorithm("RSA-OAEP-256", out var rsaOaep256))
+            Assert.Fail("RSA-OAEP-256 is not registered.");
+        if (
+            !algorithms.TryGetAuthenticatedEncryptionAlgorithm("A256GCM", out var a256Gcm)
+        )
+            Assert.Fail("A256GCM is not registered.");
         using var rsa = RSA.Create(2048);
         using var otherRsa = RSA.Create(2048);
         var key = keyFactory.CreateRsa(new KeyMetadata { KeyId = "rsa-1" }, rsa);

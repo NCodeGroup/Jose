@@ -207,7 +207,15 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
         );
         encryptedContentKey[ChunkByteCount..].CopyTo(r);
 
-        Span<byte> a = stackalloc byte[ChunkByteCount];
+        using var blockLease = BufferFactory.Rent(
+            WorkspaceByteCount,
+            isSensitive: true,
+            out Span<byte> blocks
+        );
+        var decryptBuffer = blocks[..IntermediateByteCount];
+        var b = blocks[IntermediateByteCount..BlockPairByteCount];
+        var a = blocks.Slice(BlockPairByteCount, ChunkByteCount);
+        var xorBuffer = blocks.Slice(BlockPairByteCount + ChunkByteCount, ChunkByteCount);
         encryptedContentKey[..ChunkByteCount].CopyTo(a);
 
         /*
@@ -219,15 +227,6 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                        A = MSB(64, B)
                        R[i] = LSB(64, B)
         */
-
-        Span<byte> xorBuffer = stackalloc byte[ChunkByteCount];
-        using var blockLease = BufferFactory.Rent(
-            IntermediateByteCount * 2,
-            isSensitive: true,
-            out Span<byte> blocks
-        );
-        var decryptBuffer = blocks[..IntermediateByteCount];
-        var b = blocks[IntermediateByteCount..];
 
         for (var j = 5; j >= 0; --j)
         {

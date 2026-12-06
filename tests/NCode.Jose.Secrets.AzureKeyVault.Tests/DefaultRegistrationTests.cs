@@ -50,7 +50,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
         var serviceCollection = AddAzureKeyVaultRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri)
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app")
             ),
             clientFactory.Object
         );
@@ -66,6 +67,7 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Contains(providers, x => x is AzureKeyVaultRemoteKeyProvider);
         Assert.Contains(sources, x => x is AzureKeyVaultRemoteKeyDescriptors);
         Assert.Equal(VaultUri, options.VaultUri);
+        Assert.Equal("my-app", options.TagPrefix);
         Assert.True(options.HardwareProtected);
     }
 
@@ -75,7 +77,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
         var serviceCollection = AddAzureKeyVaultRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri)
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app")
             ),
             clientFactory.Object
         );
@@ -111,7 +114,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
         var serviceCollection = AddAzureKeyVaultRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri)
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app")
             ),
             clientFactory.Object,
             times: 2
@@ -188,7 +192,8 @@ public class DefaultRegistrationTests : BaseTests
             .AddSecretsLibrary()
             .AddAzureKeyVaultRemoteKeyProviderIfConfigured(
                 CreateConfiguration(
-                    ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri)
+                    ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+                    ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app")
                 )
             );
 

@@ -31,6 +31,8 @@ internal class DefaultDPoPProofService(
 {
     private const int JtiSizeBytes = 16;
     private const int JwsSegmentCount = 3;
+    private const string InvalidJwkError =
+        "The DPoP proof 'jwk' header is not a valid JSON Web Key.";
 
     private TimeProvider TimeProvider { get; } = timeProvider;
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
@@ -266,7 +268,7 @@ internal class DefaultDPoPProofService(
             || keyType.Length == 0
         )
         {
-            error = "The DPoP proof 'jwk' header is not a valid JSON Web Key.";
+            error = InvalidJwkError;
             return false;
         }
 
@@ -293,7 +295,7 @@ internal class DefaultDPoPProofService(
         }
         catch (ArgumentException)
         {
-            error = "The DPoP proof 'jwk' header is not a valid JSON Web Key.";
+            error = InvalidJwkError;
             return false;
         }
 

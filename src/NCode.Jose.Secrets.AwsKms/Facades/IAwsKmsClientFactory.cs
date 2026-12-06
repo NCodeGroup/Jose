@@ -7,8 +7,9 @@ using JetBrains.Annotations;
 namespace NCode.Jose.Secrets.AwsKms.Facades;
 
 /// <summary>
-/// Runs calls with the AWS Key Management Service client for a region, so the code that wraps and unwraps keys can be
-/// tested without calling AWS.
+/// Runs calls with the AWS Key Management Service client for a region. The AWS KMS provider makes every call to the
+/// service through it, a host's own code that reaches the same service can build on it, and a test can replace it so
+/// that nothing calls AWS.
 /// </summary>
 // See ADR-1569 decision 2.
 [PublicAPI]

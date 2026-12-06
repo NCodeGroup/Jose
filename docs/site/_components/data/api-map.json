@@ -367,7 +367,7 @@
           "name": "RemoteKeyProviderNames",
           "namespace": "NCode.Jose.Secrets.RemoteKeys",
           "kind": "static class",
-          "summary": "Contains the names of the remote key providers that the library ships. The name is an open string, so these are not necessarily all of the providers that exist. Each name is the name of the key wrapper for the same key management service, so one name selects one service."
+          "summary": "Contains the names of the remote key providers that the library ships. The name is an open string, so these are not necessarily all of the providers that exist. Each name names the provider of one key management service, so one name selects one service."
         },
         {
           "id": "ncode-jose-secrets-remotekeys-remotekeyreference",
@@ -519,7 +519,7 @@
           "name": "IAwsKmsClientFactory",
           "namespace": "NCode.Jose.Secrets.AwsKms.Facades",
           "kind": "interface",
-          "summary": "Runs calls with the AWS Key Management Service client for a region, so the code that wraps and unwraps keys can be tested without calling AWS."
+          "summary": "Runs calls with the AWS Key Management Service client for a region. The AWS KMS provider makes every call to the service through it, a host's own code that reaches the same service can build on it, and a test can replace it so that nothing calls AWS."
         },
         {
           "id": "ncode-jose-secrets-awskms-options-awskmsremotekeyprovideroptions",
@@ -567,7 +567,7 @@
           "name": "IAzureKeyVaultClientFactory",
           "namespace": "NCode.Jose.Secrets.AzureKeyVault.Facades",
           "kind": "interface",
-          "summary": "Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault, so the code that wraps and unwraps keys and the code that creates keys can be tested without calling Azure."
+          "summary": "Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault. The Azure Key Vault provider makes every call to the service through it, a host's own code that reaches the same service can build on it, and a test can replace it so that nothing calls Azure."
         },
         {
           "id": "ncode-jose-secrets-azurekeyvault-options-azurekeyvaultremotekeyprovideroptions",

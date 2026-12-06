@@ -46,7 +46,8 @@ public interface IRemoteKeyProvider
     /// operation can fail.
     /// </returns>
     /// <exception cref="InvalidOperationException">The provider has no key-creation location, as its descriptor's
-    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says.</exception>
+    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says, or its options name no prefix for the tags or
+    /// labels it writes on its keys.</exception>
     ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
         RemoteKeyCreationRequest request,
         CancellationToken cancellationToken
@@ -150,6 +151,8 @@ public interface IRemoteKeyProvider
     /// <param name="deployment">The deployment to tag the key with.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes when the key carries the deployment.</returns>
+    /// <exception cref="InvalidOperationException">The provider's options name no prefix for the tags or labels it
+    /// writes on its keys.</exception>
     // See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
     ValueTask RetagKeyAsync(string keyId, string deployment, CancellationToken cancellationToken);
 
@@ -176,7 +179,8 @@ public interface IRemoteKeyProvider
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The keys, streamed as the service returns them.</returns>
     /// <exception cref="InvalidOperationException">The provider has no key-creation location, as its descriptor's
-    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says.</exception>
+    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says, or its options name no prefix for the tags or
+    /// labels it writes on its keys.</exception>
     // See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
     IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,

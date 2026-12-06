@@ -65,7 +65,8 @@ public partial class ApiMapTests
     [Fact]
     public void ApiMap_WhenComparedWithThePackages_ListsEveryPublicType()
     {
-        var path = Path.Combine(FindRepositoryRoot(), MapPath);
+        var root = FindRepositoryRoot();
+        var path = Path.Combine(root, MapPath);
         var expected = CreateMap();
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
@@ -74,10 +75,12 @@ public partial class ApiMapTests
             return;
         }
 
-        Assert.True(File.Exists(path), $"{MapPath} does not exist: {Remedy}");
+        var exists = File.Exists(path);
+        Assert.True(exists, $"{MapPath} does not exist: {Remedy}");
         var actual = File.ReadAllText(path, Utf8);
+        var matches = string.Equals(expected, actual, StringComparison.Ordinal);
         Assert.True(
-            string.Equals(expected, actual, StringComparison.Ordinal),
+            matches,
             $"{MapPath} differs from the packages' public types: {Remedy}"
         );
     }
@@ -150,7 +153,8 @@ public partial class ApiMapTests
             directory = directory.Parent
         )
         {
-            if (File.Exists(Path.Combine(directory.FullName, "NCode.Jose.slnx")))
+            var solution = Path.Combine(directory.FullName, "NCode.Jose.slnx");
+            if (File.Exists(solution))
                 return directory.FullName;
         }
 
@@ -182,7 +186,8 @@ public partial class ApiMapTests
             )
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .Select(type => CreateType(type, documentation));
-        return new ApiMapPackage(ToId(packageName), packageName, [.. types]);
+        var id = ToId(packageName);
+        return new ApiMapPackage(id, packageName, [.. types]);
     }
 
     private static ApiMapType CreateType(
@@ -196,7 +201,9 @@ public partial class ApiMapTests
         var summary = documentation.GetValueOrDefault(docId, string.Empty);
         var name = FormatName(type);
         var ns = type.Namespace ?? string.Empty;
-        return new ApiMapType(ToId(ns + "." + name), name, ns, GetKind(type), summary);
+        var id = ToId(ns + "." + name);
+        var kind = GetKind(type);
+        return new ApiMapType(id, name, ns, kind, summary);
     }
 
     private static string FormatName(Type type)
@@ -236,16 +243,17 @@ public partial class ApiMapTests
         return type.IsAbstract ? "abstract class" : "class";
     }
 
-    private static string ToId(string name) =>
-        IdPattern().Replace(name.ToLowerInvariant(), "-").Trim('-');
+    private static string ToId(string name)
+    {
+        var lowerCase = name.ToLowerInvariant();
+        return IdPattern().Replace(lowerCase, "-").Trim('-');
+    }
 
     private static Dictionary<string, string> LoadDocumentation(Assembly assembly)
     {
         var path = Path.ChangeExtension(assembly.Location, ".xml");
-        Assert.True(
-            File.Exists(path),
-            $"{path} does not exist: the package has no XML docs."
-        );
+        var exists = File.Exists(path);
+        Assert.True(exists, $"{path} does not exist: the package has no XML docs.");
         var text = File.ReadAllText(path, Utf8);
         // White space between two elements, as in <c>JWK</c> <c>crv</c>, keeps their
         // code spans apart.
@@ -270,7 +278,8 @@ public partial class ApiMapTests
     {
         var builder = new StringBuilder();
         AppendText(builder, summary);
-        return WhitespacePattern().Replace(builder.ToString(), " ").Trim();
+        var text = builder.ToString();
+        return WhitespacePattern().Replace(text, " ").Trim();
     }
 
     private static void AppendText(StringBuilder builder, XElement element)
@@ -280,24 +289,25 @@ public partial class ApiMapTests
             switch (node)
             {
                 case XText text:
-                    builder.Append(text.Value.Replace('`', '\''));
+                    var plain = text.Value.Replace('`', '\'');
+                    builder.Append(plain);
                     break;
                 case XElement { Name.LocalName: "see" or "seealso" } see
                     when see.Attribute("cref") is { } cref:
-                    builder.Append('`').Append(ShortName(cref.Value)).Append('`');
+                    var shortName = ShortName(cref.Value);
+                    builder.Append('`').Append(shortName).Append('`');
                     break;
                 case XElement { Name.LocalName: "see" } see
                     when see.Attribute("langword") is { } word:
                     builder.Append('`').Append(word.Value).Append('`');
                     break;
                 case XElement { Name.LocalName: "paramref" or "typeparamref" } reference:
-                    builder
-                        .Append('`')
-                        .Append((string?)reference.Attribute("name"))
-                        .Append('`');
+                    var referenceName = (string?)reference.Attribute("name");
+                    builder.Append('`').Append(referenceName).Append('`');
                     break;
                 case XElement { Name.LocalName: "c" } code:
-                    builder.Append('`').Append(code.Value.Replace('`', '\'')).Append('`');
+                    var codeText = code.Value.Replace('`', '\'');
+                    builder.Append('`').Append(codeText).Append('`');
                     break;
                 case XElement child:
                     builder.Append(' ');

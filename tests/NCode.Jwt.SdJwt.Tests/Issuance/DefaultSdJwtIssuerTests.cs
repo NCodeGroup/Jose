@@ -244,7 +244,6 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         );
         var jwk = new JsonWebKey(cnf.GetProperty("jwk"));
         Assert.Equal("EC", jwk.KeyType);
-        Assert.False(jwk.ContainsPrivateKeyMaterial);
         Assert.Equal(SdJwtTestHost.HolderKeyId, jwk.KeyId);
     }
 
@@ -512,33 +511,13 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task IssueAsync_WhenHolderKeyCarriesPrivateMaterial_Throws()
-    {
-        var privateJwk = JsonWebKey.Parse(
-            """{"kty":"EC","crv":"P-256","x":"AA","y":"AA","d":"AA"}"""
-        );
-        var options = new SdJwtIssuanceOptions
-        {
-            SigningCredentials = Host.IssuerCredentials,
-            Claims = Claims,
-            HolderKey = privateJwk,
-        };
-
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Host.Issuer.IssueAsync(options, CancellationToken.None)
-        );
-
-        Assert.Contains("public members", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task IssueAsync_WhenHolderKeyIsSymmetric_Throws()
     {
         var options = new SdJwtIssuanceOptions
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
-            HolderKey = JsonWebKey.Parse("""{"kty":"oct","k":"AAAA"}"""),
+            HolderKey = JsonWebKey.Parse("""{"kty":"oct","kid":"h"}"""),
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>

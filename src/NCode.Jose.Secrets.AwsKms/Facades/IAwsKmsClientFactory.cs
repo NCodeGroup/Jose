@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.AwsKms.Facades;
 /// Runs calls with the AWS Key Management Service client for a region, so the code that wraps and unwraps keys can be
 /// tested without calling AWS.
 /// </summary>
-// See [NCodeGroup/identity ADR-1235](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1235-stored-secrets-and-grant-payloads-are-protected-by-a-key-hierarchy-under-an-external-root-key.md).
+// See ADR-1569 decision 2.
 [PublicAPI]
 public interface IAwsKmsClientFactory
 {

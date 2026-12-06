@@ -18,7 +18,7 @@ namespace NCode.Jose.Credentials;
 /// while it is in its active window: a key published ahead of its activation, a retired key and an expired key never
 /// sign or encrypt, whatever algorithm they fit.
 /// </summary>
-// See [NCodeGroup/identity ADR-1403](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1403-a-stored-secret-has-an-active-window-inside-its-validity-window-honored-on-every-use.md).
+// See ADR-1579 decision 3.
 internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentialSelector
 {
     private static bool IsSecretKeyUseCompatible(SecretKey secretKey, string expectedUse) =>

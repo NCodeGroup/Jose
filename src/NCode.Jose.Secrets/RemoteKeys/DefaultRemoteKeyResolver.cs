@@ -17,8 +17,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <param name="secretKeyTypeCatalog">The catalog of secret key-type descriptors.</param>
 /// <param name="remoteKeyProviderCatalog">The catalog of registered remote key providers.</param>
 /// <param name="remoteKeyDescriptorCatalog">The catalog of the rows of the mapping vocabulary.</param>
-// See [NCodeGroup/identity ADR-1476](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1476-the-management-api-creates-a-tenants-remote-key-and-binds-one-only-after-proving-it.md).
-// See [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1578 decisions 1 and 2.
 internal sealed class DefaultRemoteKeyResolver(
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
     IRemoteKeyProviderCatalog remoteKeyProviderCatalog,

@@ -11,7 +11,6 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <see cref="IRemoteKeyDescriptorSource"/> instances contribute, without constructing a provider.
 /// </summary>
 // See ADR-1568.
-// See [NCodeGroup/identity ADR-1476](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1476-the-management-api-creates-a-tenants-remote-key-and-binds-one-only-after-proving-it.md).
 [PublicAPI]
 public interface IRemoteKeyDescriptorCatalog
 {

@@ -33,7 +33,7 @@ public abstract class AsymmetricSecretKey(
     /// intermediate CA's, or an empty list. A TLS client presents them with its certificate, so a server that trusts
     /// only the root can build the chain (RFC 8446 §4.4.2). They are public; no private key material is included.
     /// </summary>
-    // See [NCodeGroup/identity ADR-1300](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1300-the-protocol-client-authenticates-with-a-key-rings-tls-client-certificate-and-its-issuers-certificates.md).
+    // See ADR-1581 decision 1.
     public IReadOnlyList<ReadOnlyMemory<byte>> IssuerCertificatesRawData { get; } =
         issuerCertificatesRawData ?? [];
 

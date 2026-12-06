@@ -23,7 +23,6 @@ returns `IServiceBuilder<CoseLibrary>`. `AddCoseAlgorithm(…)` on that builder 
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [COSE and CWT](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/cose-and-cwt.md)
 - [ADR-1409](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
   COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0

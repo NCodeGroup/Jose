@@ -24,7 +24,7 @@ namespace NCode.Jose.Secrets.AwsKms.Facades;
 /// is stored is kept: the others are never stored, so <see cref="Dispose"/> cannot dispose them.
 /// </para>
 /// </remarks>
-// See [NCodeGroup/identity ADR-1235](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1235-stored-secrets-and-grant-payloads-are-protected-by-a-key-hierarchy-under-an-external-root-key.md) and [NCodeGroup/identity ADR-1414](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1414-a-tenant-can-wrap-its-master-keys-under-a-root-key-it-controls.md).
+// See ADR-1569 decision 2.
 [ExcludeFromCodeCoverage(
     Justification = "Creates AWS SDK clients; a passthrough to AWSSDK.KeyManagementService."
 )]

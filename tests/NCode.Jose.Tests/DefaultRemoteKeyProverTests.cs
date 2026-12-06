@@ -9,7 +9,7 @@ using NCode.Jose.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests;
 
-// See [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1578 decision 3.
 public class DefaultRemoteKeyProverTests : BaseTests
 {
     private const string RemoteKeyId = "remote-key-1";

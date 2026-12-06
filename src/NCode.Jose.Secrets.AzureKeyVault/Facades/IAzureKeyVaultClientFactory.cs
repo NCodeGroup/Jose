@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 /// Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault, so the code that
 /// wraps and unwraps keys and the code that creates keys can be tested without calling Azure.
 /// </summary>
-// See [NCodeGroup/identity ADR-1260](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1260-a-key-wrapper-is-one-open-contract-and-each-key-management-service-has-a-key-wrapper-package.md) and ADR-1569.
+// See ADR-1569 decision 2.
 [PublicAPI]
 public interface IAzureKeyVaultClientFactory
 {

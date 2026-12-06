@@ -63,7 +63,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
     /// <exception cref="ArgumentException">The collection does not hold exactly one certificate with a private
     /// key.</exception>
-    // See [NCodeGroup/identity ADR-1300](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1300-the-protocol-client-authenticates-with-a-key-rings-tls-client-certificate-and-its-issuers-certificates.md).
+    // See ADR-1581 decision 2.
     AsymmetricSecretKey Create(KeyMetadata metadata, X509Certificate2Collection certificates);
 
     /// <summary>

@@ -42,10 +42,10 @@ public static class SecretEncodings
     /// <summary>
     /// Indicates that the stored material is a self-describing, one-way <b>verifier</b> of a shared secret, such as a
     /// <c>client_secret</c> that is only ever compared: it confirms a presented secret and the secret cannot be read
-    /// back from it. A verifier is not key material; it is still stored encrypted, like every encoding that is not
-    /// public.
+    /// back from it. A verifier is not key material; it is still stored encrypted, like every encoding for which
+    /// <see cref="IsUnprotected"/> is <see langword="false"/>.
     /// </summary>
-    // See [NCodeGroup/identity ADR-1391](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1391-a-client-secret-is-a-one-way-verifier-unless-its-method-keys-from-its-utf-8-octets.md).
+    // See ADR-1560 decision 4 and ADR-1582 decision 2.
     public const string Verifier = "verifier";
 
     /// <summary>
@@ -56,15 +56,16 @@ public static class SecretEncodings
     public const string Remote = "remote";
 
     /// <summary>
-    /// Determines whether a secret encoding holds only public key material, which is stored without encryption. Every
-    /// other encoding holds private or symmetric material and is always stored encrypted.
+    /// Determines whether a secret encoding holds only public key material, which is stored without encryption.
+    /// A reference to a remote key is stored without encryption too (<see cref="IsUnprotected"/>); every other
+    /// encoding holds a secret and is always stored encrypted.
     /// </summary>
     /// <param name="secretEncoding">The secret encoding to evaluate.</param>
     /// <returns>
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Spki"/> or <see cref="X509"/>;
     /// otherwise, <see langword="false"/>.
     /// </returns>
-    // See [NCodeGroup/identity ADR-1235](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1235-stored-secrets-and-grant-payloads-are-protected-by-a-key-hierarchy-under-an-external-root-key.md).
+    // See ADR-1582 decision 2.
     public static bool IsPublic(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);
@@ -110,7 +111,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Verifier"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    // See [NCodeGroup/identity ADR-1391](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1391-a-client-secret-is-a-one-way-verifier-unless-its-method-keys-from-its-utf-8-octets.md).
+    // See ADR-1560 decision 4.
     public static bool IsVerifier(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);

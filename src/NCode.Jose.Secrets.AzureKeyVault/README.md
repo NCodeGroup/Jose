@@ -34,16 +34,15 @@ identifier parser, `AzureKeyVaultKeyId`, are public.
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [Remote keys](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/remote-keys.md)
-- [Encryption at rest](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/encryption-at-rest.md)
 - [ADR-1569](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
   each key management service has a remote-key provider package whose client is its public seam.
 - [ADR-1574](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
   a remote key provider names the keys it creates under a prefix the host configures.
 - [ADR-1576](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md):
   each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls.
-- [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md):
-  a protocol client's and a BFF's keys can be held in a key management service.
+- [ADR-1575](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
+  a remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
+  checked locally.
 - [ADR-1577](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md):
   a remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys
   recoverably.

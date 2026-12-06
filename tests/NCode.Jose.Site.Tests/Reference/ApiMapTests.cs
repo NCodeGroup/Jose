@@ -16,11 +16,13 @@ namespace NCode.Jose.Site.Reference;
 /// The API map on /reference/api-map/: docs/site/_components/data/api-map.json lists every public type of every
 /// package, with its kind and the summary of its XML documentation, as this test computes them from the packages'
 /// assemblies (ADR-1570). With NCODE_JOSE_UPDATE_API_MAP set to 1, the test writes the file instead of comparing it.
+/// Every project under src/ is a package the map lists and the page shows, so a new package can't be left out.
 /// </summary>
 public partial class ApiMapTests
 {
     private const string MapPath = "docs/site/_components/data/api-map.json";
     private const string UpdateVariable = "NCODE_JOSE_UPDATE_API_MAP";
+    private const string PagePath = "docs/site/reference/api-map.mdx";
 
     private static string[] Packages { get; } =
     [
@@ -76,6 +78,39 @@ public partial class ApiMapTests
             string.Equals(expected, actual, StringComparison.Ordinal),
             $"{MapPath} differs from the packages' public types: {Remedy}"
         );
+    }
+
+    [Fact]
+    public void Packages_ListEveryProjectUnderSrc()
+    {
+        var root = FindRepositoryRoot();
+        var source = Path.Combine(root, "src");
+        List<string> projects = [];
+        foreach (var folder in Directory.GetDirectories(source))
+        {
+            var name = Path.GetFileName(folder);
+            var project = Path.Combine(folder, name + ".csproj");
+            if (File.Exists(project))
+                projects.Add(name);
+        }
+
+        projects.Sort(StringComparer.Ordinal);
+        string[] packages = [.. Packages.Order(StringComparer.Ordinal)];
+        Assert.Equal(packages, projects);
+    }
+
+    [Fact]
+    public void ApiMapPage_ShowsEveryPackage()
+    {
+        var root = FindRepositoryRoot();
+        var path = Path.Combine(root, PagePath);
+        var page = File.ReadAllText(path, Utf8);
+
+        foreach (var package in Packages)
+        {
+            var component = $"<ApiMap package=\"{package}\" />";
+            Assert.Contains(component, page, StringComparison.Ordinal);
+        }
     }
 
     private static string Remedy =>

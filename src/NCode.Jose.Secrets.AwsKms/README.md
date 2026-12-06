@@ -15,6 +15,13 @@ the default credential chain of the AWS SDK, never from configuration.
 when the host starts; `AddAwsKmsRemoteKeyProviderIfConfigured(configuration)` registers it only when that section
 exists.
 
+`TagPrefix` names the application that owns the keys and is required when `Region` is set: 1 to 32 lowercase letters and
+digits in groups separated by single hyphens, beginning with a letter, and not `aws`, such as `my-app`. The provider
+tags each key it creates `<TagPrefix>:owner`, `<TagPrefix>:secret`, `<TagPrefix>:algorithm`, `<TagPrefix>:group` and
+`<TagPrefix>:deployment`, and describes it as `<TagPrefix> key <secret> of <owner>`. It lists only the keys whose tags
+carry the prefix, so two applications in one region never list each other's keys. Retagging writes the
+`<TagPrefix>:deployment` tag on the key that the identifier names, whether or not that key carries the prefix.
+
 The service's client seam, `IAwsKmsClientFactory`, and the key ARN parser, `AwsKmsKeyArn`, are public.
 
 ## Related Packages
@@ -28,6 +35,8 @@ The service's client seam, `IAwsKmsClientFactory`, and the key ARN parser, `AwsK
 - [Encryption at rest](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/encryption-at-rest.md)
 - [ADR-1569](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
   each key management service has a remote-key provider package whose client is its public seam.
+- [ADR-1574](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
+  a remote key provider names the keys it creates under a prefix the host configures.
 - [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md):
   a tenant's signing and encryption keys can be held in a key management service.
 - [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md):

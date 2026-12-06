@@ -1,1 +1,3 @@
 #nullable enable
+NCode.Jose.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.TagPrefix.get -> string?
+NCode.Jose.Secrets.AzureKeyVault.Options.AzureKeyVaultRemoteKeyProviderOptions.TagPrefix.set -> void

@@ -28,9 +28,9 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// <para>
 /// The group of a creation request names a Cloud KMS crypto key in the configured key ring, and every key the provider
 /// creates for the group is a version of that crypto key. The provider creates the crypto key, a signing or decryption
-/// key as the requested row says, with the algorithm of the row, the configured protection level and labels that name
-/// its group and algorithm, the first time a version is created in a crypto key that does not exist. The identifier of
-/// a key is the resource name of its crypto key version.
+/// key as the requested row says, with the algorithm of the row, the configured protection level and labels under the
+/// configured label prefix that name its group, algorithm and deployment, the first time a version is created in a
+/// crypto key that does not exist. The identifier of a key is the resource name of its crypto key version.
 /// </para>
 /// <para>
 /// A version of a hardware key is generated asynchronously, so reading the public key of a version polls the version
@@ -55,19 +55,28 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 ) : IRemoteKeyProvider
 {
     /// <summary>
-    /// The key of the label that carries the group of a crypto key.
+    /// The name of the label that carries the group of a crypto key.
     /// </summary>
-    internal const string GroupLabelKey = "ncode-identity-group";
+    internal const string GroupLabelName = "group";
 
     /// <summary>
-    /// The key of the label that carries the JOSE algorithm of a crypto key, in lower case.
+    /// The name of the label that carries the JOSE algorithm of a crypto key, in lower case.
     /// </summary>
-    internal const string AlgorithmLabelKey = "ncode-identity-algorithm";
+    internal const string AlgorithmLabelName = "algorithm";
 
     /// <summary>
-    /// The key of the label that carries the name of the deployment that created a crypto key.
+    /// The name of the label that carries the name of the deployment that created a crypto key.
     /// </summary>
-    internal const string DeploymentLabelKey = "ncode-identity-deployment";
+    internal const string DeploymentLabelName = "deployment";
+
+    /// <summary>
+    /// Gets the key of a label: the configured label prefix, a hyphen and the label's name, such as
+    /// <c>my-app-group</c>.
+    /// </summary>
+    /// <param name="labelPrefix">The configured label prefix.</param>
+    /// <param name="name">The name of the label, such as <see cref="GroupLabelName"/>.</param>
+    /// <returns>The key of the label.</returns>
+    internal static string GetLabelKey(string labelPrefix, string name) => $"{labelPrefix}-{name}";
 
     private static TimeSpan InitialPollDelay { get; } = TimeSpan.FromMilliseconds(250);
     private static TimeSpan MaxPollDelay { get; } = TimeSpan.FromSeconds(4);
@@ -102,7 +111,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured key ring is not a Cloud KMS key ring name.
+    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set.
     /// </exception>
     /// <exception cref="ArgumentException">
     /// Thrown when the key specification of the algorithm of <paramref name="request"/> is not a Cloud KMS algorithm.
@@ -118,6 +127,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(request);
 
         var keyRing = GetKeyRing();
+        var labelPrefix = GetLabelPrefix();
 
         var row = request.Algorithm;
         if (!KeySpecs.ContainsKey(row.KeySpec))
@@ -130,7 +140,12 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
         var cryptoKeyName = $"{keyRing}/cryptoKeys/{GetCryptoKeyId(request)}";
 
-        var version = await CreateVersionAsync(cryptoKeyName, request, cancellationToken);
+        var version = await CreateVersionAsync(
+            cryptoKeyName,
+            request,
+            labelPrefix,
+            cancellationToken
+        );
 
         var versionName = version.Name;
         var versionOfCryptoKey = false;
@@ -437,6 +452,9 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     /// <exception cref="ArgumentException">
     /// Thrown when <paramref name="keyId"/> is not a Cloud KMS crypto key version name.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured label prefix is not set.
+    /// </exception>
     public async ValueTask RetagKeyAsync(
         string keyId,
         string deployment,
@@ -455,6 +473,8 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         }
 
         var cryptoKeyName = GoogleCloudKmsKeyName.GetCryptoKeyName(keyId);
+        var labelPrefix = GetLabelPrefix();
+        var deploymentLabelKey = GetLabelKey(labelPrefix, DeploymentLabelName);
         var callSettings = CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
@@ -470,7 +490,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                     var getRequest = new GetCryptoKeyRequest { Name = cryptoKeyName };
                     var cryptoKey = await client.GetCryptoKeyAsync(getRequest, callSettings);
 
-                    cryptoKey.Labels[DeploymentLabelKey] = deployment;
+                    cryptoKey.Labels[deploymentLabelKey] = deployment;
 
                     var updateRequest = new UpdateCryptoKeyRequest
                     {
@@ -506,7 +526,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured key ring is not a Cloud KMS key ring name.
+    /// Thrown when the configured key ring is not a Cloud KMS key ring name, or the label prefix is not set.
     /// </exception>
     public async IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,
@@ -516,6 +536,9 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         ArgumentNullException.ThrowIfNull(request);
 
         var keyRing = GetKeyRing();
+        var labelPrefix = GetLabelPrefix();
+        var deploymentLabelKey = GetLabelKey(labelPrefix, DeploymentLabelName);
+        var groupLabelKey = GetLabelKey(labelPrefix, GroupLabelName);
         var callSettings = CreateCallSettings(
             GoogleCloudKmsCallSettings.Retrying,
             cancellationToken
@@ -531,10 +554,10 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                 )
                 {
                     if (
-                        cryptoKey.Labels.TryGetValue(DeploymentLabelKey, out var deployment)
+                        cryptoKey.Labels.TryGetValue(deploymentLabelKey, out var deployment)
                         && string.Equals(deployment, request.Deployment, StringComparison.Ordinal)
-                        && cryptoKey.Labels.TryGetValue(GroupLabelKey, out var group)
-                        && group.StartsWith(RemoteKeyGroupNames.Prefix, StringComparison.Ordinal)
+                        && cryptoKey.Labels.TryGetValue(groupLabelKey, out var group)
+                        && !string.IsNullOrEmpty(group)
                     )
                     {
                         result.Add(cryptoKey);
@@ -583,7 +606,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                 yield return new RemoteKeyListing
                 {
                     KeyId = version.Name,
-                    GroupName = cryptoKey.Labels[GroupLabelKey],
+                    GroupName = cryptoKey.Labels[groupLabelKey],
                     CreatedWhen = version.CreateTime.ToDateTimeOffset(),
                 };
             }
@@ -603,14 +626,45 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         return keyRing;
     }
 
+    /// <summary>
+    /// Gets the configured label prefix, which the key of every label that the provider writes or reads begins with.
+    /// </summary>
+    /// <returns>The configured label prefix.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured label prefix is not set.
+    /// </exception>
+    private string GetLabelPrefix()
+    {
+        var labelPrefix = ProviderOptions.Value.LabelPrefix;
+        if (string.IsNullOrEmpty(labelPrefix))
+        {
+            throw new InvalidOperationException(
+                "SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix is not set."
+            );
+        }
+
+        return labelPrefix;
+    }
+
     // The suffix separates the crypto keys of the two protection levels, so a change of the option never adds a version
     // of another protection level to an existing crypto key.
     private string GetCryptoKeyId(RemoteKeyCreationRequest request) =>
         $"{request.GroupName}-{(ProviderOptions.Value.HardwareProtected ? 'h' : 's')}";
 
+    /// <summary>
+    /// Creates a version of a crypto key, and creates the crypto key first when it does not exist.
+    /// </summary>
+    /// <param name="cryptoKeyName">The resource name of the crypto key.</param>
+    /// <param name="request">The key to create.</param>
+    /// <param name="labelPrefix">The configured label prefix, for the labels of a crypto key it creates.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// The crypto key version that the service creates.
+    /// </returns>
     private async ValueTask<CryptoKeyVersion> CreateVersionAsync(
         string cryptoKeyName,
         RemoteKeyCreationRequest request,
+        string labelPrefix,
         CancellationToken cancellationToken
     )
     {
@@ -624,7 +678,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             // every version that follows.
         }
 
-        await CreateCryptoKeyAsync(request, cancellationToken);
+        await CreateCryptoKeyAsync(request, labelPrefix, cancellationToken);
 
         return await TryCreateVersionAsync(cryptoKeyName, cancellationToken);
     }
@@ -657,8 +711,23 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         );
     }
 
+    /// <summary>
+    /// Creates the crypto key of the request's group without a version, with the algorithm of the request's row, the
+    /// configured protection level and the labels under the label prefix that name its group, algorithm and
+    /// deployment.
+    /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <param name="labelPrefix">The configured label prefix.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task that completes when the crypto key exists.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the algorithm of <paramref name="request"/> is not a signing or decryption row.
+    /// </exception>
     private async ValueTask CreateCryptoKeyAsync(
         RemoteKeyCreationRequest request,
+        string labelPrefix,
         CancellationToken cancellationToken
     )
     {
@@ -684,9 +753,12 @@ internal class GoogleCloudKmsRemoteKeyProvider(
             },
             Labels =
             {
-                { GroupLabelKey, request.GroupName },
-                { AlgorithmLabelKey, request.Algorithm.Algorithm.ToLowerInvariant() },
-                { DeploymentLabelKey, request.Deployment },
+                { GetLabelKey(labelPrefix, GroupLabelName), request.GroupName },
+                {
+                    GetLabelKey(labelPrefix, AlgorithmLabelName),
+                    request.Algorithm.Algorithm.ToLowerInvariant()
+                },
+                { GetLabelKey(labelPrefix, DeploymentLabelName), request.Deployment },
             },
         };
 

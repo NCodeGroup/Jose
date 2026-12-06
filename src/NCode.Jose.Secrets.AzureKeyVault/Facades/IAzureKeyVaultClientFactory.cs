@@ -8,8 +8,9 @@ using JetBrains.Annotations;
 namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 
 /// <summary>
-/// Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault, so the code that
-/// wraps and unwraps keys and the code that creates keys can be tested without calling Azure.
+/// Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault. The Azure Key
+/// Vault provider makes every call to the service through it, a host's own code that reaches the same service can
+/// build on it, and a test can replace it so that nothing calls Azure.
 /// </summary>
 // See ADR-1569 decision 2.
 [PublicAPI]
@@ -18,7 +19,7 @@ public interface IAzureKeyVaultClientFactory
     /// <summary>
     /// Runs an operation with the client for the specified key, with the deployment's own identity. The same client
     /// serves every call with the same key version identifier, and a new client serves each call with a versionless
-    /// identifier, so a wrap always uses the key's current version.
+    /// identifier, so an operation the client runs locally always uses the key's current version.
     /// </summary>
     /// <typeparam name="TResult">The type of the result of the operation.</typeparam>
     /// <param name="keyId">The identifier of a Key Vault or Managed HSM key, with or without a version, such as

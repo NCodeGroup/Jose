@@ -16,8 +16,9 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 /// key client that creates keys, which never retries.
 /// </summary>
 /// <remarks>
-/// A client downloads its key on first use and then wraps locally with that key version for its whole lifetime, so a
-/// versionless identifier gets a new client for each call, and a wrap therefore always uses the key's current version.
+/// A client downloads its key on first use and then runs the public-key operations, such as wrapping and verifying,
+/// locally with that key version for its whole lifetime, so a versionless identifier gets a new client for each call,
+/// and such an operation therefore always uses the key's current version.
 /// A client first requests a token on its first call, so creating a client never fails for lack of credentials; the
 /// first call that uses one does.
 /// </remarks>
@@ -79,9 +80,9 @@ public sealed class AzureDirectoryClients
             );
         }
 
-        // A cached client of a versionless identifier would keep wrapping with the version that was current when it was
-        // created, even after the key is rotated and that version disabled. Wraps are rare, so downloading the key
-        // again for each one is cheap.
+        // A cached client of a versionless identifier would keep running public-key operations with the version that
+        // was current when it was created, even after the key is rotated and that version disabled. Calls with a
+        // versionless identifier are rare, so downloading the key again for each one is cheap.
         return CreateClient(keyId, Credential);
     }
 

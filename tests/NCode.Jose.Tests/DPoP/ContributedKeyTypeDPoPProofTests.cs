@@ -74,7 +74,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         );
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        var generated = descriptor.GenerateKeyMaterial(
+        using var generated = descriptor.GenerateKeyMaterial(
             new SecretKeyGenerationParameters { KeySizeBits = 256 },
             ref keyMaterialWriter
         );

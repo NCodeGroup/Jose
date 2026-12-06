@@ -60,10 +60,14 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretK
         RandomNumberGenerator.Fill(key);
 
         // Reveal-once plaintext for symmetric shared secrets ([NCodeGroup/identity ADR-1050](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1050-a-secret-is-generated-by-the-server-revealed-once-and-never-cached.md)); asymmetric private keys stay null.
-        var secretMaterial = BinaryTextEncoding.EncodeToString(
+        // See ADR-1572.
+        using var lease = BinaryTextEncoding.RentEncoded(
             key,
-            BinaryTextFormat.Base64UrlStrict
+            BinaryTextFormat.Base64UrlStrict,
+            isSensitive: true,
+            out Span<char> text
         );
+        var secretMaterial = Secret.Create<char>(text);
         keyMaterial.Advance(keySizeBytes);
 
         return new GeneratedSecretKeyMaterial

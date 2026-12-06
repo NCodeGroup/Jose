@@ -74,7 +74,10 @@ public interface ISecretKeyTypeDescriptor
     /// <param name="parameters">The requested generation parameters.</param>
     /// <param name="keyMaterial">The writer that receives the raw private key, rented as sensitive.</param>
     /// <typeparam name="TWriter">The type of the writer.</typeparam>
-    /// <returns>The description of the generated key material.</returns>
+    /// <returns>
+    /// The description of the generated key material, which the caller owns and disposes once it has read its
+    /// <see cref="GeneratedSecretKeyMaterial.SecretMaterial"/>.
+    /// </returns>
     GeneratedSecretKeyMaterial GenerateKeyMaterial<TWriter>(
         SecretKeyGenerationParameters parameters,
         ref TWriter keyMaterial

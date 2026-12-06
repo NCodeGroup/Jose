@@ -129,7 +129,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             OwnerId = "tenant-1",
             SecretId = "secret-1",
             Algorithm = row,
-            GroupName = "ncid-group-1",
+            GroupName = "group-1",
             Deployment = "deployment-1",
         };
 
@@ -1695,7 +1695,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     private static CryptoKey CreateCryptoKey(
         string id,
         string deployment = "deployment-1",
-        string group = "ncid-group-1"
+        string group = "group-1"
     ) =>
         new()
         {
@@ -1749,7 +1749,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_EnabledVersion_ListsIt()
     {
-        var cryptoKey = CreateCryptoKey("ncid-group-1-h");
+        var cryptoKey = CreateCryptoKey("group-1-h");
         var version = CreateEnabledVersion(cryptoKey);
         SetupClient<List<CryptoKey>>();
         SetupClient<List<CryptoKeyVersion>>();
@@ -1761,7 +1761,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         var listing = Assert.Single(listings);
         Assert.Equal(version.Name, listing.KeyId);
-        Assert.Equal("ncid-group-1", listing.GroupName);
+        Assert.Equal("group-1", listing.GroupName);
         Assert.Equal(CreatedWhen, listing.CreatedWhen);
         Assert.Null(listing.OwnerId);
         Assert.Null(listing.SecretId);
@@ -1770,7 +1770,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_Version_IsListedWithTheStateFilterAndTheRetryingSettings()
     {
-        var cryptoKey = CreateCryptoKey("ncid-group-1-h");
+        var cryptoKey = CreateCryptoKey("group-1-h");
         ListCryptoKeysRequest? sentCryptoKeys = null;
         CallSettings? sentCryptoKeySettings = null;
         ListCryptoKeyVersionsRequest? sentVersions = null;
@@ -1810,7 +1810,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_VersionThatIsNotEnabled_SkipsIt()
     {
-        var cryptoKey = CreateCryptoKey("ncid-group-1-h");
+        var cryptoKey = CreateCryptoKey("group-1-h");
         var version = CreateEnabledVersion(cryptoKey);
         version.State = CryptoKeyVersion.Types.CryptoKeyVersionState.DestroyScheduled;
         SetupClient<List<CryptoKey>>();
@@ -1828,7 +1828,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     public async Task ListKeysAsync_CryptoKeyOfAnotherDeployment_SkipsIt()
     {
         SetupClient<List<CryptoKey>>();
-        SetupListCryptoKeys([CreateCryptoKey("ncid-group-1-h", deployment: "deployment-2")]);
+        SetupListCryptoKeys([CreateCryptoKey("group-1-h", deployment: "deployment-2")]);
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1837,10 +1837,19 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task ListKeysAsync_CryptoKeyWithoutTheGroupPrefix_SkipsIt()
+    public async Task ListKeysAsync_CryptoKeyOfAnotherLabelPrefix_SkipsIt()
     {
+        var cryptoKey = new CryptoKey
+        {
+            Name = $"{KeyRing}/cryptoKeys/other-key",
+            Labels =
+            {
+                { "other-app-group", "group-1" },
+                { "other-app-deployment", "deployment-1" },
+            },
+        };
         SetupClient<List<CryptoKey>>();
-        SetupListCryptoKeys([CreateCryptoKey("other-key", group: "other-group")]);
+        SetupListCryptoKeys([cryptoKey]);
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1859,6 +1868,18 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
         );
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_LabelPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(labelPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ListAsync(provider, CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("LabelPrefix", exception.Message);
     }
 
     private sealed class FakePagedAsyncEnumerable<TResponse, TResource>(

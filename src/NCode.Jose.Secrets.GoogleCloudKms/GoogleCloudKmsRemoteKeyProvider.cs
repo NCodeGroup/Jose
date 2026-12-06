@@ -553,7 +553,7 @@ internal class GoogleCloudKmsRemoteKeyProvider(
                         cryptoKey.Labels.TryGetValue(deploymentLabelKey, out var deployment)
                         && string.Equals(deployment, request.Deployment, StringComparison.Ordinal)
                         && cryptoKey.Labels.TryGetValue(groupLabelKey, out var group)
-                        && group.StartsWith(RemoteKeyGroupNames.Prefix, StringComparison.Ordinal)
+                        && !string.IsNullOrEmpty(group)
                     )
                     {
                         result.Add(cryptoKey);

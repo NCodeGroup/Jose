@@ -10,7 +10,6 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Provides lookup over the registered <see cref="IRemoteKeyProvider"/> instances. Code that only needs to know which
 /// providers and rows exist reads <see cref="IRemoteKeyDescriptorCatalog"/> instead.
 /// </summary>
-// See ADR-1576.
 // See ADR-1568.
 [PublicAPI]
 public interface IRemoteKeyProviderCatalog

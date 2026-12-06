@@ -10,7 +10,6 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// management service operations. A package registers a source, so anyone adds rows by registering one.
 /// </summary>
 // See ADR-1568.
-// See ADR-1576.
 [PublicAPI]
 public interface IRemoteKeyDescriptorSource
 {

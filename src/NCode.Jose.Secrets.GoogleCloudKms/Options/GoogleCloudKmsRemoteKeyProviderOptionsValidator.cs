@@ -72,7 +72,7 @@ internal sealed partial class GoogleCloudKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                "SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix must be 1 to 32 lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix must be 1 to {MaximumLabelPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, such as my-app."
             );
         }
 

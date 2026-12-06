@@ -7,9 +7,10 @@ using Microsoft.Extensions.Options;
 namespace NCode.Jose.Secrets.AwsKms.Options;
 
 /// <summary>
-/// Validates the AWS Key Management Service remote key provider options when the host starts, so a malformed region, or
-/// a pending window outside the range that the service allows, stops the host instead of failing the first time a key
-/// is created or destroyed. A provider without a region registers, and creates and lists no keys.
+/// Validates the AWS Key Management Service remote key provider options when the host starts, so a malformed region, a
+/// pending window outside the range that the service allows, or a tag prefix that is malformed or missing beside a
+/// region, stops the host instead of failing the first time a key is created or destroyed. A provider without a region
+/// registers, and creates and lists no keys.
 /// </summary>
 // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md) and [NCodeGroup/identity ADR-1137](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1137-configuration-binds-strictly-and-every-option-timer-period-and-retention-is-validated-at-startup.md) (configuration is validated at startup).
 internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
@@ -78,7 +79,7 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
         {
             failures ??= [];
             failures.Add(
-                "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to 32 lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app."
+                $"SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to {MaximumTagPrefixLength} lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app."
             );
         }
 

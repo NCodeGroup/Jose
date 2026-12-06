@@ -435,7 +435,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
             ),
         };
         // Read without the contributed type's rules, 'sk' is not private: only those rules can refuse it.
-        Assert.False(new JsonWebKey(epk.Deserialize<JsonElement>()).ContainsPrivateKeyMaterial);
+        Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(epk.Deserialize<JsonElement>(), null));
         header["epk"] = epk;
 
         var exception = Assert.Throws<JoseException>(() =>

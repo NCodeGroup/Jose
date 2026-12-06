@@ -216,7 +216,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             }
         );
         // Read without the contributed type's rules, 'sk' is not private: only those rules can refuse it.
-        Assert.False(jwk.ContainsPrivateKeyMaterial);
+        Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(jwk.AsElement(), null));
         var signature = new JoseSignatureOptions(CreateCredentials(secretKey))
         {
             TokenType = JoseTokenTypes.DPoPJwt,

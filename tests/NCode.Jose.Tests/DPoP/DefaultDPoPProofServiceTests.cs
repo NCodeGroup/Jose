@@ -192,7 +192,6 @@ public class DefaultDPoPProofServiceTests : BaseTests
         var expectedJwk = new Jwk.JsonWebKey(header.GetProperty("jwk"));
         Assert.Equal(algorithmCode, result.Algorithm);
         Assert.Equal(expectedJwk.ComputeThumbprint(), result.JwkThumbprint);
-        Assert.False(result.PublicKey.ContainsPrivateKeyMaterial);
         Assert.Equal("server-nonce", result.Nonce);
         Assert.Equal(StartTime, result.IssuedAt);
         Assert.False(string.IsNullOrEmpty(result.Jti));

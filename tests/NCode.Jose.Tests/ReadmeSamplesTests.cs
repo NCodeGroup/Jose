@@ -21,6 +21,8 @@ public class ReadmeSamplesTests
         // end-snippet
 
         await using var provider = services.BuildServiceProvider();
+        // Resolving each service is the assertion: GetRequiredService throws when one
+        // isn't registered.
         _ = provider.GetRequiredService<IJoseSerializer>();
     }
 }

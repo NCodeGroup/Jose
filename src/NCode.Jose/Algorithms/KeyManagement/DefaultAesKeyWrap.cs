@@ -195,20 +195,15 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                    R[i] = C[i]
         */
 
-        using var _ = BufferFactory.Rent(
-            encryptedContentKey.Length,
+        using var keyLease = BufferFactory.Rent(
+            contentKeySizeBytes,
             isSensitive: true,
-            out Memory<byte> leaseMemory
+            out Span<byte> r
         );
-        encryptedContentKey.CopyTo(leaseMemory.Span);
-        ReadOnlyMemory<byte> encryptedKeyMemory = leaseMemory;
+        encryptedContentKey[ChunkByteCount..].CopyTo(r);
 
-        var a = encryptedKeyMemory[..ChunkByteCount];
-
-        var r = Enumerable
-            .Range(1, n) // skip first
-            .Select(i => encryptedKeyMemory.Slice(i * ChunkByteCount, ChunkByteCount))
-            .ToArray();
+        Span<byte> a = stackalloc byte[ChunkByteCount];
+        encryptedContentKey[..ChunkByteCount].CopyTo(a);
 
         /*
            2) Compute intermediate values.
@@ -220,23 +215,30 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                        R[i] = LSB(64, B)
         */
 
-        Span<byte> xorBuffer = stackalloc byte[sizeof(long)];
-        Span<byte> decryptBuffer = stackalloc byte[IntermediateByteCount];
+        Span<byte> xorBuffer = stackalloc byte[ChunkByteCount];
+        using var blockLease = BufferFactory.Rent(
+            IntermediateByteCount * 2,
+            isSensitive: true,
+            out Span<byte> blocks
+        );
+        var decryptBuffer = blocks[..IntermediateByteCount];
+        var b = blocks[IntermediateByteCount..];
 
         for (var j = 5; j >= 0; --j)
         {
             for (var i = n - 1; i >= 0; --i)
             {
                 var t = n * j + i + 1u; // coerce as Int64
+                var ri = r.Slice(i * ChunkByteCount, ChunkByteCount);
 
-                Xor(a.Span, t, xorBuffer);
-                Concat(xorBuffer, r[i].Span, decryptBuffer);
+                Xor(a, t, xorBuffer);
+                Concat(xorBuffer, ri, decryptBuffer);
                 // AES-1(K, (A ^ t) | R[i]) is AES on one 128-bit block (RFC 3394 §2.2.2), which is what ECB over
                 // exactly one block computes: no message is decrypted in ECB mode here.
-                var b = aes.DecryptEcb(decryptBuffer, PaddingMode.None).AsMemory();
+                aes.DecryptEcb(decryptBuffer, b, PaddingMode.None);
 
-                a = b[..ChunkByteCount];
-                r[i] = b[ChunkByteCount..];
+                b[..ChunkByteCount].CopyTo(a);
+                b[ChunkByteCount..].CopyTo(ri);
             }
         }
 
@@ -251,13 +253,13 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                Return an error
         */
 
-        if (!a.Span.SequenceEqual(DefaultIV))
+        if (!a.SequenceEqual(DefaultIV))
             throw new JoseEncryptionException(
                 "Failed to decrypt the encrypted content encryption key (CEK). DefaultIV doesn't match."
             );
 
         var contentKeySpan = contentKeyWriter.GetSpan(contentKeySizeBytes);
-        Concat(r, contentKeySpan);
+        r.CopyTo(contentKeySpan);
         contentKeyWriter.Advance(contentKeySizeBytes);
     }
 
@@ -280,14 +282,5 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
 
         a.CopyTo(destination);
         b.CopyTo(destination[a.Length..]);
-    }
-
-    private static void Concat(IEnumerable<ReadOnlyMemory<byte>> buffers, Span<byte> destination)
-    {
-        foreach (var buffer in buffers)
-        {
-            buffer.Span.CopyTo(destination);
-            destination = destination[buffer.Length..];
-        }
     }
 }

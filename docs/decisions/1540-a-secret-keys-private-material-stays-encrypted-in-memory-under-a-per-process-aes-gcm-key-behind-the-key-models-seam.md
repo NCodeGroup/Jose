@@ -77,7 +77,7 @@ random key made once per process, and no package of the product references ASP.N
   — the sensitive rentals
 - [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
   — the product's package names
-- [NCodeGroup/identity ADR-1539](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1539-the-key-model-is-a-package-pair-of-ncode-jose-and-secrets-management-stays-in-ncode-identity-and-builds-on-it.md)
+- [ADR-1562](1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md)
   — the key model's packages
 - [project-template ADR-0155](project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)
   — LTS targets only

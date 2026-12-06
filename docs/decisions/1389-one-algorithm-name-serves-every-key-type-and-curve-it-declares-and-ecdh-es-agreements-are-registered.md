@@ -61,7 +61,7 @@ accepts it.
    (RFC 7518 §4.6).
 8. **The `epk` is a JSON Web Key of the recipient key's type, written and read through that type's descriptors.** The
    algorithm finds the key type's `ISecretKeyTypeDescriptor` and its `JsonWebKeyTypeDescriptor`
-   ([NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md),
+   ([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
    [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md)); a key
    type with no JSON Web Key form cannot carry an ephemeral key and is refused.
    - Writing keeps only the type's required members (RFC 7638 §3.2), so the `epk` holds the minimum that represents the
@@ -76,7 +76,7 @@ accepts it.
     `IsKeyCompatible` when the key is registered, the check the cryptographic runtime makes before it uses the key: an
     Ed25519 key declared for `ECDH-ES` or a P-256 key declared for `ES256K` is refused at registration, not when it is
     first used. Key generation and size declarations are decided in
-    [NCodeGroup/identity ADR-1398](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1398-a-key-is-generated-on-one-named-curve-and-only-symmetric-keys-are-checked-by-size.md).
+    [ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md).
 11. **The decryption key check reads only the configured key.** The JWE decryption-key check asks `IsKeyCompatible`
     too, so a decryption key on the wrong curve is reported as the caller's configuration error, and it never reads
     the token ([RFC 7516 §11.5](https://datatracker.ietf.org/doc/html/rfc7516#section-11.5)). A policy that needs a
@@ -126,11 +126,11 @@ accepts it.
   [RFC 7748 §6](https://datatracker.ietf.org/doc/html/rfc7748#section-6),
   [RFC 7638 §3.2](https://datatracker.ietf.org/doc/html/rfc7638#section-3.2)
 - [ADR-1552](1552-behavior-is-a-service-or-a-strategy-collection-and-the-product-has-no-mediator-seam.md),
-  [NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md),
+  [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
   [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md),
   [ADR-1126](1126-the-ecdh-es-concat-kdf-digest-is-sha-256-and-a-test-oracle-must-conform-to-the-rfc.md),
   [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md),
-  [NCodeGroup/identity ADR-1398](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1398-a-key-is-generated-on-one-named-curve-and-only-symmetric-keys-are-checked-by-size.md)
+  [ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
 - Issue [NCodeGroup/identity#327](https://github.com/NCodeGroup/identity/issues/327)
 - `KeyedAlgorithm`, `AlgorithmKeyType`, `AlgorithmCurve`, `KeyAlgorithmDeclaration` and `IEcdhKeyAgreement` in
   `NCode.Jose.Abstractions`; `AsymmetricSecretKey.CurveName` in `NCode.Jose.Secrets.Abstractions`;

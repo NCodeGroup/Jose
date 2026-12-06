@@ -12,7 +12,7 @@ encryption layer of CBOR Web Tokens ([RFC 8392](https://datatracker.ietf.org/doc
 (18013-5) and of EUDI wallet credentials, and its messages are small enough for constrained devices.
 
 The product already has a JOSE algorithm set and a `SecretKey` model with registered key types
-([NCodeGroup/identity ADR-1067](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1067-secret-key-types-form-one-catalog-and-authenticated-management-callers-discover-the-deployments-capabilities.md),
+([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
 [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md)). An
 implementation package references only abstractions
 ([ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)), an opt-in capability extends the marker of
@@ -139,7 +139,7 @@ The chosen design is the registered, bounded implementation over `System.Formats
   [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964), [RFC 9338](https://datatracker.ietf.org/doc/html/rfc9338),
   [RFC 9360](https://datatracker.ietf.org/doc/html/rfc9360), [RFC 9596](https://datatracker.ietf.org/doc/html/rfc9596)
 - [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md),
-  [NCodeGroup/identity ADR-1067](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1067-secret-key-types-form-one-catalog-and-authenticated-management-callers-discover-the-deployments-capabilities.md),
+  [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
   [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md),
   [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md),
   [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md),

@@ -36,7 +36,7 @@ ML-DSA ships in the core libraries, over the BCL `MLDsa` type.
    `RsaSecretKey`, `EccSecretKey` and `OkpSecretKey`. It carries the `MLDsaAlgorithm` and the raw public key. Two
    internal implementations, one with a private key and one public-only, are reached through
    `AkpSecretKeyTypeDescriptor`, the registered descriptor of the key-type seam
-   ([NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md)).
+   ([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)).
    Public material is written as `SubjectPublicKeyInfo` DER through the buffer writer of the same record. The
    descriptor generates a key pair, imports a public JWK or PEM, exports the public JWK and SPKI PEM, and deserializes
    stored PKCS#8 and SPKI.
@@ -88,7 +88,7 @@ ML-DSA ships in the core libraries, over the BCL `MLDsa` type.
   the PKCS#8 and X.509 encodings; FIPS 204.
 - Issues [NCodeGroup/identity#66](https://github.com/NCodeGroup/identity/issues/66) and
   [NCodeGroup/identity#338](https://github.com/NCodeGroup/identity/issues/338).
-- [NCodeGroup/identity ADR-1104](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1104-a-key-type-is-one-registered-descriptor-and-public-keys-are-imported-and-stored-by-encoding.md),
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md),
   the key-type seam.
 - Code: `NCode.Jose.Secrets.Abstractions` (`AkpSecretKey`), `NCode.Jose.Secrets` (`AkpSecretKeyTypeDescriptor`,
   `MlDsaParameterSets`) and `NCode.Jose` (`DefaultAlgorithmDataSource`, `MlDsaSignatureAlgorithm`).

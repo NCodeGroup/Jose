@@ -501,6 +501,13 @@
           "summary": "Contains the rules for the ARN of an AWS KMS key or alias: whether a value is one, and which region it names."
         },
         {
+          "id": "ncode-jose-secrets-awskms-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets.AwsKms",
+          "kind": "static class",
+          "summary": "Provides opt-in extension methods that register the AWS Key Management Service remote key provider on the secrets-library builder."
+        },
+        {
           "id": "ncode-jose-secrets-awskms-facades-awskmsclientconfiguration",
           "name": "AwsKmsClientConfiguration",
           "namespace": "NCode.Jose.Secrets.AwsKms.Facades",
@@ -527,13 +534,6 @@
           "namespace": "NCode.Jose.Secrets.AwsKms.Options",
           "kind": "class",
           "summary": "Contains the options for the AWS Key Management Service remote key provider, bound from the `DefaultSectionName` configuration section."
-        },
-        {
-          "id": "ncode-jose-secrets-awskms-secretslibraryregistration",
-          "name": "SecretsLibraryRegistration",
-          "namespace": "NCode.Jose.Secrets.AwsKms",
-          "kind": "static class",
-          "summary": "Provides opt-in extension methods that register the AWS Key Management Service remote key provider on the secrets-library builder."
         }
       ]
     },
@@ -547,6 +547,13 @@
           "namespace": "NCode.Jose.Secrets.AzureKeyVault",
           "kind": "static class",
           "summary": "Contains the rules for the identifier of a key in Azure Key Vault or Managed HSM: whether a value is one, and whether it names a key version."
+        },
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault",
+          "kind": "static class",
+          "summary": "Provides opt-in extension methods that register the Azure Key Vault remote key provider on the secrets-library builder."
         },
         {
           "id": "ncode-jose-secrets-azurekeyvault-facades-azuredirectoryclients",
@@ -575,13 +582,6 @@
           "namespace": "NCode.Jose.Secrets.AzureKeyVault.Options",
           "kind": "class",
           "summary": "Contains the options for the Azure Key Vault remote key provider, bound from the `DefaultSectionName` configuration section."
-        },
-        {
-          "id": "ncode-jose-secrets-azurekeyvault-secretslibraryregistration",
-          "name": "SecretsLibraryRegistration",
-          "namespace": "NCode.Jose.Secrets.AzureKeyVault",
-          "kind": "static class",
-          "summary": "Provides opt-in extension methods that register the Azure Key Vault remote key provider on the secrets-library builder."
         }
       ]
     },
@@ -589,6 +589,13 @@
       "id": "ncode-jose-secrets-googlecloudkms",
       "name": "NCode.Jose.Secrets.GoogleCloudKms",
       "types": [
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms",
+          "kind": "static class",
+          "summary": "Provides opt-in extension methods that register the Google Cloud Key Management Service remote key provider on the secrets-library builder."
+        },
         {
           "id": "ncode-jose-secrets-googlecloudkms-facades-defaultgooglecloudkmsclientfactory",
           "name": "DefaultGoogleCloudKmsClientFactory",
@@ -623,13 +630,6 @@
           "namespace": "NCode.Jose.Secrets.GoogleCloudKms.Options",
           "kind": "class",
           "summary": "Contains the options for the Google Cloud Key Management Service remote key provider, bound from the `DefaultSectionName` configuration section."
-        },
-        {
-          "id": "ncode-jose-secrets-googlecloudkms-secretslibraryregistration",
-          "name": "SecretsLibraryRegistration",
-          "namespace": "NCode.Jose.Secrets.GoogleCloudKms",
-          "kind": "static class",
-          "summary": "Provides opt-in extension methods that register the Google Cloud Key Management Service remote key provider on the secrets-library builder."
         }
       ]
     },

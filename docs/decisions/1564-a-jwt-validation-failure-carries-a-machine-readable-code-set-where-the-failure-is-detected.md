@@ -84,8 +84,6 @@ code is set.
   ([ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)).
 - A custom handler names a code for every failure, and an assertion names its own code by calling `Fail` before it
   returns `false`.
-- The `JwtDecodeException` that the validator throws when no candidate key verifies or decrypts a token lists the
-  token, the keys it tried and their exceptions in its message, against decision 6.
 - Smell: code that branches on a failure's text, an enum of failure kinds, or a failure's text that contains the token.
 
 ## References

@@ -180,4 +180,84 @@ public class JsonWebKeyThumbprintTests
             jwk.ComputeThumbprintUri(HashAlgorithmName.SHA1, hashName)
         );
     }
+
+    [Theory]
+    [InlineData("MD5")]
+    [InlineData("md5")]
+    [InlineData("")]
+    public void ComputeThumbprint_WhenHashIsRefused_ThrowsArgumentExceptionNamingIt(
+        string algorithm
+    )
+    {
+        var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+        var hash = new HashAlgorithmName(algorithm);
+
+        var exception = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprint(hash));
+
+        Assert.Equal("hashAlgorithmName", exception.ParamName);
+        Assert.StartsWith(
+            $"The {algorithm} hash algorithm is not supported.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Null(exception.InnerException);
+    }
+
+    [Fact]
+    public void ComputeThumbprint_WhenPlatformLacksTheHash_ThrowsArgumentExceptionNamingIt()
+    {
+        const string algorithm = "NOT-A-HASH";
+        var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+        var hash = new HashAlgorithmName(algorithm);
+
+        var exception = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprint(hash));
+
+        Assert.Equal("hashAlgorithmName", exception.ParamName);
+        Assert.StartsWith(
+            $"The {algorithm} hash algorithm is not supported.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.NotNull(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("MD5")]
+    [InlineData("md5")]
+    [InlineData("")]
+    public void ComputeThumbprintUri_WhenHashIsRefused_ThrowsArgumentExceptionNamingIt(
+        string algorithm
+    )
+    {
+        var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+        var hash = new HashAlgorithmName(algorithm);
+
+        var exception = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprintUri(hash));
+
+        Assert.Equal("hashAlgorithmName", exception.ParamName);
+        Assert.StartsWith(
+            $"The {algorithm} hash algorithm is not supported.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Null(exception.InnerException);
+    }
+
+    [Fact]
+    public void ComputeThumbprintUri_WhenMd5HashNameSupplied_ThrowsArgumentExceptionNamingIt()
+    {
+        var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            jwk.ComputeThumbprintUri(HashAlgorithmName.MD5, "md5")
+        );
+
+        Assert.Equal("hashAlgorithmName", exception.ParamName);
+        Assert.StartsWith(
+            "The MD5 hash algorithm is not supported.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Null(exception.InnerException);
+    }
 }

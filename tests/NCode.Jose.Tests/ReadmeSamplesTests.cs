@@ -21,6 +21,6 @@ public class ReadmeSamplesTests
         // end-snippet
 
         await using var provider = services.BuildServiceProvider();
-        Assert.NotNull(provider.GetRequiredService<IJoseSerializer>());
+        _ = provider.GetRequiredService<IJoseSerializer>();
     }
 }

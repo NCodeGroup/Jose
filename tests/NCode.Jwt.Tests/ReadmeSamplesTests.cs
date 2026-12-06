@@ -81,7 +81,7 @@ public class ReadmeSamplesTests
         // end-snippet
 
         await using var provider = services.BuildServiceProvider();
-        Assert.NotNull(provider.GetRequiredService<IJwtEncoder>());
-        Assert.NotNull(provider.GetRequiredService<IJwtValidator>());
+        _ = provider.GetRequiredService<IJwtEncoder>();
+        _ = provider.GetRequiredService<IJwtValidator>();
     }
 }

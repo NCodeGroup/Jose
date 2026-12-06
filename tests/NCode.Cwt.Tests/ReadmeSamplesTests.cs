@@ -25,7 +25,7 @@ public class ReadmeSamplesTests
         // end-snippet
 
         await using var provider = services.BuildServiceProvider();
-        Assert.NotNull(provider.GetRequiredService<ICwtIssuer>());
-        Assert.NotNull(provider.GetRequiredService<ICwtValidator>());
+        _ = provider.GetRequiredService<ICwtIssuer>();
+        _ = provider.GetRequiredService<ICwtValidator>();
     }
 }

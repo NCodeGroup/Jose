@@ -86,8 +86,10 @@ then runs the Definition of Done, whose Test stage runs the samples and the API 
   is overwritten.
 - A sample that uses an internal member fails the build of `tests/NCode.Jose.Site.Tests`.
 - The gate doesn't build the site: a page that names a key no test defines fails `.github/workflows/docs.yml`.
-- A change that adds, removes or renames a public type, or changes its summary, fails the API map test until
-  `NCODE_JOSE_UPDATE_API_MAP=1 dotnet test --filter FullyQualifiedName~ApiMapTests` rewrites the map in the same change.
+- A change that adds, removes or renames a public type, or changes its summary, fails the API map test until the map
+  is rewritten in the same change, with `NCODE_JOSE_UPDATE_API_MAP` set to `1` and
+  `dotnet test tests/NCode.Jose.Site.Tests --filter FullyQualifiedName~ApiMapTests -- RunConfiguration.TreatNoTestsAsError=true`,
+  which fails when its filter matches no test.
 - A package line that only a site sample runs is uncovered in the gate's Coverage stage, so a sample never stands in for a
   unit test.
 

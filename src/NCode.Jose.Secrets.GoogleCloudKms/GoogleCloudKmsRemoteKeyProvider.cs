@@ -626,6 +626,13 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         return keyRing;
     }
 
+    /// <summary>
+    /// Gets the configured label prefix, which the key of every label that the provider writes or reads begins with.
+    /// </summary>
+    /// <returns>The configured label prefix.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured label prefix is not set.
+    /// </exception>
     private string GetLabelPrefix()
     {
         var labelPrefix = ProviderOptions.Value.LabelPrefix;
@@ -644,6 +651,16 @@ internal class GoogleCloudKmsRemoteKeyProvider(
     private string GetCryptoKeyId(RemoteKeyCreationRequest request) =>
         $"{request.GroupName}-{(ProviderOptions.Value.HardwareProtected ? 'h' : 's')}";
 
+    /// <summary>
+    /// Creates a version of a crypto key, and creates the crypto key first when it does not exist.
+    /// </summary>
+    /// <param name="cryptoKeyName">The resource name of the crypto key.</param>
+    /// <param name="request">The key to create.</param>
+    /// <param name="labelPrefix">The configured label prefix, for the labels of a crypto key it creates.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// The crypto key version that the service creates.
+    /// </returns>
     private async ValueTask<CryptoKeyVersion> CreateVersionAsync(
         string cryptoKeyName,
         RemoteKeyCreationRequest request,
@@ -694,6 +711,20 @@ internal class GoogleCloudKmsRemoteKeyProvider(
         );
     }
 
+    /// <summary>
+    /// Creates the crypto key of the request's group without a version, with the algorithm of the request's row, the
+    /// configured protection level and the labels under the label prefix that name its group, algorithm and
+    /// deployment.
+    /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <param name="labelPrefix">The configured label prefix.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// A task that completes when the crypto key exists.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the algorithm of <paramref name="request"/> is not a signing or decryption row.
+    /// </exception>
     private async ValueTask CreateCryptoKeyAsync(
         RemoteKeyCreationRequest request,
         string labelPrefix,

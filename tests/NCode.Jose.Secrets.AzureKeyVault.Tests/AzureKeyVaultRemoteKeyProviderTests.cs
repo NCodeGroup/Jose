@@ -26,6 +26,18 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     private const string OtherKeyVersionId =
         VaultUri + "/keys/other-key/fedcba9876543210fedcba9876543210";
 
+    private const string TagPrefix = "test-app";
+
+    private const string OwnerTag = "test-app-owner";
+
+    private const string SecretTag = "test-app-secret";
+
+    private const string AlgorithmTag = "test-app-algorithm";
+
+    private const string GroupTag = "test-app-group";
+
+    private const string DeploymentTag = "test-app-deployment";
+
     private static RemoteSigningAlgorithm Rs256 { get; } =
         new()
         {
@@ -86,6 +98,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
     private AzureKeyVaultRemoteKeyProvider CreateProvider(
         string? vaultUri = VaultUri,
+        string? tagPrefix = TagPrefix,
         bool hardwareProtected = true
     ) =>
         new(
@@ -94,6 +107,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
                 new AzureKeyVaultRemoteKeyProviderOptions
                 {
                     VaultUri = vaultUri,
+                    TagPrefix = tagPrefix,
                     HardwareProtected = hardwareProtected,
                 }
             )
@@ -272,11 +286,11 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         Assert.Equal(expectedOperations, options.KeyOperations);
         Assert.Equal(5, options.Tags.Count);
-        Assert.Equal("tenant-1", options.Tags["ncode-identity-owner"]);
-        Assert.Equal("secret-1", options.Tags["ncode-identity-secret"]);
-        Assert.Equal(request.Algorithm.Algorithm, options.Tags["ncode-identity-algorithm"]);
-        Assert.Equal(request.GroupName, options.Tags["ncode-identity-group"]);
-        Assert.Equal("deployment-1", options.Tags[AzureKeyVaultRemoteKeyProvider.DeploymentTagKey]);
+        Assert.Equal("tenant-1", options.Tags[OwnerTag]);
+        Assert.Equal("secret-1", options.Tags[SecretTag]);
+        Assert.Equal(request.Algorithm.Algorithm, options.Tags[AlgorithmTag]);
+        Assert.Equal(request.GroupName, options.Tags[GroupTag]);
+        Assert.Equal("deployment-1", options.Tags[DeploymentTag]);
     }
 
     #region CreateKeyAsync Tests
@@ -418,6 +432,18 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
         );
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_TagPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(tagPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("TagPrefix", exception.Message);
     }
 
     [Fact]
@@ -1152,10 +1178,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var properties = Assert.IsType<KeyProperties>(sent);
         Assert.Equal("ncode-key", properties.Name);
         Assert.Equal(Version, properties.Version);
-        Assert.Equal(
-            "deployment-2",
-            properties.Tags[AzureKeyVaultRemoteKeyProvider.DeploymentTagKey]
-        );
+        Assert.Equal("deployment-2", properties.Tags[DeploymentTag]);
     }
 
     [Fact]
@@ -1163,7 +1186,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
     {
         KeyProperties? sent = null;
         var key = CreateKey(KeyVersionId, null);
-        key.Properties.Tags[AzureKeyVaultRemoteKeyProvider.DeploymentTagKey] = "deployment-1";
+        key.Properties.Tags[DeploymentTag] = "deployment-1";
         key.Properties.Tags["team"] = "identity";
         SetupKeyClient<Response<KeyVaultKey>>(VaultUri);
         SetupGetKey(key);
@@ -1174,7 +1197,7 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
 
         var tags = Assert.IsType<KeyProperties>(sent).Tags;
         Assert.Equal(2, tags.Count);
-        Assert.Equal("deployment-2", tags[AzureKeyVaultRemoteKeyProvider.DeploymentTagKey]);
+        Assert.Equal("deployment-2", tags[DeploymentTag]);
         Assert.Equal("identity", tags["team"]);
     }
 
@@ -1226,6 +1249,18 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("keyId", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task RetagKeyAsync_TagPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(tagPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.RetagKeyAsync(KeyVersionId, "deployment-2", CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("TagPrefix", exception.Message);
     }
 
     #endregion
@@ -1300,10 +1335,10 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         );
 
         properties.Enabled = enabled;
-        properties.Tags[AzureKeyVaultRemoteKeyProvider.GroupTagKey] = group;
-        properties.Tags[AzureKeyVaultRemoteKeyProvider.DeploymentTagKey] = deployment;
-        properties.Tags[AzureKeyVaultRemoteKeyProvider.OwnerTagKey] = "tenant-1";
-        properties.Tags[AzureKeyVaultRemoteKeyProvider.SecretTagKey] = "secret-1";
+        properties.Tags[GroupTag] = group;
+        properties.Tags[DeploymentTag] = deployment;
+        properties.Tags[OwnerTag] = "tenant-1";
+        properties.Tags[SecretTag] = "secret-1";
         return properties;
     }
 

@@ -29,7 +29,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault;
 /// </para>
 /// <para>
 /// A signing key is created for signing and verifying only and a decryption key for unwrapping a content key only,
-/// tagged with its owner, secret, algorithm, group and deployment, and lists the enabled key versions of its
+/// tagged under the configured tag prefix with its owner, secret, algorithm, group and deployment, and lists the enabled key versions of its
 /// deployment. Key Vault signs a digest, so the provider refuses a row that names no digest algorithm. Key Vault agrees
 /// no keys, so the provider holds no key agreement key. The provider refuses a public key that is missing or is not an
 /// RSA or an ECC key with a <see cref="CryptographicException"/>, and a response that names another key version or
@@ -56,28 +56,36 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <summary>
     /// The name of the tag that carries the identifier of the owner of a key.
     /// </summary>
-    internal const string OwnerTagKey = "ncode-identity-owner";
+    internal const string OwnerTagName = "owner";
 
     /// <summary>
     /// The name of the tag that carries the identifier of the secret of a key.
     /// </summary>
-    internal const string SecretTagKey = "ncode-identity-secret";
+    internal const string SecretTagName = "secret";
 
     /// <summary>
     /// The name of the tag that carries the JOSE algorithm of a key.
     /// </summary>
-    internal const string AlgorithmTagKey = "ncode-identity-algorithm";
+    internal const string AlgorithmTagName = "algorithm";
 
     /// <summary>
     /// The name of the tag that carries the group of a key, the name of the stable key whose versions are one owner's
     /// successive keys.
     /// </summary>
-    internal const string GroupTagKey = "ncode-identity-group";
+    internal const string GroupTagName = "group";
 
     /// <summary>
     /// The name of the tag that carries the deployment that created a key.
     /// </summary>
-    internal const string DeploymentTagKey = "ncode-identity-deployment";
+    internal const string DeploymentTagName = "deployment";
+
+    /// <summary>
+    /// Gets the name of a tag: the configured tag prefix, a hyphen and the tag's own name, such as <c>my-app-owner</c>.
+    /// </summary>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <param name="name">The tag's own name, such as <see cref="OwnerTagName"/>.</param>
+    /// <returns>The name of the tag.</returns>
+    internal static string GetTagKey(string tagPrefix, string name) => $"{tagPrefix}-{name}";
 
     private IAzureKeyVaultClientFactory ClientFactory { get; } = clientFactory;
 
@@ -88,7 +96,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured vault URI is not set.
+    /// Thrown when the configured vault URI or tag prefix is not set.
     /// </exception>
     /// <exception cref="ArgumentException">
     /// Thrown when the algorithm of <paramref name="request"/> is not for an RSA or an ECC key, or an ECC key without a
@@ -112,6 +120,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
             );
         }
 
+        var tagPrefix = GetTagPrefix();
+
         var vaultUri = new Uri(providerOptions.VaultUri);
         var name =
             request.GroupName
@@ -123,13 +133,23 @@ internal class AzureKeyVaultRemoteKeyProvider(
         {
             case SecretKeyTypes.Rsa:
             {
-                var rsaOptions = CreateRsaOptions(request, name, providerOptions.HardwareProtected);
+                var rsaOptions = CreateRsaOptions(
+                    request,
+                    name,
+                    providerOptions.HardwareProtected,
+                    tagPrefix
+                );
                 key = await CreateRsaKeyAsync(vaultUri, rsaOptions, cancellationToken);
                 break;
             }
             case SecretKeyTypes.Ecc:
             {
-                var ecOptions = CreateEcOptions(request, name, providerOptions.HardwareProtected);
+                var ecOptions = CreateEcOptions(
+                    request,
+                    name,
+                    providerOptions.HardwareProtected,
+                    tagPrefix
+                );
                 key = await CreateEcKeyAsync(vaultUri, ecOptions, cancellationToken);
                 break;
             }
@@ -469,6 +489,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
         // The key lives in the vault that its identifier names, which stays right when the configured vault changes.
         var keyUri = new Uri(keyId);
         var identifier = new KeyVaultKeyIdentifier(keyUri);
+        var tagPrefix = GetTagPrefix();
+        var deploymentTagKey = GetTagKey(tagPrefix, DeploymentTagName);
 
         try
         {
@@ -484,7 +506,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
                     );
 
                     var properties = current.Value.Properties;
-                    properties.Tags[DeploymentTagKey] = deployment;
+                    properties.Tags[deploymentTagKey] = deployment;
 
                     return await client.UpdateKeyPropertiesAsync(
                         properties,
@@ -529,7 +551,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured vault URI is not set.
+    /// Thrown when the configured vault URI or tag prefix is not set.
     /// </exception>
     public async IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,
@@ -545,6 +567,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 "SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri is not set."
             );
         }
+
+        var tagPrefix = GetTagPrefix();
 
         var vaultUri = new Uri(providerOptions.VaultUri);
 
@@ -592,7 +616,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
             foreach (var properties in versions)
             {
-                var listing = CreateListing(properties, request.Deployment);
+                var listing = CreateListing(properties, request.Deployment, tagPrefix);
                 if (listing is not null)
                 {
                     yield return listing;
@@ -601,7 +625,24 @@ internal class AzureKeyVaultRemoteKeyProvider(
         }
     }
 
-    private static RemoteKeyListing? CreateListing(KeyProperties properties, string deployment)
+    private string GetTagPrefix()
+    {
+        var tagPrefix = ProviderOptions.Value.TagPrefix;
+        if (string.IsNullOrEmpty(tagPrefix))
+        {
+            throw new InvalidOperationException(
+                "SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix is not set."
+            );
+        }
+
+        return tagPrefix;
+    }
+
+    private static RemoteKeyListing? CreateListing(
+        KeyProperties properties,
+        string deployment,
+        string tagPrefix
+    )
     {
         if (properties.Enabled != true)
         {
@@ -609,16 +650,18 @@ internal class AzureKeyVaultRemoteKeyProvider(
         }
 
         var tags = properties.Tags;
+        var deploymentTagKey = GetTagKey(tagPrefix, DeploymentTagName);
         if (
-            !tags.TryGetValue(DeploymentTagKey, out var tagDeployment)
+            !tags.TryGetValue(deploymentTagKey, out var tagDeployment)
             || !string.Equals(tagDeployment, deployment, StringComparison.Ordinal)
         )
         {
             return null;
         }
 
+        var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
         if (
-            !tags.TryGetValue(GroupTagKey, out var groupName)
+            !tags.TryGetValue(groupTagKey, out var groupName)
             || !groupName.StartsWith(RemoteKeyGroupNames.Prefix, StringComparison.Ordinal)
         )
         {
@@ -630,20 +673,23 @@ internal class AzureKeyVaultRemoteKeyProvider(
             return null;
         }
 
+        var ownerTagKey = GetTagKey(tagPrefix, OwnerTagName);
+        var secretTagKey = GetTagKey(tagPrefix, SecretTagName);
         return new RemoteKeyListing
         {
             KeyId = id.AbsoluteUri,
             GroupName = groupName,
             CreatedWhen = createdOn,
-            OwnerId = tags.TryGetValue(OwnerTagKey, out var ownerId) ? ownerId : null,
-            SecretId = tags.TryGetValue(SecretTagKey, out var secretId) ? secretId : null,
+            OwnerId = tags.TryGetValue(ownerTagKey, out var ownerId) ? ownerId : null,
+            SecretId = tags.TryGetValue(secretTagKey, out var secretId) ? secretId : null,
         };
     }
 
     private static CreateRsaKeyOptions CreateRsaOptions(
         RemoteKeyCreationRequest request,
         string name,
-        bool hardwareProtected
+        bool hardwareProtected,
+        string tagPrefix
     )
     {
         var options = new CreateRsaKeyOptions(name, hardwareProtected)
@@ -651,14 +697,15 @@ internal class AzureKeyVaultRemoteKeyProvider(
             KeySize = request.Algorithm.KeySizeBits,
         };
 
-        AddOperationsAndTags(options, request);
+        AddOperationsAndTags(options, request, tagPrefix);
         return options;
     }
 
     private static CreateEcKeyOptions CreateEcOptions(
         RemoteKeyCreationRequest request,
         string name,
-        bool hardwareProtected
+        bool hardwareProtected,
+        string tagPrefix
     )
     {
         var curve = request.Algorithm.Curve;
@@ -675,7 +722,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
             CurveName = new KeyCurveName(curve),
         };
 
-        AddOperationsAndTags(options, request);
+        AddOperationsAndTags(options, request, tagPrefix);
         return options;
     }
 
@@ -692,7 +739,8 @@ internal class AzureKeyVaultRemoteKeyProvider(
 
     private static void AddOperationsAndTags(
         CreateKeyOptions options,
-        RemoteKeyCreationRequest request
+        RemoteKeyCreationRequest request,
+        string tagPrefix
     )
     {
         switch (request.Algorithm)
@@ -711,11 +759,11 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 );
         }
 
-        options.Tags[OwnerTagKey] = request.OwnerId;
-        options.Tags[SecretTagKey] = request.SecretId;
-        options.Tags[AlgorithmTagKey] = request.Algorithm.Algorithm;
-        options.Tags[GroupTagKey] = request.GroupName;
-        options.Tags[DeploymentTagKey] = request.Deployment;
+        options.Tags[GetTagKey(tagPrefix, OwnerTagName)] = request.OwnerId;
+        options.Tags[GetTagKey(tagPrefix, SecretTagName)] = request.SecretId;
+        options.Tags[GetTagKey(tagPrefix, AlgorithmTagName)] = request.Algorithm.Algorithm;
+        options.Tags[GetTagKey(tagPrefix, GroupTagName)] = request.GroupName;
+        options.Tags[GetTagKey(tagPrefix, DeploymentTagName)] = request.Deployment;
     }
 
     private async ValueTask<KeyVaultKey> CreateRsaKeyAsync(

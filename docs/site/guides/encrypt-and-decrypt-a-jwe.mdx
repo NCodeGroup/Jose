@@ -1,0 +1,60 @@
+---
+title: Encrypt and decrypt a JWE
+description: Encrypt a payload as a compact JWE to an RSA key, with a shared key or with a password, and decrypt it.
+---
+
+A JSON Web Encryption (JWE, RFC 7516) hides its payload from everyone but the holder of the right key. `IJoseSerializer` encrypts and decrypts it in the compact serialization, five parts separated by dots. Register the services as [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) does.
+
+## Two algorithms
+
+A JWE takes two algorithms. The key management algorithm, `alg`, decides how the content key reaches the recipient: wrapped with the recipient's RSA key, agreed over an elliptic curve, wrapped with a shared AES key or a password, or used directly. The content encryption algorithm, `enc`, encrypts the payload with that content key. `JoseEncryptionCredentials` takes the recipient's key and both algorithms, and an optional compression algorithm.
+
+## Encrypt to an RSA key
+
+`RSA-OAEP-256` wraps a fresh content key with the recipient's public key, and `A256GCM` encrypts the payload with it:
+
+```cs snippet=SiteJweRsaOaep
+```
+
+## Decrypt it
+
+`DecodeAsync` takes the recipient's key, unwraps the content key and returns the payload:
+
+```cs snippet=SiteJweDecrypt
+```
+
+Decrypting is asynchronous, because the recipient's key may be a remote key that unwraps the content key in a key management service ([Keys](/guides/keys/)).
+
+## Encrypt with a shared key
+
+With `dir`, the shared key is the content key itself, so it must have the size `enc` needs: 256 bits for `A256GCM`. `DEF` compresses the payload before it is encrypted:
+
+```cs snippet=SiteJweDirect
+```
+
+`A128KW`, `A192KW` and `A256KW`, and `A128GCMKW`, `A192GCMKW` and `A256GCMKW`, wrap a fresh content key with a shared AES key instead.
+
+## Encrypt with a password
+
+`CreateSymmetric` takes a password as characters, and the `PBES2` algorithms derive the wrapping key from it:
+
+```cs snippet=SiteJwePassword
+```
+
+## The algorithms
+
+| Kind | Algorithms |
+| --- | --- |
+| Key management | `RSA-OAEP`, `RSA-OAEP-256`, `RSA-OAEP-384`, `RSA-OAEP-512`, `A128KW`, `A192KW`, `A256KW`, `A128GCMKW`, `A192GCMKW`, `A256GCMKW`, `dir`, `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW`, `ECDH-ES+A256KW`, `PBES2-HS256+A128KW`, `PBES2-HS384+A192KW`, `PBES2-HS512+A256KW` |
+| Content encryption | `A128CBC-HS256`, `A192CBC-HS384`, `A256CBC-HS512`, `A128GCM`, `A192GCM`, `A256GCM` |
+| Compression | `DEF` |
+
+`AlgorithmCodes.KeyManagement`, `AlgorithmCodes.AuthenticatedEncryption` and `AlgorithmCodes.Compression` have a constant for each. `NCode.Jose.EdDsa` adds `ECDH-ES` over X25519 and X448 with `AddEdDsa()`.
+
+## Pitfalls
+
+- A JWE that doesn't decrypt throws `JoseEncryptionException`, whatever went wrong: a wrong key, a changed byte or a bad padding all look the same, so the failure tells an attacker nothing.
+- The library implements no `RSA1_5`: its padding oracle is a known attack. Use `RSA-OAEP-256`.
+- With `dir`, every token shares one content key. Prefer a key management algorithm that wraps a fresh content key for each token.
+- A password is only as strong as its guessability: use `PBES2` for keys a person types, such as a backup's, and a random key otherwise.
+- To sign and encrypt a JWT, issue a Nested JWT with `IJwtEncoder`, which signs first and encrypts the signed token ([Issue and validate a JWT](/guides/issue-and-validate-a-jwt/)).

@@ -23,7 +23,6 @@ options validated when the host starts. It is safe to call more than once.
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [Selective disclosure](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/selective-disclosure.md)
 - [ADR-1405](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
   selective disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0

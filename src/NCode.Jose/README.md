@@ -41,7 +41,7 @@ services.AddSecretsLibrary().AddJoseLibrary();
   ECDSA and EdDSA algorithms are fully specified and bound to their curve.
 - [ADR-1118](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1118-ml-dsa-post-quantum-signatures-ship-in-the-core-libraries-over-the-bcl-mldsa-type.md):
   ML-DSA post-quantum signatures ship in the core libraries.
-- [NCodeGroup/identity ADR-1176](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1176-dpop-proofs-are-created-and-validated-by-a-jose-service.md):
-  DPoP proofs are created and validated by a JOSE service.
+- [ADR-1580](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md):
+  DPoP proofs are created and validated by one JOSE service, and their stateful checks stay with the caller.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

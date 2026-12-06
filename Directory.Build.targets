@@ -1,0 +1,89 @@
+<Project>
+  <!-- NCode.Jose's build guards. Directory.Build.targets is read after the project file, so each condition here sees
+       the project's final IsPackable: every folder outside src/ sets it to false in its Directory.Build.props, and the
+       packages under src/ leave it unset (ADR-1559). -->
+
+  <!-- Shipping code reads a wire-supplied NumericDate through NCode.Jose.Json.DateCoercion: the Unix-time factories,
+       which throw on out-of-range input, are banned there (RS0030, ADR-1549). -->
+  <ItemGroup Condition="'$(IsPackable)' != 'false'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.NumericDate.txt" />
+  </ItemGroup>
+
+  <!-- A shipping package never switches off its consumers' [LoggerMessage] generator: Microsoft.Extensions.Telemetry.Abstractions,
+       a dependency of Microsoft.Extensions.Http.Resilience, sets DisableMicrosoftExtensionsLoggingSourceGenerator in
+       every project that consumes it, directly or through another package (ADR-1559). -->
+  <Target
+    Name="RejectLoggingGeneratorReplacement"
+    AfterTargets="ResolveReferences"
+    Condition="'$(IsPackable)' != 'false'"
+  >
+    <ItemGroup>
+      <_TelemetryAbstractionsAnalyzer
+        Include="@(Analyzer)"
+        Condition="'%(Analyzer.NuGetPackageId)' == 'Microsoft.Extensions.Telemetry.Abstractions'"
+      />
+    </ItemGroup>
+    <Error
+      Condition="'$(DisableMicrosoftExtensionsLoggingSourceGenerator)' == 'true' Or '@(_TelemetryAbstractionsAnalyzer)' != ''"
+      Text="A shipping package must not switch off the Microsoft.Extensions.Logging source generator: $(MSBuildProjectName) depends on Microsoft.Extensions.Telemetry.Abstractions or sets DisableMicrosoftExtensionsLoggingSourceGenerator, which replaces the [LoggerMessage] generator of every project that consumes the package. Bound an outbound call through a pipeline that brings neither Microsoft.Extensions.Http.Resilience nor Microsoft.Extensions.Telemetry.Abstractions (ADR-1559)."
+    />
+  </Target>
+
+  <!-- Every package of the .NET release resolves on the target framework's band, with no exception, so a host runs one
+       release's assemblies (ADR-1559). -->
+  <Target
+    Name="RequireRuntimeBand"
+    AfterTargets="ResolveReferences"
+    Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'"
+  >
+    <PropertyGroup>
+      <_RuntimeBandMajor>$([System.Version]::Parse('$(TargetFrameworkVersion.TrimStart(`v`))').Major)</_RuntimeBandMajor>
+    </PropertyGroup>
+    <ItemGroup>
+      <_OffBandReference
+        Include="@(ReferencePath)"
+        Condition="'%(ReferencePath.NuGetPackageId)' != '' And ($([System.String]::Copy('%(ReferencePath.NuGetPackageId)').StartsWith('Microsoft.Extensions.')) Or $([System.String]::Copy('%(ReferencePath.NuGetPackageId)').StartsWith('Microsoft.AspNetCore.')) Or $([System.String]::Copy('%(ReferencePath.NuGetPackageId)').StartsWith('Microsoft.EntityFrameworkCore')) Or '%(ReferencePath.NuGetPackageId)' == 'System.Formats.Cbor' Or '%(ReferencePath.NuGetPackageId)' == 'System.Security.Cryptography.Xml' Or '%(ReferencePath.NuGetPackageId)' == 'System.Text.Json') And !$([System.String]::Copy('%(ReferencePath.NuGetPackageVersion)').StartsWith('$(_RuntimeBandMajor).'))"
+      />
+    </ItemGroup>
+    <Error
+      Condition="'@(_OffBandReference)' != ''"
+      Text="$(MSBuildProjectName) targets .NET $(_RuntimeBandMajor), so every Microsoft.Extensions, ASP.NET Core and EF Core package and the .NET release's System packages resolve at major $(_RuntimeBandMajor): @(_OffBandReference->'%(NuGetPackageId) %(NuGetPackageVersion)', ', '). Pin each at major $(_RuntimeBandMajor) in Directory.Packages.props, and take the dependency that raises one from its newest release on this band (ADR-1559)."
+    />
+  </Target>
+
+  <!-- A project's top-level folder says whether it ships: every project under src/ packs code of its own, with its own
+       README.md as its package readme, and none outside it packs (ADR-1559). -->
+  <Target Name="RequirePackingFollowsFolder" AfterTargets="ResolveReferences">
+    <PropertyGroup>
+      <_ProjectFolderFromRoot>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_ProjectFolderFromRoot>
+      <_ProjectUnderSrc>$(_ProjectFolderFromRoot.StartsWith('src/'))</_ProjectUnderSrc>
+      <_IntermediateFolder Condition="'$(BaseIntermediateOutputPath)' != ''"
+        >$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))</_IntermediateFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PackageOwnSource
+        Include="@(Compile)"
+        Condition="'$(_IntermediateFolder)' == '' Or !$([System.String]::Copy('%(Compile.FullPath)').StartsWith('$(_IntermediateFolder)'))"
+      />
+    </ItemGroup>
+    <Error
+      Condition="'$(_ProjectUnderSrc)' == 'true' And '$(IsPackable)' == 'false'"
+      Text="$(MSBuildProjectName) is under src/, which holds only published packages, so it must pack: remove IsPackable=false, or put the project in the top-level folder of its role (ADR-1559)."
+    />
+    <Error
+      Condition="'$(_ProjectUnderSrc)' == 'true' And !Exists('$(MSBuildProjectDirectory)\README.md')"
+      Text="$(MSBuildProjectName) is under src/, so it ships, and every package carries its own README.md, which nuget.org shows as its readme: add README.md beside the project file (ADR-1559)."
+    />
+    <Error
+      Condition="'$(_ProjectUnderSrc)' == 'true' And '@(_PackageOwnSource)' == ''"
+      Text="$(MSBuildProjectName) is under src/, so it ships, and every package carries code of its own: add the code it exists for, or delete the project and every reference to it (ADR-1559)."
+    />
+    <Error
+      Condition="'$(_ProjectUnderSrc)' != 'true' And '$(IsPackable)' != 'false'"
+      Text="$(MSBuildProjectName) is outside src/, so it must not pack: its top-level folder's Directory.Build.props sets IsPackable to false (ADR-1559)."
+    />
+  </Target>
+
+  <!-- The product's allowed packages and namespaces (ADR-1549, ADR-1538). -->
+  <Import Project="$(MSBuildThisFileDirectory)build/NCode.Jose.Boundary.targets" />
+</Project>

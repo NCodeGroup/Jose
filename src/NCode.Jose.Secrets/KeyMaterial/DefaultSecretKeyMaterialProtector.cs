@@ -8,12 +8,13 @@ namespace NCode.Jose.Secrets.KeyMaterial;
 
 /// <summary>
 /// Provides the default implementation of <see cref="ISecretKeyMaterialProtector"/>: AES-256-GCM under a random key
-/// made once, when the instance is constructed, and held in a pinned buffer that is zeroed when the instance is
-/// disposed. The key is never stored or exported, so material protected by one instance is unreadable by any other, in
-/// this process or another. The protected form is the 12-byte nonce, the ciphertext and the 16-byte tag, 28 bytes
-/// longer than the plaintext, and each protection draws a fresh random nonce.
+/// made once, when the instance is constructed, and held in a <see cref="Secret{T}"/>, a pinned buffer that never
+/// prints the key and is zeroed when the instance is disposed. The key is never stored or exported, so material
+/// protected by one instance is unreadable by any other, in this process or another. The protected form is the 12-byte
+/// nonce, the ciphertext and the 16-byte tag, 28 bytes longer than the plaintext, and each protection draws a fresh
+/// random nonce.
 /// </summary>
-// See ADR-1540.
+// See ADR-1540 and ADR-1567.
 internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProtector, IDisposable
 {
     /// <summary>
@@ -37,15 +38,9 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
     private const int OverheadBytes = NonceSizeBytes + TagSizeBytes;
 
     /// <summary>
-    /// The lease on the pinned buffer that holds the key, which zeroes the buffer when disposed.
+    /// The random AES-256 key of <see cref="KeySizeBytes"/> bytes.
     /// </summary>
-    private IDisposable KeyLease { get; }
-
-    /// <summary>
-    /// The random AES-256 key of <see cref="KeySizeBytes"/> bytes, held in a pinned sensitive buffer that is zeroed on
-    /// dispose.
-    /// </summary>
-    private Memory<byte> Key { get; }
+    private Secret<byte> Key { get; }
 
     /// <summary>
     /// Indicates whether the instance has been disposed and its key zeroed.
@@ -57,8 +52,12 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
     /// </summary>
     public DefaultSecretKeyMaterialProtector()
     {
-        KeyLease = BufferFactory.RentRandom(KeySizeBytes, isSensitive: true, out Memory<byte> key);
-        Key = key;
+        using var lease = BufferFactory.RentRandom(
+            KeySizeBytes,
+            isSensitive: true,
+            out Span<byte> key
+        );
+        Key = Secret.Create<byte>(key);
     }
 
     /// <inheritdoc />
@@ -68,7 +67,7 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
             return;
 
         IsDisposed = true;
-        KeyLease.Dispose();
+        Key.Dispose();
     }
 
     /// <inheritdoc />
@@ -144,6 +143,7 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
 
-        return new AesGcm(Key.Span, TagSizeBytes);
+        var key = Key.Reveal();
+        return new AesGcm(key, TagSizeBytes);
     }
 }

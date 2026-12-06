@@ -98,8 +98,8 @@ internal static class CborGuard
             if (reader.PeekState() != CborReaderState.StartMap)
                 throw Invalid("The CBOR data item is not a map.");
 
-            var length =
-                reader.ReadStartMap() ?? throw Invalid("The map uses an indefinite length.");
+            var length = reader.ReadStartMap()
+                ?? throw Invalid("The map uses an indefinite length.");
 
             // The declared length is peer data; each entry takes at least two bytes.
             var capacity = Math.Min(length, reader.BytesRemaining / 2);
@@ -172,8 +172,7 @@ internal static class CborGuard
         {
             case CborReaderState.StartArray:
             {
-                var length =
-                    reader.ReadStartArray()
+                var length = reader.ReadStartArray()
                     ?? throw Invalid("The CBOR data item uses an indefinite length.");
                 if (depth + 1 > maxDepth)
                     throw LimitExceeded();
@@ -186,8 +185,7 @@ internal static class CborGuard
             }
             case CborReaderState.StartMap:
             {
-                var length =
-                    reader.ReadStartMap()
+                var length = reader.ReadStartMap()
                     ?? throw Invalid("The CBOR data item uses an indefinite length.");
                 if (depth + 1 > maxDepth)
                     throw LimitExceeded();

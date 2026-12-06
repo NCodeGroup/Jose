@@ -118,27 +118,20 @@ public class SecretsLibraryRegistrationTests : BaseTests
             times: 2
         );
 
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(IRemoteKeyProvider)
-                && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProvider)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyProvider)
+            && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProvider)
         );
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(IRemoteKeyDescriptorSource)
-                && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyDescriptors)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyDescriptorSource)
+            && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyDescriptors)
         );
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(IValidateOptions<GoogleCloudKmsRemoteKeyProviderOptions>)
-                && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProviderOptionsValidator)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IValidateOptions<GoogleCloudKmsRemoteKeyProviderOptions>)
+            && x.ImplementationType == typeof(GoogleCloudKmsRemoteKeyProviderOptionsValidator)
         );
-        Assert.Single(
-            serviceCollection,
-            x => x.ServiceType == typeof(IGoogleCloudKmsClientFactory)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IGoogleCloudKmsClientFactory)
         );
     }
 
@@ -197,11 +190,8 @@ public class SecretsLibraryRegistrationTests : BaseTests
             clientFactory.Object
         );
 
-        Assert.DoesNotContain(
-            serviceCollection,
-            d =>
-                d.ServiceType
-                == typeof(IPostConfigureOptions<GoogleCloudKmsRemoteKeyProviderOptions>)
+        Assert.DoesNotContain(serviceCollection, d =>
+            d.ServiceType == typeof(IPostConfigureOptions<GoogleCloudKmsRemoteKeyProviderOptions>)
         );
     }
 
@@ -245,13 +235,11 @@ public class SecretsLibraryRegistrationTests : BaseTests
 
         await using var provider = serviceCollection.BuildServiceProvider();
 
-        Assert.DoesNotContain(
-            provider.GetServices<IRemoteKeyProvider>(),
-            x => x is GoogleCloudKmsRemoteKeyProvider
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyProvider>(), x =>
+            x is GoogleCloudKmsRemoteKeyProvider
         );
-        Assert.DoesNotContain(
-            provider.GetServices<IRemoteKeyDescriptorSource>(),
-            x => x is GoogleCloudKmsRemoteKeyDescriptors
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyDescriptorSource>(), x =>
+            x is GoogleCloudKmsRemoteKeyDescriptors
         );
     }
 

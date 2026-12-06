@@ -158,8 +158,7 @@ public sealed class ObjectJsonConverter(ObjectJsonConverterOptions options) : Js
 
     private object ReadString(ref Utf8JsonReader reader)
     {
-        var value =
-            reader.GetString()
+        var value = reader.GetString()
             ?? throw new JsonException("Unexpected null value for a JSON string token.");
 
         switch (Options.DateString)

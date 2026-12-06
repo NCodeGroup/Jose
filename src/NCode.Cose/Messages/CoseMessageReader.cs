@@ -191,8 +191,7 @@ internal static class CoseMessageReader
         if (reader.PeekState() != CborReaderState.StartArray)
             throw CborGuard.Invalid("The signatures or recipients are not an array.");
 
-        var length =
-            reader.ReadStartArray()
+        var length = reader.ReadStartArray()
             ?? throw CborGuard.Invalid("The signatures or recipients use an indefinite length.");
         if (length < 1)
             throw CborGuard.Invalid("The signatures or recipients array is empty.");

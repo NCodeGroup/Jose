@@ -53,11 +53,9 @@ public class DefaultRegistrationTests
         jose.AddSecp256k1();
 
         Assert.Single(serviceCollection, x => x.ServiceType == typeof(EccCurveSpecification));
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(EccSignatureAlgorithmSpecification)
-                && x.ImplementationInstance is EccSignatureAlgorithmSpecification { Code: "ES256K" }
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(EccSignatureAlgorithmSpecification)
+            && x.ImplementationInstance is EccSignatureAlgorithmSpecification { Code: "ES256K" }
         );
 
         await using var serviceProvider = serviceCollection.BuildServiceProvider();

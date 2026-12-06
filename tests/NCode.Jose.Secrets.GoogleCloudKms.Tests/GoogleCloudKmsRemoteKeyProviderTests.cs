@@ -254,10 +254,10 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         {
             Name = name ?? versionName,
             Pem = pem,
-            PemCrc32C =
-                pemCrc32C ?? GoogleCloudKmsChecksum.Compute(SecureEncoding.UTF8.GetBytes(pem)),
-            Algorithm =
-                algorithm ?? CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.EcSignP256Sha256,
+            PemCrc32C = pemCrc32C
+                ?? GoogleCloudKmsChecksum.Compute(SecureEncoding.UTF8.GetBytes(pem)),
+            Algorithm = algorithm
+                ?? CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.EcSignP256Sha256,
         };
     }
 
@@ -695,14 +695,11 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         SetupClient<CryptoKeyVersion>();
         SetupClient<PublicKey>();
         SetupGetVersion(_ => CryptoKeyVersion.Types.CryptoKeyVersionState.Enabled);
-        SetupGetPublicKey(
-            CreatePublicKey(versionName),
-            (publicKeyRequest, settings) =>
-            {
-                sent = publicKeyRequest;
-                sentSettings = settings;
-            }
-        );
+        SetupGetPublicKey(CreatePublicKey(versionName), (publicKeyRequest, settings) =>
+        {
+            sent = publicKeyRequest;
+            sentSettings = settings;
+        });
         var provider = CreateProvider();
 
         await ReadPublicKeyAsync(
@@ -882,14 +879,11 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         AsymmetricSignRequest? sent = null;
         CallSettings? sentSettings = null;
         SetupClient<AsymmetricSignResponse>();
-        SetupSign(
-            CreateDigestSignResponse(signature),
-            (request, settings) =>
-            {
-                sent = request;
-                sentSettings = settings;
-            }
-        );
+        SetupSign(CreateDigestSignResponse(signature), (request, settings) =>
+        {
+            sent = request;
+            sentSettings = settings;
+        });
         var provider = CreateProvider();
         var buffer = new byte[512];
 
@@ -920,9 +914,8 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         var digest = RandomNumberGenerator.GetBytes(32);
         byte[]? sentDigest = null;
         SetupClient<AsymmetricSignResponse>();
-        SetupSign(
-            CreateDigestSignResponse([1, 2, 3]),
-            (request, _) => sentDigest = request.Digest.Sha256.ToByteArray()
+        SetupSign(CreateDigestSignResponse([1, 2, 3]), (request, _) =>
+            sentDigest = request.Digest.Sha256.ToByteArray()
         );
         var provider = CreateProvider();
 
@@ -1208,14 +1201,11 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         AsymmetricDecryptRequest? sent = null;
         CallSettings? sentSettings = null;
         SetupClient<AsymmetricDecryptResponse>();
-        SetupDecrypt(
-            CreateDecryptResponse(plaintext),
-            (request, settings) =>
-            {
-                sent = request;
-                sentSettings = settings;
-            }
-        );
+        SetupDecrypt(CreateDecryptResponse(plaintext), (request, settings) =>
+        {
+            sent = request;
+            sentSettings = settings;
+        });
         var provider = CreateProvider();
         var buffer = new byte[64];
 
@@ -1767,22 +1757,16 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         CallSettings? sentVersionSettings = null;
         SetupClient<List<CryptoKey>>();
         SetupClient<List<CryptoKeyVersion>>();
-        SetupListCryptoKeys(
-            [cryptoKey],
-            (request, settings) =>
-            {
-                sentCryptoKeys = request;
-                sentCryptoKeySettings = settings;
-            }
-        );
-        SetupListCryptoKeyVersions(
-            [CreateEnabledVersion(cryptoKey)],
-            (request, settings) =>
-            {
-                sentVersions = request;
-                sentVersionSettings = settings;
-            }
-        );
+        SetupListCryptoKeys([cryptoKey], (request, settings) =>
+        {
+            sentCryptoKeys = request;
+            sentCryptoKeySettings = settings;
+        });
+        SetupListCryptoKeyVersions([CreateEnabledVersion(cryptoKey)], (request, settings) =>
+        {
+            sentVersions = request;
+            sentVersionSettings = settings;
+        });
         var provider = CreateProvider();
 
         await ListAsync(provider, CancellationToken.None);

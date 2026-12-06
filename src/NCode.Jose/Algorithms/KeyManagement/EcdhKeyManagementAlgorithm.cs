@@ -110,8 +110,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             );
         }
 
-        var exported =
-            descriptor.ExportPublicKey(ephemeralPublicKey)
+        var exported = descriptor.ExportPublicKey(ephemeralPublicKey)
             ?? throw new JoseException(
                 "The ephemeral public key cannot be represented as a JSON Web Key."
             );

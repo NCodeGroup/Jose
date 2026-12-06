@@ -119,8 +119,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             out int bytesWritten
         )
         {
-            var privateKey =
-                ((XkpSecretKey)secretKey).Pkcs8PrivateKey
+            var privateKey = ((XkpSecretKey)secretKey).Pkcs8PrivateKey
                 ?? throw new InvalidOperationException("The key holds only its public half.");
             using var ecdsa = ECDsa.Create();
             ecdsa.ImportPkcs8PrivateKey(privateKey, out _);

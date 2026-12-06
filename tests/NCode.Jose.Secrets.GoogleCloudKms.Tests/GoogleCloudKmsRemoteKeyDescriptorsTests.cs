@@ -108,9 +108,8 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
         Assert.Equal(Expected.Length, rows.Count);
         foreach (var expected in Expected)
         {
-            var row = Assert.Single(
-                rows,
-                x => x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
+            var row = Assert.Single(rows, x =>
+                x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
             );
             Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, row.Provider);
             Assert.Equal("sig", row.Use);
@@ -133,9 +132,8 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
         Assert.Equal(ExpectedDecryption.Length, rows.Count);
         foreach (var expected in ExpectedDecryption)
         {
-            var row = Assert.Single(
-                rows,
-                x => x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
+            var row = Assert.Single(rows, x =>
+                x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
             );
             Assert.Equal(RemoteKeyProviderNames.GoogleCloudKms, row.Provider);
             Assert.Equal("enc", row.Use);
@@ -171,9 +169,8 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
     {
         var source = CreateSource();
 
-        Assert.All(
-            source.Algorithms.OfType<RemoteSigningAlgorithm>(),
-            row => Assert.NotNull(row.DigestAlgorithm)
+        Assert.All(source.Algorithms.OfType<RemoteSigningAlgorithm>(), row =>
+            Assert.NotNull(row.DigestAlgorithm)
         );
     }
 
@@ -182,26 +179,16 @@ public class GoogleCloudKmsRemoteKeyDescriptorsTests
     {
         var source = CreateSource();
 
-        Assert.All(
-            source.Algorithms,
-            row =>
-            {
-                Assert.True(
-                    GoogleCloudKmsRemoteKeyProvider.TryGetAlgorithm(row.KeySpec, out var algorithm)
-                );
-                Assert.NotEqual(
-                    Google
-                        .Cloud
-                        .Kms
-                        .V1
-                        .CryptoKeyVersion
-                        .Types
-                        .CryptoKeyVersionAlgorithm
-                        .Unspecified,
-                    algorithm
-                );
-            }
-        );
+        Assert.All(source.Algorithms, row =>
+        {
+            Assert.True(
+                GoogleCloudKmsRemoteKeyProvider.TryGetAlgorithm(row.KeySpec, out var algorithm)
+            );
+            Assert.NotEqual(
+                Google.Cloud.Kms.V1.CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.Unspecified,
+                algorithm
+            );
+        });
     }
 
     [Fact]

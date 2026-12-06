@@ -69,32 +69,26 @@ public sealed class DefaultAwsKmsClientFactory : IAwsKmsClientFactory, IDisposab
 
     private AmazonKeyManagementServiceClient GetRegionClient(string region) =>
         RegionClients
-            .GetOrAdd(
-                region,
-                static name => new Lazy<AmazonKeyManagementServiceClient>(
-                    () =>
-                    {
-                        var config = AwsKmsClientConfiguration.Create(name);
-                        return new AmazonKeyManagementServiceClient(config);
-                    },
-                    LazyThreadSafetyMode.PublicationOnly
-                )
-            )
+            .GetOrAdd(region, static name => new Lazy<AmazonKeyManagementServiceClient>(
+                () =>
+                {
+                    var config = AwsKmsClientConfiguration.Create(name);
+                    return new AmazonKeyManagementServiceClient(config);
+                },
+                LazyThreadSafetyMode.PublicationOnly
+            ))
             .Value;
 
     private AmazonKeyManagementServiceClient GetNoRetryRegionClient(string region) =>
         NoRetryRegionClients
-            .GetOrAdd(
-                region,
-                static name => new Lazy<AmazonKeyManagementServiceClient>(
-                    () =>
-                    {
-                        var config = AwsKmsClientConfiguration.CreateWithoutRetry(name);
-                        return new AmazonKeyManagementServiceClient(config);
-                    },
-                    LazyThreadSafetyMode.PublicationOnly
-                )
-            )
+            .GetOrAdd(region, static name => new Lazy<AmazonKeyManagementServiceClient>(
+                () =>
+                {
+                    var config = AwsKmsClientConfiguration.CreateWithoutRetry(name);
+                    return new AmazonKeyManagementServiceClient(config);
+                },
+                LazyThreadSafetyMode.PublicationOnly
+            ))
             .Value;
 
     /// <summary>

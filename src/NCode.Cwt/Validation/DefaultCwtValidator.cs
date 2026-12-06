@@ -92,8 +92,7 @@ internal class DefaultCwtValidator(ICoseSerializer serializer, TimeProvider time
                 );
         }
 
-        var keys =
-            parameters.ValidationKeys
+        var keys = parameters.ValidationKeys
             ?? await ResolveKeysAsync(parameters, info, cancellationToken);
 
         var understood = parameters.UnderstoodCriticalHeaders;
@@ -255,8 +254,7 @@ internal class DefaultCwtValidator(ICoseSerializer serializer, TimeProvider time
         CancellationToken cancellationToken
     )
     {
-        var resolver =
-            parameters.ResolveValidationKeysAsync
+        var resolver = parameters.ResolveValidationKeysAsync
             ?? throw new InvalidOperationException("No validation key source is available.");
         return await resolver(info, cancellationToken) ?? [];
     }

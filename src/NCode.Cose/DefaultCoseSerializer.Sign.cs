@@ -186,8 +186,7 @@ internal partial class DefaultCoseSerializer
         if (candidates.Count == 0)
             throw new CoseException(CoseFailureCodes.KeyNotFound, "No key can verify the message.");
 
-        var key =
-            FindVerifyingKey(binding, candidates, structure, parsed.Authenticator.Span)
+        var key = FindVerifyingKey(binding, candidates, structure, parsed.Authenticator.Span)
             ?? throw new CoseException(
                 CoseFailureCodes.InvalidSignature,
                 "The signature does not verify."

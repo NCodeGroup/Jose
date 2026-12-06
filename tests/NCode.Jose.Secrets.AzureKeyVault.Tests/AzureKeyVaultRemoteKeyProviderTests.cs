@@ -289,9 +289,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var keyId = GetKeyVersionId(request, "-h");
         CreateRsaKeyOptions? sent = null;
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
-        SetupCreateRsaKey(
-            CreateKey(keyId, new JsonWebKey(rsa, false, null)),
-            captured => sent = captured
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
         );
         var provider = CreateProvider();
 
@@ -358,9 +357,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var keyId = GetKeyVersionId(request, "-s");
         CreateRsaKeyOptions? sent = null;
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
-        SetupCreateRsaKey(
-            CreateKey(keyId, new JsonWebKey(rsa, false, null)),
-            captured => sent = captured
+        SetupCreateRsaKey(CreateKey(keyId, new JsonWebKey(rsa, false, null)), captured =>
+            sent = captured
         );
         var provider = CreateProvider(hardwareProtected: false);
 
@@ -380,9 +378,8 @@ public class AzureKeyVaultRemoteKeyProviderTests : BaseTests
         var keyId = GetKeyVersionId(request, "-h");
         CreateEcKeyOptions? sent = null;
         SetupKeyClientWithoutRetry<Response<KeyVaultKey>>(VaultUri);
-        SetupCreateEcKey(
-            CreateKey(keyId, new JsonWebKey(ecdsa, false, null)),
-            captured => sent = captured
+        SetupCreateEcKey(CreateKey(keyId, new JsonWebKey(ecdsa, false, null)), captured =>
+            sent = captured
         );
         var provider = CreateProvider();
 

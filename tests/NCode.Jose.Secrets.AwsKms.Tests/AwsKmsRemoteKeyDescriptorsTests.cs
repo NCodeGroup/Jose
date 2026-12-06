@@ -103,9 +103,8 @@ public class AwsKmsRemoteKeyDescriptorsTests
         Assert.Equal(Expected.Length, rows.Count);
         foreach (var expected in Expected)
         {
-            var row = Assert.Single(
-                rows,
-                x => x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
+            var row = Assert.Single(rows, x =>
+                x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
             );
             Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
             Assert.Equal("sig", row.Use);
@@ -128,30 +127,25 @@ public class AwsKmsRemoteKeyDescriptorsTests
         Assert.Equal(6, rows.Count);
         foreach (var keySizeBits in new[] { 2048, 3072, 4096 })
         {
-            var oaep = Assert.Single(
-                rows,
-                x => x.Algorithm == "RSA-OAEP" && x.KeySizeBits == keySizeBits
+            var oaep = Assert.Single(rows, x =>
+                x.Algorithm == "RSA-OAEP" && x.KeySizeBits == keySizeBits
             );
             Assert.Equal("RSAES_OAEP_SHA_1", oaep.EncryptionAlgorithm);
 
-            var oaep256 = Assert.Single(
-                rows,
-                x => x.Algorithm == "RSA-OAEP-256" && x.KeySizeBits == keySizeBits
+            var oaep256 = Assert.Single(rows, x =>
+                x.Algorithm == "RSA-OAEP-256" && x.KeySizeBits == keySizeBits
             );
             Assert.Equal("RSAES_OAEP_SHA_256", oaep256.EncryptionAlgorithm);
         }
 
-        Assert.All(
-            rows,
-            row =>
-            {
-                Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
-                Assert.Equal("enc", row.Use);
-                Assert.Equal(SecretKeyTypes.Rsa, row.SecretType);
-                Assert.Null(row.Curve);
-                Assert.Equal($"RSA_{row.KeySizeBits}", row.KeySpec);
-            }
-        );
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
+            Assert.Equal("enc", row.Use);
+            Assert.Equal(SecretKeyTypes.Rsa, row.SecretType);
+            Assert.Null(row.Curve);
+            Assert.Equal($"RSA_{row.KeySizeBits}", row.KeySpec);
+        });
     }
 
     [Fact]
@@ -181,16 +175,13 @@ public class AwsKmsRemoteKeyDescriptorsTests
         Assert.Equal("ECC_NIST_P521", p521.KeySpec);
         Assert.Equal(521, p521.KeySizeBits);
 
-        Assert.All(
-            rows,
-            row =>
-            {
-                Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
-                Assert.Equal("enc", row.Use);
-                Assert.Equal(SecretKeyTypes.Ecc, row.SecretType);
-                Assert.Equal("ECDH", row.KeyAgreementAlgorithm);
-            }
-        );
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(RemoteKeyProviderNames.AwsKms, row.Provider);
+            Assert.Equal("enc", row.Use);
+            Assert.Equal(SecretKeyTypes.Ecc, row.SecretType);
+            Assert.Equal("ECDH", row.KeyAgreementAlgorithm);
+        });
     }
 
     [Fact]
@@ -220,9 +211,8 @@ public class AwsKmsRemoteKeyDescriptorsTests
     {
         var source = CreateSource();
 
-        Assert.All(
-            source.Algorithms.OfType<RemoteSigningAlgorithm>(),
-            row => Assert.NotNull(row.DigestAlgorithm)
+        Assert.All(source.Algorithms.OfType<RemoteSigningAlgorithm>(), row =>
+            Assert.NotNull(row.DigestAlgorithm)
         );
     }
 

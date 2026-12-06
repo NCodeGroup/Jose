@@ -203,8 +203,8 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 PublicKey = publicKey is null ? null : new MemoryStream(publicKey),
                 KeyUsage = usage ?? KeyUsageType.KEY_AGREEMENT,
                 KeySpec = KeySpec.FindValue(keySpec ?? row.KeySpec),
-                KeyAgreementAlgorithms =
-                    keyAgreementAlgorithms ?? [agreement.KeyAgreementAlgorithm],
+                KeyAgreementAlgorithms = keyAgreementAlgorithms
+                    ?? [agreement.KeyAgreementAlgorithm],
             },
             RemoteSigningAlgorithm signing => new GetPublicKeyResponse
             {

@@ -103,9 +103,8 @@ public class AzureKeyVaultRemoteKeyDescriptorsTests
         Assert.Equal(Expected.Length, rows.Count);
         foreach (var expected in Expected)
         {
-            var row = Assert.Single(
-                rows,
-                x => x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
+            var row = Assert.Single(rows, x =>
+                x.Algorithm == expected.Algorithm && x.KeySizeBits == expected.KeySizeBits
             );
             Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, row.Provider);
             Assert.Equal("sig", row.Use);
@@ -130,25 +129,21 @@ public class AzureKeyVaultRemoteKeyDescriptorsTests
         {
             foreach (var keySizeBits in new[] { 2048, 3072, 4096 })
             {
-                var row = Assert.Single(
-                    rows,
-                    x => x.Algorithm == algorithm && x.KeySizeBits == keySizeBits
+                var row = Assert.Single(rows, x =>
+                    x.Algorithm == algorithm && x.KeySizeBits == keySizeBits
                 );
                 Assert.Equal(algorithm, row.EncryptionAlgorithm);
             }
         }
 
-        Assert.All(
-            rows,
-            row =>
-            {
-                Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, row.Provider);
-                Assert.Equal("enc", row.Use);
-                Assert.Equal(SecretKeyTypes.Rsa, row.SecretType);
-                Assert.Null(row.Curve);
-                Assert.Equal("RSA", row.KeySpec);
-            }
-        );
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(RemoteKeyProviderNames.AzureKeyVault, row.Provider);
+            Assert.Equal("enc", row.Use);
+            Assert.Equal(SecretKeyTypes.Rsa, row.SecretType);
+            Assert.Null(row.Curve);
+            Assert.Equal("RSA", row.KeySpec);
+        });
     }
 
     [Fact]
@@ -186,9 +181,8 @@ public class AzureKeyVaultRemoteKeyDescriptorsTests
     {
         var source = CreateSource();
 
-        Assert.All(
-            source.Algorithms.OfType<RemoteSigningAlgorithm>(),
-            row => Assert.NotNull(row.DigestAlgorithm)
+        Assert.All(source.Algorithms.OfType<RemoteSigningAlgorithm>(), row =>
+            Assert.NotNull(row.DigestAlgorithm)
         );
     }
 

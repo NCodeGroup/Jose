@@ -136,8 +136,8 @@ internal sealed class DefaultJwtValidator(
                 return JwtValidationResult.Fail(parameters, propertyBag, token, failureException);
             }
 
-            var createClaimsIdentity =
-                parameters.CreateClaimsIdentityAsync ?? DefaultCreateClaimsIdentity;
+            var createClaimsIdentity = parameters.CreateClaimsIdentityAsync
+                ?? DefaultCreateClaimsIdentity;
 
             return JwtValidationResult.Success(
                 parameters,

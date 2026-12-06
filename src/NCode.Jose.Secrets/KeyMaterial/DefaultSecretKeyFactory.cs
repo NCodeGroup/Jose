@@ -285,17 +285,8 @@ internal class DefaultSecretKeyFactory(
         X509Certificate2? certificate,
         IReadOnlyList<ReadOnlyMemory<byte>> issuerCertificatesRawData
     ) =>
-        CreateAsymmetric<RsaSecretKey>(
-            key,
-            certificate,
-            (keyBytes, certificateBytes) =>
-                CreateRsa(
-                    metadata,
-                    key.KeySize,
-                    keyBytes,
-                    certificateBytes,
-                    issuerCertificatesRawData
-                )
+        CreateAsymmetric<RsaSecretKey>(key, certificate, (keyBytes, certificateBytes) =>
+            CreateRsa(metadata, key.KeySize, keyBytes, certificateBytes, issuerCertificatesRawData)
         );
 
     /// <inheritdoc />
@@ -393,23 +384,18 @@ internal class DefaultSecretKeyFactory(
         ECAlgorithm key,
         X509Certificate2? certificate,
         IReadOnlyList<ReadOnlyMemory<byte>> issuerCertificatesRawData
-    ) =>
-        CreateAsymmetric<EccSecretKey>(
-            key,
-            certificate,
-            (keyBytes, certificateBytes) =>
-            {
-                var curveName = GetCurveName(key);
-                return CreateEcc(
-                    metadata,
-                    curveName,
-                    key.KeySize,
-                    keyBytes,
-                    certificateBytes,
-                    issuerCertificatesRawData
-                );
-            }
-        );
+    ) => CreateAsymmetric<EccSecretKey>(key, certificate, (keyBytes, certificateBytes) =>
+        {
+            var curveName = GetCurveName(key);
+            return CreateEcc(
+                metadata,
+                curveName,
+                key.KeySize,
+                keyBytes,
+                certificateBytes,
+                issuerCertificatesRawData
+            );
+        });
 
     /// <inheritdoc />
     public EccSecretKey CreateEccPem(

@@ -61,8 +61,7 @@ internal class DefaultCoseKeyConverter(
             if (reader.PeekState() != CborReaderState.StartArray)
                 throw CborGuard.Invalid("The COSE_KeySet is not an array.");
 
-            var length =
-                reader.ReadStartArray()
+            var length = reader.ReadStartArray()
                 ?? throw CborGuard.Invalid("The COSE_KeySet uses an indefinite length.");
             if (Options.MaxNestingDepth < 2)
                 throw new CoseException(

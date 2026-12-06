@@ -117,23 +117,17 @@ public class SecretsLibraryRegistrationTests : BaseTests
             times: 2
         );
 
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(IRemoteKeyProvider)
-                && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProvider)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyProvider)
+            && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProvider)
         );
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(IRemoteKeyDescriptorSource)
-                && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyDescriptors)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IRemoteKeyDescriptorSource)
+            && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyDescriptors)
         );
-        Assert.Single(
-            serviceCollection,
-            x =>
-                x.ServiceType == typeof(IValidateOptions<AzureKeyVaultRemoteKeyProviderOptions>)
-                && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProviderOptionsValidator)
+        Assert.Single(serviceCollection, x =>
+            x.ServiceType == typeof(IValidateOptions<AzureKeyVaultRemoteKeyProviderOptions>)
+            && x.ImplementationType == typeof(AzureKeyVaultRemoteKeyProviderOptionsValidator)
         );
         Assert.Single(serviceCollection, x => x.ServiceType == typeof(IAzureKeyVaultClientFactory));
     }
@@ -219,13 +213,11 @@ public class SecretsLibraryRegistrationTests : BaseTests
 
         await using var provider = serviceCollection.BuildServiceProvider();
 
-        Assert.DoesNotContain(
-            provider.GetServices<IRemoteKeyProvider>(),
-            x => x is AzureKeyVaultRemoteKeyProvider
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyProvider>(), x =>
+            x is AzureKeyVaultRemoteKeyProvider
         );
-        Assert.DoesNotContain(
-            provider.GetServices<IRemoteKeyDescriptorSource>(),
-            x => x is AzureKeyVaultRemoteKeyDescriptors
+        Assert.DoesNotContain(provider.GetServices<IRemoteKeyDescriptorSource>(), x =>
+            x is AzureKeyVaultRemoteKeyDescriptors
         );
     }
 

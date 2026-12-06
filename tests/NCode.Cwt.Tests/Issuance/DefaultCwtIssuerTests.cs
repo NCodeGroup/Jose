@@ -16,8 +16,8 @@ public class DefaultCwtIssuerTests
     ) =>
         new()
         {
-            Credentials =
-                credentials ?? new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            Credentials = credentials
+                ?? new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
             Issuer = "coap://as.example.com",
             Subject = "erikw",
             Audiences = ["coap://light.example.com"],

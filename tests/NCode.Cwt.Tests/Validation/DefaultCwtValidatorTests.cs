@@ -139,17 +139,14 @@ public class DefaultCwtValidatorTests
     }
 
     private static CwtValidationParameters ExpectingType(CwtTestHost host, string type) =>
-        Parameters(
-            host,
-            p => new CwtValidationParameters
-            {
-                ValidAlgorithms = p.ValidAlgorithms,
-                ValidIssuers = p.ValidIssuers,
-                ValidAudiences = p.ValidAudiences,
-                ValidationKeys = p.ValidationKeys,
-                TokenType = type,
-            }
-        );
+        Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+            TokenType = type,
+        });
 
     #region ValidateAsync Tests
 
@@ -191,16 +188,13 @@ public class DefaultCwtValidatorTests
             CwtVectors.RfcTime,
             [CoseAlgorithms.HmacSha256Truncated64]
         );
-        var parameters = Parameters(
-            host,
-            p => new CwtValidationParameters
-            {
-                ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256Truncated64],
-                ValidIssuers = p.ValidIssuers,
-                ValidAudiences = p.ValidAudiences,
-                ValidationKeys = [host.Hmac()],
-            }
-        );
+        var parameters = Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256Truncated64],
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = [host.Hmac()],
+        });
 
         var result = await ValidateAsync(host, Hex(hex), parameters, CancellationToken.None);
 
@@ -237,16 +231,13 @@ public class DefaultCwtValidatorTests
     public async Task ValidateAsync_AlgorithmNotPermitted_ReportsTheCoseCode()
     {
         await using var host = new CwtTestHost(CwtVectors.RfcTime);
-        var parameters = Parameters(
-            host,
-            p => new CwtValidationParameters
-            {
-                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es384],
-                ValidIssuers = p.ValidIssuers,
-                ValidAudiences = p.ValidAudiences,
-                ValidationKeys = p.ValidationKeys,
-            }
-        );
+        var parameters = Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es384],
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+        });
 
         var result = await ValidateAsync(
             host,
@@ -268,17 +259,14 @@ public class DefaultCwtValidatorTests
         var accepted = await ValidateAsync(
             host,
             untagged,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    UntaggedMessageType = CoseMessageType.Sign1,
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                UntaggedMessageType = CoseMessageType.Sign1,
+            }),
             CancellationToken.None
         );
 
@@ -290,16 +278,13 @@ public class DefaultCwtValidatorTests
     public async Task ValidateAsync_AnotherIssuer_ReportsInvalidIssuer()
     {
         await using var host = new CwtTestHost(CwtVectors.RfcTime);
-        var parameters = Parameters(
-            host,
-            p => new CwtValidationParameters
-            {
-                ValidAlgorithms = p.ValidAlgorithms,
-                ValidIssuers = ["coap://other.example.com"],
-                ValidAudiences = p.ValidAudiences,
-                ValidationKeys = p.ValidationKeys,
-            }
-        );
+        var parameters = Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = ["coap://other.example.com"],
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+        });
 
         var result = await ValidateAsync(
             host,
@@ -315,15 +300,12 @@ public class DefaultCwtValidatorTests
     public async Task ValidateAsync_TokenWithAudienceAndNoneNamed_ReportsInvalidAudience()
     {
         await using var host = new CwtTestHost(CwtVectors.RfcTime);
-        var parameters = Parameters(
-            host,
-            p => new CwtValidationParameters
-            {
-                ValidAlgorithms = p.ValidAlgorithms,
-                ValidIssuers = p.ValidIssuers,
-                ValidationKeys = p.ValidationKeys,
-            }
-        );
+        var parameters = Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = p.ValidIssuers,
+            ValidationKeys = p.ValidationKeys,
+        });
 
         var result = await ValidateAsync(
             host,
@@ -423,17 +405,14 @@ public class DefaultCwtValidatorTests
         var result = await ValidateAsync(
             host,
             token,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    MaxLifetime = TimeSpan.FromMinutes(30),
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                MaxLifetime = TimeSpan.FromMinutes(30),
+            }),
             CancellationToken.None
         );
 
@@ -619,17 +598,14 @@ public class DefaultCwtValidatorTests
         var result = await ValidateAsync(
             host,
             token,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    RequiredClaims = [CwtClaimKeys.Scope],
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                RequiredClaims = [CwtClaimKeys.Scope],
+            }),
             CancellationToken.None
         );
 
@@ -705,18 +681,15 @@ public class DefaultCwtValidatorTests
         var accepted = await ValidateAsync(
             host,
             token,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    DecryptionKeys = [key],
-                    ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [key],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            }),
             CancellationToken.None
         );
 
@@ -771,18 +744,15 @@ public class DefaultCwtValidatorTests
         var result = await ValidateAsync(
             host,
             token,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    DecryptionKeys = [key],
-                    ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [key],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            }),
             CancellationToken.None
         );
 
@@ -811,18 +781,15 @@ public class DefaultCwtValidatorTests
         var result = await ValidateAsync(
             host,
             token,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    DecryptionKeys = [key],
-                    ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [key],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            }),
             CancellationToken.None
         );
 
@@ -911,16 +878,13 @@ public class DefaultCwtValidatorTests
         var result = await ValidateAsync(
             host,
             Hex(CwtVectors.SignedCwt),
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = [other],
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = [other],
+            }),
             CancellationToken.None
         );
 
@@ -1176,19 +1140,16 @@ public class DefaultCwtValidatorTests
         var result = await ValidateAsync(
             host,
             token,
-            Parameters(
-                host,
-                p => new CwtValidationParameters
-                {
-                    ValidAlgorithms = p.ValidAlgorithms,
-                    ValidIssuers = p.ValidIssuers,
-                    ValidAudiences = p.ValidAudiences,
-                    ValidationKeys = p.ValidationKeys,
-                    DecryptionKeys = [key],
-                    ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
-                    ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.A128Kw],
-                }
-            ),
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [key],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.A128Kw],
+            }),
             CancellationToken.None
         );
 

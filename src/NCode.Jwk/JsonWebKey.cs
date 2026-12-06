@@ -320,8 +320,7 @@ public sealed class JsonWebKey
     /// <exception cref="NotSupportedException">The key has no <see cref="KeyTypeDescriptor"/>.</exception>
     public string ComputeThumbprint(HashAlgorithmName hashAlgorithmName)
     {
-        var descriptor =
-            KeyTypeDescriptor
+        var descriptor = KeyTypeDescriptor
             ?? throw new NotSupportedException(
                 $"A JWK thumbprint cannot be computed for the key type '{KeyType}' without its JsonWebKeyTypeDescriptor."
             );
@@ -332,8 +331,7 @@ public sealed class JsonWebKey
             writer.WriteStartObject();
             foreach (var name in descriptor.ThumbprintMembers)
             {
-                var value =
-                    GetMember(name)
+                var value = GetMember(name)
                     ?? throw new InvalidOperationException(
                         $"The JWK is missing the required '{name}' member needed for its '{KeyType}' thumbprint."
                     );

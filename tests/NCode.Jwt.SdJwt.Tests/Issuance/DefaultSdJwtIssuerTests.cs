@@ -380,19 +380,14 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         var sdJwt = await host.Issuer.IssueAsync(options, CancellationToken.None);
 
         Assert.Equal(3, sdJwt.Disclosures.Length);
-        Assert.All(
-            sdJwt.Disclosures,
-            x =>
-            {
-                Assert.Equal(43, x.Salt.Length);
-                Assert.Equal(
-                    32,
-                    BinaryTextEncoding
-                        .DecodeToArray(x.Salt, BinaryTextFormat.Base64UrlStrict)
-                        .Length
-                );
-            }
-        );
+        Assert.All(sdJwt.Disclosures, x =>
+        {
+            Assert.Equal(43, x.Salt.Length);
+            Assert.Equal(
+                32,
+                BinaryTextEncoding.DecodeToArray(x.Salt, BinaryTextFormat.Base64UrlStrict).Length
+            );
+        });
         Assert.Equal(
             3,
             sdJwt.Disclosures.Select(x => x.Salt).Distinct(StringComparer.Ordinal).Count()

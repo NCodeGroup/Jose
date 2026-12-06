@@ -199,8 +199,7 @@ internal class DefaultSdJwtIssuer(
         JsonObject claims;
         try
         {
-            claims =
-                JsonObject.Create(element)
+            claims = JsonObject.Create(element)
                 ?? throw new ArgumentException(
                     "The claims must be a JSON object.",
                     nameof(options)

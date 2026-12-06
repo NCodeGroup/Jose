@@ -125,11 +125,9 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     {
         using var rsa = ((RsaSecretKey)secretKey).ExportRSA();
         var parameters = rsa.ExportParameters(includePrivateParameters: false);
-        var modulus =
-            parameters.Modulus
+        var modulus = parameters.Modulus
             ?? throw new InvalidOperationException("The RSA key is missing its modulus.");
-        var exponent =
-            parameters.Exponent
+        var exponent = parameters.Exponent
             ?? throw new InvalidOperationException("The RSA key is missing its exponent.");
         return new JsonObject
         {

@@ -17,9 +17,10 @@ that section exists.
 
 `LabelPrefix` names the application that owns the keys and is required when `KeyRing` is set: 1 to 32 lowercase letters
 and digits in groups separated by single hyphens, beginning with a letter, such as `my-app`. The provider labels each
-crypto key it creates `<LabelPrefix>-group`, `<LabelPrefix>-algorithm` and `<LabelPrefix>-deployment`, and lists and
-retags only the crypto keys whose labels carry the prefix, so two applications in one key ring never list each other's
-keys.
+crypto key it creates `<LabelPrefix>-group`, `<LabelPrefix>-algorithm` and `<LabelPrefix>-deployment`. It lists only
+the crypto keys whose labels carry the prefix, so two applications in one key ring never list each other's keys.
+Retagging writes the `<LabelPrefix>-deployment` label on the crypto key of the version that the identifier names,
+whether or not that crypto key carries the prefix.
 
 The service's client seam, `IGoogleCloudKmsClientFactory`, and the key name and checksum helpers,
 `GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`, are public.

@@ -18,8 +18,9 @@ that section exists.
 `TagPrefix` names the application that owns the keys and is required when `VaultUri` is set: 1 to 32 lowercase letters
 and digits in groups separated by single hyphens, beginning with a letter, such as `my-app`. The provider tags each key
 version it creates `<TagPrefix>-owner`, `<TagPrefix>-secret`, `<TagPrefix>-algorithm`, `<TagPrefix>-group` and
-`<TagPrefix>-deployment`, and lists and retags only the keys whose tags carry the prefix, so two applications in one
-vault never list each other's keys.
+`<TagPrefix>-deployment`. It lists only the keys whose tags carry the prefix, so two applications in one vault never
+list each other's keys. Retagging writes the `<TagPrefix>-deployment` tag on the key version that the identifier names,
+whether or not that key version carries the prefix.
 
 The service's client seam, `IAzureKeyVaultClientFactory`, its directory clients, `AzureDirectoryClients`, and the key
 identifier parser, `AzureKeyVaultKeyId`, are public.

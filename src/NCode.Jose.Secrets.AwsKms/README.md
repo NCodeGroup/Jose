@@ -18,8 +18,9 @@ exists.
 `TagPrefix` names the application that owns the keys and is required when `Region` is set: 1 to 32 lowercase letters and
 digits in groups separated by single hyphens, beginning with a letter, and not `aws`, such as `my-app`. The provider
 tags each key it creates `<TagPrefix>:owner`, `<TagPrefix>:secret`, `<TagPrefix>:algorithm`, `<TagPrefix>:group` and
-`<TagPrefix>:deployment`, describes it as `<TagPrefix> key <secret> of <owner>`, and lists and retags only the keys
-whose tags carry the prefix, so two applications in one region never list each other's keys.
+`<TagPrefix>:deployment`, and describes it as `<TagPrefix> key <secret> of <owner>`. It lists only the keys whose tags
+carry the prefix, so two applications in one region never list each other's keys. Retagging writes the
+`<TagPrefix>:deployment` tag on the key that the identifier names, whether or not that key carries the prefix.
 
 The service's client seam, `IAwsKmsClientFactory`, and the key ARN parser, `AwsKmsKeyArn`, are public.
 

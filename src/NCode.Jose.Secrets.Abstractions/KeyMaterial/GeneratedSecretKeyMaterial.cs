@@ -31,14 +31,14 @@ public sealed class GeneratedSecretKeyMaterial : IDisposable
     /// and is zeroed when this instance is disposed, or <c>null</c> when the key has no externally-held material to
     /// reveal. Populated only for symmetric keys; asymmetric private keys are never surfaced.
     /// </summary>
-    // See [NCodeGroup/identity ADR-1050](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1050-a-secret-is-generated-by-the-server-revealed-once-and-never-cached.md) and ADR-1572.
+    // See ADR-1572 decision 1.
     public required Secret<char>? SecretMaterial { get; init; }
 
     /// <summary>
     /// Gets the base64url-encoded <c>SubjectPublicKeyInfo</c> DER of the generated key's public half, or <c>null</c>
     /// when the key has no public half (a symmetric key).
     /// </summary>
-    // See [NCodeGroup/identity ADR-1268](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1268-an-asymmetric-secrets-public-key-is-stored-beside-it-and-read-without-its-private-key.md).
+    // See ADR-1582 decision 1.
     public required string? PublicKey { get; init; }
 
     /// <summary>

@@ -7,7 +7,7 @@ using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
-// See ADR-1584.
+// See ADR-1584 and ADR-1585.
 public class SecretKeyTypeCatalogExtensionsTests : BaseTests
 {
     private DefaultSecretKeyTypeCatalog CreateCatalog()
@@ -208,6 +208,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
 
         Assert.Equal("element", exception.ParamName);
         Assert.Contains("'sk'", exception.Message);
+        Assert.DoesNotContain("BAUG", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -290,6 +291,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         );
 
         Assert.Equal("element", exception.ParamName);
+        Assert.StartsWith("The JWK's key type has no registered rules", exception.Message);
     }
 
     [Fact]
@@ -317,6 +319,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         );
 
         Assert.Equal("element", exception.ParamName);
+        Assert.StartsWith("The JWK's key type has no registered rules", exception.Message);
     }
 
     [Fact]

@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms;
+using NCode.Jwk;
 
 namespace NCode.Jose.Tests.Extensions;
 
@@ -63,6 +64,29 @@ public class HashAlgorithmNameExtensionsTests
             $"The {hashAlgorithmName} hash algorithm is not supported. (Parameter 'hashAlgorithmName')",
             exception.Message
         );
+    }
+
+    [Theory]
+    [InlineData("MD5")]
+    [InlineData("md5")]
+    [InlineData("")]
+    [InlineData("NOT-A-HASH")]
+    public void GetHashSizeBits_WhenHashIsRefused_ThrowsAsAJsonWebKeyThumbprintDoes(
+        string algorithm
+    )
+    {
+        // JsonWebKey keeps its own copy of the refusal (ADR-1571), so both copies must refuse alike.
+        var hashAlgorithmName = new HashAlgorithmName(algorithm);
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ"}""");
+
+        var expected = Assert.Throws<ArgumentException>(() => hashAlgorithmName.GetHashSizeBits());
+        var actual = Assert.Throws<ArgumentException>(() =>
+            jwk.ComputeThumbprint(hashAlgorithmName)
+        );
+
+        Assert.Equal(expected.ParamName, actual.ParamName);
+        Assert.Equal(expected.Message, actual.Message);
+        Assert.Equal(expected.InnerException?.GetType(), actual.InnerException?.GetType());
     }
 
     public static IEnumerable<object[]> GetHashFunctionTestData()

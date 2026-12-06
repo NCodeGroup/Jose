@@ -66,6 +66,10 @@ names in the IANA [Named Information Hash Algorithm Registry](https://www.iana.o
 `ComputeThumbprintUri(HashAlgorithmName, string)`. A truncated hash name, such as `sha-256-128`, is never produced. See
 [ADR-1119](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md).
 
+Every thumbprint method refuses a hash algorithm with no name, `MD5`, whose collision resistance is broken (RFC 6151),
+and a hash the platform doesn't implement, with an `ArgumentException` that names it. See
+[ADR-1571](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1571-a-jwk-thumbprint-refuses-the-hash-names-hashalgorithmnameextensions-refuses.md).
+
 ## Registration
 
 The package registers nothing: the key model is free of dependency injection, so any code constructs and reads a

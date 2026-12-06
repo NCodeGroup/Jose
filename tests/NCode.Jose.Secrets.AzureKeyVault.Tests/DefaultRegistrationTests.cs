@@ -12,7 +12,7 @@ using Xunit;
 
 namespace NCode.Jose.Secrets.AzureKeyVault.Tests;
 
-public class SecretsLibraryRegistrationTests : BaseTests
+public class DefaultRegistrationTests : BaseTests
 {
     private const string VaultUri = "https://contoso.vault.azure.net";
 

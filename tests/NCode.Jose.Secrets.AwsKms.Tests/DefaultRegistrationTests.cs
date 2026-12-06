@@ -12,7 +12,7 @@ using Xunit;
 
 namespace NCode.Jose.Secrets.AwsKms.Tests;
 
-public class SecretsLibraryRegistrationTests : BaseTests
+public class DefaultRegistrationTests : BaseTests
 {
     private static IConfiguration CreateConfiguration(
         params IEnumerable<(string Key, string? Value)> values

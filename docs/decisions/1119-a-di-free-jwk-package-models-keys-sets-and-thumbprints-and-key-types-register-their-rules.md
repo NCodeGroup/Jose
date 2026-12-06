@@ -1,6 +1,6 @@
 # 1119. A DI-free JWK package models keys, sets and thumbprints, and key types register their rules
 
-- **Status:** Accepted (amended by 1573)
+- **Status:** Accepted (amended by 1571, 1573)
 - **Date:** 2026-10-28
 - **Deciders:** NCode Group
 

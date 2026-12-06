@@ -1,6 +1,6 @@
 # 1555. A hash algorithm is the framework's HashAlgorithmName, and an encoding chosen by name is a registered strategy
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1571)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

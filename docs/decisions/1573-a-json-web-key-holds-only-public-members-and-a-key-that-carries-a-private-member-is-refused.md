@@ -120,7 +120,7 @@ says. ADR-1119 decision 2 holds: the element that backs a key holds only public 
 ## Consequences
 
 - `JsonWebKey` holds no secret, so ADR-1567 decision 9 holds for it, and it leaves the types ADR-1567's Consequences
-  name as breaking that rule (decision 8); the statuses of ADR-1119 and ADR-1567 read "Accepted (amended by 1573)".
+  name as breaking that rule (decision 8); the statuses of ADR-1119 and ADR-1567 name this record as amending them.
 - A key or a set printed in a log entry, an exception message or a debugger shows its `kty` and `kid`, never its
   members.
 - Members that carry a private one fail wherever a key is built from them, and the product paths that report their own

@@ -27,3 +27,5 @@ static NCode.Jose.Secrets.AwsKms.AwsKmsKeyArn.GetRegion(string! keyArn) -> strin
 static NCode.Jose.Secrets.AwsKms.AwsKmsKeyArn.IsValid(string? value) -> bool
 static NCode.Jose.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.Create(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
 static NCode.Jose.Secrets.AwsKms.Facades.AwsKmsClientConfiguration.CreateWithoutRetry(string! region) -> Amazon.KeyManagementService.AmazonKeyManagementServiceConfig!
+static NCode.Jose.Secrets.AwsKms.SecretsLibraryRegistration.AddAwsKmsRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!
+static NCode.Jose.Secrets.AwsKms.SecretsLibraryRegistration.AddAwsKmsRemoteKeyProviderIfConfigured(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!

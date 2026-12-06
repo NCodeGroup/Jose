@@ -16,3 +16,6 @@ NCode.Cose.Options.CoseOptions.MaxRecipients.get -> int
 NCode.Cose.Options.CoseOptions.MaxRecipients.set -> void
 NCode.Cose.Options.CoseOptions.MaxSignatures.get -> int
 NCode.Cose.Options.CoseOptions.MaxSignatures.set -> void
+static NCode.Cose.CoseLibraryRegistration.AddCoseAlgorithm(this NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>! builder, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!
+static NCode.Cose.DefaultRegistration.AddCoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Cose.Options.CoseOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!
+static NCode.Cose.DefaultRegistration.AddCoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!

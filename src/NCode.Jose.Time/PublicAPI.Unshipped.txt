@@ -9,3 +9,7 @@ NCode.Jose.Time.TimeProviderExtensions
 NCode.Jose.Time.TimeProviderExtensions.extension(System.TimeProvider!)
 NCode.Jose.Time.TimeProviderExtensions.extension(System.TimeProvider!).GetTimestampWithPrecisionInSeconds() -> long
 NCode.Jose.Time.TimeProviderExtensions.extension(System.TimeProvider!).GetUtcNowWithPrecisionInSeconds() -> System.DateTimeOffset
+static NCode.Jose.Time.DateTimeExtensions.WithPrecisionInSeconds(this System.DateTime dateTime) -> System.DateTime
+static NCode.Jose.Time.DateTimeOffsetExtensions.WithPrecisionInSeconds(this System.DateTimeOffset dateTimeOffset) -> System.DateTimeOffset
+static NCode.Jose.Time.TimeProviderExtensions.GetTimestampWithPrecisionInSeconds(this System.TimeProvider! timeProvider) -> long
+static NCode.Jose.Time.TimeProviderExtensions.GetUtcNowWithPrecisionInSeconds(this System.TimeProvider! timeProvider) -> System.DateTimeOffset

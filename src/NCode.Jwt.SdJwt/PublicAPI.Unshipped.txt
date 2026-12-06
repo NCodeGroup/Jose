@@ -108,8 +108,8 @@ NCode.Jwt.SdJwt.Profiles.SdJwtProfile.TokenType.get -> string!
 NCode.Jwt.SdJwt.Profiles.SdJwtProfiles
 NCode.Jwt.SdJwt.SdJwtException
 NCode.Jwt.SdJwt.SdJwtException.FailureCode.get -> string!
-NCode.Jwt.SdJwt.SdJwtException.SdJwtException(string! failureCode, string! message) -> void
 NCode.Jwt.SdJwt.SdJwtException.SdJwtException(string! failureCode, string! message, System.Exception! inner) -> void
+NCode.Jwt.SdJwt.SdJwtException.SdJwtException(string! failureCode, string! message) -> void
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt.Disclosures.get -> System.Collections.Immutable.ImmutableArray<NCode.Jwt.SdJwt.Disclosure!>
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt.HasKeyBinding.get -> bool
@@ -163,6 +163,8 @@ NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.KeyBinding.get -> NCode.Jwt
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.SdJwt.get -> NCode.Jwt.SdJwt.SelectiveDisclosureJwt?
 override NCode.Jwt.SdJwt.Disclosure.ToString() -> string!
 override NCode.Jwt.SdJwt.SelectiveDisclosureJwt.ToString() -> string!
+static NCode.Jwt.SdJwt.DefaultRegistration.AddSdJwt(this NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! builder, System.Action<NCode.Jwt.SdJwt.Options.SdJwtOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
+static NCode.Jwt.SdJwt.DefaultRegistration.AddSdJwt(this NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
 static NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha256.get -> NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm!
 static NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha384.get -> NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm!
 static NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha512.get -> NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm!

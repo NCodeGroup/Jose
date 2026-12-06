@@ -7,3 +7,4 @@ NCode.Jose.JoseSerializerOptions.DisabledAlgorithms.get -> System.Collections.Ge
 NCode.Jose.JoseSerializerOptions.DisabledAlgorithms.set -> void
 NCode.Jose.JoseSerializerOptions.JoseSerializerOptions() -> void
 NCode.Jose.JoseSerializerOptions.JsonSerializerOptions.get -> System.Text.Json.JsonSerializerOptions!
+static NCode.Jose.DefaultRegistration.AddJoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!

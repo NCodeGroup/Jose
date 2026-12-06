@@ -130,3 +130,4 @@ NCode.Cwt.Validation.ICwtValidator.ValidateAsync(System.ReadOnlyMemory<byte> tok
 NCode.Cwt.Validation.ResolveCwtValidationKeysAsync
 static NCode.Cwt.Validation.CwtValidationResult.Fail(string! failureCode, string! failureReason) -> NCode.Cwt.Validation.CwtValidationResult!
 static NCode.Cwt.Validation.CwtValidationResult.Success(NCode.Cwt.CwtClaimsSet! claims, NCode.Cose.CoseVerifiedMessage! message, NCode.Cose.CoseVerifiedMessage? decryption) -> NCode.Cwt.Validation.CwtValidationResult!
+virtual NCode.Cwt.Validation.ResolveCwtValidationKeysAsync.Invoke(NCode.Cose.CoseMessageInfo! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!>

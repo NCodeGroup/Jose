@@ -1,4 +1,5 @@
 #nullable enable
+~override NCode.Cose.CoseLabel.Equals(object obj) -> bool
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A128Gcm = 1 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A128Kw = -3 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A192Gcm = 2 -> int
@@ -156,8 +157,8 @@ NCode.Cose.CoseEncodingOptions.ProtectedHeaders.init -> void
 NCode.Cose.CoseEncodingOptions.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.CoseEncodingOptions.UnprotectedHeaders.init -> void
 NCode.Cose.CoseException
-NCode.Cose.CoseException.CoseException(string! failureCode, string! message) -> void
 NCode.Cose.CoseException.CoseException(string! failureCode, string! message, System.Exception! inner) -> void
+NCode.Cose.CoseException.CoseException(string! failureCode, string! message) -> void
 NCode.Cose.CoseException.FailureCode.get -> string!
 NCode.Cose.CoseFailureCodes
 NCode.Cose.CoseHeaderLabels
@@ -165,6 +166,7 @@ NCode.Cose.CoseLabel
 NCode.Cose.CoseLabel.CoseLabel() -> void
 NCode.Cose.CoseLabel.CoseLabel(long value) -> void
 NCode.Cose.CoseLabel.CoseLabel(string! value) -> void
+NCode.Cose.CoseLabel.Equals(NCode.Cose.CoseLabel other) -> bool
 NCode.Cose.CoseLabel.IntegerValue.get -> long
 NCode.Cose.CoseLabel.IsText.get -> bool
 NCode.Cose.CoseLabel.TextValue.get -> string?
@@ -283,8 +285,6 @@ NCode.Cose.Keys.CoseEllipticCurve.KeyType.init -> void
 NCode.Cose.Keys.CoseEllipticCurveIdentifiers
 NCode.Cose.Keys.CoseEllipticCurves
 NCode.Cose.Keys.CoseKeyIdentifiers
-static NCode.Cose.Keys.CoseKeyIdentifiers.GetBytes(string! keyId) -> byte[]!
-static NCode.Cose.Keys.CoseKeyIdentifiers.GetKeyId(System.ReadOnlySpan<byte> keyId) -> string!
 NCode.Cose.Keys.CoseKeyOperations
 NCode.Cose.Keys.CoseKeyParameter
 NCode.Cose.Keys.CoseKeyParameter.CoseKeyParameter() -> void
@@ -324,6 +324,7 @@ NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetCurve(int keyType, int identifier, out
 NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetCurveByJwkName(int keyType, string! jwkCurveName, out NCode.Cose.Keys.CoseEllipticCurve? curve) -> bool
 NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetKeyType(int keyType, out NCode.Cose.Keys.CoseKeyTypeDescriptor? descriptor) -> bool
 NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetKeyTypeByJwkKeyType(string! jwkKeyType, out NCode.Cose.Keys.CoseKeyTypeDescriptor? descriptor) -> bool
+override NCode.Cose.CoseLabel.GetHashCode() -> int
 override NCode.Cose.CoseLabel.ToString() -> string!
 static NCode.Cose.Algorithms.CoseAlgorithms.A128Gcm.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.A128Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
@@ -360,12 +361,14 @@ static NCode.Cose.Algorithms.CoseAlgorithms.RsaesOaepSha256.get -> NCode.Cose.Al
 static NCode.Cose.Algorithms.CoseAlgorithms.RsaesOaepSha512.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.CoseLabel.implicit operator NCode.Cose.CoseLabel(long value) -> NCode.Cose.CoseLabel
 static NCode.Cose.CoseLabel.implicit operator NCode.Cose.CoseLabel(string! value) -> NCode.Cose.CoseLabel
+static NCode.Cose.CoseLabel.operator !=(NCode.Cose.CoseLabel left, NCode.Cose.CoseLabel right) -> bool
+static NCode.Cose.CoseLabel.operator ==(NCode.Cose.CoseLabel left, NCode.Cose.CoseLabel right) -> bool
 static NCode.Cose.CoseValue.FromByteString(System.ReadOnlySpan<byte> value) -> NCode.Cose.CoseValue!
 static NCode.Cose.CoseValue.FromEncodedValue(System.ReadOnlyMemory<byte> encodedValue) -> NCode.Cose.CoseValue!
 static NCode.Cose.CoseValue.FromInt64(long value) -> NCode.Cose.CoseValue!
-static NCode.Cose.CoseValue.FromTextStrings(System.Collections.Generic.IReadOnlyCollection<string!>! values) -> NCode.Cose.CoseValue!
 static NCode.Cose.CoseValue.FromLabels(System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>! labels) -> NCode.Cose.CoseValue!
 static NCode.Cose.CoseValue.FromTextString(string! value) -> NCode.Cose.CoseValue!
+static NCode.Cose.CoseValue.FromTextStrings(System.Collections.Generic.IReadOnlyCollection<string!>! values) -> NCode.Cose.CoseValue!
 static NCode.Cose.Keys.CoseEllipticCurves.Ed25519.get -> NCode.Cose.Keys.CoseEllipticCurve!
 static NCode.Cose.Keys.CoseEllipticCurves.Ed448.get -> NCode.Cose.Keys.CoseEllipticCurve!
 static NCode.Cose.Keys.CoseEllipticCurves.P256.get -> NCode.Cose.Keys.CoseEllipticCurve!
@@ -374,6 +377,8 @@ static NCode.Cose.Keys.CoseEllipticCurves.P521.get -> NCode.Cose.Keys.CoseEllipt
 static NCode.Cose.Keys.CoseEllipticCurves.Secp256k1.get -> NCode.Cose.Keys.CoseEllipticCurve!
 static NCode.Cose.Keys.CoseEllipticCurves.X25519.get -> NCode.Cose.Keys.CoseEllipticCurve!
 static NCode.Cose.Keys.CoseEllipticCurves.X448.get -> NCode.Cose.Keys.CoseEllipticCurve!
+static NCode.Cose.Keys.CoseKeyIdentifiers.GetBytes(string! keyId) -> byte[]!
+static NCode.Cose.Keys.CoseKeyIdentifiers.GetKeyId(System.ReadOnlySpan<byte> keyId) -> string!
 static NCode.Cose.Keys.CoseKeyTypeDescriptors.Akp.get -> NCode.Cose.Keys.CoseKeyTypeDescriptor!
 static NCode.Cose.Keys.CoseKeyTypeDescriptors.Ec2.get -> NCode.Cose.Keys.CoseKeyTypeDescriptor!
 static NCode.Cose.Keys.CoseKeyTypeDescriptors.Okp.get -> NCode.Cose.Keys.CoseKeyTypeDescriptor!

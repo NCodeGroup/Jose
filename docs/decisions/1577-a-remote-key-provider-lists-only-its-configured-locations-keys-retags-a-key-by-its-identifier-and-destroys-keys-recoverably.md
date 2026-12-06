@@ -54,11 +54,11 @@ service's window.**
    - Google Cloud KMS: the key ring's crypto keys whose labels carry a group and the request's deployment, then each
      one's versions in the state `ENABLED`. Its labels name no owner or secret, so `OwnerId` and `SecretId` are null.
 2. **`IsInLocation` reads only the identifier and the options.** It returns `true` when the key's identifier names the
-   configured location: the ARN's region is `Region`, the Key Vault identifier's scheme and host are `VaultUri`'s,
-   compared ignoring case, or the Cloud KMS version's crypto key lies in `KeyRing`. It returns `false` for any other
-   key, for an identifier the provider does not read and for a provider without a location, and never calls the
-   service. A caller that hands a key to another deployment asks that deployment's provider first, because that
-   deployment lists only its own location.
+   configured location: the ARN's region is `Region`, the Key Vault identifier's scheme, host and port are
+   `VaultUri`'s, compared ignoring case, or the Cloud KMS version's crypto key lies in `KeyRing`. It returns `false`
+   for any other key, for an identifier the provider does not read and for a provider without a location, and never
+   calls the service. A caller that hands a key to another deployment asks that deployment's provider first, because
+   that deployment lists only its own location.
 3. **Retagging rewrites the deployment where the key lives.** `RetagKeyAsync(keyId, deployment)` sets the `deployment`
    tag or label under the prefix and keeps the key's other tags and labels. AWS KMS writes the tag on the key with
    `TagResource`. Azure Key Vault reads the key version's tags and writes them back with the new deployment, on that
@@ -78,7 +78,7 @@ service's window.**
 5. **The allowed regions bound the configured location.** `AwsKmsRemoteKeyProviderOptions.AllowedRegions` and
    `GoogleCloudKmsRemoteKeyProviderOptions.AllowedLocations`, empty by default, list the AWS regions and Cloud KMS
    locations where the provider may create and list keys. When a list is not empty, the options validator fails at
-   startup for a `Region`, or a `KeyRing` whose location, that it does not hold. A host may set either list through
+   startup when the list holds neither `Region` nor the location of `KeyRing`. A host may set either list through
    post-configuration of the options. A key that a provider uses, retags or destroys by its identifier is reached where
    the identifier names it, inside the lists or not. An Azure Key Vault provider has one vault, `VaultUri`, and no list.
 

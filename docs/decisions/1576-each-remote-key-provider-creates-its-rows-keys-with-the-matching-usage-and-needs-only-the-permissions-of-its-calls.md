@@ -53,8 +53,9 @@ needs only their permissions.**
    with the key usage `SIGN_VERIFY`, `ENCRYPT_DECRYPT` or `KEY_AGREEMENT`. The Azure Key Vault provider creates an RSA
    or EC key with the operations `Sign` and `Verify` for a signing row, or `UnwrapKey` for a decryption row. The Google
    Cloud KMS provider creates a crypto key with the purpose `ASYMMETRIC_SIGN` or `ASYMMETRIC_DECRYPT` and the row's
-   algorithm in its version template. `GetPublicKeyAsync` refuses a key whose usage, operations, specification or
-   algorithm differ from the row's with `CryptographicException` (ADR-1568 decision 10).
+   algorithm in its version template. `GetPublicKeyAsync` refuses a key whose usage, specification or algorithm differs
+   from the row's, or whose operations lack the one the row needs, with `CryptographicException`
+   (ADR-1568 decision 10).
 3. **A group's keys.** The caller names each key's group
    ([ADR-1574](1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
    decision 5). AWS KMS keeps no versions of an asymmetric key, so each key is a new KMS key tagged with its group.

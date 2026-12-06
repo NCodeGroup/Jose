@@ -748,18 +748,40 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         const string marker = "service-response-text";
         var provider = MockRepository.Create<IRemoteKeyProvider>();
         provider
-            .Setup(x => x.DecryptAsync(It.IsAny<RemoteDecryptionRequest>(), It.IsAny<Memory<byte>>(), It.IsAny<CancellationToken>()))
-            .Returns(() => ValueTask.FromException<int>(new InvalidOperationException(marker, new IOException(marker))))
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(() =>
+                ValueTask.FromException<int>(
+                    new InvalidOperationException(marker, new IOException(marker))
+                )
+            )
             .Verifiable();
         var remoteKey = CreateRemoteDecryptionKey(provider.Object, "remote-enc");
-        var token = await EncodeTokenAsync(CreateSigningCredentials(SigningKey), CreateEncryptionCredentials(), CancellationToken.None);
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            CreateEncryptionCredentials(),
+            CancellationToken.None
+        );
 
-        var result = await ValidateAsync(token, x => x.UseValidationKeys([SigningKey]).UseDecryptionKeys([remoteKey]), CancellationToken.None);
+        var result = await ValidateAsync(
+            token,
+            x => x.UseValidationKeys([SigningKey]).UseDecryptionKeys([remoteKey]),
+            CancellationToken.None
+        );
 
         var exception = Assert.IsType<JwtDecodeException>(result.Exception);
         Assert.Equal(JwtValidationFailureCodes.DecryptionFailed, exception.FailureCode);
         Assert.Contains("'remote-enc'", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("System.InvalidOperationException -> System.IO.IOException", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "System.InvalidOperationException -> System.IO.IOException",
+            exception.Message,
+            StringComparison.Ordinal
+        );
         Assert.DoesNotContain(marker, exception.ToString(), StringComparison.Ordinal);
     }
 

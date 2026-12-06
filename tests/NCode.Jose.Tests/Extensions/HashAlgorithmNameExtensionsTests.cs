@@ -71,14 +71,18 @@ public class HashAlgorithmNameExtensionsTests
     [InlineData("md5")]
     [InlineData("")]
     [InlineData("NOT-A-HASH")]
-    public void GetHashSizeBits_WhenHashIsRefused_ThrowsAsAJsonWebKeyThumbprintDoes(string algorithm)
+    public void GetHashSizeBits_WhenHashIsRefused_ThrowsAsAJsonWebKeyThumbprintDoes(
+        string algorithm
+    )
     {
         // JsonWebKey keeps its own copy of the refusal (ADR-1571), so both copies must refuse alike.
         var hashAlgorithmName = new HashAlgorithmName(algorithm);
         var jwk = JsonWebKey.Parse("""{"kty":"oct","k":"AQAB"}""");
 
         var expected = Assert.Throws<ArgumentException>(() => hashAlgorithmName.GetHashSizeBits());
-        var actual = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprint(hashAlgorithmName));
+        var actual = Assert.Throws<ArgumentException>(() =>
+            jwk.ComputeThumbprint(hashAlgorithmName)
+        );
 
         Assert.Equal(expected.ParamName, actual.ParamName);
         Assert.Equal(expected.Message, actual.Message);

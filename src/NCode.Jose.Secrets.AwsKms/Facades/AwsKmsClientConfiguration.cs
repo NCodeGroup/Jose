@@ -14,7 +14,7 @@ namespace NCode.Jose.Secrets.AwsKms.Facades;
 /// the client of a call that creates a key, which never retries. Every caller of the service uses it, including a
 /// client that a host builds with other credentials.
 /// </summary>
-// See NCodeGroup/identity ADR-1471.
+// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
 [PublicAPI]
 public static class AwsKmsClientConfiguration
 {

@@ -45,14 +45,14 @@ public static class SecretEncodings
     /// back from it. A verifier is not key material; it is still stored encrypted, like every encoding that is not
     /// public.
     /// </summary>
-    // See NCodeGroup/identity ADR-1391.
+    // See [NCodeGroup/identity ADR-1391](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1391-a-client-secret-is-a-one-way-verifier-unless-its-method-keys-from-its-utf-8-octets.md).
     public const string Verifier = "verifier";
 
     /// <summary>
     /// Indicates that the stored value is the text form of a reference to a key that a key management service holds.
     /// The private key never leaves the service, so the value is not secret material and is stored without encryption.
     /// </summary>
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     public const string Remote = "remote";
 
     /// <summary>
@@ -64,7 +64,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Spki"/> or <see cref="X509"/>;
     /// otherwise, <see langword="false"/>.
     /// </returns>
-    // See NCodeGroup/identity ADR-1235.
+    // See [NCodeGroup/identity ADR-1235](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1235-stored-secrets-and-grant-payloads-are-protected-by-a-key-hierarchy-under-an-external-root-key.md).
     public static bool IsPublic(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);
@@ -81,7 +81,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Remote"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     public static bool IsRemote(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);
@@ -98,7 +98,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <see cref="IsPublic"/> or <see cref="IsRemote"/> is <see langword="true"/> for
     /// <paramref name="secretEncoding"/>; otherwise, <see langword="false"/>.
     /// </returns>
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     public static bool IsUnprotected(string secretEncoding) =>
         IsPublic(secretEncoding) || IsRemote(secretEncoding);
 
@@ -110,7 +110,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Verifier"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    // See NCodeGroup/identity ADR-1391.
+    // See [NCodeGroup/identity ADR-1391](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1391-a-client-secret-is-a-one-way-verifier-unless-its-method-keys-from-its-utf-8-octets.md).
     public static bool IsVerifier(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);

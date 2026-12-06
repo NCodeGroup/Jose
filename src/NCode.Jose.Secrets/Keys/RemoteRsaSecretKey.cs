@@ -12,7 +12,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// service's public half (as a <c>SubjectPublicKeyInfo</c>), so it exports and verifies like any public <c>RSA</c> key,
 /// and it signs or decrypts by asking the service through its <see cref="RemoteKeyBinding"/>.
 /// </summary>
-// See NCodeGroup/identity ADR-1471.
+// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
 internal sealed class RemoteRsaSecretKey(
     KeyMetadata metadata,
     int modulusSizeBits,

@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// <summary>
 /// Contains the rules for the ARN of an AWS KMS key or alias: whether a value is one, and which region it names.
 /// </summary>
-// See NCodeGroup/identity ADR-1235.
+// See [NCodeGroup/identity ADR-1235](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1235-stored-secrets-and-grant-payloads-are-protected-by-a-key-hierarchy-under-an-external-root-key.md).
 [PublicAPI]
 public static partial class AwsKmsKeyArn
 {

@@ -58,7 +58,7 @@ public sealed class DefaultRegistrationTests : BaseTests
         Assert.Same(hostProtector.Object, protector);
     }
 
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     // See ADR-1568.
     [Fact]
     public async Task AddSecretsLibrary_ResolvesTheRemoteKeyCatalogs()

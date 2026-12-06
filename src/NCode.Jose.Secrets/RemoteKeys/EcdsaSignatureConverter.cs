@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Converts an ECDSA signature that a key management service returns as a DER <c>SEQUENCE</c> of two <c>INTEGER</c>
 /// values into the IEEE P1363 <c>r‖s</c> form that JOSE and COSE carry.
 /// </summary>
-// See NCodeGroup/identity ADR-1471.
+// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
 internal static class EcdsaSignatureConverter
 {
     /// <summary>

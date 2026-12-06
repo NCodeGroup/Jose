@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Options;
 /// host instead of failing the first time a key is created. A provider without a vault URI registers, and creates and
 /// lists no keys.
 /// </summary>
-// See NCodeGroup/identity ADR-1471 and NCodeGroup/identity ADR-1137 (configuration is validated at startup).
+// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md) and [NCodeGroup/identity ADR-1137](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1137-configuration-binds-strictly-and-every-option-timer-period-and-retention-is-validated-at-startup.md) (configuration is validated at startup).
 internal sealed partial class AzureKeyVaultRemoteKeyProviderOptionsValidator
     : IValidateOptions<AzureKeyVaultRemoteKeyProviderOptions>
 {

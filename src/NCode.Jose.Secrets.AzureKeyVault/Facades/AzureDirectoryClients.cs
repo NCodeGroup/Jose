@@ -22,7 +22,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 /// first call that uses one does.
 /// </remarks>
 // Each client's retry comes from AzureKeyVaultClientOptions.
-// See NCodeGroup/identity ADR-1260 and ADR-1569.
+// See [NCodeGroup/identity ADR-1260](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1260-a-key-wrapper-is-one-open-contract-and-each-key-management-service-has-a-key-wrapper-package.md) and ADR-1569.
 [PublicAPI]
 public sealed class AzureDirectoryClients
 {

@@ -101,7 +101,7 @@ public interface IRemoteKeyProvider
     /// The response names another key or algorithm than requested, or fails a checksum.
     /// </exception>
     /// <exception cref="NotSupportedException">The provider's service has no decryption operation.</exception>
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     ValueTask<int> DecryptAsync(
         RemoteDecryptionRequest request,
         Memory<byte> plaintext,
@@ -123,7 +123,7 @@ public interface IRemoteKeyProvider
     /// The response names another key or algorithm than requested, or fails a checksum.
     /// </exception>
     /// <exception cref="NotSupportedException">The provider's service has no key agreement operation.</exception>
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     ValueTask<int> DeriveSharedSecretAsync(
         RemoteKeyAgreementRequest request,
         Memory<byte> sharedSecret,
@@ -150,7 +150,7 @@ public interface IRemoteKeyProvider
     /// <param name="deployment">The deployment to tag the key with.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes when the key carries the deployment.</returns>
-    // See NCodeGroup/identity ADR-1478.
+    // See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
     ValueTask RetagKeyAsync(string keyId, string deployment, CancellationToken cancellationToken);
 
     /// <summary>
@@ -163,7 +163,7 @@ public interface IRemoteKeyProvider
     /// <see langword="true"/> when the key lies in the configured location; <see langword="false"/> when it lies
     /// elsewhere, when the identifier is not one the provider reads, or when the provider has no configured location.
     /// </returns>
-    // See NCodeGroup/identity ADR-1514.
+    // See [NCodeGroup/identity ADR-1514](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1514-a-tenant-moves-between-cells-of-one-region-through-an-encrypted-export-and-import.md).
     bool IsInLocation(string keyId);
 
     /// <summary>
@@ -176,7 +176,7 @@ public interface IRemoteKeyProvider
     /// <returns>The keys, streamed as the service returns them.</returns>
     /// <exception cref="InvalidOperationException">The provider has no key-creation location, as its descriptor's
     /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says.</exception>
-    // See NCodeGroup/identity ADR-1478.
+    // See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
     IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,
         CancellationToken cancellationToken

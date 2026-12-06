@@ -23,7 +23,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="kekSizeBits">Contains the size, in bits, of the derived key encryption key (KEK).</param>
-// See NCodeGroup/identity ADR-1471.
+// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
 internal class EcdhWithAesKeyManagementAlgorithm(
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
     IEnumerable<IEcdhKeyAgreement> keyAgreements,
@@ -130,7 +130,7 @@ internal class EcdhWithAesKeyManagementAlgorithm(
     }
 
     /// <inheritdoc />
-    // See NCodeGroup/identity ADR-1471.
+    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
     public override ValueTask<int> UnwrapKeyAsync(
         SecretKey secretKey,
         JsonElement header,

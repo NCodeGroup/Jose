@@ -1,0 +1,82 @@
+---
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+// One package of the API map on /reference/api-map/: the public types api-map.json lists for the package, in file order,
+// as one table whose rows are drawn as cards, so no field is hidden at any width. Each row has the type's id as its
+// anchor. ApiMapTests in tests/NCode.Jose.Site.Tests writes api-map.json; the summary takes `code`. Usage:
+// <ApiMap package="NCode.Jose" />
+import apiMap from '@site/components/data/api-map.json';
+import { inline } from '@site/components/lib/text';
+
+interface Props {
+  /** A package name of api-map.json. */
+  package: string;
+}
+
+const { package: packageName } = Astro.props;
+const known = apiMap.packages.find((p) => p.name === packageName);
+if (!known) {
+  throw new Error(`[api map] no package "${packageName}" in docs/site/_components/data/api-map.json`);
+}
+const headings = ['Type', 'Kind', 'Namespace', 'What it is'];
+---
+
+<div class="api-map not-content">
+  <table class="api-map__table" aria-label={`API map: ${known.name}`}>
+    <thead>
+      <tr>
+        {headings.map((heading) => (
+          <th scope="col">{heading}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {known.types.map((type) => (
+        <tr id={type.id} class="api-map__row">
+          <th scope="row" data-label="Type">
+            <code>{type.name}</code>
+          </th>
+          <td data-label="Kind">{type.kind}</td>
+          <td data-label="Namespace">
+            <code>{type.namespace}</code>
+          </td>
+          <td data-label="What it is" set:html={inline(type.summary)} />
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .api-map { margin-block: var(--nc-space-5); color: var(--nc-color-text); }
+  .api-map__table { display: block; width: 100%; font-size: var(--sl-text-sm); line-height: 1.45; }
+  .api-map__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .api-map__table tbody { display: grid; gap: var(--nc-space-4); }
+  .api-map__row {
+    scroll-margin-top: calc(var(--sl-nav-height) + var(--nc-space-5));
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--nc-space-3) var(--nc-space-5);
+    padding: var(--nc-space-4) var(--nc-space-5);
+    border: var(--nc-border-hair) solid var(--nc-color-border);
+    border-radius: var(--nc-radius-panel);
+    background: var(--nc-color-surface);
+  }
+  .api-map__row:target { border-color: var(--nc-color-primary-text); box-shadow: 0 0 0 1px var(--nc-color-primary-text); }
+  .api-map__row > :is(th, td) { display: block; padding: 0; border: 0; text-align: start; }
+  .api-map__row > :is(th, [data-label='What it is']) { grid-column: 1 / -1; }
+  .api-map__row > th { font-size: var(--sl-text-base); font-weight: 600; }
+  .api-map__row > td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--nc-space-1);
+    font-size: 0.6875rem;
+    font-stretch: var(--nc-type-label-stretch);
+    font-weight: 600;
+    letter-spacing: var(--nc-type-label-tracking);
+    text-transform: uppercase;
+    color: var(--nc-color-text-muted);
+  }
+  .api-map :global(code) { font-family: var(--nc-font-mono); font-stretch: var(--nc-type-code-stretch); font-size: 0.88em; overflow-wrap: anywhere; }
+</style>

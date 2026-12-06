@@ -25,9 +25,21 @@ public class JsonWebKeyTests
     }
 
     [Fact]
-    public void Parse_WhenMissingKeyType_Throws()
+    public void Parse_WhenMissingKeyType_ReportsParamNameJson()
     {
-        Assert.Throws<ArgumentException>(() => JsonWebKey.Parse("""{"n":"bW9k","e":"AQAB"}"""));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKey.Parse("""{"n":"bW9k","e":"AQAB"}""")
+        );
+
+        Assert.Equal("json", exception.ParamName);
+    }
+
+    [Fact]
+    public void Parse_WhenNotAnObject_ReportsParamNameJson()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => JsonWebKey.Parse("[]"));
+
+        Assert.Equal("json", exception.ParamName);
     }
 
     [Fact]
@@ -52,13 +64,14 @@ public class JsonWebKeyTests
     [InlineData("""{"kty":"oct","k":"c2VjcmV0"}""", "k")]
     [InlineData("""{"kty":"AKP","alg":"ML-DSA-44","pub":"AQID","priv":"c2VjcmV0"}""", "priv")]
     [InlineData("""{"kty":"XYZ","d":"c2VjcmV0"}""", "d")]
-    public void Parse_WhenKeyCarriesPrivateMember_ThrowsNamingTheMemberNotItsValue(
+    public void Parse_WhenKeyCarriesPrivateMember_ReportsParamNameJsonAndTheMemberNotItsValue(
         string json,
         string member
     )
     {
         var exception = Assert.Throws<ArgumentException>(() => JsonWebKey.Parse(json));
 
+        Assert.Equal("json", exception.ParamName);
         Assert.Contains($"'{member}'", exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("c2VjcmV0", exception.Message, StringComparison.Ordinal);
     }
@@ -77,7 +90,7 @@ public class JsonWebKeyTests
     }
 
     [Fact]
-    public void Constructor_WhenMembersCarryPrivateMember_Throws()
+    public void Constructor_WhenMembersCarryPrivateMember_ReportsParamNameMembers()
     {
         var members = new JsonObject
         {
@@ -90,11 +103,22 @@ public class JsonWebKeyTests
 
         var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(members));
 
+        Assert.Equal("members", exception.ParamName);
         Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Deserialize_WhenKeyCarriesPrivateMember_Throws()
+    public void Constructor_WhenMembersLackKeyType_ReportsParamNameMembers()
+    {
+        var members = new JsonObject { ["n"] = "bW9k", ["e"] = "AQAB" };
+
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(members));
+
+        Assert.Equal("members", exception.ParamName);
+    }
+
+    [Fact]
+    public void Deserialize_WhenKeyCarriesPrivateMember_ReportsParamNameNull()
     {
         var exception = Assert.Throws<ArgumentException>(() =>
             JsonSerializer.Deserialize<JsonWebKey>(
@@ -102,6 +126,7 @@ public class JsonWebKeyTests
             )
         );
 
+        Assert.Null(exception.ParamName);
         Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 

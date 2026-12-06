@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NCode.Buffers;
 using Xunit;
 
@@ -45,6 +46,22 @@ public class JsonWebKeyContributedTypeTests
         );
 
         Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConstructorFromMembers_WhenContributedPrivateMember_ReportsParamNameMembers()
+    {
+        var members = new JsonObject
+        {
+            ["kty"] = "XKP",
+            ["pub"] = "AQID",
+            ["sk"] = "BAUG",
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(members, XkpType));
+
+        Assert.Equal("members", exception.ParamName);
         Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
     }
 

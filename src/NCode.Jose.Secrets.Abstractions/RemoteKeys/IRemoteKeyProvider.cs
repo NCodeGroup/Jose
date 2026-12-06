@@ -46,7 +46,8 @@ public interface IRemoteKeyProvider
     /// operation can fail.
     /// </returns>
     /// <exception cref="InvalidOperationException">The provider has no key-creation location, as its descriptor's
-    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says.</exception>
+    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says, or its options name no prefix for the tags or
+    /// labels it writes on its keys.</exception>
     ValueTask<RemoteKeyCreationResult> CreateKeyAsync(
         RemoteKeyCreationRequest request,
         CancellationToken cancellationToken
@@ -150,6 +151,8 @@ public interface IRemoteKeyProvider
     /// <param name="deployment">The deployment to tag the key with.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes when the key carries the deployment.</returns>
+    /// <exception cref="InvalidOperationException">The provider's options name no prefix for the tags or labels it
+    /// writes on its keys.</exception>
     // See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
     ValueTask RetagKeyAsync(string keyId, string deployment, CancellationToken cancellationToken);
 
@@ -167,15 +170,17 @@ public interface IRemoteKeyProvider
     bool IsInLocation(string keyId);
 
     /// <summary>
-    /// Lists the enabled keys in the provider's configured location that the server created for the deployment: each
-    /// carries a group that begins with <see cref="RemoteKeyGroupNames.Prefix"/> and the request's deployment. A key
-    /// that is disabled, scheduled for deletion or destroyed, or whose tags cannot be read, is not listed.
+    /// Lists the enabled keys in the provider's configured location that the host created for the deployment: each
+    /// carries a group and the request's deployment in tags or labels under the prefix the provider's options name for
+    /// the host. A key that is disabled, scheduled for deletion or destroyed, or whose tags cannot be read, is not
+    /// listed.
     /// </summary>
     /// <param name="request">The deployment whose keys to list.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The keys, streamed as the service returns them.</returns>
     /// <exception cref="InvalidOperationException">The provider has no key-creation location, as its descriptor's
-    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says.</exception>
+    /// <see cref="RemoteKeyProviderDescriptor.CreatesKeys"/> says, or its options name no prefix for the tags or
+    /// labels it writes on its keys.</exception>
     // See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
     IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,

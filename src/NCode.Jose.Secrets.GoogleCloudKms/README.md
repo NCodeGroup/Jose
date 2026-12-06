@@ -15,6 +15,13 @@ come from Application Default Credentials, never from configuration.
 validated when the host starts; `AddGoogleCloudKmsRemoteKeyProviderIfConfigured(configuration)` registers it only when
 that section exists.
 
+`LabelPrefix` names the application that owns the keys and is required when `KeyRing` is set: 1 to 32 lowercase letters
+and digits in groups separated by single hyphens, beginning with a letter, such as `my-app`. The provider labels each
+crypto key it creates `<LabelPrefix>-group`, `<LabelPrefix>-algorithm` and `<LabelPrefix>-deployment`. It lists only
+the crypto keys whose labels carry the prefix, so two applications in one key ring never list each other's keys.
+Retagging writes the `<LabelPrefix>-deployment` label on the crypto key of the version that the identifier names,
+whether or not that crypto key carries the prefix.
+
 The service's client seam, `IGoogleCloudKmsClientFactory`, and the key name and checksum helpers,
 `GoogleCloudKmsKeyName` and `GoogleCloudKmsChecksum`, are public.
 
@@ -29,6 +36,8 @@ The service's client seam, `IGoogleCloudKmsClientFactory`, and the key name and 
 - [Encryption at rest](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/encryption-at-rest.md)
 - [ADR-1569](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
   each key management service has a remote-key provider package whose client is its public seam.
+- [ADR-1574](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
+  a remote key provider names the keys it creates under a prefix the host configures.
 - [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md):
   a tenant's signing and encryption keys can be held in a key management service.
 - [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md):

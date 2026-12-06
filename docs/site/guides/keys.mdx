@@ -63,7 +63,7 @@ A remote key's private half never leaves the service that holds it: signing and 
 | `NCode.Jose.Secrets.AzureKeyVault` | `AddAzureKeyVaultRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AzureKeyVault` | `DefaultAzureCredential` |
 | `NCode.Jose.Secrets.GoogleCloudKms` | `AddGoogleCloudKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:GoogleCloudKms` | Application Default Credentials |
 
-Each registration extends the builder `AddSecretsLibrary()` returns and binds its section strictly, so a key the options don't have stops the host as it starts; each `…IfConfigured` variant registers the provider only when its section exists. `IRemoteKeyDescriptorCatalog` lists the providers a host has:
+Each registration extends the builder `AddSecretsLibrary()` returns and binds its section strictly, so a key the options don't have stops the host as it starts; each `…IfConfigured` variant registers the provider only when its section exists. A provider that creates keys, one whose section sets `Region`, `VaultUri` or `KeyRing`, also needs the prefix it names them under, `TagPrefix` for AWS and Azure and `LabelPrefix` for Google, so two applications that share a location never list each other's keys. `IRemoteKeyDescriptorCatalog` lists the providers a host has:
 
 ```cs snippet=SiteKeysRemote
 ```

@@ -342,13 +342,6 @@
           "summary": "Provides extension members for the `IRemoteKeyDescriptorCatalog` abstraction that find a described provider by name and say which described providers create keys, from its `Providers`."
         },
         {
-          "id": "ncode-jose-secrets-remotekeys-remotekeygroupnames",
-          "name": "RemoteKeyGroupNames",
-          "namespace": "NCode.Jose.Secrets.RemoteKeys",
-          "kind": "static class",
-          "summary": "Contains the prefix of the group name of every key the server creates in a key management service; a provider lists only the keys whose group carries it, so the sweep never sees a key the server did not create."
-        },
-        {
           "id": "ncode-jose-secrets-remotekeys-remotekeylistrequest",
           "name": "RemoteKeyListRequest",
           "namespace": "NCode.Jose.Secrets.RemoteKeys",

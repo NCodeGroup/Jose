@@ -187,6 +187,10 @@ public class KeysSamples
                     "SecretProtection:RemoteKeyProviders:AwsKms:Region",
                     "us-west-2"
                 ),
+                KeyValuePair.Create<string, string?>(
+                    "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix",
+                    "contoso"
+                ),
             ])
             .Build();
 

@@ -29,6 +29,14 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     private const string SignKeyName = KeyRing + "/cryptoKeys/signing/cryptoKeyVersions/7";
 
+    private const string LabelPrefix = "test-app";
+
+    private const string GroupLabel = "test-app-group";
+
+    private const string AlgorithmLabel = "test-app-algorithm";
+
+    private const string DeploymentLabel = "test-app-deployment";
+
     private static TimeSpan WaitTimeout { get; } = TimeSpan.FromSeconds(30);
 
     private static TimeSpan PollInterval { get; } = TimeSpan.FromMilliseconds(1);
@@ -99,6 +107,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
     private GoogleCloudKmsRemoteKeyProvider CreateProvider(
         string? keyRing = KeyRing,
+        string? labelPrefix = LabelPrefix,
         bool hardwareProtected = true
     ) =>
         new(
@@ -107,6 +116,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
                 new GoogleCloudKmsRemoteKeyProviderOptions
                 {
                     KeyRing = keyRing,
+                    LabelPrefix = labelPrefix,
                     HardwareProtected = hardwareProtected,
                 }
             ),
@@ -119,7 +129,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             OwnerId = "tenant-1",
             SecretId = "secret-1",
             Algorithm = row,
-            GroupName = "ncid-group-1",
+            GroupName = "group-1",
             Deployment = "deployment-1",
         };
 
@@ -408,12 +418,9 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         );
         Assert.Equal(protectionLevel, cryptoKey.VersionTemplate.ProtectionLevel);
         Assert.Equal(3, cryptoKey.Labels.Count);
-        Assert.Equal(request.GroupName, cryptoKey.Labels["ncode-identity-group"]);
-        Assert.Equal("es256", cryptoKey.Labels["ncode-identity-algorithm"]);
-        Assert.Equal(
-            "deployment-1",
-            cryptoKey.Labels[GoogleCloudKmsRemoteKeyProvider.DeploymentLabelKey]
-        );
+        Assert.Equal(request.GroupName, cryptoKey.Labels[GroupLabel]);
+        Assert.Equal("es256", cryptoKey.Labels[AlgorithmLabel]);
+        Assert.Equal("deployment-1", cryptoKey.Labels[DeploymentLabel]);
         AssertSettings(sentSettings, GoogleCloudKmsCallSettings.Creating, cancellationSource.Token);
     }
 
@@ -444,7 +451,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
             CryptoKeyVersion.Types.CryptoKeyVersionAlgorithm.RsaDecryptOaep3072Sha256,
             cryptoKey.VersionTemplate.Algorithm
         );
-        Assert.Equal("rsa-oaep-256", cryptoKey.Labels["ncode-identity-algorithm"]);
+        Assert.Equal("rsa-oaep-256", cryptoKey.Labels[AlgorithmLabel]);
     }
 
     [Fact]
@@ -519,6 +526,18 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Contains("KeyRing", exception.Message);
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_LabelPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(labelPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.CreateKeyAsync(CreateCreationRequest(Es256), CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("LabelPrefix", exception.Message);
     }
 
     [Fact]
@@ -1520,10 +1539,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         AssertSettings(readSettings, GoogleCloudKmsCallSettings.Retrying, cancellationSource.Token);
         var request = Assert.IsType<UpdateCryptoKeyRequest>(sent);
         Assert.Equal(SignCryptoKeyName, request.CryptoKey.Name);
-        Assert.Equal(
-            "deployment-2",
-            request.CryptoKey.Labels[GoogleCloudKmsRemoteKeyProvider.DeploymentLabelKey]
-        );
+        Assert.Equal("deployment-2", request.CryptoKey.Labels[DeploymentLabel]);
         Assert.Equal(["labels"], request.UpdateMask.Paths);
         AssertSettings(sentSettings, GoogleCloudKmsCallSettings.Retrying, cancellationSource.Token);
     }
@@ -1535,11 +1551,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         var cryptoKey = new CryptoKey
         {
             Name = SignCryptoKeyName,
-            Labels =
-            {
-                { GoogleCloudKmsRemoteKeyProvider.DeploymentLabelKey, "deployment-1" },
-                { "team", "identity" },
-            },
+            Labels = { { DeploymentLabel, "deployment-1" }, { "team", "identity" } },
         };
         SetupClient<CryptoKey>();
         SetupGetCryptoKey(() => Task.FromResult(cryptoKey));
@@ -1553,7 +1565,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         var labels = Assert.IsType<UpdateCryptoKeyRequest>(sent).CryptoKey.Labels;
         Assert.Equal(2, labels.Count);
-        Assert.Equal("deployment-2", labels[GoogleCloudKmsRemoteKeyProvider.DeploymentLabelKey]);
+        Assert.Equal("deployment-2", labels[DeploymentLabel]);
         Assert.Equal("identity", labels["team"]);
     }
 
@@ -1608,6 +1620,18 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("keyId", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task RetagKeyAsync_LabelPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(labelPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.RetagKeyAsync(SignKeyName, "deployment-2", CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("LabelPrefix", exception.Message);
     }
 
     #endregion
@@ -1671,16 +1695,12 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     private static CryptoKey CreateCryptoKey(
         string id,
         string deployment = "deployment-1",
-        string group = "ncid-group-1"
+        string group = "group-1"
     ) =>
         new()
         {
             Name = $"{KeyRing}/cryptoKeys/{id}",
-            Labels =
-            {
-                { GoogleCloudKmsRemoteKeyProvider.GroupLabelKey, group },
-                { GoogleCloudKmsRemoteKeyProvider.DeploymentLabelKey, deployment },
-            },
+            Labels = { { GroupLabel, group }, { DeploymentLabel, deployment } },
         };
 
     private static CryptoKeyVersion CreateEnabledVersion(CryptoKey cryptoKey) =>
@@ -1729,7 +1749,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_EnabledVersion_ListsIt()
     {
-        var cryptoKey = CreateCryptoKey("ncid-group-1-h");
+        var cryptoKey = CreateCryptoKey("group-1-h");
         var version = CreateEnabledVersion(cryptoKey);
         SetupClient<List<CryptoKey>>();
         SetupClient<List<CryptoKeyVersion>>();
@@ -1741,7 +1761,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
 
         var listing = Assert.Single(listings);
         Assert.Equal(version.Name, listing.KeyId);
-        Assert.Equal("ncid-group-1", listing.GroupName);
+        Assert.Equal("group-1", listing.GroupName);
         Assert.Equal(CreatedWhen, listing.CreatedWhen);
         Assert.Null(listing.OwnerId);
         Assert.Null(listing.SecretId);
@@ -1750,7 +1770,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_Version_IsListedWithTheStateFilterAndTheRetryingSettings()
     {
-        var cryptoKey = CreateCryptoKey("ncid-group-1-h");
+        var cryptoKey = CreateCryptoKey("group-1-h");
         ListCryptoKeysRequest? sentCryptoKeys = null;
         CallSettings? sentCryptoKeySettings = null;
         ListCryptoKeyVersionsRequest? sentVersions = null;
@@ -1790,7 +1810,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     [Fact]
     public async Task ListKeysAsync_VersionThatIsNotEnabled_SkipsIt()
     {
-        var cryptoKey = CreateCryptoKey("ncid-group-1-h");
+        var cryptoKey = CreateCryptoKey("group-1-h");
         var version = CreateEnabledVersion(cryptoKey);
         version.State = CryptoKeyVersion.Types.CryptoKeyVersionState.DestroyScheduled;
         SetupClient<List<CryptoKey>>();
@@ -1808,7 +1828,7 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     public async Task ListKeysAsync_CryptoKeyOfAnotherDeployment_SkipsIt()
     {
         SetupClient<List<CryptoKey>>();
-        SetupListCryptoKeys([CreateCryptoKey("ncid-group-1-h", deployment: "deployment-2")]);
+        SetupListCryptoKeys([CreateCryptoKey("group-1-h", deployment: "deployment-2")]);
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1817,10 +1837,19 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task ListKeysAsync_CryptoKeyWithoutTheGroupPrefix_SkipsIt()
+    public async Task ListKeysAsync_CryptoKeyOfAnotherLabelPrefix_SkipsIt()
     {
+        var cryptoKey = new CryptoKey
+        {
+            Name = $"{KeyRing}/cryptoKeys/other-key",
+            Labels =
+            {
+                { "other-app-group", "group-1" },
+                { "other-app-deployment", "deployment-1" },
+            },
+        };
         SetupClient<List<CryptoKey>>();
-        SetupListCryptoKeys([CreateCryptoKey("other-key", group: "other-group")]);
+        SetupListCryptoKeys([cryptoKey]);
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1839,6 +1868,18 @@ public class GoogleCloudKmsRemoteKeyProviderTests : BaseTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
         );
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_LabelPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(labelPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ListAsync(provider, CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("LabelPrefix", exception.Message);
     }
 
     private sealed class FakePagedAsyncEnumerable<TResponse, TResource>(

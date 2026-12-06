@@ -67,7 +67,7 @@ public static partial class GoogleCloudKmsKeyName
     /// </summary>
     /// <param name="cryptoKeyVersionName">The resource name of a crypto key version.</param>
     /// <returns>The resource name of the crypto key, such as
-    /// <c>projects/my-project/locations/us-central1/keyRings/ncode-identity/cryptoKeys/root</c>.</returns>
+    /// <c>projects/my-project/locations/us-central1/keyRings/my-key-ring/cryptoKeys/root</c>.</returns>
     public static string GetCryptoKeyName(string cryptoKeyVersionName)
     {
         var end = cryptoKeyVersionName.LastIndexOf(

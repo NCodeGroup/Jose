@@ -51,7 +51,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
         var serviceCollection = AddGoogleCloudKmsRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing)
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
             ),
             clientFactory.Object
         );
@@ -67,6 +68,7 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Contains(providers, x => x is GoogleCloudKmsRemoteKeyProvider);
         Assert.Contains(sources, x => x is GoogleCloudKmsRemoteKeyDescriptors);
         Assert.Equal(KeyRing, options.KeyRing);
+        Assert.Equal("my-app", options.LabelPrefix);
         Assert.True(options.HardwareProtected);
     }
 
@@ -76,7 +78,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
         var serviceCollection = AddGoogleCloudKmsRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing)
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
             ),
             clientFactory.Object
         );
@@ -112,7 +115,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
         var serviceCollection = AddGoogleCloudKmsRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing)
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
             ),
             clientFactory.Object,
             times: 2
@@ -185,7 +189,8 @@ public class DefaultRegistrationTests : BaseTests
         var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
         var serviceCollection = AddGoogleCloudKmsRemote(
             CreateConfiguration(
-                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing)
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
             ),
             clientFactory.Object
         );
@@ -193,6 +198,43 @@ public class DefaultRegistrationTests : BaseTests
         Assert.DoesNotContain(serviceCollection, d =>
             d.ServiceType == typeof(IPostConfigureOptions<GoogleCloudKmsRemoteKeyProviderOptions>)
         );
+    }
+
+    [Fact]
+    public async Task AddGoogleCloudKmsRemoteKeyProvider_KeyRingWithoutLabelPrefix_FailsStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        var serviceCollection = AddGoogleCloudKmsRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing)
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains("LabelPrefix", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddGoogleCloudKmsRemoteKeyProvider_KeyRingAndLabelPrefix_PassesStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IGoogleCloudKmsClientFactory>();
+        var serviceCollection = AddGoogleCloudKmsRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Record.Exception(startupValidator.Validate);
+        Assert.Null(exception);
     }
 
     #endregion
@@ -210,7 +252,8 @@ public class DefaultRegistrationTests : BaseTests
             .AddSecretsLibrary()
             .AddGoogleCloudKmsRemoteKeyProviderIfConfigured(
                 CreateConfiguration(
-                    ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing)
+                    ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:KeyRing", KeyRing),
+                    ("SecretProtection:RemoteKeyProviders:GoogleCloudKms:LabelPrefix", "my-app")
                 )
             );
 

@@ -79,9 +79,9 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
    `BinaryTextEncoding.RentDecoded` and `RentEncoded` for Base64, base64url and hexadecimal text, never a `Rent`
    followed by such a fill. A writer whose data is read as one span is
    `BufferFactory.CreateContiguousBufferWriter(isSensitive:)`; a stream over one pooled buffer is
-   `CreatePooledStream(isSensitive:)`; sensitive text is built in a `PooledTextBuilder`; and a secret held in a field
-   is a `Secret<T>`, which never prints it. `BannedSymbols.Buffers.txt` bans `RandomNumberGenerator.GetBytes(int)` in
-   every project that is not a test project.
+   `CreatePooledStream(isSensitive:)`; sensitive text is built in a `PooledTextBuilder`; and a secret held in a field,
+   an auto-property's backing field included, is a `Secret<T>`, which never prints it. `BannedSymbols.Buffers.txt`
+   bans `RandomNumberGenerator.GetBytes(int)` in every project that is not a test project.
 
 ### Binary text
 
@@ -136,7 +136,7 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
   - `JsonWebKey` holds every member of a key, a private key's `d`, `k` or `priv` included, in a `JsonElement`.
 - Smell: a bare buffer source outside a test project, a `Rent` followed by a fill with random bytes, encoded text or
   decoded binary text, a lenient encoding, a base64url decoder other than `BinaryTextEncoding`, or a secret held in a
-  field outside a `Secret<T>`.
+  field or an auto-property outside a `Secret<T>`.
 
 ## References
 

@@ -19,7 +19,7 @@ shape how the key model holds that chain:
 - **The issuers' certificates are public.** They hold no private material, so protecting them like the key would only
   cost a decryption to read them.
 
-This record holds decisions 4 and 5 of
+This record holds decisions 4, 5 and 10 of
 [NCodeGroup/identity ADR-1300](https://github.com/NCodeGroup/identity/blob/v0.8.1/docs/decisions/1300-the-protocol-client-authenticates-with-a-key-rings-tls-client-certificate-and-its-issuers-certificates.md),
 for the product's code, read at `v0.8.1` on 2026-12-06.
 
@@ -64,7 +64,7 @@ taking the one certificate with a private key as the key's own.**
 ## References
 
 - [NCodeGroup/identity ADR-1300](https://github.com/NCodeGroup/identity/blob/v0.8.1/docs/decisions/1300-the-protocol-client-authenticates-with-a-key-rings-tls-client-certificate-and-its-issuers-certificates.md)
-  — decisions 4 and 5, split from it
+  — decisions 4, 5 and 10, split from it
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
   — the protection of private material, which issuer certificates do not need
 - [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)

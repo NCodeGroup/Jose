@@ -68,7 +68,7 @@ The rule applies to the compact serialization and to every recipient of the JSON
    token.
 2. **A failed unwrap substitutes a random CEK.** The content key is unwrapped with
    `KeyManagementAlgorithm.UnwrapKeyAsync`
-   ([NCodeGroup/identity ADR-1472](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1472-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md)).
+   ([ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md)).
    When it writes a length other than the content encryption key's, or throws a `CryptographicException`, a
    `JoseException` or an `ArgumentException`, the CEK buffer is filled from `RandomNumberGenerator` and decryption
    proceeds. Any other exception from the unwrap, such as a key management service's transport failure or cancellation,
@@ -115,7 +115,7 @@ The rule applies to the compact serialization and to every recipient of the JSON
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md)
 - [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
 - [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md)
-- [NCodeGroup/identity ADR-1472](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1472-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md)
+- [ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md)
 - RFC 3218 (preventing the million message attack on CMS)
 - RFC 7516 §11.5 (timing attacks and Bleichenbacher)
 - RFC 7518 §3.6, §4.2–4.3 (the `none` algorithm; RSAES-PKCS1-v1_5 and RSAES-OAEP key encryption)

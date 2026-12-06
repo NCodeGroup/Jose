@@ -71,7 +71,7 @@ only NCode.Identity's code.**
    does not end `.Tests`. `BannedSymbols.NumericDate.txt` holds identity's two
    `DateTimeOffset.FromUnixTimeSeconds` and `DateTimeOffset.FromUnixTimeMilliseconds` bans, which throw on a
    wire-supplied NumericDate
-   ([NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md)),
+   ([ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)),
    and binds shipping projects only, with `NCode.Jose.Json.DateCoercion` as the way to read one.
    `Directory.Build.props` adds the first three; `Directory.Build.targets` adds the fourth where `IsPackable` is not
    `false`, the only place that value is final. An exception is a `#pragma warning disable RS0030` and `restore` pair at
@@ -116,7 +116,7 @@ identity's.
 
 - [NCodeGroup/identity ADR-1018](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1018-tenant-selection-is-shared-and-tenant-bound-rows-are-scoped-at-the-persistence-layer.md)
   — NCID0004's rule
-- [NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md)
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)
   — the Unix-time bans
 - [NCodeGroup/identity ADR-1127](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1127-every-project-builds-with-zero-warnings-and-the-familys-own-banned-apis-bind-shipping-code.md)
   — the lists and their scopes

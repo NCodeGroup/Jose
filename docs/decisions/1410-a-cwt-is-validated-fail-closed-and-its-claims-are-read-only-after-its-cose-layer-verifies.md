@@ -15,7 +15,7 @@ allow-list checked first
 ([ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)); the SD-JWT verifier
 requires its algorithm list at a trust boundary
 ([ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)); and `NumericDate` values
-are read strictly and range-guarded ([NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md)). A CWT
+are read strictly and range-guarded ([ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)). A CWT
 carries the same claims in CBOR, and its `NumericDate` may be an integer or a floating-point number.
 
 The COSE layer a CWT is issued and validated over is the opt-in COSE package family
@@ -98,7 +98,7 @@ the message.
 
 - [RFC 8392](https://datatracker.ietf.org/doc/html/rfc8392), [RFC 8747](https://datatracker.ietf.org/doc/html/rfc8747),
   [RFC 9596](https://datatracker.ietf.org/doc/html/rfc9596), [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519)
-- [NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md),
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md),
   [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
   [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md),
   [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)

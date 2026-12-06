@@ -36,7 +36,7 @@ cryptographic operation.**
 ### Service shape and packages
 
 The service has two sides: `IJwtEncoder` (`EncodeAsync`,
-[NCodeGroup/identity ADR-1472](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1472-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md))
+[ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md))
 and `IJwtValidator` (`ValidateAsync`), implemented by `DefaultJwtEncoder` and `DefaultJwtValidator`. No combined facade
 exists, because no consumer needs both.
 
@@ -56,7 +56,7 @@ consumer that only validates references only the abstractions.
 3. **Handlers vote.** A handler calls `Succeed(requirement)` or `Fail(failureCode, reason)` on `JwtValidationContext`. A
    token is valid only when every requirement succeeded and nothing failed. Failures aggregate into one
    `JwtValidationException` on the result; the codes are
-   [NCodeGroup/identity ADR-1278](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1278-token-validation-failures-carry-a-machine-readable-code-set-where-the-failure-is-detected.md)'s.
+   [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)'s.
 4. **Two seams are delegates.** The key resolver and the claims-identity creation are reached through the nullable
    delegates `ResolveValidationKeysAsync` and `CreateClaimsIdentityAsync` on the parameters. When a delegate is null the
    validator uses the built-in default; claim mapping is
@@ -131,7 +131,7 @@ trust boundary states its policy: it passes the algorithm lists its settings per
   §4.2 and §4.4 (`use` and `alg`).
 - [ADR-1552](1552-behavior-is-a-service-or-a-strategy-collection-and-the-product-has-no-mediator-seam.md): service and
   strategy collection.
-- [NCodeGroup/identity ADR-1278](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1278-token-validation-failures-carry-a-machine-readable-code-set-where-the-failure-is-detected.md):
+- [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md):
   failure codes.
 - Code: `NCode.Jwt.Validation.DefaultJwtValidator`, `JwtValidationParameters`, `JwtValidationParametersExtensions`,
   `JwtValidationContext`, `NCode.Jwt.DecodedJwt`, `NCode.Jwt.Encoding.DefaultJwtEncoder`.

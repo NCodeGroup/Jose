@@ -25,11 +25,11 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyProvider"/>, which holds the keys of
-        /// tenants and of client key rings, creates tenant keys that never leave the service, signs, decrypts and
-        /// agrees with them, and destroys them, together with the <see cref="IRemoteKeyDescriptorSource"/> that
-        /// describes the provider and maps each JOSE algorithm to the crypto key version algorithm of the service. The
-        /// <c>SecretProtection:RemoteKeyProviders:GoogleCloudKms</c> section binds
+        /// Registers the Google Cloud Key Management Service <see cref="IRemoteKeyProvider"/>, which creates keys that
+        /// never leave the service, signs and decrypts with them, and destroys them, together with the
+        /// <see cref="IRemoteKeyDescriptorSource"/> that describes the provider and maps each JOSE algorithm to the
+        /// crypto key version algorithm of the service. Cloud KMS agrees no keys, so the provider holds no key
+        /// agreement key. The <c>SecretProtection:RemoteKeyProviders:GoogleCloudKms</c> section binds
         /// <see cref="GoogleCloudKmsRemoteKeyProviderOptions"/> strictly and is validated when the host starts. Without
         /// a key ring the provider creates and lists no keys and still reads, signs with, decrypts with and destroys
         /// keys by their names. No client is created before the first key is created, signed with, decrypted with or

@@ -5,8 +5,10 @@
 <!-- /template:package-header -->
 
 The opt-in Azure Key Vault and Managed HSM remote key provider of the NCode.Jose key model. It holds signing and
-encryption keys in the service, creates them there, signs, decrypts and agrees with them and destroys them. Credentials
-come from `DefaultAzureCredential`, never from configuration.
+encryption keys in the service, creates them there, signs with them, unwraps content keys with them through
+`RSA-OAEP` and `RSA-OAEP-256`, and destroys them by disabling their versions. Key Vault agrees no keys, so the
+provider holds no `ECDH-ES` key: a host encrypts to a Key Vault key with one of its `RSA-OAEP` rows. Credentials come
+from `DefaultAzureCredential`, never from configuration.
 
 ## Registration
 

@@ -14,13 +14,13 @@ using NCode.Registration;
 namespace NCode.Jose.Secrets;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceCollection"/> to register services required for managing identity
-/// secrets and cryptographic keys.
+/// Provides extension methods for <see cref="IServiceCollection"/> to register the NCode.Jose key model: its secret
+/// keys, their collections and factories, and the resolution of remote keys.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This class provides the entry point for configuring the Identity Secrets library, which manages cryptographic secret
-/// keys used for signing, encryption, and other security operations.
+/// This class is the entry point for configuring the NCode.Jose key model, which holds the secret keys that the JOSE,
+/// JWT, COSE and CWT libraries sign, encrypt and agree with.
 /// </para>
 /// </remarks>
 [PublicAPI]
@@ -30,10 +30,11 @@ public static class DefaultRegistration
     extension(IServiceCollection serviceCollection)
     {
         /// <summary>
-        /// Registers all services required for the Identity Secrets library.
+        /// Registers the services of the NCode.Jose key model.
         /// </summary>
-        /// <returns>An <see cref="IServiceBuilder{T}"/> for <see cref="SecretsLibrary"/> that can be used to further
-        /// configure secrets-related services, such as adding persistence support.</returns>
+        /// <returns>The <see cref="IServiceBuilder{T}"/> for <see cref="SecretsLibrary"/>, which
+        /// <c>AddJoseLibrary</c> and the remote key providers' registrations, such as
+        /// <c>AddAwsKmsRemoteKeyProvider</c>, extend.</returns>
         /// <remarks>
         /// <para>
         /// This method registers the following services:

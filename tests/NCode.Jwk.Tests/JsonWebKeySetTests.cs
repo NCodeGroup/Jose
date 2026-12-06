@@ -86,24 +86,29 @@ public class JsonWebKeySetTests
     }
 
     [Fact]
-    public void Deserialize_WhenKeyCarriesStandardPrivateMember_ReportsParamNameNull()
+    public void Deserialize_WhenKeyCarriesStandardPrivateMember_ThrowsJsonExceptionCarryingTheRefusal()
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<JsonWebKeySet>(StandardPrivateKeySetJson)
         );
 
-        Assert.Null(exception.ParamName);
+        var refusal = Assert.IsType<ArgumentException>(exception.InnerException);
+        Assert.Null(refusal.ParamName);
+        Assert.Equal(refusal.Message, exception.Message);
         Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("$", exception.Path);
     }
 
     [Fact]
-    public void Deserialize_WhenKeysArrayMissing_ReportsParamNameNull()
+    public void Deserialize_WhenKeysArrayMissing_ThrowsJsonExceptionCarryingTheRefusal()
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<JsonWebKeySet>("""{"keys":{}}""")
         );
 
-        Assert.Null(exception.ParamName);
+        var refusal = Assert.IsType<ArgumentException>(exception.InnerException);
+        Assert.Null(refusal.ParamName);
+        Assert.Contains("'keys'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

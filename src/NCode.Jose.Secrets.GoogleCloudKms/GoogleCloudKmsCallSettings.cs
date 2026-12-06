@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// with jittered back-off, by the client library in one layer and with the same settings for every such call, and a
 /// call that creates a crypto key or a crypto key version is made once.
 /// </summary>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1576.
 internal static class GoogleCloudKmsCallSettings
 {
     private const int RetryingMaxAttempts = 4;

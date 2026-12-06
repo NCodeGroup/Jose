@@ -569,6 +569,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         }
 
         var tagPrefix = GetTagPrefix();
+        var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
 
         var vaultUri = new Uri(providerOptions.VaultUri);
 
@@ -579,12 +580,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
                 var result = new List<string>();
                 await foreach (var properties in client.GetPropertiesOfKeysAsync(token))
                 {
-                    if (
-                        properties.Name.StartsWith(
-                            RemoteKeyGroupNames.Prefix,
-                            StringComparison.Ordinal
-                        )
-                    )
+                    if (properties.Tags.ContainsKey(groupTagKey))
                     {
                         result.Add(properties.Name);
                     }
@@ -660,10 +656,7 @@ internal class AzureKeyVaultRemoteKeyProvider(
         }
 
         var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
-        if (
-            !tags.TryGetValue(groupTagKey, out var groupName)
-            || !groupName.StartsWith(RemoteKeyGroupNames.Prefix, StringComparison.Ordinal)
-        )
+        if (!tags.TryGetValue(groupTagKey, out var groupName) || string.IsNullOrEmpty(groupName))
         {
             return null;
         }

@@ -78,8 +78,6 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
 
         using var aes = Aes.Create();
         aes.SetKey(keyEncryptionKey);
-        aes.Mode = CipherMode.ECB;
-        aes.Padding = PaddingMode.None;
 
         /*
            1) Initialize variables.
@@ -124,6 +122,8 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                 var t = n * j + i + 1u; // coerce as Int64
 
                 Concat(a, r[i].Span, encryptBuffer);
+                // AES(K, A | R[i]) is AES on one 128-bit block (RFC 3394 §2.2.1), which is what ECB over exactly one
+                // block computes: no message is encrypted in ECB mode here.
                 var b = aes.EncryptEcb(encryptBuffer, PaddingMode.None).AsMemory();
 
                 b[..ChunkByteCount].Span.CopyTo(a);
@@ -185,8 +185,6 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
 
         using var aes = Aes.Create();
         aes.SetKey(keyEncryptionKey);
-        aes.Mode = CipherMode.ECB;
-        aes.Padding = PaddingMode.None;
 
         /*
            1) Initialize variables.
@@ -232,6 +230,8 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
 
                 Xor(a.Span, t, xorBuffer);
                 Concat(xorBuffer, r[i].Span, decryptBuffer);
+                // AES-1(K, (A ^ t) | R[i]) is AES on one 128-bit block (RFC 3394 §2.2.2), which is what ECB over
+                // exactly one block computes: no message is decrypted in ECB mode here.
                 var b = aes.DecryptEcb(decryptBuffer, PaddingMode.None).AsMemory();
 
                 a = b[..ChunkByteCount];

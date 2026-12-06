@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
-- **Amends:** 1119, 1567
+- **Amends:** 1119, 1567, 1572
 
 ## Context
 
@@ -20,8 +20,10 @@ Four records govern a secret that the model would hold:
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
   decision 9 keeps a secret held in a field in NCode.Buffers' `Secret<T>`, which pins it, zeroes it on dispose and
   prints `[REDACTED]`, and its Consequences list `JsonWebKey` among the types that break that rule while it holds a
-  private key's members. A `JsonElement` and a `string` keep their own copy of what they hold, in memory that is
-  neither pinned nor zeroed
+  private key's members;
+  [ADR-1572](1572-a-generated-symmetric-key-is-revealed-once-as-base64url-text-in-a-secret-that-its-caller-disposes.md)
+  decision 4 leaves `JsonWebKey` the one type of that list that still breaks it. A `JsonElement` and a `string` keep
+  their own copy of what they hold, in memory that is neither pinned nor zeroed
   ([project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
   decisions 5 and 6).
 - [Project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)
@@ -86,11 +88,13 @@ model holds no secret and keeps nothing in a `Secret<T>`. A private key stays in
    is a key-model operation: a key type descriptor would decode the private members straight into the material
    `ISecretKeyMaterialProtector` protects (ADR-1540), never through `JsonWebKey`. The key model imports public material
    only (ADR-1560 decision 1), and an operation that imports or exports a private key takes a record of its own.
-8. **ADR-1567 amended.** `JsonWebKey` leaves the types that ADR-1567's Consequences name as holding key material
-   outside a `Secret<T>`: it holds no key material, so ADR-1567 decision 9 holds for it.
+8. **ADR-1567 and ADR-1572 amended.** `JsonWebKey`, the one type ADR-1572 decision 4 leaves among those ADR-1567's
+   Consequences name as holding key material outside a `Secret<T>`, leaves them too: it holds no key material, so
+   ADR-1567 decision 9 holds for it, and no type those Consequences name remains.
 
-This record amends ADR-1119 decisions 3, 8 and 11 as decisions 1 to 3 say, and ADR-1567's Consequences as decision 8
-says. ADR-1119 decision 2 holds: the element that backs a key holds only public members.
+This record amends ADR-1119 decisions 3, 8 and 11 as decisions 1 to 3 say, and ADR-1567's Consequences and ADR-1572
+decision 4 and its Consequences as decision 8 says. ADR-1119 decision 2 holds: the element that backs a key holds
+only public members.
 
 ## Options considered
 
@@ -119,8 +123,8 @@ says. ADR-1119 decision 2 holds: the element that backs a key holds only public 
 
 ## Consequences
 
-- `JsonWebKey` holds no secret, so ADR-1567 decision 9 holds for it, and it leaves the types ADR-1567's Consequences
-  name as breaking that rule (decision 8); the statuses of ADR-1119 and ADR-1567 name this record as amending them.
+- `JsonWebKey` holds no secret, so ADR-1567 decision 9 holds for it, and no type ADR-1567's Consequences name breaks
+  that rule (decision 8); the statuses of ADR-1119, ADR-1567 and ADR-1572 name this record as amending them.
 - A key or a set printed in a log entry, an exception message or a debugger shows its `kty` and `kid`, never its
   members.
 - Members that carry a private one fail wherever a key is built from them, and the product paths that report their own
@@ -145,6 +149,9 @@ says. ADR-1119 decision 2 holds: the element that backs a key holds only public 
   JWK package, amended here
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
   — decision 9, a secret in a field is a `Secret<T>`, and its Consequences, amended here
+- [ADR-1572](1572-a-generated-symmetric-key-is-revealed-once-as-base64url-text-in-a-secret-that-its-caller-disposes.md)
+  — the other two types ADR-1567's Consequences name, held in a `Secret<T>`, and its decision 4 and Consequences,
+  amended here
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
   — private material encrypted in memory
 - [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)

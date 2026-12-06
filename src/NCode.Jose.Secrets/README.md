@@ -16,6 +16,14 @@ replaces it by registering its own before `AddSecretsLibrary()`, and the package
 returns `IServiceBuilder<SecretsLibrary>`, which `AddJoseLibrary()` and the remote key providers' registrations, such
 as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep any made before them.
 
+## Screening a JSON Web Key
+
+Before it builds a `JsonWebKey` from members it read, such as a key of a JWK Set a client registers or a provider
+publishes, a caller screens them with `catalog.ContainsPrivateKeyMaterial(element)` on the registered
+`ISecretKeyTypeCatalog`. It resolves the element's `kty` and tests the members under that key type's rules; an element
+whose `kty` is missing, not a non-empty string or not registered counts as private when a member is a standard private
+name or any registered key type's private member.
+
 ## Related Packages
 
 - `NCode.Jose.Secrets.Abstractions` holds the contracts this package implements.
@@ -23,6 +31,9 @@ as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep a
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [ADR-1584](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
+  the key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
+  closed.
 - [ADR-1582](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md):
   a generated key returns its public half beside it, and only material without a secret is stored unencrypted.
 - [ADR-1578](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md):

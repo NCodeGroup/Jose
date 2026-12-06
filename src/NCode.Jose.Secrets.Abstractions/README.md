@@ -7,9 +7,10 @@
 The contracts of the key model that the JOSE, JWT, COSE and CWT libraries sign, encrypt and agree with: `SecretKey` and
 its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`), key generation and import parameters,
 `ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which protects a key's private material in memory,
-`ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog`, `IEccCurveCatalog`),
-the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their catalogs), and the
-`SecretsLibrary` marker.
+`ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog`, whose
+`ContainsPrivateKeyMaterial(element)` extension screens a JSON Web Key element for private key material, and
+`IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their
+catalogs), and the `SecretsLibrary` marker.
 
 ## Registration
 
@@ -24,6 +25,9 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [ADR-1584](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
+  the key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
+  closed.
 - [ADR-1575](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
   a remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
   checked locally.

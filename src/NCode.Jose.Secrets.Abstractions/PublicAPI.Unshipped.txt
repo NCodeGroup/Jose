@@ -1,1 +1,4 @@
 #nullable enable
+*REMOVED*NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> string?
+NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.Dispose() -> void
+NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> NCode.Buffers.Secret<char>?

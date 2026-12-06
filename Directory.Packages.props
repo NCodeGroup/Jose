@@ -18,5 +18,8 @@
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
   </ItemGroup>
 
-  <ItemGroup></ItemGroup>
+  <!-- NCode.Registration, the registration builder the packages' Add…Library() methods return (ADR-1553). -->
+  <ItemGroup>
+    <PackageVersion Include="NCode.Registration" Version="0.1.1" />
+  </ItemGroup>
 </Project>

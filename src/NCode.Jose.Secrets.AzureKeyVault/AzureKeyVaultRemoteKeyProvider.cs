@@ -29,12 +29,12 @@ namespace NCode.Jose.Secrets.AzureKeyVault;
 /// </para>
 /// <para>
 /// A signing key is created for signing and verifying only and a decryption key for unwrapping a content key only,
-/// tagged under the configured tag prefix with its owner, secret, algorithm, group and deployment, and lists the enabled key versions of its
-/// deployment. Key Vault signs a digest, so the provider refuses a row that names no digest algorithm. Key Vault agrees
-/// no keys, so the provider holds no key agreement key. The provider refuses a public key that is missing or is not an
-/// RSA or an ECC key with a <see cref="CryptographicException"/>, and a response that names another key version or
-/// another algorithm than requested with an <see cref="IOException"/>, because the call can be retried. Logs and
-/// messages carry identifiers only, never a digest, a signature or a content key.
+/// tagged under the configured tag prefix with its owner, secret, algorithm, group and deployment, and lists the
+/// enabled key versions of its deployment. Key Vault signs a digest, so the provider refuses a row that names no digest
+/// algorithm. Key Vault agrees no keys, so the provider holds no key agreement key. The provider refuses a public key
+/// that is missing or is not an RSA or an ECC key with a <see cref="CryptographicException"/>, and a response that
+/// names another key version or another algorithm than requested with an <see cref="IOException"/>, because the call
+/// can be retried. Logs and messages carry identifiers only, never a digest, a signature or a content key.
 /// </para>
 /// </remarks>
 // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
@@ -468,6 +468,9 @@ internal class AzureKeyVaultRemoteKeyProvider(
     /// <inheritdoc />
     /// <exception cref="ArgumentException">
     /// Thrown when <paramref name="keyId"/> is not that of a Key Vault key version.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured tag prefix is not set.
     /// </exception>
     public async ValueTask RetagKeyAsync(
         string keyId,

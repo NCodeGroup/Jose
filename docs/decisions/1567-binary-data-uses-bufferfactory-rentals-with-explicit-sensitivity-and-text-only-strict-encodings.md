@@ -1,6 +1,6 @@
 # 1567. Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1573)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

@@ -177,6 +177,43 @@ public class DefaultRegistrationTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task AddAzureKeyVaultRemoteKeyProvider_VaultUriWithoutTagPrefix_FailsStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
+        var serviceCollection = AddAzureKeyVaultRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri)
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains("TagPrefix", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddAzureKeyVaultRemoteKeyProvider_VaultUriAndTagPrefix_PassesStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IAzureKeyVaultClientFactory>();
+        var serviceCollection = AddAzureKeyVaultRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:VaultUri", VaultUri),
+                ("SecretProtection:RemoteKeyProviders:AzureKeyVault:TagPrefix", "my-app")
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Record.Exception(startupValidator.Validate);
+        Assert.Null(exception);
+    }
+
     #endregion
 
     #region AddAzureKeyVaultRemoteKeyProviderIfConfigured Tests

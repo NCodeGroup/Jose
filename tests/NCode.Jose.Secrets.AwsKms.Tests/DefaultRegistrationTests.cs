@@ -181,6 +181,41 @@ public class DefaultRegistrationTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task AddAwsKmsRemoteKeyProvider_RegionWithoutTagPrefix_FailsStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
+        var serviceCollection = AddAwsKmsRemote(
+            CreateConfiguration(("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2")),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains("TagPrefix", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddAwsKmsRemoteKeyProvider_RegionAndTagPrefix_PassesStartupValidation()
+    {
+        var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
+        var serviceCollection = AddAwsKmsRemote(
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
+            ),
+            clientFactory.Object
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Record.Exception(startupValidator.Validate);
+        Assert.Null(exception);
+    }
+
     #endregion
 
     #region AddAwsKmsRemoteKeyProviderIfConfigured Tests

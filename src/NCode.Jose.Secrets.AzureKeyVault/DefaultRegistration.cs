@@ -25,11 +25,11 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the Azure Key Vault <see cref="IRemoteKeyProvider"/>, which holds the keys of tenants and of
-        /// client key rings, creates tenant keys in Azure Key Vault or Managed HSM that never leave the service, signs,
-        /// decrypts and agrees with them, and disables them, together with the <see cref="IRemoteKeyDescriptorSource"/>
-        /// that describes the provider and maps each JOSE algorithm to the key type and algorithm of the service. The
-        /// <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section binds
+        /// Registers the Azure Key Vault <see cref="IRemoteKeyProvider"/>, which creates keys in Azure Key Vault or
+        /// Managed HSM that never leave the service, signs with them, unwraps content keys with them and disables them,
+        /// together with the <see cref="IRemoteKeyDescriptorSource"/> that describes the provider and maps each JOSE
+        /// algorithm to the key type and algorithm of the service. Key Vault agrees no keys, so the provider holds no
+        /// key agreement key. The <c>SecretProtection:RemoteKeyProviders:AzureKeyVault</c> section binds
         /// <see cref="AzureKeyVaultRemoteKeyProviderOptions"/> strictly and is validated when the host starts. Without
         /// a vault URI the provider creates and lists no keys and still reads, signs with, decrypts with and destroys
         /// keys by their identifiers. No client is created before the first key is created, signed with, decrypted with

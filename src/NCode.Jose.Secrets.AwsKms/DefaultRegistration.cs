@@ -25,9 +25,9 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the AWS Key Management Service <see cref="IRemoteKeyProvider"/>, which holds the keys of tenants
-        /// and of client key rings, creates tenant keys that never leave the service, signs, decrypts and agrees with
-        /// them, and schedules tenant keys for deletion, together with the <see cref="IRemoteKeyDescriptorSource"/>
+        /// Registers the AWS Key Management Service <see cref="IRemoteKeyProvider"/>, which creates keys that never
+        /// leave the service, signs, decrypts and agrees with them, and schedules them for deletion, together with the
+        /// <see cref="IRemoteKeyDescriptorSource"/>
         /// that describes the provider and maps each JOSE algorithm to the key specification and algorithm of the
         /// service. The <c>SecretProtection:RemoteKeyProviders:AwsKms</c> section binds
         /// <see cref="AwsKmsRemoteKeyProviderOptions"/> strictly and is validated when the host starts. Without a

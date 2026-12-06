@@ -871,10 +871,7 @@ internal class AwsKmsRemoteKeyProvider(
         var tags = tagsResponse.Tags ?? [];
         var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
         var groupName = FindTag(tags, groupTagKey);
-        if (
-            groupName is null
-            || !groupName.StartsWith(RemoteKeyGroupNames.Prefix, StringComparison.Ordinal)
-        )
+        if (string.IsNullOrEmpty(groupName))
         {
             return null;
         }

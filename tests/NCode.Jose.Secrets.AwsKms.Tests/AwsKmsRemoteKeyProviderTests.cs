@@ -113,7 +113,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
             OwnerId = "tenant-1",
             SecretId = "secret-1",
             Algorithm = row,
-            GroupName = "ncid-group-1",
+            GroupName = "group-1",
             Deployment = "deployment-1",
         };
 
@@ -1740,7 +1740,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
         SetupListTags(
             KeyArn,
-            (GroupTag, "ncid-group-1"),
+            (GroupTag, "group-1"),
             (DeploymentTag, "deployment-1"),
             (OwnerTag, "tenant-1"),
             (SecretTag, "secret-1")
@@ -1752,7 +1752,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
 
         var listing = Assert.Single(listings);
         Assert.Equal(KeyArn, listing.KeyId);
-        Assert.Equal("ncid-group-1", listing.GroupName);
+        Assert.Equal("group-1", listing.GroupName);
         Assert.Equal(new DateTimeOffset(CreationDate), listing.CreatedWhen);
         Assert.Equal("tenant-1", listing.OwnerId);
         Assert.Equal("secret-1", listing.SecretId);
@@ -1764,7 +1764,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListKeysResponse>("us-west-2");
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(KeyArn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-2"));
+        SetupListTags(KeyArn, (GroupTag, "group-1"), (DeploymentTag, "deployment-2"));
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1773,12 +1773,16 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     }
 
     [Fact]
-    public async Task ListKeysAsync_KeyWithoutTheGroupPrefix_SkipsIt()
+    public async Task ListKeysAsync_KeyOfAnotherTagPrefix_SkipsIt()
     {
         SetupClient<ListKeysResponse>("us-west-2");
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(KeyArn, (GroupTag, "other-group-1"), (DeploymentTag, "deployment-1"));
+        SetupListTags(
+            KeyArn,
+            ("other-app:group", "group-1"),
+            ("other-app:deployment", "deployment-1")
+        );
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1807,7 +1811,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupClient<DescribeKeyResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(KeyArn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-1"));
+        SetupListTags(KeyArn, (GroupTag, "group-1"), (DeploymentTag, "deployment-1"));
         SetupDescribe(KeyArn, KeyManagerType.CUSTOMER, KeyState.PendingDeletion);
         var provider = CreateProvider();
 
@@ -1823,7 +1827,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupClient<DescribeKeyResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(KeyArn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-1"));
+        SetupListTags(KeyArn, (GroupTag, "group-1"), (DeploymentTag, "deployment-1"));
         SetupDescribe(KeyArn, KeyManagerType.AWS, KeyState.Enabled);
         var provider = CreateProvider();
 
@@ -1891,7 +1895,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupListKeys(null, CreateKeysPage("marker-1", KeyArn));
         foreach (var arn in new[] { KeyArn, OtherKeyArn })
         {
-            SetupListTags(arn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-1"));
+            SetupListTags(arn, (GroupTag, "group-1"), (DeploymentTag, "deployment-1"));
             SetupDescribe(arn, KeyManagerType.CUSTOMER, KeyState.Enabled);
         }
         var provider = CreateProvider();
@@ -1921,6 +1925,18 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ListAsync(provider, CancellationToken.None).AsTask()
         );
+    }
+
+    [Fact]
+    public async Task ListKeysAsync_TagPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(tagPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ListAsync(provider, CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("TagPrefix", exception.Message);
     }
 
     #endregion

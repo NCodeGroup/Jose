@@ -42,12 +42,14 @@ public class SdJwtSamples
             var algorithms = Provider
                 .GetRequiredService<IAlgorithmCollectionProvider>()
                 .Collection;
-            Assert.True(algorithms.TryGetSignatureAlgorithm("ES256", out var es256));
+            if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+                Assert.Fail("ES256 is not registered.");
             IssuerCredentials = new JoseSigningCredentials(IssuerKey, es256);
             HolderCredentials = new JoseSigningCredentials(HolderKey, es256);
 
             var catalog = Provider.GetRequiredService<ISecretKeyTypeCatalog>();
-            Assert.True(catalog.TryGet(HolderKey.KeyType, out var descriptor));
+            if (!catalog.TryGet(HolderKey.KeyType, out var descriptor))
+                Assert.Fail($"No key type {HolderKey.KeyType}.");
             var exported = descriptor.ExportPublicKey(HolderKey);
             Assert.NotNull(exported);
             HolderJwk = exported.Jwk;
@@ -149,8 +151,10 @@ public class SdJwtSamples
         var issued = sdJwt.ToString();
         // end-snippet
 
+        var parts = issued.Split('~');
+
         Assert.Equal(3, sdJwt.Disclosures.Length);
-        Assert.Equal(5, issued.Split('~').Length);
+        Assert.Equal(5, parts.Length);
     }
 
     [Fact]
@@ -185,8 +189,10 @@ public class SdJwtSamples
         );
         // end-snippet
 
-        Assert.True(holder.Parse(presentation).HasKeyBinding);
-        Assert.Single(holder.Parse(presentation).Disclosures);
+        var parsed = holder.Parse(presentation);
+
+        Assert.True(parsed.HasKeyBinding);
+        Assert.Single(parsed.Disclosures);
     }
 
     [Fact]

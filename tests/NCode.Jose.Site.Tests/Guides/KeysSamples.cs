@@ -43,9 +43,10 @@ public class KeysSamples
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
 
         // begin-snippet: SiteKeysCreate
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
         var hmacKey = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "hmac-1" },
-            RandomNumberGenerator.GetBytes(32)
+            keyBytes
         );
 
         using var rsa = RSA.Create(3072);
@@ -93,13 +94,15 @@ public class KeysSamples
     {
         await using var provider = CreateProvider();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var currentBytes = RandomNumberGenerator.GetBytes(32);
         var current = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "hmac-2" },
-            RandomNumberGenerator.GetBytes(32)
+            currentBytes
         );
+        var previousBytes = RandomNumberGenerator.GetBytes(32);
         var previous = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "hmac-1" },
-            RandomNumberGenerator.GetBytes(32)
+            previousBytes
         );
 
         // begin-snippet: SiteKeysCollection

@@ -6,7 +6,7 @@ Issues and discussion are welcome, and code is by invitation while the design se
 
 A GitHub Codespace or a dev container has all of these: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs them when it is created. Without one, install:
 
-- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.
+- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or later.
 - The .NET SDK that [global.json](global.json) selects, and the runtime of each older .NET a test project targets, which `./build/Get-TestRuntimes.ps1` names. `./build/Install-Dotnet.ps1` installs both beside the .NET that runs `dotnet`, or into the folder `-InstallDir` names; run it as an administrator, or with `sudo`, when .NET is installed system-wide.
 - On Windows, `git config --global core.longpaths true`, once: a plan's worktree under `.claude/worktrees/` can pass Windows' 260-character path limit.
 
@@ -25,7 +25,7 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Only the tests a filter matches | `./build/gate.ps1 -Fast -Filter 'FullyQualifiedName~OrderStore'` |
 | Format C# | `dotnet csharpier format .` |
 
-The Definition of Done checks the decision index, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. The gate, `./build/gate.ps1`, first checks the build guards of `Directory.Build.targets` and `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`), then runs the Definition of Done, `./build/dod.ps1`. CI runs `./build/gate.ps1` on every pull request.
+The Definition of Done checks the decision index, checks the Markdown links as CI's Markdown checks job does when Node.js is on `PATH`, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. The gate, `./build/gate.ps1`, first checks the build guards of `Directory.Build.targets` and `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`), then runs the Definition of Done, `./build/dod.ps1`. CI runs `./build/gate.ps1` on every pull request.
 
 CI fails when the tests cover less than 90% of the statements or 80% of the branches, the OpenSSF Best Practices gold thresholds, as `./.template/Test-Coverage.ps1` reports from the coverage the tests write ([the decision](docs/decisions/project-template/0026-tests-gate-coverage-at-the-gold-thresholds-and-a-release-waits-for-them.md)). `./build/dod.ps1` collects it and runs the check in its Coverage stage once the solution has a `*.Tests` project. Run `./.template/Test-Coverage.ps1` after the tests to see the figures.
 

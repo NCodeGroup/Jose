@@ -17,10 +17,11 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 /// call runs with the deployment's own identity.
 /// </summary>
 /// <remarks>
-/// A client downloads its key on first use and then wraps locally with that key version for its whole lifetime, so a
-/// versionless identifier gets a new client for each call, and a wrap therefore always uses the key's current version.
-/// <see cref="DefaultAzureCredential"/> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable (the chart sets
-/// it to <c>WorkloadIdentityCredential</c>, so exactly one credential is tried).
+/// A client downloads its key on first use and then runs the public-key operations, such as wrapping and verifying,
+/// locally with that key version for its whole lifetime, so a versionless identifier gets a new client for each call,
+/// and such an operation therefore always uses the key's current version.
+/// <see cref="DefaultAzureCredential"/> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable: a host that
+/// sets it to <c>WorkloadIdentityCredential</c> has exactly one credential tried.
 /// </remarks>
 // See ADR-1569 decision 2.
 [PublicAPI]

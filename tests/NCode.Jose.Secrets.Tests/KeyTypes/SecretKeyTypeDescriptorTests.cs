@@ -265,7 +265,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Ecc(Brainpool256);
         var parameters = Params(256, curve: "brainpoolP256r1");
 
-        var material = Generate(descriptor, parameters, out var pkcs8);
+        using var material = Generate(descriptor, parameters, out var pkcs8);
 
         using var ecdsa = ECDsa.Create();
         ecdsa.ImportPkcs8PrivateKey(pkcs8, out _);
@@ -284,15 +284,29 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Symmetric();
         var parameters = Params(256);
 
-        var material = Generate(descriptor, parameters, out var keyMaterial);
+        using var material = Generate(descriptor, parameters, out var keyMaterial);
         var expectedSecretMaterial = BinaryTextEncoding.EncodeToString(
             keyMaterial,
             BinaryTextFormat.Base64UrlStrict
         );
 
+        var secretMaterial = Assert.IsType<Secret<char>>(material.SecretMaterial);
+        var revealed = secretMaterial.Reveal().ToString();
         Assert.Equal(32, keyMaterial.Length);
         Assert.Equal(256, material.KeySizeBits);
-        Assert.Equal(expectedSecretMaterial, material.SecretMaterial);
+        Assert.Equal(expectedSecretMaterial, revealed);
+    }
+
+    [Fact]
+    public void Symmetric_GenerateKeyMaterial_PrintsNoMaterial()
+    {
+        var descriptor = Symmetric();
+        var parameters = Params(256);
+
+        using var material = Generate(descriptor, parameters, out _);
+        var secretText = material.SecretMaterial?.ToString();
+
+        Assert.Equal("[REDACTED]", secretText);
     }
 
     [Fact]
@@ -301,7 +315,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Ecc();
         var parameters = Params(384, curve: "P-384");
 
-        var material = Generate(descriptor, parameters, out var keyMaterial);
+        using var material = Generate(descriptor, parameters, out var keyMaterial);
 
         Assert.NotEmpty(keyMaterial);
         Assert.Equal(384, material.KeySizeBits);
@@ -314,7 +328,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Rsa();
         var parameters = Params(2048);
 
-        var material = Generate(descriptor, parameters, out var pkcs8);
+        using var material = Generate(descriptor, parameters, out var pkcs8);
 
         using var rsa = RSA.Create();
         rsa.ImportPkcs8PrivateKey(pkcs8, out _);
@@ -333,7 +347,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Ecc();
         var parameters = Params(256, curve: "P-256");
 
-        var material = Generate(descriptor, parameters, out var pkcs8);
+        using var material = Generate(descriptor, parameters, out var pkcs8);
 
         using var ecdsa = ECDsa.Create();
         ecdsa.ImportPkcs8PrivateKey(pkcs8, out _);
@@ -352,7 +366,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Symmetric();
         var parameters = Params(256);
 
-        var material = Generate(descriptor, parameters, out _);
+        using var material = Generate(descriptor, parameters, out _);
 
         Assert.Null(material.PublicKey);
     }

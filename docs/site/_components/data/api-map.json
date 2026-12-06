@@ -52,7 +52,7 @@
           "name": "GeneratedSecretKeyMaterial",
           "namespace": "NCode.Jose.Secrets.KeyMaterial",
           "kind": "class",
-          "summary": "Describes the key material a `ISecretKeyTypeDescriptor` generated and wrote to its caller's writer."
+          "summary": "Describes the key material a `ISecretKeyTypeDescriptor` generated and wrote to its caller's writer. The instance owns its `SecretMaterial`, and disposing it zeroes that material."
         },
         {
           "id": "ncode-jose-secrets-keymaterial-isecretkeyfactory",

@@ -74,7 +74,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     {
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        var generated = Descriptor.GenerateKeyMaterial(
+        using var generated = Descriptor.GenerateKeyMaterial(
             new SecretKeyGenerationParameters { KeySizeBits = keySizeBits, Curve = curve },
             ref keyMaterialWriter
         );

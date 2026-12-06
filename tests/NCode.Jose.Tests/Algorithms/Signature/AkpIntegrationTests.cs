@@ -51,7 +51,7 @@ public class AkpIntegrationTests
         };
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        var generated = descriptor.GenerateKeyMaterial(parameters, ref keyMaterialWriter);
+        using var generated = descriptor.GenerateKeyMaterial(parameters, ref keyMaterialWriter);
 
         Assert.Equal(SecretEncodings.Pkcs8, generated.SecretEncoding);
 
@@ -266,7 +266,7 @@ public class AkpIntegrationTests
         };
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        var generated = descriptor.GenerateKeyMaterial(parameters, ref keyMaterialWriter);
+        using var generated = descriptor.GenerateKeyMaterial(parameters, ref keyMaterialWriter);
         Assert.NotNull(generated.PublicKey);
 
         var metadata = new KeyMetadata { KeyId = "kid-test", Use = "sig" };

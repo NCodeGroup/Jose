@@ -28,8 +28,9 @@ refuses, with the same `ArgumentException`.**
 1. **Refused names.** `ComputeThumbprint(HashAlgorithmName)` and the `ComputeThumbprintUri` overloads that take a
    `HashAlgorithmName` refuse a null or empty name and `MD5`, compared ordinally ignoring case, before any other
    check, with an `ArgumentException` whose parameter is `hashAlgorithmName` and whose message,
-   `The <name> hash algorithm is not supported.`, names the algorithm. This replaces the thumbprint exception of
-   ADR-1555 decision 3.
+   `The <name> hash algorithm is not supported.`, names the algorithm.
+   ADR-1555 decision 3's exception for thumbprints does not apply: a thumbprint refuses the names
+   `HashAlgorithmNameExtensions` refuses.
 2. **Unimplemented names.** A `CryptographicException` or `PlatformNotSupportedException` from `IncrementalHash`
    becomes the same `ArgumentException`, with the framework's exception as its inner exception.
 3. **The registry map comes second.** `ComputeThumbprintUri(HashAlgorithmName)` throws the `NotSupportedException` of

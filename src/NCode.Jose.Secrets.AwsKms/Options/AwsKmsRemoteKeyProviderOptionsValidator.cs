@@ -17,11 +17,15 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
 {
     private const int MinimumPendingWindowInDays = 7;
     private const int MaximumPendingWindowInDays = 30;
+    private const int MaximumTagPrefixLength = 32;
 
     // '\z' rather than '$', which also matches before a trailing newline, and '[0-9]' rather than '\d', which accepts
     // any Unicode digit.
     [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)+\z")]
     private static partial Regex RegionPattern();
+
+    [GeneratedRegex(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*\z")]
+    private static partial Regex TagPrefixPattern();
 
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, AwsKmsRemoteKeyProviderOptions options)
@@ -60,6 +64,29 @@ internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
             failures ??= [];
             failures.Add(
                 $"SecretProtection:RemoteKeyProviders:AwsKms:PendingWindowInDays must be from {MinimumPendingWindowInDays} to {MaximumPendingWindowInDays}."
+            );
+        }
+
+        if (
+            !string.IsNullOrEmpty(options.TagPrefix)
+            && (
+                options.TagPrefix.Length > MaximumTagPrefixLength
+                || !TagPrefixPattern().IsMatch(options.TagPrefix)
+                || string.Equals(options.TagPrefix, "aws", StringComparison.Ordinal)
+            )
+        )
+        {
+            failures ??= [];
+            failures.Add(
+                "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be 1 to 32 lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not aws, such as my-app."
+            );
+        }
+
+        if (!string.IsNullOrEmpty(options.Region) && string.IsNullOrEmpty(options.TagPrefix))
+        {
+            failures ??= [];
+            failures.Add(
+                "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix must be set when Region is set, to name the application whose keys the provider creates and lists."
             );
         }
 

@@ -26,6 +26,11 @@ public sealed class AwsKmsRemoteKeyProviderOptions
     public string? Region { get; set; }
 
     /// <summary>
+    /// Gets or sets the prefix of the keys of the tags that the provider writes on each key it creates and reads to list and retag its keys, such as <c>my-app</c> for the tag <c>my-app:deployment</c>: 1 to 32 lowercase letters and digits in groups separated by single hyphens, beginning with a letter, and not <c>aws</c>. It names the application that owns the keys, so no other application's keys in the region are listed. It is required when <see cref="Region"/> is set.
+    /// </summary>
+    public string? TagPrefix { get; set; }
+
+    /// <summary>
     /// Gets or sets the system names of the AWS regions, such as <c>us-west-2</c>, in which the provider may create
     /// keys. A <see cref="Region"/> that is not listed is refused. When it is empty, any region is allowed. A host may
     /// replace this list through post-configuration of these options.

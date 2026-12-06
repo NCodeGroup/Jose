@@ -19,7 +19,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2" }
+            new AwsKmsRemoteKeyProviderOptions { TagPrefix = "my-app", Region = "us-west-2" }
         );
 
         Assert.True(result.Succeeded);
@@ -35,7 +35,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = region }
+            new AwsKmsRemoteKeyProviderOptions { TagPrefix = "my-app", Region = region }
         );
 
         Assert.True(result.Succeeded);
@@ -50,7 +50,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = region }
+            new AwsKmsRemoteKeyProviderOptions { TagPrefix = "my-app", Region = region }
         );
 
         Assert.True(result.Succeeded);
@@ -68,7 +68,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = region }
+            new AwsKmsRemoteKeyProviderOptions { TagPrefix = "my-app", Region = region }
         );
 
         Assert.True(result.Failed);
@@ -84,6 +84,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
             null,
             new AwsKmsRemoteKeyProviderOptions
             {
+                TagPrefix = "my-app",
                 Region = "us-west-2",
                 AllowedRegions = ["eu-central-1", "us-west-2"],
             }
@@ -101,6 +102,7 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
             null,
             new AwsKmsRemoteKeyProviderOptions
             {
+                TagPrefix = "my-app",
                 Region = "us-east-1",
                 AllowedRegions = ["eu-central-1", "us-west-2"],
             }
@@ -118,7 +120,12 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = "ap-south-1", AllowedRegions = [] }
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = "ap-south-1",
+                AllowedRegions = [],
+            }
         );
 
         Assert.True(result.Succeeded);
@@ -131,7 +138,12 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = null, AllowedRegions = ["us-west-2"] }
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = null,
+                AllowedRegions = ["us-west-2"],
+            }
         );
 
         Assert.True(result.Succeeded);
@@ -147,7 +159,12 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2", PendingWindowInDays = days }
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = "us-west-2",
+                PendingWindowInDays = days,
+            }
         );
 
         Assert.True(result.Succeeded);
@@ -164,7 +181,12 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2", PendingWindowInDays = days }
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = "us-west-2",
+                PendingWindowInDays = days,
+            }
         );
 
         Assert.True(result.Failed);
@@ -178,7 +200,12 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AwsKmsRemoteKeyProviderOptions { Region = "global", PendingWindowInDays = 1 }
+            new AwsKmsRemoteKeyProviderOptions
+            {
+                TagPrefix = "my-app",
+                Region = "global",
+                PendingWindowInDays = 1,
+            }
         );
 
         Assert.True(result.Failed);
@@ -192,6 +219,59 @@ public class AwsKmsRemoteKeyProviderOptionsValidatorTests
         var validator = CreateValidator();
 
         Assert.Throws<ArgumentNullException>(() => validator.Validate(null, null!));
+    }
+
+    [Fact]
+    public void Validate_RegionWithoutTagPrefix_Fails()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2" }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains("TagPrefix", result.FailureMessage);
+    }
+
+    [Theory]
+    [InlineData("my-app")]
+    [InlineData("ncode-identity")]
+    [InlineData("a1-b2")]
+    public void Validate_TagPrefix_Succeeds(string tagPrefix)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2", TagPrefix = tagPrefix }
+        );
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("My-App")]
+    [InlineData("1app")]
+    [InlineData("my--app")]
+    [InlineData("my-app-")]
+    [InlineData("my:app")]
+    [InlineData("my_app")]
+    [InlineData("my-app\n")]
+    [InlineData("aws")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz-abcdef")]
+    public void Validate_InvalidTagPrefix_Fails(string tagPrefix)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AwsKmsRemoteKeyProviderOptions { Region = "us-west-2", TagPrefix = tagPrefix }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains("TagPrefix", result.FailureMessage);
     }
 
     #endregion

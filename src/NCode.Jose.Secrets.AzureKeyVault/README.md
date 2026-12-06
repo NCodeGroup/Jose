@@ -15,6 +15,12 @@ come from `DefaultAzureCredential`, never from configuration.
 validated when the host starts; `AddAzureKeyVaultRemoteKeyProviderIfConfigured(configuration)` registers it only when
 that section exists.
 
+`TagPrefix` names the application that owns the keys and is required when `VaultUri` is set: 1 to 32 lowercase letters
+and digits in groups separated by single hyphens, beginning with a letter, such as `my-app`. The provider tags each key
+version it creates `<TagPrefix>-owner`, `<TagPrefix>-secret`, `<TagPrefix>-algorithm`, `<TagPrefix>-group` and
+`<TagPrefix>-deployment`, and lists and retags only the keys whose tags carry the prefix, so two applications in one
+vault never list each other's keys.
+
 The service's client seam, `IAzureKeyVaultClientFactory`, its directory clients, `AzureDirectoryClients`, and the key
 identifier parser, `AzureKeyVaultKeyId`, are public.
 
@@ -29,6 +35,8 @@ identifier parser, `AzureKeyVaultKeyId`, are public.
 - [Encryption at rest](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/encryption-at-rest.md)
 - [ADR-1569](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md):
   each key management service has a remote-key provider package whose client is its public seam.
+- [ADR-1574](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
+  a remote key provider names the keys it creates under a prefix the host configures.
 - [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md):
   a tenant's signing and encryption keys can be held in a key management service.
 - [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md):

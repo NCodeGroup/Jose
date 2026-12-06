@@ -1,6 +1,6 @@
 # 1572. A generated symmetric key is revealed once as base64url text in a Secret that its caller disposes
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1573)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 - **Amends:** 1567

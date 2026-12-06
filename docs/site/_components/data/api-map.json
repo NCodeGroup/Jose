@@ -635,7 +635,7 @@
           "name": "JsonWebKey",
           "namespace": "NCode.Jwk",
           "kind": "class",
-          "summary": "A first-class, immutable `JSON Web Key` (RFC 7517): the JSON representation of a cryptographic key. The type round-trips any key type (`RSA`, `EC`, `OKP`, `oct`, `AKP`, …) with full member fidelity, surfaces the standard members as typed accessors, exposes the key-type-specific members by name, and computes the `JWK Thumbprint` (RFC 7638) and the `JWK Thumbprint URI` (RFC 9278) used to derive a `kid` and to bind a token to its key (the `jkt` confirmation for DPoP and mutual-TLS)."
+          "summary": "A first-class, immutable `JSON Web Key` (RFC 7517) that holds only public members: every way of building one refuses members that carry a private one. The type holds any key type (`RSA`, `EC`, `OKP`, `oct`, `AKP`, …), surfaces the standard members as typed accessors, exposes the key-type-specific members by name, and computes the `JWK Thumbprint` (RFC 7638) and the `JWK Thumbprint URI` (RFC 9278) used to derive a `kid` and to bind a token to its key (the `jkt` confirmation for DPoP and mutual-TLS)."
         },
         {
           "id": "ncode-jwk-jsonwebkeyoperations",

@@ -46,6 +46,18 @@ builds each key of a supplied type with its descriptor; pass the `JwkKeyType` of
 `null` descriptor throws `ArgumentException`). A set deserialized through `System.Text.Json` uses the standard
 descriptors only.
 
+## Public members only
+
+A `JsonWebKey` holds only a key's public members. Every constructor, `JsonWebKey.Parse` and the `System.Text.Json`
+converter throw `ArgumentException` when the members carry a standard private member (`d`, `p`, `q`, `dp`, `dq`, `qi`,
+`oth`, `k` or `priv`) or, for a key built with a descriptor, one of the descriptor's `PrivateMembers`; the message names
+the member, never its value. A `JsonWebKeySet` whose key carries one is refused whole. An `oct` key holds only its
+metadata, since its `k` is private. Code that reports a private key with an error of its own tests the members first
+with `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)`, then builds the key. `ToString()` names a key by its
+`kty` and `kid`, and a set by its number of keys and their names; `ToJsonString()` returns the JSON. A private key
+belongs in the key model of `NCode.Jose.Secrets`, never in a `JsonWebKey`. See
+[ADR-1573](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md).
+
 ## Thumbprint URI hash names
 
 `ComputeThumbprintUri(HashAlgorithmName)` names SHA-256, SHA-384, SHA-512, SHA3-256, SHA3-384 and SHA3-512 by their

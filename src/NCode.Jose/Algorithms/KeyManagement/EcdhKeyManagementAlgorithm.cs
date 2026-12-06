@@ -177,7 +177,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         }
 
         // The private members of every standard key type are refused too, so a contributed key type fails closed.
-        if (new JsonWebKey(epk, jwkKeyType).ContainsPrivateKeyMaterial)
+        if (JsonWebKey.ContainsPrivateKeyMaterial(epk, jwkKeyType))
         {
             throw new JoseException("The 'epk' header must contain only public key parameters.");
         }

@@ -77,7 +77,7 @@ public class HashAlgorithmNameExtensionsTests
     {
         // JsonWebKey keeps its own copy of the refusal (ADR-1571), so both copies must refuse alike.
         var hashAlgorithmName = new HashAlgorithmName(algorithm);
-        var jwk = JsonWebKey.Parse("""{"kty":"oct","k":"AQAB"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ"}""");
 
         var expected = Assert.Throws<ArgumentException>(() => hashAlgorithmName.GetHashSizeBits());
         var actual = Assert.Throws<ArgumentException>(() =>

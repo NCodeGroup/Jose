@@ -144,7 +144,7 @@ internal class DefaultSdJwtIssuer(
             throw new ArgumentException("The holder key must be asymmetric.", nameof(options));
 
         var holderElement = holderKey.AsElement();
-        if (new JsonWebKey(holderElement, jwkKeyType).ContainsPrivateKeyMaterial)
+        if (JsonWebKey.ContainsPrivateKeyMaterial(holderElement, jwkKeyType))
             throw new ArgumentException(
                 "The holder key must carry only public members.",
                 nameof(options)

@@ -1,1 +1,4 @@
 #nullable enable
+*REMOVED*NCode.Jwk.JsonWebKey.ContainsPrivateKeyMaterial.get -> bool
+*REMOVED*NCode.Jwk.JsonWebKey.ToPublicKey() -> NCode.Jwk.JsonWebKey!
+static NCode.Jwk.JsonWebKey.ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element, NCode.Jwk.JsonWebKeyTypeDescriptor? keyTypeDescriptor) -> bool

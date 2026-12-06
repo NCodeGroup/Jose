@@ -17,7 +17,8 @@ namespace NCode.Jwk;
 /// <remarks>
 /// A set deserialized through <c>System.Text.Json</c> types each key with the standard descriptor of its <c>kty</c>
 /// only. The constructor and the <see cref="Parse(string, IEnumerable{JsonWebKeyTypeDescriptor})"/> overload that take
-/// descriptors type the keys of contributed key types.
+/// descriptors type the keys of contributed key types. A set whose key carries a private member is refused whole, as
+/// <see cref="JsonWebKey"/> refuses the key.
 /// </remarks>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-5">RFC 7517 Section 5 - JWK Set
 /// Format</seealso>
@@ -52,7 +53,9 @@ public sealed class JsonWebKeySet
     /// Each key uses the standard descriptor of its <c>kty</c>, or none when the key type is not standard.
     /// </summary>
     /// <param name="element">The JWK Set document as a JSON object.</param>
-    /// <exception cref="ArgumentException">The element is not a JSON object carrying a <c>keys</c> array.</exception>
+    /// <exception cref="ArgumentException">
+    /// The element is not a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
+    /// </exception>
     public JsonWebKeySet(JsonElement element)
         : this(element, []) { }
 
@@ -67,8 +70,8 @@ public sealed class JsonWebKeySet
     /// <param name="element">The JWK Set document as a JSON object.</param>
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, or two descriptors
-    /// share one name.
+    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
+    /// share one name, or a key carries a private member under the descriptor it is read with.
     /// </exception>
     public JsonWebKeySet(
         JsonElement element,
@@ -81,6 +84,9 @@ public sealed class JsonWebKeySet
     /// </summary>
     /// <param name="json">The JWK Set JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
+    /// <exception cref="ArgumentException">
+    /// The document is not a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
+    /// </exception>
     public static JsonWebKeySet Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -98,8 +104,8 @@ public sealed class JsonWebKeySet
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The document is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, or two descriptors
-    /// share one name.
+    /// The document is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
+    /// share one name, or a key carries a private member under the descriptor it is read with.
     /// </exception>
     public static JsonWebKeySet Parse(
         string json,
@@ -217,8 +223,7 @@ public sealed class JsonWebKeySet
     /// <returns>The JWK Set JSON text.</returns>
     public string ToJsonString()
     {
-        var isSensitive = Keys.Any(static key => key.ContainsPrivateKeyMaterial);
-        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: isSensitive);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
         using (var writer = new Utf8JsonWriter(buffer))
         {
             WriteTo(writer);
@@ -241,6 +246,12 @@ public sealed class JsonWebKeySet
         writer.WriteEndObject();
     }
 
-    /// <inheritdoc />
-    public override string ToString() => ToJsonString();
+    /// <summary>
+    /// Returns a text form that names the number of keys and each key's text form, such as
+    /// <c>JsonWebKeySet { count = 1, keys = [JsonWebKey { kty = EC, kid = k1 }] }</c>, and shows no key's other members.
+    /// <see cref="ToJsonString"/> returns the set's JSON text.
+    /// </summary>
+    /// <returns>The set's text form.</returns>
+    public override string ToString() =>
+        $"JsonWebKeySet {{ count = {Keys.Length}, keys = [{string.Join(", ", Keys)}] }}";
 }

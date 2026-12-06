@@ -1,11 +1,15 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
+using NCode.Jwk;
+using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
 using NCode.Jwt.SdJwt.Verification;
 
 namespace NCode.Jwt.SdJwt.Tests.Verification;
@@ -20,6 +24,28 @@ public sealed class JwkConfirmationKeyResolverTests : IAsyncLifetime
 
     private JwkConfirmationKeyResolver CreateResolver() =>
         new(Host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>());
+
+    // An XKP 'jwk' whose 'pub' is a real P-256 SubjectPublicKeyInfo, so the public half alone resolves and only the
+    // private member 'sk', when present, makes the difference.
+    private static JsonElement CreateXkpConfirmation(bool includePrivateMember)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var subjectPublicKeyInfo = ecdsa.ExportSubjectPublicKeyInfo();
+        var publicMember = BinaryTextEncoding.EncodeToString(
+            subjectPublicKeyInfo,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var jwk = new JsonObject
+        {
+            [JsonWebKeyParameterNames.KeyType] = XkpKeyType.JwkKeyType.Name,
+            [XkpKeyType.PublicMember] = publicMember,
+        };
+        if (includePrivateMember)
+            jwk[XkpKeyType.PrivateMember] = "AA";
+
+        var confirmation = new JsonObject { ["jwk"] = jwk };
+        return confirmation.Deserialize<JsonElement>();
+    }
 
     #region ResolveAsync Tests
 
@@ -61,6 +87,32 @@ public sealed class JwkConfirmationKeyResolverTests : IAsyncLifetime
         var confirmation = JsonElement.Parse($$$"""{"jwk":{{{jwk.ToJsonString()}}}}""");
 
         var key = await CreateResolver().ResolveAsync(confirmation, CancellationToken.None);
+
+        Assert.Null(key);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithAPublicContributedJwk_ReturnsItsKey()
+    {
+        await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
+        var catalog = host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        var resolver = new JwkConfirmationKeyResolver(catalog);
+        var confirmation = CreateXkpConfirmation(includePrivateMember: false);
+
+        var key = await resolver.ResolveAsync(confirmation, CancellationToken.None);
+
+        Assert.IsType<XkpSecretKey>(key);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WithAContributedJwkThatCarriesItsPrivateMember_ReturnsNull()
+    {
+        await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
+        var catalog = host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        var resolver = new JwkConfirmationKeyResolver(catalog);
+        var confirmation = CreateXkpConfirmation(includePrivateMember: true);
+
+        var key = await resolver.ResolveAsync(confirmation, CancellationToken.None);
 
         Assert.Null(key);
     }

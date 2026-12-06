@@ -31,6 +31,8 @@ internal class DefaultDPoPProofService(
 {
     private const int JtiSizeBytes = 16;
     private const int JwsSegmentCount = 3;
+    private const string InvalidJwkError =
+        "The DPoP proof 'jwk' header is not a valid JSON Web Key.";
 
     private TimeProvider TimeProvider { get; } = timeProvider;
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
@@ -258,34 +260,42 @@ internal class DefaultDPoPProofService(
             return false;
         }
 
-        try
+        if (
+            !jwkElement.TryGetPropertyValue<string>(
+                JsonWebKeyParameterNames.KeyType,
+                out var keyType
+            )
+            || keyType.Length == 0
+        )
         {
-            jwk = new JsonWebKey(jwkElement);
-        }
-        catch (ArgumentException)
-        {
-            error = "The DPoP proof 'jwk' header is not a valid JSON Web Key.";
+            error = InvalidJwkError;
             return false;
         }
 
         if (
-            !SecretKeyTypeCatalog.TryGetByJwkKeyType(jwk.KeyType, out var descriptor)
+            !SecretKeyTypeCatalog.TryGetByJwkKeyType(keyType, out var descriptor)
             || descriptor.JwkKeyType is not { } jwkKeyType
             || !descriptor.PublicKeyImportFormats.Contains(SecretKeyImportFormats.Jwk)
         )
         {
-            error = $"The DPoP proof 'jwk' key type '{jwk.KeyType}' is not supported.";
-            jwk = null;
+            error = $"The DPoP proof 'jwk' key type '{keyType}' is not supported.";
             return false;
         }
 
-        jwk = new JsonWebKey(jwkElement, jwkKeyType);
-
         // The key type's own private members count too, not only the standard private names.
-        if (jwk.ContainsPrivateKeyMaterial)
+        if (JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, jwkKeyType))
         {
             error = "The DPoP proof 'jwk' header must not contain private key material.";
-            jwk = null;
+            return false;
+        }
+
+        try
+        {
+            jwk = new JsonWebKey(jwkElement, jwkKeyType);
+        }
+        catch (ArgumentException)
+        {
+            error = InvalidJwkError;
             return false;
         }
 

@@ -13,11 +13,11 @@ using NCode.Jose.Json;
 namespace NCode.Jwk;
 
 /// <summary>
-/// A first-class, immutable <c>JSON Web Key</c> (RFC 7517): the JSON representation of a cryptographic key. The type
-/// round-trips any key type (<c>RSA</c>, <c>EC</c>, <c>OKP</c>, <c>oct</c>, <c>AKP</c>, …) with full member fidelity,
-/// surfaces the standard members as typed accessors, exposes the key-type-specific members by name, and computes the
-/// <c>JWK Thumbprint</c> (RFC 7638) and the <c>JWK Thumbprint URI</c> (RFC 9278) used to derive a <c>kid</c> and to
-/// bind a token to its key (the <c>jkt</c> confirmation for DPoP and mutual-TLS).
+/// A first-class, immutable <c>JSON Web Key</c> (RFC 7517) that holds only public members: every way of building one
+/// refuses members that carry a private one. The type holds any key type (<c>RSA</c>, <c>EC</c>, <c>OKP</c>,
+/// <c>oct</c>, <c>AKP</c>, …), surfaces the standard members as typed accessors, exposes the key-type-specific members
+/// by name, and computes the <c>JWK Thumbprint</c> (RFC 7638) and the <c>JWK Thumbprint URI</c> (RFC 9278) used to
+/// derive a <c>kid</c> and to bind a token to its key (the <c>jkt</c> confirmation for DPoP and mutual-TLS).
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517">RFC 7517 - JSON Web Key (JWK)</seealso>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7638">RFC 7638 - JWK Thumbprint</seealso>
@@ -113,17 +113,21 @@ public sealed class JsonWebKey
 
     /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> over the supplied <see cref="JsonElement"/>, which must be a JSON
-    /// object carrying a non-empty string <c>kty</c> member. The <see cref="KeyTypeDescriptor"/> is the standard one
-    /// for the key's <c>kty</c>, or <c>null</c> when the key type is not standard.
+    /// object carrying a non-empty string <c>kty</c> member and no private member. The <see cref="KeyTypeDescriptor"/>
+    /// is the standard one for the key's <c>kty</c>, or <c>null</c> when the key type is not standard.
     /// </summary>
     /// <param name="element">The JWK members as a JSON object.</param>
+    /// <exception cref="ArgumentException">
+    /// The element is not a JSON object, lacks a non-empty string <c>kty</c>, or carries a standard private member.
+    /// </exception>
     public JsonWebKey(JsonElement element)
     {
         KeyType = ReadKeyType(element);
-        Element = element;
         KeyTypeDescriptor = JsonWebKeyTypeDescriptors.TryGetStandard(KeyType, out var standard)
             ? standard
             : null;
+        EnsurePublic(element, KeyTypeDescriptor);
+        Element = element;
     }
 
     /// <summary>
@@ -132,7 +136,10 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="element">The JWK members as a JSON object.</param>
     /// <param name="keyTypeDescriptor">The rules for the key's <c>kty</c>.</param>
-    /// <exception cref="ArgumentException">The key's <c>kty</c> differs from the name of the descriptor.</exception>
+    /// <exception cref="ArgumentException">
+    /// The key's <c>kty</c> differs from the name of the descriptor, or the element carries a standard private member
+    /// or one of the descriptor's <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/>.
+    /// </exception>
     public JsonWebKey(JsonElement element, JsonWebKeyTypeDescriptor keyTypeDescriptor)
     {
         ArgumentNullException.ThrowIfNull(keyTypeDescriptor);
@@ -146,6 +153,7 @@ public sealed class JsonWebKey
             );
         }
 
+        EnsurePublic(element, keyTypeDescriptor);
         Element = element;
         KeyTypeDescriptor = keyTypeDescriptor;
     }
@@ -170,10 +178,85 @@ public sealed class JsonWebKey
     }
 
     /// <summary>
+    /// Determines whether the supplied JWK members carry private or secret key material, such as the RSA or EC
+    /// <c>d</c>, the AKP <c>priv</c> seed or the symmetric <c>k</c>, so a caller can refuse them before it builds a
+    /// <see cref="JsonWebKey"/>, which never holds such a member. A member counts as private when it is a standard
+    /// private member name or one of the <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/> of the supplied
+    /// descriptor.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="keyTypeDescriptor">
+    /// The rules for the key's <c>kty</c>, or <c>null</c> to test the standard private member names alone.
+    /// </param>
+    /// <returns><c>true</c> when a member is private; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentException">The element is not a JSON object.</exception>
+    public static bool ContainsPrivateKeyMaterial(
+        JsonElement element,
+        JsonWebKeyTypeDescriptor? keyTypeDescriptor
+    )
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
+
+        return FindPrivateMember(element, keyTypeDescriptor) is not null;
+    }
+
+    /// <summary>
+    /// Throws when <paramref name="element"/> carries a private member, naming the first one found and never its value.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="keyTypeDescriptor">
+    /// The rules for the key's <c>kty</c>, or <c>null</c> to test the standard private member names alone.
+    /// </param>
+    /// <exception cref="ArgumentException">The element carries a private member.</exception>
+    private static void EnsurePublic(
+        JsonElement element,
+        JsonWebKeyTypeDescriptor? keyTypeDescriptor
+    )
+    {
+        if (FindPrivateMember(element, keyTypeDescriptor) is { } name)
+        {
+            throw new ArgumentException(
+                $"The JWK carries the private member '{name}'; a JsonWebKey holds only public members.",
+                nameof(element)
+            );
+        }
+    }
+
+    /// <summary>
+    /// Finds the first member of <paramref name="element"/>, in document order, whose name is a standard private member
+    /// name or one of the <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/> of <paramref name="keyTypeDescriptor"/>.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="keyTypeDescriptor">
+    /// The rules for the key's <c>kty</c>, or <c>null</c> to test the standard private member names alone.
+    /// </param>
+    /// <returns>The name of the first private member, or <c>null</c> when every member is public.</returns>
+    private static string? FindPrivateMember(
+        JsonElement element,
+        JsonWebKeyTypeDescriptor? keyTypeDescriptor
+    )
+    {
+        foreach (var member in element.EnumerateObject())
+        {
+            if (
+                JsonWebKeyTypeDescriptors.StandardPrivateMembers.Contains(member.Name)
+                || (keyTypeDescriptor?.PrivateMembers.Contains(member.Name) ?? false)
+            )
+                return member.Name;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> from the supplied members, which must carry a non-empty string
-    /// <c>kty</c> member.
+    /// <c>kty</c> member and no private member.
     /// </summary>
     /// <param name="members">The JWK members as a JSON object.</param>
+    /// <exception cref="ArgumentException">
+    /// The members lack a non-empty string <c>kty</c> or carry a standard private member.
+    /// </exception>
     public JsonWebKey(JsonObject members)
         : this(ToElement(members)) { }
 
@@ -182,6 +265,10 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="members">The JWK members as a JSON object.</param>
     /// <param name="keyTypeDescriptor">The rules for the key's <c>kty</c>.</param>
+    /// <exception cref="ArgumentException">
+    /// The key's <c>kty</c> differs from the name of the descriptor, or the members carry a standard private member or
+    /// one of the descriptor's <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/>.
+    /// </exception>
     public JsonWebKey(JsonObject members, JsonWebKeyTypeDescriptor keyTypeDescriptor)
         : this(ToElement(members), keyTypeDescriptor) { }
 
@@ -190,6 +277,9 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="json">The JWK JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKey"/>.</returns>
+    /// <exception cref="ArgumentException">
+    /// The key lacks a non-empty string <c>kty</c> or carries a standard private member.
+    /// </exception>
     public static JsonWebKey Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -258,26 +348,6 @@ public sealed class JsonWebKey
         GetMember(JsonWebKeyParameterNames.X509CertificateSha256Thumbprint);
 
     /// <summary>
-    /// Gets a value indicating whether this key carries any private or secret key material (for example the RSA/EC
-    /// <c>d</c>, the AKP <c>priv</c> seed, or the symmetric <c>k</c>). A member counts as private when it is a standard
-    /// private member name or one of the <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/> of the
-    /// <see cref="KeyTypeDescriptor"/>.
-    /// </summary>
-    public bool ContainsPrivateKeyMaterial
-    {
-        get
-        {
-            foreach (var member in Element.EnumerateObject())
-            {
-                if (IsPrivateMember(member.Name))
-                    return true;
-            }
-
-            return false;
-        }
-    }
-
-    /// <summary>
     /// Gets the string value of a member, or <c>null</c> when it is absent or not a string.
     /// </summary>
     /// <param name="name">The member name (see <see cref="JsonWebKeyParameterNames"/>).</param>
@@ -298,35 +368,6 @@ public sealed class JsonWebKey
     }
 
     /// <summary>
-    /// Returns a copy of this key with every private or secret member removed, or this same instance when the key
-    /// already carries only public material.
-    /// </summary>
-    /// <returns>A public-only <see cref="JsonWebKey"/>.</returns>
-    public JsonWebKey ToPublicKey()
-    {
-        if (!ContainsPrivateKeyMaterial)
-            return this;
-
-        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-        using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartObject();
-            foreach (var member in Element.EnumerateObject())
-            {
-                if (!IsPrivateMember(member.Name))
-                    member.WriteTo(writer);
-            }
-
-            writer.WriteEndObject();
-        }
-
-        var parsed = JsonElement.Parse(buffer.WrittenSpan);
-        return KeyTypeDescriptor is null
-            ? new JsonWebKey(parsed)
-            : new JsonWebKey(parsed, KeyTypeDescriptor);
-    }
-
-    /// <summary>
     /// Returns a copy of this key with every member of this key and its <c>kid</c> member set to the supplied value,
     /// added when this key has none and replaced otherwise. The copy keeps the <see cref="KeyTypeDescriptor"/> of this
     /// key, and this key is left unchanged.
@@ -338,8 +379,7 @@ public sealed class JsonWebKey
     {
         ArgumentException.ThrowIfNullOrEmpty(keyId);
 
-        var isSensitive = ContainsPrivateKeyMaterial;
-        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: isSensitive);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
         using (var writer = new Utf8JsonWriter(buffer))
         {
             writer.WriteStartObject();
@@ -364,10 +404,6 @@ public sealed class JsonWebKey
             ? new JsonWebKey(parsed)
             : new JsonWebKey(parsed, KeyTypeDescriptor);
     }
-
-    private bool IsPrivateMember(string name) =>
-        JsonWebKeyTypeDescriptors.StandardPrivateMembers.Contains(name)
-        || (KeyTypeDescriptor?.PrivateMembers.Contains(name) ?? false);
 
     /// <summary>
     /// Computes the base64url-encoded <c>JWK Thumbprint</c> (RFC 7638) of this key using SHA-256.
@@ -512,8 +548,16 @@ public sealed class JsonWebKey
     /// <returns>The JWK JSON text.</returns>
     public string ToJsonString() => Element.GetRawText();
 
-    /// <inheritdoc />
-    public override string ToString() => ToJsonString();
+    /// <summary>
+    /// Returns a text form that names this key by its <c>kty</c> and, when it has one, its <c>kid</c>, such as
+    /// <c>JsonWebKey { kty = EC, kid = k1 }</c>, and shows none of its other members. <see cref="ToJsonString"/> returns
+    /// the key's JSON text.
+    /// </summary>
+    /// <returns>The key's text form.</returns>
+    public override string ToString() =>
+        KeyId is { } keyId
+            ? $"JsonWebKey {{ kty = {KeyType}, kid = {keyId} }}"
+            : $"JsonWebKey {{ kty = {KeyType} }}";
 
     internal void WriteTo(Utf8JsonWriter writer) => Element.WriteTo(writer);
 

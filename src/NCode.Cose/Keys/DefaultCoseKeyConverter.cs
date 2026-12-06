@@ -409,9 +409,11 @@ internal class DefaultCoseKeyConverter(
 
         try
         {
-            var jwk = new JsonWebKey(members, jwkKeyType);
-            if (jwk.ContainsPrivateKeyMaterial)
+            var element = members.Deserialize<JsonElement>();
+            if (JsonWebKey.ContainsPrivateKeyMaterial(element, jwkKeyType))
                 throw InvalidKey("The COSE_Key carries private key material.");
+
+            var jwk = new JsonWebKey(element, jwkKeyType);
 
             var importParameters = new SecretKeyImportParameters
             {

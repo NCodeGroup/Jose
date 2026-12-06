@@ -73,6 +73,6 @@ Each registration extends the builder `AddSecretsLibrary()` returns and binds it
 ## Pitfalls
 
 - A key's `Use` and `Algorithm` limit what it serves when `IJwtValidator` picks it: a key whose `Use` is `enc` doesn't verify a signature. A key that declares neither serves any algorithm its type supports.
-- Keep the private half where it is needed. Give a verifier `CreateEccPublicKey` or `CreateRsaPublicKey`, or a JWK without private members: `ContainsPrivateKeyMaterial` says whether a `JsonWebKey` has them.
+- Keep the private half where it is needed. Give a verifier `CreateEccPublicKey`, `CreateRsaPublicKey` or a `JsonWebKey`, which holds only public members: building one from members that carry a private member throws `ArgumentException`, and `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)` tests the members first.
 - A JWK Set's keys are data from whoever published it: fetch it from a source you trust, and check `kid` and `alg` against your own expectations.
 - Credentials for a key management service come from its SDK, never from configuration.

@@ -139,9 +139,9 @@ public class KeysSamples
         // end-snippet
 
         Assert.NotNull(jwk);
-        Assert.False(jwk.ContainsPrivateKeyMaterial);
         Assert.NotNull(json);
         Assert.Contains("\"kty\":\"EC\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"d\":", json, StringComparison.Ordinal);
         Assert.NotNull(thumbprint);
     }
 

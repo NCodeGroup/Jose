@@ -44,6 +44,44 @@ public sealed class JsonWebKey
             ["SHA3-512"] = "sha3-512",
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
+    // HashAlgorithmNameExtensions' refused names, copied: NCode.Jwk cannot depend on NCode.Jose.Abstractions (ADR-1571).
+    private static string GetPermittedHashName(HashAlgorithmName hashAlgorithmName)
+    {
+        var name = hashAlgorithmName.Name;
+        if (
+            string.IsNullOrEmpty(name)
+            || string.Equals(name, HashAlgorithmName.MD5.Name, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            throw CreateUnsupportedHash(hashAlgorithmName, innerException: null);
+        }
+
+        return name;
+    }
+
+    private static IncrementalHash CreateHasher(HashAlgorithmName hashAlgorithmName)
+    {
+        try
+        {
+            return IncrementalHash.CreateHash(hashAlgorithmName);
+        }
+        catch (Exception exception)
+            when (exception is CryptographicException or PlatformNotSupportedException)
+        {
+            throw CreateUnsupportedHash(hashAlgorithmName, exception);
+        }
+    }
+
+    private static ArgumentException CreateUnsupportedHash(
+        HashAlgorithmName hashAlgorithmName,
+        Exception? innerException
+    ) =>
+        new(
+            $"The {hashAlgorithmName} hash algorithm is not supported.",
+            nameof(hashAlgorithmName),
+            innerException
+        );
+
     // The member tree, a detached immutable JsonElement (net9+): no backing JsonDocument to dispose, no cloning.
     private JsonElement Element { get; }
 
@@ -317,9 +355,13 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="hashAlgorithmName">The hash algorithm to use.</param>
     /// <returns>The base64url-encoded thumbprint.</returns>
+    /// <exception cref="ArgumentException">The hash algorithm has no name, is <c>MD5</c>, whose collision
+    /// resistance is broken (RFC 6151), or is not one the platform implements.</exception>
     /// <exception cref="NotSupportedException">The key has no <see cref="KeyTypeDescriptor"/>.</exception>
     public string ComputeThumbprint(HashAlgorithmName hashAlgorithmName)
     {
+        GetPermittedHashName(hashAlgorithmName);
+
         var descriptor = KeyTypeDescriptor
             ?? throw new NotSupportedException(
                 $"A JWK thumbprint cannot be computed for the key type '{KeyType}' without its JsonWebKeyTypeDescriptor."
@@ -341,7 +383,7 @@ public sealed class JsonWebKey
             writer.WriteEndObject();
         }
 
-        using var hasher = IncrementalHash.CreateHash(hashAlgorithmName);
+        using var hasher = CreateHasher(hashAlgorithmName);
         hasher.AppendData(buffer.WrittenSpan);
         var hash = hasher.GetHashAndReset();
         return BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
@@ -365,15 +407,14 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="hashAlgorithmName">The hash algorithm to use.</param>
     /// <returns>The thumbprint URI.</returns>
+    /// <exception cref="ArgumentException">The hash algorithm has no name or is <c>MD5</c>.</exception>
     /// <exception cref="NotSupportedException">
     /// The hash algorithm is not one of those listed, or the key has no <see cref="KeyTypeDescriptor"/>.
     /// </exception>
     public string ComputeThumbprintUri(HashAlgorithmName hashAlgorithmName)
     {
-        if (
-            hashAlgorithmName.Name is not { } name
-            || !ThumbprintHashNames.TryGetValue(name, out var hashName)
-        )
+        var name = GetPermittedHashName(hashAlgorithmName);
+        if (!ThumbprintHashNames.TryGetValue(name, out var hashName))
         {
             throw new NotSupportedException(
                 $"The hash algorithm '{hashAlgorithmName.Name}' has no known JWK Thumbprint URI name; pass its IANA hash name to ComputeThumbprintUri(HashAlgorithmName, string)."
@@ -395,14 +436,13 @@ public sealed class JsonWebKey
     /// </param>
     /// <returns>The thumbprint URI.</returns>
     /// <exception cref="ArgumentException">
-    /// The hash algorithm has no name, the hash name is empty or contains a character that is not a URI unreserved
+    /// The hash algorithm has no name, is <c>MD5</c> or is not one the platform implements, the hash name is empty or contains a character that is not a URI unreserved
     /// character, or the hash name differs from the registry name of a hash algorithm that has one.
     /// </exception>
     /// <exception cref="NotSupportedException">The key has no <see cref="KeyTypeDescriptor"/>.</exception>
     public string ComputeThumbprintUri(HashAlgorithmName hashAlgorithmName, string hashName)
     {
-        var algorithm = hashAlgorithmName.Name;
-        ArgumentException.ThrowIfNullOrEmpty(algorithm, nameof(hashAlgorithmName));
+        var algorithm = GetPermittedHashName(hashAlgorithmName);
         ArgumentException.ThrowIfNullOrEmpty(hashName);
 
         foreach (var c in hashName)

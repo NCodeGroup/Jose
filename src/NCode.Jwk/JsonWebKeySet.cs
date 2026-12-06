@@ -57,7 +57,7 @@ public sealed class JsonWebKeySet
     /// The element is not a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
     /// </exception>
     public JsonWebKeySet(JsonElement element)
-        : this(element, []) { }
+        : this(ReadKeys(element, [], nameof(element))) { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="JsonWebKeySet"/> class from the supplied <see cref="JsonElement"/>,
@@ -77,7 +77,7 @@ public sealed class JsonWebKeySet
         JsonElement element,
         IEnumerable<JsonWebKeyTypeDescriptor> keyTypeDescriptors
     )
-        : this(ReadKeys(element, IndexByName(keyTypeDescriptors))) { }
+        : this(ReadKeys(element, keyTypeDescriptors, nameof(element))) { }
 
     /// <summary>
     /// Parses a <see cref="JsonWebKeySet"/> from its JSON text representation.
@@ -91,7 +91,8 @@ public sealed class JsonWebKeySet
     {
         ArgumentNullException.ThrowIfNull(json);
         var element = JsonElement.Parse(json);
-        return new JsonWebKeySet(element);
+        var keys = ReadKeys(element, [], nameof(json));
+        return new JsonWebKeySet(keys);
     }
 
     /// <summary>
@@ -114,7 +115,8 @@ public sealed class JsonWebKeySet
     {
         ArgumentNullException.ThrowIfNull(json);
         var element = JsonElement.Parse(json);
-        return new JsonWebKeySet(element, keyTypeDescriptors);
+        var keys = ReadKeys(element, keyTypeDescriptors, nameof(json));
+        return new JsonWebKeySet(keys);
     }
 
     private static Dictionary<string, JsonWebKeyTypeDescriptor> IndexByName(
@@ -148,11 +150,27 @@ public sealed class JsonWebKeySet
         return descriptorsByName;
     }
 
-    private static List<JsonWebKey> ReadKeys(
+    /// <summary>
+    /// Reads the keys of a JWK Set document, each typed by the descriptor named for its <c>kty</c>, and refuses the
+    /// whole set for a key that carries a private member. A refusal is reported under <paramref name="paramName"/>,
+    /// the caller's parameter, or <c>null</c> when the caller passed none.
+    /// </summary>
+    /// <param name="element">The JWK Set document as a JSON object.</param>
+    /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
+    /// <param name="paramName">The name of the caller's parameter that holds the document, or <c>null</c>.</param>
+    /// <returns>The keys of the set.</returns>
+    /// <exception cref="ArgumentException">
+    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
+    /// share one name, or a key carries a private member under the descriptor it is read with.
+    /// </exception>
+    internal static List<JsonWebKey> ReadKeys(
         JsonElement element,
-        Dictionary<string, JsonWebKeyTypeDescriptor> descriptorsByName
+        IEnumerable<JsonWebKeyTypeDescriptor> keyTypeDescriptors,
+        string? paramName
     )
     {
+        var descriptorsByName = IndexByName(keyTypeDescriptors);
+
         // RFC 7517 §5.1: the "keys" member is REQUIRED and is an array of JWK objects.
         if (
             element.ValueKind != JsonValueKind.Object
@@ -160,10 +178,7 @@ public sealed class JsonWebKeySet
             || keys.ValueKind != JsonValueKind.Array
         )
         {
-            throw new ArgumentException(
-                "The JWK Set is missing its 'keys' array.",
-                nameof(element)
-            );
+            throw new ArgumentException("The JWK Set is missing its 'keys' array.", paramName);
         }
 
         var arrayLength = keys.GetArrayLength();
@@ -180,16 +195,8 @@ public sealed class JsonWebKeySet
                 continue;
             }
 
-            JsonWebKey jsonWebKey;
-            if (descriptorsByName.TryGetValue(kty, out var descriptor))
-            {
-                jsonWebKey = new JsonWebKey(item, descriptor);
-            }
-            else
-            {
-                jsonWebKey = new JsonWebKey(item);
-            }
-
+            var descriptor = descriptorsByName.GetValueOrDefault(kty);
+            var jsonWebKey = new JsonWebKey(item, descriptor, paramName);
             list.Add(jsonWebKey);
         }
 

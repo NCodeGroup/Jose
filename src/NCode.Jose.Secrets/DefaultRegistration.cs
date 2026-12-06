@@ -110,7 +110,7 @@ public static class DefaultRegistration
 
             // The remote key descriptor catalog holds the provider descriptors and the rows of the
             // IRemoteKeyDescriptorSource services, and the remote key provider catalog holds the registered
-            // IRemoteKeyProvider services ([NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md), ADR-1568).
+            // IRemoteKeyProvider services (ADR-1576, ADR-1568).
             serviceCollection.TryAddSingleton<
                 IRemoteKeyDescriptorCatalog,
                 DefaultRemoteKeyDescriptorCatalog

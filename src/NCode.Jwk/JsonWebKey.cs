@@ -201,6 +201,14 @@ public sealed class JsonWebKey
         return FindPrivateMember(element, keyTypeDescriptor) is not null;
     }
 
+    /// <summary>
+    /// Throws when <paramref name="element"/> carries a private member, naming the first one found and never its value.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="keyTypeDescriptor">
+    /// The rules for the key's <c>kty</c>, or <c>null</c> to test the standard private member names alone.
+    /// </param>
+    /// <exception cref="ArgumentException">The element carries a private member.</exception>
     private static void EnsurePublic(
         JsonElement element,
         JsonWebKeyTypeDescriptor? keyTypeDescriptor
@@ -215,6 +223,15 @@ public sealed class JsonWebKey
         }
     }
 
+    /// <summary>
+    /// Finds the first member of <paramref name="element"/>, in document order, whose name is a standard private member
+    /// name or one of the <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/> of <paramref name="keyTypeDescriptor"/>.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="keyTypeDescriptor">
+    /// The rules for the key's <c>kty</c>, or <c>null</c> to test the standard private member names alone.
+    /// </param>
+    /// <returns>The name of the first private member, or <c>null</c> when every member is public.</returns>
     private static string? FindPrivateMember(
         JsonElement element,
         JsonWebKeyTypeDescriptor? keyTypeDescriptor

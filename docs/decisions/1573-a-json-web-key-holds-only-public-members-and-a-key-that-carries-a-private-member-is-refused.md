@@ -9,11 +9,11 @@
 
 `JsonWebKey` in `src/NCode.Jwk/JsonWebKey.cs` is the product's one JSON Web Key model
 ([ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md)). An
-immutable `JsonElement` backs it and holds every member it is built from (ADR-1119 decision 2), and its constructors,
-`Parse` and the `System.Text.Json` converters adopt the members they are given (decision 3). RFC 7517 lets a JSON Web
-Key carry a private key: the RSA members `d`, `p`, `q`, `dp`, `dq`, `qi` and `oth`, the EC and OKP `d` (RFC 8037), the
-AKP `priv` (RFC 9964) and the symmetric `k` (RFC 7517 Appendices A.2 and A.3). ADR-1119 decision 8 names these the
-standard private members, and a key type's `JsonWebKeyTypeDescriptor.PrivateMembers` adds its own.
+immutable `JsonElement` backs it and holds every member it is built from (ADR-1119 decision 2), and ADR-1119 decision 3
+has its constructors, `Parse` and the `System.Text.Json` converters adopt the members they are given. RFC 7517 lets a
+JSON Web Key carry a private key: the RSA members `d`, `p`, `q`, `dp`, `dq`, `qi` and `oth`, the EC and OKP `d` (RFC
+8037), the AKP `priv` (RFC 9964) and the symmetric `k` (RFC 7517 Appendices A.2 and A.3). ADR-1119 decision 8 names
+these the standard private members, and a key type's `JsonWebKeyTypeDescriptor.PrivateMembers` adds its own.
 
 Four records govern a secret that the model would hold:
 
@@ -28,9 +28,8 @@ Four records govern a secret that the model would hold:
   decisions 5 and 6).
 - [Project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)
   decision 2 keeps a secret out of every log entry, exception message and `ToString` result: a log names which key, not
-  the key. A type's `ToString` is what a log entry, an exception message and a debugger show when they print it. At
-  `origin/main` `a52d0e9` (read 2026-12-05), `JsonWebKey.ToString()` and `JsonWebKeySet.ToString()` return the key's
-  or the set's JSON text, every member it holds included.
+  the key. A type's `ToString` is what a log entry, an exception message and a debugger show when they print it, so a
+  text form that prints a key's members prints every private member the key holds.
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
   keeps a secret key's private material encrypted in memory behind the key model's `ISecretKeyMaterialProtector`.
 - [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)

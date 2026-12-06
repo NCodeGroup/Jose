@@ -13,7 +13,7 @@ namespace NCode.Jose;
 /// <see cref="Algorithms.SignatureAlgorithm.SignAsync"/> verifies with the public half; a key-management algorithm
 /// decrypts 32 random bytes that are encrypted to the public half as a compact JWE (<c>A256GCM</c>).
 /// </summary>
-// See ADR-1479.
+// See NCodeGroup/identity ADR-1479.
 [PublicAPI]
 public interface IRemoteKeyProver
 {

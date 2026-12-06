@@ -13,7 +13,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// key, and it signs by asking the service through its <see cref="RemoteKeyBinding"/>. It agrees keys by asking the
 /// service.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal sealed class RemoteEccSecretKey(
     KeyMetadata metadata,
     string? curveName,

@@ -15,7 +15,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <see cref="Exception.Message"/> is the reason. A failure of the key management service or its client is never this
 /// exception.
 /// </remarks>
-// See ADR-1479.
+// See NCodeGroup/identity ADR-1479.
 [PublicAPI]
 public sealed class RemoteKeyRefusedException : Exception
 {

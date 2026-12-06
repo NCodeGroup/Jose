@@ -12,7 +12,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// (<c>P-256</c>, <c>P-384</c>, <c>P-521</c>). Additional curves registered as <see cref="EccCurveSpecification"/>
 /// services are merged in after them, so the curves of one size are listed with the built-in first.
 /// </summary>
-// See ADR-1398: two curves can share a size, so a size selects a curve only when it is the one curve of that size.
+// See ADR-1561: two curves can share a size, so a size selects a curve only when it is the one curve of that size.
 internal sealed class DefaultEccCurveCatalog : IEccCurveCatalog
 {
     private static IEnumerable<EccCurveSpecification> BuiltInCurves =>

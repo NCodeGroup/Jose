@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// <summary>
 /// Contains the rules for the ARN of an AWS KMS key or alias: whether a value is one, and which region it names.
 /// </summary>
-// See ADR-1235.
+// See NCodeGroup/identity ADR-1235.
 [PublicAPI]
 public static partial class AwsKmsKeyArn
 {

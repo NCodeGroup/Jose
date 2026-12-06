@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Identifies a key that a key management service holds: the name of the provider that reaches the service and the
 /// service's own identifier for the key. The text form is <c>{Provider}:{KeyId}</c>.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public readonly partial record struct RemoteKeyReference
 {

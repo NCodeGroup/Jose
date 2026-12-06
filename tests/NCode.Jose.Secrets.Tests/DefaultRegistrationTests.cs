@@ -59,8 +59,8 @@ public sealed class DefaultRegistrationTests : BaseTests
         Assert.Same(hostProtector.Object, protector);
     }
 
-    // See ADR-1471.
-    // See ADR-1474.
+    // See NCodeGroup/identity ADR-1471.
+    // See ADR-1568.
     [Fact]
     public async Task AddSecretsLibrary_ResolvesTheRemoteKeyCatalogs()
     {

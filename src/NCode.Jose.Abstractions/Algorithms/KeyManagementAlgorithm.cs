@@ -129,7 +129,7 @@ public abstract class KeyManagementAlgorithm : KeyedAlgorithm
     /// <exception cref="JoseInvalidAlgorithmException">The algorithm cannot unwrap a content key with a remote
     /// key.</exception>
     /// <exception cref="JoseException">The content key buffer is too small.</exception>
-    // See ADR-1471.
+    // See NCodeGroup/identity ADR-1471.
     public virtual ValueTask<int> UnwrapKeyAsync(
         SecretKey secretKey,
         JsonElement header,

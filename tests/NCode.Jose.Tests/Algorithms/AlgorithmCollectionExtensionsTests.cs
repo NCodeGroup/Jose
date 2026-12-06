@@ -418,7 +418,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
         );
     }
 
-    // See ADR-1398: a curve fixes the size of its keys, and the key type's descriptor refuses another size when it
+    // See ADR-1561: a curve fixes the size of its keys, and the key type's descriptor refuses another size when it
     // validates the generation parameters, so the resolver passes the declared size on.
     [Fact]
     public void TryResolveKeyGeneration_WhenCurveIsDeclaredWithASize_PassesTheSizeToTheKeyType()
@@ -600,7 +600,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
         Assert.Contains("type", error, StringComparison.Ordinal);
     }
 
-    // See ADR-1398: an asymmetric key has parameters its type and size do not show, so it is checked by the key.
+    // See ADR-1561: an asymmetric key has parameters its type and size do not show, so it is checked by the key.
     [Theory]
     [InlineData("RS256", 2048)]
     [InlineData("RSA-OAEP-256", 3072)]

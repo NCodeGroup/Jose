@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// Computes the CRC32C (Castagnoli) checksum that Google Cloud KMS verifies on requests and reports on responses, so a
 /// value corrupted in transit is detected.
 /// </summary>
-// See ADR-1542.
+// See ADR-1569.
 [PublicAPI]
 public static class GoogleCloudKmsChecksum
 {

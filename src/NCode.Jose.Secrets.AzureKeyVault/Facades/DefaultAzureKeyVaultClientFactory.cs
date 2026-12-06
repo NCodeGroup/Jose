@@ -22,7 +22,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 /// <see cref="DefaultAzureCredential"/> honors the <c>AZURE_TOKEN_CREDENTIALS</c> environment variable (the chart sets
 /// it to <c>WorkloadIdentityCredential</c>, so exactly one credential is tried).
 /// </remarks>
-// See ADR-1260 and ADR-1542.
+// See NCodeGroup/identity ADR-1260 and ADR-1569.
 [PublicAPI]
 public sealed class DefaultAzureKeyVaultClientFactory : IAzureKeyVaultClientFactory
 {

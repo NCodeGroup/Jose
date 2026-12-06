@@ -345,7 +345,7 @@ internal sealed class DefaultJwtValidator(
     // neither may serve any. A key verifies or decrypts only within its validity window, judged with the same clock
     // skew the token's own lifetime gets: an expired key is never tried, so a token it signed, or that was encrypted
     // to it, is refused once the key has expired, while a retired key still serves what it signed until then.
-    // See ADR-1403.
+    // See NCodeGroup/identity ADR-1403.
     private IEnumerable<SecretKey> FilterKeys(
         IEnumerable<SecretKey> secretKeys,
         string use,
@@ -361,7 +361,7 @@ internal sealed class DefaultJwtValidator(
         );
     }
 
-    // A remote key decrypts through a billed service call, so a header that names a held key costs one call (ADR-1471).
+    // A remote key decrypts through a billed service call, so a header that names a held key costs one call (NCodeGroup/identity ADR-1471).
     private static IEnumerable<SecretKey> NarrowByKeyId(
         JsonElement header,
         IEnumerable<SecretKey> keys

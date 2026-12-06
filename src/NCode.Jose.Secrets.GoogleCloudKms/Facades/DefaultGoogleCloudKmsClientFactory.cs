@@ -17,7 +17,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms.Facades;
 /// created, so the first call fails when no credentials are found. A failure is not cached, so the next call tries
 /// again.
 /// </remarks>
-// See ADR-1542.
+// See ADR-1569.
 [PublicAPI]
 [ExcludeFromCodeCoverage(
     Justification = "Creates the Google Cloud SDK client; a passthrough to Google.Cloud.Kms.V1."

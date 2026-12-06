@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// window, from the activation to the retirement, is when a key signs or encrypts; the validity window, which closes at
 /// the expiry, is when it verifies, decrypts and is published. An instant a record does not carry is no bound.
 /// </summary>
-// See ADR-1403.
+// See NCodeGroup/identity ADR-1403.
 [PublicAPI]
 public static class KeyLifecycle
 {

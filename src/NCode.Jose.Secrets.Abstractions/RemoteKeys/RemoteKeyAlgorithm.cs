@@ -9,7 +9,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Describes one row of the mapping from a JOSE algorithm to the way a key management service creates a key and
 /// operates with it. Each kind of row names the operation that the service performs with the key.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public abstract record RemoteKeyAlgorithm
 {
@@ -42,7 +42,7 @@ public abstract record RemoteKeyAlgorithm
     /// Gets the <see cref="RemoteKeyAlgorithmSelector"/> that identifies the row: its provider, algorithm, secret type,
     /// key size and curve.
     /// </summary>
-    // See ADR-1476.
+    // See NCodeGroup/identity ADR-1476.
     public RemoteKeyAlgorithmSelector Selector =>
         new()
         {

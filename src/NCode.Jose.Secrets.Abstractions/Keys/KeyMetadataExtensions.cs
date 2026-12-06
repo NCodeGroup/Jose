@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// in its active window, when it signs or encrypts, and whether it has expired, after which it neither verifies nor
 /// decrypts.
 /// </summary>
-// See ADR-1403.
+// See NCodeGroup/identity ADR-1403.
 [PublicAPI]
 public static class KeyMetadataExtensions
 {

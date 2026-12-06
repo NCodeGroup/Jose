@@ -63,7 +63,7 @@ public class DefaultEccCurveCatalogTests
         );
     }
 
-    // See ADR-1398: two curves can share a size, and the catalog lists both, the built-in first, so the key type can
+    // See ADR-1561: two curves can share a size, and the catalog lists both, the built-in first, so the key type can
     // refuse the size until the curve is named.
     [Fact]
     public void AdditionalCurve_IsMergedAfterTheBuiltInOfItsSize()

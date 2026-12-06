@@ -8,8 +8,8 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <summary>
 /// Describes the public half of a key for a <see cref="IRemoteKeyProvider"/> to read.
 /// </summary>
-// See ADR-1474.
-// See ADR-1471.
+// See ADR-1568.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public sealed class RemotePublicKeyRequest
 {

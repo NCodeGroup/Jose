@@ -13,7 +13,7 @@ namespace NCode.Jose;
 /// needed to encode, so the <c>EncodeAsync</c> methods only require the payload and an optional destination. Every
 /// encode is asynchronous because a signing key may be held by a remote key management service.
 /// </summary>
-// See ADR-1472.
+// See ADR-1565.
 [PublicAPI]
 public abstract class JoseEncoder
 {

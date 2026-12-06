@@ -37,7 +37,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault;
 /// messages carry identifiers only, never a digest, a signature or a content key.
 /// </para>
 /// </remarks>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal class AzureKeyVaultRemoteKeyProvider(
     IAzureKeyVaultClientFactory clientFactory,
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options

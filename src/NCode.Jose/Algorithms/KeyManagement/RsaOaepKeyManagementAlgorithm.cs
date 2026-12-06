@@ -19,7 +19,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// algorithm.</param>
 /// <param name="hashAlgorithmName">The hash function that <c>OAEP</c> and its <c>MGF1</c> mask generation function
 /// use.</param>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hashAlgorithmName)
     : CommonKeyManagementAlgorithm
 {

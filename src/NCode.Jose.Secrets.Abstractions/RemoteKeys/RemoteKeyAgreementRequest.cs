@@ -8,7 +8,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <summary>
 /// Describes one key agreement for a <see cref="IRemoteKeyProvider"/> to perform.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public sealed class RemoteKeyAgreementRequest
 {

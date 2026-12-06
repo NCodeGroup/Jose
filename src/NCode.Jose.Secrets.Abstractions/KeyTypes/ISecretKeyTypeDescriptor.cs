@@ -15,7 +15,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// key sizes are validated, how their material is generated, imported, deserialized, and which expose exportable
 /// public-key material.
 /// </summary>
-// See ADR-1067.
+// See ADR-1560.
 [PublicAPI]
 public interface ISecretKeyTypeDescriptor
 {
@@ -56,7 +56,7 @@ public interface ISecretKeyTypeDescriptor
     /// <see cref="SecretKeyImportFormats"/> or a key type's own names; empty when the type imports none. Always empty
     /// for symmetric types.
     /// </summary>
-    // See ADR-1104.
+    // See ADR-1560.
     IReadOnlyCollection<string> PublicKeyImportFormats { get; }
 
     /// <summary>
@@ -92,7 +92,7 @@ public interface ISecretKeyTypeDescriptor
     /// <param name="keyMaterial">The writer that receives the canonical public-key DER.</param>
     /// <typeparam name="TWriter">The type of the writer.</typeparam>
     /// <returns>The description of the imported key material.</returns>
-    // See ADR-1104.
+    // See ADR-1560.
     ImportedSecretKeyMaterial ImportPublicKeyMaterial<TWriter>(
         SecretKeyImportParameters parameters,
         ref TWriter keyMaterial
@@ -107,7 +107,7 @@ public interface ISecretKeyTypeDescriptor
     /// <param name="secretEncoding">The stored encoding of the material. See <see cref="SecretEncodings"/>.</param>
     /// <param name="keyMaterial">The unprotected stored key material.</param>
     /// <returns>The deserialized <see cref="SecretKey"/>.</returns>
-    // See ADR-1104.
+    // See ADR-1560.
     SecretKey DeserializeKeyMaterial(
         KeyMetadata metadata,
         string secretEncoding,
@@ -121,6 +121,6 @@ public interface ISecretKeyTypeDescriptor
     /// </summary>
     /// <param name="secretKey">The <see cref="SecretKey"/> whose public material to export.</param>
     /// <returns>The exported public material, or <c>null</c> when none is available.</returns>
-    // See ADR-1104.
+    // See ADR-1560.
     ExportedPublicKey? ExportPublicKey(SecretKey secretKey);
 }

@@ -150,7 +150,7 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         );
     }
 
-    // See ADR-1398: P-256 and brainpoolP256r1 are both 256 bits, so the size selects neither.
+    // See ADR-1561: P-256 and brainpoolP256r1 are both 256 bits, so the size selects neither.
     [Fact]
     public void Ecc_ValidateGeneration_WhenTwoCurvesHaveTheSize_ReturnsError()
     {

@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.KeyMaterial;
 /// Describes the caller-supplied <b>public</b> key material a <see cref="ISecretKeyTypeDescriptor"/> imported and wrote
 /// to its caller's writer.
 /// </summary>
-// See ADR-1104.
+// See ADR-1560.
 [PublicAPI]
 [ExcludeFromCodeCoverage]
 public sealed class ImportedSecretKeyMaterial

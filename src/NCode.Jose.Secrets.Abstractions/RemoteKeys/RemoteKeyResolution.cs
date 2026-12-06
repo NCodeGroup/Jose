@@ -9,7 +9,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// The remote key provider that reaches a key management service and the row of the mapping vocabulary that applies to
 /// a key, as <see cref="IRemoteKeyResolver.Resolve"/> finds them.
 /// </summary>
-// See ADR-1479.
+// See NCodeGroup/identity ADR-1479.
 [PublicAPI]
 public sealed class RemoteKeyResolution
 {

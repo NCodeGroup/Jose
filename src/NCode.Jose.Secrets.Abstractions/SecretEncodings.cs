@@ -12,7 +12,7 @@ namespace NCode.Jose.Secrets;
 /// importing material and consumes it when deserializing, so public (SPKI) and private (PKCS#8) asymmetric material are
 /// distinguished unambiguously.
 /// </summary>
-// See ADR-1104.
+// See ADR-1560.
 [PublicAPI]
 [ExcludeFromCodeCoverage]
 public static class SecretEncodings
@@ -45,14 +45,14 @@ public static class SecretEncodings
     /// back from it. A verifier is not key material; it is still stored encrypted, like every encoding that is not
     /// public.
     /// </summary>
-    // See ADR-1391.
+    // See NCodeGroup/identity ADR-1391.
     public const string Verifier = "verifier";
 
     /// <summary>
     /// Indicates that the stored value is the text form of a reference to a key that a key management service holds.
     /// The private key never leaves the service, so the value is not secret material and is stored without encryption.
     /// </summary>
-    // See ADR-1471.
+    // See NCodeGroup/identity ADR-1471.
     public const string Remote = "remote";
 
     /// <summary>
@@ -64,7 +64,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Spki"/> or <see cref="X509"/>;
     /// otherwise, <see langword="false"/>.
     /// </returns>
-    // See ADR-1235.
+    // See NCodeGroup/identity ADR-1235.
     public static bool IsPublic(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);
@@ -81,7 +81,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Remote"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    // See ADR-1471.
+    // See NCodeGroup/identity ADR-1471.
     public static bool IsRemote(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);
@@ -98,7 +98,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <see cref="IsPublic"/> or <see cref="IsRemote"/> is <see langword="true"/> for
     /// <paramref name="secretEncoding"/>; otherwise, <see langword="false"/>.
     /// </returns>
-    // See ADR-1471.
+    // See NCodeGroup/identity ADR-1471.
     public static bool IsUnprotected(string secretEncoding) =>
         IsPublic(secretEncoding) || IsRemote(secretEncoding);
 
@@ -110,7 +110,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Verifier"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    // See ADR-1391.
+    // See NCodeGroup/identity ADR-1391.
     public static bool IsVerifier(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);

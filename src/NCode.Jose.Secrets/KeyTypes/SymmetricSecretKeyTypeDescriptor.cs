@@ -14,7 +14,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// have no public key, so <see cref="ISecretKeyTypeDescriptor.SupportsPublicKeyExport"/> is <c>false</c>; their
 /// generated material is the one-time reveal value.
 /// </summary>
-// See ADR-1050.
+// See NCodeGroup/identity ADR-1050.
 internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFactory)
     : SecretKeyTypeDescriptor
 {
@@ -59,7 +59,7 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretK
         var key = span[..keySizeBytes];
         RandomNumberGenerator.Fill(key);
 
-        // Reveal-once plaintext for symmetric shared secrets (ADR-1050); asymmetric private keys stay null.
+        // Reveal-once plaintext for symmetric shared secrets (NCodeGroup/identity ADR-1050); asymmetric private keys stay null.
         var secretMaterial = BinaryTextEncoding.EncodeToString(
             key,
             BinaryTextFormat.Base64UrlStrict

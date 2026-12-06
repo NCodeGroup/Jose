@@ -13,7 +13,7 @@ using NCode.Jose.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests;
 
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 public class RemoteKeyJweTests : BaseTests
 {
     private const string Payload = """{"foo":"bar","n":123}""";

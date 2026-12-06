@@ -9,7 +9,7 @@ using NCode.Jose.Secrets.Keys;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
-// See ADR-1104.
+// See ADR-1560.
 public class SecretKeyTypeDescriptorExtensionsTests : BaseTests
 {
     private static ISecretKeyTypeDescriptor GetEccDescriptor(ServiceProvider serviceProvider)

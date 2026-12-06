@@ -13,7 +13,7 @@ using NCode.Jose.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests.Algorithms;
 
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 public class KeyManagementAlgorithmTests : BaseTests
 {
     private static RemoteDecryptionAlgorithm RsaOaep256Row { get; } =

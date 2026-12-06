@@ -10,7 +10,7 @@ using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
-// See ADR-1104 (public-key import).
+// See ADR-1560 (public-key import).
 public class AsymmetricSecretKeyImportExportTests : BaseTests
 {
     private static KeyMetadata Metadata { get; } =
@@ -358,7 +358,7 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
         Assert.Equal(expectedY, Member(exported.Jwk, "y"));
     }
 
-    // See ADR-1398: a JSON Web Key names a curve by its OID alone, so a key on a curve the catalog does not hold is
+    // See ADR-1561: a JSON Web Key names a curve by its OID alone, so a key on a curve the catalog does not hold is
     // not published under the name of a curve of its size.
     [Fact]
     public void Ecc_ExportPublicKey_WhenTheCatalogDoesNotHoldTheCurve_ReturnsNull()

@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// Contains the rules for the resource name of a Google Cloud KMS key ring, crypto key or crypto key version: whether a
 /// value is one, and which crypto key a version belongs to.
 /// </summary>
-// See ADR-1542.
+// See ADR-1569.
 [PublicAPI]
 public static partial class GoogleCloudKmsKeyName
 {

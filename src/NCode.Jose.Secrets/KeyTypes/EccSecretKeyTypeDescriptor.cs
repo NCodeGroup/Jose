@@ -22,7 +22,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// a size that two catalog curves share selects neither and is refused until the curve is named. ECC keys are
 /// asymmetric and therefore expose exportable and importable public-key material.
 /// </summary>
-// See ADR-1068 and ADR-1398.
+// See ADR-1068 and ADR-1561.
 internal sealed class EccSecretKeyTypeDescriptor(
     ISecretKeyFactory secretKeyFactory,
     IEccCurveCatalog eccCurveCatalog
@@ -187,7 +187,7 @@ internal sealed class EccSecretKeyTypeDescriptor(
 
     // Resolves the requested curve by explicit name, else by key size, producing a human-readable error otherwise. A
     // curve fixes the size of its keys, so a named curve is refused for any other requested size, and two curves can
-    // share a size, so a size selects a curve only when it is the one catalog curve of that size (ADR-1398).
+    // share a size, so a size selects a curve only when it is the one catalog curve of that size (ADR-1561).
     private bool TryResolveCurve(
         SecretKeyGenerationParameters parameters,
         [NotNullWhen(true)] out EccCurveSpecification? specification,

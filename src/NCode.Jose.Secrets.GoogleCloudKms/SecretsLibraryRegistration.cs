@@ -17,7 +17,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// Provides opt-in extension methods that register the Google Cloud Key Management Service remote key provider on the
 /// secrets-library builder.
 /// </summary>
-// See ADR-1069 and ADR-1542.
+// See ADR-1553 and ADR-1569.
 [PublicAPI]
 public static class SecretsLibraryRegistration
 {

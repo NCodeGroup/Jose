@@ -3,8 +3,8 @@
 
 namespace NCode.Jose.Secrets.RemoteKeys;
 
-// See ADR-1471.
-// See ADR-1474.
+// See NCodeGroup/identity ADR-1471.
+// See ADR-1568.
 public class DefaultRemoteKeyProviderCatalogTests : BaseTests
 {
     private IRemoteKeyProvider CreateProvider(string name)

@@ -12,7 +12,7 @@ namespace NCode.Jose.Algorithms;
 /// algorithms. An asymmetric key is described by a <see cref="KeyAlgorithmDeclaration"/>, which carries the key, or its
 /// public half, and so its curve and every other parameter.
 /// </summary>
-// See ADR-1398.
+// See ADR-1561.
 [PublicAPI]
 public readonly record struct KeySizeDeclaration
 {

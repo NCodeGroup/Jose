@@ -170,7 +170,7 @@ public static class AlgorithmCollectionExtensions
                 return $"The algorithm '{algorithm}' is not compatible with the key's type.";
             }
 
-            // See ADR-1398: only a symmetric key's type and size describe it whole.
+            // See ADR-1561: only a symmetric key's type and size describe it whole.
             if (algorithmKeyType.Curves.Count > 0)
             {
                 return $"The algorithm '{algorithm}' accepts keys of this type only on its curves, which the key's "
@@ -242,7 +242,7 @@ public static class AlgorithmCollectionExtensions
             var curve = declaration.Curve;
             if (algorithmKeyType.Curves.Count > 0)
             {
-                // See ADR-1389, ADR-1392 and ADR-1398: the curve, not the size, identifies the key an algorithm bound
+                // See ADR-1389, ADR-1392 and ADR-1561: the curve, not the size, identifies the key an algorithm bound
                 // to curves accepts, so a size selects a curve only when exactly one of the algorithm's curves has it.
                 AlgorithmCurve? algorithmCurve;
                 if (curve is not null)
@@ -288,7 +288,7 @@ public static class AlgorithmCollectionExtensions
                     algorithmCurve = algorithmKeyType.Curves[0];
                 }
 
-                // See ADR-1398: a curve fixes the size of its keys, which the key type's descriptor checks when it
+                // See ADR-1561: a curve fixes the size of its keys, which the key type's descriptor checks when it
                 // validates the generation parameters, so a declared size is passed on to it rather than replaced.
                 keySizeBits = declaration.KeySizeBits ?? algorithmCurve.KeySizeBits;
                 curve = algorithmCurve.Name;

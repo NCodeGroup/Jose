@@ -7,7 +7,7 @@ using NCode.Jose.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Secrets.Keys;
 
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 public class RemoteEccSecretKeyTests : BaseTests
 {
     private const string KeyId = "key-1";

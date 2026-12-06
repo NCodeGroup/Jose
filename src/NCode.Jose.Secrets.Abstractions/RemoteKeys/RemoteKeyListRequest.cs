@@ -8,7 +8,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <summary>
 /// Describes the keys for a <see cref="IRemoteKeyProvider"/> to list.
 /// </summary>
-// See ADR-1478.
+// See NCodeGroup/identity ADR-1478.
 [PublicAPI]
 public sealed class RemoteKeyListRequest
 {

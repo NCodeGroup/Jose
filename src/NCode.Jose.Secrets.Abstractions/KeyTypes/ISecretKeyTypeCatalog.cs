@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// Provides lookup over the registered <see cref="ISecretKeyTypeDescriptor"/> instances — the single source of truth
 /// for the server's secret key-type taxonomy and capabilities.
 /// </summary>
-// See ADR-1067.
+// See ADR-1560.
 [PublicAPI]
 public interface ISecretKeyTypeCatalog
 {

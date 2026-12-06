@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.Secrets.RemoteKeys;
 
-// See ADR-1474.
+// See ADR-1568.
 public class DefaultRemoteKeyDescriptorCatalogTests : BaseTests
 {
     private IRemoteKeyDescriptorSource CreateSource(

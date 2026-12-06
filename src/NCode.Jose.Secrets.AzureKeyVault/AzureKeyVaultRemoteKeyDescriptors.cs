@@ -23,7 +23,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault;
 /// over SHA-1 (<c>RSA-OAEP</c>) or SHA-256 (<c>RSA-OAEP-256</c>). Key Vault agrees no keys, so no row holds an
 /// <c>ECDH-ES</c> key.
 /// </remarks>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal sealed class AzureKeyVaultRemoteKeyDescriptors(
     IOptions<AzureKeyVaultRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource

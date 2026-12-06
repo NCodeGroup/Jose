@@ -11,9 +11,9 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// and the rows of every kind that every registered <see cref="IRemoteKeyDescriptorSource"/> contributes, including the
 /// rows of a provider that no source describes.
 /// </summary>
-// See ADR-1474.
-// See ADR-1476.
-// See ADR-1471.
+// See ADR-1568.
+// See NCodeGroup/identity ADR-1476.
+// See NCodeGroup/identity ADR-1471.
 internal sealed class DefaultRemoteKeyDescriptorCatalog : IRemoteKeyDescriptorCatalog
 {
     /// <summary>

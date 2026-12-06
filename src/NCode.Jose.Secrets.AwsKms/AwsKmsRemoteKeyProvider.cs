@@ -38,8 +38,8 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// and schedule deletion keep the retry of the SDK.
 /// </para>
 /// </remarks>
-// See ADR-1471.
-// See ADR-1478.
+// See NCodeGroup/identity ADR-1471.
+// See NCodeGroup/identity ADR-1478.
 internal class AwsKmsRemoteKeyProvider(
     IAwsKmsClientFactory clientFactory,
     IOptions<AwsKmsRemoteKeyProviderOptions> options

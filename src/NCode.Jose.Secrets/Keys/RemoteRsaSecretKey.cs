@@ -12,7 +12,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// service's public half (as a <c>SubjectPublicKeyInfo</c>), so it exports and verifies like any public <c>RSA</c> key,
 /// and it signs or decrypts by asking the service through its <see cref="RemoteKeyBinding"/>.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal sealed class RemoteRsaSecretKey(
     KeyMetadata metadata,
     int modulusSizeBits,

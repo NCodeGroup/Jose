@@ -23,7 +23,7 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// <c>DeriveSharedSecret</c> for <c>ECDH-ES</c> and <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and
 /// <c>ECDH-ES+A256KW</c>.
 /// </remarks>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProviderOptions> options)
     : IRemoteKeyDescriptorSource
 {

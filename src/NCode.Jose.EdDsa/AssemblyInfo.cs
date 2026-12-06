@@ -5,5 +5,5 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("NCode.Jose.EdDsa.Tests")]
 [assembly: InternalsVisibleTo("DynamicProxyGenAssembly2")]
-// See ADR-1386.
+// See ADR-1556.
 [assembly: InternalsVisibleTo("NCode.Jose.EdDsa.Benchmarks")]

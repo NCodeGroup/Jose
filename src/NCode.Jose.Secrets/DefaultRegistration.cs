@@ -101,7 +101,7 @@ public static class DefaultRegistration
             >();
 
             // The secret key-type catalog is the single source of truth for the key-type taxonomy and
-            // capabilities (ADR-1067); applications can register additional descriptors to support more types.
+            // capabilities (ADR-1560); applications can register additional descriptors to support more types.
             serviceCollection.TryAddSingleton<ISecretKeyTypeCatalog, DefaultSecretKeyTypeCatalog>();
 
             // The elliptic-curve catalog is the single source of truth for supported curves (ADR-1068);
@@ -110,7 +110,7 @@ public static class DefaultRegistration
 
             // The remote key descriptor catalog holds the provider descriptors and the rows of the
             // IRemoteKeyDescriptorSource services, and the remote key provider catalog holds the registered
-            // IRemoteKeyProvider services (ADR-1471, ADR-1474).
+            // IRemoteKeyProvider services (NCodeGroup/identity ADR-1471, ADR-1568).
             serviceCollection.TryAddSingleton<
                 IRemoteKeyDescriptorCatalog,
                 DefaultRemoteKeyDescriptorCatalog
@@ -121,7 +121,7 @@ public static class DefaultRegistration
             >();
 
             // The remote key resolver reads a key's public half and creates the remote key for the secret generator,
-            // the serializer and every key ring (ADR-1479).
+            // the serializer and every key ring (NCodeGroup/identity ADR-1479).
             serviceCollection.TryAddSingleton<IRemoteKeyResolver, DefaultRemoteKeyResolver>();
 
             var symmetricDescriptor = ServiceDescriptor.Singleton<

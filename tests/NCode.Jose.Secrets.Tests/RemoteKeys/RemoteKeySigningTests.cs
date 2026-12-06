@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.Secrets.RemoteKeys;
 
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 public class RemoteKeySigningTests : BaseTests
 {
     private const string KeyId = "key-1";

@@ -100,7 +100,7 @@ public class DefaultCredentialSelectorTests : BaseTests
     public void TryGetSigningCredentials_WhenTheFirstKeyIsNotActiveYet_SelectsTheActiveKey()
     {
         // The upcoming key is published ahead of its activation and fits the algorithm, yet it signs nothing until
-        // it activates (ADR-1403).
+        // it activates (NCodeGroup/identity ADR-1403).
         var upcomingKey = CreateKey(
             ECCurve.NamedCurves.nistP256,
             new KeyMetadata { KeyId = "upcoming", ActivatesWhen = Now.AddSeconds(1) }

@@ -8,9 +8,9 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <summary>
 /// Describes a key for a <see cref="IRemoteKeyProvider"/> to create.
 /// </summary>
-// See ADR-1474.
-// See ADR-1471.
-// See ADR-1478.
+// See ADR-1568.
+// See NCodeGroup/identity ADR-1471.
+// See NCodeGroup/identity ADR-1478.
 [PublicAPI]
 public sealed class RemoteKeyCreationRequest
 {

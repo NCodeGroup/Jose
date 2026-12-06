@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.AwsKms.Options;
 /// a pending window outside the range that the service allows, stops the host instead of failing the first time a key
 /// is created or destroyed. A provider without a region registers, and creates and lists no keys.
 /// </summary>
-// See ADR-1471 and ADR-1137 (configuration is validated at startup).
+// See NCodeGroup/identity ADR-1471 and NCodeGroup/identity ADR-1137 (configuration is validated at startup).
 internal sealed partial class AwsKmsRemoteKeyProviderOptionsValidator
     : IValidateOptions<AwsKmsRemoteKeyProviderOptions>
 {

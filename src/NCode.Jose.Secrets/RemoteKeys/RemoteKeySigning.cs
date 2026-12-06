@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Signs through the <see cref="IRemoteKeyProvider"/> of a <see cref="RemoteKeyBinding"/> and returns the signature in
 /// the form that JOSE and COSE carry.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal static class RemoteKeySigning
 {
     private const int HashMaxSizeBytes = 64;

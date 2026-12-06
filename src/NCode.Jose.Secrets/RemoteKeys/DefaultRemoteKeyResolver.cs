@@ -17,8 +17,8 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <param name="secretKeyTypeCatalog">The catalog of secret key-type descriptors.</param>
 /// <param name="remoteKeyProviderCatalog">The catalog of registered remote key providers.</param>
 /// <param name="remoteKeyDescriptorCatalog">The catalog of the rows of the mapping vocabulary.</param>
-// See ADR-1476.
-// See ADR-1479.
+// See NCodeGroup/identity ADR-1476.
+// See NCodeGroup/identity ADR-1479.
 internal sealed class DefaultRemoteKeyResolver(
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
     IRemoteKeyProviderCatalog remoteKeyProviderCatalog,

@@ -9,8 +9,8 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Contributes descriptors of remote key providers and rows to the open mapping from JOSE signature algorithms to key
 /// management service operations. A package registers a source, so anyone adds rows by registering one.
 /// </summary>
-// See ADR-1474.
-// See ADR-1471.
+// See ADR-1568.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public interface IRemoteKeyDescriptorSource
 {

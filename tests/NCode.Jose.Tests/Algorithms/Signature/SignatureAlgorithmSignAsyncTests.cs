@@ -10,7 +10,7 @@ using NCode.Jose.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests.Algorithms.Signature;
 
-// See ADR-1472.
+// See ADR-1565.
 public class SignatureAlgorithmSignAsyncTests : BaseTests
 {
     private const string KeyId = "key-1";

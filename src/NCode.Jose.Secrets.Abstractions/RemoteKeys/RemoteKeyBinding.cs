@@ -9,7 +9,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Binds a remote secret key to the provider that signs for it, the key's reference and the row of the mapping
 /// vocabulary that selects how the key management service signs.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public sealed class RemoteKeyBinding
 {

@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// Implemented by an <see cref="ISecretKeyTypeDescriptor"/> whose keys a key management service can hold. RSA and ECC
 /// descriptors implement it, and a contributed key type opts in the same way.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public interface IRemoteSecretKeyTypeDescriptor
 {

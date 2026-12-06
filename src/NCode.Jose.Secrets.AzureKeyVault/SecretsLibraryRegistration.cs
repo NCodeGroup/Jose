@@ -17,7 +17,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault;
 /// Provides opt-in extension methods that register the Azure Key Vault remote key provider on the secrets-library
 /// builder.
 /// </summary>
-// See ADR-1069.
+// See ADR-1553.
 [PublicAPI]
 public static class SecretsLibraryRegistration
 {

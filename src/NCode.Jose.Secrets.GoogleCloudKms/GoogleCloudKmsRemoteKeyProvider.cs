@@ -47,7 +47,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// messages carry identifiers only, never the signing input, a digest, a signature, a ciphertext or a content key.
 /// </para>
 /// </remarks>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal class GoogleCloudKmsRemoteKeyProvider(
     IGoogleCloudKmsClientFactory clientFactory,
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options,

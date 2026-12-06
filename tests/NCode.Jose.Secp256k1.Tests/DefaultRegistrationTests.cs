@@ -86,7 +86,7 @@ public class DefaultRegistrationTests
         Assert.True(catalog.TryGetByName("secp256k1", out _));
     }
 
-    // See ADR-1398: P-256 and secp256k1 are both 256 bits, so the size selects neither.
+    // See ADR-1561: P-256 and secp256k1 are both 256 bits, so the size selects neither.
     [Secp256k1Fact]
     public async Task AddSecp256k1_WhenRegistered_ListsSecp256k1AfterP256AtItsSize()
     {

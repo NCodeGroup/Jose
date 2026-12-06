@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Describes one row of the mapping from a JOSE signature algorithm to the way a key management service creates a key
 /// and signs for it.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public sealed record RemoteSigningAlgorithm : RemoteKeyAlgorithm
 {

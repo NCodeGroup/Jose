@@ -10,9 +10,9 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Provides lookup over the descriptors of remote key providers and the rows of the mapping vocabulary that
 /// <see cref="IRemoteKeyDescriptorSource"/> instances contribute, without constructing a provider.
 /// </summary>
-// See ADR-1474.
-// See ADR-1476.
-// See ADR-1471.
+// See ADR-1568.
+// See NCodeGroup/identity ADR-1476.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public interface IRemoteKeyDescriptorCatalog
 {

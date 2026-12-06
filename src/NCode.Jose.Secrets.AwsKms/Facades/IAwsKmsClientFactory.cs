@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.AwsKms.Facades;
 /// Runs calls with the AWS Key Management Service client for a region, so the code that wraps and unwraps keys can be
 /// tested without calling AWS.
 /// </summary>
-// See ADR-1235.
+// See NCodeGroup/identity ADR-1235.
 [PublicAPI]
 public interface IAwsKmsClientFactory
 {

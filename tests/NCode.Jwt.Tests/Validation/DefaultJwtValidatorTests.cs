@@ -794,7 +794,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     public async Task ValidateAsync_WhenTheKeyHasExpired_DoesNotVerifyWithIt()
     {
         // The key expired beyond the clock skew, so a token it signed, however fresh, is refused: a key verifies only
-        // within its validity window (ADR-1403).
+        // within its validity window (NCodeGroup/identity ADR-1403).
         var expiredKey = CreateRsaKey(
             ClientRsa,
             new KeyMetadata { KeyId = "client-expired", ExpiresWhen = UtcNow.AddMinutes(-6) }
@@ -819,7 +819,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task ValidateAsync_WhenTheKeyIsRetiredButNotExpired_VerifiesWithIt()
     {
-        // A retired key signs nothing more but still verifies what it signed until it expires (ADR-1403).
+        // A retired key signs nothing more but still verifies what it signed until it expires (NCodeGroup/identity ADR-1403).
         var retiredKey = CreateRsaKey(
             ClientRsa,
             new KeyMetadata

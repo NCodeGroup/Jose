@@ -9,7 +9,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Describes one row of the mapping from a JOSE key management algorithm to the way a key management service creates a
 /// key and decrypts a content key with it.
 /// </summary>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 [PublicAPI]
 public sealed record RemoteDecryptionAlgorithm : RemoteKeyAlgorithm
 {

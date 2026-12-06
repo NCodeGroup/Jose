@@ -75,7 +75,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
     /// algorithm.</exception>
     /// <exception cref="JoseException">The signature buffer is too small, or the remote key's signature does not
     /// verify.</exception>
-    // See ADR-1472.
+    // See ADR-1565.
     public virtual ValueTask<int> SignAsync(
         SecretKey secretKey,
         ReadOnlyMemory<byte> inputData,

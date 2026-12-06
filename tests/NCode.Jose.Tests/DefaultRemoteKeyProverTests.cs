@@ -9,7 +9,7 @@ using NCode.Jose.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests;
 
-// See ADR-1479.
+// See NCodeGroup/identity ADR-1479.
 public class DefaultRemoteKeyProverTests : BaseTests
 {
     private const string RemoteKeyId = "remote-key-1";

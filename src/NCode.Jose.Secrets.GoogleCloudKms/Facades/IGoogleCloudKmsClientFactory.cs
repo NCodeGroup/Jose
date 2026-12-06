@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms.Facades;
 /// Runs calls with the Google Cloud Key Management Service client, so the code that holds, signs with and decrypts with
 /// keys can be tested without calling Google Cloud.
 /// </summary>
-// See ADR-1542.
+// See ADR-1569.
 [PublicAPI]
 public interface IGoogleCloudKmsClientFactory
 {

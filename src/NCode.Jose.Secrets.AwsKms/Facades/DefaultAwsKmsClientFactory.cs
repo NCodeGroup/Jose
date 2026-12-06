@@ -24,7 +24,7 @@ namespace NCode.Jose.Secrets.AwsKms.Facades;
 /// is stored is kept: the others are never stored, so <see cref="Dispose"/> cannot dispose them.
 /// </para>
 /// </remarks>
-// See ADR-1235 and ADR-1414.
+// See NCodeGroup/identity ADR-1235 and NCodeGroup/identity ADR-1414.
 [ExcludeFromCodeCoverage(
     Justification = "Creates AWS SDK clients; a passthrough to AWSSDK.KeyManagementService."
 )]

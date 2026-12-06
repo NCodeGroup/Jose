@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault;
 /// Contains the rules for the identifier of a key in Azure Key Vault or Managed HSM: whether a value is one, and
 /// whether it names a key version.
 /// </summary>
-// See ADR-1542.
+// See ADR-1569.
 [PublicAPI]
 public static partial class AzureKeyVaultKeyId
 {

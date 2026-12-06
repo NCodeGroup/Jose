@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms.Options;
 /// key ring name stops the host instead of failing the first time a key is created. A provider without a key ring
 /// registers, and creates and lists no keys.
 /// </summary>
-// See ADR-1471 and ADR-1137 (configuration is validated at startup).
+// See NCodeGroup/identity ADR-1471 and NCodeGroup/identity ADR-1137 (configuration is validated at startup).
 internal sealed class GoogleCloudKmsRemoteKeyProviderOptionsValidator
     : IValidateOptions<GoogleCloudKmsRemoteKeyProviderOptions>
 {

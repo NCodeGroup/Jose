@@ -63,7 +63,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created <see cref="AsymmetricSecretKey"/> instance.</returns>
     /// <exception cref="ArgumentException">The collection does not hold exactly one certificate with a private
     /// key.</exception>
-    // See ADR-1300.
+    // See NCodeGroup/identity ADR-1300.
     AsymmetricSecretKey Create(KeyMetadata metadata, X509Certificate2Collection certificates);
 
     /// <summary>
@@ -218,7 +218,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The binding's mapping row neither signs nor decrypts, is not for <c>RSA</c>
     /// keys, or its key size differs from the size of the public key.</exception>
-    // See ADR-1471.
+    // See NCodeGroup/identity ADR-1471.
     RsaSecretKey CreateRsaRemote(
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo,
@@ -238,7 +238,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The binding's mapping row neither signs nor agrees keys, is not for
     /// elliptic-curve keys, or its key size or curve differs from the public key's.</exception>
-    // See ADR-1471.
+    // See NCodeGroup/identity ADR-1471.
     EccSecretKey CreateEccRemote(
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo,

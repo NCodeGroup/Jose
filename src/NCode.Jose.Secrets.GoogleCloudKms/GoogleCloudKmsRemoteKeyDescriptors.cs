@@ -31,7 +31,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// keys of 4096 bits. Cloud KMS agrees no keys, so no row holds an <c>ECDH-ES</c> key.
 /// </para>
 /// </remarks>
-// See ADR-1471.
+// See NCodeGroup/identity ADR-1471.
 internal sealed class GoogleCloudKmsRemoteKeyDescriptors(
     IOptions<GoogleCloudKmsRemoteKeyProviderOptions> options
 ) : IRemoteKeyDescriptorSource

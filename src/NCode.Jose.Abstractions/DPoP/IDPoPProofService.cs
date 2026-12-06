@@ -24,7 +24,7 @@ public interface IDPoPProofService
     /// <returns>The compact <c>dpop+jwt</c> proof.</returns>
     /// <exception cref="ArgumentException">The signing key is not an asymmetric key, or its public key cannot be
     /// exported as a JSON Web Key.</exception>
-    // See ADR-1472.
+    // See ADR-1565.
     ValueTask<string> CreateProofAsync(
         DPoPProofCreationOptions options,
         CancellationToken cancellationToken

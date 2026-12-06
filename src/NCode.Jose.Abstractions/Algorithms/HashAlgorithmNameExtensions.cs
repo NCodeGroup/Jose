@@ -16,7 +16,7 @@ namespace NCode.Jose.Algorithms;
 /// SHA-3, so a contributed signature algorithm can hash with any of them. <c>MD5</c> is refused by name because its
 /// collision resistance is broken (<c>RFC 6151</c>).
 /// </remarks>
-// See ADR-1190 and ADR-1150.
+// See ADR-1555 and ADR-1554.
 [PublicAPI]
 public static class HashAlgorithmNameExtensions
 {

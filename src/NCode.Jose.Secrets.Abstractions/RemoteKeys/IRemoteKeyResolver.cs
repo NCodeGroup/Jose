@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// Resolves the provider and the row for a key that a key management service holds, and reads the key's public half
 /// into an <see cref="IRemoteSecretKey"/>.
 /// </summary>
-// See ADR-1479.
+// See NCodeGroup/identity ADR-1479.
 [PublicAPI]
 public interface IRemoteKeyResolver
 {

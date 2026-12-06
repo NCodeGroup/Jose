@@ -359,7 +359,7 @@ public sealed class Es256KTests : IAsyncDisposable
 
     #region GenerateKeyMaterial Tests
 
-    // See ADR-1398: P-256 and secp256k1 are both 256 bits, so a 256-bit key without a curve is neither.
+    // See ADR-1561: P-256 and secp256k1 are both 256 bits, so a 256-bit key without a curve is neither.
     [Secp256k1Fact]
     public void GenerateKeyMaterial_WhenNoCurve_Throws()
     {

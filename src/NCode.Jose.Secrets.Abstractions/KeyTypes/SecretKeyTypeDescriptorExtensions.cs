@@ -12,7 +12,7 @@ namespace NCode.Jose.Secrets.KeyTypes;
 /// <summary>
 /// Provides extension methods for <see cref="ISecretKeyTypeDescriptor"/>.
 /// </summary>
-// See ADR-1104.
+// See ADR-1560.
 [PublicAPI]
 public static class SecretKeyTypeDescriptorExtensions
 {
@@ -33,7 +33,7 @@ public static class SecretKeyTypeDescriptorExtensions
         /// <exception cref="NotSupportedException">
         /// The key type imports no public key material.
         /// </exception>
-        // See ADR-1104.
+        // See ADR-1560.
         public SecretKey ImportPublicKey(KeyMetadata metadata, SecretKeyImportParameters parameters)
         {
             ArgumentNullException.ThrowIfNull(descriptor);

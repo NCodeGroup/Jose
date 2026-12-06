@@ -32,16 +32,11 @@ public static class SecretKeyTypeCatalogExtensions
         public bool ContainsPrivateKeyMaterial(JsonElement element)
         {
             ArgumentNullException.ThrowIfNull(catalog);
-
-            if (element.ValueKind != JsonValueKind.Object)
-                throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
+            EnsureObject(element);
 
             if (
-                element.TryGetProperty(JsonWebKeyParameterNames.KeyType, out var ktyElement)
-                && ktyElement.ValueKind == JsonValueKind.String
-                && ktyElement.GetString() is { Length: > 0 } kty
-                && catalog.TryGetByJwkKeyType(kty, out var descriptor)
-                && descriptor.JwkKeyType is { } jwkKeyType
+                TryReadKeyType(element, out var kty)
+                && TryResolveRegistered(catalog, kty, out _, out var jwkKeyType)
             )
             {
                 return JsonWebKey.ContainsPrivateKeyMaterial(element, jwkKeyType);
@@ -91,25 +86,16 @@ public static class SecretKeyTypeCatalogExtensions
         )
         {
             ArgumentNullException.ThrowIfNull(catalog);
+            EnsureObject(element);
 
-            if (element.ValueKind != JsonValueKind.Object)
-                throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
-
-            if (
-                !element.TryGetProperty(JsonWebKeyParameterNames.KeyType, out var ktyElement)
-                || ktyElement.ValueKind != JsonValueKind.String
-                || ktyElement.GetString() is not { Length: > 0 } kty
-            )
+            if (!TryReadKeyType(element, out var kty))
             {
                 key = null;
                 descriptor = null;
                 return false;
             }
 
-            if (
-                catalog.TryGetByJwkKeyType(kty, out var registered)
-                && registered.JwkKeyType is { } jwkKeyType
-            )
+            if (TryResolveRegistered(catalog, kty, out var registered, out var jwkKeyType))
             {
                 key = new JsonWebKey(element, jwkKeyType);
                 descriptor = registered;
@@ -128,5 +114,75 @@ public static class SecretKeyTypeCatalogExtensions
             descriptor = null;
             return true;
         }
+    }
+
+    /// <summary>
+    /// Throws when a JSON Web Key element is not a JSON object.
+    /// </summary>
+    /// <param name="element">The JWK members.</param>
+    /// <exception cref="ArgumentException">The element is not a JSON object.</exception>
+    private static void EnsureObject(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
+    }
+
+    /// <summary>
+    /// Reads a JSON Web Key element's <c>kty</c> when it is a non-empty string.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="kty">When this method returns <c>true</c>, the element's <c>kty</c>; otherwise <c>null</c>.</param>
+    /// <returns><c>true</c> when the element's <c>kty</c> is a non-empty string; otherwise <c>false</c>.</returns>
+    private static bool TryReadKeyType(JsonElement element, [NotNullWhen(true)] out string? kty)
+    {
+        if (
+            element.TryGetProperty(JsonWebKeyParameterNames.KeyType, out var ktyElement)
+            && ktyElement.ValueKind == JsonValueKind.String
+            && ktyElement.GetString() is { Length: > 0 } value
+        )
+        {
+            kty = value;
+            return true;
+        }
+
+        kty = null;
+        return false;
+    }
+
+    /// <summary>
+    /// Resolves a <c>kty</c> to its registered key type and that type's JSON Web Key rules, the one lookup the screen
+    /// and the builder share.
+    /// </summary>
+    /// <param name="catalog">The <see cref="ISecretKeyTypeCatalog"/> to look the key type up in.</param>
+    /// <param name="kty">The element's <c>kty</c>.</param>
+    /// <param name="descriptor">
+    /// When this method returns <c>true</c>, the registered key type's descriptor; otherwise <c>null</c>.
+    /// </param>
+    /// <param name="jwkKeyType">
+    /// When this method returns <c>true</c>, the key type's JSON Web Key rules; otherwise <c>null</c>.
+    /// </param>
+    /// <returns>
+    /// <c>true</c> when the <c>kty</c> is registered to a key type with a JSON Web Key form; otherwise <c>false</c>.
+    /// </returns>
+    private static bool TryResolveRegistered(
+        ISecretKeyTypeCatalog catalog,
+        string kty,
+        [NotNullWhen(true)] out ISecretKeyTypeDescriptor? descriptor,
+        [NotNullWhen(true)] out JsonWebKeyTypeDescriptor? jwkKeyType
+    )
+    {
+        if (
+            catalog.TryGetByJwkKeyType(kty, out var registered)
+            && registered.JwkKeyType is { } rules
+        )
+        {
+            descriptor = registered;
+            jwkKeyType = rules;
+            return true;
+        }
+
+        descriptor = null;
+        jwkKeyType = null;
+        return false;
     }
 }

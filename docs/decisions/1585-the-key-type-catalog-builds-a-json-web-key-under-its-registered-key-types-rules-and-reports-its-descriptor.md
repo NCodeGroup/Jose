@@ -8,11 +8,12 @@
 
 [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md)
 gives `ISecretKeyTypeCatalog` one screen for a JSON Web Key element. A caller that then builds a `JsonWebKey` from the
-element resolves its `kty` again with `TryGetByJwkKeyType`, to pick the constructor
-(`new JsonWebKey(element, descriptor.JwkKeyType)` for a registered type, so the type's own private members are refused
-and its thumbprint members known, `new JsonWebKey(element)` otherwise) and to keep the descriptor that says whether the
-type suits it. A client-key importer and a provider key-set importer each repeat that lookup, and each decides alone
-what a missing or unregistered `kty` gives.
+element resolves its `kty` again with `TryGetByJwkKeyType`, the catalog's lookup of a registered key type
+([ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)),
+to pick the constructor (`new JsonWebKey(element, descriptor.JwkKeyType)` for a registered type, so the type's own
+private members are refused and its thumbprint members known, `new JsonWebKey(element)` otherwise) and to keep the
+descriptor that says whether the type suits it. A client-key importer and a provider key-set importer each repeat that
+lookup, and each decides alone what a missing or unregistered `kty` gives.
 
 ## Decision
 

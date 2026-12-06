@@ -61,21 +61,19 @@ partial class JoseSerializer
         var protectedHeader = BuildJweProtectedHeader(encryptionOptions);
 
         var cekSizeBytes = authenticatedEncryptionAlgorithm.ContentKeySizeBytes;
-        using var cekLease = BufferFactory.Rent(
-            cekSizeBytes,
-            isSensitive: true,
-            out Span<byte> cek
-        );
+
+        // all recipients share a single content-encryption key (CEK), generated once here, and each recipient wraps
+        // that same CEK with its own key-management algorithm; a single recipient's algorithm writes the CEK itself
+        Span<byte> cek;
+        using var cekLease = isMultiRecipient
+            ? BufferFactory.RentRandom(cekSizeBytes, isSensitive: true, out cek)
+            : BufferFactory.Rent(cekSizeBytes, isSensitive: true, out cek);
 
         var recipientHeaders = new List<Dictionary<string, object>>(recipients.Count);
         var encodedEncryptedKeys = new List<string>(recipients.Count);
 
         if (isMultiRecipient)
         {
-            // all recipients share a single content-encryption key (CEK), generated once here; each recipient
-            // wraps that same CEK with its own key-management algorithm
-            RandomNumberGenerator.Fill(cek);
-
             foreach (var recipient in recipients)
             {
                 var (secretKey, keyManagementAlgorithm) = recipient.KeyManagementCredentials;

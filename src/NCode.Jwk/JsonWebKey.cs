@@ -200,7 +200,9 @@ public sealed class JsonWebKey
     /// <param name="element">The JWK members as a JSON object.</param>
     /// <param name="paramName">The name of the caller's parameter that holds the members, or <c>null</c>.</param>
     /// <returns>The key's <c>kty</c>.</returns>
-    /// <exception cref="ArgumentException">The element is not a JSON object or lacks a non-empty string <c>kty</c>.</exception>
+    /// <exception cref="ArgumentException">
+    /// The element is not a JSON object or lacks a non-empty string <c>kty</c>.
+    /// </exception>
     private static string ReadKeyType(JsonElement element, string? paramName)
     {
         if (element.ValueKind != JsonValueKind.Object)

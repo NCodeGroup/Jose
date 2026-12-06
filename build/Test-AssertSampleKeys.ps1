@@ -8,13 +8,13 @@
 .DESCRIPTION
     Covers a clean set of keys; lines neither MarkdownSnippets nor the site's build reads as a marker, which define no
     key; lines either tool takes for a marker in another form, which the check reports; markers after tabs and before
-    trailing white space, which define a key; regions named like no key, which the check leaves alone; files the check must read, outside tests/ and under a name git quotes,
-    and files it must not; and each rule it enforces: a key that is not PascalCase letters and digits, a key defined
-    twice, also in another letter case, a site sample's key without the Site prefix, any other key with it, and no key
-    at all. How each tool reads each fixture's marker lines was tested with MarkdownSnippets 30.0.1, the version
-    .config/dotnet-tools.json pins, and the site's build (ADR-1570): test them again when that pin moves. Each failing
-    fixture breaks one rule, and each case checks the exit code and every line the check prints. Exits 1 on the first
-    failed check. build/gate.ps1 runs it before the check.
+    trailing white space, which define a key; regions named like no key, which the check leaves alone; files the check
+    must read, outside tests/ and under a name git quotes, and files it must not; and each rule it enforces: a key that
+    is not PascalCase letters and digits, a key defined twice, also in another letter case, a site sample's key without
+    the Site prefix, any other key with it, and no key at all. How each tool reads each fixture's marker lines was
+    tested with MarkdownSnippets 30.0.1, the version .config/dotnet-tools.json pins, and the site's build (ADR-1570):
+    test them again when that pin moves. Each failing fixture breaks one rule, and each case checks the exit code and
+    every line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-SampleKeys.ps1'

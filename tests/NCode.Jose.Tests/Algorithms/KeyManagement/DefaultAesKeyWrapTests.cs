@@ -159,13 +159,13 @@ public class DefaultAesKeyWrapTests
         var kek = BinaryTextEncoding.DecodeToArray(kekHex, BinaryTextFormat.HexUpper);
         var keyData = BinaryTextEncoding.DecodeToArray(keyDataHex, BinaryTextFormat.HexUpper);
         var expected = BinaryTextEncoding.DecodeToArray(ciphertextHex, BinaryTextFormat.HexUpper);
-        Span<byte> ciphertext = new byte[expected.Length];
+        var ciphertext = new byte[expected.Length];
 
-        var writer = ciphertext.GetFixedBufferWriter();
+        var writer = ciphertext.AsSpan().GetFixedBufferWriter();
         AesKeyWrap.WrapKey(kek, keyData, ref writer);
 
         Assert.Equal(expected.Length, writer.WrittenCount);
-        Assert.Equal(expected, ciphertext.ToArray());
+        Assert.Equal(expected, ciphertext);
     }
 
     [Theory]
@@ -179,13 +179,13 @@ public class DefaultAesKeyWrapTests
         var kek = BinaryTextEncoding.DecodeToArray(kekHex, BinaryTextFormat.HexUpper);
         var expected = BinaryTextEncoding.DecodeToArray(keyDataHex, BinaryTextFormat.HexUpper);
         var ciphertext = BinaryTextEncoding.DecodeToArray(ciphertextHex, BinaryTextFormat.HexUpper);
-        Span<byte> keyData = new byte[expected.Length];
+        var keyData = new byte[expected.Length];
 
-        var writer = keyData.GetFixedBufferWriter();
+        var writer = keyData.AsSpan().GetFixedBufferWriter();
         AesKeyWrap.UnwrapKey(kek, ciphertext, ref writer);
 
         Assert.Equal(expected.Length, writer.WrittenCount);
-        Assert.Equal(expected, keyData.ToArray());
+        Assert.Equal(expected, keyData);
     }
 
     [Fact]

@@ -430,9 +430,11 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJwe_GeneralMultipleRecipients_GeneratesNewContentKeyEachTime()
     {
-        var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
-        )
+        var encryptionAlgorithm = GetAuthenticatedEncryptionAlgorithm(
+            AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
+        );
+
+        var options = new JoseEncryptionOptions(encryptionAlgorithm)
         {
             Format = JoseSerializationFormat.General,
             Recipients = [AesKwRecipient("aes-1"), AesKwRecipient("aes-2")],

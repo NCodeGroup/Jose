@@ -53,7 +53,7 @@ With `dir`, the shared key is the content key itself, so it must have the size `
 
 ## Pitfalls
 
-- A JWE that doesn't decrypt throws `JoseEncryptionException`, whatever went wrong: a wrong key, a changed byte or a bad padding all look the same, so the failure tells an attacker nothing.
+- A JWE whose content key or ciphertext doesn't check out throws `JoseEncryptionException`, always with one message: a wrong key of the right type, a changed byte of the ciphertext or a bad padding all look the same, so the failure tells an attacker nothing. A key whose type or size the algorithm can't use throws `ArgumentException`, and a header that names an algorithm no package registered throws `JoseInvalidAlgorithmException`: both report the caller's keys or the token's header, never the ciphertext.
 - The library implements no `RSA1_5`: its padding oracle is a known attack. Use `RSA-OAEP-256`.
 - With `dir`, every token shares one content key. Prefer a key management algorithm that wraps a fresh content key for each token.
 - A password is only as strong as its guessability: use `PBES2` for keys a person types, such as a backup's, and a random key otherwise.

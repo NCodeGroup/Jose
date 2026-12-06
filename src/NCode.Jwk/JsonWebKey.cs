@@ -461,8 +461,16 @@ public sealed class JsonWebKey
     /// <returns>The JWK JSON text.</returns>
     public string ToJsonString() => Element.GetRawText();
 
-    /// <inheritdoc />
-    public override string ToString() => ToJsonString();
+    /// <summary>
+    /// Returns a text form that names this key by its <c>kty</c> and, when it has one, its <c>kid</c>, such as
+    /// <c>JsonWebKey { kty = EC, kid = k1 }</c>, and shows none of its other members. <see cref="ToJsonString"/> returns
+    /// the key's JSON text.
+    /// </summary>
+    /// <returns>The key's text form.</returns>
+    public override string ToString() =>
+        KeyId is { } keyId
+            ? $"JsonWebKey {{ kty = {KeyType}, kid = {keyId} }}"
+            : $"JsonWebKey {{ kty = {KeyType} }}";
 
     internal void WriteTo(Utf8JsonWriter writer) => Element.WriteTo(writer);
 

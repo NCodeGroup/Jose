@@ -246,6 +246,12 @@ public sealed class JsonWebKeySet
         writer.WriteEndObject();
     }
 
-    /// <inheritdoc />
-    public override string ToString() => ToJsonString();
+    /// <summary>
+    /// Returns a text form that names the number of keys and each key's text form, such as
+    /// <c>JsonWebKeySet { count = 1, keys = [JsonWebKey { kty = EC, kid = k1 }] }</c>, and shows no key's other members.
+    /// <see cref="ToJsonString"/> returns the set's JSON text.
+    /// </summary>
+    /// <returns>The set's text form.</returns>
+    public override string ToString() =>
+        $"JsonWebKeySet {{ count = {Keys.Length}, keys = [{string.Join(", ", Keys)}] }}";
 }

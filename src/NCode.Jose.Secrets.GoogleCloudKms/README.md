@@ -5,8 +5,10 @@
 <!-- /template:package-header -->
 
 The opt-in Google Cloud Key Management Service remote key provider of the NCode.Jose key model. It holds signing and
-encryption keys in the service, creates them there, signs, decrypts and agrees with them and destroys them. Credentials
-come from Application Default Credentials, never from configuration.
+encryption keys in the service, creates them there, signs with them, decrypts content keys with them through
+`RSA-OAEP`, `RSA-OAEP-256` and `RSA-OAEP-512`, and destroys them. Cloud KMS agrees no keys, so the provider holds no
+`ECDH-ES` key: a host encrypts to a Cloud KMS key with one of its `RSA-OAEP` rows. Credentials come from Application
+Default Credentials, never from configuration.
 
 ## Registration
 

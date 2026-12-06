@@ -13,8 +13,8 @@ replaces it by registering its own before `AddSecretsLibrary()`, and the package
 
 `services.AddSecretsLibrary()` registers `ISecretKeyMaterialProtector`, `ISecretKeyFactory`,
 `ISecretKeyCollectionFactory`, the secret key collection providers, and the remote-key catalogs and resolver, and
-returns `IServiceBuilder<SecretsLibrary>`, which `AddJoseLibrary()` and `AddPersistenceLibrary()` extend. Its
-registrations keep any made before them.
+returns `IServiceBuilder<SecretsLibrary>`, which `AddJoseLibrary()` and the remote key providers' registrations, such
+as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep any made before them.
 
 ## Related Packages
 

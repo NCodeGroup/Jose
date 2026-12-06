@@ -457,7 +457,7 @@
           "name": "DefaultRegistration",
           "namespace": "NCode.Jose.Secrets",
           "kind": "static class",
-          "summary": "Provides extension methods for `IServiceCollection` to register services required for managing identity secrets and cryptographic keys."
+          "summary": "Provides extension methods for `IServiceCollection` to register the NCode.Jose key model: its secret keys, their collections and factories, and the resolution of remote keys."
         },
         {
           "id": "ncode-jose-secrets-keytypes-akpsecretkeytypedescriptor",

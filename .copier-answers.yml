@@ -8,7 +8,7 @@ conduct_contact: ''
 contributions: curated
 coverage_gate: true
 csharp_format: true
-docs_url: ''
+docs_url: https://jose.ncode.io/
 license: Apache-2.0
 main_project: src/NCode.Jose/NCode.Jose.csproj
 nuget_package: true

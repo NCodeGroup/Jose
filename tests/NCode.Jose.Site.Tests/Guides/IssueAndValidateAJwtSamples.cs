@@ -119,9 +119,6 @@ public class IssueAndValidateAJwtSamples
         var encoder = provider.GetRequiredService<IJwtEncoder>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         // end-snippet
-
-        Assert.NotNull(encoder);
-        Assert.NotNull(validator);
     }
 
     [Fact]

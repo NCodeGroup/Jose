@@ -115,10 +115,6 @@ public class SdJwtSamples
         var holder = provider.GetRequiredService<ISdJwtHolder>();
         var verifier = provider.GetRequiredService<ISdJwtVerifier>();
         // end-snippet
-
-        Assert.NotNull(issuer);
-        Assert.NotNull(holder);
-        Assert.NotNull(verifier);
     }
 
     [Fact]

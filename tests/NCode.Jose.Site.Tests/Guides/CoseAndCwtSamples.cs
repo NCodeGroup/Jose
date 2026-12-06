@@ -35,10 +35,6 @@ public class CoseAndCwtSamples
         var issuer = provider.GetRequiredService<ICwtIssuer>();
         var validator = provider.GetRequiredService<ICwtValidator>();
         // end-snippet
-
-        Assert.NotNull(serializer);
-        Assert.NotNull(issuer);
-        Assert.NotNull(validator);
     }
 
     [Fact]

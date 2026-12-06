@@ -25,8 +25,8 @@ and its decision 3 for the product's callers, read at `v0.7.4` on 2026-12-05.
 
 ## Decision
 
-**Signing and content-key unwrapping are asynchronous from the JOSE algorithm to every caller, and no synchronous member
-produces a signature.**
+**Signing and content-key unwrapping are asynchronous from the JOSE algorithm to every caller, and only `TrySign`, the
+algorithm's primitive for local material, signs synchronously.**
 
 1. **The signature seam is `SignatureAlgorithm.SignAsync`.** It takes the secret key, the signing input as
    `ReadOnlyMemory<byte>`, the destination as `Memory<byte>` and a `CancellationToken`, and returns a `ValueTask<int>`
@@ -34,8 +34,8 @@ produces a signature.**
    `JoseInvalidAlgorithmException`), awaits the key's `SignAsync`, and throws a `JoseException` unless the signature's
    length equals `GetSignatureSizeBytes` and `Verify` accepts it with the key's public half. For a local key it returns
    the count from `TrySign` as a completed `ValueTask`, with no state machine. `TrySign` stays the synchronous primitive
-   for local material: a contributed algorithm implements `TrySign` and inherits `SignAsync`, and one that can sign
-   remotely overrides `SignAsync`.
+   for local material: a contributed algorithm implements `TrySign` and inherits `SignAsync`, which signs with a remote
+   key through the key's own `SignAsync`.
 2. **`JoseEncoder` encodes only asynchronously.** Its members are `EncodeAsync` over a payload as
    `ReadOnlyMemory<byte>`, a `string`, a `ReadOnlyMemory<char>` or a `T`, each returning a `ValueTask<string>` or, with
    an `IBufferWriter<char>` first, writing to it. `JoseSerializer` builds each JWS signing input into a pooled buffer
@@ -91,7 +91,8 @@ produces a signature.**
   is written.
 - A caller that only authenticates or encrypts with COSE does not await.
 - A well-addressed encrypted JWT costs at most one service call per decryption key.
-- Smell: a synchronous member that produces a signature, or a block on the task of `SignAsync` or `UnwrapKeyAsync`.
+- Smell: a synchronous member other than `TrySign` that produces a signature, or a block on the task of `SignAsync` or
+  `UnwrapKeyAsync`.
 
 ## References
 

@@ -49,17 +49,21 @@ public sealed class JsonWebKey
 
     /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> over the supplied <see cref="JsonElement"/>, which must be a JSON
-    /// object carrying a non-empty string <c>kty</c> member. The <see cref="KeyTypeDescriptor"/> is the standard one
-    /// for the key's <c>kty</c>, or <c>null</c> when the key type is not standard.
+    /// object carrying a non-empty string <c>kty</c> member and no private member. The <see cref="KeyTypeDescriptor"/>
+    /// is the standard one for the key's <c>kty</c>, or <c>null</c> when the key type is not standard.
     /// </summary>
     /// <param name="element">The JWK members as a JSON object.</param>
+    /// <exception cref="ArgumentException">
+    /// The element is not a JSON object, lacks a non-empty string <c>kty</c>, or carries a standard private member.
+    /// </exception>
     public JsonWebKey(JsonElement element)
     {
         KeyType = ReadKeyType(element);
-        Element = element;
         KeyTypeDescriptor = JsonWebKeyTypeDescriptors.TryGetStandard(KeyType, out var standard)
             ? standard
             : null;
+        EnsurePublic(element, KeyTypeDescriptor);
+        Element = element;
     }
 
     /// <summary>
@@ -68,7 +72,10 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="element">The JWK members as a JSON object.</param>
     /// <param name="keyTypeDescriptor">The rules for the key's <c>kty</c>.</param>
-    /// <exception cref="ArgumentException">The key's <c>kty</c> differs from the name of the descriptor.</exception>
+    /// <exception cref="ArgumentException">
+    /// The key's <c>kty</c> differs from the name of the descriptor, or the element carries a standard private member
+    /// or one of the descriptor's <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/>.
+    /// </exception>
     public JsonWebKey(JsonElement element, JsonWebKeyTypeDescriptor keyTypeDescriptor)
     {
         ArgumentNullException.ThrowIfNull(keyTypeDescriptor);
@@ -82,6 +89,7 @@ public sealed class JsonWebKey
             );
         }
 
+        EnsurePublic(element, keyTypeDescriptor);
         Element = element;
         KeyTypeDescriptor = keyTypeDescriptor;
     }
@@ -127,6 +135,20 @@ public sealed class JsonWebKey
             throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
 
         return FindPrivateMember(element, keyTypeDescriptor) is not null;
+    }
+
+    private static void EnsurePublic(
+        JsonElement element,
+        JsonWebKeyTypeDescriptor? keyTypeDescriptor
+    )
+    {
+        if (FindPrivateMember(element, keyTypeDescriptor) is { } name)
+        {
+            throw new ArgumentException(
+                $"The JWK carries the private member '{name}'; a JsonWebKey holds only public members.",
+                nameof(element)
+            );
+        }
     }
 
     private static string? FindPrivateMember(

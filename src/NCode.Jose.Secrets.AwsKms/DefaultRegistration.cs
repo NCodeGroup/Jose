@@ -19,7 +19,7 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// </summary>
 // See ADR-1553.
 [PublicAPI]
-public static class SecretsLibraryRegistration
+public static class DefaultRegistration
 {
     /// <param name="builder">The secrets-library builder returned by <c>AddSecretsLibrary</c>.</param>
     extension(IServiceBuilder<SecretsLibrary> builder)

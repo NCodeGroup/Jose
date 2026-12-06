@@ -43,9 +43,9 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
    ([ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
    decision 6).
 2. **Every pooled buffer comes from `BufferFactory`** (`Rent`, `CreatePooledBufferWriter`,
-   `CreateContiguousBufferWriter`, `CreatePinnedArray`), and a contiguous writer that never holds a secret comes from
-   `CreateArrayBufferWriter()`: output that is never secret, such as a public JWK or the protected form of key
-   material. Code outside a test project never takes a buffer from a bare `ArrayPool<T>.Shared`,
+   `CreateContiguousBufferWriter`, `CreatePinnedArray`), and an array-backed writer whose output is never secret and
+   outlives the writer, such as the protected form of key material, comes from `CreateArrayBufferWriter`. Code outside
+   a test project never takes a buffer from a bare `ArrayPool<T>.Shared`,
    `MemoryPool<T>.Shared` or `SecureMemoryPool<T>.Shared`, `new ArrayBufferWriter<T>` or `new Sequence<T>`, so
    sensitivity is an argument at every rental. `BannedSymbols.Buffers.txt` bans them with `RS0030` in every project
    that is not a test project (ADR-1549 decision 4); a test project may build its own fixtures with them.
@@ -125,11 +125,15 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
   the product reads one.
 - A lenient encoding, a .NET Base64, base64url or hexadecimal member in any project, or a bare buffer source or
   `RandomNumberGenerator.GetBytes(int)` outside a test project fails the build with `RS0030`.
-- `DefaultSecretKeyMaterialProtector` holds its per-process key in a field as the lease `BufferFactory.RentRandom`
-  returns, pinned and zeroed on dispose
-  ([ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)),
-  the one field that holds a secret outside a `Secret<T>` at NCodeGroup/identity `v0.7.4` (read 2026-12-05); it breaks
-  decision 9 until it holds the key in a `Secret<T>`.
+- At NCodeGroup/identity `v0.7.4` (read 2026-12-05) three types hold key material outside a `Secret<T>`, and each
+  breaks decision 9 until it holds the material in one:
+  - `DefaultSecretKeyMaterialProtector` holds its per-process key in the private auto-properties `KeyLease` and `Key`,
+    the lease `BufferFactory.RentRandom` returns and the memory over it, pinned and zeroed on dispose
+    ([ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)).
+  - `GeneratedSecretKeyMaterial.SecretMaterial` holds a generated symmetric key, shown once, as the base64url `string`
+    that `SymmetricSecretKeyTypeDescriptor.GenerateKeyMaterial` encodes with `BinaryTextEncoding.EncodeToString`, which
+    decision 10 keeps for a public value.
+  - `JsonWebKey` holds every member of a key, a private key's `d`, `k` or `priv` included, in a `JsonElement`.
 - Smell: a bare buffer source outside a test project, a `Rent` followed by a fill with random bytes, encoded text or
   decoded binary text, a lenient encoding, a base64url decoder other than `BinaryTextEncoding`, or a secret held in a
   field outside a `Secret<T>`.
@@ -154,4 +158,6 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
 - `BannedSymbols.Encoding.txt`, `BannedSymbols.Buffers.txt`
 - `src/NCode.Jose/DPoP/DefaultDPoPProofService.cs` — the `ath` check
 - `src/NCode.Jose.Secrets/KeyMaterial/DefaultSecretKeyMaterialProtector.cs` — the per-process key
+- `src/NCode.Jose.Secrets.Abstractions/KeyMaterial/GeneratedSecretKeyMaterial.cs` — the generated symmetric key
+- `src/NCode.Jwk/JsonWebKey.cs` — a JSON Web Key's members
 - [#18](https://github.com/NCodeGroup/Jose/issues/18) (this decision)

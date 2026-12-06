@@ -1,0 +1,34 @@
+---
+title: Getting started
+description: Install the packages, register the libraries, then issue a JWT and validate it under a stated policy.
+---
+
+This page takes you from an empty project to a JWT that you issue with an HMAC key and validate under a policy you state.
+
+## Install
+
+```sh
+dotnet add package NCode.Jose.Secrets
+dotnet add package NCode.Jose
+dotnet add package NCode.Jwt
+```
+
+`NCode.Jose.Secrets` is the key model, `NCode.Jose` signs and encrypts, and `NCode.Jwt` issues and validates JSON Web Tokens. Each library registers itself on the builder the one before it returns, so `services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary()` registers all three, and a registration whose prerequisite is missing doesn't compile.
+
+## Issue and validate a token
+
+The sample registers the libraries, creates a 256-bit HMAC key, issues a token that lives five minutes, and validates it:
+
+```cs snippet=QuickStart
+```
+
+The validator accepts the token only when every requirement you add holds: `HS256` is the one algorithm it accepts, `UseValidationKeys` names the keys that may verify it, and `ValidateIssuer`, `ValidateAudience` and `ValidateTokenLifeTime` check its `iss`, `aud`, `exp` and `nbf`. `result.IsValid` says whether it passed, and `result.FailureCode` says why it didn't.
+
+## Next steps
+
+- [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) covers the JOSE layer under the JWT: HMAC, RSA and ECDSA signatures and detached payloads.
+- [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) encrypts a payload to an RSA key, a shared key or a password.
+- [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) states a full policy, reads the claims and adds a requirement of your own.
+- [Keys](/guides/keys/) creates and imports keys, exports a JWK and holds keys in a key management service.
+- [SD-JWT](/guides/sd-jwt/) and [COSE and CWT](/guides/cose-and-cwt/) cover the opt-in packages.
+- The [API map](/reference/api-map/) lists every public type of every package.

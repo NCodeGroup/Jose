@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/site.config.schema.json",
+  "title": "NCode.Jose",
+  "description": "JOSE for .NET: JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.",
+  "product": "Jose",
+  "mark": "ncode",
+  "repository": {
+    "url": "https://github.com/NCodeGroup/Jose",
+    "branch": "main"
+  },
+  "site": {
+    "url": "https://jose.ncode.io"
+  },
+  "sidebar": [
+    {
+      "label": "Start",
+      "items": [{ "slug": "index", "label": "Overview" }, "start/getting-started"]
+    },
+    {
+      "label": "Guides",
+      "items": [
+        { "slug": "guides/sign-and-verify-a-jws", "label": "Sign and verify a JWS" },
+        { "slug": "guides/encrypt-and-decrypt-a-jwe", "label": "Encrypt and decrypt a JWE" },
+        { "slug": "guides/issue-and-validate-a-jwt", "label": "Issue and validate a JWT" },
+        { "slug": "guides/keys", "label": "Keys" },
+        { "slug": "guides/sd-jwt", "label": "SD-JWT" },
+        { "slug": "guides/cose-and-cwt", "label": "COSE and CWT" }
+      ]
+    },
+    { "label": "Reference", "items": ["reference/api-map"] }
+  ],
+  "social": [
+    { "label": "GitHub", "href": "https://github.com/NCodeGroup/Jose" },
+    { "label": "NuGet", "href": "https://www.nuget.org/packages/NCode.Jose/" }
+  ],
+  "samples": ["tests/**/*.cs"],
+  "requiredHeadings": [{ "pages": ["guides/*"], "headings": ["## Pitfalls"] }]
+}

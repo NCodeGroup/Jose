@@ -1,0 +1,2079 @@
+{
+  "$comment": "The API map on /reference/api-map/, drawn by ApiMap.astro. ApiMapTests in tests/NCode.Jose.Site.Tests writes it from the packages' public types and XML documentation; never edit it by hand (ADR-1570).",
+  "packages": [
+    {
+      "id": "ncode-jose-secrets-abstractions",
+      "name": "NCode.Jose.Secrets.Abstractions",
+      "types": [
+        {
+          "id": "ncode-jose-secrets-collections-isecretkeycollection",
+          "name": "ISecretKeyCollection",
+          "namespace": "NCode.Jose.Secrets.Collections",
+          "kind": "interface",
+          "summary": "Provides a read-only collection of `SecretKey` instances that can be accessed by `Key ID (KID)`. The collection is sorted descending by the `ExpiresWhen` property."
+        },
+        {
+          "id": "ncode-jose-secrets-collections-isecretkeycollectionfactory",
+          "name": "ISecretKeyCollectionFactory",
+          "namespace": "NCode.Jose.Secrets.Collections",
+          "kind": "interface",
+          "summary": "Factory abstraction for creating new `ISecretKeyCollection` instances."
+        },
+        {
+          "id": "ncode-jose-secrets-collections-isecretkeycollectionprovider",
+          "name": "ISecretKeyCollectionProvider",
+          "namespace": "NCode.Jose.Secrets.Collections",
+          "kind": "interface",
+          "summary": "Provides the composition root (i.e. top-level collection) of `SecretKey` instances by aggregating multiple data sources and providing change notifications."
+        },
+        {
+          "id": "ncode-jose-secrets-collections-isecretkeycollectionproviderfactory",
+          "name": "ISecretKeyCollectionProviderFactory",
+          "namespace": "NCode.Jose.Secrets.Collections",
+          "kind": "interface",
+          "summary": "Factory abstraction for creating `ISecretKeyCollectionProvider` instances."
+        },
+        {
+          "id": "ncode-jose-secrets-collections-secretkeyexpireswhencomparer",
+          "name": "SecretKeyExpiresWhenComparer",
+          "namespace": "NCode.Jose.Secrets.Collections",
+          "kind": "class",
+          "summary": "Provides an implementation of `IComparer` that compares `SecretKey` instances using the `ExpiresWhen` property descending and then the `GetHashCode()` value ascending. If any compared doesn't have a `ExpiresWhen` value, then it is treated as `MaxValue`."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-exportedpublickey",
+          "name": "ExportedPublicKey",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "class",
+          "summary": "Represents the exported public material of an asymmetric secret key, produced by a `ISecretKeyTypeDescriptor` — a `JSON Web Key` (RFC 7517) object and a `SubjectPublicKeyInfo` PEM. No private key material is included."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-generatedsecretkeymaterial",
+          "name": "GeneratedSecretKeyMaterial",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "class",
+          "summary": "Describes the key material a `ISecretKeyTypeDescriptor` generated and wrote to its caller's writer. The instance owns its `SecretMaterial`, and disposing it zeroes that material."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-isecretkeyfactory",
+          "name": "ISecretKeyFactory",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "interface",
+          "summary": "Provides factory methods to create `SecretKey` instances from cryptographic key material."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-isecretkeymaterialprotector",
+          "name": "ISecretKeyMaterialProtector",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "interface",
+          "summary": "Protects a secret key's private material while the key is held in memory, and unprotects it for each use. Every key that holds private material keeps only its protected form; its plaintext exists only in a destination its caller rents as sensitive, for one operation. A host supplies its own protection by registering an implementation before `AddSecretsLibrary()`."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-importedsecretkeymaterial",
+          "name": "ImportedSecretKeyMaterial",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "class",
+          "summary": "Describes the caller-supplied public key material a `ISecretKeyTypeDescriptor` imported and wrote to its caller's writer."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-keysizesutility",
+          "name": "KeySizesUtility",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "static class",
+          "summary": "Provides the ability to validate key sizes using `KeySizes`."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-secretkeyextensions",
+          "name": "SecretKeyExtensions",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "static class",
+          "summary": "Provides extensions methods for the `SecretKey` abstraction."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-secretkeygenerationparameters",
+          "name": "SecretKeyGenerationParameters",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "class",
+          "summary": "Describes the parameters for generating a new secret key. Required inputs are supplied at construction; optional, key-type-specific inputs (such as `Curve` for elliptic-curve keys) are set via init-only properties so the shape can grow without breaking callers."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-secretkeyimportformats",
+          "name": "SecretKeyImportFormats",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "static class",
+          "summary": "The well-known encodings of caller-supplied public key material presented to a `ISecretKeyTypeDescriptor` for import."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-secretkeyimportparameters",
+          "name": "SecretKeyImportParameters",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "class",
+          "summary": "Describes caller-supplied public key material to import into a new secret. The `ISecretKeyTypeDescriptor` for the requested key type parses and validates the material."
+        },
+        {
+          "id": "ncode-jose-secrets-keymaterial-secretkeymaterialprotectorextensions",
+          "name": "SecretKeyMaterialProtectorExtensions",
+          "namespace": "NCode.Jose.Secrets.KeyMaterial",
+          "kind": "static class",
+          "summary": "Provides extension methods for `ISecretKeyMaterialProtector`."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-ecccurvedomain",
+          "name": "EccCurveDomain",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "class",
+          "summary": "Describes the domain of a short-Weierstrass elliptic curve `y² = x³ + ax + b` over the prime field of order `Prime`, and checks whether a point lies on it independently of the platform's cryptography provider."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-ecccurvespecification",
+          "name": "EccCurveSpecification",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "class",
+          "summary": "Describes a supported elliptic curve: its `JWK` `crv` name, its size in bits, and the underlying `ECCurve` used to generate and name keys. This is the single source of truth for elliptic curves, shared by key generation and `JWK` publication."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-iecccurvecatalog",
+          "name": "IEccCurveCatalog",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "interface",
+          "summary": "Provides the single, discoverable source of truth for the elliptic curves the server supports — used by key generation (to resolve a requested curve) and by `JWK` publication (to name a key's `crv`). A curve absent from the catalog is not generatable and is intentionally omitted from the `JWKS`. Applications extend the set by registering additional `EccCurveSpecification` services."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-iremotesecretkeytypedescriptor",
+          "name": "IRemoteSecretKeyTypeDescriptor",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "interface",
+          "summary": "Implemented by an `ISecretKeyTypeDescriptor` whose keys a key management service can hold. RSA and ECC descriptors implement it, and a contributed key type opts in the same way."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-isecretkeytypecatalog",
+          "name": "ISecretKeyTypeCatalog",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "interface",
+          "summary": "Provides lookup over the registered `ISecretKeyTypeDescriptor` instances — the single source of truth for the server's secret key-type taxonomy and capabilities."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-isecretkeytypedescriptor",
+          "name": "ISecretKeyTypeDescriptor",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "interface",
+          "summary": "Describes a single secret key type (for example `symmetric`, `rsa`, or `ecc`) and its intrinsic capabilities. The set of registered descriptors is the single source of truth for which key types exist, how their key sizes are validated, how their material is generated, imported, deserialized, and which expose exportable public-key material."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-secretkeytypedescriptorextensions",
+          "name": "SecretKeyTypeDescriptorExtensions",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "static class",
+          "summary": "Provides extension methods for `ISecretKeyTypeDescriptor`."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-akpsecretkey",
+          "name": "AkpSecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "abstract class",
+          "summary": "Represents an `AKP` (Algorithm Key Pair) secret key backing a post-quantum `ML-DSA` (FIPS 204 / RFC 9964) signature. The key material is the raw public key (always present) and, for a private key, the `MLDsa` private key reached through `ExportMLDsa`. AKP keys have no `AsymmetricAlgorithm` representation; their public material is produced as `SubjectPublicKeyInfo` DER (RFC 9881)."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-asymmetricsecretkey",
+          "name": "AsymmetricSecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "abstract class",
+          "summary": "Common abstractions for all secret keys using `asymmetric` cryptographic keys. Holds the shared `Metadata`, `KeySizeBits`, the optional public certificate, and the certificates of the authorities that issued it, so concrete keys only supply their key-material export."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-eccsecretkey",
+          "name": "EccSecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "abstract class",
+          "summary": "Represents an `AsymmetricSecretKey` implementation using `Elliptic-Curve` cryptographic keys."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-iremotesecretkey",
+          "name": "IRemoteSecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "interface",
+          "summary": "Implemented by a `SecretKey` whose private half a key management service holds. The key carries the service's public half like any other asymmetric key and signs, decrypts or agrees by asking the service, as its row's kind says."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-keylifecycle",
+          "name": "KeyLifecycle",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "static class",
+          "summary": "The one rule that judges a key's windows at an instant, shared by every record that carries the instants: the active window, from the activation to the retirement, is when a key signs or encrypts; the validity window, which closes at the expiry, is when it verifies, decrypts and is published. An instant a record does not carry is no bound."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-keymetadata",
+          "name": "KeyMetadata",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "record struct",
+          "summary": "Contains common metadata for a secret key such as `KeyId`, `Use`, `Algorithm`, and the instants of its lifecycle: `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-keymetadataextensions",
+          "name": "KeyMetadataExtensions",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "static class",
+          "summary": "Provides extension methods for `KeyMetadata` that judge a key's lifecycle at an instant: whether it is in its active window, when it signs or encrypts, and whether it has expired, after which it neither verifies nor decrypts."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-rsasecretkey",
+          "name": "RsaSecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "abstract class",
+          "summary": "Represents an `AsymmetricSecretKey` implementation using `RSA` cryptographic keys."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-secretkey",
+          "name": "SecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "abstract class",
+          "summary": "Common abstraction for all cryptographic key material."
+        },
+        {
+          "id": "ncode-jose-secrets-keys-symmetricsecretkey",
+          "name": "SymmetricSecretKey",
+          "namespace": "NCode.Jose.Secrets.Keys",
+          "kind": "abstract class",
+          "summary": "Represents an `SecretKey` implementation using `symmetric` cryptographic keys."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-iremotekeydescriptorcatalog",
+          "name": "IRemoteKeyDescriptorCatalog",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "interface",
+          "summary": "Provides lookup over the descriptors of remote key providers and the rows of the mapping vocabulary that `IRemoteKeyDescriptorSource` instances contribute, without constructing a provider."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-iremotekeydescriptorsource",
+          "name": "IRemoteKeyDescriptorSource",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "interface",
+          "summary": "Contributes descriptors of remote key providers and rows to the open mapping from JOSE signature algorithms to key management service operations. A package registers a source, so anyone adds rows by registering one."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-iremotekeyprovider",
+          "name": "IRemoteKeyProvider",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "interface",
+          "summary": "Reaches one key management service to create keys whose private half never leaves it, to read their public half, to sign, decrypt and agree with them, and to destroy them."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-iremotekeyprovidercatalog",
+          "name": "IRemoteKeyProviderCatalog",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "interface",
+          "summary": "Provides lookup over the registered `IRemoteKeyProvider` instances. Code that only needs to know which providers and rows exist reads `IRemoteKeyDescriptorCatalog` instead."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-iremotekeyresolver",
+          "name": "IRemoteKeyResolver",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "interface",
+          "summary": "Resolves the provider and the row for a key that a key management service holds, and reads the key's public half into an `IRemoteSecretKey`."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotedecryptionalgorithm",
+          "name": "RemoteDecryptionAlgorithm",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "record",
+          "summary": "Describes one row of the mapping from a JOSE key management algorithm to the way a key management service creates a key and decrypts a content key with it."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotedecryptionrequest",
+          "name": "RemoteDecryptionRequest",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes one decryption for a `IRemoteKeyProvider` to perform."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyagreementalgorithm",
+          "name": "RemoteKeyAgreementAlgorithm",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "record",
+          "summary": "Describes one row of the mapping from a JOSE key management algorithm to the way a key management service creates a key and agrees a shared secret with it."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyagreementrequest",
+          "name": "RemoteKeyAgreementRequest",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes one key agreement for a `IRemoteKeyProvider` to perform."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyalgorithm",
+          "name": "RemoteKeyAlgorithm",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "abstract record",
+          "summary": "Describes one row of the mapping from a JOSE algorithm to the way a key management service creates a key and operates with it. Each kind of row names the operation that the service performs with the key."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyalgorithmselector",
+          "name": "RemoteKeyAlgorithmSelector",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "record struct",
+          "summary": "Identifies the `RemoteKeyAlgorithm` row that applies to a key."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeybinding",
+          "name": "RemoteKeyBinding",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Binds a remote secret key to the provider that signs for it, the key's reference and the row of the mapping vocabulary that selects how the key management service signs."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeycreationrequest",
+          "name": "RemoteKeyCreationRequest",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes a key for a `IRemoteKeyProvider` to create."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeycreationresult",
+          "name": "RemoteKeyCreationResult",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Holds what a `IRemoteKeyProvider` returns as soon as the key management service names the key it created."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeydescriptorcatalogextensions",
+          "name": "RemoteKeyDescriptorCatalogExtensions",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "static class",
+          "summary": "Provides extension members for the `IRemoteKeyDescriptorCatalog` abstraction that find a described provider by name and say which described providers create keys, from its `Providers`."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeylistrequest",
+          "name": "RemoteKeyListRequest",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes the keys for a `IRemoteKeyProvider` to list."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeylisting",
+          "name": "RemoteKeyListing",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes one key that a `IRemoteKeyProvider` lists from the key management service."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyproviderdescriptor",
+          "name": "RemoteKeyProviderDescriptor",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes a remote key provider without constructing it."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyprovidernames",
+          "name": "RemoteKeyProviderNames",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "static class",
+          "summary": "Contains the names of the remote key providers that the library ships. The name is an open string, so these are not necessarily all of the providers that exist. Each name is the name of the key wrapper for the same key management service, so one name selects one service."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyreference",
+          "name": "RemoteKeyReference",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "record struct",
+          "summary": "Identifies a key that a key management service holds: the name of the provider that reaches the service and the service's own identifier for the key. The text form is `{Provider}:{KeyId}`."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyrefusals",
+          "name": "RemoteKeyRefusals",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "static class",
+          "summary": "Provides the reasons for which a request for a key that a key management service holds is refused, worded once, so a consumer that refuses the request with an exception and one that answers it with an error state it in the same words."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyrefusedexception",
+          "name": "RemoteKeyRefusedException",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "The exception that is thrown when a request for a key that a key management service holds is refused: the request names a secret type a key management service cannot hold, a remote key provider that is not registered or no algorithm row of the provider, the public half the service returns is not a key of the row's type, size and curve, or the key does not prove that it holds the private half."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotekeyresolution",
+          "name": "RemoteKeyResolution",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "The remote key provider that reaches a key management service and the row of the mapping vocabulary that applies to a key, as `Resolve` finds them."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotepublickeyrequest",
+          "name": "RemotePublicKeyRequest",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes the public half of a key for a `IRemoteKeyProvider` to read."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotesignaturerequest",
+          "name": "RemoteSignatureRequest",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "class",
+          "summary": "Describes one signature for a `IRemoteKeyProvider` to produce."
+        },
+        {
+          "id": "ncode-jose-secrets-remotekeys-remotesigningalgorithm",
+          "name": "RemoteSigningAlgorithm",
+          "namespace": "NCode.Jose.Secrets.RemoteKeys",
+          "kind": "record",
+          "summary": "Describes one row of the mapping from a JOSE signature algorithm to the way a key management service creates a key and signs for it."
+        },
+        {
+          "id": "ncode-jose-secrets-secretencodings",
+          "name": "SecretEncodings",
+          "namespace": "NCode.Jose.Secrets",
+          "kind": "static class",
+          "summary": "Contains constants for the possible ways a secret's stored key material is encoded — an axis orthogonal to the crypto family (`SecretKeyTypes`). A secret-key-type descriptor produces one of these when generating or importing material and consumes it when deserializing, so public (SPKI) and private (PKCS#8) asymmetric material are distinguished unambiguously."
+        },
+        {
+          "id": "ncode-jose-secrets-secretkeytypes",
+          "name": "SecretKeyTypes",
+          "namespace": "NCode.Jose.Secrets",
+          "kind": "static class",
+          "summary": "Contains constants for the `KeyType` property."
+        },
+        {
+          "id": "ncode-jose-secrets-secretkeyuses",
+          "name": "SecretKeyUses",
+          "namespace": "NCode.Jose.Secrets",
+          "kind": "static class",
+          "summary": "Contains constants for the `Use` property. Its values are the JSON Web Key `use` values of `JsonWebKeyUses`. https://datatracker.ietf.org/doc/html/rfc7517#section-4.2"
+        },
+        {
+          "id": "ncode-jose-secrets-secretslibrary",
+          "name": "SecretsLibrary",
+          "namespace": "NCode.Jose.Secrets",
+          "kind": "struct",
+          "summary": "Provides a type discriminator for `IServiceBuilder`."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-secrets",
+      "name": "NCode.Jose.Secrets",
+      "types": [
+        {
+          "id": "ncode-jose-secrets-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceCollection` to register services required for managing identity secrets and cryptographic keys."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-akpsecretkeytypedescriptor",
+          "name": "AkpSecretKeyTypeDescriptor",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "class",
+          "summary": "The built-in `ISecretKeyTypeDescriptor` for `AKP` (Algorithm Key Pair) keys backing post-quantum `ML-DSA` (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public `JWK` (`kty`=`AKP`) / `PEM` material, and deserializes stored `PKCS#8` / `SPKI` DER into `AkpSecretKey` instances, which hold the private key protected in memory."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-asymmetricsecretkeytypedescriptor",
+          "name": "AsymmetricSecretKeyTypeDescriptor",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "abstract class",
+          "summary": "Provides the common import and deserialization logic shared by the asymmetric (RSA / ECC) secret-key-type descriptors: the `JWK` / `PEM` / certificate import dispatch (public-only), and the `PKCS#8` / `SPKI` / `X.509` deserialization dispatch. Family-specific parsing is delegated to the abstract hooks a concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom asymmetric key types."
+        },
+        {
+          "id": "ncode-jose-secrets-keytypes-secretkeytypedescriptor",
+          "name": "SecretKeyTypeDescriptor",
+          "namespace": "NCode.Jose.Secrets.KeyTypes",
+          "kind": "abstract class",
+          "summary": "Provides the common base for `ISecretKeyTypeDescriptor` implementations, deriving the asymmetric/public-key flags from the descriptor's `KeyClrType` and sharing the `PKCS#8` export routine used by the asymmetric generators. This base takes no dependencies, so a custom key type that constructs its own `SecretKey` can derive from it directly; a descriptor that needs the low-level construction primitives derives from `AsymmetricSecretKeyTypeDescriptor` (which injects the `ISecretKeyFactory`) instead."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-secrets-awskms",
+      "name": "NCode.Jose.Secrets.AwsKms",
+      "types": [
+        {
+          "id": "ncode-jose-secrets-awskms-awskmskeyarn",
+          "name": "AwsKmsKeyArn",
+          "namespace": "NCode.Jose.Secrets.AwsKms",
+          "kind": "static class",
+          "summary": "Contains the rules for the ARN of an AWS KMS key or alias: whether a value is one, and which region it names."
+        },
+        {
+          "id": "ncode-jose-secrets-awskms-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets.AwsKms",
+          "kind": "static class",
+          "summary": "Provides opt-in extension methods that register the AWS Key Management Service remote key provider on the secrets-library builder."
+        },
+        {
+          "id": "ncode-jose-secrets-awskms-facades-awskmsclientconfiguration",
+          "name": "AwsKmsClientConfiguration",
+          "namespace": "NCode.Jose.Secrets.AwsKms.Facades",
+          "kind": "static class",
+          "summary": "Creates the configuration of every `AmazonKeyManagementServiceClient`, so that the retry of a failed call, with jittered back-off, is done by the SDK in one layer and with the same settings for every client, except the client of a call that creates a key, which never retries. Every caller of the service uses it, including a client that a host builds with other credentials."
+        },
+        {
+          "id": "ncode-jose-secrets-awskms-facades-defaultawskmsclientfactory",
+          "name": "DefaultAwsKmsClientFactory",
+          "namespace": "NCode.Jose.Secrets.AwsKms.Facades",
+          "kind": "class",
+          "summary": "Provides the default implementation of `IAwsKmsClientFactory`: one `AmazonKeyManagementServiceClient` for each region, created on first use and shared by every caller."
+        },
+        {
+          "id": "ncode-jose-secrets-awskms-facades-iawskmsclientfactory",
+          "name": "IAwsKmsClientFactory",
+          "namespace": "NCode.Jose.Secrets.AwsKms.Facades",
+          "kind": "interface",
+          "summary": "Runs calls with the AWS Key Management Service client for a region, so the code that wraps and unwraps keys can be tested without calling AWS."
+        },
+        {
+          "id": "ncode-jose-secrets-awskms-options-awskmsremotekeyprovideroptions",
+          "name": "AwsKmsRemoteKeyProviderOptions",
+          "namespace": "NCode.Jose.Secrets.AwsKms.Options",
+          "kind": "class",
+          "summary": "Contains the options for the AWS Key Management Service remote key provider, bound from the `DefaultSectionName` configuration section."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-secrets-azurekeyvault",
+      "name": "NCode.Jose.Secrets.AzureKeyVault",
+      "types": [
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-azurekeyvaultkeyid",
+          "name": "AzureKeyVaultKeyId",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault",
+          "kind": "static class",
+          "summary": "Contains the rules for the identifier of a key in Azure Key Vault or Managed HSM: whether a value is one, and whether it names a key version."
+        },
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault",
+          "kind": "static class",
+          "summary": "Provides opt-in extension methods that register the Azure Key Vault remote key provider on the secrets-library builder."
+        },
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-facades-azuredirectoryclients",
+          "name": "AzureDirectoryClients",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault.Facades",
+          "kind": "class",
+          "summary": "Owns the `DefaultAzureCredential` that requests tokens for a Microsoft Entra directory, or for the deployment's own identity, together with the `CryptographyClient` and `KeyClient` instances that use it, each of which retries a transient failure up to three times with an exponential back-off, except the key client that creates keys, which never retries."
+        },
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-facades-defaultazurekeyvaultclientfactory",
+          "name": "DefaultAzureKeyVaultClientFactory",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault.Facades",
+          "kind": "class",
+          "summary": "Provides the default implementation of `IAzureKeyVaultClientFactory`: one `CryptographyClient` for each key version identifier, created on first use and shared by every caller, a new `CryptographyClient` for each call with a versionless key identifier, one `DefaultAzureCredential` shared by every client of the deployment's own identity, one `KeyClient` for each vault and one more `KeyClient` for each vault that never retries. Every call runs with the deployment's own identity."
+        },
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-facades-iazurekeyvaultclientfactory",
+          "name": "IAzureKeyVaultClientFactory",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault.Facades",
+          "kind": "interface",
+          "summary": "Runs calls with the Azure Key Vault cryptography client for a key and the key client for a vault, so the code that wraps and unwraps keys and the code that creates keys can be tested without calling Azure."
+        },
+        {
+          "id": "ncode-jose-secrets-azurekeyvault-options-azurekeyvaultremotekeyprovideroptions",
+          "name": "AzureKeyVaultRemoteKeyProviderOptions",
+          "namespace": "NCode.Jose.Secrets.AzureKeyVault.Options",
+          "kind": "class",
+          "summary": "Contains the options for the Azure Key Vault remote key provider, bound from the `DefaultSectionName` configuration section."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-secrets-googlecloudkms",
+      "name": "NCode.Jose.Secrets.GoogleCloudKms",
+      "types": [
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms",
+          "kind": "static class",
+          "summary": "Provides opt-in extension methods that register the Google Cloud Key Management Service remote key provider on the secrets-library builder."
+        },
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-facades-defaultgooglecloudkmsclientfactory",
+          "name": "DefaultGoogleCloudKmsClientFactory",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms.Facades",
+          "kind": "class",
+          "summary": "Provides the default implementation of `IGoogleCloudKmsClientFactory`: one `KeyManagementServiceClient` for the deployment, created on first use and shared by every caller."
+        },
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-facades-igooglecloudkmsclientfactory",
+          "name": "IGoogleCloudKmsClientFactory",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms.Facades",
+          "kind": "interface",
+          "summary": "Runs calls with the Google Cloud Key Management Service client, so the code that holds, signs with and decrypts with keys can be tested without calling Google Cloud."
+        },
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-googlecloudkmschecksum",
+          "name": "GoogleCloudKmsChecksum",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms",
+          "kind": "static class",
+          "summary": "Computes the CRC32C (Castagnoli) checksum that Google Cloud KMS verifies on requests and reports on responses, so a value corrupted in transit is detected."
+        },
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-googlecloudkmskeyname",
+          "name": "GoogleCloudKmsKeyName",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms",
+          "kind": "static class",
+          "summary": "Contains the rules for the resource name of a Google Cloud KMS key ring, crypto key or crypto key version: whether a value is one, and which crypto key a version belongs to."
+        },
+        {
+          "id": "ncode-jose-secrets-googlecloudkms-options-googlecloudkmsremotekeyprovideroptions",
+          "name": "GoogleCloudKmsRemoteKeyProviderOptions",
+          "namespace": "NCode.Jose.Secrets.GoogleCloudKms.Options",
+          "kind": "class",
+          "summary": "Contains the options for the Google Cloud Key Management Service remote key provider, bound from the `DefaultSectionName` configuration section."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jwk",
+      "name": "NCode.Jwk",
+      "types": [
+        {
+          "id": "ncode-jwk-jsonwebkey",
+          "name": "JsonWebKey",
+          "namespace": "NCode.Jwk",
+          "kind": "class",
+          "summary": "A first-class, immutable `JSON Web Key` (RFC 7517): the JSON representation of a cryptographic key. The type round-trips any key type (`RSA`, `EC`, `OKP`, `oct`, `AKP`, …) with full member fidelity, surfaces the standard members as typed accessors, exposes the key-type-specific members by name, and computes the `JWK Thumbprint` (RFC 7638) and the `JWK Thumbprint URI` (RFC 9278) used to derive a `kid` and to bind a token to its key (the `jkt` confirmation for DPoP and mutual-TLS)."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeyoperations",
+          "name": "JsonWebKeyOperations",
+          "namespace": "NCode.Jwk",
+          "kind": "static class",
+          "summary": "Defines the values of the `key_ops` member of a `JSON Web Key` (RFC 7517 §4.3). This is an extensible vocabulary of string constants, not a closed enumeration, so a custom operation can be contributed without editing this package."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeyparameternames",
+          "name": "JsonWebKeyParameterNames",
+          "namespace": "NCode.Jwk",
+          "kind": "static class",
+          "summary": "Defines the member names of a `JSON Web Key` (RFC 7517) and its key-type-specific parameters. This is an extensible vocabulary of string constants, not a closed enumeration, so a custom key type can contribute members without editing this package."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeyset",
+          "name": "JsonWebKeySet",
+          "namespace": "NCode.Jwk",
+          "kind": "class",
+          "summary": "A first-class, immutable `JSON Web Key Set` (RFC 7517 §5): the `keys` document published at a `jwks_uri` and fetched to verify signatures or encrypt payloads."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeysetparameternames",
+          "name": "JsonWebKeySetParameterNames",
+          "namespace": "NCode.Jwk",
+          "kind": "static class",
+          "summary": "Defines the member names of a `JSON Web Key Set` (RFC 7517 §5). This is an extensible vocabulary of string constants, not a closed enumeration, so a custom member can be contributed without editing this package."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeytypedescriptor",
+          "name": "JsonWebKeyTypeDescriptor",
+          "namespace": "NCode.Jwk",
+          "kind": "class",
+          "summary": "Describes how one JWK key type (`kty`) is thumbprinted (RFC 7638 §3.2) and which of its members hold private key material. A contributed key type, one that a package outside this library adds, registers a descriptor so that its keys can be thumbprinted and screened for private material like the built-in key types."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeytypedescriptors",
+          "name": "JsonWebKeyTypeDescriptors",
+          "namespace": "NCode.Jwk",
+          "kind": "static class",
+          "summary": "Provides the `JsonWebKeyTypeDescriptor` of each key type registered in the IANA JSON Web Key Types registry that this library knows. A contributed key type supplies its own descriptor."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeytypes",
+          "name": "JsonWebKeyTypes",
+          "namespace": "NCode.Jwk",
+          "kind": "static class",
+          "summary": "Defines the values of the `kty` member of a `JSON Web Key` from the IANA JSON Web Key Types registry. This is an extensible vocabulary of string constants, not a closed enumeration, so a contributed key type adds its own name without editing this package. `JsonWebKeyTypeDescriptors` holds each type's rules."
+        },
+        {
+          "id": "ncode-jwk-jsonwebkeyuses",
+          "name": "JsonWebKeyUses",
+          "namespace": "NCode.Jwk",
+          "kind": "static class",
+          "summary": "Defines the values of the `use` member of a `JSON Web Key` (RFC 7517 §4.2). This is an extensible vocabulary of string constants, not a closed enumeration, so a custom use can be contributed without editing this package."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-abstractions",
+      "name": "NCode.Jose.Abstractions",
+      "types": [
+        {
+          "id": "ncode-jose-algorithms-algorithm",
+          "name": "Algorithm",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "abstract class",
+          "summary": "Common abstraction for all `JOSE` algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcodes",
+          "name": "AlgorithmCodes",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Contains constants for the possible value of various cryptographic algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcodes-authenticatedencryption",
+          "name": "AlgorithmCodes.AuthenticatedEncryption",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Contains constants of various supported cryptographic algorithms used for authenticated encryption."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcodes-compression",
+          "name": "AlgorithmCodes.Compression",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Contains constants of various supported algorithms used for compression."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcodes-digitalsignature",
+          "name": "AlgorithmCodes.DigitalSignature",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Contains constants of various supported cryptographic algorithms used for digital signatures."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcodes-keymanagement",
+          "name": "AlgorithmCodes.KeyManagement",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Contains the names (`alg` values) of the cryptographic algorithms used for key management."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcollectionextensions",
+          "name": "AlgorithmCollectionExtensions",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Provides extension members for `IAlgorithmCollection`."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmcurve",
+          "name": "AlgorithmCurve",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "class",
+          "summary": "Describes one curve that an `AlgorithmKeyType` accepts keys on, by its `JWK` `crv` name and the size of its keys. Two curves can share a size, as P-256 and secp256k1 or Ed25519 and X25519 do, so a curve is told apart by its name, and a key's size is checked against its curve's."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmkeytype",
+          "name": "AlgorithmKeyType",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "class",
+          "summary": "Describes one type of key that a `KeyedAlgorithm` accepts, together with the sizes, and for a type with curves the curves, it accepts keys of that type on. An algorithm whose name serves several key types, such as `ECDH-ES` over `EC` and `OKP` keys (RFC 8037 §3.2), lists one `AlgorithmKeyType` per key type. A key type without curves, such as `RSA`, `oct` or `AKP`, is built with the constructor; a key type whose keys are on curves is built with `OnCurves`, which takes the sizes from the curves."
+        },
+        {
+          "id": "ncode-jose-algorithms-algorithmtype",
+          "name": "AlgorithmType",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "enum",
+          "summary": "Contains the various types of supported cryptographic algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-authenticatedencryptionalgorithm",
+          "name": "AuthenticatedEncryptionAlgorithm",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "abstract class",
+          "summary": "Provides methods for all cryptographic authenticated encryption (AEAD) algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-compressionalgorithm",
+          "name": "CompressionAlgorithm",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "abstract class",
+          "summary": "Provides methods for all compressions algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-eccsignaturealgorithmspecification",
+          "name": "EccSignatureAlgorithmSpecification",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "class",
+          "summary": "Describes an `ECDSA` `JWS` signature algorithm (RFC 7518 §3.4): its `alg` code, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not."
+        },
+        {
+          "id": "ncode-jose-algorithms-hashalgorithmnameextensions",
+          "name": "HashAlgorithmNameExtensions",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Provides various extension methods for `HashAlgorithmName`."
+        },
+        {
+          "id": "ncode-jose-algorithms-hashfunctiondelegate",
+          "name": "HashFunctionDelegate",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "delegate",
+          "summary": "Provides a delegate to perform the calculation of a cryptographic hash function."
+        },
+        {
+          "id": "ncode-jose-algorithms-iaeskeywrap",
+          "name": "IAesKeyWrap",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "interface",
+          "summary": "Defines cryptographic operations for the `AES` key wrap algorithm. https://datatracker.ietf.org/doc/html/rfc3394"
+        },
+        {
+          "id": "ncode-jose-algorithms-ialgorithmcollection",
+          "name": "IAlgorithmCollection",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "interface",
+          "summary": "Provides a read-only collection of `Algorithm` instances that can be accessed by their purpose."
+        },
+        {
+          "id": "ncode-jose-algorithms-ialgorithmcollectionprovider",
+          "name": "IAlgorithmCollectionProvider",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "interface",
+          "summary": "Provides the composition root (i.e. top-level collection) of `Algorithm` instances by aggregating multiple data sources and providing change notifications."
+        },
+        {
+          "id": "ncode-jose-algorithms-iecdhkeyagreement",
+          "name": "IEcdhKeyAgreement",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "interface",
+          "summary": "Performs the Diffie-Hellman key agreement of the `ECDH-ES` key-management algorithms (RFC 7518 §4.6) over the keys of one key type, such as `EC` keys (RFC 7518) or `OKP` X25519 and X448 keys (RFC 8037 §3.2). The `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW` and `ECDH-ES+A256KW` algorithms accept every key type that has a registered agreement, so a package that contributes a key type contributes its agreement through dependency injection and the algorithms serve it without changing. The algorithm writes and reads the ephemeral public key (`epk`) as a JSON Web Key through the key type's `ISecretKeyTypeDescriptor`, so the agreement handles key material only, never JSON."
+        },
+        {
+          "id": "ncode-jose-algorithms-keyalgorithmdeclaration",
+          "name": "KeyAlgorithmDeclaration",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "record struct",
+          "summary": "Describes a key together with the use and the algorithm declared for it, which `AlgorithmCollectionExtensions` checks for coherence against the registered algorithms. The key's type, size and curve are read from the key itself, so a declaration is checked by the same rule the cryptographic runtime applies before it uses the key. A key that is still to be generated is described by a `KeyGenerationDeclaration` instead."
+        },
+        {
+          "id": "ncode-jose-algorithms-keygenerationdeclaration",
+          "name": "KeyGenerationDeclaration",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "record struct",
+          "summary": "Describes a key to generate for an algorithm by its runtime type and, optionally, its size and curve, together with the use and the algorithm declared for it. `AlgorithmCollectionExtensions` resolves it against the registered algorithms into a `ResolvedKeyGeneration`, filling in the size and the curve the algorithm prefers when they are not given."
+        },
+        {
+          "id": "ncode-jose-algorithms-keymanagementalgorithm",
+          "name": "KeyManagementAlgorithm",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "abstract class",
+          "summary": "Provides methods for all cryptographic key management algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-keysizedeclaration",
+          "name": "KeySizeDeclaration",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "record struct",
+          "summary": "Describes a held symmetric key by its runtime type and size, together with the use and the algorithm declared for it, for a key whose material is not at hand, such as a stored key. A symmetric key is a byte string, so its type and size describe it whole. `AlgorithmCollectionExtensions` checks it for coherence against the registered algorithms. An asymmetric key is described by a `KeyAlgorithmDeclaration`, which carries the key, or its public half, and so its curve and every other parameter."
+        },
+        {
+          "id": "ncode-jose-algorithms-keyedalgorithm",
+          "name": "KeyedAlgorithm",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "abstract class",
+          "summary": "Common abstractions for all `JOSE` algorithms that use a `SecretKey`."
+        },
+        {
+          "id": "ncode-jose-algorithms-keyedhashfunctiondelegate",
+          "name": "KeyedHashFunctionDelegate",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "delegate",
+          "summary": "Provides a delegate to perform the calculation of a `keyed hash (HMAC)` function."
+        },
+        {
+          "id": "ncode-jose-algorithms-resolvedkeygeneration",
+          "name": "ResolvedKeyGeneration",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "class",
+          "summary": "The key a `KeyGenerationDeclaration` resolves to: the algorithm, the use it implies, the key type of the algorithm the key is of, and the size and curve the key is generated with. For a key type on curves, `Curve` is always one of the key type's curves, so no key for a curve-bound algorithm is generated on a curve the size alone selects."
+        },
+        {
+          "id": "ncode-jose-algorithms-signaturealgorithm",
+          "name": "SignatureAlgorithm",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "abstract class",
+          "summary": "Provides methods for all cryptographic digital signature algorithms."
+        },
+        {
+          "id": "ncode-jose-algorithms-tokenhash",
+          "name": "TokenHash",
+          "namespace": "NCode.Jose.Algorithms",
+          "kind": "static class",
+          "summary": "Computes and verifies the token hash claims of an ID token: `at_hash`, `c_hash` and `s_hash`."
+        },
+        {
+          "id": "ncode-jose-compactjwt",
+          "name": "CompactJwt",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Represents a JSON Web Token (JWT) parsed from the compact serialization, with support for either JWS or JWE protection."
+        },
+        {
+          "id": "ncode-jose-credentials-icredentialselector",
+          "name": "ICredentialSelector",
+          "namespace": "NCode.Jose.Credentials",
+          "kind": "interface",
+          "summary": "Provides the ability to retrieve `JoseSigningCredentials` and `JoseEncryptionCredentials` instances based on criteria that specify preferred algorithms and secret keys."
+        },
+        {
+          "id": "ncode-jose-credentials-josecredentials",
+          "name": "JoseCredentials",
+          "namespace": "NCode.Jose.Credentials",
+          "kind": "abstract record",
+          "summary": "Contains the common set of cryptographic credentials that are used by `IJoseSerializer` when encoding a JOSE token."
+        },
+        {
+          "id": "ncode-jose-credentials-joseencryptioncredentials",
+          "name": "JoseEncryptionCredentials",
+          "namespace": "NCode.Jose.Credentials",
+          "kind": "record",
+          "summary": "Contains the set of cryptographic credentials that are used by `IJoseSerializer` when encrypting a JWE token."
+        },
+        {
+          "id": "ncode-jose-credentials-josekeymanagementcredentials",
+          "name": "JoseKeyManagementCredentials",
+          "namespace": "NCode.Jose.Credentials",
+          "kind": "record",
+          "summary": "Contains the per-recipient cryptographic credentials that are used by `IJoseSerializer` when encrypting a JWE token using the JSON serialization. The content-encryption (`enc`) and compression (`zip`) algorithms are shared across all recipients and are therefore specified separately."
+        },
+        {
+          "id": "ncode-jose-credentials-josesigningcredentials",
+          "name": "JoseSigningCredentials",
+          "namespace": "NCode.Jose.Credentials",
+          "kind": "record",
+          "summary": "Contains the set of cryptographic credentials that are used by `IJoseSerializer` when signing a JWS token."
+        },
+        {
+          "id": "ncode-jose-dpop-dpopproof",
+          "name": "DPoPProof",
+          "namespace": "NCode.Jose.DPoP",
+          "kind": "class",
+          "summary": "Represents a DPoP proof whose structure, signature, HTTP binding, and freshness are valid (RFC 9449 §4.3)."
+        },
+        {
+          "id": "ncode-jose-dpop-dpopproofcreationoptions",
+          "name": "DPoPProofCreationOptions",
+          "namespace": "NCode.Jose.DPoP",
+          "kind": "class",
+          "summary": "Contains the inputs for creating a DPoP proof (RFC 9449 §4.2)."
+        },
+        {
+          "id": "ncode-jose-dpop-dpopproofvalidationparameters",
+          "name": "DPoPProofValidationParameters",
+          "namespace": "NCode.Jose.DPoP",
+          "kind": "class",
+          "summary": "Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3)."
+        },
+        {
+          "id": "ncode-jose-dpop-idpopproofservice",
+          "name": "IDPoPProofService",
+          "namespace": "NCode.Jose.DPoP",
+          "kind": "interface",
+          "summary": "Creates and validates DPoP proofs (RFC 9449): compact `dpop+jwt` JWS tokens signed by an asymmetric key whose public half travels in the proof's own `jwk` header. Validation covers everything a single proof can prove on its own — structure, signature, HTTP binding, freshness, and access-token hash — and returns the proof's JWK thumbprint (`jkt`), `jti`, and `nonce`; the stateful replay and server-nonce checks belong to the caller, which owns the state they need."
+        },
+        {
+          "id": "ncode-jose-exceptions-josecredentialsnotfoundexception",
+          "name": "JoseCredentialsNotFoundException",
+          "namespace": "NCode.Jose.Exceptions",
+          "kind": "class",
+          "summary": "Represents errors that occur when the `Jose` implementation is unable to locate a signing or encryption credential."
+        },
+        {
+          "id": "ncode-jose-exceptions-joseencryptionexception",
+          "name": "JoseEncryptionException",
+          "namespace": "NCode.Jose.Exceptions",
+          "kind": "class",
+          "summary": "Represents errors that occur during `Jose` encryption or decryption."
+        },
+        {
+          "id": "ncode-jose-exceptions-joseexception",
+          "name": "JoseException",
+          "namespace": "NCode.Jose.Exceptions",
+          "kind": "class",
+          "summary": "Represents errors that occur during `Jose` encoding or decoding."
+        },
+        {
+          "id": "ncode-jose-exceptions-joseintegrityexception",
+          "name": "JoseIntegrityException",
+          "namespace": "NCode.Jose.Exceptions",
+          "kind": "class",
+          "summary": "Represents errors that occur during `Jose` signature validation."
+        },
+        {
+          "id": "ncode-jose-exceptions-joseinvalidalgorithmexception",
+          "name": "JoseInvalidAlgorithmException",
+          "namespace": "NCode.Jose.Exceptions",
+          "kind": "class",
+          "summary": "Represents errors that occur when the `Jose` implementation is unable to determine what algorithm to use."
+        },
+        {
+          "id": "ncode-jose-exceptions-joseinvalidsignatureexception",
+          "name": "JoseInvalidSignatureException",
+          "namespace": "NCode.Jose.Exceptions",
+          "kind": "class",
+          "summary": "Represents errors that occur when the `Jose` implementation fails to validate a signature."
+        },
+        {
+          "id": "ncode-jose-ijoseserializer",
+          "name": "IJoseSerializer",
+          "namespace": "NCode.Jose",
+          "kind": "interface",
+          "summary": "Provides the ability to encode and decode JWT values using JSON Object Signing and Encryption (JOSE)."
+        },
+        {
+          "id": "ncode-jose-iremotekeyprover",
+          "name": "IRemoteKeyProver",
+          "namespace": "NCode.Jose",
+          "kind": "interface",
+          "summary": "Proves that a key a key management service holds also holds the private half of the public key the service returned. The key's row selects the proof: a signature algorithm signs 32 random bytes through the service, which `SignAsync` verifies with the public half; a key-management algorithm decrypts 32 random bytes that are encrypted to the public half as a compact JWE (`A256GCM`)."
+        },
+        {
+          "id": "ncode-jose-joseclaimnames",
+          "name": "JoseClaimNames",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Defines some of the standard claim names used in `JOSE`."
+        },
+        {
+          "id": "ncode-jose-joseclaimnames-header",
+          "name": "JoseClaimNames.Header",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Defines some of the standard claim names used in `JOSE` headers."
+        },
+        {
+          "id": "ncode-jose-joseclaimnames-json",
+          "name": "JoseClaimNames.Json",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Defines the top-level member names used by the JWS and JWE JSON serializations (`RFC 7515` §7.2 and `RFC 7516` §7.2)."
+        },
+        {
+          "id": "ncode-jose-joseclaimnames-payload",
+          "name": "JoseClaimNames.Payload",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Defines some of the standard claim names used in `JOSE` payloads."
+        },
+        {
+          "id": "ncode-jose-joseencoder",
+          "name": "JoseEncoder",
+          "namespace": "NCode.Jose",
+          "kind": "abstract class",
+          "summary": "Provides an abstraction to encode a JOSE token. An instance is created from a set of options (via `CreateEncoder` or `CreateEncoder`) and carries all the credentials and options needed to encode, so the `EncodeAsync` methods only require the payload and an optional destination. Every encode is asynchronous because a signing key may be held by a remote key management service."
+        },
+        {
+          "id": "ncode-jose-joseencryptionoptions",
+          "name": "JoseEncryptionOptions",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Contains the options that are required when encoding a JWE token, for any serialization format. The content-encryption (`enc`) and compression (`zip`) algorithms are shared by all recipients and are specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm. The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and the general JSON serialization supports multiple recipients."
+        },
+        {
+          "id": "ncode-jose-joselibrary",
+          "name": "JoseLibrary",
+          "namespace": "NCode.Jose",
+          "kind": "struct",
+          "summary": "Provides a type discriminator for `IServiceBuilder`."
+        },
+        {
+          "id": "ncode-jose-joseprotectiontypes",
+          "name": "JoseProtectionTypes",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Constants for `ProtectionType` that can be used to indicate how the JWT is protected."
+        },
+        {
+          "id": "ncode-jose-joserecipientoptions",
+          "name": "JoseRecipientOptions",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Contains the credentials and options for a single recipient of a JWE token. A JWE token always has at least one recipient; the compact serialization carries exactly one (and folds the recipient's key-management headers into the single protected header), while the JSON serialization may carry several. The content-encryption key (CEK) is shared by every recipient; each recipient wraps that same CEK using its own key-management algorithm, and any algorithm-specific key-management parameters (e.g. `epk`, `iv`, `tag`, `p2s`, `p2c`) are emitted into this recipient's header."
+        },
+        {
+          "id": "ncode-jose-joseserializationformat",
+          "name": "JoseSerializationFormat",
+          "namespace": "NCode.Jose",
+          "kind": "enum",
+          "summary": "Specifies the wire serialization used to represent a JOSE (JWS or JWE) token."
+        },
+        {
+          "id": "ncode-jose-josesignatureoptions",
+          "name": "JoseSignatureOptions",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Contains the credentials and options for a single signature of a JWS token. A JWS token always has at least one signature; the compact serialization carries exactly one (and cannot carry an unprotected header), while the JSON serialization may carry several."
+        },
+        {
+          "id": "ncode-jose-josesigningoptions",
+          "name": "JoseSigningOptions",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Contains the options that are required when encoding a JWS token, for any serialization format. The compact serialization is the degenerate case of exactly one signature with no unprotected header; the flattened and general JSON serializations additionally support unprotected header members, and the general JSON serialization supports multiple signatures."
+        },
+        {
+          "id": "ncode-jose-josetoken",
+          "name": "JoseToken",
+          "namespace": "NCode.Jose",
+          "kind": "abstract class",
+          "summary": "Represents a parsed JSON Web Token (JWT), either JWS- or JWE-protected, in any serialization format. This is the single hub for decode, deserialize, and verify operations on `IJoseSerializer`; the JOSE `Header` is exposed here so it can be inspected before validation/decryption (for example to resolve the `kid` / `alg` used to pick a key)."
+        },
+        {
+          "id": "ncode-jose-josetokentypes",
+          "name": "JoseTokenTypes",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Constants for the registered values that can be used in the `typ` JOSE header parameter, plus helpers that compare `typ` values using the media-type matching rules from `RFC 7515` §4.1.9. https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9"
+        },
+        {
+          "id": "ncode-jose-jsonjwt",
+          "name": "JsonJwt",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Represents a JSON Web Token (JWT) parsed from one of the JSON serializations (flattened or general), as defined by `RFC 7515` §7.2 (JWS) and `RFC 7516` §7.2 (JWE)."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose",
+      "name": "NCode.Jose",
+      "types": [
+        {
+          "id": "ncode-jose-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceCollection` to register the required services needed for using Jose algorithms."
+        },
+        {
+          "id": "ncode-jose-joseserializeroptions",
+          "name": "JoseSerializerOptions",
+          "namespace": "NCode.Jose",
+          "kind": "class",
+          "summary": "Contains options for Jose services and algorithms."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-eddsa",
+      "name": "NCode.Jose.EdDsa",
+      "types": [
+        {
+          "id": "ncode-jose-eddsa-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.EdDsa",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register clean-room `OKP` (RFC 8037) support — the `OKP` secret-key type, `EdDSA` signing over Ed25519 and Ed448 (the `EdDSA`, `Ed25519` and `Ed448` `JWS` signature algorithms, RFC 9864), and `ECDH-ES` key agreement over X25519 and X448."
+        },
+        {
+          "id": "ncode-jose-eddsa-keytypes-okpsecretkeytypedescriptor",
+          "name": "OkpSecretKeyTypeDescriptor",
+          "namespace": "NCode.Jose.EdDsa.KeyTypes",
+          "kind": "class",
+          "summary": "The `ISecretKeyTypeDescriptor` for `OKP` (Octet Key Pair) keys (RFC 8037): the `EdDSA` signing curves Ed25519 and Ed448 and the `ECDH-ES` key-agreement curves X25519 and X448. Generates private keys, imports public `JWK`/`PEM` material, and deserializes stored `PKCS#8`/`SPKI` DER into `OkpSecretKey` instances, which hold the private key protected in memory."
+        },
+        {
+          "id": "ncode-jose-eddsa-keys-okpsecretkey",
+          "name": "OkpSecretKey",
+          "namespace": "NCode.Jose.EdDsa.Keys",
+          "kind": "abstract class",
+          "summary": "Represents an `OKP` (Octet Key Pair) secret key (RFC 8037): an Ed25519 or Ed448 key, which signs with `EdDSA`, or an X25519 or X448 key, which agrees keys with `ECDH-ES`. Its `CurveName` decides which, and a key of one use is never accepted for the other. The key material is the raw public key (always present) and, for a private key, the raw private key (the seed of an Edwards curve, the scalar of a Montgomery curve), exposed only through `ExportPrivateKey`. OKP keys have no `AsymmetricAlgorithm` representation; their public material is produced as `SubjectPublicKeyInfo` DER (RFC 8410)."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-secp256k1",
+      "name": "NCode.Jose.Secp256k1",
+      "types": [
+        {
+          "id": "ncode-jose-secp256k1-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jose.Secp256k1",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register secp256k1 support: the secp256k1 curve (`JWK` `crv` `secp256k1`) and the `ES256K` `JWS` signature algorithm (RFC 8812)."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jwt-abstractions",
+      "name": "NCode.Jwt.Abstractions",
+      "types": [
+        {
+          "id": "ncode-jwt-claims-iclaimsidentityfactory",
+          "name": "IClaimsIdentityFactory",
+          "namespace": "NCode.Jwt.Claims",
+          "kind": "interface",
+          "summary": "Maps a JSON claim set — the payload of a JWT, or another claim set such as an OpenID Connect UserInfo response — to a `ClaimsIdentity`, typing each claim by its JSON value, so every claim set the family reads maps the same way. A member whose value is an array becomes one claim per element."
+        },
+        {
+          "id": "ncode-jwt-claims-jsonclaimvaluetypes",
+          "name": "JsonClaimValueTypes",
+          "namespace": "NCode.Jwt.Claims",
+          "kind": "static class",
+          "summary": "Constants for `ValueType` that can be used to indicate how `Value` should be interpreted."
+        },
+        {
+          "id": "ncode-jwt-decodedjwt",
+          "name": "DecodedJwt",
+          "namespace": "NCode.Jwt",
+          "kind": "class",
+          "summary": "Represents a signed JSON Web Token (JWT) that has been successfully decoded: a JWS, or the JWS that a Nested JWT encloses in a JWE (`RFC 7519` §5.2)."
+        },
+        {
+          "id": "ncode-jwt-encoding-ijwtencoder",
+          "name": "IJwtEncoder",
+          "namespace": "NCode.Jwt.Encoding",
+          "kind": "interface",
+          "summary": "Provides the ability to encode a JSON Web Token (JWT) using JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515"
+        },
+        {
+          "id": "ncode-jwt-encoding-jwtencodingparameters",
+          "name": "JwtEncodingParameters",
+          "namespace": "NCode.Jwt.Encoding",
+          "kind": "class",
+          "summary": "Contains the parameters used to encode a JSON Web Token (JWT) security token."
+        },
+        {
+          "id": "ncode-jwt-jwtlibrary",
+          "name": "JwtLibrary",
+          "namespace": "NCode.Jwt",
+          "kind": "struct",
+          "summary": "Provides a type discriminator for `IServiceBuilder`."
+        },
+        {
+          "id": "ncode-jwt-unverifiedjwt",
+          "name": "UnverifiedJwt",
+          "namespace": "NCode.Jwt",
+          "kind": "static class",
+          "summary": "Reads claims of a compact JWT without verifying it, to find the keys or the validator that verify it."
+        },
+        {
+          "id": "ncode-jwt-validation-assertionrequirement",
+          "name": "AssertionRequirement",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "record",
+          "summary": "A requirement whose satisfaction is determined by an arbitrary caller-supplied assertion. This is the inline escape hatch for bespoke validation that does not warrant its own reusable requirement/handler pair; the delegate operates only on `JwtValidationContext` (an Abstractions type), so custom validators remain expressible without referencing the implementation package. The assertion returns `true` when the token satisfies the requirement and `false` otherwise."
+        },
+        {
+          "id": "ncode-jwt-validation-certificatelifetimerequirement",
+          "name": "CertificateLifetimeRequirement",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "record",
+          "summary": "A requirement that, when the signing key is a certificate, asserts the certificate is active and non-expired, allowing for the configured `ClockSkew`."
+        },
+        {
+          "id": "ncode-jwt-validation-claimvaluerequirement",
+          "name": "ClaimValueRequirement",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "record",
+          "summary": "A requirement that asserts a claim exists in the JSON Web Token (JWT) with any value from `ValidValues`."
+        },
+        {
+          "id": "ncode-jwt-validation-createclaimsidentityasync",
+          "name": "CreateClaimsIdentityAsync",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "delegate",
+          "summary": "Provides the signature for a delegate that creates a `ClaimsIdentity` instance from a decoded JSON Web Token (JWT)."
+        },
+        {
+          "id": "ncode-jwt-validation-ijwtvalidationhandler",
+          "name": "IJwtValidationHandler",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "interface",
+          "summary": "Evaluates one or more `IJwtValidationRequirement` instances against a decoded JSON Web Token (JWT). Modeled on `Microsoft.AspNetCore.Authorization.IAuthorizationHandler`: handlers are resolved from dependency injection and vote on each pending requirement by calling `Succeed` or `Fail`. External code contributes custom validators by implementing this interface (typically via the `JwtValidationHandler<TRequirement>` base class) and registering it."
+        },
+        {
+          "id": "ncode-jwt-validation-ijwtvalidationrequirement",
+          "name": "IJwtValidationRequirement",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "interface",
+          "summary": "Represents a declarative, data-only requirement that a JSON Web Token (JWT) must satisfy to be considered valid. Modeled on `Microsoft.AspNetCore.Authorization.IAuthorizationRequirement`: a requirement carries no logic; it is interpreted at validation time by one or more registered `IJwtValidationHandler` strategies."
+        },
+        {
+          "id": "ncode-jwt-validation-ijwtvalidator",
+          "name": "IJwtValidator",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "interface",
+          "summary": "Provides the ability to validate a JSON Web Token (JWT) that is encoded using JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515"
+        },
+        {
+          "id": "ncode-jwt-validation-jwtdecodeexception",
+          "name": "JwtDecodeException",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Represents errors that occur when decoding a `JSON Web Token (JWT)` fails. The failure code defaults to `InvalidSignature`."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtsecretkeynotfoundexception",
+          "name": "JwtSecretKeyNotFoundException",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Represents errors that occur when a `SecretKey` is not found during `JSON Web Token (JWT)` validation. The failure code defaults to `KeyNotFound`."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationcontext",
+          "name": "JwtValidationContext",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Carries the state shared by all `IJwtValidationHandler` instances while a decoded JSON Web Token (JWT) is evaluated against its `IJwtValidationRequirement` set. Modeled on `Microsoft.AspNetCore.Authorization.AuthorizationHandlerContext`: handlers vote on each requirement by calling `Succeed` (the requirement is satisfied) or `Fail` (a hard veto). The token is valid only when every requirement has succeeded and nothing has failed."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationexception",
+          "name": "JwtValidationException",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Represents errors that occur during `JSON Web Token (JWT)` validation."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationfailurecodes",
+          "name": "JwtValidationFailureCodes",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "static class",
+          "summary": "The known codes of a `JSON Web Token (JWT)` validation failure. Carried on `FailureCode` so a caller can tell why a token failed without matching on the text of the failure reason."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationparameters",
+          "name": "JwtValidationParameters",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Contains the data-only set of parameters that are used to validate a JSON Web Token (JWT). Built-in validators are expressed declaratively as `IJwtValidationRequirement` instances in `Requirements` (added via the fluent extension methods) and are executed by registered `IJwtValidationHandler` strategies; this type carries no validation logic."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationparametersextensions",
+          "name": "JwtValidationParametersExtensions",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "static class",
+          "summary": "Provides fluent extension methods for configuring `JwtValidationParameters`. Each method only constructs a declarative `IJwtValidationRequirement` (or sets a data property) and appends it to `Requirements`; the validation logic lives in the registered `IJwtValidationHandler` strategies, so these helpers carry no logic and remain in the Abstractions package."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationresult",
+          "name": "JwtValidationResult",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Contains the result after a JSON Web Token (JWT) has been validated."
+        },
+        {
+          "id": "ncode-jwt-validation-resolvevalidationkeysasync",
+          "name": "ResolveValidationKeysAsync",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "delegate",
+          "summary": "Provides the signature for a delegate that returns a collection of `SecretKey` instances that are to be used to validate a JSON Web Token (JWT)."
+        },
+        {
+          "id": "ncode-jwt-validation-tokenlifetimerequirement",
+          "name": "TokenLifetimeRequirement",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "record",
+          "summary": "A requirement that asserts the `nbf`, `iat`, and `exp` claims in the JSON Web Token (JWT) payload are valid, allowing for the configured `ClockSkew`: the token is not yet expired, is not used before its `nbf`, was not issued in the future, and (when `MaxLifetime` is set) is not valid for longer than the maximum."
+        },
+        {
+          "id": "ncode-jwt-validation-tokentyperequirement",
+          "name": "TokenTypeRequirement",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "record",
+          "summary": "A requirement that asserts the JSON Web Token (JWT) carries an explicit `typ` JOSE header whose media type matches any of `ValidTokenTypes`. This is the explicit-typing defense against token-substitution / cross-JWT-confusion attacks recommended by `RFC 8725` §3.11 and mandated for JWT access tokens by `RFC 9068` §4. Matching follows the media-type rules of `RFC 7515` §4.1.9 (the `application/` prefix is optional and the comparison is case-insensitive)."
+        },
+        {
+          "id": "ncode-jwt-validation-validatetokenlifetimeoptions",
+          "name": "ValidateTokenLifeTimeOptions",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "class",
+          "summary": "Provides the ability to configure the behavior when validating the lifetime of a JSON Web Token (JWT)."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jwt",
+      "name": "NCode.Jwt",
+      "types": [
+        {
+          "id": "ncode-jwt-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jwt",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register the services needed for encoding and validating JSON Web Tokens (JWT)."
+        },
+        {
+          "id": "ncode-jwt-encoding-jwtencoderoptions",
+          "name": "JwtEncoderOptions",
+          "namespace": "NCode.Jwt.Encoding",
+          "kind": "class",
+          "summary": "Contains configurable options for `DefaultJwtEncoder`."
+        },
+        {
+          "id": "ncode-jwt-jwtvalidationhandlerregistration",
+          "name": "JwtValidationHandlerRegistration",
+          "namespace": "NCode.Jwt",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register custom JSON Web Token (JWT) validation handlers."
+        },
+        {
+          "id": "ncode-jwt-validation-jwtvalidationhandler-trequirement",
+          "name": "JwtValidationHandler<TRequirement>",
+          "namespace": "NCode.Jwt.Validation",
+          "kind": "abstract class",
+          "summary": "Provides a convenience base class for `IJwtValidationHandler` implementations that handle a single requirement type. Modeled on `Microsoft.AspNetCore.Authorization.AuthorizationHandler{TRequirement}`: it filters the pending requirements to `TRequirement` and dispatches each to `HandleRequirementAsync`. External code contributes custom validators by deriving from this class and registering the handler."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jwt-sdjwt",
+      "name": "NCode.Jwt.SdJwt",
+      "types": [
+        {
+          "id": "ncode-jwt-sdjwt-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Jwt.SdJwt",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register Selective Disclosure for JWTs (SD-JWT, RFC 9901): the issuer, the holder, the verifier, the `_sd_alg` hash algorithms and the confirmation-key resolvers."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-digests-isdjwtdigestalgorithmcatalog",
+          "name": "ISdJwtDigestAlgorithmCatalog",
+          "namespace": "NCode.Jwt.SdJwt.Digests",
+          "kind": "interface",
+          "summary": "Provides lookup over the registered `SdJwtDigestAlgorithm` instances by the name an `_sd_alg` claim carries."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-digests-sdjwtdigestalgorithm",
+          "name": "SdJwtDigestAlgorithm",
+          "namespace": "NCode.Jwt.SdJwt.Digests",
+          "kind": "class",
+          "summary": "A hash algorithm that a Selective Disclosure JWT (SD-JWT) names in its `_sd_alg` claim (RFC 9901 §4.1.1): the algorithm's name from the IANA Named Information Hash Algorithm Registry and the platform hash that computes it. The registered algorithms are an open vocabulary: an application registers another instance beside the built-in ones."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-digests-sdjwtdigestalgorithms",
+          "name": "SdJwtDigestAlgorithms",
+          "namespace": "NCode.Jwt.SdJwt.Digests",
+          "kind": "static class",
+          "summary": "The hash algorithms that `AddSdJwt()` registers for the `_sd_alg` claim, named as the IANA Named Information Hash Algorithm Registry names them (RFC 9901 §4.1.1). These are the known algorithms, not all of them: an application registers another `SdJwtDigestAlgorithm` beside them."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-disclosedclaim",
+          "name": "DisclosedClaim",
+          "namespace": "NCode.Jwt.SdJwt",
+          "kind": "class",
+          "summary": "A disclosure resolved to its place in the claims of a Selective Disclosure JWT: the JSON Pointer (RFC 6901) of the claim it discloses within the resolved claims, and the disclosure whose value carries its digest, when the digest is not in the issuer-signed JWT payload itself."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-disclosure",
+          "name": "Disclosure",
+          "namespace": "NCode.Jwt.SdJwt",
+          "kind": "class",
+          "summary": "A disclosure of a Selective Disclosure JWT (RFC 9901 §4.2.1): the base64url encoding of a JSON array of a salt, a claim name and a value for an object property, or of a salt and a value for an array element. The digest that the issuer-signed JWT carries is computed over `Encoded` exactly as it was issued, so a disclosure is never re-encoded."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-issuance-isdjwtissuer",
+          "name": "ISdJwtIssuer",
+          "namespace": "NCode.Jwt.SdJwt.Issuance",
+          "kind": "interface",
+          "summary": "Issues Selective Disclosure JWTs (RFC 9901 §5): each disclosable claim is moved into a salted disclosure and its digest written in its place, decoys are added where asked, the holder key is written to `cnf`, and the payload is signed as a compact JWS."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-issuance-sdjwtissuanceoptions",
+          "name": "SdJwtIssuanceOptions",
+          "namespace": "NCode.Jwt.SdJwt.Issuance",
+          "kind": "class",
+          "summary": "The inputs of issuing a Selective Disclosure JWT (RFC 9901 §5): the claims, which of them the holder may disclose selectively, and the key the issuer signs with."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-options-sdjwtoptions",
+          "name": "SdJwtOptions",
+          "namespace": "NCode.Jwt.SdJwt.Options",
+          "kind": "class",
+          "summary": "The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-presentation-isdjwtholder",
+          "name": "ISdJwtHolder",
+          "namespace": "NCode.Jwt.SdJwt.Presentation",
+          "kind": "interface",
+          "summary": "The holder's side of Selective Disclosure JWTs (RFC 9901 §6): reads an SD-JWT, resolves where each of its disclosures lands, and builds a presentation that reveals a chosen subset, bound to the holder's key when the verifier asks. The holder trusts the issuer-signed JWT it received; a holder that checks it on receipt verifies it as a verifier does."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-presentation-sdjwtkeybindingoptions",
+          "name": "SdJwtKeyBindingOptions",
+          "namespace": "NCode.Jwt.SdJwt.Presentation",
+          "kind": "class",
+          "summary": "The inputs of the Key Binding JWT of a presentation (RFC 9901 §4.3): the holder's key, whose public half the issuer wrote to the `cnf` claim, and the audience and nonce the verifier supplied."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-presentation-sdjwtpresentationoptions",
+          "name": "SdJwtPresentationOptions",
+          "namespace": "NCode.Jwt.SdJwt.Presentation",
+          "kind": "class",
+          "summary": "The inputs of presenting a Selective Disclosure JWT (RFC 9901 §6): the SD-JWT the holder received, the disclosures it chooses to reveal, and the Key Binding JWT the verifier asked for, if any."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-profiles-sdjwtprofile",
+          "name": "SdJwtProfile",
+          "namespace": "NCode.Jwt.SdJwt.Profiles",
+          "kind": "class",
+          "summary": "A profile of the Selective Disclosure JWT (SD-JWT) format, such as SD-JWT VC, expressed as data: the `typ` of the issuer-signed JWT, the claims that must be present in its payload as non-empty strings, and the claims that are never selectively disclosable, in whole or in part, beside `iss`, `nbf`, `exp` and `cnf`, which the format itself protects. A required claim is judged on the issuer-signed payload before any disclosure is resolved, so it is protected whether or not it is listed as such. The issuer applies the profile when it issues and the verifier when it verifies, so the two agree on one definition."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-profiles-sdjwtprofiles",
+          "name": "SdJwtProfiles",
+          "namespace": "NCode.Jwt.SdJwt.Profiles",
+          "kind": "static class",
+          "summary": "The known `SdJwtProfile` instances. An application defines another profile by constructing one."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-sdjwtexception",
+          "name": "SdJwtException",
+          "namespace": "NCode.Jwt.SdJwt",
+          "kind": "class",
+          "summary": "The exception that is thrown when a Selective Disclosure JWT (SD-JWT), one of its disclosures or its Key Binding JWT cannot be read or does not satisfy the rules of RFC 9901. The `FailureCode` names the rule, so a caller acts on the code and never on the message text."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-selectivedisclosurejwt",
+          "name": "SelectiveDisclosureJwt",
+          "namespace": "NCode.Jwt.SdJwt",
+          "kind": "class",
+          "summary": "A Selective Disclosure JWT (SD-JWT) in its combined format (RFC 9901 §4): the issuer-signed JWT, the disclosures it carries, and the Key Binding JWT of a presentation, when one is present. `ToString` writes the combined format `<Issuer-signed JWT>~<Disclosure 1>~...~<Disclosure N>~[<KB-JWT>]`, which ends with `~` when there is no Key Binding JWT."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-iconfirmationkeyresolver",
+          "name": "IConfirmationKeyResolver",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "interface",
+          "summary": "Resolves the holder key that a `cnf` claim (RFC 7800) names through one confirmation method, such as `jwk`. The confirmation methods are an open vocabulary: a resolver for another method, such as a key identifier looked up in a store, is registered beside the built-in one."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-isdjwtverifier",
+          "name": "ISdJwtVerifier",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "interface",
+          "summary": "Verifies presentations of Selective Disclosure JWTs (RFC 9901 §7): the issuer-signed JWT under the caller's JWT validation policy, the disclosures against the digests they must match, and the Key Binding JWT against the holder key in `cnf` and the audience and nonce the verifier supplied."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-sdjwtkeybinding",
+          "name": "SdJwtKeyBinding",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "class",
+          "summary": "The verified Key Binding JWT of a presentation (RFC 9901 §4.3): the holder key from the `cnf` claim that signed it, and the claims the verifier checked."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-sdjwtkeybindingrequirement",
+          "name": "SdJwtKeyBindingRequirement",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "class",
+          "summary": "What a verifier requires of the Key Binding JWT of a presentation (RFC 9901 §7.3): the audience and nonce it supplied, the signature algorithms it accepts, and how fresh the Key Binding JWT must be. The verifier refuses a requirement whose audience or nonce is empty, whose algorithms are unset, whose maximum age is not positive or whose clock skew is negative before it reads the presentation, so a requirement built from a missing value can never let a captured Key Binding JWT replay."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-sdjwtverificationfailurecodes",
+          "name": "SdJwtVerificationFailureCodes",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "static class",
+          "summary": "The known codes of a Selective Disclosure JWT (SD-JWT) verification failure, carried on `FailureCode` and `FailureCode`. A failure of the issuer-signed JWT itself carries the `JwtValidationFailureCodes` code of that validation."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-sdjwtverificationparameters",
+          "name": "SdJwtVerificationParameters",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "class",
+          "summary": "The policy a presentation of a Selective Disclosure JWT is verified against (RFC 9901 §7)."
+        },
+        {
+          "id": "ncode-jwt-sdjwt-verification-sdjwtverificationresult",
+          "name": "SdJwtVerificationResult",
+          "namespace": "NCode.Jwt.SdJwt.Verification",
+          "kind": "class",
+          "summary": "The outcome of verifying a presentation of a Selective Disclosure JWT: the disclosed claims with every disclosure resolved into place, or the code of the rule the presentation failed."
+        }
+      ]
+    },
+    {
+      "id": "ncode-cose-abstractions",
+      "name": "NCode.Cose.Abstractions",
+      "types": [
+        {
+          "id": "ncode-cose-algorithms-cosealgorithm",
+          "name": "CoseAlgorithm",
+          "namespace": "NCode.Cose.Algorithms",
+          "kind": "class",
+          "summary": "Describes one COSE algorithm: its IANA identifier and name, its class and the JOSE algorithm that implements it. Descriptors are registered data, so an application adds an algorithm by registering a descriptor and never by editing the library."
+        },
+        {
+          "id": "ncode-cose-algorithms-cosealgorithmbinding",
+          "name": "CoseAlgorithmBinding",
+          "namespace": "NCode.Cose.Algorithms",
+          "kind": "class",
+          "summary": "Binds a registered `CoseAlgorithm` to the JOSE algorithm that implements it."
+        },
+        {
+          "id": "ncode-cose-algorithms-cosealgorithmidentifiers",
+          "name": "CoseAlgorithmIdentifiers",
+          "namespace": "NCode.Cose.Algorithms",
+          "kind": "static class",
+          "summary": "Contains the IANA COSE Algorithms registry values of the algorithms this library describes. The values are the known ones, never all of them: an application registers any other algorithm with a `CoseAlgorithm`."
+        },
+        {
+          "id": "ncode-cose-algorithms-cosealgorithmkind",
+          "name": "CoseAlgorithmKind",
+          "namespace": "NCode.Cose.Algorithms",
+          "kind": "enum",
+          "summary": "Describes the class of a COSE algorithm (RFC 9052 §8), which decides the message structure that processes it."
+        },
+        {
+          "id": "ncode-cose-algorithms-cosealgorithms",
+          "name": "CoseAlgorithms",
+          "namespace": "NCode.Cose.Algorithms",
+          "kind": "static class",
+          "summary": "Describes the COSE algorithms this library knows, each bound to the JOSE algorithm that implements it. The instances are data: `AddCoseLibrary` registers the default set, and an application registers the others, or its own, with `AddCoseAlgorithm`."
+        },
+        {
+          "id": "ncode-cose-algorithms-icosealgorithmcatalog",
+          "name": "ICoseAlgorithmCatalog",
+          "namespace": "NCode.Cose.Algorithms",
+          "kind": "interface",
+          "summary": "Provides the COSE algorithms that are registered and available, each bound to its JOSE implementation. An algorithm whose JOSE implementation is not registered, such as EdDSA without the EdDSA package, is not in the catalog."
+        },
+        {
+          "id": "ncode-cose-cosecredentials",
+          "name": "CoseCredentials",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Pairs a key with the COSE algorithm that signs, authenticates or encrypts with it."
+        },
+        {
+          "id": "ncode-cose-cosedecryptionparameters",
+          "name": "CoseDecryptionParameters",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes what a decrypting party accepts of an encrypted COSE message: the algorithms it permits, the keys it holds and the external data the message is bound to. Nothing is inferred from the message."
+        },
+        {
+          "id": "ncode-cose-coseencodingoptions",
+          "name": "CoseEncodingOptions",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes how a COSE message is encoded: the header parameters of its body, the external data it is bound to, and whether its content is detached or its tag omitted."
+        },
+        {
+          "id": "ncode-cose-coseexception",
+          "name": "CoseException",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "The exception that is thrown when a CBOR Object Signing and Encryption (COSE) message, map or key cannot be read or does not satisfy the rules of RFC 9052 and of this library. The `FailureCode` names the rule, so a caller acts on the code and never on the message text. The message is fixed text and never carries message bytes or content."
+        },
+        {
+          "id": "ncode-cose-cosefailurecodes",
+          "name": "CoseFailureCodes",
+          "namespace": "NCode.Cose",
+          "kind": "static class",
+          "summary": "Contains the machine-readable codes of `FailureCode` that this library reports. The codes are the known ones, never all of them. A code that names the same concept as one of the JSON Web Token validation codes uses the same string."
+        },
+        {
+          "id": "ncode-cose-coseheaderlabels",
+          "name": "CoseHeaderLabels",
+          "namespace": "NCode.Cose",
+          "kind": "static class",
+          "summary": "Contains the header parameter labels of CBOR Object Signing and Encryption (COSE, RFC 9052 §3.1) that this library knows. The labels are the known ones, never all of them: a header carries any integer or text label."
+        },
+        {
+          "id": "ncode-cose-coselabel",
+          "name": "CoseLabel",
+          "namespace": "NCode.Cose",
+          "kind": "record struct",
+          "summary": "Represents a label of a CBOR Object Signing and Encryption (COSE) map: an integer or a text string. A label keys the header buckets of a COSE message, a COSE_Key and the claims set of a CBOR Web Token (CWT)."
+        },
+        {
+          "id": "ncode-cose-coselayerheaders",
+          "name": "CoseLayerHeaders",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Holds the header buckets of one layer of a COSE message: the message body, a signature or a recipient."
+        },
+        {
+          "id": "ncode-cose-coselibrary",
+          "name": "CoseLibrary",
+          "namespace": "NCode.Cose",
+          "kind": "struct",
+          "summary": "Provides a type discriminator for `IServiceBuilder`."
+        },
+        {
+          "id": "ncode-cose-cosemessageinfo",
+          "name": "CoseMessageInfo",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes a COSE message by its type and headers only. It carries no content, signature, authentication code or ciphertext, so the content is readable only from verification or decryption. The headers are returned as received and nothing has authenticated them yet, the unprotected bucket in particular, so a caller uses them, such as `kid`, only to choose the keys that verification then tries."
+        },
+        {
+          "id": "ncode-cose-cosemessagetype",
+          "name": "CoseMessageType",
+          "namespace": "NCode.Cose",
+          "kind": "enum",
+          "summary": "Describes the type of a COSE message (RFC 9052 §2)."
+        },
+        {
+          "id": "ncode-cose-coserecipient",
+          "name": "CoseRecipient",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes one recipient of a `COSE_Mac` or `COSE_Encrypt` message: the key and the key distribution algorithm that yield the content key, and the recipient's header parameters."
+        },
+        {
+          "id": "ncode-cose-coserecipients",
+          "name": "CoseRecipients",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes the recipients of a `COSE_Mac` or `COSE_Encrypt` message and the algorithm that protects its content."
+        },
+        {
+          "id": "ncode-cose-cosesigner",
+          "name": "CoseSigner",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes one signer of a `COSE_Sign` message: its credentials and the header parameters of its signature."
+        },
+        {
+          "id": "ncode-cose-cosetags",
+          "name": "CoseTags",
+          "namespace": "NCode.Cose",
+          "kind": "static class",
+          "summary": "Contains the CBOR tags that identify the COSE message types (RFC 9052 §2)."
+        },
+        {
+          "id": "ncode-cose-cosevalue",
+          "name": "CoseValue",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Represents one encoded CBOR data item, the value of a header parameter, a COSE_Key parameter or a claim. The value is kept as its encoded bytes so that a reader decodes only the form it expects and a writer emits the item as given."
+        },
+        {
+          "id": "ncode-cose-coseverificationparameters",
+          "name": "CoseVerificationParameters",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "Describes what a verifier accepts of a signed or authenticated COSE message: the algorithms it permits, the keys it trusts and the external data the message is bound to. Nothing is inferred from the message."
+        },
+        {
+          "id": "ncode-cose-coseverifiedmessage",
+          "name": "CoseVerifiedMessage",
+          "namespace": "NCode.Cose",
+          "kind": "class",
+          "summary": "The result of verifying or decrypting a COSE message. Its content is the only way to read the content of a message, so the content is readable only once the signature, the authentication code or the authentication tag has verified."
+        },
+        {
+          "id": "ncode-cose-icoseserializer",
+          "name": "ICoseSerializer",
+          "namespace": "NCode.Cose",
+          "kind": "interface",
+          "summary": "Reads and writes CBOR Object Signing and Encryption (COSE) messages (RFC 9052). Reading is strict and bounded, and writing is deterministic."
+        },
+        {
+          "id": "ncode-cose-keys-coseellipticcurve",
+          "name": "CoseEllipticCurve",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "class",
+          "summary": "Describes a COSE elliptic curve: its IANA value, the key type that uses it and the JSON Web Key curve name it maps onto. Curves are registered data, so an application adds a curve by registering a descriptor."
+        },
+        {
+          "id": "ncode-cose-keys-coseellipticcurveidentifiers",
+          "name": "CoseEllipticCurveIdentifiers",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Contains the values of the IANA COSE Elliptic Curves registry that this library knows. The values are the known ones, never all of them: a curve is registered as a `CoseEllipticCurve`."
+        },
+        {
+          "id": "ncode-cose-keys-coseellipticcurves",
+          "name": "CoseEllipticCurves",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Describes the COSE elliptic curves this library knows, each mapped onto a JSON Web Key curve name. The instances are data: `AddCoseLibrary` registers them. Whether a key on a curve can be read depends on the registered secret key types and on the platform."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeyidentifiers",
+          "name": "CoseKeyIdentifiers",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Maps a COSE key identifier, an opaque byte string (RFC 9052 §3.1, §7.1), onto the text `KeyId` of a key and back. Bytes that are UTF-8 text and do not begin with `h'` are named by that text, so a key shared with JOSE keeps one identifier; any other bytes are named in CBOR diagnostic notation (RFC 8949 §8), `h'` followed by lower-case hexadecimal digits and `'`, such as `h'a1b2c3d4e5f60718'`. A name in that notation stands for the bytes it spells and any other name for its UTF-8 text, so `GetBytes(GetKeyId(bytes))` returns `bytes` for every byte string and two different identifiers never share a name."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeyoperations",
+          "name": "CoseKeyOperations",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Contains the values of the `key_ops` parameter of a COSE_Key (RFC 9052 §7.1)."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeyparameter",
+          "name": "CoseKeyParameter",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "class",
+          "summary": "Describes one parameter of a COSE_Key key type and the JSON Web Key member it maps onto."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeyparameterencoding",
+          "name": "CoseKeyParameterEncoding",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "enum",
+          "summary": "Describes the form of a COSE_Key parameter value that a JSON Web Key member can represent."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeyparameterlabels",
+          "name": "CoseKeyParameterLabels",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Contains the labels of the COSE_Key parameters that every key type shares (RFC 9052 §7.1)."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeytypedescriptor",
+          "name": "CoseKeyTypeDescriptor",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "class",
+          "summary": "Describes a COSE_Key key type: its IANA value, the JSON Web Key type it maps onto and its parameters. Descriptors are registered data, so an application adds a key type by registering a descriptor."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeytypedescriptors",
+          "name": "CoseKeyTypeDescriptors",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Describes the COSE_Key key types this library knows, each mapped onto a JSON Web Key type. The instances are data: `AddCoseLibrary` registers them, and an application registers more."
+        },
+        {
+          "id": "ncode-cose-keys-cosekeytypeidentifiers",
+          "name": "CoseKeyTypeIdentifiers",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "static class",
+          "summary": "Contains the values of the IANA COSE Key Types registry that this library knows. The values are the known ones, never all of them: a key type is registered as a `CoseKeyTypeDescriptor`."
+        },
+        {
+          "id": "ncode-cose-keys-icosekeyconverter",
+          "name": "ICoseKeyConverter",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "interface",
+          "summary": "Reads and writes public COSE_Key and COSE_KeySet structures (RFC 9052 §7) through the registered secret key types. The converter handles public keys only: a COSE_Key that carries private key material is refused, and a key with no public form is never written. The `kid` of a COSE_Key becomes the key's `KeyId` through `CoseKeyIdentifiers`, and a key's `KeyId` is written the same way."
+        },
+        {
+          "id": "ncode-cose-keys-icosekeytypecatalog",
+          "name": "ICoseKeyTypeCatalog",
+          "namespace": "NCode.Cose.Keys",
+          "kind": "interface",
+          "summary": "Provides the registered COSE_Key key types and elliptic curves."
+        }
+      ]
+    },
+    {
+      "id": "ncode-cose",
+      "name": "NCode.Cose",
+      "types": [
+        {
+          "id": "ncode-cose-coselibraryregistration",
+          "name": "CoseLibraryRegistration",
+          "namespace": "NCode.Cose",
+          "kind": "static class",
+          "summary": "Provides extension methods for the `IServiceBuilder` of the `CoseLibrary` to register further COSE algorithms."
+        },
+        {
+          "id": "ncode-cose-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Cose",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053): the serializer, the algorithms, the key types and curves, and the COSE_Key converter."
+        },
+        {
+          "id": "ncode-cose-options-coseoptions",
+          "name": "CoseOptions",
+          "namespace": "NCode.Cose.Options",
+          "kind": "class",
+          "summary": "The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits bound the work a received message, map or key can demand."
+        }
+      ]
+    },
+    {
+      "id": "ncode-cwt-abstractions",
+      "name": "NCode.Cwt.Abstractions",
+      "types": [
+        {
+          "id": "ncode-cwt-cwtclaimkeys",
+          "name": "CwtClaimKeys",
+          "namespace": "NCode.Cwt",
+          "kind": "static class",
+          "summary": "Contains the integer keys of the CWT claims this library knows (RFC 8392 §4, RFC 8747, RFC 9200). The keys are the known ones, never all of them: a claims set carries any integer or text key."
+        },
+        {
+          "id": "ncode-cwt-cwtclaimsset",
+          "name": "CwtClaimsSet",
+          "namespace": "NCode.Cwt",
+          "kind": "class",
+          "summary": "The claims set of a CBOR Web Token (CWT) with the registered claims read into typed members. Every claim, typed or not, is also available in `Claims` as received."
+        },
+        {
+          "id": "ncode-cwt-cwtconfirmationkeys",
+          "name": "CwtConfirmationKeys",
+          "namespace": "NCode.Cwt",
+          "kind": "static class",
+          "summary": "Contains the integer keys of the members of the `cnf` claim this library knows (RFC 8747 §3.1)."
+        },
+        {
+          "id": "ncode-cwt-cwtconstants",
+          "name": "CwtConstants",
+          "namespace": "NCode.Cwt",
+          "kind": "static class",
+          "summary": "Contains the constants of CBOR Web Tokens (CWT, RFC 8392)."
+        },
+        {
+          "id": "ncode-cwt-cwtlibrary",
+          "name": "CwtLibrary",
+          "namespace": "NCode.Cwt",
+          "kind": "struct",
+          "summary": "Provides a type discriminator for `IServiceBuilder`."
+        },
+        {
+          "id": "ncode-cwt-issuance-cwtissuanceparameters",
+          "name": "CwtIssuanceParameters",
+          "namespace": "NCode.Cwt.Issuance",
+          "kind": "class",
+          "summary": "Describes a CBOR Web Token (CWT) to issue: its claims and how it is protected."
+        },
+        {
+          "id": "ncode-cwt-issuance-icwtissuer",
+          "name": "ICwtIssuer",
+          "namespace": "NCode.Cwt.Issuance",
+          "kind": "interface",
+          "summary": "Issues CBOR Web Tokens (CWT, RFC 8392): a claims set protected by a `COSE_Sign1` or `COSE_Mac0` message, optionally inside a `COSE_Encrypt0` or `COSE_Encrypt` message."
+        },
+        {
+          "id": "ncode-cwt-validation-cwtvalidationfailurecodes",
+          "name": "CwtValidationFailureCodes",
+          "namespace": "NCode.Cwt.Validation",
+          "kind": "static class",
+          "summary": "Contains the machine-readable codes by which CWT validation fails. A failure of the COSE layer reports its `CoseFailureCodes` code instead. The codes are the known ones, never all of them. A code that names the same concept as a JSON Web Token validation code uses the same string."
+        },
+        {
+          "id": "ncode-cwt-validation-cwtvalidationparameters",
+          "name": "CwtValidationParameters",
+          "namespace": "NCode.Cwt.Validation",
+          "kind": "class",
+          "summary": "States the whole policy a CBOR Web Token (CWT) is validated under. Nothing is unrestricted by default: the algorithm and issuer lists must name what is accepted, the keys are given explicitly, and a token that carries an audience is refused unless the caller names its audiences."
+        },
+        {
+          "id": "ncode-cwt-validation-cwtvalidationresult",
+          "name": "CwtValidationResult",
+          "namespace": "NCode.Cwt.Validation",
+          "kind": "class",
+          "summary": "The result of validating a CBOR Web Token (CWT): the claims and the verified message of a valid token, or a failure code and reason. A failure reason never carries the token."
+        },
+        {
+          "id": "ncode-cwt-validation-icwtvalidator",
+          "name": "ICwtValidator",
+          "namespace": "NCode.Cwt.Validation",
+          "kind": "interface",
+          "summary": "Validates CBOR Web Tokens (CWT, RFC 8392) fail-closed: the algorithms, the keys, the issuer, the audience, the lifetime and the type of the token are all named by the caller, and no claim is read before the COSE layer of the token verifies."
+        },
+        {
+          "id": "ncode-cwt-validation-resolvecwtvalidationkeysasync",
+          "name": "ResolveCwtValidationKeysAsync",
+          "namespace": "NCode.Cwt.Validation",
+          "kind": "delegate",
+          "summary": "Resolves the keys that may verify a token from the headers of its authenticated message, such as its `kid`. The headers are not authenticated yet; the resolver chooses candidates and the verification decides."
+        }
+      ]
+    },
+    {
+      "id": "ncode-cwt",
+      "name": "NCode.Cwt",
+      "types": [
+        {
+          "id": "ncode-cwt-defaultregistration",
+          "name": "DefaultRegistration",
+          "namespace": "NCode.Cwt",
+          "kind": "static class",
+          "summary": "Provides extension methods for `IServiceBuilder` to register CBOR Web Tokens (CWT, RFC 8392): the issuer and the validator."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-json",
+      "name": "NCode.Jose.Json",
+      "types": [
+        {
+          "id": "ncode-jose-json-datecoercion",
+          "name": "DateCoercion",
+          "namespace": "NCode.Jose.Json",
+          "kind": "static class",
+          "summary": "The family's single date/time coercion policy. The loosely-typed mappers (`ObjectJsonConverter`, `JsonElements`, and `ObjectGraphExtensions`) and any package that turns a date/time string or an RFC 7519 `NumericDate` into a CLR value parse through it, so they all accept the same formats and produce identical values. String parsing is lenient (invariant culture, any format the corresponding `TryParse` accepts) and never yields an ambiguous result: a zone-less value is treated as UTC, and an explicit offset is honored. `NumericDate` conversion is range-guarded: a value outside the representable `DateTimeOffset` range fails instead of throwing, so wire-supplied input can never fault a caller."
+        },
+        {
+          "id": "ncode-jose-json-jsonelements",
+          "name": "JsonElements",
+          "namespace": "NCode.Jose.Json",
+          "kind": "static class",
+          "summary": "Provides shared, reusable `JsonElement` values and factories. These avoid the common pitfalls of hand-rolling an \"empty object\" element: forgetting to `Clone` a value out of a `JsonDocument` before it is disposed (which yields an `ObjectDisposedException` on later access), and accidentally using a `default` element whose `ValueKind` is `Undefined` rather than a well-formed object."
+        },
+        {
+          "id": "ncode-jose-json-objectgraphextensions",
+          "name": "ObjectGraphExtensions",
+          "namespace": "NCode.Jose.Json",
+          "kind": "static class",
+          "summary": "Provides extension methods for reading typed values out of a loosely-typed object graph — the kind produced by `ObjectJsonConverter`, where JSON objects become `Dictionary` of `String` to `Object` and JSON numbers box as the narrowest of `Int32`/`Int64`/`UInt64`/`BigInteger`."
+        },
+        {
+          "id": "ncode-jose-json-objectjsonconverter",
+          "name": "ObjectJsonConverter",
+          "namespace": "NCode.Jose.Json",
+          "kind": "class",
+          "summary": "Provides the ability to deserialize JSON into a loosely-typed `Object` graph — JSON objects become `Dictionary` of `String` to `Object`, JSON arrays become `List` of `Object`, and scalar values are mapped to a CLR type according to the configured `ObjectJsonConverterOptions`."
+        },
+        {
+          "id": "ncode-jose-json-objectjsonconverteroptions",
+          "name": "ObjectJsonConverterOptions",
+          "namespace": "NCode.Jose.Json",
+          "kind": "class",
+          "summary": "Controls how `ObjectJsonConverter` maps JSON scalar values to CLR types when deserializing into a loosely-typed object graph. The defaults are intentionally lenient — numbers use the narrowest lossless type, and a JSON string is coerced to the most specific matching type (date, `Guid`, or number) before falling back to `String` — which is richer than the built-in `Json` behavior. Each coercion can be disabled for strict round-trip fidelity."
+        },
+        {
+          "id": "ncode-jose-json-objectjsondatestringhandling",
+          "name": "ObjectJsonDateStringHandling",
+          "namespace": "NCode.Jose.Json",
+          "kind": "enum",
+          "summary": "Specifies whether `ObjectJsonConverter` attempts to interpret a JSON string as a date/time when deserializing into a loosely-typed object graph. A JSON number is never interpreted as a date; only quoted strings are considered, and only when enabled here."
+        },
+        {
+          "id": "ncode-jose-json-objectjsonintegerhandling",
+          "name": "ObjectJsonIntegerHandling",
+          "namespace": "NCode.Jose.Json",
+          "kind": "enum",
+          "summary": "Specifies how a JSON integer number is mapped to a CLR type when `ObjectJsonConverter` deserializes into a loosely-typed object graph."
+        },
+        {
+          "id": "ncode-jose-json-objectjsonrealhandling",
+          "name": "ObjectJsonRealHandling",
+          "namespace": "NCode.Jose.Json",
+          "kind": "enum",
+          "summary": "Specifies how a JSON real (fractional or exponential) number is mapped to a CLR type when `ObjectJsonConverter` deserializes into a loosely-typed object graph."
+        },
+        {
+          "id": "ncode-jose-json-wholeint32jsonconverter",
+          "name": "WholeInt32JsonConverter",
+          "namespace": "NCode.Jose.Json",
+          "kind": "class",
+          "summary": "Provides a `JsonConverter` implementation that reads an `Int32` from a JSON number with a whole value in any form, such as `60`, `60.0` or `6e1`, and writes it as a JSON integer. A number with a non-zero fraction, a number outside the range of `Int32`, or any other JSON value kind fails with a `JsonException`. Apply it with `[JsonConverter(typeof(WholeInt32JsonConverter))]` to an `Int32` or nullable `Int32` member."
+        }
+      ]
+    },
+    {
+      "id": "ncode-jose-time",
+      "name": "NCode.Jose.Time",
+      "types": [
+        {
+          "id": "ncode-jose-time-datetimeextensions",
+          "name": "DateTimeExtensions",
+          "namespace": "NCode.Jose.Time",
+          "kind": "static class",
+          "summary": "Provides extension methods for `DateTime` to truncate to the nearest second."
+        },
+        {
+          "id": "ncode-jose-time-datetimeoffsetextensions",
+          "name": "DateTimeOffsetExtensions",
+          "namespace": "NCode.Jose.Time",
+          "kind": "static class",
+          "summary": "Provides extension methods for `DateTimeOffset` to truncate to the nearest second."
+        },
+        {
+          "id": "ncode-jose-time-timeproviderextensions",
+          "name": "TimeProviderExtensions",
+          "namespace": "NCode.Jose.Time",
+          "kind": "static class",
+          "summary": "Provides extension methods for `TimeProvider` to truncate to the nearest second."
+        }
+      ]
+    }
+  ]
+}

@@ -56,8 +56,9 @@ jobs:
       # its package readmes and ## Project list open with the template's blocks (ADR-0061): a gap in any fails.
       - name: Check the README layout
         run: ./.template/Test-Readme.ps1
-      # The project's gate checks the build guards, then runs the Definition of Done, which builds, tests and, for a
-      # library, packs, as build/gate.ps1 and build/dod.ps1 say (ADR-1549, ADR-1559).
+      # The project's gate checks the build guards, the sample keys and the READMEs' samples, then runs the Definition of
+      # Done, which builds, tests and, for a library, packs, as build/gate.ps1 and build/dod.ps1 say (ADR-1549, ADR-1559,
+      # ADR-1570).
       - name: Gate
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./build/gate.ps1

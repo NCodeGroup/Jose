@@ -1,0 +1,78 @@
+---
+title: Keys
+description: Create and import keys, keep several in a collection, export a public key as a JWK, read a JWK Set, and hold keys in a key management service.
+---
+
+Every operation of NCode.Jose takes a `SecretKey` from the key model in `NCode.Jose.Secrets`: a `SymmetricSecretKey`, an `RsaSecretKey`, an `EccSecretKey` or an `AkpSecretKey`, and an `OkpSecretKey` with `NCode.Jose.EdDsa`. A key's private material stays encrypted in memory under a key the library makes once per process, so a memory dump doesn't hold it in the clear.
+
+## Register the key model
+
+`AddSecretsLibrary()` registers the key factory, the key collections, the key type catalog and the remote key services:
+
+```cs snippet=SiteKeysServices
+```
+
+A host that keeps private material another way registers its own `ISecretKeyMaterialProtector` before `AddSecretsLibrary()`.
+
+## Create a key
+
+`ISecretKeyFactory` makes a key from material you have. The factory copies what it needs, so dispose the `RSA` or `ECDsa` you passed when you are done with it:
+
+```cs snippet=SiteKeysCreate
+```
+
+A symmetric key is any number of random bytes; a key for `HS256` or `A256GCM` needs 256 bits. An elliptic-curve key is on the named curve its `ECDsa` or `ECDiffieHellman` uses, and `CreateEccPublicKey` and `CreateRsaPublicKey` keep only the public half, which is all a verifier or an encrypting party needs.
+
+## Import a key
+
+`CreateRsaPem` and `CreateEccPem` read PEM text, and `CreateRsaPkcs8`, `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` read DER bytes. `Create` reads an `X509Certificate2`. `KeyMetadata` describes the key: its `KeyId`, the `Algorithm` and `Use` it is limited to, and when it `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`:
+
+```cs snippet=SiteKeysPem
+```
+
+## Hold several keys
+
+An `ISecretKeyCollection` finds a key by its ID, as a verifier does with a token's `kid`. It orders the keys by `ExpiresWhen`, latest first:
+
+```cs snippet=SiteKeysCollection
+```
+
+## Export a public key as a JWK
+
+Each key type has a descriptor in `ISecretKeyTypeCatalog`, which says what the type supports and exports its public key, as a `JsonWebKey` and as PEM:
+
+```cs snippet=SiteKeysExportJwk
+```
+
+`ComputeThumbprint()` is the key's JWK Thumbprint (RFC 7638), SHA-256 by default, and `ComputeThumbprintUri()` its Thumbprint URI (RFC 9278).
+
+## Read a JWK Set
+
+`NCode.Jwk` models JSON Web Keys and JWK Sets with no dependency injection, so it reads a set a party publishes:
+
+```cs snippet=SiteKeysParseJwk
+```
+
+## Hold keys in a key management service
+
+A remote key's private half never leaves the service that holds it: signing and decrypting happen there. Three opt-in packages each add a provider:
+
+| Package | Registration | Configuration section | Credentials |
+| --- | --- | --- | --- |
+| `NCode.Jose.Secrets.AwsKms` | `AddAwsKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AwsKms` | The AWS SDK's default credential chain |
+| `NCode.Jose.Secrets.AzureKeyVault` | `AddAzureKeyVaultRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AzureKeyVault` | `DefaultAzureCredential` |
+| `NCode.Jose.Secrets.GoogleCloudKms` | `AddGoogleCloudKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:GoogleCloudKms` | Application Default Credentials |
+
+Each registration extends the builder `AddSecretsLibrary()` returns and binds its section strictly, so a key the options don't have stops the host as it starts; each `…IfConfigured` variant registers the provider only when its section exists. A provider that creates keys, one whose section sets `Region`, `VaultUri` or `KeyRing`, also needs the prefix it names them under, `TagPrefix` for AWS and Azure and `LabelPrefix` for Google, so two applications that share a location never list each other's keys. `IRemoteKeyDescriptorCatalog` lists the providers a host has:
+
+```cs snippet=SiteKeysRemote
+```
+
+`IRemoteKeyResolver` makes a key a provider holds into a `SecretKey`: `Resolve` picks the provider's algorithm, `Bind` names the key, and `ReadKeyAsync` reads its public key from the service. That key then signs and decrypts like any other, which is why signing and decrypting are asynchronous throughout the library.
+
+## Pitfalls
+
+- A key's `Use` and `Algorithm` limit what it serves when `IJwtValidator` picks it: a key whose `Use` is `enc` doesn't verify a signature. A key that declares neither serves any algorithm its type supports.
+- Keep the private half where it is needed. Give a verifier `CreateEccPublicKey` or `CreateRsaPublicKey`, or a JWK without private members: `ContainsPrivateKeyMaterial` says whether a `JsonWebKey` has them.
+- A JWK Set's keys are data from whoever published it: fetch it from a source you trust, and check `kid` and `alg` against your own expectations.
+- Credentials for a key management service come from its SDK, never from configuration.

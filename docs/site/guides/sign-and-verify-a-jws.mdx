@@ -1,0 +1,60 @@
+---
+title: Sign and verify a JWS
+description: Sign a payload as a compact JWS with an HMAC, RSA or elliptic-curve key, verify it, pick the key by its kid, and sign a detached payload.
+---
+
+A JSON Web Signature (JWS, RFC 7515) carries a payload and a signature over it. `IJoseSerializer` signs and verifies it in the compact serialization, `header.payload.signature`, with the keys of the key model.
+
+## Register the services
+
+`NCode.Jose.Secrets` holds the keys and `NCode.Jose` signs with them. Register both, then resolve the serializer, the key factory and the collection of registered algorithms:
+
+```cs snippet=SiteJwsServices
+```
+
+## Sign with an HMAC key
+
+A signing operation takes a key and an algorithm together, as `JoseSigningCredentials`. The algorithm comes from the collection by its name, such as `HS256`; `AlgorithmCodes.DigitalSignature` has a constant for each. `CreateEncoder` returns a `JoseEncoder` that signs every payload you give it with those credentials:
+
+```cs snippet=SiteJwsSignHmac
+```
+
+The header names the algorithm in `alg` and, because the key has a key ID, the key in `kid`. Signing is asynchronous, because the key may be a remote key that signs in a key management service ([Keys](/guides/keys/)).
+
+## Verify it
+
+`DecodeAsync` verifies the signature with the key you pass and returns the payload:
+
+```cs snippet=SiteJwsVerify
+```
+
+## Sign with an elliptic-curve key
+
+An asymmetric key signs with its private half and verifies with its public half. `CreateEcc` takes a key with its private half; `CreateEccPublicKey` takes only the public half, which is what a verifier holds:
+
+```cs snippet=SiteJwsSignEcdsa
+```
+
+`ES256`, `ES384` and `ES512` each serve only the curve they name. `RS256` to `RS512` and `PS256` to `PS512` take an RSA key from `CreateRsa`, and `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` take an AKP key, an `AkpSecretKey`. `NCode.Jose.EdDsa` adds `Ed25519`, `Ed448` and `EdDSA` with `AddEdDsa()`, and `NCode.Jose.Secp256k1` adds `ES256K` with `AddSecp256k1()`, each on the builder `AddJoseLibrary()` returns.
+
+## Pick the key by its kid
+
+A verifier that holds several keys reads the token's header before it verifies anything, and looks the key up by the `kid` it names. `Parse` reads the token without verifying it, and an `ISecretKeyCollection` finds a key by its ID:
+
+```cs snippet=SiteJwsReadHeader
+```
+
+## Sign a detached payload
+
+With `DetachPayload`, the token carries no payload, `header..signature`, and the verifier supplies the payload it already has. `VerifyJws` checks the signature over it:
+
+```cs snippet=SiteJwsDetached
+```
+
+## Pitfalls
+
+- A signature that doesn't verify throws `JoseIntegrityException`, a `JoseException`. `DecodeAsync` never returns a payload it couldn't verify.
+- `DecodeAsync` verifies with the algorithm the token's `alg` names, when the key you pass serves it. To accept only the algorithms your policy allows, validate a JWT with `IJwtValidator`, whose `ValidSignatureAlgorithms` is checked before any key is used ([Issue and validate a JWT](/guides/issue-and-validate-a-jwt/)).
+- Choose the key yourself, from keys you hold. A token's header is data its sender wrote, so use its `kid` only to look up one of your keys.
+- The library implements no `none` algorithm: an unsecured JWS can't be made or verified.
+- `TryGetSignatureAlgorithm` returns `false` for an algorithm no package registered, such as `Ed25519` without `AddEdDsa()`.

@@ -27,7 +27,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// algorithm.
 /// </summary>
 // See ADR-1389.
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1575.
 internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 {
     private static IEnumerable<KeySizes> StaticCekByteSizes { get; } =
@@ -524,7 +524,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     }
 
     /// <inheritdoc />
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     public override ValueTask<int> UnwrapKeyAsync(
         SecretKey secretKey,
         JsonElement header,
@@ -623,7 +623,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// <param name="header">The JOSE header of the token, which carries the <c>epk</c>.</param>
     /// <param name="destination">The destination for the derived key, whose length is the key's size.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     protected async ValueTask ReceiveAndDeriveRemoteKeyAsync(
         SecretKey secretKey,
         IRemoteSecretKey remoteKey,

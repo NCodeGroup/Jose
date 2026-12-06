@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// service's public half like any other asymmetric key and signs, decrypts or agrees by asking the service, as its
 /// row's kind says.
 /// </summary>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1575.
 [PublicAPI]
 public interface IRemoteSecretKey
 {
@@ -44,7 +44,7 @@ public interface IRemoteSecretKey
     /// <param name="plaintext">The buffer that receives the plaintext.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The number of bytes written to <paramref name="plaintext"/>.</returns>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     ValueTask<int> DecryptAsync(
         string algorithm,
         ReadOnlyMemory<byte> ciphertext,
@@ -62,7 +62,7 @@ public interface IRemoteSecretKey
     /// <param name="sharedSecret">The buffer that receives the shared secret.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The number of bytes written to <paramref name="sharedSecret"/>.</returns>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     ValueTask<int> DeriveSharedSecretAsync(
         string algorithm,
         ReadOnlyMemory<byte> peerSubjectPublicKeyInfo,

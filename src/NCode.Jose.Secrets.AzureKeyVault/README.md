@@ -38,11 +38,12 @@ identifier parser, `AzureKeyVaultKeyId`, are public.
   each key management service has a remote-key provider package whose client is its public seam.
 - [ADR-1574](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md):
   a remote key provider names the keys it creates under a prefix the host configures.
-- [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md):
-  a tenant's signing and encryption keys can be held in a key management service.
+- [ADR-1576](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md):
+  each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls.
 - [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md):
   a protocol client's and a BFF's keys can be held in a key management service.
-- [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md):
-  a background job destroys the key management service keys that no stored secret names.
+- [ADR-1577](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md):
+  a remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys
+  recoverably.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

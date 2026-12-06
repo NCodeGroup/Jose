@@ -218,7 +218,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The binding's mapping row neither signs nor decrypts, is not for <c>RSA</c>
     /// keys, or its key size differs from the size of the public key.</exception>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     RsaSecretKey CreateRsaRemote(
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo,
@@ -238,7 +238,7 @@ public interface ISecretKeyFactory
     /// <returns>The newly created secret key.</returns>
     /// <exception cref="ArgumentException">The binding's mapping row neither signs nor agrees keys, is not for
     /// elliptic-curve keys, or its key size or curve differs from the public key's.</exception>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     EccSecretKey CreateEccRemote(
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo,

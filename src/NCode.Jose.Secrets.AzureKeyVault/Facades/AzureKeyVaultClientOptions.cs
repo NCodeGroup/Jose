@@ -9,7 +9,7 @@ namespace NCode.Jose.Secrets.AzureKeyVault.Facades;
 /// Configures the retry of every Azure Key Vault client that the package creates: the SDK retries a transient failure
 /// up to three times with an exponential back-off, no other layer retries it, and a key creation is not retried.
 /// </summary>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1568 decision 8.
 internal static class AzureKeyVaultClientOptions
 {
     /// <summary>

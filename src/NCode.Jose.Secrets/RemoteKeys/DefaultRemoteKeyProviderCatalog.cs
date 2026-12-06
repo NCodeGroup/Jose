@@ -15,7 +15,6 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <param name="descriptorCatalog">The catalog of described remote key providers.</param>
 /// <exception cref="InvalidOperationException">A provider name is invalid or registered twice, a provider has no
 /// descriptor, or a descriptor has no provider.</exception>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
 // See ADR-1568.
 internal sealed class DefaultRemoteKeyProviderCatalog(
     IEnumerable<IRemoteKeyProvider> providers,

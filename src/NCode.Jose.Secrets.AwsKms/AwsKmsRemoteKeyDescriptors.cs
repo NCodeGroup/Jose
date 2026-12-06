@@ -23,7 +23,7 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// <c>DeriveSharedSecret</c> for <c>ECDH-ES</c> and <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and
 /// <c>ECDH-ES+A256KW</c>.
 /// </remarks>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1576.
 internal sealed class AwsKmsRemoteKeyDescriptors(IOptions<AwsKmsRemoteKeyProviderOptions> options)
     : IRemoteKeyDescriptorSource
 {

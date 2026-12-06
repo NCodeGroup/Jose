@@ -9,7 +9,9 @@ namespace NCode.Jose.Secrets.AwsKms.Options;
 /// Contains the options for the AWS Key Management Service remote key provider, bound from the
 /// <see cref="DefaultSectionName"/> configuration section.
 /// </summary>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1568 decision 6.
+// See ADR-1574 decision 1.
+// See ADR-1577 decisions 4 and 5.
 [PublicAPI]
 public sealed class AwsKmsRemoteKeyProviderOptions
 {

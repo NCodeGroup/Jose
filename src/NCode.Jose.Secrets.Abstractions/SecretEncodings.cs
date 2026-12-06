@@ -52,7 +52,7 @@ public static class SecretEncodings
     /// Indicates that the stored value is the text form of a reference to a key that a key management service holds.
     /// The private key never leaves the service, so the value is not secret material and is stored without encryption.
     /// </summary>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     public const string Remote = "remote";
 
     /// <summary>
@@ -81,7 +81,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <paramref name="secretEncoding"/> is <see cref="Remote"/>; otherwise,
     /// <see langword="false"/>.
     /// </returns>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     public static bool IsRemote(string secretEncoding)
     {
         ArgumentNullException.ThrowIfNull(secretEncoding);
@@ -98,7 +98,7 @@ public static class SecretEncodings
     /// <see langword="true"/> when <see cref="IsPublic"/> or <see cref="IsRemote"/> is <see langword="true"/> for
     /// <paramref name="secretEncoding"/>; otherwise, <see langword="false"/>.
     /// </returns>
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     public static bool IsUnprotected(string secretEncoding) =>
         IsPublic(secretEncoding) || IsRemote(secretEncoding);
 

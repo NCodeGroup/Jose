@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// necessarily all of the providers that exist. Each name is the name of the key wrapper for the same key management
 /// service, so one name selects one service.
 /// </summary>
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1576.
 [PublicAPI]
 public static class RemoteKeyProviderNames
 {

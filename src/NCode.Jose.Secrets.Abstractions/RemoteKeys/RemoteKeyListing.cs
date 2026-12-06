@@ -8,7 +8,7 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// <summary>
 /// Describes one key that a <see cref="IRemoteKeyProvider"/> lists from the key management service.
 /// </summary>
-// See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
+// See ADR-1577.
 [PublicAPI]
 public sealed class RemoteKeyListing
 {

@@ -10,8 +10,8 @@ namespace NCode.Jose.Secrets.RemoteKeys;
 /// </summary>
 // See ADR-1568.
 // See ADR-1574.
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
-// See [NCodeGroup/identity ADR-1478](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1478-a-background-job-destroys-the-key-management-service-keys-that-no-stored-secret-names.md).
+// See ADR-1576.
+// See ADR-1577.
 [PublicAPI]
 public sealed class RemoteKeyCreationRequest
 {

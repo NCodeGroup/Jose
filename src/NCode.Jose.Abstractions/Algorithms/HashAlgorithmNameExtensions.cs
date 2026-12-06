@@ -26,6 +26,9 @@ public static class HashAlgorithmNameExtensions
     private static ConcurrentDictionary<string, HashFunctionDelegate> HashFunctions { get; } =
         new(StringComparer.Ordinal);
 
+    // JsonWebKey keeps a copy of this check and of CreateNotSupported's message in GetPermittedHashName and
+    // CreateUnsupportedHash, because NCode.Jwk cannot depend on this package: a change to one copy changes both, and
+    // HashAlgorithmNameExtensionsTests compares them (ADR-1571).
     private static string GetSupportedName(HashAlgorithmName hashAlgorithmName)
     {
         var name = hashAlgorithmName.Name;

@@ -94,8 +94,8 @@ read at `v0.7.4` on 2026-12-05, and the rule that the product's own code reads t
 - A whole number written as `60.0` or `6e1` reads as 60, and a value that is not a whole number in the `int` range is
   refused.
 - Smell: a time claim read through `TryGetValue<DateTimeOffset>` or `DateTimeOffset.FromUnixTimeSeconds`, a whole
-  number a remote party sends as a JSON number read through `JsonElement.TryGetInt32`, or a present but invalid time
-  claim treated as absent.
+  number a remote party sends as a JSON number read through `JsonElement.TryGetInt32` where its specification does not
+  define it as a JSON integer, or a present but invalid time claim treated as absent.
 
 ## References
 

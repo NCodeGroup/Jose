@@ -32,17 +32,18 @@ public class SignAndVerifyAJwsSamples
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm(code, out var algorithm));
+        if (!algorithms.TryGetSignatureAlgorithm(code, out var algorithm))
+            Assert.Fail($"{code} is not registered.");
         return algorithm;
     }
 
-    private static SymmetricSecretKey CreateHmacKey(ServiceProvider provider) =>
-        provider
+    private static SymmetricSecretKey CreateHmacKey(ServiceProvider provider)
+    {
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
+        return provider
             .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
+            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
+    }
 
     [Fact]
     public async Task SiteJwsServicesSample_Runs()
@@ -59,7 +60,8 @@ public class SignAndVerifyAJwsSamples
             .Collection;
         // end-snippet
 
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out _));
+        var hasHs256 = algorithms.TryGetSignatureAlgorithm("HS256", out _);
+        Assert.True(hasHs256);
     }
 
     [Fact]
@@ -74,9 +76,10 @@ public class SignAndVerifyAJwsSamples
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJwsSignHmac
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
         var key = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "hmac-1" },
-            RandomNumberGenerator.GetBytes(32)
+            keyBytes
         );
         if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
             throw new InvalidOperationException("HS256 is not registered.");
@@ -91,8 +94,10 @@ public class SignAndVerifyAJwsSamples
         var payload = await serializer.DecodeAsync(token, key, cancellationToken);
         // end-snippet
 
+        var parts = token.Split('.');
+
         Assert.Equal(Payload, payload);
-        Assert.Equal(3, token.Split('.').Length);
+        Assert.Equal(3, parts.Length);
     }
 
     [Fact]
@@ -138,9 +143,10 @@ public class SignAndVerifyAJwsSamples
         var hs256 = GetSignatureAlgorithm(provider, "HS256");
         var cancellationToken = CancellationToken.None;
         var key = CreateHmacKey(provider);
+        var otherBytes = RandomNumberGenerator.GetBytes(32);
         var other = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "hmac-2" },
-            RandomNumberGenerator.GetBytes(32)
+            otherBytes
         );
         var keys = collectionFactory.Create([other, key]);
         var token = await serializer
@@ -183,7 +189,7 @@ public class SignAndVerifyAJwsSamples
         );
         var signature = await encoder.EncodeAsync(document, cancellationToken);
 
-        serializer.VerifyJws(signature, key, document.AsSpan());
+        serializer.VerifyJws(signature, key, document);
         // end-snippet
 
         Assert.Contains("..", signature, StringComparison.Ordinal);

@@ -134,8 +134,7 @@ public static class TokenHash
         IDisposable? lease = null;
         try
         {
-            // ReSharper disable once UseCollectionExpression
-            Span<byte> source = stackalloc byte[0];
+            scoped Span<byte> source;
 
             if (value.Length <= StackAllocLimit)
             {

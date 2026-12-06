@@ -23,7 +23,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AzureKeyVaultRemoteKeyProviderOptions { VaultUri = vaultUri }
+            new AzureKeyVaultRemoteKeyProviderOptions { VaultUri = vaultUri, TagPrefix = "my-app" }
         );
 
         Assert.True(result.Succeeded);
@@ -38,7 +38,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AzureKeyVaultRemoteKeyProviderOptions { VaultUri = vaultUri }
+            new AzureKeyVaultRemoteKeyProviderOptions { VaultUri = vaultUri, TagPrefix = "my-app" }
         );
 
         Assert.True(result.Succeeded);
@@ -58,7 +58,7 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
 
         var result = validator.Validate(
             null,
-            new AzureKeyVaultRemoteKeyProviderOptions { VaultUri = vaultUri }
+            new AzureKeyVaultRemoteKeyProviderOptions { VaultUri = vaultUri, TagPrefix = "my-app" }
         );
 
         Assert.True(result.Failed);
@@ -77,11 +77,75 @@ public class AzureKeyVaultRemoteKeyProviderOptionsValidatorTests
             new AzureKeyVaultRemoteKeyProviderOptions
             {
                 VaultUri = "https://contoso.vault.azure.net",
+                TagPrefix = "my-app",
                 HardwareProtected = hardwareProtected,
             }
         );
 
         Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_VaultUriWithoutTagPrefix_Fails()
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                VaultUri = "https://contoso.vault.azure.net",
+            }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains("TagPrefix", result.FailureMessage);
+    }
+
+    [Theory]
+    [InlineData("my-app")]
+    [InlineData("ncode-identity")]
+    [InlineData("a1-b2")]
+    public void Validate_TagPrefix_Succeeds(string tagPrefix)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                VaultUri = "https://contoso.vault.azure.net",
+                TagPrefix = tagPrefix,
+            }
+        );
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("My-App")]
+    [InlineData("1app")]
+    [InlineData("my--app")]
+    [InlineData("my-app-")]
+    [InlineData("my:app")]
+    [InlineData("my_app")]
+    [InlineData("my-app\n")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz-abcdef")]
+    public void Validate_InvalidTagPrefix_Fails(string tagPrefix)
+    {
+        var validator = CreateValidator();
+
+        var result = validator.Validate(
+            null,
+            new AzureKeyVaultRemoteKeyProviderOptions
+            {
+                VaultUri = "https://contoso.vault.azure.net",
+                TagPrefix = tagPrefix,
+            }
+        );
+
+        Assert.True(result.Failed);
+        Assert.Contains("TagPrefix", result.FailureMessage);
     }
 
     [Fact]

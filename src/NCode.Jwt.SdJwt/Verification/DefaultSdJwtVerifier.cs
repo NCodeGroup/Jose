@@ -262,7 +262,8 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     }
 
     // The JWT validator catches every exception, cancellation included, and a decode failure's message lists every key
-    // tried and its exception, so cancellation is rethrown and a decode failure is reported by its code and fixed text.
+    // tried and its exception types, so cancellation is rethrown and a decode failure is reported by its code and
+    // fixed text.
     private static string DescribeFailure(string tokenName, string failureCode, Exception exception)
     {
         if (exception is OperationCanceledException)

@@ -714,7 +714,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         var exception = Assert.IsType<JwtDecodeException>(result.Exception);
         Assert.Equal(JwtValidationFailureCodes.InvalidSignature, exception.FailureCode);
         Assert.Contains("'server-sig'", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Inner exceptions:", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Keys attempted:", exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(token, exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(token, exception.ToString(), StringComparison.Ordinal);
     }
@@ -737,7 +737,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         var exception = Assert.IsType<JwtDecodeException>(result.Exception);
         Assert.Equal(JwtValidationFailureCodes.DecryptionFailed, exception.FailureCode);
         Assert.Contains("'client-sig'", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Inner exceptions:", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Keys attempted:", exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(token, exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(token, exception.ToString(), StringComparison.Ordinal);
     }

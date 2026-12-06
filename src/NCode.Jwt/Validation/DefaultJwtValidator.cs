@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -454,8 +453,7 @@ internal sealed class DefaultJwtValidator(
         CancellationToken cancellationToken
     )
     {
-        StringBuilder? exceptions = null;
-        StringBuilder? attemptedKeys = null;
+        StringBuilder? failures = null;
 
         foreach (var attemptedKey in candidateKeys)
         {
@@ -470,29 +468,40 @@ internal sealed class DefaultJwtValidator(
                     || !cancellationToken.IsCancellationRequested
                 )
             {
-                exceptions ??= new StringBuilder("Inner exceptions:\n");
-                exceptions.Append(exception);
-                exceptions.Append('\n');
+                failures ??= new StringBuilder("Keys attempted:\n");
+                failures.Append(attemptedKey).Append(": ");
+                AppendExceptionTypes(failures, exception);
+                failures.Append('\n');
             }
-
-            attemptedKeys ??= new StringBuilder("Keys attempted:\n");
-            attemptedKeys.Append(attemptedKey);
-            attemptedKeys.Append('\n');
         }
 
-        if (attemptedKeys is null)
+        if (failures is null)
         {
             throw new JwtSecretKeyNotFoundException();
         }
 
-        Debug.Assert(exceptions != null);
-
-        // The message names the keys tried and their failures, never the token (ADR-1564 decision 6).
-        throw new JwtDecodeException(
-            $"{JwtDecodeException.DefaultMessage}\n\n{attemptedKeys}\n{exceptions}"
-        )
+        // The message names each key tried and its failure's exception types, never a failure's message, which can
+        // quote the token or a key management service's response (ADR-1564 decision 6).
+        throw new JwtDecodeException($"{JwtDecodeException.DefaultMessage}\n\n{failures}")
         {
             FailureCode = decodeFailureCode,
         };
+    }
+
+    /// <summary>
+    /// Appends the full type name of <paramref name="exception"/> and of each exception in its
+    /// <see cref="Exception.InnerException"/> chain, joined by <c> -&gt; </c>, and never a message.
+    /// </summary>
+    /// <param name="builder">The <see cref="StringBuilder"/> that receives the type names.</param>
+    /// <param name="exception">The exception whose type names are appended.</param>
+    private static void AppendExceptionTypes(StringBuilder builder, Exception exception)
+    {
+        var typeName = exception.GetType().FullName;
+        builder.Append(typeName);
+        for (var inner = exception.InnerException; inner is not null; inner = inner.InnerException)
+        {
+            var innerTypeName = inner.GetType().FullName;
+            builder.Append(" -> ").Append(innerTypeName);
+        }
     }
 }

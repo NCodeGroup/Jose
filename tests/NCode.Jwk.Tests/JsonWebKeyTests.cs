@@ -70,7 +70,10 @@ public class JsonWebKeyTests
             """{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}"""
         );
 
-        Assert.Throws<ArgumentException>(() => new JsonWebKey(element));
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(element));
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,17 +88,21 @@ public class JsonWebKeyTests
             ["d"] = "c2VjcmV0",
         };
 
-        Assert.Throws<ArgumentException>(() => new JsonWebKey(members));
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(members));
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Deserialize_WhenKeyCarriesPrivateMember_Throws()
     {
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             JsonSerializer.Deserialize<JsonWebKey>(
                 """{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}"""
             )
         );
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,8 +136,15 @@ public class JsonWebKeyTests
     {
         var element = JsonElement.Parse("[]");
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             JsonWebKey.ContainsPrivateKeyMaterial(element, null)
+        );
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK is not a JSON object.",
+            exception.Message,
+            StringComparison.Ordinal
         );
     }
 

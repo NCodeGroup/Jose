@@ -23,8 +23,6 @@ public class ReadmeSamplesTests
     [Fact]
     public async Task QuickStartSample_IssuesAndValidatesAToken()
     {
-        var cancellationToken = CancellationToken.None;
-
         // begin-snippet: QuickStart
         var services = new ServiceCollection();
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
@@ -54,7 +52,7 @@ public class ReadmeSamplesTests
                 Expires = now.AddMinutes(5),
                 SubjectClaims = [new Claim("sub", "alice")],
             },
-            cancellationToken
+            CancellationToken.None
         );
 
         var result = await validator.ValidateAsync(
@@ -64,12 +62,12 @@ public class ReadmeSamplesTests
                 .ValidateIssuer("https://issuer.example")
                 .ValidateAudience("https://api.example")
                 .ValidateTokenLifeTime(),
-            cancellationToken
+            CancellationToken.None
         );
         // end-snippet
 
         Assert.True(result.IsValid);
-        var identity = await result.GetClaimsIdentityAsync(cancellationToken);
+        var identity = await result.GetClaimsIdentityAsync(CancellationToken.None);
         Assert.Equal("alice", identity.FindFirst("sub")?.Value);
     }
 

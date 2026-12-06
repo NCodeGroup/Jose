@@ -71,7 +71,7 @@ var token = await encoder.EncodeAsync(
         Expires = now.AddMinutes(5),
         SubjectClaims = [new Claim("sub", "alice")],
     },
-    cancellationToken
+    CancellationToken.None
 );
 
 var result = await validator.ValidateAsync(
@@ -81,7 +81,7 @@ var result = await validator.ValidateAsync(
         .ValidateIssuer("https://issuer.example")
         .ValidateAudience("https://api.example")
         .ValidateTokenLifeTime(),
-    cancellationToken
+    CancellationToken.None
 );
 ```
 <!-- endSnippet -->

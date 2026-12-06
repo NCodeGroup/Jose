@@ -1,7 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
+using System.Reflection;
 using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.Secrets.KeyMaterial;
 
@@ -210,6 +213,58 @@ public class DefaultSecretKeyMaterialProtectorTests
         Assert.Throws<ObjectDisposedException>(() =>
             protector.Unprotect(protectedData, destination)
         );
+    }
+
+    #endregion
+
+    #region Key Tests
+
+    // Every instance field of the protector except its disposed flag, which is where its key can be.
+    private static FieldInfo[] KeyFields() =>
+        [
+            .. typeof(DefaultSecretKeyMaterialProtector)
+                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(static field => field.FieldType != typeof(bool)),
+        ];
+
+    // The one field that holds the key, which must be a Secret<byte>.
+    private static Secret<byte> GetKey(DefaultSecretKeyMaterialProtector protector)
+    {
+        var fields = KeyFields();
+        var field = Assert.Single(fields);
+        var value = field.GetValue(protector);
+        return Assert.IsType<Secret<byte>>(value);
+    }
+
+    [Fact]
+    public void Key_Always_IsHeldInASecretTheDebuggerShowsRedacted()
+    {
+        using var protector = new DefaultSecretKeyMaterialProtector();
+
+        var key = GetKey(protector);
+        var text = key.ToString();
+        var display = typeof(Secret<byte>).GetCustomAttribute<DebuggerDisplayAttribute>();
+
+        Assert.Equal("[REDACTED]", text);
+        Assert.Equal("[REDACTED]", display?.Value);
+    }
+
+    [Fact]
+    public void ToString_Always_CarriesNoKey()
+    {
+        using var protector = new DefaultSecretKeyMaterialProtector();
+        var key = GetKey(protector);
+        var revealed = key.Reveal();
+        var hex = BinaryTextEncoding.EncodeToString(revealed, BinaryTextFormat.HexUpper);
+        var base64Url = BinaryTextEncoding.EncodeToString(
+            revealed,
+            BinaryTextFormat.Base64UrlStrict
+        );
+
+        var text = protector.ToString();
+
+        Assert.DoesNotContain(hex, text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(base64Url, text, StringComparison.Ordinal);
     }
 
     #endregion

@@ -24,6 +24,13 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
     private const string OtherKeyArn =
         "arn:aws:kms:us-west-2:111122223333:key/abcd1234-34cd-12ab-56ef-0987654321ba";
 
+    private const string TagPrefix = "test-app";
+    private const string OwnerTag = "test-app:owner";
+    private const string SecretTag = "test-app:secret";
+    private const string AlgorithmTag = "test-app:algorithm";
+    private const string GroupTag = "test-app:group";
+    private const string DeploymentTag = "test-app:deployment";
+
     private static RemoteSigningAlgorithm Rs256 { get; } =
         new()
         {
@@ -85,6 +92,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
 
     private AwsKmsRemoteKeyProvider CreateProvider(
         string? region = "us-west-2",
+        string? tagPrefix = TagPrefix,
         int pendingWindowInDays = 30
     ) =>
         new(
@@ -93,6 +101,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
                 new AwsKmsRemoteKeyProviderOptions
                 {
                     Region = region,
+                    TagPrefix = tagPrefix,
                     PendingWindowInDays = pendingWindowInDays,
                 }
             )
@@ -239,13 +248,13 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var createRequest = Assert.IsType<CreateKeyRequest>(sent);
         Assert.Equal(KeySpec.RSA_3072, createRequest.KeySpec);
         Assert.Equal(KeyUsageType.SIGN_VERIFY, createRequest.KeyUsage);
-        Assert.Equal("NCode.Identity key secret-1 of tenant-1", createRequest.Description);
+        Assert.Equal("test-app key secret-1 of tenant-1", createRequest.Description);
         Assert.Equal(5, createRequest.Tags.Count);
-        Assert.Equal("tenant-1", Tag(createRequest, "ncode-identity:owner"));
-        Assert.Equal("secret-1", Tag(createRequest, "ncode-identity:secret"));
-        Assert.Equal("RS256", Tag(createRequest, "ncode-identity:algorithm"));
-        Assert.Equal(request.GroupName, Tag(createRequest, "ncode-identity:group"));
-        Assert.Equal("deployment-1", Tag(createRequest, AwsKmsRemoteKeyProvider.DeploymentTagKey));
+        Assert.Equal("tenant-1", Tag(createRequest, OwnerTag));
+        Assert.Equal("secret-1", Tag(createRequest, SecretTag));
+        Assert.Equal("RS256", Tag(createRequest, AlgorithmTag));
+        Assert.Equal(request.GroupName, Tag(createRequest, GroupTag));
+        Assert.Equal("deployment-1", Tag(createRequest, DeploymentTag));
     }
 
     [Fact]
@@ -277,7 +286,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var createRequest = Assert.IsType<CreateKeyRequest>(sent);
         Assert.Equal(KeySpec.RSA_2048, createRequest.KeySpec);
         Assert.Equal(KeyUsageType.ENCRYPT_DECRYPT, createRequest.KeyUsage);
-        Assert.Equal("RSA-OAEP-256", Tag(createRequest, "ncode-identity:algorithm"));
+        Assert.Equal("RSA-OAEP-256", Tag(createRequest, AlgorithmTag));
     }
 
     [Fact]
@@ -294,7 +303,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var createRequest = Assert.IsType<CreateKeyRequest>(sent);
         Assert.Equal(KeySpec.ECC_NIST_P256, createRequest.KeySpec);
         Assert.Equal(KeyUsageType.KEY_AGREEMENT, createRequest.KeyUsage);
-        Assert.Equal("ECDH-ES", Tag(createRequest, "ncode-identity:algorithm"));
+        Assert.Equal("ECDH-ES", Tag(createRequest, AlgorithmTag));
     }
 
     [Fact]
@@ -305,6 +314,18 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
         );
+    }
+
+    [Fact]
+    public async Task CreateKeyAsync_TagPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(tagPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.CreateKeyAsync(CreateCreationRequest(Rs256), CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("TagPrefix", exception.Message);
     }
 
     [Fact]
@@ -1542,7 +1563,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         var request = Assert.IsType<TagResourceRequest>(sent);
         Assert.Equal(OtherRegionKeyArn, request.KeyId);
         var tag = Assert.Single(request.Tags);
-        Assert.Equal(AwsKmsRemoteKeyProvider.DeploymentTagKey, tag.TagKey);
+        Assert.Equal(DeploymentTag, tag.TagKey);
         Assert.Equal("deployment-2", tag.TagValue);
     }
 
@@ -1588,6 +1609,18 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         );
 
         Assert.Equal("keyId", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task RetagKeyAsync_TagPrefixUnset_Throws()
+    {
+        var provider = CreateProvider(tagPrefix: null);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            provider.RetagKeyAsync(KeyArn, "deployment-2", CancellationToken.None).AsTask()
+        );
+
+        Assert.Contains("TagPrefix", exception.Message);
     }
 
     #endregion
@@ -1707,10 +1740,10 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
         SetupListTags(
             KeyArn,
-            (AwsKmsRemoteKeyProvider.GroupTagKey, "ncid-group-1"),
-            (AwsKmsRemoteKeyProvider.DeploymentTagKey, "deployment-1"),
-            (AwsKmsRemoteKeyProvider.OwnerTagKey, "tenant-1"),
-            (AwsKmsRemoteKeyProvider.SecretTagKey, "secret-1")
+            (GroupTag, "ncid-group-1"),
+            (DeploymentTag, "deployment-1"),
+            (OwnerTag, "tenant-1"),
+            (SecretTag, "secret-1")
         );
         SetupDescribe(KeyArn, KeyManagerType.CUSTOMER, KeyState.Enabled);
         var provider = CreateProvider();
@@ -1731,11 +1764,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListKeysResponse>("us-west-2");
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(
-            KeyArn,
-            (AwsKmsRemoteKeyProvider.GroupTagKey, "ncid-group-1"),
-            (AwsKmsRemoteKeyProvider.DeploymentTagKey, "deployment-2")
-        );
+        SetupListTags(KeyArn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-2"));
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1749,11 +1778,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListKeysResponse>("us-west-2");
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(
-            KeyArn,
-            (AwsKmsRemoteKeyProvider.GroupTagKey, "other-group-1"),
-            (AwsKmsRemoteKeyProvider.DeploymentTagKey, "deployment-1")
-        );
+        SetupListTags(KeyArn, (GroupTag, "other-group-1"), (DeploymentTag, "deployment-1"));
         var provider = CreateProvider();
 
         var listings = await ListAsync(provider, CancellationToken.None);
@@ -1782,11 +1807,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupClient<DescribeKeyResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(
-            KeyArn,
-            (AwsKmsRemoteKeyProvider.GroupTagKey, "ncid-group-1"),
-            (AwsKmsRemoteKeyProvider.DeploymentTagKey, "deployment-1")
-        );
+        SetupListTags(KeyArn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-1"));
         SetupDescribe(KeyArn, KeyManagerType.CUSTOMER, KeyState.PendingDeletion);
         var provider = CreateProvider();
 
@@ -1802,11 +1823,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupClient<ListResourceTagsResponse>("us-west-2");
         SetupClient<DescribeKeyResponse>("us-west-2");
         SetupListKeys(null, CreateKeysPage(null, KeyArn));
-        SetupListTags(
-            KeyArn,
-            (AwsKmsRemoteKeyProvider.GroupTagKey, "ncid-group-1"),
-            (AwsKmsRemoteKeyProvider.DeploymentTagKey, "deployment-1")
-        );
+        SetupListTags(KeyArn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-1"));
         SetupDescribe(KeyArn, KeyManagerType.AWS, KeyState.Enabled);
         var provider = CreateProvider();
 
@@ -1874,11 +1891,7 @@ public class AwsKmsRemoteKeyProviderTests : BaseTests
         SetupListKeys(null, CreateKeysPage("marker-1", KeyArn));
         foreach (var arn in new[] { KeyArn, OtherKeyArn })
         {
-            SetupListTags(
-                arn,
-                (AwsKmsRemoteKeyProvider.GroupTagKey, "ncid-group-1"),
-                (AwsKmsRemoteKeyProvider.DeploymentTagKey, "deployment-1")
-            );
+            SetupListTags(arn, (GroupTag, "ncid-group-1"), (DeploymentTag, "deployment-1"));
             SetupDescribe(arn, KeyManagerType.CUSTOMER, KeyState.Enabled);
         }
         var provider = CreateProvider();

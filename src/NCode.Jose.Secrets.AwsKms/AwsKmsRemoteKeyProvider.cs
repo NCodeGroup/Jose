@@ -23,7 +23,7 @@ namespace NCode.Jose.Secrets.AwsKms;
 /// <remarks>
 /// <para>
 /// AWS KMS has no versions of an asymmetric key, so every key the provider creates is a new KMS key in the configured
-/// region, tagged with its owner, secret, algorithm, group and deployment. The identifier of a key is its ARN, and
+/// region, tagged under the configured tag prefix with its owner, secret, algorithm, group and deployment. The identifier of a key is its ARN, and
 /// every call that uses the key goes to the region that the ARN names.
 /// </para>
 /// <para>
@@ -46,34 +46,42 @@ internal class AwsKmsRemoteKeyProvider(
 ) : IRemoteKeyProvider
 {
     /// <summary>
-    /// The key of the tag that carries the identifier of the owner of a key.
+    /// The name of the tag that carries the identifier of the owner of a key.
     /// </summary>
-    internal const string OwnerTagKey = "ncode-identity:owner";
+    internal const string OwnerTagName = "owner";
 
     /// <summary>
-    /// The key of the tag that carries the identifier of the secret of a key.
+    /// The name of the tag that carries the identifier of the secret of a key.
     /// </summary>
-    internal const string SecretTagKey = "ncode-identity:secret";
+    internal const string SecretTagName = "secret";
 
     /// <summary>
-    /// The key of the tag that carries the JOSE algorithm of a key.
+    /// The name of the tag that carries the JOSE algorithm of a key.
     /// </summary>
-    internal const string AlgorithmTagKey = "ncode-identity:algorithm";
+    internal const string AlgorithmTagName = "algorithm";
 
     /// <summary>
-    /// The key of the tag that carries the group of a key, the name of the stable key whose versions are one owner's
+    /// The name of the tag that carries the group of a key, the name of the stable key whose versions are one owner's
     /// successive keys.
     /// </summary>
-    internal const string GroupTagKey = "ncode-identity:group";
+    internal const string GroupTagName = "group";
 
     /// <summary>
-    /// The key of the tag that carries the name of the deployment that created a key.
+    /// The name of the tag that carries the name of the deployment that created a key.
     /// </summary>
-    internal const string DeploymentTagKey = "ncode-identity:deployment";
+    internal const string DeploymentTagName = "deployment";
 
     // ListKeys returns at most 1,000 keys and ListResourceTags at most 50 tags per page, the service's maximum.
     private const int ListKeysPageSize = 1000;
     private const int ListResourceTagsPageSize = 50;
+
+    /// <summary>
+    /// Gets the key of a tag: the configured tag prefix, a colon and the tag's name, such as <c>my-app:owner</c>.
+    /// </summary>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <param name="name">The name of the tag, such as <see cref="OwnerTagName"/>.</param>
+    /// <returns>The key of the tag.</returns>
+    internal static string GetTagKey(string tagPrefix, string name) => $"{tagPrefix}:{name}";
 
     private IAwsKmsClientFactory ClientFactory { get; } = clientFactory;
 
@@ -84,7 +92,7 @@ internal class AwsKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured region is not set.
+    /// Thrown when the configured region or tag prefix is not set.
     /// </exception>
     /// <exception cref="CryptographicException">
     /// Thrown when the service creates a key whose identifier is not a KMS key ARN.
@@ -104,19 +112,37 @@ internal class AwsKmsRemoteKeyProvider(
             );
         }
 
+        var tagPrefix = GetTagPrefix();
+
         var row = request.Algorithm;
         var createRequest = new CreateKeyRequest
         {
             KeySpec = KeySpec.FindValue(row.KeySpec),
             KeyUsage = GetKeyUsage(row),
-            Description = $"NCode.Identity key {request.SecretId} of {request.OwnerId}",
+            Description = $"{tagPrefix} key {request.SecretId} of {request.OwnerId}",
             Tags =
             [
-                new Tag { TagKey = OwnerTagKey, TagValue = request.OwnerId },
-                new Tag { TagKey = SecretTagKey, TagValue = request.SecretId },
-                new Tag { TagKey = AlgorithmTagKey, TagValue = row.Algorithm },
-                new Tag { TagKey = GroupTagKey, TagValue = request.GroupName },
-                new Tag { TagKey = DeploymentTagKey, TagValue = request.Deployment },
+                new Tag { TagKey = GetTagKey(tagPrefix, OwnerTagName), TagValue = request.OwnerId },
+                new Tag
+                {
+                    TagKey = GetTagKey(tagPrefix, SecretTagName),
+                    TagValue = request.SecretId,
+                },
+                new Tag
+                {
+                    TagKey = GetTagKey(tagPrefix, AlgorithmTagName),
+                    TagValue = row.Algorithm,
+                },
+                new Tag
+                {
+                    TagKey = GetTagKey(tagPrefix, GroupTagName),
+                    TagValue = request.GroupName,
+                },
+                new Tag
+                {
+                    TagKey = GetTagKey(tagPrefix, DeploymentTagName),
+                    TagValue = request.Deployment,
+                },
             ],
         };
 
@@ -679,11 +705,16 @@ internal class AwsKmsRemoteKeyProvider(
             );
         }
 
+        var tagPrefix = GetTagPrefix();
+
         var region = AwsKmsKeyArn.GetRegion(keyId);
         var tagRequest = new TagResourceRequest
         {
             KeyId = keyId,
-            Tags = [new Tag { TagKey = DeploymentTagKey, TagValue = deployment }],
+            Tags =
+            [
+                new Tag { TagKey = GetTagKey(tagPrefix, DeploymentTagName), TagValue = deployment },
+            ],
         };
 
         try
@@ -721,7 +752,7 @@ internal class AwsKmsRemoteKeyProvider(
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
-    /// Thrown when the configured region is not set.
+    /// Thrown when the configured region or tag prefix is not set.
     /// </exception>
     public async IAsyncEnumerable<RemoteKeyListing> ListKeysAsync(
         RemoteKeyListRequest request,
@@ -737,6 +768,8 @@ internal class AwsKmsRemoteKeyProvider(
                 "SecretProtection:RemoteKeyProviders:AwsKms:Region is not set."
             );
         }
+
+        var tagPrefix = GetTagPrefix();
 
         string? marker = null;
         do
@@ -760,6 +793,7 @@ internal class AwsKmsRemoteKeyProvider(
                         region,
                         entry.KeyArn,
                         request.Deployment,
+                        tagPrefix,
                         cancellationToken
                     );
 
@@ -774,10 +808,24 @@ internal class AwsKmsRemoteKeyProvider(
         } while (marker is not null);
     }
 
+    private string GetTagPrefix()
+    {
+        var tagPrefix = ProviderOptions.Value.TagPrefix;
+        if (string.IsNullOrEmpty(tagPrefix))
+        {
+            throw new InvalidOperationException(
+                "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix is not set."
+            );
+        }
+
+        return tagPrefix;
+    }
+
     private async ValueTask<RemoteKeyListing?> ReadListingAsync(
         string region,
         string? keyArn,
         string deployment,
+        string tagPrefix,
         CancellationToken cancellationToken
     )
     {
@@ -821,7 +869,8 @@ internal class AwsKmsRemoteKeyProvider(
         }
 
         var tags = tagsResponse.Tags ?? [];
-        var groupName = FindTag(tags, GroupTagKey);
+        var groupTagKey = GetTagKey(tagPrefix, GroupTagName);
+        var groupName = FindTag(tags, groupTagKey);
         if (
             groupName is null
             || !groupName.StartsWith(RemoteKeyGroupNames.Prefix, StringComparison.Ordinal)
@@ -830,7 +879,8 @@ internal class AwsKmsRemoteKeyProvider(
             return null;
         }
 
-        var deploymentTag = FindTag(tags, DeploymentTagKey);
+        var deploymentTagKey = GetTagKey(tagPrefix, DeploymentTagName);
+        var deploymentTag = FindTag(tags, deploymentTagKey);
         if (!string.Equals(deploymentTag, deployment, StringComparison.Ordinal))
         {
             return null;
@@ -858,13 +908,15 @@ internal class AwsKmsRemoteKeyProvider(
         }
 
         var creationTime = DateTime.SpecifyKind(creationDate, DateTimeKind.Utc);
+        var ownerTagKey = GetTagKey(tagPrefix, OwnerTagName);
+        var secretTagKey = GetTagKey(tagPrefix, SecretTagName);
         return new RemoteKeyListing
         {
             KeyId = keyArn,
             GroupName = groupName,
             CreatedWhen = new DateTimeOffset(creationTime),
-            OwnerId = FindTag(tags, OwnerTagKey),
-            SecretId = FindTag(tags, SecretTagKey),
+            OwnerId = FindTag(tags, ownerTagKey),
+            SecretId = FindTag(tags, secretTagKey),
         };
     }
 

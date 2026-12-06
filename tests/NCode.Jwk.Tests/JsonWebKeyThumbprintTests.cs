@@ -223,6 +223,7 @@ public class JsonWebKeyThumbprintTests
 
     [Theory]
     [InlineData("MD5")]
+    [InlineData("md5")]
     [InlineData("")]
     public void ComputeThumbprintUri_WhenHashIsRefused_ThrowsArgumentExceptionNamingIt(
         string algorithm

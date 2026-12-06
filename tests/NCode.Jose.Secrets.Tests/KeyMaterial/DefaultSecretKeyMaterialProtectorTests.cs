@@ -35,6 +35,23 @@ public class DefaultSecretKeyMaterialProtectorTests
         return plaintext;
     }
 
+    // Every instance field of the protector except its disposed flag, which is where its key can be.
+    private static FieldInfo[] KeyFields() =>
+        [
+            .. typeof(DefaultSecretKeyMaterialProtector)
+                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(static field => field.FieldType != typeof(bool)),
+        ];
+
+    // The one field that holds the key, which must be a Secret<byte>.
+    private static Secret<byte> GetKey(DefaultSecretKeyMaterialProtector protector)
+    {
+        var fields = KeyFields();
+        var field = Assert.Single(fields);
+        var value = field.GetValue(protector);
+        return Assert.IsType<Secret<byte>>(value);
+    }
+
     #region Protect Tests
 
     [Fact]
@@ -217,24 +234,7 @@ public class DefaultSecretKeyMaterialProtectorTests
 
     #endregion
 
-    #region Key Tests
-
-    // Every instance field of the protector except its disposed flag, which is where its key can be.
-    private static FieldInfo[] KeyFields() =>
-        [
-            .. typeof(DefaultSecretKeyMaterialProtector)
-                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .Where(static field => field.FieldType != typeof(bool)),
-        ];
-
-    // The one field that holds the key, which must be a Secret<byte>.
-    private static Secret<byte> GetKey(DefaultSecretKeyMaterialProtector protector)
-    {
-        var fields = KeyFields();
-        var field = Assert.Single(fields);
-        var value = field.GetValue(protector);
-        return Assert.IsType<Secret<byte>>(value);
-    }
+    #region Key Property Tests
 
     [Fact]
     public void Key_Always_IsHeldInASecretTheDebuggerShowsRedacted()
@@ -248,6 +248,10 @@ public class DefaultSecretKeyMaterialProtectorTests
         Assert.Equal("[REDACTED]", text);
         Assert.Equal("[REDACTED]", display?.Value);
     }
+
+    #endregion
+
+    #region ToString Tests
 
     [Fact]
     public void ToString_Always_CarriesNoKey()

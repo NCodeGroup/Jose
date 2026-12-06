@@ -53,7 +53,7 @@ public class CoseAndCwtSamples
             ecdsa
         );
 
-        byte[] content = [0x48, 0x65, 0x6C, 0x6C, 0x6F];
+        var content = "Hello"u8.ToArray();
         var message = await serializer.EncodeSign1Async(
             content,
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
@@ -72,7 +72,8 @@ public class CoseAndCwtSamples
         // end-snippet
 
         Assert.Equal(CoseMessageType.Sign1, verified.MessageType);
-        Assert.Equal(content, verified.Content.ToArray());
+        var verifiedContent = verified.Content.ToArray();
+        Assert.Equal(content, verifiedContent);
     }
 
     [Fact]
@@ -83,12 +84,13 @@ public class CoseAndCwtSamples
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
 
         // begin-snippet: SiteCoseMac0
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
         var macKey = keyFactory.CreateSymmetric(
             new KeyMetadata { KeyId = "mac-1" },
-            RandomNumberGenerator.GetBytes(32)
+            keyBytes
         );
 
-        byte[] content = [0x48, 0x65, 0x6C, 0x6C, 0x6F];
+        var content = "Hello"u8.ToArray();
         var message = serializer.EncodeMac0(
             content,
             new CoseCredentials(macKey, CoseAlgorithms.HmacSha256),
@@ -106,7 +108,8 @@ public class CoseAndCwtSamples
         // end-snippet
 
         Assert.Equal(CoseMessageType.Mac0, verified.MessageType);
-        Assert.Equal(content, verified.Content.ToArray());
+        var verifiedContent = verified.Content.ToArray();
+        Assert.Equal(content, verifiedContent);
     }
 
     [Fact]

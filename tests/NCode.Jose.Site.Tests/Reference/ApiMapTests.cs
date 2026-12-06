@@ -198,6 +198,50 @@ public partial class ApiMapTests
 
     #endregion
 
+    #region ToText Tests
+
+    [Theory]
+    [InlineData(
+        "<summary>Reads a <see cref=\"T:NCode.Jwk.JsonWebKey\"/>.</summary>",
+        "Reads a `JsonWebKey`."
+    )]
+    [InlineData(
+        "<summary>See <see cref=\"M:NCode.Jwk.JsonWebKey.Parse(System.String)\"/>.</summary>",
+        "See `Parse`."
+    )]
+    [InlineData(
+        "<summary>A <seealso cref=\"T:System.Collections.Generic.List`1\"/>.</summary>",
+        "A `List`."
+    )]
+    [InlineData(
+        "<summary>Returns <see langword=\"null\"/>.</summary>",
+        "Returns `null`."
+    )]
+    [InlineData(
+        "<summary>Reads <paramref name=\"key\"/> and <typeparamref name=\"T\"/>.</summary>",
+        "Reads `key` and `T`."
+    )]
+    [InlineData(
+        "<summary>The <c>JWK</c> <c>crv</c> member.</summary>",
+        "The `JWK` `crv` member."
+    )]
+    [InlineData(
+        "<summary>Uses `ticks` and <c>a`b</c>.</summary>",
+        "Uses 'ticks' and `a'b`."
+    )]
+    [InlineData("<summary><para>One</para><para>Two</para></summary>", "One Two")]
+    [InlineData("<summary>  Spread\n   over   lines.  </summary>", "Spread over lines.")]
+    public void ToText_WhenGivenASummary_RendersItsText(string xml, string expected)
+    {
+        var summary = XElement.Parse(xml, LoadOptions.PreserveWhitespace);
+
+        var text = ToText(summary);
+
+        Assert.Equal(expected, text);
+    }
+
+    #endregion
+
     // The test reads the committed files of the source tree, and in update mode writes
     // api-map.json there, so it walks up from the output folder to the folder that holds
     // NCode.Jose.slnx; copies in the output folder would be neither checked nor updated.

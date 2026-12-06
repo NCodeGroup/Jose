@@ -40,8 +40,8 @@ whose inner exception is the refusal's `ArgumentException`. The constructors and
 4. **The constructors and `Parse` throw `ArgumentException`.** Their callers pass the members as an argument, and the
    refusal's `ParamName` names it (ADR-1573 decision 1).
 
-This record amends ADR-1573 decision 1, whose key read through `System.Text.Json` fails with a `JsonException` that
-carries the `ArgumentException`, and decision 3, whose set converter fails the same way.
+This record amends ADR-1573 decisions 1 and 3, which name `ArgumentException` for the converters: a key or a set read
+through `System.Text.Json` fails with a `JsonException` that carries the `ArgumentException`.
 
 ## Options considered
 

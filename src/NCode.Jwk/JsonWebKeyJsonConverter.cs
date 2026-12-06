@@ -9,8 +9,9 @@ namespace NCode.Jwk;
 /// <summary>
 /// Serializes a <see cref="JsonWebKey"/> to and from its RFC 7517 JSON object form. A key the model refuses is reported
 /// as a <see cref="JsonException"/> whose message is the refusal's and whose inner exception is the refusal's
-/// <see cref="ArgumentException"/> (ADR-1583).
+/// <see cref="ArgumentException"/>.
 /// </summary>
+// See ADR-1583.
 internal sealed class JsonWebKeyJsonConverter : JsonConverter<JsonWebKey>
 {
     /// <inheritdoc />

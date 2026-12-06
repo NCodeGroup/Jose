@@ -217,8 +217,7 @@ public sealed class JsonWebKeySet
     /// <returns>The JWK Set JSON text.</returns>
     public string ToJsonString()
     {
-        var isSensitive = Keys.Any(static key => key.ContainsPrivateKeyMaterial);
-        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: isSensitive);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
         using (var writer = new Utf8JsonWriter(buffer))
         {
             WriteTo(writer);

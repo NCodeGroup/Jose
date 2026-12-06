@@ -47,7 +47,10 @@ public class DefaultRegistrationTests : BaseTests
     {
         var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
         var serviceCollection = AddAwsKmsRemote(
-            CreateConfiguration(("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2")),
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
+            ),
             clientFactory.Object
         );
 
@@ -60,6 +63,7 @@ public class DefaultRegistrationTests : BaseTests
         Assert.Contains(providers, x => x is AwsKmsRemoteKeyProvider);
         Assert.Contains(sources, x => x is AwsKmsRemoteKeyDescriptors);
         Assert.Equal("us-west-2", options.Region);
+        Assert.Equal("my-app", options.TagPrefix);
         Assert.Equal(30, options.PendingWindowInDays);
     }
 
@@ -68,7 +72,10 @@ public class DefaultRegistrationTests : BaseTests
     {
         var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
         var serviceCollection = AddAwsKmsRemote(
-            CreateConfiguration(("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2")),
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
+            ),
             clientFactory.Object
         );
 
@@ -100,7 +107,10 @@ public class DefaultRegistrationTests : BaseTests
     {
         var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
         var serviceCollection = AddAwsKmsRemote(
-            CreateConfiguration(("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2")),
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
+            ),
             clientFactory.Object,
             times: 2
         );
@@ -159,7 +169,10 @@ public class DefaultRegistrationTests : BaseTests
     {
         var clientFactory = CreateStrictMock<IAwsKmsClientFactory>();
         var serviceCollection = AddAwsKmsRemote(
-            CreateConfiguration(("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2")),
+            CreateConfiguration(
+                ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
+            ),
             clientFactory.Object
         );
 
@@ -183,7 +196,8 @@ public class DefaultRegistrationTests : BaseTests
             .AddSecretsLibrary()
             .AddAwsKmsRemoteKeyProviderIfConfigured(
                 CreateConfiguration(
-                    ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2")
+                    ("SecretProtection:RemoteKeyProviders:AwsKms:Region", "us-west-2"),
+                    ("SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix", "my-app")
                 )
             );
 

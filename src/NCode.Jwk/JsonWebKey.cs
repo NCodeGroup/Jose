@@ -13,11 +13,11 @@ using NCode.Jose.Json;
 namespace NCode.Jwk;
 
 /// <summary>
-/// A first-class, immutable <c>JSON Web Key</c> (RFC 7517): the JSON representation of a cryptographic key. The type
-/// round-trips any key type (<c>RSA</c>, <c>EC</c>, <c>OKP</c>, <c>oct</c>, <c>AKP</c>, …) with full member fidelity,
-/// surfaces the standard members as typed accessors, exposes the key-type-specific members by name, and computes the
-/// <c>JWK Thumbprint</c> (RFC 7638) and the <c>JWK Thumbprint URI</c> (RFC 9278) used to derive a <c>kid</c> and to
-/// bind a token to its key (the <c>jkt</c> confirmation for DPoP and mutual-TLS).
+/// A first-class, immutable <c>JSON Web Key</c> (RFC 7517) that holds only public members: every way of building one
+/// refuses members that carry a private one. The type holds any key type (<c>RSA</c>, <c>EC</c>, <c>OKP</c>,
+/// <c>oct</c>, <c>AKP</c>, …), surfaces the standard members as typed accessors, exposes the key-type-specific members
+/// by name, and computes the <c>JWK Thumbprint</c> (RFC 7638) and the <c>JWK Thumbprint URI</c> (RFC 9278) used to
+/// derive a <c>kid</c> and to bind a token to its key (the <c>jkt</c> confirmation for DPoP and mutual-TLS).
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517">RFC 7517 - JSON Web Key (JWK)</seealso>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7638">RFC 7638 - JWK Thumbprint</seealso>
@@ -170,9 +170,12 @@ public sealed class JsonWebKey
 
     /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> from the supplied members, which must carry a non-empty string
-    /// <c>kty</c> member.
+    /// <c>kty</c> member and no private member.
     /// </summary>
     /// <param name="members">The JWK members as a JSON object.</param>
+    /// <exception cref="ArgumentException">
+    /// The members lack a non-empty string <c>kty</c> or carry a standard private member.
+    /// </exception>
     public JsonWebKey(JsonObject members)
         : this(ToElement(members)) { }
 
@@ -181,6 +184,10 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="members">The JWK members as a JSON object.</param>
     /// <param name="keyTypeDescriptor">The rules for the key's <c>kty</c>.</param>
+    /// <exception cref="ArgumentException">
+    /// The key's <c>kty</c> differs from the name of the descriptor, or the members carry a standard private member or
+    /// one of the descriptor's <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/>.
+    /// </exception>
     public JsonWebKey(JsonObject members, JsonWebKeyTypeDescriptor keyTypeDescriptor)
         : this(ToElement(members), keyTypeDescriptor) { }
 
@@ -189,6 +196,9 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="json">The JWK JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKey"/>.</returns>
+    /// <exception cref="ArgumentException">
+    /// The key lacks a non-empty string <c>kty</c> or carries a standard private member.
+    /// </exception>
     public static JsonWebKey Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);

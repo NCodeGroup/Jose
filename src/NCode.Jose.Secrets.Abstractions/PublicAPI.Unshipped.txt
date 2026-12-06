@@ -4,3 +4,7 @@
 *REMOVED*NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> string?
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.Dispose() -> void
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> NCode.Buffers.Secret<char>?
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!)
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!).ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element) -> bool
+static NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog! catalog, System.Text.Json.JsonElement element) -> bool

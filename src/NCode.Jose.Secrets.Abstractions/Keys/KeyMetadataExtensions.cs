@@ -10,7 +10,7 @@ namespace NCode.Jose.Secrets.Keys;
 /// in its active window, when it signs or encrypts, and whether it has expired, after which it neither verifies nor
 /// decrypts.
 /// </summary>
-// See [NCodeGroup/identity ADR-1403](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1403-a-stored-secret-has-an-active-window-inside-its-validity-window-honored-on-every-use.md).
+// See ADR-1579 decision 2.
 [PublicAPI]
 public static class KeyMetadataExtensions
 {

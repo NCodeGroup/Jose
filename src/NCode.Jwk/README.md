@@ -48,18 +48,23 @@ descriptors only.
 
 ## Public members only
 
-A `JsonWebKey` holds only a key's public members. Every constructor, `JsonWebKey.Parse` and the `System.Text.Json`
-converter throw `ArgumentException` when the members carry a standard private member (`d`, `p`, `q`, `dp`, `dq`, `qi`,
-`oth`, `k` or `priv`) or, for a key built with a descriptor, one of the descriptor's `PrivateMembers`; the message names
-the member, never its value. Each refusal's `ParamName` names the caller's own argument, such as `json` for
-`JsonWebKey.Parse` and `JsonWebKeySet.Parse`, `members` for a constructor that takes a `JsonObject` and `element` for
-one that takes a `JsonElement`, and is `null` when `System.Text.Json` reads the key or the set. A `JsonWebKeySet` whose
-key carries a private member is refused whole. An `oct` key holds only its metadata, since its `k` is private. Code that
-reports a private key with an error of its own tests the members first with
+A `JsonWebKey` holds only a key's public members. Every constructor and `JsonWebKey.Parse` throw `ArgumentException`
+when the members carry a standard private member (`d`, `p`, `q`, `dp`, `dq`, `qi`, `oth`, `k` or `priv`) or, for a key
+built with a descriptor, one of the descriptor's `PrivateMembers`; the message names the member, never its value. Each
+refusal's `ParamName` names the caller's own argument, such as `json` for `JsonWebKey.Parse` and `JsonWebKeySet.Parse`,
+`members` for a constructor that takes a `JsonObject` and `element` for one that takes a `JsonElement`. A
+`JsonWebKeySet` whose key carries a private member is refused whole. An `oct` key holds only its metadata, since its `k`
+is private. Code that reports a private key with an error of its own tests the members first with
 `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)`, then builds the key. `ToString()` names a key by its
 `kty` and `kid`, and a set by its number of keys and their names; `ToJsonString()` returns the JSON. A private key
 belongs in the key model of `NCode.Jose.Secrets`, never in a `JsonWebKey`. See
 [ADR-1573](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md).
+
+`JsonSerializer.Deserialize` reports a key or a set the model refuses, such as one that carries a private member, a
+key without `kty` or a set without its `keys` array, as a `JsonException`, as it does any document it can't read: its
+message is the refusal's, its `Path` names where the value sits in the document, and its `InnerException` is the
+refusal's `ArgumentException`, whose `ParamName` is `null`. See
+[ADR-1583](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1583-system-text-json-reports-a-refused-json-web-key-or-jwk-set-as-a-jsonexception-that-carries-the-refusal.md).
 
 ## Thumbprint URI hash names
 

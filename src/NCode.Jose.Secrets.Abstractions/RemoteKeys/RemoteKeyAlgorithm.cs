@@ -42,7 +42,7 @@ public abstract record RemoteKeyAlgorithm
     /// Gets the <see cref="RemoteKeyAlgorithmSelector"/> that identifies the row: its provider, algorithm, secret type,
     /// key size and curve.
     /// </summary>
-    // See [NCodeGroup/identity ADR-1476](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1476-the-management-api-creates-a-tenants-remote-key-and-binds-one-only-after-proving-it.md).
+    // See ADR-1568 decision 5.
     public RemoteKeyAlgorithmSelector Selector =>
         new()
         {

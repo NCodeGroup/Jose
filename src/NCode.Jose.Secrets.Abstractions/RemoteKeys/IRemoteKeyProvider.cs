@@ -141,11 +141,12 @@ public interface IRemoteKeyProvider
     ValueTask DestroyKeyAsync(string keyId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Sets the deployment tag of the key in the key management service, the tag that the remote-key sweep reads, so
-    /// the key belongs to the deployment of another cell. That deployment's sweep lists the key only while it lies in
-    /// the location that the deployment's provider is configured for, which <see cref="IsInLocation"/> tells, and no
-    /// sweep lists a key outside every configured location. The key's other tags and labels are kept. Completes without
-    /// error for a key that is missing.
+    /// Sets the deployment tag or label of the key in the key management service, the one that
+    /// <see cref="ListKeysAsync"/> reads, so the key belongs to another deployment. That deployment's provider lists
+    /// the key only while it lies in the location that provider is configured for, which <see cref="IsInLocation"/>
+    /// tells, and the host's job that destroys keys destroys only the keys a listing returns, so it never reaches a
+    /// key outside every configured location. The key's other tags and labels are kept. Completes without error for
+    /// a key that is missing.
     /// </summary>
     /// <param name="keyId">The key management service's identifier for the key.</param>
     /// <param name="deployment">The deployment to tag the key with.</param>
@@ -158,8 +159,8 @@ public interface IRemoteKeyProvider
 
     /// <summary>
     /// Determines whether a key lies in the location that the provider is configured for, such as a region, a vault or
-    /// a key ring: the location whose keys <see cref="ListKeysAsync"/> lists and the remote-key sweep reads. It reads
-    /// the key's identifier and the provider's options and never calls the key management service.
+    /// a key ring: the location whose keys <see cref="ListKeysAsync"/> lists for the host's job that destroys keys. It
+    /// reads the key's identifier and the provider's options and never calls the key management service.
     /// </summary>
     /// <param name="keyId">The key management service's identifier for the key.</param>
     /// <returns>

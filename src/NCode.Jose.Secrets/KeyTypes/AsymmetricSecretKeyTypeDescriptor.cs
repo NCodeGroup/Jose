@@ -139,12 +139,13 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
             );
 
         // A JWK carrying any private or secret component is rejected: only public keys may be imported.
-        var jwk = new JsonWebKey(root, JwkKeyType);
-        if (jwk.ContainsPrivateKeyMaterial)
+        if (JsonWebKey.ContainsPrivateKeyMaterial(root, JwkKeyType))
             throw new ArgumentException(
                 "Importing private key material is not supported; supply a public JWK.",
                 nameof(keyMaterial)
             );
+
+        var jwk = new JsonWebKey(root, JwkKeyType);
 
         var (subjectPublicKeyInfo, keySizeBits) = ParseJwkPublicKey(root);
         if (!root.TryGetProperty(JsonWebKeyParameterNames.X509CertificateChain, out _))

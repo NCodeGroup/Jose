@@ -9,7 +9,9 @@
 [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md)
 decision 2 gives `JsonWebKey` one screen for members not yet built into a key,
 `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)`. It tests the standard private names and the given
-descriptor's `PrivateMembers`, and its caller resolves the descriptor.
+descriptor's `PrivateMembers`, the private members a key type registers through its `JsonWebKeyTypeDescriptor`
+([ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md)), and
+its caller resolves the descriptor.
 [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
 makes `ISecretKeyTypeCatalog` the one source of key-type rules, and its `TryGetByJwkKeyType` resolves a `kty`.
 

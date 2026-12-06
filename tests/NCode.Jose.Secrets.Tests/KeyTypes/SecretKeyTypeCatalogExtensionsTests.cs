@@ -10,11 +10,10 @@ namespace NCode.Jose.Secrets.KeyTypes;
 // See ADR-1584.
 public class SecretKeyTypeCatalogExtensionsTests : BaseTests
 {
-    private static ISecretKeyFactory Factory { get; } = Mock.Of<ISecretKeyFactory>();
-
     private DefaultSecretKeyTypeCatalog CreateCatalog()
     {
-        var ecc = new EccSecretKeyTypeDescriptor(Factory, new DefaultEccCurveCatalog([]));
+        var factory = CreateStrictMock<ISecretKeyFactory>();
+        var ecc = new EccSecretKeyTypeDescriptor(factory.Object, new DefaultEccCurveCatalog([]));
         var xkp = CreateStrictMock<ISecretKeyTypeDescriptor>();
         xkp.Setup(x => x.KeyType).Returns("xkp").Verifiable();
         xkp.Setup(x => x.JwkKeyType)
@@ -133,7 +132,40 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         ISecretKeyTypeCatalog catalog = null!;
         var element = JsonElement.Parse("{}");
 
-        Assert.Throws<ArgumentNullException>(() => catalog.ContainsPrivateKeyMaterial(element));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            catalog.ContainsPrivateKeyMaterial(element)
+        );
+
+        Assert.Equal("catalog", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData("""{"kty":"XKP","sk":"AQ"}""", true)]
+    [InlineData("""{"kty":"XKP","pub":"AQ"}""", false)]
+    public void ContainsPrivateKeyMaterial_WhenResolvedDescriptorHasNoJwkKeyType_FailsClosed(
+        string json,
+        bool expected
+    )
+    {
+        var xkp = CreateStrictMock<ISecretKeyTypeDescriptor>();
+        xkp.Setup(x => x.JwkKeyType)
+            .Returns(new JsonWebKeyTypeDescriptor("XKP", ["pub"], ["sk"]))
+            .Verifiable();
+        var unbound = CreateStrictMock<ISecretKeyTypeDescriptor>();
+        unbound.Setup(x => x.JwkKeyType).Returns((JsonWebKeyTypeDescriptor?)null).Verifiable();
+        var unboundDescriptor = unbound.Object;
+        ISecretKeyTypeDescriptor[] descriptors = [unboundDescriptor, xkp.Object];
+        var catalog = CreateStrictMock<ISecretKeyTypeCatalog>();
+        catalog
+            .Setup(x => x.TryGetByJwkKeyType("XKP", out unboundDescriptor))
+            .Returns(true)
+            .Verifiable();
+        catalog.Setup(x => x.Descriptors).Returns(descriptors);
+        var element = JsonElement.Parse(json);
+
+        var result = catalog.Object.ContainsPrivateKeyMaterial(element);
+
+        Assert.Equal(expected, result);
     }
 
     #endregion

@@ -127,6 +127,9 @@ public partial class ApiMapTests
     private static string Remedy =>
         $"set {UpdateVariable}=1, run this test again and commit the file it writes.";
 
+    // The test reads the committed files of the source tree, and in update mode writes
+    // api-map.json there, so it walks up from the output folder to the folder that holds
+    // NCode.Jose.slnx; copies in the output folder would be neither checked nor updated.
     private static string FindRepositoryRoot()
     {
         for (
@@ -175,7 +178,9 @@ public partial class ApiMapTests
         Dictionary<string, string> documentation
     )
     {
-        var docId = "T:" + type.FullName!.Replace('+', '.');
+        var fullName = type.FullName;
+        Assert.NotNull(fullName);
+        var docId = "T:" + fullName.Replace('+', '.');
         var summary = documentation.GetValueOrDefault(docId, string.Empty);
         var name = FormatName(type);
         var ns = type.Namespace ?? string.Empty;

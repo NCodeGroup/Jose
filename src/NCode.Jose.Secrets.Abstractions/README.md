@@ -24,8 +24,11 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [Remote keys](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/remote-keys.md)
-- [Key rollover](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/key-rollover.md)
+- [ADR-1575](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
+  a remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
+  checked locally.
+- [ADR-1579](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md):
+  a key signs and encrypts only in its active window, and verifies and decrypts only in its validity window.
 - [ADR-1562](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md):
   the key model is the package pair NCode.Jose.Secrets.Abstractions and NCode.Jose.Secrets.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0

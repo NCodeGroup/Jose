@@ -23,9 +23,12 @@ registrations keep any made before them.
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [Encryption at rest](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/encryption-at-rest.md)
-- [Remote keys](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/remote-keys.md)
-- [Key rollover](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/capabilities/key-rollover.md)
+- [ADR-1582](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md):
+  a generated key returns its public half beside it, and only material without a secret is stored unencrypted.
+- [ADR-1578](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md):
+  one resolver reads every remote key, one prover proves it, and one exception refuses it.
+- [ADR-1579](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md):
+  a key signs and encrypts only in its active window, and verifies and decrypts only in its validity window.
 - [ADR-1568](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md):
   a remote key provider is described by data and reads, signs and decrypts by key identifier.
 - [ADR-1540](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):

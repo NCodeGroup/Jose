@@ -15,14 +15,15 @@ as base64url text.
 
 [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
 decision 9 holds a secret kept in a field or an auto-property in NCode.Buffers' `Secret<T>`, which holds it in a
-pinned buffer, prints `[REDACTED]` from `ToString` and the debugger, and zeroes it on dispose, and its decision 10 keeps
-`string` results for public values.
+pinned buffer, prints `[REDACTED]` from `ToString` and the debugger, and zeroes it on dispose
+([NCodeGroup/Buffers ADR-1029](https://github.com/NCodeGroup/Buffers/blob/v5.7.0/docs/decisions/1029-secret-t-holds-a-secret-it-never-prints.md)),
+and its decision 10 keeps `string` results for public values.
 [Project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
-rule 6 keeps secret text out of a `string`, which cannot be zeroed. ADR-1567's Consequences name two types of the key
-model that hold key material outside a `Secret<T>`: `GeneratedSecretKeyMaterial`, whose reveal is a `string`, and
-`DefaultSecretKeyMaterialProtector`, whose per-process key
+rule 6 keeps secret text out of a `string`, which cannot be zeroed. A generated key's reveal is secret text, not a
+public value, and `DefaultSecretKeyMaterialProtector` keeps its per-process key
 ([ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md))
-is a lease and the memory over it.
+in an auto-property for its lifetime. ADR-1567's Consequences name both `GeneratedSecretKeyMaterial` and
+`DefaultSecretKeyMaterialProtector` as holding key material outside a `Secret<T>`, and this record amends them.
 
 ## Decision
 

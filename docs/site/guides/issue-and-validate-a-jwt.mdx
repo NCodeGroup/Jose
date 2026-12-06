@@ -1,0 +1,72 @@
+---
+title: Issue and validate a JWT
+description: Issue a signed JWT, validate it under a stated policy, read its claims and failure code, and add a requirement of your own.
+---
+
+A JSON Web Token (JWT, RFC 7519) is a set of claims in a signed JWS, or in a JWE that encloses one. `IJwtEncoder` issues it and `IJwtValidator` validates it, and the validator accepts a token only as a signed token, under the algorithms, keys and requirements you state.
+
+## Register the services
+
+`NCode.Jwt` builds on the JOSE library, so `AddJwtLibrary()` extends the builder `AddJoseLibrary()` returns:
+
+```cs snippet=SiteJwtServices
+```
+
+## Issue a token
+
+`JwtEncodingParameters` holds the signing credentials, the registered claims and your own claims. `SubjectClaims` become payload claims by their names, and `TokenType` defaults to `JWT`:
+
+```cs snippet=SiteJwtIssue
+```
+
+The credentials are `JoseSigningCredentials`, a key and a signature algorithm, made as [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) shows. With `EncryptionCredentials` too, the encoder signs the token and then encrypts it as a Nested JWT.
+
+## Validate it
+
+`JwtValidationParameters` is the policy. `ValidSignatureAlgorithms` lists the algorithms the validator accepts and checks before it touches a key, `UseValidationKeys` names the keys that may verify the signature, and each `Validate…` call adds a requirement:
+
+```cs snippet=SiteJwtValidate
+```
+
+`GetClaimsIdentityAsync` maps the payload's claims to a `ClaimsIdentity`. `result.DecodedJwt` holds the header, the payload as a `JsonElement` and the key that verified it.
+
+| Call | What the token must have |
+| --- | --- |
+| `ValidateIssuer(…)` | An `iss` the call names |
+| `ValidateAudience(…)` | An `aud` the call names |
+| `ValidateTokenType(…)` | A `typ` the call names |
+| `ValidateTokenLifeTime()` | An `exp` in the future and any `nbf` in the past, within `ClockSkew`, five minutes by default |
+| `ValidateClaim(…)` | A claim with one of the values the call names |
+| `RequireAssertion(…)` | Whatever your delegate decides |
+
+## Read why it failed
+
+A token that fails is a result, not an exception. `FailureCode` is a stable, machine-readable code that `JwtValidationFailureCodes` names, such as `invalid_issuer`, `invalid_audience`, `expired`, `not_yet_valid`, `invalid_signature`, `algorithm_not_permitted` or `key_not_found`:
+
+```cs snippet=SiteJwtFailureCode
+```
+
+## Add a requirement of your own
+
+A requirement is data, an `IJwtValidationRequirement`, and a handler judges it. A handler derives from `JwtValidationHandler<TRequirement>` and calls `Succeed` or `Fail` on the context. This one requires a `tid` claim with the tenant the requirement names:
+
+```cs snippet=SiteJwtTenantRequirement
+```
+
+Register the handler on the JWT library's builder:
+
+```cs snippet=SiteJwtRegisterHandler
+```
+
+Then add the requirement to a policy. A token is valid only when every requirement succeeded and none failed:
+
+```cs snippet=SiteJwtAddRequirement
+```
+
+## Pitfalls
+
+- An algorithm list that is `null` accepts every algorithm the library has, and an empty list accepts none. At a trust boundary, set `ValidSignatureAlgorithms` to the algorithms your keys use.
+- A requirement nothing judges never succeeds, so the token fails: register the handler of each requirement you add.
+- The validator never accepts an unsigned token, nor a token in the JSON serialization, and no setting changes that.
+- An encrypted token needs `UseDecryptionKeys`: the validator never decrypts with a verification key.
+- `JwtEncodingParameters` dates are `DateTimeOffset`s, and the token carries them as whole seconds.

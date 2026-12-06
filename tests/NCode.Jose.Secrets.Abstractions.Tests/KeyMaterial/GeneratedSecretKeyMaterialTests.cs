@@ -74,7 +74,7 @@ public class GeneratedSecretKeyMaterialTests
 
     #endregion
 
-    #region SecretMaterial Tests
+    #region SecretMaterial Property Tests
 
     [Fact]
     public void SecretMaterial_Always_PrintsRedacted()

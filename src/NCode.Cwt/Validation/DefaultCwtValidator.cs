@@ -288,6 +288,8 @@ internal class DefaultCwtValidator(ICoseSerializer serializer, TimeProvider time
         );
     }
 
+    // Ordinal whatever comparer the caller's collection was built with: values.Contains(value) would use a HashSet's
+    // own comparer, such as StringComparer.OrdinalIgnoreCase, through ICollection<T>.Contains.
     private static bool ContainsOrdinal(IReadOnlyCollection<string> values, string value)
     {
         foreach (var candidate in values)

@@ -23,6 +23,8 @@ NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.PendingWindowIn
 NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.PendingWindowInDays.set -> void
 NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.Region.get -> string?
 NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.Region.set -> void
+NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.TagPrefix.get -> string?
+NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.TagPrefix.set -> void
 static NCode.Jose.Secrets.AwsKms.AwsKmsKeyArn.GetRegion(string! keyArn) -> string!
 static NCode.Jose.Secrets.AwsKms.AwsKmsKeyArn.IsValid(string? value) -> bool
 static NCode.Jose.Secrets.AwsKms.DefaultRegistration.AddAwsKmsRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!

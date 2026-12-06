@@ -48,7 +48,6 @@ NCode.Jwk.JsonWebKey.ComputeThumbprint(System.Security.Cryptography.HashAlgorith
 NCode.Jwk.JsonWebKey.ComputeThumbprintUri() -> string!
 NCode.Jwk.JsonWebKey.ComputeThumbprintUri(System.Security.Cryptography.HashAlgorithmName hashAlgorithmName, string! hashName) -> string!
 NCode.Jwk.JsonWebKey.ComputeThumbprintUri(System.Security.Cryptography.HashAlgorithmName hashAlgorithmName) -> string!
-NCode.Jwk.JsonWebKey.ContainsPrivateKeyMaterial.get -> bool
 NCode.Jwk.JsonWebKey.GetMember(string! name) -> string?
 NCode.Jwk.JsonWebKey.JsonWebKey(System.Text.Json.JsonElement element, NCode.Jwk.JsonWebKeyTypeDescriptor! keyTypeDescriptor) -> void
 NCode.Jwk.JsonWebKey.JsonWebKey(System.Text.Json.JsonElement element) -> void
@@ -60,7 +59,6 @@ NCode.Jwk.JsonWebKey.KeyType.get -> string!
 NCode.Jwk.JsonWebKey.KeyTypeDescriptor.get -> NCode.Jwk.JsonWebKeyTypeDescriptor?
 NCode.Jwk.JsonWebKey.PublicKeyUse.get -> string?
 NCode.Jwk.JsonWebKey.ToJsonString() -> string!
-NCode.Jwk.JsonWebKey.ToPublicKey() -> NCode.Jwk.JsonWebKey!
 NCode.Jwk.JsonWebKey.TryGetMember(string! name, out string? value) -> bool
 NCode.Jwk.JsonWebKey.WithKeyId(string! keyId) -> NCode.Jwk.JsonWebKey!
 NCode.Jwk.JsonWebKey.X509CertificateChain.get -> System.Collections.Generic.IReadOnlyList<string!>?
@@ -87,6 +85,7 @@ NCode.Jwk.JsonWebKeyTypes
 NCode.Jwk.JsonWebKeyUses
 override NCode.Jwk.JsonWebKey.ToString() -> string!
 override NCode.Jwk.JsonWebKeySet.ToString() -> string!
+static NCode.Jwk.JsonWebKey.ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element, NCode.Jwk.JsonWebKeyTypeDescriptor? keyTypeDescriptor) -> bool
 static NCode.Jwk.JsonWebKey.Parse(string! json) -> NCode.Jwk.JsonWebKey!
 static NCode.Jwk.JsonWebKeySet.Empty.get -> NCode.Jwk.JsonWebKeySet!
 static NCode.Jwk.JsonWebKeySet.Parse(string! json, System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> NCode.Jwk.JsonWebKeySet!

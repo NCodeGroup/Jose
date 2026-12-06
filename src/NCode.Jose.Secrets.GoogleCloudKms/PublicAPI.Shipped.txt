@@ -19,6 +19,8 @@ NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions
 NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.HardwareProtected.set -> void
 NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.KeyRing.get -> string?
 NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.KeyRing.set -> void
+NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.LabelPrefix.get -> string?
+NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.LabelPrefix.set -> void
 static NCode.Jose.Secrets.GoogleCloudKms.DefaultRegistration.AddGoogleCloudKmsRemoteKeyProvider(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!
 static NCode.Jose.Secrets.GoogleCloudKms.DefaultRegistration.AddGoogleCloudKmsRemoteKeyProviderIfConfigured(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!
 static NCode.Jose.Secrets.GoogleCloudKms.GoogleCloudKmsChecksum.Compute(System.ReadOnlySpan<byte> data) -> long

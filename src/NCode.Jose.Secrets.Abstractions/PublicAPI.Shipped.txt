@@ -22,7 +22,6 @@ const NCode.Jose.Secrets.KeyMaterial.SecretKeyImportFormats.Pem = "pem" -> strin
 const NCode.Jose.Secrets.Keys.AkpSecretKey.TypeName = "akp" -> string!
 const NCode.Jose.Secrets.Keys.EccSecretKey.Oid = "1.2.840.10045.2.1" -> string!
 const NCode.Jose.Secrets.Keys.RsaSecretKey.Oid = "1.2.840.113549.1.1.1" -> string!
-const NCode.Jose.Secrets.RemoteKeys.RemoteKeyGroupNames.Prefix = "ncid-" -> string!
 const NCode.Jose.Secrets.RemoteKeys.RemoteKeyProviderNames.AwsKms = "aws-kms" -> string!
 const NCode.Jose.Secrets.RemoteKeys.RemoteKeyProviderNames.AzureKeyVault = "azure-key-vault" -> string!
 const NCode.Jose.Secrets.RemoteKeys.RemoteKeyProviderNames.GoogleCloudKms = "google-cloud-kms" -> string!
@@ -57,6 +56,7 @@ NCode.Jose.Secrets.KeyMaterial.ExportedPublicKey.Jwk.init -> void
 NCode.Jose.Secrets.KeyMaterial.ExportedPublicKey.Pem.get -> string!
 NCode.Jose.Secrets.KeyMaterial.ExportedPublicKey.Pem.init -> void
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial
+NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.Dispose() -> void
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.GeneratedSecretKeyMaterial() -> void
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.KeySizeBits.get -> int
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.KeySizeBits.init -> void
@@ -64,7 +64,7 @@ NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.PublicKey.get -> strin
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.PublicKey.init -> void
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretEncoding.get -> string!
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretEncoding.init -> void
-NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> string?
+NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> NCode.Buffers.Secret<char>?
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.init -> void
 NCode.Jose.Secrets.KeyMaterial.ImportedSecretKeyMaterial
 NCode.Jose.Secrets.KeyMaterial.ImportedSecretKeyMaterial.ImportedSecretKeyMaterial() -> void
@@ -207,6 +207,10 @@ NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor.KeyType.get -> string!
 NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor.PublicKeyImportFormats.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor.SupportsPublicKeyExport.get -> bool
 NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor.ValidateGeneration(NCode.Jose.Secrets.KeyMaterial.SecretKeyGenerationParameters! parameters) -> string?
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!)
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!).ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element) -> bool
+NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!).TryCreateJsonWebKey(System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor? descriptor) -> bool
 NCode.Jose.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions
 NCode.Jose.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor!)
 NCode.Jose.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor!).ImportPublicKey(NCode.Jose.Secrets.Keys.KeyMetadata metadata, NCode.Jose.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Jose.Secrets.Keys.SecretKey!
@@ -318,7 +322,6 @@ NCode.Jose.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCo
 NCode.Jose.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Jose.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).CreatesKeys(string! providerName) -> bool
 NCode.Jose.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Jose.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).ProvidersThatCreateKeys.get -> System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.RemoteKeys.RemoteKeyProviderDescriptor!>!
 NCode.Jose.Secrets.RemoteKeys.RemoteKeyDescriptorCatalogExtensions.extension(NCode.Jose.Secrets.RemoteKeys.IRemoteKeyDescriptorCatalog!).TryGetProvider(string! providerName, out NCode.Jose.Secrets.RemoteKeys.RemoteKeyProviderDescriptor? descriptor) -> bool
-NCode.Jose.Secrets.RemoteKeys.RemoteKeyGroupNames
 NCode.Jose.Secrets.RemoteKeys.RemoteKeyListing
 NCode.Jose.Secrets.RemoteKeys.RemoteKeyListing.CreatedWhen.get -> System.DateTimeOffset
 NCode.Jose.Secrets.RemoteKeys.RemoteKeyListing.CreatedWhen.init -> void
@@ -445,6 +448,8 @@ static NCode.Jose.Secrets.KeyTypes.EccCurveSpecification.IsSameNamedCurve(System
 static NCode.Jose.Secrets.KeyTypes.EccCurveSpecification.P256.get -> NCode.Jose.Secrets.KeyTypes.EccCurveSpecification!
 static NCode.Jose.Secrets.KeyTypes.EccCurveSpecification.P384.get -> NCode.Jose.Secrets.KeyTypes.EccCurveSpecification!
 static NCode.Jose.Secrets.KeyTypes.EccCurveSpecification.P521.get -> NCode.Jose.Secrets.KeyTypes.EccCurveSpecification!
+static NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog! catalog, System.Text.Json.JsonElement element) -> bool
+static NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.TryCreateJsonWebKey(this NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog! catalog, System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor? descriptor) -> bool
 static NCode.Jose.Secrets.KeyTypes.SecretKeyTypeDescriptorExtensions.ImportPublicKey(this NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor! descriptor, NCode.Jose.Secrets.Keys.KeyMetadata metadata, NCode.Jose.Secrets.KeyMaterial.SecretKeyImportParameters! parameters) -> NCode.Jose.Secrets.Keys.SecretKey!
 static NCode.Jose.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator !=(NCode.Jose.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Jose.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool
 static NCode.Jose.Secrets.RemoteKeys.RemoteDecryptionAlgorithm.operator ==(NCode.Jose.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? left, NCode.Jose.Secrets.RemoteKeys.RemoteDecryptionAlgorithm? right) -> bool

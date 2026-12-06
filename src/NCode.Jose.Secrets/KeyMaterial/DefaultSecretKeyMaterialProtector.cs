@@ -40,7 +40,8 @@ internal sealed class DefaultSecretKeyMaterialProtector : ISecretKeyMaterialProt
     /// <summary>
     /// The random AES-256 key of <see cref="KeySizeBytes"/> bytes.
     /// </summary>
-    private Secret<byte> Key { get; }
+    // Internal so the tests can show the key is held in a Secret<T> that the debugger shows redacted; see ADR-1572.
+    internal Secret<byte> Key { get; }
 
     /// <summary>
     /// Indicates whether the instance has been disposed and its key zeroed.

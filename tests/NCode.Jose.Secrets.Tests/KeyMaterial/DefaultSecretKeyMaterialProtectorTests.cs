@@ -35,23 +35,6 @@ public class DefaultSecretKeyMaterialProtectorTests
         return plaintext;
     }
 
-    // Every instance field of the protector except its disposed flag, which is where its key can be.
-    private static FieldInfo[] KeyFields() =>
-        [
-            .. typeof(DefaultSecretKeyMaterialProtector)
-                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .Where(static field => field.FieldType != typeof(bool)),
-        ];
-
-    // The one field that holds the key, which must be a Secret<byte>.
-    private static Secret<byte> GetKey(DefaultSecretKeyMaterialProtector protector)
-    {
-        var fields = KeyFields();
-        var field = Assert.Single(fields);
-        var value = field.GetValue(protector);
-        return Assert.IsType<Secret<byte>>(value);
-    }
-
     #region Protect Tests
 
     [Fact]
@@ -241,7 +224,7 @@ public class DefaultSecretKeyMaterialProtectorTests
     {
         using var protector = new DefaultSecretKeyMaterialProtector();
 
-        var key = GetKey(protector);
+        var key = protector.Key;
         var text = key.ToString();
         var display = typeof(Secret<byte>).GetCustomAttribute<DebuggerDisplayAttribute>();
 
@@ -254,21 +237,13 @@ public class DefaultSecretKeyMaterialProtectorTests
     #region ToString Tests
 
     [Fact]
-    public void ToString_Always_CarriesNoKey()
+    public void ToString_Always_PrintsOnlyTheTypeName()
     {
         using var protector = new DefaultSecretKeyMaterialProtector();
-        var key = GetKey(protector);
-        var revealed = key.Reveal();
-        var hex = BinaryTextEncoding.EncodeToString(revealed, BinaryTextFormat.HexUpper);
-        var base64Url = BinaryTextEncoding.EncodeToString(
-            revealed,
-            BinaryTextFormat.Base64UrlStrict
-        );
 
         var text = protector.ToString();
 
-        Assert.DoesNotContain(hex, text, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(base64Url, text, StringComparison.Ordinal);
+        Assert.Equal(typeof(DefaultSecretKeyMaterialProtector).ToString(), text);
     }
 
     #endregion

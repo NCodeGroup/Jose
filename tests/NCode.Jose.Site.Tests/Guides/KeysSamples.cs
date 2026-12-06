@@ -181,17 +181,16 @@ public class KeysSamples
     [Fact]
     public async Task SiteKeysRemoteSample_Runs()
     {
+        var region = KeyValuePair.Create<string, string?>(
+            "SecretProtection:RemoteKeyProviders:AwsKms:Region",
+            "us-west-2"
+        );
+        var tagPrefix = KeyValuePair.Create<string, string?>(
+            "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix",
+            "contoso"
+        );
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([
-                KeyValuePair.Create<string, string?>(
-                    "SecretProtection:RemoteKeyProviders:AwsKms:Region",
-                    "us-west-2"
-                ),
-                KeyValuePair.Create<string, string?>(
-                    "SecretProtection:RemoteKeyProviders:AwsKms:TagPrefix",
-                    "contoso"
-                ),
-            ])
+            .AddInMemoryCollection([region, tagPrefix])
             .Build();
 
         // begin-snippet: SiteKeysRemote

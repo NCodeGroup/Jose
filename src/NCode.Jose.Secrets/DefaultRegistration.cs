@@ -110,7 +110,7 @@ public static class DefaultRegistration
 
             // The remote key descriptor catalog holds the provider descriptors and the rows of the
             // IRemoteKeyDescriptorSource services, and the remote key provider catalog holds the registered
-            // IRemoteKeyProvider services (ADR-1576, ADR-1568).
+            // IRemoteKeyProvider services (ADR-1568).
             serviceCollection.TryAddSingleton<
                 IRemoteKeyDescriptorCatalog,
                 DefaultRemoteKeyDescriptorCatalog

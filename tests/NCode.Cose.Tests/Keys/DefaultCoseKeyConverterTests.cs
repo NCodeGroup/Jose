@@ -183,7 +183,7 @@ public class DefaultCoseKeyConverterTests
         Assert.True(KeyTypeCatalog.TryGet(SecretKeyTypes.Akp, out var descriptor));
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        descriptor.GenerateKeyMaterial(
+        using var generated = descriptor.GenerateKeyMaterial(
             new SecretKeyGenerationParameters { KeySizeBits = 1312 * 8, Curve = "ML-DSA-44" },
             ref keyMaterialWriter
         );
@@ -248,7 +248,7 @@ public class DefaultCoseKeyConverterTests
         Assert.True(KeyTypeCatalog.TryGet(SecretKeyTypes.Akp, out var descriptor));
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        descriptor.GenerateKeyMaterial(
+        using var generated = descriptor.GenerateKeyMaterial(
             new SecretKeyGenerationParameters { KeySizeBits = 1312 * 8, Curve = "ML-DSA-44" },
             ref keyMaterialWriter
         );

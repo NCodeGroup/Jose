@@ -38,8 +38,8 @@ element by every private member name the catalog knows.**
    `PrivateMembers` name of any registered descriptor's `JwkKeyType`. Members of a type the catalog doesn't know can't
    be told apart, so a name any known type treats as private counts as private. `kty` is read with plain
    `System.Text.Json`, so a number or other non-string `kty` is "not a string".
-4. **Its failures are the argument failures of `JsonWebKey.ContainsPrivateKeyMaterial`.** An element that isn't a JSON
-   object throws `ArgumentException` with `ParamName` `"element"`, and a `null` catalog throws
+4. **It throws only for a bad argument.** An element that isn't a JSON object throws `ArgumentException` with
+   `ParamName` `"element"`, as `JsonWebKey.ContainsPrivateKeyMaterial` does, and a `null` catalog throws
    `ArgumentNullException`. A caller that ignores a set's non-object entries checks `ValueKind` first.
 5. **It returns `bool` and names no member and no value.** Each caller maps the result to its own error.
 6. **Nothing else changes.** `JsonWebKey.ContainsPrivateKeyMaterial` stays as ADR-1573 decision 2 defines it, and the

@@ -29,6 +29,12 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
     private const int IntermediateBitCount = ChunkBitCount << 1; // i.e. 128
     internal const int IntermediateByteCount = IntermediateBitCount >> 3;
 
+    // The input block and the output block of one AES call.
+    private const int BlockPairByteCount = IntermediateByteCount << 1; // i.e. 32
+
+    // The block pair, then the 64-bit A register, then the 64-bit (A ^ t) that UnwrapKey decrypts.
+    private const int WorkspaceByteCount = BlockPairByteCount + (ChunkByteCount << 1); // i.e. 48
+
     private static IEnumerable<KeySizes> StaticLegalCekByteSizes { get; } =
     [new(minSize: IntermediateByteCount, maxSize: int.MaxValue, skipSize: ChunkByteCount)];
 
@@ -87,7 +93,14 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                    R[i] = P[i]
         */
 
-        Span<byte> a = stackalloc byte[ChunkByteCount];
+        using var blockLease = BufferFactory.Rent(
+            WorkspaceByteCount,
+            isSensitive: true,
+            out Span<byte> blocks
+        );
+        var encryptBuffer = blocks[..IntermediateByteCount];
+        var b = blocks[IntermediateByteCount..BlockPairByteCount];
+        var a = blocks.Slice(BlockPairByteCount, ChunkByteCount);
         DefaultIV.CopyTo(a);
 
         using var keyLease = BufferFactory.Rent(
@@ -106,14 +119,6 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                        A = MSB(64, B) ^ t where t = (n*j)+i
                        R[i] = LSB(64, B)
         */
-
-        using var blockLease = BufferFactory.Rent(
-            IntermediateByteCount * 2,
-            isSensitive: true,
-            out Span<byte> blocks
-        );
-        var encryptBuffer = blocks[..IntermediateByteCount];
-        var b = blocks[IntermediateByteCount..];
 
         for (var j = 0; j < 6; ++j)
         {

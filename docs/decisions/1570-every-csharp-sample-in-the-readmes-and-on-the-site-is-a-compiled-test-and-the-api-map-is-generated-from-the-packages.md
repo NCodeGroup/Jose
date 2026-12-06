@@ -9,7 +9,7 @@
 The documentation site ([ADR-1551](1551-the-documentation-site-is-narrative-guides-published-to-github-pages-and-served-at-jose-ncode-io.md))
 and the READMEs show C#, and a sample typed into a page drifts from the API with nothing failing. NCodeGroup/Registration
 keeps both kinds as compiled tests
-([its ADR-1007](https://github.com/NCodeGroup/Registration/blob/main/docs/decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)),
+([its ADR-1007](https://github.com/NCodeGroup/Registration/blob/v0.1.1/docs/decisions/1007-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test.md)),
 as NCode.Disposables and NCode.Buffers do, and records what shapes that: MarkdownSnippets can't write into an `.mdx`
 page, whose MDX rejects its HTML comments; a package's own test project can see internal members a reader can't; and
 MarkdownSnippets and the site's build read sample keys from every C# file, in one key space, and read some marker lines

@@ -164,7 +164,7 @@
           "name": "SecretKeyTypeCatalogExtensions",
           "namespace": "NCode.Jose.Secrets.KeyTypes",
           "kind": "static class",
-          "summary": "Provides extension members for the `ISecretKeyTypeCatalog` abstraction that screen a JSON Web Key element for private key material under the registered key types' rules."
+          "summary": "Provides extension members for the `ISecretKeyTypeCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered key types' rules."
         },
         {
           "id": "ncode-jose-secrets-keytypes-secretkeytypedescriptorextensions",

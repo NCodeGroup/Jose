@@ -9,6 +9,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jose.Secrets.Collections;
+using NCode.Jose.Secrets.KeyMaterial;
+using NCode.Jose.Secrets.Keys;
+using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Jwt.Validation;
 
 namespace NCode.Jose.Site.Reference;
 
@@ -138,6 +145,55 @@ public partial class ApiMapTests
             var component = $"<ApiMap package=\"{package}\" />";
             Assert.Contains(component, page, StringComparison.Ordinal);
         }
+    }
+
+    #endregion
+
+    #region GetKind Tests
+
+    // Each expected value is read from the type's declaration under src/, so a wrong
+    // kind fails here, which the map test, comparing the generator's output with a
+    // file the generator wrote, can't catch.
+    [Theory]
+    [InlineData(typeof(AlgorithmType), "enum")]
+    [InlineData(typeof(ISecretKeyCollection), "interface")]
+    [InlineData(typeof(HashFunctionDelegate), "delegate")]
+    [InlineData(typeof(KeyMetadata), "record struct")]
+    [InlineData(typeof(JoseLibrary), "struct")]
+    [InlineData(typeof(SecretKeyExtensions), "static class")]
+    [InlineData(typeof(JoseCredentials), "abstract record")]
+    [InlineData(typeof(RemoteSigningAlgorithm), "record")]
+    [InlineData(typeof(AsymmetricSecretKey), "abstract class")]
+    [InlineData(typeof(ExportedPublicKey), "class")]
+    public void GetKind_WhenGivenAPackageType_ReturnsItsDeclaredKind(
+        Type type,
+        string expected
+    )
+    {
+        var kind = GetKind(type);
+
+        Assert.Equal(expected, kind);
+    }
+
+    #endregion
+
+    #region FormatName Tests
+
+    [Theory]
+    [InlineData(typeof(ExportedPublicKey), "ExportedPublicKey")]
+    [InlineData(typeof(JwtValidationHandler<>), "JwtValidationHandler<TRequirement>")]
+    [InlineData(
+        typeof(AlgorithmCodes.DigitalSignature),
+        "AlgorithmCodes.DigitalSignature"
+    )]
+    public void FormatName_WhenGivenAPackageType_ReturnsItsCSharpName(
+        Type type,
+        string expected
+    )
+    {
+        var name = FormatName(type);
+
+        Assert.Equal(expected, name);
     }
 
     #endregion

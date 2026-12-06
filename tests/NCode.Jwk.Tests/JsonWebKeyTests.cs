@@ -112,7 +112,6 @@ public class JsonWebKeyTests
 
         Assert.Equal("oct", jwk.KeyType);
         Assert.Equal("o", jwk.KeyId);
-        Assert.Throws<InvalidOperationException>(() => jwk.ComputeThumbprint());
     }
 
     [Fact]

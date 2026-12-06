@@ -73,6 +73,19 @@ public class JsonWebKeySetTests
     }
 
     [Fact]
+    public void Constructor_WithDescriptors_WhenKeyCarriesContributedPrivateMember_ReportsParamNameElement()
+    {
+        var element = JsonElement.Parse(ContributedPrivateKeySetJson);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new JsonWebKeySet(element, [XkpType])
+        );
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Deserialize_WhenKeyCarriesStandardPrivateMember_ReportsParamNameNull()
     {
         var exception = Assert.Throws<ArgumentException>(() =>

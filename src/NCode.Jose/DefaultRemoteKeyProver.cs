@@ -19,7 +19,7 @@ namespace NCode.Jose;
 /// <see cref="RemoteKeyRefusedException"/>; any other failure propagates.
 /// </summary>
 // See [NCodeGroup/identity ADR-1476](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1476-the-management-api-creates-a-tenants-remote-key-and-binds-one-only-after-proving-it.md).
-// See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1575.
 // See [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md).
 internal sealed class DefaultRemoteKeyProver(
     IJoseSerializer joseSerializer,
@@ -118,7 +118,7 @@ internal sealed class DefaultRemoteKeyProver(
         }
     }
 
-    // See [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md).
+    // See ADR-1575.
     private async ValueTask ProveDecryptionAsync(
         SecretKey key,
         KeyManagementAlgorithm keyManagementAlgorithm,

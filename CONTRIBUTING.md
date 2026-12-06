@@ -23,11 +23,22 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | The gate, the full one CI runs | `./build/gate.ps1` |
 | The local gate before a push | `./build/gate.ps1 -Fast` |
 | Only the tests a filter matches | `./build/gate.ps1 -Fast -Filter 'FullyQualifiedName~OrderStore'` |
+| Copy the README samples from the tests | `dotnet mdsnippets` |
+| Rewrite the API map from the packages | `$env:NCODE_JOSE_UPDATE_API_MAP = '1'; dotnet test tests/NCode.Jose.Site.Tests --filter FullyQualifiedName~ApiMapTests; Remove-Item Env:NCODE_JOSE_UPDATE_API_MAP` |
 | Format C# | `dotnet csharpier format .` |
 
-The Definition of Done checks the decision index, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. The gate, `./build/gate.ps1`, first checks the build guards of `Directory.Build.targets` and `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`), then runs the Definition of Done, `./build/dod.ps1`. CI runs `./build/gate.ps1` on every pull request.
+The Definition of Done checks the decision index, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. The gate, `./build/gate.ps1`, first checks the build guards of `Directory.Build.targets` and `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`), then restores the tools, checks the sample keys and that the READMEs' samples match their tests, and runs the Definition of Done, `./build/dod.ps1`, whose Test stage also runs the site's samples and the API map test. CI runs `./build/gate.ps1` on every pull request. A README sample is a test in its package's test project: change it there and run `dotnet mdsnippets` to copy it into the README ([ADR-1570](docs/decisions/1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md)).
 
 CI fails when the tests cover less than 90% of the statements or 80% of the branches, the OpenSSF Best Practices gold thresholds, as `./.template/Test-Coverage.ps1` reports from the coverage the tests write ([the decision](docs/decisions/project-template/0026-tests-gate-coverage-at-the-gold-thresholds-and-a-release-waits-for-them.md)). `./build/dod.ps1` collects it and runs the check in its Coverage stage once the solution has a `*.Tests` project. Run `./.template/Test-Coverage.ps1` after the tests to see the figures.
+
+## Documentation Site
+
+The site's pages are in `docs/site/`, served at <https://jose.ncode.io/>. The shared toolchain in [NCodeGroup/docs](https://github.com/NCodeGroup/docs) builds them, and this repository holds no `package.json`, no lockfile and no Node.js code of its own ([ADR-1551](docs/decisions/1551-the-documentation-site-is-narrative-guides-published-to-github-pages-and-served-at-jose-ncode-io.md)); the toolchain's `CONTRACT.md` is the reference for pages, links and components. `.github/workflows/docs.yml` builds the site on every pull request and publishes it on every push to `main`.
+
+- A page is an `.mdx` file with a `title` in its frontmatter, listed in the `sidebar` of `docs/site/site.config.json`. Link another page from the site's root, with a trailing slash: `[keys](/guides/keys/)`. A guide has a `## Pitfalls` section.
+- A page holds no C# of its own: it includes a sample with an empty `cs snippet=<Key>` code block. A site sample is a fact in `tests/NCode.Jose.Site.Tests`, in the file named for its page, with the sample between `// begin-snippet: Site<Name>` and `// end-snippet` ([ADR-1570](docs/decisions/1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md)).
+- `docs/site/_components/data/api-map.json` is written by the API map test, never by hand: a change to a public type rewrites it with the command in the table above.
+- To see the site, clone NCodeGroup/docs into a folder named `docs` beside the main checkout and set it up as its README says. Then `node build/site.mjs dev` serves it, `node build/site.mjs build --out <folder>` builds it as CI does, and `node build/site.mjs check --out <folder>` checks its layout. `build/site.mjs` is the toolchain's launcher, copied unchanged from its `fixture/build/site.mjs`.
 
 ## Make a Change
 

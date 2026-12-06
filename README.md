@@ -52,10 +52,8 @@ var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Col
 var encoder = provider.GetRequiredService<IJwtEncoder>();
 var validator = provider.GetRequiredService<IJwtValidator>();
 
-var key = keyFactory.CreateSymmetric(
-    new KeyMetadata { KeyId = "hmac-1" },
-    RandomNumberGenerator.GetBytes(32)
-);
+var keyBytes = RandomNumberGenerator.GetBytes(32);
+var key = keyFactory.CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
 if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
     throw new InvalidOperationException("HS256 is not registered.");
 
@@ -74,15 +72,12 @@ var token = await encoder.EncodeAsync(
     CancellationToken.None
 );
 
-var result = await validator.ValidateAsync(
-    token,
-    new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
-        .UseValidationKeys([key])
-        .ValidateIssuer("https://issuer.example")
-        .ValidateAudience("https://api.example")
-        .ValidateTokenLifeTime(),
-    CancellationToken.None
-);
+var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
+    .UseValidationKeys([key])
+    .ValidateIssuer("https://issuer.example")
+    .ValidateAudience("https://api.example")
+    .ValidateTokenLifeTime();
+var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
 ```
 <!-- endSnippet -->
 

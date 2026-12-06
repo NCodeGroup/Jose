@@ -284,15 +284,35 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Symmetric();
         var parameters = Params(256);
 
-        var material = Generate(descriptor, parameters, out var keyMaterial);
+        using var material = Generate(descriptor, parameters, out var keyMaterial);
         var expectedSecretMaterial = BinaryTextEncoding.EncodeToString(
             keyMaterial,
             BinaryTextFormat.Base64UrlStrict
         );
 
+        var secretMaterial = Assert.IsType<Secret<char>>(material.SecretMaterial);
+        var revealed = secretMaterial.Reveal().ToString();
         Assert.Equal(32, keyMaterial.Length);
         Assert.Equal(256, material.KeySizeBits);
-        Assert.Equal(expectedSecretMaterial, material.SecretMaterial);
+        Assert.Equal(expectedSecretMaterial, revealed);
+    }
+
+    [Fact]
+    public void Symmetric_GenerateKeyMaterial_PrintsNoMaterial()
+    {
+        var descriptor = Symmetric();
+        var parameters = Params(256);
+
+        using var material = Generate(descriptor, parameters, out var keyMaterial);
+        var revealed = BinaryTextEncoding.EncodeToString(
+            keyMaterial,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var secretText = material.SecretMaterial?.ToString();
+        var text = material.ToString();
+
+        Assert.Equal("[REDACTED]", secretText);
+        Assert.DoesNotContain(revealed, text, StringComparison.Ordinal);
     }
 
     [Fact]

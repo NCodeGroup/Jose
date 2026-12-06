@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.KeyMaterial;
 /// Describes the key material a <see cref="ISecretKeyTypeDescriptor"/> generated and wrote to its caller's writer. The
 /// instance owns its <see cref="SecretMaterial"/>, and disposing it zeroes that material.
 /// </summary>
-// See ADR-1571.
+// See ADR-1572.
 [PublicAPI]
 public sealed class GeneratedSecretKeyMaterial : IDisposable
 {
@@ -31,7 +31,7 @@ public sealed class GeneratedSecretKeyMaterial : IDisposable
     /// and is zeroed when this instance is disposed, or <c>null</c> when the key has no externally-held material to
     /// reveal. Populated only for symmetric keys; asymmetric private keys are never surfaced.
     /// </summary>
-    // See [NCodeGroup/identity ADR-1050](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1050-a-secret-is-generated-by-the-server-revealed-once-and-never-cached.md) and ADR-1571.
+    // See [NCodeGroup/identity ADR-1050](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1050-a-secret-is-generated-by-the-server-revealed-once-and-never-cached.md) and ADR-1572.
     public required Secret<char>? SecretMaterial { get; init; }
 
     /// <summary>

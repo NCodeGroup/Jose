@@ -12,7 +12,7 @@ using Xunit;
 
 namespace NCode.Jose.Secrets.GoogleCloudKms.Tests;
 
-public class SecretsLibraryRegistrationTests : BaseTests
+public class DefaultRegistrationTests : BaseTests
 {
     private const string KeyRing =
         "projects/my-project/locations/us-central1/keyRings/ncode-identity";

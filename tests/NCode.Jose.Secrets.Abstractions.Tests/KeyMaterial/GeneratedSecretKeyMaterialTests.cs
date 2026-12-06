@@ -5,7 +5,7 @@ using NCode.Buffers;
 
 namespace NCode.Jose.Secrets.KeyMaterial;
 
-// See ADR-1571.
+// See ADR-1572.
 public class GeneratedSecretKeyMaterialTests
 {
     private const string SecretText = "c2VjcmV0";

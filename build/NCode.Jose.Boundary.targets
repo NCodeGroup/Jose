@@ -1,0 +1,102 @@
+<Project>
+  <!-- The NCode.Jose product's allowed packages (ADR-1549 decision 6) and namespaces (ADR-1538 decision 5). -->
+  <ItemGroup>
+    <NCodeJoseAllowedPackage Include="Microsoft.Extensions.DependencyInjection.Abstractions;Microsoft.Extensions.Options;Microsoft.Extensions.Primitives;Microsoft.Extensions.Logging;Microsoft.Extensions.Logging.Abstractions;Microsoft.Extensions.Configuration.Binder" />
+    <NCodeJoseAllowedPackage Include="System.Formats.Cbor;Nerdbank.Streams" />
+    <NCodeJoseAllowedPackage Include="NCode.Buffers;NCode.Disposables;NCode.PropertyBag;NCode.LiveCollections;NCode.LiveCollections.Abstractions;NCode.Registration" />
+    <NCodeJoseAllowedPackage
+      Include="AWSSDK.KeyManagementService;AWSSDK.SecurityToken"
+      Project="NCode.Jose.Secrets.AwsKms"
+    />
+    <NCodeJoseAllowedPackage
+      Include="Azure.Identity;Azure.Security.KeyVault.Keys"
+      Project="NCode.Jose.Secrets.AzureKeyVault"
+    />
+    <NCodeJoseAllowedPackage
+      Include="Google.Cloud.Kms.V1"
+      Project="NCode.Jose.Secrets.GoogleCloudKms"
+    />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_NCodeJoseBoundaryName>$(MSBuildProjectName)</_NCodeJoseBoundaryName>
+    <_NCodeJoseBoundaryName Condition="$(MSBuildProjectName.EndsWith('.Tests'))"
+      >$(MSBuildProjectName.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectName.Length), 6))))</_NCodeJoseBoundaryName>
+    <_NCodeJoseBoundaryName Condition="$(MSBuildProjectName.EndsWith('.Benchmarks'))"
+      >$(MSBuildProjectName.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectName.Length), 11))))</_NCodeJoseBoundaryName>
+    <_NCodeJoseNamespaceRoot>$(_NCodeJoseBoundaryName)</_NCodeJoseNamespaceRoot>
+    <_NCodeJoseNamespaceRoot Condition="$(_NCodeJoseBoundaryName.EndsWith('.Abstractions'))"
+      >$(_NCodeJoseBoundaryName.Substring(0, $([MSBuild]::Subtract($(_NCodeJoseBoundaryName.Length), 13))))</_NCodeJoseNamespaceRoot>
+  </PropertyGroup>
+
+  <!-- A shipping project references only the allowed packages, each where its Project metadata allows it, and no shared
+       framework. A reference with PrivateAssets="all", one the SDK adds and a GlobalPackageReference reach no consumer. -->
+  <Target
+    Name="RequireNCodeJoseBoundary"
+    AfterTargets="ResolveReferences"
+    Condition="'$(IsPackable)' != 'false'"
+  >
+    <ItemGroup>
+      <_NCodeJoseAllowedHere
+        Include="@(NCodeJoseAllowedPackage)"
+        Condition="'%(NCodeJoseAllowedPackage.Project)' == '' Or '%(NCodeJoseAllowedPackage.Project)' == '$(MSBuildProjectName)'"
+      />
+      <_NCodeJosePackage
+        Include="@(PackageReference)"
+        Condition="'%(PackageReference.PrivateAssets)' != 'all' And '%(PackageReference.IsImplicitlyDefined)' != 'true'"
+      />
+      <_NCodeJoseRefusedPackage
+        Include="@(_NCodeJosePackage)"
+        Exclude="@(_NCodeJoseAllowedHere);@(GlobalPackageReference)"
+      />
+      <_NCodeJoseRefusedFramework
+        Include="@(FrameworkReference)"
+        Condition="'%(FrameworkReference.IsImplicitlyDefined)' != 'true'"
+      />
+    </ItemGroup>
+    <Error
+      Condition="'@(_NCodeJoseRefusedPackage)' != ''"
+      Text="$(MSBuildProjectName) is an NCode.Jose package, which references only the packages build/NCode.Jose.Boundary.targets allows, not @(_NCodeJoseRefusedPackage, ', ') (ADR-1549)."
+    />
+    <Error
+      Condition="'@(_NCodeJoseRefusedFramework)' != ''"
+      Text="$(MSBuildProjectName) is an NCode.Jose package, which references no shared framework, not @(_NCodeJoseRefusedFramework, ', ') (ADR-1549)."
+    />
+  </Target>
+
+  <!-- Every project's root namespace and declared namespaces start with its name without .Tests, .Benchmarks and
+       .Abstractions; the analyzers and their tests, whose sources hold other namespaces as test input, are the build's
+       tools, not the product. -->
+  <Target
+    Name="RequireNCodeJoseNamespaces"
+    AfterTargets="ResolveReferences"
+    Condition="'$(MSBuildProjectName)' != 'NCode.Jose.Analyzers' And '$(MSBuildProjectName)' != 'NCode.Jose.Analyzers.Tests'"
+  >
+    <PropertyGroup>
+      <_NCodeJoseRootNamespace>$(RootNamespace)</_NCodeJoseRootNamespace>
+      <_NCodeJoseRootNamespace Condition="'$(_NCodeJoseRootNamespace)' == ''"
+        >$(MSBuildProjectName)</_NCodeJoseRootNamespace>
+      <_NCodeJoseNamespacePattern>(?m)^[ \t]*namespace[ \t]+(?!$(_NCodeJoseNamespaceRoot.Replace('.', '\.'))(?![A-Za-z0-9_]))</_NCodeJoseNamespacePattern>
+      <_NCodeJoseIntermediateFolder Condition="'$(BaseIntermediateOutputPath)' != ''"
+        >$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))</_NCodeJoseIntermediateFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_NCodeJoseSource
+        Include="@(Compile)"
+        Condition="'$(_NCodeJoseIntermediateFolder)' == '' Or !$([System.String]::Copy('%(Compile.FullPath)').StartsWith('$(_NCodeJoseIntermediateFolder)'))"
+      />
+      <_NCodeJoseOutsideNamespace
+        Include="@(_NCodeJoseSource)"
+        Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(_NCodeJoseSource.FullPath)')), '$(_NCodeJoseNamespacePattern)'))"
+      />
+    </ItemGroup>
+    <Error
+      Condition="'$(_NCodeJoseRootNamespace)' != '$(_NCodeJoseNamespaceRoot)' And !$(_NCodeJoseRootNamespace.StartsWith('$(_NCodeJoseNamespaceRoot).'))"
+      Text="$(MSBuildProjectName) is an NCode.Jose project, whose root namespace starts with its name without .Tests, .Benchmarks and .Abstractions, $(_NCodeJoseNamespaceRoot), not $(_NCodeJoseRootNamespace) (ADR-1538)."
+    />
+    <Error
+      Condition="'@(_NCodeJoseOutsideNamespace)' != ''"
+      Text="$(MSBuildProjectName) is an NCode.Jose project, whose namespaces start with its name without .Tests, .Benchmarks and .Abstractions, $(_NCodeJoseNamespaceRoot): @(_NCodeJoseOutsideNamespace->'%(Filename)%(Extension)', ', ') declares another (ADR-1538)."
+    />
+  </Target>
+</Project>

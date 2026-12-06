@@ -5,4 +5,27 @@
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
   <PropertyGroup></PropertyGroup>
+
+  <!-- The repository's own analyzers run in every project but themselves and their tests: NCJ0001, NCJ0002, NCJ0003 and
+       NCJ0006 (ADR-1549). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'NCode.Jose.Analyzers' And '$(MSBuildProjectName)' != 'NCode.Jose.Analyzers.Tests'">
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)analyzers/NCode.Jose.Analyzers/NCode.Jose.Analyzers.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+      PrivateAssets="all"
+    />
+  </ItemGroup>
+
+  <!-- Banned APIs (RS0030) beside build/BannedSymbols.txt (ADR-1549): the lenient text encodings, the .NET Base64,
+       base64url and hexadecimal members and the property-bag factories in every project, tests included, and the bare
+       buffer sources in every project whose name does not end .Tests. Directory.Build.targets adds the Unix-time bans
+       to the shipping projects. -->
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Encoding.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.PropertyBag.txt" />
+  </ItemGroup>
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Buffers.txt" />
+  </ItemGroup>
 </Project>

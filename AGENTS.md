@@ -25,7 +25,7 @@ Run from the repository root in PowerShell 7.6 or later.
 
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack), and `dotnet csharpier format .` fixes its Format stage; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): the build guards check, `./build/Test-BuildGuards.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 
 ## Landing
 
@@ -39,7 +39,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - merge: person
 - follow-ups: issues
 - follow-up-label: follow-up
-- gate: ./build/dod.ps1 -Fast
+- gate: ./build/gate.ps1 -Fast
 - protect: none
 - pr-format: none
 - review-bots: ncode-review

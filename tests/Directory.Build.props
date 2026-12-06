@@ -1,0 +1,10 @@
+<Project>
+  <!-- MSBuild uses the first Directory.Build.props found walking up, so explicitly import the
+       repository-root one to inherit shared metadata, analyzers, and provenance settings. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Test projects: the build compiles them, the Definition of Done runs them, and nothing packs them (ADR-1559). -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

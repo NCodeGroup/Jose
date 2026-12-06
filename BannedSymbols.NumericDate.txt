@@ -1,0 +1,3 @@
+# The Unix-time factories throw on out-of-range input, so a wire-supplied NumericDate could fault the caller; shipping code reads one through NCode.Jose.Json.DateCoercion (RS0030, ADR-1549, ADR-1563).
+M:System.DateTimeOffset.FromUnixTimeSeconds(System.Int64);Throws on out-of-range input. Use NCode.Jose.Json.DateCoercion.TryFromNumericDate / TryParseNumericDate or JsonElement.TryGetNumericDate (ADR-1549).
+M:System.DateTimeOffset.FromUnixTimeMilliseconds(System.Int64);Throws on out-of-range input. Use NCode.Jose.Json.DateCoercion.TryFromNumericDate / TryParseNumericDate or JsonElement.TryGetNumericDate (ADR-1549).

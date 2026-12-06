@@ -32,15 +32,21 @@ public class JsonWebKeySetTests
     [Fact]
     public void Parse_WhenKeyCarriesContributedPrivateMember_ThrowsForTheWholeSet()
     {
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             JsonWebKeySet.Parse(ContributedPrivateKeySetJson, [XkpType])
         );
+
+        Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Parse_WhenKeyCarriesStandardPrivateMember_ThrowsForTheWholeSet()
     {
-        Assert.Throws<ArgumentException>(() => JsonWebKeySet.Parse(StandardPrivateKeySetJson));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKeySet.Parse(StandardPrivateKeySetJson)
+        );
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -48,15 +54,20 @@ public class JsonWebKeySetTests
     {
         var element = JsonElement.Parse(StandardPrivateKeySetJson);
 
-        Assert.Throws<ArgumentException>(() => new JsonWebKeySet(element));
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKeySet(element));
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Deserialize_WhenKeyCarriesStandardPrivateMember_Throws()
     {
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             JsonSerializer.Deserialize<JsonWebKeySet>(StandardPrivateKeySetJson)
         );
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

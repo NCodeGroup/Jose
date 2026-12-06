@@ -44,6 +44,7 @@ public class JsonWebKeyContributedTypeTests
             CreateXkp("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""")
         );
 
+        Assert.Equal("element", exception.ParamName);
         Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
     }
 
@@ -59,9 +60,12 @@ public class JsonWebKeyContributedTypeTests
     [Fact]
     public void Constructor_WhenContributedTypeCarriesStandardPrivateName_Throws()
     {
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             CreateXkp("""{"kty":"XKP","pub":"AQID","d":"BAUG"}""")
         );
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

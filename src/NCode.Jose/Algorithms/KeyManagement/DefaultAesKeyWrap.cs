@@ -87,21 +87,15 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                    R[i] = P[i]
         */
 
-        Span<byte> a = stackalloc byte[sizeof(long)];
+        Span<byte> a = stackalloc byte[ChunkByteCount];
         DefaultIV.CopyTo(a);
 
-        using var lease = BufferFactory.Rent(
+        using var keyLease = BufferFactory.Rent(
             contentKey.Length,
             isSensitive: true,
-            out Memory<byte> leaseMemory
+            out Span<byte> r
         );
-        contentKey.CopyTo(leaseMemory.Span);
-        ReadOnlyMemory<byte> keyMemory = leaseMemory;
-
-        var r = Enumerable
-            .Range(0, n)
-            .Select(i => keyMemory.Slice(i * ChunkByteCount, ChunkByteCount))
-            .ToArray();
+        contentKey.CopyTo(r);
 
         /*
            2) Calculate intermediate values.
@@ -113,23 +107,30 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                        R[i] = LSB(64, B)
         */
 
-        Span<byte> encryptBuffer = stackalloc byte[IntermediateByteCount];
+        using var blockLease = BufferFactory.Rent(
+            IntermediateByteCount * 2,
+            isSensitive: true,
+            out Span<byte> blocks
+        );
+        var encryptBuffer = blocks[..IntermediateByteCount];
+        var b = blocks[IntermediateByteCount..];
 
         for (var j = 0; j < 6; ++j)
         {
             for (var i = 0; i < n; ++i)
             {
                 var t = n * j + i + 1u; // coerce as Int64
+                var ri = r.Slice(i * ChunkByteCount, ChunkByteCount);
 
-                Concat(a, r[i].Span, encryptBuffer);
+                Concat(a, ri, encryptBuffer);
                 // AES(K, A | R[i]) is AES on one 128-bit block (RFC 3394 §2.2.1), which is what ECB over exactly one
                 // block computes: no message is encrypted in ECB mode here.
-                var b = aes.EncryptEcb(encryptBuffer, PaddingMode.None).AsMemory();
+                aes.EncryptEcb(encryptBuffer, b, PaddingMode.None);
 
-                b[..ChunkByteCount].Span.CopyTo(a);
+                b[..ChunkByteCount].CopyTo(a);
                 Xor(a, t, a);
 
-                r[i] = b[ChunkByteCount..];
+                b[ChunkByteCount..].CopyTo(ri);
             }
         }
 
@@ -279,18 +280,6 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
 
         a.CopyTo(destination);
         b.CopyTo(destination[a.Length..]);
-    }
-
-    private static void Concat(
-        ReadOnlySpan<byte> prepend,
-        IEnumerable<ReadOnlyMemory<byte>> buffers,
-        Span<byte> destination
-    )
-    {
-        prepend.CopyTo(destination);
-        destination = destination[prepend.Length..];
-
-        Concat(buffers, destination);
     }
 
     private static void Concat(IEnumerable<ReadOnlyMemory<byte>> buffers, Span<byte> destination)

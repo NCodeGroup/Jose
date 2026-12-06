@@ -44,7 +44,8 @@ public sealed class JsonWebKey
             ["SHA3-512"] = "sha3-512",
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    // HashAlgorithmNameExtensions' refused names, copied: NCode.Jwk cannot depend on NCode.Jose.Abstractions (ADR-1571).
+    // HashAlgorithmNameExtensions' refused names, copied: NCode.Jwk cannot depend on NCode.Jose.Abstractions
+    // (ADR-1571).
     private static string GetPermittedHashName(HashAlgorithmName hashAlgorithmName)
     {
         var name = hashAlgorithmName.Name;
@@ -407,7 +408,9 @@ public sealed class JsonWebKey
     /// </summary>
     /// <param name="hashAlgorithmName">The hash algorithm to use.</param>
     /// <returns>The thumbprint URI.</returns>
-    /// <exception cref="ArgumentException">The hash algorithm has no name or is <c>MD5</c>.</exception>
+    /// <exception cref="ArgumentException">
+    /// The hash algorithm has no name, is <c>MD5</c>, or is one of those listed that the platform does not implement.
+    /// </exception>
     /// <exception cref="NotSupportedException">
     /// The hash algorithm is not one of those listed, or the key has no <see cref="KeyTypeDescriptor"/>.
     /// </exception>
@@ -436,8 +439,9 @@ public sealed class JsonWebKey
     /// </param>
     /// <returns>The thumbprint URI.</returns>
     /// <exception cref="ArgumentException">
-    /// The hash algorithm has no name, is <c>MD5</c> or is not one the platform implements, the hash name is empty or contains a character that is not a URI unreserved
-    /// character, or the hash name differs from the registry name of a hash algorithm that has one.
+    /// The hash algorithm has no name, is <c>MD5</c> or is not one the platform implements, the hash name is empty or
+    /// contains a character that is not a URI unreserved character, or the hash name differs from the registry name
+    /// of a hash algorithm that has one.
     /// </exception>
     /// <exception cref="NotSupportedException">The key has no <see cref="KeyTypeDescriptor"/>.</exception>
     public string ComputeThumbprintUri(HashAlgorithmName hashAlgorithmName, string hashName)

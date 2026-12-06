@@ -190,10 +190,9 @@ public class JsonWebKeyThumbprintTests
     )
     {
         var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+        var hash = new HashAlgorithmName(algorithm);
 
-        var exception = Assert.Throws<ArgumentException>(() =>
-            jwk.ComputeThumbprint(new HashAlgorithmName(algorithm))
-        );
+        var exception = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprint(hash));
 
         Assert.Equal("hashAlgorithmName", exception.ParamName);
         Assert.StartsWith(
@@ -201,6 +200,7 @@ public class JsonWebKeyThumbprintTests
             exception.Message,
             StringComparison.Ordinal
         );
+        Assert.Null(exception.InnerException);
     }
 
     [Fact]
@@ -208,10 +208,9 @@ public class JsonWebKeyThumbprintTests
     {
         const string algorithm = "NOT-A-HASH";
         var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+        var hash = new HashAlgorithmName(algorithm);
 
-        var exception = Assert.Throws<ArgumentException>(() =>
-            jwk.ComputeThumbprint(new HashAlgorithmName(algorithm))
-        );
+        var exception = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprint(hash));
 
         Assert.Equal("hashAlgorithmName", exception.ParamName);
         Assert.StartsWith(
@@ -230,10 +229,9 @@ public class JsonWebKeyThumbprintTests
     )
     {
         var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
+        var hash = new HashAlgorithmName(algorithm);
 
-        var exception = Assert.Throws<ArgumentException>(() =>
-            jwk.ComputeThumbprintUri(new HashAlgorithmName(algorithm))
-        );
+        var exception = Assert.Throws<ArgumentException>(() => jwk.ComputeThumbprintUri(hash));
 
         Assert.Equal("hashAlgorithmName", exception.ParamName);
         Assert.StartsWith(
@@ -241,6 +239,7 @@ public class JsonWebKeyThumbprintTests
             exception.Message,
             StringComparison.Ordinal
         );
+        Assert.Null(exception.InnerException);
     }
 
     [Fact]
@@ -258,5 +257,6 @@ public class JsonWebKeyThumbprintTests
             exception.Message,
             StringComparison.Ordinal
         );
+        Assert.Null(exception.InnerException);
     }
 }

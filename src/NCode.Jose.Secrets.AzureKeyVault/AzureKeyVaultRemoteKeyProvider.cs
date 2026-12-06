@@ -624,6 +624,13 @@ internal class AzureKeyVaultRemoteKeyProvider(
         }
     }
 
+    /// <summary>
+    /// Gets the configured tag prefix, which the name of every tag that the provider writes or reads begins with.
+    /// </summary>
+    /// <returns>The configured tag prefix.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the configured tag prefix is not set.
+    /// </exception>
     private string GetTagPrefix()
     {
         var tagPrefix = ProviderOptions.Value.TagPrefix;
@@ -637,6 +644,16 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return tagPrefix;
     }
 
+    /// <summary>
+    /// Creates the listing of a key version when it is enabled, its group tag under the tag prefix is set and its
+    /// deployment tag equals the requested deployment.
+    /// </summary>
+    /// <param name="properties">The properties of the key version.</param>
+    /// <param name="deployment">The deployment whose keys are listed.</param>
+    /// <param name="tagPrefix">The configured tag prefix, which the names of the tags read begin with.</param>
+    /// <returns>
+    /// The listing of the key version, or <see langword="null"/> when it is not one of the deployment's enabled keys.
+    /// </returns>
     private static RemoteKeyListing? CreateListing(
         KeyProperties properties,
         string deployment,
@@ -681,6 +698,17 @@ internal class AzureKeyVaultRemoteKeyProvider(
         };
     }
 
+    /// <summary>
+    /// Creates the options of an RSA key of the request's key size, with the operations of the request's row and the
+    /// tags under the tag prefix.
+    /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <param name="name">The name of the Key Vault key.</param>
+    /// <param name="hardwareProtected">Whether the key is protected by a hardware security module.</param>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <returns>
+    /// The options of the key.
+    /// </returns>
     private static CreateRsaKeyOptions CreateRsaOptions(
         RemoteKeyCreationRequest request,
         string name,
@@ -697,6 +725,20 @@ internal class AzureKeyVaultRemoteKeyProvider(
         return options;
     }
 
+    /// <summary>
+    /// Creates the options of an ECC key on the request's curve, with the operations of the request's row and the tags
+    /// under the tag prefix.
+    /// </summary>
+    /// <param name="request">The key to create.</param>
+    /// <param name="name">The name of the Key Vault key.</param>
+    /// <param name="hardwareProtected">Whether the key is protected by a hardware security module.</param>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <returns>
+    /// The options of the key.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the algorithm of <paramref name="request"/> names no curve.
+    /// </exception>
     private static CreateEcKeyOptions CreateEcOptions(
         RemoteKeyCreationRequest request,
         string name,
@@ -733,6 +775,16 @@ internal class AzureKeyVaultRemoteKeyProvider(
             ),
         };
 
+    /// <summary>
+    /// Adds the operations of the request's row, and the tags under the tag prefix that name the key's owner, secret,
+    /// algorithm, group and deployment, to the options of a key.
+    /// </summary>
+    /// <param name="options">The options of the key to create.</param>
+    /// <param name="request">The key to create.</param>
+    /// <param name="tagPrefix">The configured tag prefix.</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown when the algorithm of <paramref name="request"/> is not a signing or decryption row.
+    /// </exception>
     private static void AddOperationsAndTags(
         CreateKeyOptions options,
         RemoteKeyCreationRequest request,

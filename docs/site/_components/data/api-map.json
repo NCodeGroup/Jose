@@ -129,7 +129,7 @@
           "name": "EccCurveSpecification",
           "namespace": "NCode.Jose.Secrets.KeyTypes",
           "kind": "class",
-          "summary": "Describes a supported elliptic curve: its `JWK``crv` name, its size in bits, and the underlying `ECCurve` used to generate and name keys. This is the single source of truth for elliptic curves, shared by key generation and `JWK` publication."
+          "summary": "Describes a supported elliptic curve: its `JWK` `crv` name, its size in bits, and the underlying `ECCurve` used to generate and name keys. This is the single source of truth for elliptic curves, shared by key generation and `JWK` publication."
         },
         {
           "id": "ncode-jose-secrets-keytypes-iecccurvecatalog",
@@ -760,7 +760,7 @@
           "name": "AlgorithmCurve",
           "namespace": "NCode.Jose.Algorithms",
           "kind": "class",
-          "summary": "Describes one curve that an `AlgorithmKeyType` accepts keys on, by its `JWK``crv` name and the size of its keys. Two curves can share a size, as P-256 and secp256k1 or Ed25519 and X25519 do, so a curve is told apart by its name, and a key's size is checked against its curve's."
+          "summary": "Describes one curve that an `AlgorithmKeyType` accepts keys on, by its `JWK` `crv` name and the size of its keys. Two curves can share a size, as P-256 and secp256k1 or Ed25519 and X25519 do, so a curve is told apart by its name, and a key's size is checked against its curve's."
         },
         {
           "id": "ncode-jose-algorithms-algorithmkeytype",
@@ -795,7 +795,7 @@
           "name": "EccSignatureAlgorithmSpecification",
           "namespace": "NCode.Jose.Algorithms",
           "kind": "class",
-          "summary": "Describes an `ECDSA``JWS` signature algorithm (RFC 7518 §3.4): its `alg` code, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not."
+          "summary": "Describes an `ECDSA` `JWS` signature algorithm (RFC 7518 §3.4): its `alg` code, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not."
         },
         {
           "id": "ncode-jose-algorithms-hashalgorithmnameextensions",
@@ -1164,7 +1164,7 @@
           "name": "DefaultRegistration",
           "namespace": "NCode.Jose.EdDsa",
           "kind": "static class",
-          "summary": "Provides extension methods for `IServiceBuilder` to register clean-room `OKP` (RFC 8037) support — the `OKP` secret-key type, `EdDSA` signing over Ed25519 and Ed448 (the `EdDSA`, `Ed25519` and `Ed448``JWS` signature algorithms, RFC 9864), and `ECDH-ES` key agreement over X25519 and X448."
+          "summary": "Provides extension methods for `IServiceBuilder` to register clean-room `OKP` (RFC 8037) support — the `OKP` secret-key type, `EdDSA` signing over Ed25519 and Ed448 (the `EdDSA`, `Ed25519` and `Ed448` `JWS` signature algorithms, RFC 9864), and `ECDH-ES` key agreement over X25519 and X448."
         },
         {
           "id": "ncode-jose-eddsa-keytypes-okpsecretkeytypedescriptor",
@@ -1191,7 +1191,7 @@
           "name": "DefaultRegistration",
           "namespace": "NCode.Jose.Secp256k1",
           "kind": "static class",
-          "summary": "Provides extension methods for `IServiceBuilder` to register secp256k1 support: the secp256k1 curve (`JWK``crv``secp256k1`) and the `ES256K``JWS` signature algorithm (RFC 8812)."
+          "summary": "Provides extension methods for `IServiceBuilder` to register secp256k1 support: the secp256k1 curve (`JWK` `crv` `secp256k1`) and the `ES256K` `JWS` signature algorithm (RFC 8812)."
         }
       ]
     },

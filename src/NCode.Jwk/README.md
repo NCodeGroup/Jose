@@ -54,8 +54,8 @@ converter throw `ArgumentException` when the members carry a standard private me
 the member, never its value. Each refusal's `ParamName` names the caller's own argument, such as `json` for
 `JsonWebKey.Parse` and `JsonWebKeySet.Parse`, `members` for a constructor that takes a `JsonObject` and `element` for
 one that takes a `JsonElement`, and is `null` when `System.Text.Json` reads the key or the set. A `JsonWebKeySet` whose
-key carries one is refused whole. An `oct` key holds only its metadata, since its `k` is private. Code that reports a
-private key with an error of its own tests the members first with
+key carries a private member is refused whole. An `oct` key holds only its metadata, since its `k` is private. Code that
+reports a private key with an error of its own tests the members first with
 `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)`, then builds the key. `ToString()` names a key by its
 `kty` and `kid`, and a set by its number of keys and their names; `ToJsonString()` returns the JSON. A private key
 belongs in the key model of `NCode.Jose.Secrets`, never in a `JsonWebKey`. See

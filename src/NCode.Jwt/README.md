@@ -1,4 +1,8 @@
+<!-- template:package-header -->
 # NCode.Jwt
+
+[![CI](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FJose%2Fmain%2Fsrc%2FNCode.Jwt%2FNCode.Jwt.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Jwt#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/Jose)](https://github.com/NCodeGroup/Jose/blob/main/LICENSE.txt)
+<!-- /template:package-header -->
 
 JSON Web Tokens (RFC 7519) for NCode.Jose: the JWT encoder and validator over the family's JOSE library, with built-in
 validation handlers for the token's lifetime, its type, claim values such as the issuer and audience, assertions and

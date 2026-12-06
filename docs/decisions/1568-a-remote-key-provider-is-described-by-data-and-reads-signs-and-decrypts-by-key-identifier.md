@@ -1,6 +1,6 @@
 # 1568. A remote key provider is described by data and reads, signs and decrypts by key identifier
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1574)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

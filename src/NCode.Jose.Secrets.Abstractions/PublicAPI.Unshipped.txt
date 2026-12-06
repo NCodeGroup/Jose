@@ -1,4 +1,6 @@
 #nullable enable
+*REMOVED*NCode.Jose.Secrets.RemoteKeys.RemoteKeyGroupNames
+*REMOVED*const NCode.Jose.Secrets.RemoteKeys.RemoteKeyGroupNames.Prefix = "ncid-" -> string!
 *REMOVED*NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> string?
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.Dispose() -> void
 NCode.Jose.Secrets.KeyMaterial.GeneratedSecretKeyMaterial.SecretMaterial.get -> NCode.Buffers.Secret<char>?

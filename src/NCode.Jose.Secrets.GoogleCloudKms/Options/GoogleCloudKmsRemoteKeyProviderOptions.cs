@@ -27,6 +27,15 @@ public sealed class GoogleCloudKmsRemoteKeyProviderOptions
     public string? KeyRing { get; set; }
 
     /// <summary>
+    /// Gets or sets the prefix of the keys of the labels that the provider writes on each crypto key it creates and
+    /// reads to list and retag its keys, such as <c>my-app</c> for the label <c>my-app-deployment</c>: 1 to 32
+    /// lowercase letters and digits in groups separated by single hyphens, beginning with a letter. It names the
+    /// application that owns the keys, so no other application's keys in the key ring are listed. It is required when
+    /// <see cref="KeyRing"/> is set.
+    /// </summary>
+    public string? LabelPrefix { get; set; }
+
+    /// <summary>
     /// Gets or sets the Cloud KMS locations, such as <c>us-central1</c>, in which the provider may create keys. A
     /// <see cref="KeyRing"/> in a location that is not listed is refused. When it is empty, any location is allowed. A
     /// host may replace this list through post-configuration of these options.

@@ -17,7 +17,7 @@ release, and the product targets LTS releases only
 so it is out of reach until [NCodeGroup/identity#1011](https://github.com/NCodeGroup/identity/issues/1011).
 
 Sensitive buffers are rented from `BufferFactory`, pinned and zeroed on return
-([NCodeGroup/identity ADR-1266](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1266-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)).
+([ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)).
 
 ## Decision
 
@@ -73,7 +73,7 @@ random key made once per process, and no package of the product references ASP.N
 
 ## References
 
-- [NCodeGroup/identity ADR-1266](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1266-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
   — the sensitive rentals
 - [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
   — the product's package names

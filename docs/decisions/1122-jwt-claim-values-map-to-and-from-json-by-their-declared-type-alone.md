@@ -68,7 +68,7 @@ value's declared type alone.**
 - **`DateCoercion` is the one way to parse a date string.** `NCode.Jose.Json.DateCoercion` is public, and its
   `TryParseDateTimeOffset` and `TryParseDateTime` are the contract for turning a date or time string into a CLR value.
   Its RFC 7519 `NumericDate` conversions are public too, under the strict, range-guarded rules of
-  [NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md).
+  [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md).
 - **A lenient coercion stays separate and opt-in.** `ObjectJsonConverterOptions.DateString` is a different, explicitly
   configured coercion for loosely typed `object` deserialization; this mapping does not use it.
 
@@ -116,7 +116,7 @@ value's declared type alone.**
 - `src/NCode.Jwt/Claims/ClaimValueMapper.cs` (`ToClaim` and `ToJsonValue`)
 - `src/NCode.Jwt/Claims/DefaultClaimsIdentityFactory.cs`, `src/NCode.Jwt/Encoding/DefaultJwtEncoder.cs`
 - `src/NCode.Jose.Json/DateCoercion.cs`
-- [NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md):
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md):
   the strict `NumericDate` rules
 - [XML Schema Part 2: Datatypes](https://www.w3.org/TR/xmlschema-2/): the `ClaimValueTypes` lexical spaces
 - [RFC 7519 §2: `NumericDate`](https://datatracker.ietf.org/doc/html/rfc7519#section-2)

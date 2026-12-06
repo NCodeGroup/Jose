@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
-- **Amends:** 1119
+- **Amends:** 1119, 1567
 
 ## Context
 
@@ -86,9 +86,11 @@ model holds no secret and keeps nothing in a `Secret<T>`. A private key stays in
    is a key-model operation: a key type descriptor would decode the private members straight into the material
    `ISecretKeyMaterialProtector` protects (ADR-1540), never through `JsonWebKey`. The key model imports public material
    only (ADR-1560 decision 1), and an operation that imports or exports a private key takes a record of its own.
+8. **ADR-1567 amended.** `JsonWebKey` leaves the types that ADR-1567's Consequences name as holding key material
+   outside a `Secret<T>`: it holds no key material, so ADR-1567 decision 9 holds for it.
 
-This record amends ADR-1119 decisions 3, 8 and 11 as decisions 1 to 3 say. ADR-1119 decision 2 holds: the element
-that backs a key holds only public members.
+This record amends ADR-1119 decisions 3, 8 and 11 as decisions 1 to 3 say, and ADR-1567's Consequences as decision 8
+says. ADR-1119 decision 2 holds: the element that backs a key holds only public members.
 
 ## Options considered
 
@@ -117,8 +119,8 @@ that backs a key holds only public members.
 
 ## Consequences
 
-- `JsonWebKey` holds no secret, so ADR-1567 decision 9 holds for it, and ADR-1567's Consequences drop it from the types
-  that break that rule, in the change that builds this decision; ADR-1119's status reads "Accepted (amended by 1573)".
+- `JsonWebKey` holds no secret, so ADR-1567 decision 9 holds for it, and it leaves the types ADR-1567's Consequences
+  name as breaking that rule (decision 8); the statuses of ADR-1119 and ADR-1567 read "Accepted (amended by 1573)".
 - A key or a set printed in a log entry, an exception message or a debugger shows its `kty` and `kid`, never its
   members.
 - Members that carry a private one fail wherever a key is built from them, and the product paths that report their own
@@ -142,7 +144,7 @@ that backs a key holds only public members.
 - [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md) — the
   JWK package, amended here
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
-  — decision 9, a secret in a field is a `Secret<T>`
+  — decision 9, a secret in a field is a `Secret<T>`, and its Consequences, amended here
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
   — private material encrypted in memory
 - [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)

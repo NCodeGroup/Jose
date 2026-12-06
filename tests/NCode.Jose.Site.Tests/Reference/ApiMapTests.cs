@@ -60,6 +60,9 @@ public partial class ApiMapTests
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
 
+    private static string Remedy =>
+        $"set {UpdateVariable}=1, run this test again and commit the file it writes.";
+
     #region ApiMap Tests
 
     [Fact]
@@ -138,9 +141,6 @@ public partial class ApiMapTests
     }
 
     #endregion
-
-    private static string Remedy =>
-        $"set {UpdateVariable}=1, run this test again and commit the file it writes.";
 
     // The test reads the committed files of the source tree, and in update mode writes
     // api-map.json there, so it walks up from the output folder to the folder that holds

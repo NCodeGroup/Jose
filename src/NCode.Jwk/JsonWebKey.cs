@@ -121,14 +121,7 @@ public sealed class JsonWebKey
     /// The element is not a JSON object, lacks a non-empty string <c>kty</c>, or carries a standard private member.
     /// </exception>
     public JsonWebKey(JsonElement element)
-    {
-        KeyType = ReadKeyType(element);
-        KeyTypeDescriptor = JsonWebKeyTypeDescriptors.TryGetStandard(KeyType, out var standard)
-            ? standard
-            : null;
-        EnsurePublic(element, KeyTypeDescriptor);
-        Element = element;
-    }
+        : this(element, keyTypeDescriptor: null, nameof(element)) { }
 
     /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> over the supplied <see cref="JsonElement"/> using the rules of a
@@ -141,27 +134,70 @@ public sealed class JsonWebKey
     /// or one of the descriptor's <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/>.
     /// </exception>
     public JsonWebKey(JsonElement element, JsonWebKeyTypeDescriptor keyTypeDescriptor)
-    {
-        ArgumentNullException.ThrowIfNull(keyTypeDescriptor);
+        : this(element, RequireDescriptor(keyTypeDescriptor), nameof(element)) { }
 
-        KeyType = ReadKeyType(element);
-        if (!string.Equals(KeyType, keyTypeDescriptor.Name, StringComparison.Ordinal))
+    /// <summary>
+    /// Initializes a new <see cref="JsonWebKey"/> over the supplied <see cref="JsonElement"/>. A refusal of the members
+    /// is reported under <paramref name="paramName"/>, the caller's parameter, or <c>null</c> when the caller passed
+    /// none.
+    /// </summary>
+    /// <param name="element">The JWK members as a JSON object.</param>
+    /// <param name="keyTypeDescriptor">
+    /// The rules for the key's <c>kty</c>, or <c>null</c> for the standard descriptor of the key's <c>kty</c>, if any.
+    /// </param>
+    /// <param name="paramName">The name of the caller's parameter that holds the members, or <c>null</c>.</param>
+    /// <exception cref="ArgumentException">
+    /// The element is not a JSON object, lacks a non-empty string <c>kty</c>, carries a private member, or its
+    /// <c>kty</c> differs from the name of <paramref name="keyTypeDescriptor"/>.
+    /// </exception>
+    internal JsonWebKey(
+        JsonElement element,
+        JsonWebKeyTypeDescriptor? keyTypeDescriptor,
+        string? paramName
+    )
+    {
+        KeyType = ReadKeyType(element, paramName);
+        if (keyTypeDescriptor is null)
         {
-            throw new ArgumentException(
-                $"The JWK key type '{KeyType}' does not match the descriptor's key type '{keyTypeDescriptor.Name}'.",
-                nameof(keyTypeDescriptor)
-            );
+            KeyTypeDescriptor = JsonWebKeyTypeDescriptors.TryGetStandard(KeyType, out var standard)
+                ? standard
+                : null;
+        }
+        else
+        {
+            if (!string.Equals(KeyType, keyTypeDescriptor.Name, StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    $"The JWK key type '{KeyType}' does not match the descriptor's key type '{keyTypeDescriptor.Name}'.",
+                    nameof(keyTypeDescriptor)
+                );
+            }
+
+            KeyTypeDescriptor = keyTypeDescriptor;
         }
 
-        EnsurePublic(element, keyTypeDescriptor);
+        EnsurePublic(element, KeyTypeDescriptor, paramName);
         Element = element;
-        KeyTypeDescriptor = keyTypeDescriptor;
     }
 
-    private static string ReadKeyType(JsonElement element)
+    /// <summary>
+    /// Returns <paramref name="keyTypeDescriptor"/> after checking that it is not <c>null</c>.
+    /// </summary>
+    /// <param name="keyTypeDescriptor">The rules for the key's <c>kty</c>.</param>
+    /// <returns>The descriptor.</returns>
+    /// <exception cref="ArgumentNullException">The descriptor is <c>null</c>.</exception>
+    private static JsonWebKeyTypeDescriptor RequireDescriptor(
+        JsonWebKeyTypeDescriptor keyTypeDescriptor
+    )
+    {
+        ArgumentNullException.ThrowIfNull(keyTypeDescriptor);
+        return keyTypeDescriptor;
+    }
+
+    private static string ReadKeyType(JsonElement element, string? paramName)
     {
         if (element.ValueKind != JsonValueKind.Object)
-            throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
+            throw new ArgumentException("The JWK is not a JSON object.", paramName);
 
         if (
             !element.TryGetPropertyValue<string>(JsonWebKeyParameterNames.KeyType, out var kty)
@@ -170,7 +206,7 @@ public sealed class JsonWebKey
         {
             throw new ArgumentException(
                 "The JWK is missing a non-empty string 'kty' member.",
-                nameof(element)
+                paramName
             );
         }
 
@@ -208,17 +244,19 @@ public sealed class JsonWebKey
     /// <param name="keyTypeDescriptor">
     /// The rules for the key's <c>kty</c>, or <c>null</c> to test the standard private member names alone.
     /// </param>
+    /// <param name="paramName">The name of the caller's parameter that holds the members, or <c>null</c>.</param>
     /// <exception cref="ArgumentException">The element carries a private member.</exception>
     private static void EnsurePublic(
         JsonElement element,
-        JsonWebKeyTypeDescriptor? keyTypeDescriptor
+        JsonWebKeyTypeDescriptor? keyTypeDescriptor,
+        string? paramName
     )
     {
         if (FindPrivateMember(element, keyTypeDescriptor) is { } name)
         {
             throw new ArgumentException(
                 $"The JWK carries the private member '{name}'; a JsonWebKey holds only public members.",
-                nameof(element)
+                paramName
             );
         }
     }
@@ -258,7 +296,7 @@ public sealed class JsonWebKey
     /// The members lack a non-empty string <c>kty</c> or carry a standard private member.
     /// </exception>
     public JsonWebKey(JsonObject members)
-        : this(ToElement(members)) { }
+        : this(ToElement(members), keyTypeDescriptor: null, nameof(members)) { }
 
     /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> from the supplied members using the rules of a contributed key type.
@@ -270,7 +308,7 @@ public sealed class JsonWebKey
     /// one of the descriptor's <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/>.
     /// </exception>
     public JsonWebKey(JsonObject members, JsonWebKeyTypeDescriptor keyTypeDescriptor)
-        : this(ToElement(members), keyTypeDescriptor) { }
+        : this(ToElement(members), RequireDescriptor(keyTypeDescriptor), nameof(members)) { }
 
     /// <summary>
     /// Parses a <see cref="JsonWebKey"/> from its JSON text representation.
@@ -284,7 +322,7 @@ public sealed class JsonWebKey
     {
         ArgumentNullException.ThrowIfNull(json);
         var element = JsonElement.Parse(json);
-        return new JsonWebKey(element);
+        return new JsonWebKey(element, keyTypeDescriptor: null, nameof(json));
     }
 
     private static JsonElement ToElement(JsonObject members)

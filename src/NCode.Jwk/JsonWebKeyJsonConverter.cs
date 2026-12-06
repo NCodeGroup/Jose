@@ -19,7 +19,7 @@ internal sealed class JsonWebKeyJsonConverter : JsonConverter<JsonWebKey>
     )
     {
         var element = JsonElement.ParseValue(ref reader);
-        return new(element);
+        return new(element, keyTypeDescriptor: null, paramName: null);
     }
 
     /// <inheritdoc />

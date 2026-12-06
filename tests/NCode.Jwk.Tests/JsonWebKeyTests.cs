@@ -118,16 +118,45 @@ public class JsonWebKeyTests
     }
 
     [Fact]
-    public void Deserialize_WhenKeyCarriesPrivateMember_ReportsParamNameNull()
+    public void Deserialize_WhenKeyCarriesPrivateMember_ThrowsJsonExceptionCarryingTheRefusal()
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<JsonWebKey>(
                 """{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}"""
             )
         );
 
-        Assert.Null(exception.ParamName);
+        var refusal = Assert.IsType<ArgumentException>(exception.InnerException);
+        Assert.Null(refusal.ParamName);
+        Assert.Equal(refusal.Message, exception.Message);
         Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("c2VjcmV0", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("$", exception.Path);
+    }
+
+    [Fact]
+    public void Deserialize_WhenKeyLacksKeyType_ThrowsJsonExceptionCarryingTheRefusal()
+    {
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<JsonWebKey>("""{"n":"bW9k","e":"AQAB"}""")
+        );
+
+        var refusal = Assert.IsType<ArgumentException>(exception.InnerException);
+        Assert.Null(refusal.ParamName);
+        Assert.Contains("'kty'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Deserialize_WhenKeyIsAPropertyValue_ReportsItsPath()
+    {
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<Dictionary<string, JsonWebKey>>(
+                """{"holder":{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}}"""
+            )
+        );
+
+        Assert.IsType<ArgumentException>(exception.InnerException);
+        Assert.Equal("$.holder", exception.Path);
     }
 
     [Fact]

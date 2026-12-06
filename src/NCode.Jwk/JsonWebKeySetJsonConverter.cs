@@ -8,7 +8,10 @@ namespace NCode.Jwk;
 
 /// <summary>
 /// Serializes a <see cref="JsonWebKeySet"/> to and from its RFC 7517 §5 JSON document form (<c>{ "keys": [ … ] }</c>).
+/// A set the model refuses is reported as a <see cref="JsonException"/> whose message is the refusal's and whose inner
+/// exception is the refusal's <see cref="ArgumentException"/>.
 /// </summary>
+// See ADR-1583.
 internal sealed class JsonWebKeySetJsonConverter : JsonConverter<JsonWebKeySet>
 {
     /// <inheritdoc />
@@ -19,7 +22,15 @@ internal sealed class JsonWebKeySetJsonConverter : JsonConverter<JsonWebKeySet>
     )
     {
         var element = JsonElement.ParseValue(ref reader);
-        var keys = JsonWebKeySet.ReadKeys(element, [], paramName: null);
+        List<JsonWebKey> keys;
+        try
+        {
+            keys = JsonWebKeySet.ReadKeys(element, [], paramName: null);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new JsonException(exception.Message, exception);
+        }
         return new JsonWebKeySet(keys);
     }
 

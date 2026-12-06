@@ -7,8 +7,11 @@ using System.Text.Json.Serialization;
 namespace NCode.Jwk;
 
 /// <summary>
-/// Serializes a <see cref="JsonWebKey"/> to and from its RFC 7517 JSON object form.
+/// Serializes a <see cref="JsonWebKey"/> to and from its RFC 7517 JSON object form. A key the model refuses is reported
+/// as a <see cref="JsonException"/> whose message is the refusal's and whose inner exception is the refusal's
+/// <see cref="ArgumentException"/>.
 /// </summary>
+// See ADR-1583.
 internal sealed class JsonWebKeyJsonConverter : JsonConverter<JsonWebKey>
 {
     /// <inheritdoc />
@@ -19,7 +22,14 @@ internal sealed class JsonWebKeyJsonConverter : JsonConverter<JsonWebKey>
     )
     {
         var element = JsonElement.ParseValue(ref reader);
-        return new(element, keyTypeDescriptor: null, paramName: null);
+        try
+        {
+            return new(element, keyTypeDescriptor: null, paramName: null);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new JsonException(exception.Message, exception);
+        }
     }
 
     /// <inheritdoc />

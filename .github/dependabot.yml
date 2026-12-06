@@ -32,6 +32,15 @@ updates:
       interval: weekly
     cooldown:
       default-days: 3
+    # The .NET release's packages stay on the target framework's band: their major moves with the target framework, as
+    # one planned migration (ADR-1559). Microsoft.CodeAnalysis.CSharp, which the repository's analyzers build against,
+    # moves only with global.json's SDK, whose compiler must load them.
+    ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Formats.Cbor"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
     groups:
       nuget:
         patterns: ["*"]

@@ -547,6 +547,54 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task IssueAsync_WhenContributedHolderKeyCarriesItsPrivateMember_Throws()
+    {
+        await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
+        // Read without the XKP type's rules, 'sk' is not private: only those rules can refuse the key.
+        var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""");
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = host.IssuerCredentials,
+            Claims = Claims,
+            HolderKey = holderKey,
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.IssueAsync(options, CancellationToken.None)
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.StartsWith(
+            "The holder key must carry only public members.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task IssueAsync_WhenContributedHolderKeyIsPublic_WritesItIntoCnf()
+    {
+        await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
+        var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID"}""");
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = host.IssuerCredentials,
+            Claims = Claims,
+            HolderKey = holderKey,
+        };
+
+        var sdJwt = await host.Issuer.IssueAsync(options, CancellationToken.None);
+
+        var payload = await host.DecodePayloadAsync(
+            sdJwt.IssuerSignedJwt,
+            host.IssuerKey,
+            CancellationToken.None
+        );
+        var jwk = payload.GetProperty("cnf").GetProperty("jwk");
+        Assert.Equal("AQID", jwk.GetProperty("pub").GetString());
+    }
+
+    [Fact]
     public async Task IssueAsync_WhenClaimsCarryCnfAndAHolderKeyIsGiven_Throws()
     {
         var options = new SdJwtIssuanceOptions

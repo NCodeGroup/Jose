@@ -11,7 +11,7 @@ namespace NCode.Jose.Secrets.GoogleCloudKms;
 /// with jittered back-off, by the client library in one layer and with the same settings for every such call, and a
 /// call that creates a crypto key or a crypto key version is made once.
 /// </summary>
-// See ADR-1576.
+// See ADR-1568 decision 8.
 internal static class GoogleCloudKmsCallSettings
 {
     private const int RetryingMaxAttempts = 4;

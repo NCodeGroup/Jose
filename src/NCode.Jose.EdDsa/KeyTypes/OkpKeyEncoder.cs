@@ -118,9 +118,11 @@ internal static class OkpKeyEncoder
     {
         curve = null;
         seed = null;
+        var pkcs8Bytes = pkcs8.ToArray();
+        byte[]? privateKeyOctets = null;
+        byte[]? rawSeed = null;
         try
         {
-            var pkcs8Bytes = pkcs8.ToArray();
             var reader = new AsnReader(pkcs8Bytes, AsnEncodingRules.DER);
             var sequence = reader.ReadSequence();
             _ = sequence.ReadInteger(); // version
@@ -131,9 +133,9 @@ internal static class OkpKeyEncoder
                 return false;
             }
 
-            var privateKeyOctets = sequence.ReadOctetString();
+            privateKeyOctets = sequence.ReadOctetString();
             var inner = new AsnReader(privateKeyOctets, AsnEncodingRules.DER);
-            var rawSeed = inner.ReadOctetString();
+            rawSeed = inner.ReadOctetString();
             inner.ThrowIfNotEmpty();
             if (rawSeed.Length != info.PrivateKeySize)
             {
@@ -142,11 +144,19 @@ internal static class OkpKeyEncoder
 
             curve = info;
             seed = rawSeed;
+            rawSeed = null;
             return true;
         }
         catch (AsnContentException)
         {
             return false;
+        }
+        finally
+        {
+            // Each array holds the private key; the seed handed to the caller is the caller's to zero.
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(pkcs8Bytes);
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(privateKeyOctets);
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(rawSeed);
         }
     }
 }

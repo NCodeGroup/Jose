@@ -29,32 +29,43 @@ public class JsonWebKeyContributedTypeTests
     }
 
     [Fact]
-    public void ContainsPrivateKeyMaterial_WhenContributedPrivateMember_ReturnsTrue()
+    public void ContainsPrivateKeyMaterial_WhenContributedPrivateMember_ReturnsTrueOnlyWithItsDescriptor()
     {
-        const string json = """{"kty":"XKP","pub":"AQID","sk":"BAUG"}""";
+        var element = JsonElement.Parse("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""");
 
-        Assert.True(CreateXkp(json).ContainsPrivateKeyMaterial);
-        Assert.False(JsonWebKey.Parse(json).ContainsPrivateKeyMaterial);
+        Assert.True(JsonWebKey.ContainsPrivateKeyMaterial(element, XkpType));
+        Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(element, null));
     }
 
     [Fact]
-    public void ToPublicKey_WhenContributedType_StripsItsPrivateMemberAndKeepsDescriptor()
+    public void Constructor_WhenContributedPrivateMember_Throws()
     {
-        var jwk = CreateXkp("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""");
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CreateXkp("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""")
+        );
 
-        var publicKey = jwk.ToPublicKey();
-
-        Assert.Null(publicKey.GetMember("sk"));
-        Assert.Equal("AQID", publicKey.GetMember("pub"));
-        Assert.Same(XkpType, publicKey.KeyTypeDescriptor);
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ContainsPrivateKeyMaterial_WhenContributedTypeCarriesStandardPrivateName_ReturnsTrue()
+    public void Parse_WhenContributedPrivateMemberAndNoDescriptor_HoldsTheMember()
     {
-        var jwk = CreateXkp("""{"kty":"XKP","pub":"AQID","d":"BAUG"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""");
 
-        Assert.True(jwk.ContainsPrivateKeyMaterial);
+        Assert.Null(jwk.KeyTypeDescriptor);
+        Assert.Equal("BAUG", jwk.GetMember("sk"));
+    }
+
+    [Fact]
+    public void Constructor_WhenContributedTypeCarriesStandardPrivateName_Throws()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CreateXkp("""{"kty":"XKP","pub":"AQID","d":"BAUG"}""")
+        );
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -61,9 +61,10 @@ internal class JwkConfirmationKeyResolver(ISecretKeyTypeCatalog secretKeyTypeCat
 
         // The key type's own private members count too, not only the standard private names: a holder key that
         // discloses its private half binds nothing.
-        jwk = new JsonWebKey(jwkElement, jwkKeyType);
-        if (jwk.ContainsPrivateKeyMaterial)
+        if (JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, jwkKeyType))
             return ValueTask.FromResult<SecretKey?>(null);
+
+        jwk = new JsonWebKey(jwkElement, jwkKeyType);
 
         try
         {

@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -16,6 +17,7 @@ using NCode.Jwk;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
+using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
 
@@ -34,7 +36,19 @@ public sealed class SdJwtTestHost : IAsyncDisposable
 
     public static DateTimeOffset StartTime { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
-    public SdJwtTestHost(Action<SdJwtOptions>? configureOptions = null)
+    /// <summary>
+    /// Registers the made-up <c>XKP</c> key type, whose private member <c>sk</c> no standard key type uses, so a test can
+    /// reach a check that only that type's own JSON Web Key rules can trip.
+    /// </summary>
+    public static void AddXkpKeyType(IServiceCollection services) =>
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
+        );
+
+    public SdJwtTestHost(
+        Action<SdJwtOptions>? configureOptions = null,
+        Action<IServiceCollection>? configureServices = null
+    )
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
@@ -44,6 +58,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
             jwt.AddSdJwt();
         else
             jwt.AddSdJwt(configureOptions);
+        configureServices?.Invoke(serviceCollection);
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
         var secretKeyFactory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();

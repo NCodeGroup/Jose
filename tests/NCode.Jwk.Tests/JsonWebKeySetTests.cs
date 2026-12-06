@@ -11,7 +11,13 @@ public class JsonWebKeySetTests
     private static JsonWebKeyTypeDescriptor XkpType { get; } = new("XKP", ["pub"], ["sk"]);
 
     private const string KeySetJson =
+        """{"keys":[{"kty":"XKP","pub":"AQID","kid":"x"},{"kty":"RSA","n":"AQ","e":"AQAB","kid":"r"}]}""";
+
+    private const string ContributedPrivateKeySetJson =
         """{"keys":[{"kty":"XKP","pub":"AQID","sk":"BAUG","kid":"x"},{"kty":"RSA","n":"AQ","e":"AQAB","kid":"r"}]}""";
+
+    private const string StandardPrivateKeySetJson =
+        """{"keys":[{"kty":"RSA","n":"AQ","e":"AQAB","d":"AQ","kid":"p"},{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","kid":"e"}]}""";
 
     [Fact]
     public void Parse_WhenDescriptorSupplied_TypesTheContributedKey()
@@ -21,7 +27,64 @@ public class JsonWebKeySetTests
         Assert.True(set.TryGetKey("x", out var key));
         Assert.NotNull(key);
         Assert.Same(XkpType, key.KeyTypeDescriptor);
-        Assert.True(key.ContainsPrivateKeyMaterial);
+    }
+
+    [Fact]
+    public void Parse_WhenKeyCarriesContributedPrivateMember_ThrowsForTheWholeSet()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKeySet.Parse(ContributedPrivateKeySetJson, [XkpType])
+        );
+
+        Assert.Contains("'sk'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_WhenKeyCarriesStandardPrivateMember_ThrowsForTheWholeSet()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKeySet.Parse(StandardPrivateKeySetJson)
+        );
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Constructor_WhenKeyCarriesStandardPrivateMember_Throws()
+    {
+        var element = JsonElement.Parse(StandardPrivateKeySetJson);
+
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKeySet(element));
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Deserialize_WhenKeyCarriesStandardPrivateMember_Throws()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonSerializer.Deserialize<JsonWebKeySet>(StandardPrivateKeySetJson)
+        );
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ToString_WhenSetHasKeys_NamesTheCountAndEachKeysTextFormOnly()
+    {
+        var set = JsonWebKeySet.Parse(KeySetJson);
+
+        Assert.Equal(
+            "JsonWebKeySet { count = 2, keys = [JsonWebKey { kty = XKP, kid = x }, JsonWebKey { kty = RSA, kid = r }] }",
+            set.ToString()
+        );
+    }
+
+    [Fact]
+    public void ToString_WhenEmpty_NamesNoKey()
+    {
+        Assert.Equal("JsonWebKeySet { count = 0, keys = [] }", JsonWebKeySet.Empty.ToString());
     }
 
     [Fact]
@@ -77,7 +140,7 @@ public class JsonWebKeySetTests
     [Fact]
     public void Parse_WhenKeyTypeEmpty_SkipsTheKey()
     {
-        var set = JsonWebKeySet.Parse("""{"keys":[{"kty":""},{"kty":"oct","k":"AQ"}]}""");
+        var set = JsonWebKeySet.Parse("""{"keys":[{"kty":""},{"kty":"oct","kid":"o"}]}""");
 
         Assert.Single(set.Keys);
     }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace NCode.Jwk.Tests;
@@ -45,20 +46,121 @@ public class JsonWebKeyTests
         Assert.Equal("k2", root.GetProperty("kid").GetString());
     }
 
-    [Fact]
-    public void ToPublicKey_StripsPrivateMembers()
+    [Theory]
+    [InlineData("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}""", "d")]
+    [InlineData("""{"kty":"RSA","n":"bW9k","e":"AQAB","p":"c2VjcmV0"}""", "p")]
+    [InlineData("""{"kty":"oct","k":"c2VjcmV0"}""", "k")]
+    [InlineData("""{"kty":"AKP","alg":"ML-DSA-44","pub":"AQID","priv":"c2VjcmV0"}""", "priv")]
+    [InlineData("""{"kty":"XYZ","d":"c2VjcmV0"}""", "d")]
+    public void Parse_WhenKeyCarriesPrivateMember_ThrowsNamingTheMemberNotItsValue(
+        string json,
+        string member
+    )
     {
-        var jwk = JsonWebKey.Parse(
+        var exception = Assert.Throws<ArgumentException>(() => JsonWebKey.Parse(json));
+
+        Assert.Contains($"'{member}'", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("c2VjcmV0", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Constructor_WhenElementCarriesPrivateMember_Throws()
+    {
+        var element = JsonElement.Parse(
             """{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}"""
         );
 
-        Assert.True(jwk.ContainsPrivateKeyMaterial);
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(element));
 
-        var publicKey = jwk.ToPublicKey();
+        Assert.Equal("element", exception.ParamName);
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
 
-        Assert.False(publicKey.ContainsPrivateKeyMaterial);
-        Assert.Null(publicKey.GetMember("d"));
-        Assert.Equal("eA", publicKey.GetMember("x"));
+    [Fact]
+    public void Constructor_WhenMembersCarryPrivateMember_Throws()
+    {
+        var members = new JsonObject
+        {
+            ["kty"] = "EC",
+            ["crv"] = "P-256",
+            ["x"] = "eA",
+            ["y"] = "eQ",
+            ["d"] = "c2VjcmV0",
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(members));
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Deserialize_WhenKeyCarriesPrivateMember_Throws()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonSerializer.Deserialize<JsonWebKey>(
+                """{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","d":"c2VjcmV0"}"""
+            )
+        );
+
+        Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_WhenOctKeyCarriesOnlyMetadata_HoldsIt()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"oct","kid":"o","alg":"HS256"}""");
+
+        Assert.Equal("oct", jwk.KeyType);
+        Assert.Equal("o", jwk.KeyId);
+    }
+
+    [Fact]
+    public void ContainsPrivateKeyMaterial_WhenStandardPrivateMember_ReturnsTrue()
+    {
+        var element = JsonElement.Parse("""{"kty":"XYZ","pub":"AQID","d":"BAUG"}""");
+
+        Assert.True(JsonWebKey.ContainsPrivateKeyMaterial(element, null));
+    }
+
+    [Fact]
+    public void ContainsPrivateKeyMaterial_WhenOnlyPublicMembers_ReturnsFalse()
+    {
+        var element = JsonElement.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ"}""");
+
+        Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(element, JsonWebKeyTypeDescriptors.Ec));
+    }
+
+    [Fact]
+    public void ContainsPrivateKeyMaterial_WhenElementIsNotAnObject_Throws()
+    {
+        var element = JsonElement.Parse("[]");
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKey.ContainsPrivateKeyMaterial(element, null)
+        );
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK is not a JSON object.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void ToString_WhenKeyHasKid_NamesKeyTypeAndKeyIdOnly()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","kid":"k1"}""");
+
+        Assert.Equal("JsonWebKey { kty = EC, kid = k1 }", jwk.ToString());
+    }
+
+    [Fact]
+    public void ToString_WhenKeyHasNoKid_NamesKeyTypeOnly()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ"}""");
+
+        Assert.Equal("JsonWebKey { kty = EC }", jwk.ToString());
     }
 
     [Fact]
@@ -79,7 +181,7 @@ public class JsonWebKeyTests
     [Fact]
     public void WithKeyId_WhenKeyHasAKid_ReplacesTheKid()
     {
-        var jwk = JsonWebKey.Parse("""{"kty":"oct","k":"c2VjcmV0","kid":"old"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","kid":"old"}""");
 
         var named = jwk.WithKeyId("new");
 
@@ -87,14 +189,14 @@ public class JsonWebKeyTests
         var kidCount = members.Count(member => member.Name == "kid");
 
         Assert.Equal("new", named.KeyId);
-        Assert.Equal("c2VjcmV0", named.GetMember("k"));
+        Assert.Equal("eA", named.GetMember("x"));
         Assert.Equal(1, kidCount);
     }
 
     [Fact]
     public void WithKeyId_LeavesTheOriginalKeyUnchanged()
     {
-        var jwk = JsonWebKey.Parse("""{"kty":"oct","k":"c2VjcmV0","kid":"old"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","kid":"old"}""");
 
         _ = jwk.WithKeyId("new");
 
@@ -104,20 +206,19 @@ public class JsonWebKeyTests
     [Fact]
     public void WithKeyId_WhenRsaKey_KeepsTheDescriptor()
     {
-        var jwk = JsonWebKey.Parse("""{"kty":"RSA","n":"bW9k","e":"AQAB","d":"ZA"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"RSA","n":"bW9k","e":"AQAB"}""");
 
         var named = jwk.WithKeyId("k1");
 
         Assert.NotNull(named.KeyTypeDescriptor);
         Assert.Same(jwk.KeyTypeDescriptor, named.KeyTypeDescriptor);
-        Assert.True(named.ContainsPrivateKeyMaterial);
         Assert.Equal(jwk.ComputeThumbprint(), named.ComputeThumbprint());
     }
 
     [Fact]
     public void WithKeyId_WhenKeyIdIsEmpty_Throws()
     {
-        var jwk = JsonWebKey.Parse("""{"kty":"oct","k":"c2VjcmV0"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ"}""");
 
         Assert.Throws<ArgumentException>(() => jwk.WithKeyId(string.Empty));
     }
@@ -125,7 +226,7 @@ public class JsonWebKeyTests
     [Fact]
     public void WithKeyId_WhenKeyIdIsNull_Throws()
     {
-        var jwk = JsonWebKey.Parse("""{"kty":"oct","k":"c2VjcmV0"}""");
+        var jwk = JsonWebKey.Parse("""{"kty":"EC","crv":"P-256","x":"eA","y":"eQ"}""");
 
         Assert.Throws<ArgumentNullException>(() => jwk.WithKeyId(null!));
     }
@@ -134,7 +235,7 @@ public class JsonWebKeyTests
     public void JsonWebKeySet_RoundTripsKeys()
     {
         const string json =
-            """{"keys":[{"kty":"RSA","n":"bW9k","e":"AQAB","kid":"a"},{"kty":"oct","k":"c2VjcmV0","kid":"b"}]}""";
+            """{"keys":[{"kty":"RSA","n":"bW9k","e":"AQAB","kid":"a"},{"kty":"oct","kid":"b"}]}""";
 
         var set = JsonSerializer.Deserialize<JsonWebKeySet>(json);
         Assert.NotNull(set);

@@ -298,7 +298,7 @@ public sealed class OkpSecretKeyTypeDescriptor(
         }
 
         // A JWK carrying any private or secret component is rejected: only public keys may be imported.
-        if (new JsonWebKey(root, JsonWebKeyTypeDescriptors.Okp).ContainsPrivateKeyMaterial)
+        if (JsonWebKey.ContainsPrivateKeyMaterial(root, JsonWebKeyTypeDescriptors.Okp))
         {
             throw new ArgumentException(
                 "Importing private key material is not supported; supply a public JWK."

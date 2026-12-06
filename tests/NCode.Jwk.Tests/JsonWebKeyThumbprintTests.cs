@@ -85,6 +85,16 @@ public class JsonWebKeyThumbprintTests
     }
 
     [Fact]
+    public void ComputeThumbprint_WhenOctKeyHasNoK_Throws()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"oct","kid":"o","alg":"HS256"}""");
+
+        var exception = Assert.Throws<InvalidOperationException>(() => jwk.ComputeThumbprint());
+
+        Assert.Contains("'k'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ComputeThumbprintUri_WhenRfc7638RsaExample_UsesRfc9278Format()
     {
         var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");

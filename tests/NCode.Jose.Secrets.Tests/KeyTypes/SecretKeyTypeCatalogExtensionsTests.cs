@@ -36,13 +36,13 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         Assert.True(result);
     }
 
-    [Fact]
-    public void ContainsPrivateKeyMaterial_WhenStandardPrivateMember_ReturnsTrue()
+    [Theory]
+    [InlineData("""{"kty":"EC","crv":"P-256","x":"AQ","y":"AQ","d":"AQ"}""")]
+    [InlineData("""{"kty":"XKP","pub":"AQID","k":"BAUG"}""")]
+    public void ContainsPrivateKeyMaterial_WhenStandardPrivateMember_ReturnsTrue(string json)
     {
         var catalog = CreateCatalog();
-        var element = JsonElement.Parse(
-            """{"kty":"EC","crv":"P-256","x":"AQ","y":"AQ","d":"AQ"}"""
-        );
+        var element = JsonElement.Parse(json);
 
         var result = catalog.ContainsPrivateKeyMaterial(element);
 
@@ -78,6 +78,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
     [Theory]
     [InlineData("""{"sk":"AQ"}""", true)]
     [InlineData("""{"d":"AQ"}""", true)]
+    [InlineData("""{"k":"AQ"}""", true)]
     [InlineData("""{"kty":"","sk":"AQ"}""", true)]
     [InlineData("""{"kty":7,"sk":"AQ"}""", true)]
     [InlineData("""{"pub":"AQ"}""", false)]
@@ -97,6 +98,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
     [Theory]
     [InlineData("""{"kty":"ZZZ","sk":"AQ"}""", true)]
     [InlineData("""{"kty":"ZZZ","d":"AQ"}""", true)]
+    [InlineData("""{"kty":"ZZZ","priv":"AQ"}""", true)]
     [InlineData("""{"kty":"OKP","crv":"Ed25519","x":"AQ","d":"AQ"}""", true)]
     [InlineData("""{"kty":"ZZZ","pub":"AQ"}""", false)]
     public void ContainsPrivateKeyMaterial_WhenKeyTypeIsUnregistered_FailsClosed(

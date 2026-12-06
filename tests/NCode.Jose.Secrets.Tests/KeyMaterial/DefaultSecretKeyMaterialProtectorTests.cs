@@ -1,7 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
+using System.Reflection;
 using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.Secrets.KeyMaterial;
 
@@ -210,6 +213,37 @@ public class DefaultSecretKeyMaterialProtectorTests
         Assert.Throws<ObjectDisposedException>(() =>
             protector.Unprotect(protectedData, destination)
         );
+    }
+
+    #endregion
+
+    #region Key Property Tests
+
+    [Fact]
+    public void Key_Always_IsHeldInASecretTheDebuggerShowsRedacted()
+    {
+        using var protector = new DefaultSecretKeyMaterialProtector();
+
+        var key = protector.Key;
+        var text = key.ToString();
+        var display = typeof(Secret<byte>).GetCustomAttribute<DebuggerDisplayAttribute>();
+
+        Assert.Equal("[REDACTED]", text);
+        Assert.Equal("[REDACTED]", display?.Value);
+    }
+
+    #endregion
+
+    #region ToString Tests
+
+    [Fact]
+    public void ToString_Always_PrintsOnlyTheTypeName()
+    {
+        using var protector = new DefaultSecretKeyMaterialProtector();
+
+        var text = protector.ToString();
+
+        Assert.Equal(typeof(DefaultSecretKeyMaterialProtector).ToString(), text);
     }
 
     #endregion

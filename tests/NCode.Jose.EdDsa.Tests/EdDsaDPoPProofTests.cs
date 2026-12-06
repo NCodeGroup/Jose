@@ -52,7 +52,7 @@ public sealed class EdDsaDPoPProofTests : IAsyncDisposable
         Assert.True(catalog.TryGetByJwkKeyType("OKP", out var descriptor));
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
-        var generated = descriptor.GenerateKeyMaterial(
+        using var generated = descriptor.GenerateKeyMaterial(
             new SecretKeyGenerationParameters { KeySizeBits = keySizeBits, Curve = curve },
             ref keyMaterialWriter
         );

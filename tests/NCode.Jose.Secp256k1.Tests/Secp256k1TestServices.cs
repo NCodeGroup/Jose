@@ -85,7 +85,7 @@ public sealed class Secp256k1TestServices : IAsyncDisposable
     {
         using var pkcs8 = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> pkcs8Writer = pkcs8;
-        var generated = Descriptor.GenerateKeyMaterial(
+        using var generated = Descriptor.GenerateKeyMaterial(
             new SecretKeyGenerationParameters { KeySizeBits = 256, Curve = curve },
             ref pkcs8Writer
         );

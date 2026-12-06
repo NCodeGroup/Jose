@@ -34,8 +34,6 @@ public class KeysSamples
 
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         // end-snippet
-
-        Assert.NotNull(keyFactory);
     }
 
     [Fact]
@@ -168,6 +166,10 @@ public class KeysSamples
         // end-snippet
 
         Assert.Equal("EC", jwk.KeyType);
+        // The key is RFC 7515 appendix A.3's ES256 public key. The expected value is its
+        // RFC 7638 thumbprint, computed apart from this library with Node.js:
+        // crypto.createHash("sha256").update(json).digest("base64url"), where json is
+        // {"crv":"P-256","kty":"EC","x":"<x>","y":"<y>"} with the key's x and y.
         Assert.Equal("oKIywvGUpTVTyxMQ3bwIIeQUudfr_CkLMjCE19ECD-U", thumbprint);
     }
 

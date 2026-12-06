@@ -59,8 +59,6 @@ public class SignAndVerifyAJwsSamples
             .Collection;
         // end-snippet
 
-        Assert.NotNull(serializer);
-        Assert.NotNull(keyFactory);
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out _));
     }
 

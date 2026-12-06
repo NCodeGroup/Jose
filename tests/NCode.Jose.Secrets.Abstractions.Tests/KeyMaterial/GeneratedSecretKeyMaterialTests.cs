@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
+using System.Reflection;
 using NCode.Buffers;
 
 namespace NCode.Jose.Secrets.KeyMaterial;
@@ -60,14 +62,31 @@ public class GeneratedSecretKeyMaterialTests
     #region ToString Tests
 
     [Fact]
-    public void ToString_Always_CarriesNoSecretMaterial()
+    public void ToString_Always_PrintsOnlyTheTypeName()
     {
         var secretMaterial = Secret.Create<char>(SecretText);
         using var material = Create(secretMaterial);
 
         var text = material.ToString();
 
-        Assert.DoesNotContain(SecretText, text, StringComparison.Ordinal);
+        Assert.Equal(typeof(GeneratedSecretKeyMaterial).ToString(), text);
+    }
+
+    #endregion
+
+    #region SecretMaterial Tests
+
+    [Fact]
+    public void SecretMaterial_Always_PrintsRedacted()
+    {
+        var secretMaterial = Secret.Create<char>(SecretText);
+        using var material = Create(secretMaterial);
+
+        var text = material.SecretMaterial?.ToString();
+        var display = typeof(Secret<char>).GetCustomAttribute<DebuggerDisplayAttribute>();
+
+        Assert.Equal("[REDACTED]", text);
+        Assert.Equal("[REDACTED]", display?.Value);
     }
 
     #endregion

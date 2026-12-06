@@ -18,9 +18,8 @@ namespace NCode.Jose;
 /// compact JWE (<c>A256GCM</c>). A signature or a decryption that does not prove the key is a
 /// <see cref="RemoteKeyRefusedException"/>; any other failure propagates.
 /// </summary>
-// See [NCodeGroup/identity ADR-1476](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1476-the-management-api-creates-a-tenants-remote-key-and-binds-one-only-after-proving-it.md).
 // See ADR-1575.
-// See [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1578 decision 3.
 internal sealed class DefaultRemoteKeyProver(
     IJoseSerializer joseSerializer,
     IAlgorithmCollectionProvider algorithmCollectionProvider

@@ -9,8 +9,7 @@ using NCode.Jose.Secrets.KeyTypes;
 
 namespace NCode.Jose.Secrets.RemoteKeys;
 
-// See [NCodeGroup/identity ADR-1476](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1476-the-management-api-creates-a-tenants-remote-key-and-binds-one-only-after-proving-it.md).
-// See [NCodeGroup/identity ADR-1479](https://github.com/NCodeGroup/identity/blob/v0.8.0/docs/decisions/1479-a-protocol-clients-and-a-bffs-keys-can-be-held-in-a-key-management-service.md).
+// See ADR-1578 decisions 1 and 2.
 public class DefaultRemoteKeyResolverTests : BaseTests
 {
     private const string KeyId = "key-1";

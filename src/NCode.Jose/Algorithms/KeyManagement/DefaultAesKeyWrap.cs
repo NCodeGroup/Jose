@@ -253,7 +253,7 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
                Return an error
         */
 
-        if (!a.SequenceEqual(DefaultIV))
+        if (!CryptographicOperations.FixedTimeEquals(a, DefaultIV))
             throw new JoseEncryptionException(
                 "Failed to decrypt the encrypted content encryption key (CEK). DefaultIV doesn't match."
             );

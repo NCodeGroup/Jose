@@ -46,9 +46,9 @@ service's window.**
    location whose `group` tag or label under the prefix is set and whose `deployment` one equals the request's
    (ADR-1574 decision 4). A key that is disabled, scheduled for deletion or destroyed, or whose tags cannot be read, is
    not listed.
-   - AWS KMS: `ListKeys` in `Region`, 1,000 keys a page, then `ListResourceTags` and `DescribeKey` for each key; it
-     lists a customer-managed key in the state `Enabled`, and skips a key that is gone or whose tags the identity may
-     not read.
+   - AWS KMS: `ListKeys` in `Region`, 1,000 keys a page, then `ListResourceTags` for each key and `DescribeKey` for
+     each key whose tags carry a group and the request's deployment; it lists a customer-managed key in the state
+     `Enabled`, and skips a key that is gone or whose tags the identity may not read.
    - Azure Key Vault: the vault's keys whose own tags carry the `group` tag, then each one's enabled versions whose
      tags carry a group and the request's deployment.
    - Google Cloud KMS: the key ring's crypto keys whose labels carry a group and the request's deployment, then each
@@ -107,8 +107,8 @@ service's window.**
 - A key whose tags or labels a provider cannot read is never listed, so the host's job never destroys it.
 - Retagging a Google Cloud KMS key moves every version of its crypto key, because Cloud KMS labels the crypto key, not
   the version.
-- A listing costs calls in proportion to the keys of the location: the AWS KMS provider reads each key's tags and
-  metadata.
+- A listing costs calls in proportion to the keys of the location: the AWS KMS provider reads each key's tags, and
+  the metadata of each key whose tags match.
 - A key used outside the allowed regions keeps working: the lists say only where a host creates and lists keys.
 - Smell: a listing that returns a disabled key or another deployment's key, a destruction that cannot be undone, a
   provider that deletes or purges a Key Vault key, or a retag that drops a key's other tags.

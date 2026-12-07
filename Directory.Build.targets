@@ -51,7 +51,8 @@
     />
   </Target>
 
-  <!-- A project's top-level folder says whether it ships: every project under src/ packs code of its own, with its own README.md as its package readme and a description of its own, and none outside it packs (ADR-1559, ADR-1589). -->
+  <!-- A project's top-level folder says whether it ships: every project under src/ packs code of its own, with its own
+       README.md as its package readme and a description of its own, and none outside it packs (ADR-1559, ADR-1589). -->
   <Target Name="RequirePackingFollowsFolder" AfterTargets="ResolveReferences">
     <PropertyGroup>
       <_ProjectFolderFromRoot>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_ProjectFolderFromRoot>

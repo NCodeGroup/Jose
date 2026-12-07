@@ -37,3 +37,34 @@ bound saturates there, so no skew wraps or throws, and a larger skew never refus
 4. **Inside the range, nothing changes.** A bound inside `DateTimeOffset`'s range is the one ADR-1579 and ADR-1586
    state, and every instant a token, certificate or key carries lies inside that range, so each is decided as exact
    arithmetic would decide it.
+
+## Options considered
+
+- **(a) Unchecked arithmetic.** Rejected: a sum that wraps negative refuses every token that carries `nbf` or `iat`, so
+  a larger skew is stricter than a smaller one.
+- **(b) Checked arithmetic that throws.** Rejected: a setting, not the token, fails every validation, as `invalid_token`
+  from the JWT validator or as an exception elsewhere.
+- **(c) A maximum skew refused up front.** Rejected: no maximum follows from RFC 7519 or RFC 8392, and a caller that
+  sets `TimeSpan.MaxValue` to turn the time checks off has a clear meaning that saturation keeps.
+- **(d) Saturation (chosen).** The bound is the exact one, clipped to the instants a `DateTimeOffset` holds, so each
+  validator decides as exact arithmetic would, and the JWT and CWT validators agree.
+
+## Consequences
+
+- A skew of `TimeSpan.MaxValue` accepts every start and end a token, certificate or key carries, which turns those time
+  checks off.
+- A maximum lifetime still holds under such a skew, from the earliest start the token asserts (ADR-1586 decision 6).
+- Smell: `+` or `-` between an instant, or its ticks, and a clock skew without a saturating guard, or an elapsed time
+  less a skew computed before it is known to exceed the skew.
+
+## References
+
+- [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+  — the key validity window this record amends
+- [ADR-1586](1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md)
+  — the time-claim bounds this record amends
+- `src/NCode.Jwt/Validation/Handlers/TokenLifetimeRequirementHandler.cs`,
+  `src/NCode.Jwt/Validation/Handlers/CertificateLifetimeRequirementHandler.cs`,
+  `src/NCode.Jwt/Validation/DefaultJwtValidator.cs`, `src/NCode.Jwt.SdJwt/Verification/DefaultSdJwtVerifier.cs`,
+  `src/NCode.Cwt/Validation/DefaultCwtValidator.cs`, `src/NCode.Cose/Messages/CoseKeyCandidates.cs`
+- [#68](https://github.com/NCodeGroup/Jose/issues/68) (this decision)

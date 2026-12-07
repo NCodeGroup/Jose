@@ -97,11 +97,7 @@ internal sealed class TokenLifetimeRequirementHandler
 
         var nowTicks = context.TimeProvider.GetTimestampWithPrecisionInSeconds();
         var clockSkewTicks = requirement.ClockSkew.Ticks;
-        // Saturated, so a clock skew near TimeSpan.MaxValue cannot overflow.
-        var latestStartTicks =
-            clockSkewTicks > DateTimeOffset.MaxValue.UtcTicks - nowTicks
-                ? DateTimeOffset.MaxValue.UtcTicks
-                : nowTicks + clockSkewTicks;
+        var latestStartTicks = ClockSkewBounds.GetLatestStartTicks(nowTicks, requirement.ClockSkew);
 
         if (notBefore?.UtcTicks > latestStartTicks)
         {

@@ -50,11 +50,7 @@ internal sealed class CertificateLifetimeRequirementHandler
         var notAfter = new DateTimeOffset(notAfterUtc).WithPrecisionInSeconds();
         var notAfterTicks = notAfter.UtcTicks;
 
-        // Saturated, so a clock skew near TimeSpan.MaxValue cannot overflow.
-        var latestStartTicks =
-            clockSkewTicks > DateTimeOffset.MaxValue.UtcTicks - nowTicks
-                ? DateTimeOffset.MaxValue.UtcTicks
-                : nowTicks + clockSkewTicks;
+        var latestStartTicks = ClockSkewBounds.GetLatestStartTicks(nowTicks, requirement.ClockSkew);
 
         if (notBeforeTicks > latestStartTicks)
         {

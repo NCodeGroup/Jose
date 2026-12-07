@@ -50,7 +50,9 @@ internal sealed class CertificateLifetimeRequirementHandler
         var notAfter = new DateTimeOffset(notAfterUtc).WithPrecisionInSeconds();
         var notAfterTicks = notAfter.UtcTicks;
 
-        if (notBeforeTicks > nowTicks + clockSkewTicks)
+        var latestStartTicks = ClockSkewBounds.GetLatestStartTicks(nowTicks, requirement.ClockSkew);
+
+        if (notBeforeTicks > latestStartTicks)
         {
             context.Fail(
                 JwtValidationFailureCodes.InvalidCertificate,

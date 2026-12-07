@@ -409,6 +409,32 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task VerifyAsync_WhenTheIssuerClockSkewIsNegative_Throws()
+    {
+        var issued = await IssueAsync(
+            ["/given_name"],
+            new SdJwtTestIssuanceOptions(),
+            CancellationToken.None
+        );
+        var presentation = await PresentAsync(
+            issued,
+            new SdJwtTestPresentationOptions(),
+            CancellationToken.None
+        );
+        var parameters = new SdJwtVerificationParameters
+        {
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+        };
+        parameters.IssuerJwtParameters.ClockSkew = TimeSpan.FromSeconds(-1);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await VerifyAsync(presentation, parameters, CancellationToken.None)
+        );
+        Assert.StartsWith("The clock skew must not be negative", exception.Message);
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     [Theory]
     [InlineData("", Nonce, true, 5, 0, "audience")]
     [InlineData(Audience, "", true, 5, 0, "nonce")]
@@ -1387,6 +1413,52 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         );
 
         AssertFailure(result, SdJwtVerificationFailureCodes.KeyBindingNotFresh);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WhenTheClockSkewIsTheMaximum_VerifiesAKeyBindingJwtFromTheFuture()
+    {
+        var issued = await IssueAsync(
+            ["/given_name"],
+            new SdJwtTestIssuanceOptions(),
+            CancellationToken.None
+        );
+        var prefix = await PresentAsync(
+            issued,
+            new SdJwtTestPresentationOptions(),
+            CancellationToken.None
+        );
+        // Only a skew longer than a day accepts a Key Binding JWT issued a day ahead, so the result shows the skew
+        // reached the freshness rule.
+        var future = SdJwtTestHost.StartTime + TimeSpan.FromDays(1);
+        var payload = $$"""
+            {"iat":{{future.ToUnixTimeSeconds()}},"aud":"{{Audience}}","nonce":"{{Nonce}}","sd_hash":"{{SdJwtDigestAlgorithms.Sha256.ComputeDigest(
+                prefix
+            )}}"}
+            """;
+        var keyBindingJwt = await Host.SignJwtAsync(
+            Host.HolderCredentials,
+            payload,
+            "kb+jwt",
+            CancellationToken.None
+        );
+        var parameters = new SdJwtVerificationParameters
+        {
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+            KeyBinding = new SdJwtKeyBindingRequirement
+            {
+                Audience = Audience,
+                Nonce = Nonce,
+                ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
+                MaxAge = TimeSpan.FromMinutes(5),
+                ClockSkew = TimeSpan.MaxValue,
+            },
+        };
+
+        var result = await VerifyAsync(prefix + keyBindingJwt, parameters, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+        Assert.NotNull(result.KeyBinding);
     }
 
     [Fact]

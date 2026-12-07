@@ -86,6 +86,8 @@ internal sealed class DefaultJwtValidator(
         CancellationToken cancellationToken
     )
     {
+        CheckClockSkew(parameters);
+
         var propertyBag = parameters.PropertyBag.CreateChild();
         try
         {
@@ -149,6 +151,32 @@ internal sealed class DefaultJwtValidator(
         {
             return JwtValidationResult.Fail(parameters, propertyBag, token, exception);
         }
+    }
+
+    // A negative skew narrows every time bound and TimeSpan.MinValue overflows them, so it is refused before the token
+    // is read, as the CWT validator refuses it. See ADR-1588.
+    /// <summary>
+    /// Refuses a negative clock skew on the parameters, or on a <see cref="TokenLifetimeRequirement"/> or
+    /// <see cref="CertificateLifetimeRequirement"/> among their requirements, before the token is read.
+    /// </summary>
+    /// <param name="parameters">The parameters whose clock skews are checked.</param>
+    /// <exception cref="ArgumentException">A clock skew is negative.</exception>
+    private static void CheckClockSkew(JwtValidationParameters parameters)
+    {
+        var negative = parameters.ClockSkew < TimeSpan.Zero;
+        foreach (var requirement in parameters.Requirements)
+        {
+            negative |= requirement switch
+            {
+                TokenLifetimeRequirement tokenLifetime => tokenLifetime.ClockSkew < TimeSpan.Zero,
+                CertificateLifetimeRequirement certificateLifetime => certificateLifetime.ClockSkew
+                    < TimeSpan.Zero,
+                _ => false,
+            };
+        }
+
+        if (negative)
+            throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
     }
 
     private JoseToken ParseCompact(string token)
@@ -352,7 +380,8 @@ internal sealed class DefaultJwtValidator(
         TimeSpan clockSkew
     )
     {
-        var now = TimeProvider.GetUtcNow() - clockSkew;
+        var utcNow = TimeProvider.GetUtcNow();
+        var now = ClockSkewBounds.GetEarliestEnd(utcNow, clockSkew);
         return secretKeys.Where(secretKey =>
             !secretKey.Metadata.IsExpired(now)
             && (secretKey.Metadata.Use is null || secretKey.Metadata.Use == use)

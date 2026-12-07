@@ -121,7 +121,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
         var token = await encoder.EncodeAsync(lifetimeClaims, cancellationToken);
 
-        var validationParameters = new JwtValidationParameters()
+        var validationParameters = new JwtValidationParameters { ClockSkew = options.ClockSkew }
             .UseValidationKeys([SigningKey])
             .ValidateTokenLifeTime(lifetimeOptions =>
             {
@@ -741,6 +741,46 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         );
 
         Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenClockSkewIsTheMaximum_AcceptsATokenThatStartedInThePast()
+    {
+        // Only a skew longer than a day accepts an 'exp' a day in the past, so the result shows the skew reached
+        // the rule.
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object>
+            {
+                ["nbf"] = now - 172_800,
+                ["iat"] = now - 172_800,
+                ["exp"] = now - 86_400,
+            },
+            new JwtTestLifetimeOptions { ClockSkew = TimeSpan.MaxValue },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenClockSkewIsZero_AcceptsACurrentToken()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object>
+            {
+                ["nbf"] = now - 60,
+                ["iat"] = now - 60,
+                ["exp"] = now + 3_600,
+            },
+            new JwtTestLifetimeOptions { ClockSkew = TimeSpan.Zero },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
     }
 
     #endregion

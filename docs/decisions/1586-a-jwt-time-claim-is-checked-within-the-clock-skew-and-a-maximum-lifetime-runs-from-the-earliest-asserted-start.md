@@ -1,6 +1,6 @@
 # 1586. A JWT time claim is checked within the clock skew, and a maximum lifetime runs from the earliest asserted start
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1587)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

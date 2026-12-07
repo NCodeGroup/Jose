@@ -21,8 +21,9 @@ public interface ISdJwtVerifier
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> that may be used to cancel the asynchronous
     /// operation.</param>
     /// <returns>The disclosed claims, or the code of the rule the presentation failed.</returns>
-    /// <exception cref="ArgumentException">The parameters name no signature algorithms for the issuer-signed
-    /// JWT.</exception>
+    /// <exception cref="ArgumentException">The parameters name no signature algorithms for the issuer-signed JWT, or
+    /// the issuer JWT parameters, or a lifetime requirement among their requirements, carry a negative clock
+    /// skew.</exception>
     ValueTask<SdJwtVerificationResult> VerifyAsync(
         string presentation,
         SdJwtVerificationParameters parameters,

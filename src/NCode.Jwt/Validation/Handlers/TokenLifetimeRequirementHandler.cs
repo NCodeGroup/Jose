@@ -97,7 +97,7 @@ internal sealed class TokenLifetimeRequirementHandler
 
         var nowTicks = context.TimeProvider.GetTimestampWithPrecisionInSeconds();
         var clockSkewTicks = requirement.ClockSkew.Ticks;
-        var latestStartTicks = nowTicks + clockSkewTicks;
+        var latestStartTicks = ClockSkewBounds.GetLatestStartTicks(nowTicks, requirement.ClockSkew);
 
         if (notBefore?.UtcTicks > latestStartTicks)
         {

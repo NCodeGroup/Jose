@@ -1,6 +1,6 @@
 # 1579. A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1587)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

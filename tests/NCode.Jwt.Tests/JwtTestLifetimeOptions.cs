@@ -27,4 +27,9 @@ public sealed class JwtTestLifetimeOptions
     /// Gets a value indicating whether the token must carry an issue time.
     /// </summary>
     public bool RequireIssuedAt { get; init; }
+
+    /// <summary>
+    /// Gets the clock skew the validation allows. The default is five minutes, as on <c>JwtValidationParameters</c>.
+    /// </summary>
+    public TimeSpan ClockSkew { get; init; } = TimeSpan.FromMinutes(5.0);
 }

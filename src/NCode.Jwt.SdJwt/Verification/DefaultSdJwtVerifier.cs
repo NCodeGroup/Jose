@@ -261,9 +261,9 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
         );
     }
 
-    // The JWT validator catches every exception, cancellation included, and a decode failure's message lists every key
-    // tried and its exception types, so cancellation is rethrown and a decode failure is reported by its code and
-    // fixed text.
+    // The JWT validator catches every exception that reading the token throws, cancellation included, and a decode
+    // failure's message lists every key tried and its exception types, so cancellation is rethrown and a decode
+    // failure is reported by its code and fixed text.
     private static string DescribeFailure(string tokenName, string failureCode, Exception exception)
     {
         if (exception is OperationCanceledException)
@@ -361,12 +361,13 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
                 "The Key Binding JWT is missing a valid 'iat' claim."
             );
 
-        // Elapsed time is compared and the skew subtracted from it, never added to the age, so a maximum age at the
-        // end of the TimeSpan range cannot overflow.
+        // Elapsed time is compared, and the skew subtracted from it only once it exceeds the skew, so neither a maximum
+        // age nor a clock skew at the end of the TimeSpan range can overflow.
         var now = TimeProvider.GetUtcNow();
+        var age = now - issuedAt;
         if (
             issuedAt - now > requirement.ClockSkew
-            || now - issuedAt - requirement.ClockSkew > requirement.MaxAge
+            || (age > requirement.ClockSkew && age - requirement.ClockSkew > requirement.MaxAge)
         )
             return KeyBindingOutcome.Fail(
                 SdJwtVerificationFailureCodes.KeyBindingNotFresh,

@@ -57,6 +57,7 @@ public class JwtValidationParameters
     /// <summary>
     /// Gets or sets the amount of time to allow for clock skew when validating <see cref="DateTime"/> claims. The
     /// default is <c>300</c> seconds (5 minutes). Lifetime and certificate requirements capture this value when added.
+    /// It must not be negative: the validator refuses a negative skew with an <see cref="ArgumentException"/>.
     /// </summary>
     public TimeSpan ClockSkew { get; set; } = TimeSpan.FromMinutes(5.0);
 

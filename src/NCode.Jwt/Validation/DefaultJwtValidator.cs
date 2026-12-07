@@ -352,7 +352,12 @@ internal sealed class DefaultJwtValidator(
         TimeSpan clockSkew
     )
     {
-        var now = TimeProvider.GetUtcNow() - clockSkew;
+        var utcNow = TimeProvider.GetUtcNow();
+        // Saturated, so a clock skew near TimeSpan.MaxValue cannot overflow.
+        var now =
+            utcNow - DateTimeOffset.MinValue <= clockSkew
+                ? DateTimeOffset.MinValue
+                : utcNow - clockSkew;
         return secretKeys.Where(secretKey =>
             !secretKey.Metadata.IsExpired(now)
             && (secretKey.Metadata.Use is null || secretKey.Metadata.Use == use)

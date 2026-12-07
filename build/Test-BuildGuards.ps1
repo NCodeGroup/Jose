@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     Checks the build guards of Directory.Build.targets and build/NCode.Jose.Boundary.targets (ADR-1538, ADR-1549,
-    ADR-1559) against fixture projects.
+    ADR-1559, ADR-1589) against fixture projects.
 
 .DESCRIPTION
     Copies the repository's Directory.Build.targets and build/NCode.Jose.Boundary.targets into a folder of its own under
@@ -114,17 +114,22 @@ try {
     $source = '<ItemGroup><Compile Include="Guard.cs" /></ItemGroup>'
     $intermediate = '<PropertyGroup><BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath></PropertyGroup>'
     $generated = '<ItemGroup><Compile Include="obj\Generated.cs" /></ItemGroup>'
+    $described = '<PropertyGroup><Description>A package the guards check.</Description></PropertyGroup>'
+    $placeholder = '<PropertyGroup><PackageDescription>Package Description</PackageDescription></PropertyGroup>'
     $target = 'RequirePackingFollowsFolder'
-    # Every src project of the cases below has a readme, apart from the one in its own folder that has none.
+    # Every src project of the cases below has a readme and a description, apart from the one in its own folder that
+    # has no readme and the two that test a missing description.
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $fixtureRoot 'src' 'Guard')
     Set-Content -LiteralPath (Join-Path $fixtureRoot 'src' 'Guard' 'README.md') -Value "# Guard`n" -NoNewline -Encoding utf8NoBOM
-    Assert-Refuses 'a src project that does not pack is refused' $target 'src' @($notPackable, $source) 'ADR-1559'
+    Assert-Refuses 'a src project that does not pack is refused' $target 'src' @($described, $notPackable, $source) 'ADR-1559'
     Assert-Refuses 'a tests project that leaves packing unset is refused' $target 'tests' @() 'ADR-1559'
-    Assert-Refuses 'a src project without a README.md is refused' $target 'src' @($source) 'add README.md beside the project file (ADR-1559)' 'NoReadme'
-    Assert-Refuses 'a src project without code of its own is refused' $target 'src' @() 'every package carries code of its own: add the code'
-    Assert-Refuses 'a src project whose only code is generated under obj is refused' $target 'src' @($intermediate, $generated) 'every package carries code of its own: add the code'
-    Assert-Passes 'a src project that leaves packing unset passes' $target 'src' @($source)
-    Assert-Passes 'a src project with code beside generated code passes' $target 'src' @($intermediate, $generated, $source)
+    Assert-Refuses 'a src project without a README.md is refused' $target 'src' @($described, $source) 'add README.md beside the project file (ADR-1559)' 'NoReadme'
+    Assert-Refuses 'a src project without code of its own is refused' $target 'src' @($described) 'every package carries code of its own: add the code'
+    Assert-Refuses 'a src project whose only code is generated under obj is refused' $target 'src' @($described, $intermediate, $generated) 'every package carries code of its own: add the code'
+    Assert-Refuses 'a src project without a description is refused' $target 'src' @($source) 'set Description in the project file (ADR-1589)'
+    Assert-Refuses 'a src project whose description is the SDK placeholder is refused' $target 'src' @($placeholder, $source) 'set Description in the project file (ADR-1589)'
+    Assert-Passes 'a src project that leaves packing unset passes' $target 'src' @($described, $source)
+    Assert-Passes 'a src project with code beside generated code passes' $target 'src' @($described, $intermediate, $generated, $source)
     Assert-Passes 'a tests project that does not pack passes' $target 'tests' @($notPackable)
     Assert-Passes 'a benchmarks project that does not pack passes' $target 'benchmarks' @($notPackable)
     Assert-Passes 'an analyzers project that does not pack passes' $target 'analyzers' @($notPackable)

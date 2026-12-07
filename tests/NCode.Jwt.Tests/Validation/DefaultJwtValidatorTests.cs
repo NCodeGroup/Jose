@@ -380,6 +380,31 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenAClockSkewIsNegative_ThrowsNamingTheRule()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+        var negative = TimeSpan.FromSeconds(-1);
+        var invalid = new Action<JwtValidationParameters>[]
+        {
+            x => x.ClockSkew = negative,
+            x => x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
+            x => x.Requirements.Add(new CertificateLifetimeRequirement(negative)),
+        };
+
+        foreach (var configure in invalid)
+        {
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+                await ValidateAsync(token, configure, CancellationToken.None)
+            );
+            Assert.StartsWith("The clock skew must not be negative", exception.Message);
+        }
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenUnsecuredJws_Fails()
     {
         var token = CreateUnsecuredToken();

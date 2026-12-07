@@ -79,7 +79,8 @@ lifetime is measured from the token's earliest asserted start.**
   clock reading in it, so a skew there only lengthens every allowed lifetime.
 - **(f) Requiring `iat` or `nbf` by default.** Rejected: RFC 7519 makes both optional and the maximum holds without
   them, since a token that asserts neither starts at `t + S`.
-- **(g) The chosen rules.**
+- **(g) The rules above (chosen).** A maximum runs from the earliest start the token asserts, so neither a caller-chosen
+  `iat` nor an earlier `nbf` lengthens a lifetime, and an unreadable claim fails closed.
 
 ## Consequences
 

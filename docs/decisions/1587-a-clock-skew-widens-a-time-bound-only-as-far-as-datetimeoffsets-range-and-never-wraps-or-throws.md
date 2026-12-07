@@ -63,7 +63,7 @@ bound saturates there, so no skew wraps or throws, and a larger skew never refus
   — the key validity window this record amends
 - [ADR-1586](1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md)
   — the time-claim bounds this record amends
-- `src/NCode.Jwt/Validation/Handlers/TokenLifetimeRequirementHandler.cs`,
+- `src/NCode.Jwt/Validation/ClockSkewBounds.cs`, `src/NCode.Jwt/Validation/Handlers/TokenLifetimeRequirementHandler.cs`,
   `src/NCode.Jwt/Validation/Handlers/CertificateLifetimeRequirementHandler.cs`,
   `src/NCode.Jwt/Validation/DefaultJwtValidator.cs`, `src/NCode.Jwt.SdJwt/Verification/DefaultSdJwtVerifier.cs`,
   `src/NCode.Cwt/Validation/DefaultCwtValidator.cs`, `src/NCode.Cose/Messages/CoseKeyCandidates.cs`

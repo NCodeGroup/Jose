@@ -396,7 +396,9 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             "parameters" => x => x.ClockSkew = negative,
             "token lifetime requirement" => x =>
                 x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
-            _ => x => x.Requirements.Add(new CertificateLifetimeRequirement(negative)),
+            "certificate lifetime requirement" => x =>
+                x.Requirements.Add(new CertificateLifetimeRequirement(negative)),
+            _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>

@@ -116,8 +116,8 @@ try {
     $generated = '<ItemGroup><Compile Include="obj\Generated.cs" /></ItemGroup>'
     $described = '<PropertyGroup><Description>A package the guards check.</Description></PropertyGroup>'
     $placeholder = '<PropertyGroup><PackageDescription>Package Description</PackageDescription></PropertyGroup>'
-    $blankDescription = '<PropertyGroup><Description>   </Description></PropertyGroup>'
-    $placeholderDescription = '<PropertyGroup><Description>Package Description</Description></PropertyGroup>'
+    $blankDescription = '<PropertyGroup><Description>$(NoDescription)   </Description></PropertyGroup>'
+    $placeholderDescription = '<PropertyGroup><Description>  Package Description  </Description></PropertyGroup>'
     $target = 'RequirePackingFollowsFolder'
     # Every src project of the cases below has a readme and a description, apart from the one in its own folder that
     # has no readme and the ones that test the description.
@@ -131,7 +131,7 @@ try {
     Assert-Refuses 'a src project without a description is refused' $target 'src' @($source) 'set Description in the project file (ADR-1589)'
     Assert-Refuses 'a src project whose description is the SDK placeholder is refused' $target 'src' @($placeholder, $source) 'set Description in the project file (ADR-1589)'
     Assert-Refuses 'a src project whose description is blank is refused' $target 'src' @($blankDescription, $source) 'set Description in the project file (ADR-1589)'
-    Assert-Refuses 'a src project whose Description is the SDK placeholder is refused' $target 'src' @($placeholderDescription, $source) 'set Description in the project file (ADR-1589)'
+    Assert-Refuses 'a src project whose Description is the SDK placeholder between spaces is refused' $target 'src' @($placeholderDescription, $source) 'set Description in the project file (ADR-1589)'
     Assert-Refuses 'a src project whose placeholder PackageDescription wins over its Description is refused' $target 'src' @($described, $placeholder, $source) 'set Description in the project file (ADR-1589)'
     Assert-Passes 'a src project that leaves packing unset passes' $target 'src' @($described, $source)
     Assert-Passes 'a src project with code beside generated code passes' $target 'src' @($described, $intermediate, $generated, $source)

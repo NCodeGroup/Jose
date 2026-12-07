@@ -432,6 +432,7 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
             await VerifyAsync(presentation, parameters, CancellationToken.None)
         );
         Assert.StartsWith("The clock skew must not be negative", exception.Message);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Theory]

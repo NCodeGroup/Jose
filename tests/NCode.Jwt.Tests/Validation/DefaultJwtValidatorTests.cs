@@ -379,8 +379,11 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
-    [Fact]
-    public async Task ValidateAsync_WhenAClockSkewIsNegative_ThrowsNamingTheRule()
+    [Theory]
+    [InlineData("parameters")]
+    [InlineData("token lifetime requirement")]
+    [InlineData("certificate lifetime requirement")]
+    public async Task ValidateAsync_WhenAClockSkewIsNegative_ThrowsNamingTheRule(string source)
     {
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
@@ -388,20 +391,20 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             CancellationToken.None
         );
         var negative = TimeSpan.FromSeconds(-1);
-        var invalid = new Action<JwtValidationParameters>[]
+        Action<JwtValidationParameters> configure = source switch
         {
-            x => x.ClockSkew = negative,
-            x => x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
-            x => x.Requirements.Add(new CertificateLifetimeRequirement(negative)),
+            "parameters" => x => x.ClockSkew = negative,
+            "token lifetime requirement" => x =>
+                x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
+            _ => x => x.Requirements.Add(new CertificateLifetimeRequirement(negative)),
         };
 
-        foreach (var configure in invalid)
-        {
-            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-                await ValidateAsync(token, configure, CancellationToken.None)
-            );
-            Assert.StartsWith("The clock skew must not be negative", exception.Message);
-        }
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(token, configure, CancellationToken.None)
+        );
+
+        Assert.StartsWith("The clock skew must not be negative", exception.Message);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]

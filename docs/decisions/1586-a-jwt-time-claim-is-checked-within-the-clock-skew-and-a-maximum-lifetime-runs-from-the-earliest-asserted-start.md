@@ -21,8 +21,8 @@ states for its callers, read at `v0.10.0` on 2026-12-06.
 
 ## Decision
 
-**Every time claim a JWT carries is validated against the validation time within one clock skew, and an optional
-maximum lifetime is measured from the token's earliest asserted start.**
+**Every time claim a JWT carries is validated against the validation time within one clock skew, and an optional maximum
+lifetime is measured from the token's earliest asserted start.**
 
 1. **The caller adds the rules.** `ValidateTokenLifeTime()` or
    `ValidateTokenLifeTime(Action<ValidateTokenLifeTimeOptions>)` on `JwtValidationParameters` adds a
@@ -72,8 +72,8 @@ maximum lifetime is measured from the token's earliest asserted start.**
   token that asserts no start.
 - **(b) `exp` minus `iat`, falling back to the validation time.** Rejected: a caller-chosen `iat` games it unless `iat`
   is validated, and it ignores an earlier `nbf`.
-- **(c) An age bound, the validation time minus `iat`.** Rejected: it leaves a far-future `exp` unbounded, and
-  decision 6 bounds age too.
+- **(c) An age bound, the validation time minus `iat`.** Rejected: it leaves a far-future `exp` unbounded, and decision
+  6 bounds age too.
 - **(d) Treating a present but unreadable claim as absent.** Rejected: it fails open (ADR-1563).
 - **(e) Adding `S` to the maximum.** Rejected: the maximum is a length between two times the issuer asserts, with no
   clock reading in it, so a skew there only lengthens every allowed lifetime.

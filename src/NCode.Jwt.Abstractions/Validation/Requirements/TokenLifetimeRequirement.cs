@@ -12,8 +12,8 @@ namespace NCode.Jwt.Validation;
 /// the maximum.
 /// </summary>
 /// <param name="RequireExpirationTime"><c>true</c> if the <c>exp</c> claim is required.</param>
-/// <param name="ClockSkew">The amount of time to allow for clock skew when comparing lifetime claims. It
-/// must not be negative.</param>
+/// <param name="ClockSkew">The amount of time to allow for clock skew when comparing lifetime claims. It must not be
+/// negative.</param>
 [PublicAPI]
 public sealed record TokenLifetimeRequirement(bool RequireExpirationTime, TimeSpan ClockSkew)
     : IJwtValidationRequirement

@@ -26,8 +26,9 @@ fails, in every build, a project under `src/` whose package description is empty
 `Package Description`, with a message that cites this record.**
 
 1. **One description per package.** A package's `<Description>` is the last element of its project file's first
-   `PropertyGroup`: what the package is, with the specification and RFC numbers it implements, "for NCode.Jose", then,
-   after a colon, what it holds, as its own `README.md` describes it.
+   `PropertyGroup`: what the package is, then, after a colon, what it holds, as its own `README.md` describes it. A
+   package that implements a specification names it with its RFC numbers and "for NCode.Jose", and an abstractions
+   package's description starts with "Contracts of".
 2. **What the guard reads.** The guard reads `PackageDescription`, or `Description` when `PackageDescription` is empty,
    trimmed, so it refuses the placeholder the SDK packs and an empty value in a project that imports no SDK.
 3. **Proved by a check.** `build/Test-BuildGuards.ps1` gives each of the guard's `src/` fixture projects a description,

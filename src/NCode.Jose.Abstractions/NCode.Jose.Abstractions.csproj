@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jose</RootNamespace>
+    <Description>Contracts of JSON Object Signing and Encryption (JOSE, RFC 7515 / 7516 / 7518) for NCode.Jose: the algorithm model and its collection, the signing, encryption and key-management credentials, the compact JWT, the JOSE serializer and encoder, DPoP proofs and the JOSE exceptions.</Description>
   </PropertyGroup>
 
   <ItemGroup>

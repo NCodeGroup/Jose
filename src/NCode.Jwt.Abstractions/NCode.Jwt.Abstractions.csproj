@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <RootNamespace>NCode.Jwt</RootNamespace>
+    <Description>Contracts of JSON Web Tokens (JWT, RFC 7519) for NCode.Jose: the encoder and its encoding parameters, the validator with its validation parameters, requirements and handlers, the decoded token, and the validation result with its failure codes.</Description>
   </PropertyGroup>
 
   <ItemGroup>

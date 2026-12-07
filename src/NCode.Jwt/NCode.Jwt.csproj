@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+    <Description>JSON Web Tokens (JWT, RFC 7519) for NCode.Jose over its JOSE library: the JWT encoder, and the validator, which accepts a token only as a signed token under the caller's stated algorithm, key, type and lifetime policy, with built-in handlers for the token's lifetime and type, claim values such as the issuer and audience, assertions and certificate lifetimes.</Description>
   </PropertyGroup>
 
   <ItemGroup>

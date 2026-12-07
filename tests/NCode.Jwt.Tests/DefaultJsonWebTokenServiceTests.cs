@@ -630,6 +630,107 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
     #endregion
 
+    #region ValidateTokenLifeTime Clock Skew and Order Tests
+
+    [Fact]
+    public async Task ValidateAsync_WhenExpIsPastWithinClockSkew_Succeeds()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["exp"] = now - 300 },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenExpIsPastBeyondClockSkew_FailsAsExpired()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["exp"] = now - 301 },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        Assert.Contains("not valid after", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(JwtValidationFailureCodes.Expired, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenNotBeforeIsInFutureWithinClockSkew_Succeeds()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["nbf"] = now + 300, ["exp"] = now + 600 },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenNotBeforeIsAfterExpiration_FailsAsInvalidLifetime()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["nbf"] = now + 120, ["exp"] = now + 60 },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        Assert.Contains(
+            "cannot be after the Expires value",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenExpirationIsRequiredAndMissing_Fails()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["iat"] = now },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        Assert.Contains("missing an expiration time", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenIssuedAtIsAfterExpirationWithinClockSkew_Succeeds()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["iat"] = now, ["exp"] = now - 60 },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    #endregion
+
     #region ValidateTokenLifeTime RequireNotBefore / RequireIssuedAt Tests
 
     [Fact]

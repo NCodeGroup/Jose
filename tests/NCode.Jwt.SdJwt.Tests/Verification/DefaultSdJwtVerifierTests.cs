@@ -409,6 +409,31 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task VerifyAsync_WhenTheIssuerClockSkewIsNegative_Throws()
+    {
+        var issued = await IssueAsync(
+            ["/given_name"],
+            new SdJwtTestIssuanceOptions(),
+            CancellationToken.None
+        );
+        var presentation = await PresentAsync(
+            issued,
+            new SdJwtTestPresentationOptions(),
+            CancellationToken.None
+        );
+        var parameters = new SdJwtVerificationParameters
+        {
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+        };
+        parameters.IssuerJwtParameters.ClockSkew = TimeSpan.FromSeconds(-1);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await VerifyAsync(presentation, parameters, CancellationToken.None)
+        );
+        Assert.StartsWith("The clock skew must not be negative", exception.Message);
+    }
+
     [Theory]
     [InlineData("", Nonce, true, 5, 0, "audience")]
     [InlineData(Audience, "", true, 5, 0, "nonce")]

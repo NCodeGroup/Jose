@@ -116,6 +116,8 @@ try {
     $generated = '<ItemGroup><Compile Include="obj\Generated.cs" /></ItemGroup>'
     $described = '<PropertyGroup><Description>A package the guards check.</Description></PropertyGroup>'
     $placeholder = '<PropertyGroup><PackageDescription>Package Description</PackageDescription></PropertyGroup>'
+    # MSBuild reads a Description of spaces alone as empty, but keeps the spaces after an expansion and around text, so
+    # the next two fixtures are refused only because the guard trims the description.
     $blankDescription = '<PropertyGroup><Description>$(NoDescription)   </Description></PropertyGroup>'
     $placeholderDescription = '<PropertyGroup><Description>  Package Description  </Description></PropertyGroup>'
     $target = 'RequirePackingFollowsFolder'

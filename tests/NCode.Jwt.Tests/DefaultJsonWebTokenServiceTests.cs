@@ -699,6 +699,20 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenNotBeforeEqualsExpiration_Succeeds()
+    {
+        var now = UtcNow.ToUnixTimeSeconds();
+
+        var result = await EncodeAndValidateLifetimeAsync(
+            new Dictionary<string, object> { ["nbf"] = now + 60, ["exp"] = now + 60 },
+            new JwtTestLifetimeOptions(),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenExpirationIsRequiredAndMissing_Fails()
     {
         var now = UtcNow.ToUnixTimeSeconds();

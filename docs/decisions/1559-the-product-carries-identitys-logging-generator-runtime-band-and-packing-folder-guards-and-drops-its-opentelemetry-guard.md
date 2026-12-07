@@ -1,6 +1,6 @@
 # 1559. The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its OpenTelemetry guard
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1589)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 - **Supersedes:** [project-template ADR-0145](project-template/0145-outbound-calls-are-bounded-and-caller-supplied-urls-are-guarded.md), decision 1, for every shipping package

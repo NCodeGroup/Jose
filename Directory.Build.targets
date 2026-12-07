@@ -52,13 +52,16 @@
   </Target>
 
   <!-- A project's top-level folder says whether it ships: every project under src/ packs code of its own, with its own
-       README.md as its package readme, and none outside it packs (ADR-1559). -->
+       README.md as its package readme and a description of its own, and none outside it packs (ADR-1559, ADR-1589). -->
   <Target Name="RequirePackingFollowsFolder" AfterTargets="ResolveReferences">
     <PropertyGroup>
       <_ProjectFolderFromRoot>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_ProjectFolderFromRoot>
       <_ProjectUnderSrc>$(_ProjectFolderFromRoot.StartsWith('src/'))</_ProjectUnderSrc>
       <_IntermediateFolder Condition="'$(BaseIntermediateOutputPath)' != ''"
         >$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))</_IntermediateFolder>
+      <_PackageDescriptionText>$(PackageDescription)</_PackageDescriptionText>
+      <_PackageDescriptionText Condition="'$(_PackageDescriptionText)' == ''"
+        >$(Description)</_PackageDescriptionText>
     </PropertyGroup>
     <ItemGroup>
       <_PackageOwnSource
@@ -73,6 +76,10 @@
     <Error
       Condition="'$(_ProjectUnderSrc)' == 'true' And !Exists('$(MSBuildProjectDirectory)\README.md')"
       Text="$(MSBuildProjectName) is under src/, so it ships, and every package carries its own README.md, which nuget.org shows as its readme: add README.md beside the project file (ADR-1559)."
+    />
+    <Error
+      Condition="'$(_ProjectUnderSrc)' == 'true' And ('$(_PackageDescriptionText.Trim())' == '' Or '$(_PackageDescriptionText.Trim())' == 'Package Description')"
+      Text="$(MSBuildProjectName) is under src/, so it ships, and every package carries a description of its own, which nuget.org shows with its readme: set Description in the project file (ADR-1589)."
     />
     <Error
       Condition="'$(_ProjectUnderSrc)' == 'true' And '@(_PackageOwnSource)' == ''"

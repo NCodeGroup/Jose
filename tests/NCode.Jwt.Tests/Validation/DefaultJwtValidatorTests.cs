@@ -355,6 +355,31 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenClockSkewIsTheMaximum_AcceptsACertificateValidFromTomorrow()
+    {
+        // Only a skew longer than a day accepts a certificate valid from tomorrow, so the result shows the skew reached
+        // the certificate rule.
+        var certificateKey = CreateCertificateKey(UtcNow.AddDays(1), UtcNow.AddDays(2));
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(certificateKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                x.ClockSkew = TimeSpan.MaxValue;
+                x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime();
+            },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenUnsecuredJws_Fails()
     {
         var token = CreateUnsecuredToken();
@@ -878,6 +903,34 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         );
 
         Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenClockSkewIsTheMaximum_StillVerifiesWithAnExpiredKey()
+    {
+        // Only a skew longer than a day keeps a key that expired a day ago, so the result shows the skew reached the
+        // key filter.
+        var expiredKey = CreateRsaKey(
+            ClientRsa,
+            new KeyMetadata { KeyId = "client-expired-a-day-ago", ExpiresWhen = UtcNow.AddDays(-1) }
+        );
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                x.ClockSkew = TimeSpan.MaxValue;
+                x.UseValidationKeys([expiredKey]);
+            },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
     }
 
     [Fact]

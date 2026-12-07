@@ -1,3 +1,1 @@
 #nullable enable
-NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.TagPrefix.get -> string?
-NCode.Jose.Secrets.AwsKms.Options.AwsKmsRemoteKeyProviderOptions.TagPrefix.set -> void

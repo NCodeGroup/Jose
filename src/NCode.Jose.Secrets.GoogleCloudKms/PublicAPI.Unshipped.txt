@@ -1,3 +1,1 @@
 #nullable enable
-NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.LabelPrefix.get -> string?
-NCode.Jose.Secrets.GoogleCloudKms.Options.GoogleCloudKmsRemoteKeyProviderOptions.LabelPrefix.set -> void

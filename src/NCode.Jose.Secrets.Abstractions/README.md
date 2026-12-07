@@ -8,7 +8,8 @@ The contracts of the key model that the JOSE, JWT, COSE and CWT libraries sign, 
 its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`), key generation and import parameters,
 `ISecretKeyFactory`, `ISecretKeyMaterialProtector`, which protects a key's private material in memory,
 `ISecretKeyCollection` and its providers, the key type and curve catalogs (`ISecretKeyTypeCatalog`, whose
-`ContainsPrivateKeyMaterial(element)` extension screens a JSON Web Key element for private key material, and
+`ContainsPrivateKeyMaterial(element)` and `TryCreateJsonWebKey(element, out key, out descriptor)` extensions screen a
+JSON Web Key element for private key material and build a `JsonWebKey` under its registered key type's rules, and
 `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their
 catalogs), and the `SecretsLibrary` marker.
 
@@ -25,6 +26,8 @@ their implementations. A key type a package contributes is an `ISecretKeyTypeDes
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [ADR-1585](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1585-the-key-type-catalog-builds-a-json-web-key-under-its-registered-key-types-rules-and-reports-its-descriptor.md):
+  the key type catalog builds a JSON Web Key under its registered key type's rules and reports its descriptor.
 - [ADR-1584](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
   the key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
   closed.

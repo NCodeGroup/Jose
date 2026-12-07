@@ -16,13 +16,20 @@ replaces it by registering its own before `AddSecretsLibrary()`, and the package
 returns `IServiceBuilder<SecretsLibrary>`, which `AddJoseLibrary()` and the remote key providers' registrations, such
 as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep any made before them.
 
-## Screening a JSON Web Key
+## Screening and Building a JSON Web Key
 
 Before it builds a `JsonWebKey` from members it read, such as a key of a JWK Set a client registers or a provider
 publishes, a caller screens them with `catalog.ContainsPrivateKeyMaterial(element)` on the registered
 `ISecretKeyTypeCatalog`. It resolves the element's `kty` and tests the members under that key type's rules; an element
 whose `kty` is missing, not a non-empty string or not registered counts as private when a member is a standard private
 name or any registered key type's private member.
+
+Then `catalog.TryCreateJsonWebKey(element, out var key, out var descriptor)` builds the key: an element whose `kty` is
+registered becomes a `JsonWebKey` under that key type's rules and returns its descriptor, which says whether the type
+suits the caller, such as `IsAsymmetric`; an element whose `kty` is not registered becomes a `JsonWebKey` under the
+standard rules with a `null` descriptor, once no member is private to a standard or registered key type; and an element
+whose `kty` is missing or not a non-empty string returns `false`. An element that isn't a JSON object or carries a
+private member throws `ArgumentException`.
 
 ## Related Packages
 
@@ -31,6 +38,8 @@ name or any registered key type's private member.
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [ADR-1585](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1585-the-key-type-catalog-builds-a-json-web-key-under-its-registered-key-types-rules-and-reports-its-descriptor.md):
+  the key type catalog builds a JSON Web Key under its registered key type's rules and reports its descriptor.
 - [ADR-1584](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
   the key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
   closed.

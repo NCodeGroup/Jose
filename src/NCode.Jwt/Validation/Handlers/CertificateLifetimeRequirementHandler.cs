@@ -50,7 +50,13 @@ internal sealed class CertificateLifetimeRequirementHandler
         var notAfter = new DateTimeOffset(notAfterUtc).WithPrecisionInSeconds();
         var notAfterTicks = notAfter.UtcTicks;
 
-        if (notBeforeTicks > nowTicks + clockSkewTicks)
+        // Saturated, so a clock skew near TimeSpan.MaxValue cannot overflow.
+        var latestStartTicks =
+            clockSkewTicks > DateTimeOffset.MaxValue.UtcTicks - nowTicks
+                ? DateTimeOffset.MaxValue.UtcTicks
+                : nowTicks + clockSkewTicks;
+
+        if (notBeforeTicks > latestStartTicks)
         {
             context.Fail(
                 JwtValidationFailureCodes.InvalidCertificate,

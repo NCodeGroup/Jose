@@ -22,6 +22,8 @@ public interface IJwtValidator
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> that may be used to cancel the asynchronous operation.</param>
     /// <returns>The <see cref="ValueTask"/> that represents the asynchronous operation, containing the results of the
     /// validated JWT.</returns>
+    /// <exception cref="ArgumentException">The parameters, or a <see cref="TokenLifetimeRequirement"/> or
+    /// <see cref="CertificateLifetimeRequirement"/> among their requirements, carry a negative clock skew.</exception>
     ValueTask<JwtValidationResult> ValidateAsync(
         string token,
         JwtValidationParameters parameters,

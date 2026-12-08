@@ -5,7 +5,7 @@ thing. Post a reply word for word: fill in only the part in angle brackets, such
 in a pull request, never in the comment that posts it. A workflow that posts a reply reads the text in the one fenced
 block under its heading, so keep each heading and its single block.
 
-They follow the contribution policy [CONTRIBUTING.md](../CONTRIBUTING.md) states for this repository: `curated`.
+They follow the contribution policy [CONTRIBUTING.md](../CONTRIBUTING.md) states for this repository: `open`.
 
 ## Declining an Issue
 
@@ -17,11 +17,10 @@ Thank you for the report. We won't take this issue on: <reason>. We're closing i
 
 ## Closing a Pull Request
 
-Post it when a pull request comes from outside the maintainers without a maintainer having asked for it, then close the
-pull request.
+Post it when a pull request can't be merged, then close the pull request.
 
 ```text
-Thank you for the pull request. Code here is by invitation while the design settles, and a pull request from outside the maintainers is merged only when a maintainer asked for it, as CONTRIBUTING.md says, so we're closing this one without review. To propose the change, open an issue that describes it, or comment on the issue it would fix.
+Thank you for the pull request. We can't merge it: <reason>. We're closing it; CONTRIBUTING.md says what a pull request here needs, and you're welcome to open another.
 ```
 
 ## Answering a Claim
@@ -29,5 +28,5 @@ Thank you for the pull request. Code here is by invitation while the design sett
 Post it once when someone asks to be assigned an issue, or says they will work on it, and assign no one.
 
 ```text
-Thank you for your interest. We don't assign issues, and code here is by invitation while the design settles: a maintainer asks for a pull request when an issue is ready for one. Comments that add to the issue are welcome.
+Thank you for your interest. We don't assign issues: when you're ready, open a pull request that names this issue. Comment again only if you have something to add.
 ```

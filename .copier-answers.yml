@@ -3,9 +3,10 @@ _commit: v0.191.0
 _src_path: https://github.com/NCodeGroup/project-template.git
 author_name: NCode Group
 build_command: dotnet build
+claim_replies: false
 code_review: true
 conduct_contact: ''
-contributions: curated
+contributions: open
 coverage_gate: true
 csharp_format: true
 docs_url: https://jose.ncode.io/

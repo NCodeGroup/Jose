@@ -33,6 +33,7 @@ The silver criteria that need a document point to these:
 | Vulnerability response and credit | [SECURITY.md](../SECURITY.md) |
 | Coding standards and their enforcement | [CONTRIBUTING.md](../CONTRIBUTING.md), `.editorconfig` and the analyzers in `./build/dod.ps1` |
 | Test policy (`test_policy_mandated`) | [CONTRIBUTING.md](../CONTRIBUTING.md), which says that a change that adds or changes behavior adds or updates the automated tests that cover it |
+| `dco` | [CONTRIBUTING.md](../CONTRIBUTING.md), which asks each contributor without write access to sign off each commit, and `.github/workflows/sign-off.yml`, whose required `Check sign-off` job checks it |
 
 ## Where It Stands
 
@@ -51,8 +52,6 @@ Not registered yet. With one maintainer, silver stops below 100%: `access_contin
   secure methods only, which only an owner can set and confirm.
 - `security_review` (gold MUST): a security review in the last five years, recorded in
   [assurance-case.md](assurance-case.md#security-reviews).
-- `dco` (silver SHOULD): unmet by choice. The project asks for `Signed-off-by` only once its `contributions` answer is
-  `open` ([ADR-0053](decisions/project-template/0053-an-open-repository-asks-outside-contributors-to-sign-off-their-commits.md)).
 
 ## Also Supported
 

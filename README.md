@@ -20,7 +20,7 @@
 </p>
 <!-- /template:readme-header -->
 
-Issues and discussion are welcome, and code is by invitation while the design settles, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
+Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
 ## Installation
 

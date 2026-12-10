@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Exceptions;
 using NCode.Jose.Secrets.Collections;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -21,38 +22,72 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The API map on /reference/api-map/: docs/site/_components/data/api-map.json lists every public type of every
-/// package, with its kind and the summary of its XML documentation, as this test computes them from the packages'
-/// assemblies (ADR-1570). With NCODE_JOSE_UPDATE_API_MAP set to 1, the test writes the file instead of comparing it.
-/// Every project under src/ is a package the map lists and the page shows, so a new package can't be left out.
+/// package, as one group per package and one entry per type, with its namespace, its declaration, the summary of its
+/// XML documentation and the page that explains it, as this test computes them from the packages' assemblies
+/// (ADR-1570, ADR-1591). The file takes the shape of the NCodeGroup/docs toolchain's schema, and the toolchain's
+/// ApiMap component draws it. With NCODE_JOSE_UPDATE_API_MAP set to 1, the test writes the file instead of comparing
+/// it. Every project under src/ is a package the map lists and the page shows, so a new package can't be left out.
 /// </summary>
 public partial class ApiMapTests
 {
     private const string MapPath = "docs/site/_components/data/api-map.json";
     private const string UpdateVariable = "NCODE_JOSE_UPDATE_API_MAP";
     private const string PagePath = "docs/site/reference/api-map.mdx";
+    private const string SchemaUrl =
+        "https://raw.githubusercontent.com/NCodeGroup/docs/main/schema/api-map.schema.json";
 
-    private static string[] Packages { get; } =
+    private const string KeysPage = "/guides/keys/";
+    private const string JwsPage = "/guides/sign-and-verify-a-jws/";
+    private const string JwtPage = "/guides/issue-and-validate-a-jwt/";
+    private const string SdJwtPage = "/guides/sd-jwt/";
+    private const string CosePage = "/guides/cose-and-cwt/";
+    private const string ApiMapPage = "/reference/api-map/";
+
+    // Each package with the page whose guide explains its types; the shared packages
+    // have no guide of their own, so the map itself explains them.
+    private static PackagePage[] Packages { get; } =
     [
-        "NCode.Jose.Secrets.Abstractions",
-        "NCode.Jose.Secrets",
-        "NCode.Jose.Secrets.AwsKms",
-        "NCode.Jose.Secrets.AzureKeyVault",
-        "NCode.Jose.Secrets.GoogleCloudKms",
-        "NCode.Jwk",
-        "NCode.Jose.Abstractions",
-        "NCode.Jose",
-        "NCode.Jose.EdDsa",
-        "NCode.Jose.Secp256k1",
-        "NCode.Jwt.Abstractions",
-        "NCode.Jwt",
-        "NCode.Jwt.SdJwt",
-        "NCode.Cose.Abstractions",
-        "NCode.Cose",
-        "NCode.Cwt.Abstractions",
-        "NCode.Cwt",
-        "NCode.Jose.Json",
-        "NCode.Jose.Time",
+        new("NCode.Jose.Secrets.Abstractions", KeysPage),
+        new("NCode.Jose.Secrets", KeysPage),
+        new("NCode.Jose.Secrets.AwsKms", KeysPage),
+        new("NCode.Jose.Secrets.AzureKeyVault", KeysPage),
+        new("NCode.Jose.Secrets.GoogleCloudKms", KeysPage),
+        new("NCode.Jwk", KeysPage),
+        new("NCode.Jose.Abstractions", JwsPage),
+        new("NCode.Jose", JwsPage),
+        new("NCode.Jose.EdDsa", JwsPage),
+        new("NCode.Jose.Secp256k1", JwsPage),
+        new("NCode.Jwt.Abstractions", JwtPage),
+        new("NCode.Jwt", JwtPage),
+        new("NCode.Jwt.SdJwt", SdJwtPage),
+        new("NCode.Cose.Abstractions", CosePage),
+        new("NCode.Cose", CosePage),
+        new("NCode.Cwt.Abstractions", CosePage),
+        new("NCode.Cwt", CosePage),
+        new("NCode.Jose.Json", ApiMapPage),
+        new("NCode.Jose.Time", ApiMapPage),
     ];
+
+    private static Dictionary<Type, string> Keywords { get; } =
+        new()
+        {
+            [typeof(void)] = "void",
+            [typeof(bool)] = "bool",
+            [typeof(byte)] = "byte",
+            [typeof(sbyte)] = "sbyte",
+            [typeof(char)] = "char",
+            [typeof(short)] = "short",
+            [typeof(ushort)] = "ushort",
+            [typeof(int)] = "int",
+            [typeof(uint)] = "uint",
+            [typeof(long)] = "long",
+            [typeof(ulong)] = "ulong",
+            [typeof(float)] = "float",
+            [typeof(double)] = "double",
+            [typeof(decimal)] = "decimal",
+            [typeof(string)] = "string",
+            [typeof(object)] = "object",
+        };
 
     private static UTF8Encoding Utf8 { get; } =
         new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -125,7 +160,10 @@ public partial class ApiMapTests
         }
 
         projects.Sort(StringComparer.Ordinal);
-        string[] packages = [.. Packages.Order(StringComparer.Ordinal)];
+        string[] packages =
+        [
+            .. Packages.Select(package => package.Name).Order(StringComparer.Ordinal),
+        ];
         Assert.Equal(packages, projects);
     }
 
@@ -142,7 +180,7 @@ public partial class ApiMapTests
 
         foreach (var package in Packages)
         {
-            var component = $"<ApiMap package=\"{package}\" />";
+            var component = $"<ApiMap group=\"{ToId(package.Name)}\" />";
             Assert.Contains(component, page, StringComparison.Ordinal);
         }
     }
@@ -162,9 +200,11 @@ public partial class ApiMapTests
     [InlineData(typeof(JoseLibrary), "struct")]
     [InlineData(typeof(SecretKeyExtensions), "static class")]
     [InlineData(typeof(JoseCredentials), "abstract record")]
-    [InlineData(typeof(RemoteSigningAlgorithm), "record")]
+    [InlineData(typeof(RemoteSigningAlgorithm), "sealed record")]
+    [InlineData(typeof(JoseSigningCredentials), "record")]
     [InlineData(typeof(AsymmetricSecretKey), "abstract class")]
-    [InlineData(typeof(ExportedPublicKey), "class")]
+    [InlineData(typeof(ExportedPublicKey), "sealed class")]
+    [InlineData(typeof(JoseException), "class")]
     public void GetKind_WhenGivenAPackageType_ReturnsItsDeclaredKind(
         Type type,
         string expected
@@ -173,6 +213,38 @@ public partial class ApiMapTests
         var kind = GetKind(type);
 
         Assert.Equal(expected, kind);
+    }
+
+    #endregion
+
+    #region GetDeclaration Tests
+
+    [Theory]
+    [InlineData(typeof(ExportedPublicKey), "public sealed class ExportedPublicKey")]
+    [InlineData(
+        typeof(JwtValidationHandler<>),
+        "public abstract class JwtValidationHandler<TRequirement>"
+    )]
+    [InlineData(
+        typeof(HashFunctionDelegate),
+        "public delegate bool HashFunctionDelegate(ReadOnlySpan<byte> source, "
+            + "Span<byte> destination, out int bytesWritten)"
+    )]
+    [InlineData(
+        typeof(ResolveValidationKeysAsync),
+        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync("
+            + "JoseToken token, IPropertyBag propertyBag, "
+            + "ISecretKeyCollectionProvider secretKeyCollectionProvider, "
+            + "CancellationToken cancellationToken)"
+    )]
+    public void GetDeclaration_WhenGivenAPackageType_ReturnsItsCSharpDeclaration(
+        Type type,
+        string expected
+    )
+    {
+        var declaration = GetDeclaration(type);
+
+        Assert.Equal(expected, declaration);
     }
 
     #endregion
@@ -265,45 +337,68 @@ public partial class ApiMapTests
 
     private static string CreateMap()
     {
+        var groups = Packages.Select(package => new ApiMapGroup(
+            ToId(package.Name),
+            package.Name
+        ));
+        var entries = Packages.SelectMany(CreateEntries);
         var map = new ApiMapDocument(
-            "The API map on /reference/api-map/, drawn by ApiMap.astro. ApiMapTests in "
-                + "tests/NCode.Jose.Site.Tests writes it from the packages' public types and XML "
-                + "documentation; never edit it by hand (ADR-1570).",
-            [.. Packages.Select(CreatePackage)]
+            SchemaUrl,
+            "The API map on /reference/api-map/, drawn by the NCodeGroup/docs toolchain's "
+                + "ApiMap component. ApiMapTests in tests/NCode.Jose.Site.Tests writes it from the "
+                + "packages' public types and XML documentation; never edit it by hand "
+                + "(ADR-1570, ADR-1591).",
+            [.. groups],
+            [.. entries]
         );
         return JsonSerializer.Serialize(map, JsonOptions) + "\n";
     }
 
-    private static ApiMapPackage CreatePackage(string packageName)
+    private static IEnumerable<ApiMapEntry> CreateEntries(PackagePage package)
     {
-        var assembly = Assembly.Load(new AssemblyName(packageName));
+        var assembly = Assembly.Load(new AssemblyName(package.Name));
         var documentation = LoadDocumentation(assembly);
-        var types = assembly
+        var group = ToId(package.Name);
+        return assembly
             .GetExportedTypes()
             .Where(type => !type.Name.Contains('<', StringComparison.Ordinal))
             .Where(type =>
                 !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)
             )
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
-            .Select(type => CreateType(type, documentation));
-        var id = ToId(packageName);
-        return new ApiMapPackage(id, packageName, [.. types]);
+            .Select(type => CreateEntry(type, documentation, group, package))
+            .ToList();
     }
 
-    private static ApiMapType CreateType(
+    private static ApiMapEntry CreateEntry(
         Type type,
-        Dictionary<string, string> documentation
+        Dictionary<string, string> documentation,
+        string group,
+        PackagePage package
     )
     {
         var fullName = type.FullName;
         Assert.NotNull(fullName);
         var docId = "T:" + fullName.Replace('+', '.');
         var summary = documentation.GetValueOrDefault(docId, string.Empty);
+        Assert.False(
+            string.IsNullOrWhiteSpace(summary),
+            $"{fullName} has no <summary>, which its API map entry needs."
+        );
         var name = FormatName(type);
         var ns = type.Namespace ?? string.Empty;
         var id = ToId(ns + "." + name);
-        var kind = GetKind(type);
-        return new ApiMapType(id, name, ns, kind, summary);
+        string[] signatures = [$"namespace {ns};", GetDeclaration(type)];
+        return new ApiMapEntry(
+            id,
+            group,
+            name,
+            Member: null,
+            signatures,
+            summary,
+            package.Page,
+            package.Name
+        );
     }
 
     private static string FormatName(Type type)
@@ -311,14 +406,68 @@ public partial class ApiMapTests
         var prefix = type.DeclaringType is { } outer
             ? FormatName(outer) + "."
             : string.Empty;
+        return prefix + FormatOwnName(type);
+    }
+
+    private static string FormatOwnName(Type type)
+    {
         var name = type.Name;
         var tick = name.IndexOf('`', StringComparison.Ordinal);
         if (tick < 0)
-            return prefix + name;
+            return name;
 
         var outerCount = type.DeclaringType?.GetGenericArguments().Length ?? 0;
         var parameters = type.GetGenericArguments().Skip(outerCount).Select(x => x.Name);
-        return prefix + name[..tick] + "<" + string.Join(", ", parameters) + ">";
+        return name[..tick] + "<" + string.Join(", ", parameters) + ">";
+    }
+
+    // The type's declaration as C# writes it, without its base types: a delegate with
+    // its return type and parameters, and any other type with its kind and name.
+    private static string GetDeclaration(Type type)
+    {
+        var kind = GetKind(type);
+        var name = FormatOwnName(type);
+        if (kind != "delegate")
+            return $"public {kind} {name}";
+
+        var invoke = type.GetMethod("Invoke");
+        Assert.NotNull(invoke);
+        var returnType = FormatTypeReference(invoke.ReturnType);
+        var parameters = invoke.GetParameters().Select(FormatParameter);
+        return $"public delegate {returnType} {name}({string.Join(", ", parameters)})";
+    }
+
+    private static string FormatParameter(ParameterInfo parameter)
+    {
+        var type = parameter.ParameterType;
+        var modifier = string.Empty;
+        if (type.IsByRef)
+        {
+            modifier =
+                parameter.IsOut ? "out "
+                : parameter.IsIn ? "in "
+                : "ref ";
+            type = type.GetElementType() ?? type;
+        }
+
+        return modifier + FormatTypeReference(type) + " " + parameter.Name;
+    }
+
+    private static string FormatTypeReference(Type type)
+    {
+        if (Keywords.TryGetValue(type, out var keyword))
+            return keyword;
+        if (Nullable.GetUnderlyingType(type) is { } underlying)
+            return FormatTypeReference(underlying) + "?";
+        if (type.IsArray && type.GetElementType() is { } element)
+            return FormatTypeReference(element) + "[]";
+        if (type.IsGenericParameter || !type.IsGenericType)
+            return type.Name;
+
+        var name = type.Name;
+        var tick = name.IndexOf('`', StringComparison.Ordinal);
+        var arguments = type.GetGenericArguments().Select(FormatTypeReference);
+        return name[..tick] + "<" + string.Join(", ", arguments) + ">";
     }
 
     private static string GetKind(Type type)
@@ -338,9 +487,11 @@ public partial class ApiMapTests
             return isRecord ? "record struct" : "struct";
         if (type is { IsAbstract: true, IsSealed: true })
             return "static class";
-        if (isRecord)
-            return type.IsAbstract ? "abstract record" : "record";
-        return type.IsAbstract ? "abstract class" : "class";
+        var modifier =
+            type.IsAbstract ? "abstract "
+            : type.IsSealed ? "sealed "
+            : string.Empty;
+        return modifier + (isRecord ? "record" : "class");
     }
 
     private static string ToId(string name)
@@ -437,22 +588,25 @@ public partial class ApiMapTests
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespacePattern();
 
+    private sealed record PackagePage(string Name, string Page);
+
     private sealed record ApiMapDocument(
+        [property: JsonPropertyName("$schema")] string Schema,
         [property: JsonPropertyName("$comment")] string Comment,
-        IReadOnlyList<ApiMapPackage> Packages
+        IReadOnlyList<ApiMapGroup> Groups,
+        IReadOnlyList<ApiMapEntry> Entries
     );
 
-    private sealed record ApiMapPackage(
-        string Id,
-        string Name,
-        IReadOnlyList<ApiMapType> Types
-    );
+    private sealed record ApiMapGroup(string Id, string Title);
 
-    private sealed record ApiMapType(
+    private sealed record ApiMapEntry(
         string Id,
-        string Name,
-        string Namespace,
-        string Kind,
-        string Summary
+        string Group,
+        string Type,
+        string? Member,
+        IReadOnlyList<string> Signatures,
+        string Summary,
+        string Page,
+        string Package
     );
 }

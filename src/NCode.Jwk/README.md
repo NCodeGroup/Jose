@@ -37,15 +37,14 @@ directly; there is no contracts-only companion to depend on, by design.
 
 A `JsonWebKey` carries a `JsonWebKeyTypeDescriptor` that names its thumbprint members and its private members. The IANA
 key types (`RSA`, `EC`, `OKP`, `oct` and `AKP`) are built in as `JsonWebKeyTypeDescriptors`. A contributed key type
-returns its own descriptor from `ISecretKeyTypeDescriptor.JwkKeyType`, and code that resolved it constructs
+returns its own descriptor from the `JwkKeyType` of its `IJsonWebKeyProjection`, and code that resolved it constructs
 `new JsonWebKey(element, descriptor)` so the key uses that type's rules. The standard private member names stay private
 for every key type. See
 [ADR-1119](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md).
 A set read with `JsonWebKeySet.Parse(json, keyTypeDescriptors)` or `new JsonWebKeySet(element, keyTypeDescriptors)`
 builds each key of a supplied type with its descriptor; pass the `JwkKeyType` of each
-`ISecretKeyTypeCatalog.Descriptors` entry that has one (it is `null` for a key type with no JSON Web Key form, and a
-`null` descriptor throws `ArgumentException`). A set deserialized through `System.Text.Json` uses the standard
-descriptors only.
+`IJsonWebKeyProjectionCatalog.Projections` entry (a `null` descriptor throws `ArgumentException`). A set deserialized
+through `System.Text.Json` uses the standard descriptors only.
 
 ## Public members only
 

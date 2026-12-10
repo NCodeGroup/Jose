@@ -12,6 +12,7 @@ using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
 using NCode.Jose.Exceptions;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -39,6 +40,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
 
     private ServiceProvider ServiceProvider { get; }
     private ISecretKeyTypeDescriptor Descriptor { get; }
+    private IJsonWebKeyProjection Projection { get; }
     private IAlgorithmCollection AlgorithmCollection { get; }
     private IJoseSerializer JoseSerializer { get; }
 
@@ -51,6 +53,9 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         Assert.True(catalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
         Descriptor = descriptor;
+        var projectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        Assert.True(projectionCatalog.TryGet(OkpSecretKey.TypeName, out var projection));
+        Projection = projection;
         AlgorithmCollection = ServiceProvider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
@@ -102,17 +107,14 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     private OkpSecretKey ImportPublicKey(string curve, string x)
     {
         var keyMaterial = BufferFactory.CreateArrayBufferWriter();
+        var jwk = new JsonObject
+        {
+            ["kty"] = "OKP",
+            ["crv"] = curve,
+            ["x"] = x,
+        }.Deserialize<JsonElement>();
         var imported = Descriptor.ImportPublicKeyMaterial(
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = new JsonObject
-                {
-                    ["kty"] = "OKP",
-                    ["crv"] = curve,
-                    ["x"] = x,
-                }.ToJsonString(),
-            },
+            Projection.ReadPublicKey(jwk),
             ref keyMaterial
         );
         return Assert.IsType<OkpSecretKey>(
@@ -368,12 +370,12 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     [Fact]
     public void ExportPublicKey_WhenRfc8037AppendixA6RecipientKey_WritesBobsPublicKey()
     {
-        var exported = Descriptor.ExportPublicKey(
+        var exported = Projection.ExportPublicKey(
             CreatePrivateKey(OkpCurves.X25519, BobPrivateKey)
         );
 
         Assert.NotNull(exported);
-        Assert.Equal(BobPublicKey, exported.Jwk.AsElement().GetProperty("x").GetString());
+        Assert.Equal(BobPublicKey, exported.AsElement().GetProperty("x").GetString());
     }
 
     #endregion
@@ -625,7 +627,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     [InlineData(OkpCurves.X448Name, 448)]
     public void TryUnwrapKey_WhenEpkIsOnAnotherCurve_Throws(string epkCurve, int epkKeySizeBits)
     {
-        var epkKey = Descriptor.ExportPublicKey(GenerateKey(epkCurve, epkKeySizeBits));
+        var epkKey = Projection.ExportPublicKey(GenerateKey(epkCurve, epkKeySizeBits));
         Assert.NotNull(epkKey);
         var header = CreateHeader(
             "enc",
@@ -634,7 +636,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
             {
                 ["kty"] = "OKP",
                 ["crv"] = epkCurve,
-                ["x"] = epkKey.Jwk.AsElement().GetProperty("x").GetString(),
+                ["x"] = epkKey.AsElement().GetProperty("x").GetString(),
             }
         );
 
@@ -708,11 +710,11 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     )
     {
         var privateKey = GenerateKey(curve, keySizeBits);
-        var exported = Descriptor.ExportPublicKey(privateKey);
+        var exported = Projection.ExportPublicKey(privateKey);
         Assert.NotNull(exported);
         var recipientKey = ImportPublicKey(
             curve,
-            exported.Jwk.AsElement().GetProperty("x").GetString() ?? string.Empty
+            exported.AsElement().GetProperty("x").GetString() ?? string.Empty
         );
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
         var options = new JoseEncryptionOptions(

@@ -240,7 +240,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     #region NewKey Tests
 
     [Fact]
-    public void NewKey_WhenContributedKeyType_WritesTheEpkThroughItsDescriptor()
+    public void NewKey_WhenContributedKeyType_WritesTheEpkThroughItsProjection()
     {
         var recipientKey = CreateRecipientKey();
         var header = new Dictionary<string, object> { ["enc"] = Enc };

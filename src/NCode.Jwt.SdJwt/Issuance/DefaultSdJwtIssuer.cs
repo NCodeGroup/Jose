@@ -133,7 +133,7 @@ internal class DefaultSdJwtIssuer(
     }
 
     // The key type's own private members count too, not only the standard private names, so the key is read under
-    // its registered descriptor; a key of an unregistered or symmetric type binds no presentation.
+    // its registered projection; a key of an unregistered or symmetric type binds no presentation.
     private void EnsurePublicHolderKey(SdJwtIssuanceOptions options, JsonWebKey holderKey)
     {
         if (

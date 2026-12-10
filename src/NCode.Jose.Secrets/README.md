@@ -6,9 +6,9 @@
 
 The key model of the NCode.Jose product: RSA, elliptic-curve, symmetric and post-quantum AKP keys, their collections,
 providers and factories, and the resolution of remote keys that a key management service holds. An AKP key (RFC 9964)
-signs with ML-DSA (FIPS 204). A key's private material stays
-encrypted in memory under a key the library makes once per process, through `ISecretKeyMaterialProtector`; a host
-replaces it by registering its own before `AddSecretsLibrary()`, and the package uses no ASP.NET Core Data Protection.
+signs with ML-DSA (FIPS 204). A key's private material stays encrypted in memory under a key the library makes once per
+process, through `ISecretKeyMaterialProtector`; a host replaces it by registering its own before `AddSecretsLibrary()`,
+and the package uses no ASP.NET Core Data Protection.
 
 ## Registration
 

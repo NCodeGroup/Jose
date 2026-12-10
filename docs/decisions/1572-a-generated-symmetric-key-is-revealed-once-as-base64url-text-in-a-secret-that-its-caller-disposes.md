@@ -1,6 +1,6 @@
 # 1572. A generated symmetric key is revealed once as base64url text in a Secret that its caller disposes
 
-- **Status:** Accepted (amended by 1573)
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1572](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1572-a-generated-symmetric-key-is-revealed-once-as-base64url-text-in-a-secret-that-its-caller-disposes.md)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 - **Amends:** 1567

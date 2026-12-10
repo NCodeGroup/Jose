@@ -1,6 +1,6 @@
 # 1568. A remote key provider is described by data and reads, signs and decrypts by key identifier
 
-- **Status:** Accepted (amended by 1574)
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1568](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

@@ -1,6 +1,6 @@
 # 1574. A remote key provider names the keys it creates under a prefix the host configures
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1574](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1574-a-remote-key-provider-names-the-keys-it-creates-under-a-prefix-the-host-configures.md)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 - **Amends:** 1568

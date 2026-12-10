@@ -1,6 +1,6 @@
 # 1569. Each key management service has a remote-key provider package whose client is its public seam
 
-- **Status:** Accepted (amended by 1592)
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1569](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

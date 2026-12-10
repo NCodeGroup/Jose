@@ -1,6 +1,6 @@
 # 1581. A certificate key carries its issuers' certificates, and one factory method builds it from a whole chain
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1581](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1581-a-certificate-key-carries-its-issuers-certificates-and-one-factory-method-builds-it-from-a-whole-chain.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

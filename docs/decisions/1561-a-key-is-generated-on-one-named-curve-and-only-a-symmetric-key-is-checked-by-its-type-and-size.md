@@ -1,6 +1,6 @@
 # 1561. A key is generated on one named curve, and only a symmetric key is checked by its type and size
 
-- **Status:** Accepted (amended by 1592)
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1561](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

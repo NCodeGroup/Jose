@@ -1,6 +1,6 @@
 # 1575. A remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result checked locally
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1575](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

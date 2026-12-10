@@ -1,6 +1,6 @@
 # 1540. A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
 - **Date:** 2026-12-03
 - **Deciders:** NCode Group
 

@@ -1,6 +1,6 @@
 # 1576. Each remote key provider creates its rows' keys with the matching usage and needs only the permissions of its calls
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1576](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1576-each-remote-key-provider-creates-its-rows-keys-with-the-matching-usage-and-needs-only-the-permissions-of-its-calls.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

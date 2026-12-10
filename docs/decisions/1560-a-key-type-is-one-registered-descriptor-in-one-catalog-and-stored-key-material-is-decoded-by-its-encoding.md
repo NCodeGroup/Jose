@@ -1,6 +1,6 @@
 # 1560. A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
 
-- **Status:** Accepted (amended by 1592)
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1560](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

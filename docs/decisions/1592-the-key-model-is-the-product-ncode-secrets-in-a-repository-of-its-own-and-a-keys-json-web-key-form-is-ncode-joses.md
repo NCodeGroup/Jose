@@ -4,7 +4,7 @@
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 - **Supersedes:** 1562
-- **Amends:** 1119, 1538, 1560, 1569, 1584, 1585
+- **Amends:** 1068, 1118, 1119, 1389, 1390, 1538, 1560, 1569, 1580, 1584, 1585
 
 ## Context
 
@@ -119,8 +119,10 @@ implements.**
 
 This record amends ADR-1538 decisions 3 and 4 (the key model and its providers are not packages of NCode.Jose),
 ADR-1560 decisions 1 and 7 (a descriptor declares no JWK key type, and `jwk` is no import format of the key model),
-ADR-1569 decision 1 (the provider packages' names), ADR-1119 decisions 5 and 9, and ADR-1584 and ADR-1585 (their members
-belong to the projection catalog).
+ADR-1569 decision 1 (the provider packages' names), ADR-1119 decisions 5 and 9, ADR-1068 decisions 5 and 6,
+ADR-1118 decision 2, ADR-1389 decision 8 and ADR-1390 decision 6 (a descriptor neither publishes nor parses a key's
+JSON Web Key, its projection does), ADR-1580 decision 4 (a projection reads the proof's `jwk` and the descriptor
+imports what it returns), and ADR-1584 and ADR-1585 (their members belong to the projection catalog).
 
 ## Options considered
 

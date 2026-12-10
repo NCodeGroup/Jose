@@ -1,6 +1,6 @@
 # 1390. The opt-in EdDSA package implements Ed25519, Ed448, X25519 and X448 clean-room over OKP keys
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-11-02
 - **Deciders:** NCode Group
 

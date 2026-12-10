@@ -165,8 +165,8 @@ only public members.
 - RFC 7518 §4.6.1.1, RFC 7800 and RFC 9449 §4.3 — public keys a token or proof carries
 - `src/NCode.Jwk/JsonWebKey.cs`, `src/NCode.Jwk/JsonWebKeySet.cs`
 - `src/NCode.Cose/Keys/DefaultCoseKeyConverter.cs`, `src/NCode.Jose.EdDsa/KeyTypes/OkpSecretKeyTypeDescriptor.cs`,
-  `src/NCode.Jose.Secrets/KeyTypes/AkpSecretKeyTypeDescriptor.cs`,
-  `src/NCode.Jose.Secrets/KeyTypes/AsymmetricSecretKeyTypeDescriptor.cs`,
+  [NCodeGroup/Secrets `src/NCode.Secrets/KeyTypes/AkpSecretKeyTypeDescriptor.cs`](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/src/NCode.Secrets/KeyTypes/AkpSecretKeyTypeDescriptor.cs),
+  [NCodeGroup/Secrets `src/NCode.Secrets/KeyTypes/AsymmetricSecretKeyTypeDescriptor.cs`](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/src/NCode.Secrets/KeyTypes/AsymmetricSecretKeyTypeDescriptor.cs),
   `src/NCode.Jose/Algorithms/KeyManagement/EcdhKeyManagementAlgorithm.cs`,
   `src/NCode.Jose/DPoP/DefaultDPoPProofService.cs`,
   `src/NCode.Jwt.SdJwt/Issuance/DefaultSdJwtIssuer.cs`, `src/NCode.Jwt.SdJwt/Verification/JwkConfirmationKeyResolver.cs`

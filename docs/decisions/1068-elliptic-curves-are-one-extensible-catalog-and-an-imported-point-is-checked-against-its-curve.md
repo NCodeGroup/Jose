@@ -80,5 +80,5 @@ before the platform imports it.
   [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md),
   [ADR-1392](1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
   [ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md)
-- `src/NCode.Jose.Secrets/KeyTypes/EccSecretKeyTypeDescriptor.cs`,
-  `src/NCode.Jose.Secrets.Abstractions/KeyTypes/EccCurveDomain.cs`
+- [NCodeGroup/Secrets `src/NCode.Secrets/KeyTypes/EccSecretKeyTypeDescriptor.cs`](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/src/NCode.Secrets/KeyTypes/EccSecretKeyTypeDescriptor.cs),
+  [NCodeGroup/Secrets `src/NCode.Secrets.Abstractions/KeyTypes/EccCurveDomain.cs`](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/src/NCode.Secrets.Abstractions/KeyTypes/EccCurveDomain.cs)

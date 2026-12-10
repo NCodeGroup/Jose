@@ -28,7 +28,8 @@ the assemblies and their XML documentation, and the test still fails when the fi
 
 1. Each package is a group, whose id is the package name in lower case with hyphens and whose title is the package name.
    `reference/api-map.mdx` draws each with `<ApiMap group="<id>" />`, and `ApiMapTests` checks that it does.
-2. Each public type is one entry, with `member` set to `null`, in the group of its package, with its id as before.
+2. Each public type is one entry, with `member` set to `null`, in the group of its package. Its id is its namespace
+   and name in lower case with hyphens, such as `ncode-jose-secrets-collections-isecretkeycollection`.
 3. Its `signatures` are two lines of C#: the file-scoped namespace declaration, `namespace <namespace>;`, and the type's
    declaration without its base types, such as `public sealed class ExportedPublicKey`, or, for a delegate, with its
    return type and parameters. The kind keyword carries `static`, `abstract` or `sealed` as the type declares it.
@@ -49,8 +50,7 @@ the assemblies and their XML documentation, and the test still fails when the fi
 
 - The toolchain's build rejects a map whose entry names a page the site doesn't have, or whose summary links to one.
 - A guide renamed or removed changes `ApiMapTests`' page of the packages it explains.
-- The map shows each type's namespace and declaration where it showed its kind and namespace, and each card names the
-  guide that explains it.
+- The map shows each type's namespace and declaration, and each card names the guide that explains it.
 
 ## References
 

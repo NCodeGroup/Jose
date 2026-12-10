@@ -25,23 +25,13 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
             Algorithm = "RS256",
         };
 
-    private ISecretKeyFactory Factory { get; }
+    private static ISecretKeyTypeDescriptor Rsa() => GetKeyTypeDescriptor(SecretKeyTypes.Rsa);
 
-    public AsymmetricJsonWebKeyProjectionTests()
-    {
-        Factory = new DefaultSecretKeyFactory(
-            SecretKeyMaterialProtector,
-            new DefaultEccCurveCatalog([])
-        );
-    }
-
-    private RsaSecretKeyTypeDescriptor Rsa() => new(Factory);
-
-    private EccSecretKeyTypeDescriptor Ecc() => new(Factory, new DefaultEccCurveCatalog([]));
+    private static ISecretKeyTypeDescriptor Ecc() => GetKeyTypeDescriptor(SecretKeyTypes.Ecc);
 
     private static RsaJsonWebKeyProjection RsaProjection() => new();
 
-    private static EccJsonWebKeyProjection EccProjection() => new(new DefaultEccCurveCatalog([]));
+    private static EccJsonWebKeyProjection EccProjection() => new(EccCurveCatalog);
 
     // Reads a key-type-specific JWK member (for example 'n' or 'x') by name.
     private static string? Member(JsonWebKey jwk, string name) => jwk.GetMember(name);
@@ -93,7 +83,7 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
         return $$"""{"kty":"EC","crv":"P-256","x":"{{x}}","y":"{{y}}"{{x5cMember}}}""";
     }
 
-    private ImportedSecretKeyMaterial ImportEccJwk(string jwk, out byte[] keyMaterial) =>
+    private static ImportedSecretKeyMaterial ImportEccJwk(string jwk, out byte[] keyMaterial) =>
         ImportJwk(Ecc(), EccProjection(), jwk, out keyMaterial);
 
     #region ReadPublicKey Tests
@@ -396,7 +386,7 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
     public void ExportPublicKey_WhenTheCatalogDoesNotHoldTheCurve_ReturnsNull()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.brainpoolP256r1);
-        var secretKey = Factory.CreateEcc(Metadata, ecdsa);
+        var secretKey = SecretKeyFactory.CreateEcc(Metadata, ecdsa);
 
         Assert.Null(EccProjection().ExportPublicKey(secretKey));
     }

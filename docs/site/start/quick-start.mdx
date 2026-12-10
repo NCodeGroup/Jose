@@ -8,12 +8,12 @@ This page takes you from an empty project to a JWT that you issue with an HMAC k
 ## Install
 
 ```sh
-dotnet add package NCode.Jose.Secrets
+dotnet add package NCode.Secrets
 dotnet add package NCode.Jose
 dotnet add package NCode.Jwt
 ```
 
-`NCode.Jose.Secrets` is the key model, `NCode.Jose` signs and encrypts, and `NCode.Jwt` issues and validates JSON Web Tokens. Each library registers itself on the builder the one before it returns, so `services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary()` registers all three, and a registration whose prerequisite is missing doesn't compile.
+`NCode.Secrets` is the key model, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), `NCode.Jose` signs and encrypts, and `NCode.Jwt` issues and validates JSON Web Tokens. Each library registers itself on the builder the one before it returns, so `services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary()` registers all three, and a registration whose prerequisite is missing doesn't compile.
 
 ## Issue and validate a token
 

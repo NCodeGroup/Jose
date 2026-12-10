@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
 
 namespace NCode.Jose.Tests.JsonWebKeys;
@@ -19,7 +18,7 @@ public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
             .Returns(new JsonWebKeyTypeDescriptor("XKP", ["pub"], ["sk"]))
             .Verifiable();
         return new DefaultJsonWebKeyProjectionCatalog([
-            new EccJsonWebKeyProjection(new DefaultEccCurveCatalog([])),
+            new EccJsonWebKeyProjection(EccCurveCatalog),
             xkp.Object,
         ]);
     }

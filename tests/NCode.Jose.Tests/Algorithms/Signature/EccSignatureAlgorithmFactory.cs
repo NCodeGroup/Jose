@@ -27,7 +27,7 @@ internal static class EccSignatureAlgorithmFactory
             var hashSizeBits => hashSizeBits,
         };
 
-        var specification = new DefaultEccCurveCatalog([]).TryGetByCurve(curve, out var known)
+        var specification = BaseTests.EccCurveCatalog.TryGetByCurve(curve, out var known)
             ? known
             : new EccCurveSpecification
             {

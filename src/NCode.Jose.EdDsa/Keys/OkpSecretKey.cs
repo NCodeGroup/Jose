@@ -4,7 +4,7 @@
 using System.Buffers;
 using JetBrains.Annotations;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.EdDsa.Keys;
 

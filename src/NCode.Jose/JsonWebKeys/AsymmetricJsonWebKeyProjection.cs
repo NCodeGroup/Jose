@@ -7,9 +7,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 

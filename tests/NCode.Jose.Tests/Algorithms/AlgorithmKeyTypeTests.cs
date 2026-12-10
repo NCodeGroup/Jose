@@ -3,7 +3,7 @@
 
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Tests.Algorithms;
 

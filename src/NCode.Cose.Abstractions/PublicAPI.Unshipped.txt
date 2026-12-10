@@ -1,1 +1,19 @@
 #nullable enable
+*REMOVED*NCode.Cose.CoseCredentials.CoseCredentials(NCode.Jose.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
+*REMOVED*NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
+*REMOVED*NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!
+*REMOVED*NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!
+*REMOVED*NCode.Cose.CoseVerifiedMessage.Key.get -> NCode.Jose.Secrets.Keys.SecretKey!
+*REMOVED*NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Jose.Secrets.Keys.SecretKey!
+*REMOVED*NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Secrets.Keys.SecretKey!>!
+*REMOVED*NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> byte[]!
+*REMOVED*NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
+NCode.Cose.CoseCredentials.CoseCredentials(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
+NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseVerifiedMessage.Key.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!
+NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!

@@ -3,7 +3,7 @@
 
 using System.Security.Cryptography;
 using JetBrains.Annotations;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Algorithms;
 

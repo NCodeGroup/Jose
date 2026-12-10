@@ -8,11 +8,11 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
 using NCode.Jwt.Validation;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Verification;
 

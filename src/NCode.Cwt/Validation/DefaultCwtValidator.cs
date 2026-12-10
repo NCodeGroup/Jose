@@ -4,8 +4,8 @@
 using System.Formats.Cbor;
 using NCode.Cose;
 using NCode.Cwt.Claims;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Time;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Validation;
 

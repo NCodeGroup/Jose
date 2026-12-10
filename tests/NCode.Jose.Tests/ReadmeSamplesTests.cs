@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.DependencyInjection;
-using NCode.Jose.Secrets;
+using NCode.Secrets;
 
 namespace NCode.Jose.Tests;
 

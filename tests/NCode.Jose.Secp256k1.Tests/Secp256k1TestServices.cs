@@ -9,10 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 using Xunit;
 
 namespace NCode.Jose.Secp256k1.Tests;

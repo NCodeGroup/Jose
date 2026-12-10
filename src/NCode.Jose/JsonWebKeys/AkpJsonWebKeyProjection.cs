@@ -6,10 +6,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 
@@ -27,7 +27,7 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
     /// <summary>
     /// Gets the ML-DSA parameter sets whose names an <c>AKP</c> JSON Web Key's <c>alg</c> may carry.
     /// </summary>
-    // NCode.Jose.Secrets lists the same sets in MlDsaParameterSets, but that type is internal to it, so the projection
+    // NCode.Secrets lists the same sets in MlDsaParameterSets, but that type is internal to it, so the projection
     // lists them itself.
     private static MLDsaAlgorithm[] ParameterSets { get; } =
     [MLDsaAlgorithm.MLDsa44, MLDsaAlgorithm.MLDsa65, MLDsaAlgorithm.MLDsa87];

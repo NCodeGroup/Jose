@@ -11,10 +11,10 @@ using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Options;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Cose.Keys;
 

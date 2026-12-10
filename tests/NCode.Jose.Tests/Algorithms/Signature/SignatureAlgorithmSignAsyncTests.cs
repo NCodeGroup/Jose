@@ -4,8 +4,8 @@
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms.Signature;
 using NCode.Jose.Exceptions;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests.Algorithms.Signature;
 

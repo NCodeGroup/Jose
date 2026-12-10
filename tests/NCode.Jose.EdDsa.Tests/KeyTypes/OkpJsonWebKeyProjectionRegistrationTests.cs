@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
+using NCode.Secrets;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests.KeyTypes;

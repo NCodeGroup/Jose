@@ -4,9 +4,9 @@
 using System.Security.Claims;
 using JetBrains.Annotations;
 using NCode.Jose;
-using NCode.Jose.Secrets.Collections;
-using NCode.Jose.Secrets.Keys;
 using NCode.PropertyBag;
+using NCode.Secrets.Collections;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
 

@@ -7,7 +7,7 @@ using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Messages;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cose.Tests.Messages;
 

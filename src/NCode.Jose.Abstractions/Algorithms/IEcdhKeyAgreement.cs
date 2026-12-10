@@ -3,7 +3,7 @@
 
 using System.Buffers;
 using JetBrains.Annotations;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms;
 

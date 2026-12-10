@@ -3,9 +3,9 @@
 
 using System.Text.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Tests.JsonWebKeys;
 

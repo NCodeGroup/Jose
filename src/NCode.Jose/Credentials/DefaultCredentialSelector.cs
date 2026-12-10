@@ -3,8 +3,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
 using AlgorithmType = NCode.Jose.Algorithms.AlgorithmType;
 using IAlgorithmCollection = NCode.Jose.Algorithms.IAlgorithmCollection;
 using KeyedAlgorithm = NCode.Jose.Algorithms.KeyedAlgorithm;

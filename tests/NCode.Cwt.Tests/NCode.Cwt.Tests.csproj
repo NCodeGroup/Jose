@@ -28,6 +28,6 @@
     <ProjectReference Include="..\..\src\NCode.Cwt\NCode.Cwt.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt.Abstractions\NCode.Jwt.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\NCode.Jose.Secrets\NCode.Jose.Secrets.csproj" />
+    <PackageReference Include="NCode.Secrets" />
   </ItemGroup>
 </Project>

@@ -6,14 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Registration;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Tests;
 

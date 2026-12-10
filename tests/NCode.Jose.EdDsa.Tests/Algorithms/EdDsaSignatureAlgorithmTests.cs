@@ -5,7 +5,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests.Algorithms;

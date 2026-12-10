@@ -3,8 +3,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
-using NCode.Jose.Secrets.Keys;
 using NCode.PropertyBag;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
 

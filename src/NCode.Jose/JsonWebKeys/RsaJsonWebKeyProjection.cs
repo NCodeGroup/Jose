@@ -5,9 +5,9 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 

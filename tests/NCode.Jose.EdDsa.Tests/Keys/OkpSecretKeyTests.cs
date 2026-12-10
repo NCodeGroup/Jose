@@ -3,7 +3,7 @@
 
 using System.Buffers;
 using NCode.Jose.EdDsa.Keys;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests.Keys;

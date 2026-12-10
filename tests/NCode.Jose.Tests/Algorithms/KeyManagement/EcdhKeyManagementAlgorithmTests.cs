@@ -11,10 +11,10 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
-using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
+using NCode.Secrets.RemoteKeys;
 using JoseException = NCode.Jose.Exceptions.JoseException;
 using JoseInvalidAlgorithmException = NCode.Jose.Exceptions.JoseInvalidAlgorithmException;
 

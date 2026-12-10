@@ -3,9 +3,9 @@
 
 using System.Text.Json;
 using JetBrains.Annotations;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 

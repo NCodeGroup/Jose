@@ -10,7 +10,7 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose;
 

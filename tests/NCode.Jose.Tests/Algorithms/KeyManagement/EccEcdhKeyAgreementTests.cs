@@ -4,8 +4,8 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;

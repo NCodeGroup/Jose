@@ -7,10 +7,10 @@ using System.Security.Cryptography;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.EdDsa.Keys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.EdDsa.KeyTypes;
 

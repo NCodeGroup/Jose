@@ -7,8 +7,8 @@ using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Exceptions;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Algorithms.KeyManagement;
 

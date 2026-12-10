@@ -9,9 +9,9 @@ using NCode.Cose.Options;
 using NCode.Cose.Randomness;
 using NCode.Jose;
 using NCode.Jose.EdDsa;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Cose.Tests;
 

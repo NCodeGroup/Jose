@@ -111,16 +111,6 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         return new XkpSecretKey(metadata, keySizeBits, spki, pkcs8PrivateKey: null);
     }
 
-    protected override JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey) =>
-        new()
-        {
-            [JsonWebKeyParameterNames.KeyType] = XkpKeyType.JwkKeyType.Name,
-            [XkpKeyType.PublicMember] = BinaryTextEncoding.EncodeToString(
-                ((XkpSecretKey)secretKey).SubjectPublicKeyInfo,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-        };
-
     private static (byte[] SubjectPublicKeyInfo, int KeySizeBits) ReadSubjectPublicKeyInfo(
         byte[] subjectPublicKeyInfo
     )

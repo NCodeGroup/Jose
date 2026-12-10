@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
@@ -198,25 +197,11 @@ public sealed class AkpSecretKeyTypeDescriptor(
             return null;
         }
 
-        var publicKey = new byte[akp.Algorithm.PublicKeySizeInBytes];
-        var writer = new FixedSpanBufferWriter<byte>(publicKey);
-        akp.ExportPublicKey(ref writer);
-
-        var jwk = new JsonObject
-        {
-            [JsonWebKeyParameterNames.KeyType] = JsonWebKeyTypeDescriptors.Akp.Name,
-            [JsonWebKeyParameterNames.Algorithm] = akp.AlgorithmName,
-            [JsonWebKeyParameterNames.PublicKey] = BinaryTextEncoding.EncodeToString(
-                publicKey,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-        };
-        AddIfPresent(jwk, JsonWebKeyParameterNames.KeyId, akp.Metadata.KeyId);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.PublicKeyUse, akp.Metadata.Use);
-
+        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
+        akp.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            Jwk = new JsonWebKey(jwk, JsonWebKeyTypeDescriptors.Akp),
+            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = akp.ExportSubjectPublicKeyInfoPem(),
         };
     }
@@ -296,14 +281,6 @@ public sealed class AkpSecretKeyTypeDescriptor(
                 "The supplied PEM is not a supported AKP public key.",
                 exception
             );
-        }
-    }
-
-    private static void AddIfPresent(JsonObject jwk, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-        {
-            jwk[name] = value;
         }
     }
 }

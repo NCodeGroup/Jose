@@ -3,8 +3,6 @@
 
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json.Nodes;
-using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.RemoteKeys;
@@ -96,27 +94,4 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         ReadOnlySpan<byte> subjectPublicKeyInfo,
         RemoteKeyBinding binding
     ) => SecretKeyFactory.CreateRsaRemote(metadata, subjectPublicKeyInfo, binding);
-
-    /// <inheritdoc />
-    protected override JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey)
-    {
-        using var rsa = ((RsaSecretKey)secretKey).ExportRSA();
-        var parameters = rsa.ExportParameters(includePrivateParameters: false);
-        var modulus = parameters.Modulus
-            ?? throw new InvalidOperationException("The RSA key is missing its modulus.");
-        var exponent = parameters.Exponent
-            ?? throw new InvalidOperationException("The RSA key is missing its exponent.");
-        return new JsonObject
-        {
-            [JsonWebKeyParameterNames.KeyType] = JwkKeyType.Name,
-            [JsonWebKeyParameterNames.Modulus] = BinaryTextEncoding.EncodeToString(
-                modulus,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-            [JsonWebKeyParameterNames.Exponent] = BinaryTextEncoding.EncodeToString(
-                exponent,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-        };
-    }
 }

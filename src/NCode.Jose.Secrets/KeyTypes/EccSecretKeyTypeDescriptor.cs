@@ -4,8 +4,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json.Nodes;
-using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.RemoteKeys;
@@ -103,32 +101,6 @@ internal sealed class EccSecretKeyTypeDescriptor(
         ReadOnlySpan<byte> subjectPublicKeyInfo,
         RemoteKeyBinding binding
     ) => SecretKeyFactory.CreateEccRemote(metadata, subjectPublicKeyInfo, binding);
-
-    /// <inheritdoc />
-    protected override JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey)
-    {
-        using var ecdsa = ((EccSecretKey)secretKey).ExportECDsa();
-        var parameters = ecdsa.ExportParameters(includePrivateParameters: false);
-
-        // The JWK 'crv' names the key's curve, matched by its OID, so two curves of one size are named apart; a key
-        // whose curve the catalog does not hold has no name and is omitted (null) rather than guessed by its size.
-        if (!EccCurveCatalog.TryGetByCurve(parameters.Curve, out var specification))
-        {
-            return null;
-        }
-
-        return new JsonObject
-        {
-            [JsonWebKeyParameterNames.KeyType] = JwkKeyType.Name,
-            [JsonWebKeyParameterNames.Curve] = specification.CurveName,
-            [JsonWebKeyParameterNames.X] = parameters.Q.X is { } x
-                ? BinaryTextEncoding.EncodeToString(x, BinaryTextFormat.Base64UrlStrict)
-                : throw new InvalidOperationException("The ECC key is missing its X coordinate."),
-            [JsonWebKeyParameterNames.Y] = parameters.Q.Y is { } y
-                ? BinaryTextEncoding.EncodeToString(y, BinaryTextFormat.Base64UrlStrict)
-                : throw new InvalidOperationException("The ECC key is missing its Y coordinate."),
-        };
-    }
 
     private static string FormatCurves(IEnumerable<EccCurveSpecification> curves)
     {

@@ -154,7 +154,7 @@
         "namespace NCode.Jose.Secrets.KeyMaterial;",
         "public sealed class ExportedPublicKey"
       ],
-      "summary": "Represents the exported public material of an asymmetric secret key, produced by a `ISecretKeyTypeDescriptor` — a `JSON Web Key` (RFC 7517) object and a `SubjectPublicKeyInfo` PEM. No private key material is included.",
+      "summary": "Represents the exported public material of an asymmetric secret key, produced by a `ISecretKeyTypeDescriptor` — its `SubjectPublicKeyInfo` DER and PEM. No private key material is included.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets.Abstractions"
     },

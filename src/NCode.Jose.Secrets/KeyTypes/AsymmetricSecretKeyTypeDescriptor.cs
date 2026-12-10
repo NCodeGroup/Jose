@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
@@ -79,26 +78,13 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         if (secretKey is not AsymmetricSecretKey asymmetricSecretKey)
             return null;
 
-        var jwk = WritePublicKeyJwk(asymmetricSecretKey);
-        if (jwk is null)
-            return null;
-
-        var metadata = asymmetricSecretKey.Metadata;
-        AddIfPresent(jwk, JsonWebKeyParameterNames.KeyId, metadata.KeyId);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.PublicKeyUse, metadata.Use);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.Algorithm, metadata.Algorithm);
-
+        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
+        asymmetricSecretKey.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            Jwk = new JsonWebKey(jwk, JwkKeyType),
+            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = asymmetricSecretKey.ExportSubjectPublicKeyInfoPem(),
         };
-    }
-
-    private static void AddIfPresent(JsonObject jwk, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-            jwk[name] = value;
     }
 
     private ImportedSecretKeyMaterial ImportPem<TWriter>(
@@ -246,11 +232,4 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo
     );
-
-    /// <summary>
-    /// Writes the family-specific public <c>JSON Web Key</c> members (<c>kty</c> plus the public key material) for the
-    /// specified key, or returns <c>null</c> when the key cannot be represented (for example an unsupported elliptic
-    /// curve). The common <c>kid</c>/<c>use</c>/<c>alg</c> members are added by the base.
-    /// </summary>
-    protected abstract JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey);
 }

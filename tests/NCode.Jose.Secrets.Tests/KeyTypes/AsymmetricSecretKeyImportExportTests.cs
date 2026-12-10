@@ -6,7 +6,6 @@ using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -36,9 +35,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
     private EccSecretKeyTypeDescriptor Ecc() => new(Factory, new DefaultEccCurveCatalog([]));
 
     private SymmetricSecretKeyTypeDescriptor Symmetric() => new(Factory);
-
-    // Reads a key-type-specific JWK member (for example 'n' or 'x') by name.
-    private static string? Member(JsonWebKey jwk, string name) => jwk.GetMember(name);
 
     // Imports public key material and returns a copy of the canonical DER the descriptor wrote, so a test can feed it
     // back into DeserializeKeyMaterial, mirroring the persistence path.
@@ -136,15 +132,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
     public void Rsa_ImportDeserializeExport_RoundTripsPublicKey()
     {
         using var rsa = RSA.Create(2048);
-        var original = rsa.ExportParameters(includePrivateParameters: false);
-        var expectedModulus = BinaryTextEncoding.EncodeToString(
-            original.Modulus!,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var expectedExponent = BinaryTextEncoding.EncodeToString(
-            original.Exponent!,
-            BinaryTextFormat.Base64UrlStrict
-        );
         var pem = rsa.ExportSubjectPublicKeyInfoPem();
 
         var descriptor = Rsa();
@@ -163,90 +150,27 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         var exported = descriptor.ExportPublicKey(secretKey);
         Assert.NotNull(exported);
-        Assert.Equal("RSA", exported.Jwk.KeyType);
-        Assert.Equal(expectedModulus, Member(exported.Jwk, "n"));
-        Assert.Equal(expectedExponent, Member(exported.Jwk, "e"));
-        Assert.Equal("kid-1", exported.Jwk.KeyId);
+        Assert.Equal(rsa.ExportSubjectPublicKeyInfo(), exported.SubjectPublicKeyInfo.ToArray());
         Assert.Contains("-----BEGIN PUBLIC KEY-----", exported.Pem);
-    }
-
-    [Fact]
-    public void Rsa_ExportPublicKey_WritesKidUseAndAlgFromMetadata()
-    {
-        using var rsa = RSA.Create(2048);
-        var pem = rsa.ExportSubjectPublicKeyInfoPem();
-
-        var descriptor = Rsa();
-        var material = Import(
-            descriptor,
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Pem,
-                KeyMaterial = pem,
-            },
-            out var keyMaterial
-        );
-
-        var secretKey = (RsaSecretKey)
-            descriptor.DeserializeKeyMaterial(Metadata, material.SecretEncoding, keyMaterial);
-
-        var exported = descriptor.ExportPublicKey(secretKey);
-        Assert.NotNull(exported);
-        Assert.Equal("kid-1", exported.Jwk.KeyId);
-        Assert.Equal("sig", exported.Jwk.PublicKeyUse);
-        Assert.Equal("RS256", exported.Jwk.Algorithm);
     }
 
     #endregion
 
-    #region ECC import + round-trip
+    #region ECC export
 
+    // See ADR-1561: the key model exports any asymmetric key as its SubjectPublicKeyInfo, whether or not the catalog
+    // names the curve; only a JSON Web Key projection needs the name.
     [Fact]
-    public void Ecc_ImportDeserializeExport_RoundTripsPublicKey()
-    {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var original = ecdsa.ExportParameters(includePrivateParameters: false);
-        var expectedX = BinaryTextEncoding.EncodeToString(
-            original.Q.X!,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var expectedY = BinaryTextEncoding.EncodeToString(
-            original.Q.Y!,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var pem = ecdsa.ExportSubjectPublicKeyInfoPem();
-
-        var descriptor = Ecc();
-        var material = Import(
-            descriptor,
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Pem,
-                KeyMaterial = pem,
-            },
-            out var keyMaterial
-        );
-
-        var secretKey = (EccSecretKey)
-            descriptor.DeserializeKeyMaterial(Metadata, material.SecretEncoding, keyMaterial);
-
-        var exported = descriptor.ExportPublicKey(secretKey);
-        Assert.NotNull(exported);
-        Assert.Equal("EC", exported.Jwk.KeyType);
-        Assert.Equal("P-256", Member(exported.Jwk, "crv"));
-        Assert.Equal(expectedX, Member(exported.Jwk, "x"));
-        Assert.Equal(expectedY, Member(exported.Jwk, "y"));
-    }
-
-    // See ADR-1561: a JSON Web Key names a curve by its OID alone, so a key on a curve the catalog does not hold is
-    // not published under the name of a curve of its size.
-    [Fact]
-    public void Ecc_ExportPublicKey_WhenTheCatalogDoesNotHoldTheCurve_ReturnsNull()
+    public void Ecc_ExportPublicKey_WhenTheCatalogDoesNotHoldTheCurve_ExportsItsSubjectPublicKeyInfo()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.brainpoolP256r1);
         var secretKey = Factory.CreateEcc(Metadata, ecdsa);
 
-        Assert.Null(Ecc().ExportPublicKey(secretKey));
+        var exported = Ecc().ExportPublicKey(secretKey);
+
+        Assert.NotNull(exported);
+        Assert.Equal(ecdsa.ExportSubjectPublicKeyInfo(), exported.SubjectPublicKeyInfo.ToArray());
+        Assert.Equal(ecdsa.ExportSubjectPublicKeyInfoPem(), exported.Pem);
     }
 
     #endregion

@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.EdDsa.Keys;
@@ -200,34 +199,16 @@ public sealed class OkpSecretKeyTypeDescriptor(
     /// <inheritdoc />
     public ExportedPublicKey? ExportPublicKey(SecretKey secretKey)
     {
-        if (
-            secretKey is not OkpSecretKey okp
-            || !OkpCurves.TryGetByName(okp.CurveName, out var curve)
-        )
+        if (secretKey is not OkpSecretKey okp)
         {
             return null;
         }
 
-        Span<byte> publicKey = stackalloc byte[curve.PublicKeySize];
-        var writer = new FixedSpanBufferWriter<byte>(publicKey);
-        okp.ExportPublicKey(ref writer);
-
-        var jwk = new JsonObject
-        {
-            [JsonWebKeyParameterNames.KeyType] = JsonWebKeyTypeDescriptors.Okp.Name,
-            [JsonWebKeyParameterNames.Curve] = okp.CurveName,
-            [JsonWebKeyParameterNames.X] = BinaryTextEncoding.EncodeToString(
-                publicKey,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-        };
-        AddIfPresent(jwk, JsonWebKeyParameterNames.KeyId, okp.Metadata.KeyId);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.PublicKeyUse, okp.Metadata.Use);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.Algorithm, okp.Metadata.Algorithm);
-
+        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
+        okp.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            Jwk = new JsonWebKey(jwk, JsonWebKeyTypeDescriptors.Okp),
+            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = okp.ExportSubjectPublicKeyInfoPem(),
         };
     }
@@ -304,13 +285,5 @@ public sealed class OkpSecretKeyTypeDescriptor(
         }
 
         return (curve, publicKey);
-    }
-
-    private static void AddIfPresent(JsonObject jwk, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-        {
-            jwk[name] = value;
-        }
     }
 }

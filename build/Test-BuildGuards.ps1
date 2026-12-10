@@ -147,6 +147,8 @@ try {
     $allowedPackages = '<ItemGroup><PackageReference Include="NCode.Buffers" /><PackageReference Include="NCode.Registration" /><PackageReference Include="Microsoft.Extensions.Logging.Abstractions" /><PackageReference Include="JetBrains.Annotations" PrivateAssets="All" /><FrameworkReference Include="Microsoft.NETCore.App" IsImplicitlyDefined="true" /></ItemGroup>'
     $globalAnalyzer = '<ItemGroup><GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" /><PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" /></ItemGroup>'
     $testReferences = '<ItemGroup><PackageReference Include="Moq" /><PackageReference Include="xunit" /></ItemGroup>'
+    $secretsContracts = '<ItemGroup><PackageReference Include="NCode.Secrets.Abstractions" /></ItemGroup>'
+    $secretsImplementation = '<ItemGroup><PackageReference Include="NCode.Secrets" /></ItemGroup>'
     $target = 'RequireNCodeJoseBoundary'
     Assert-Refuses 'a package that references an ASP.NET Core package is refused' $target 'src' @($aspNetCore) 'ADR-1549' 'Guard' 'NCode.Jwt'
     Assert-Refuses 'a package that references a shared framework is refused' $target 'src' @($sharedFramework) 'ADR-1549' 'Guard' 'NCode.Jwt'
@@ -154,6 +156,8 @@ try {
     Assert-Passes 'a service SDK in its provider package passes' $target 'src' @($kmsSdk) 'NCode.Jose.Secrets.AwsKms'
     Assert-Passes 'a package that references the allowed packages, the registration builder among them, passes' $target 'src' @($allowedPackages) 'NCode.Jose'
     Assert-Passes 'a global package reference reaches no consumer and passes' $target 'src' @($globalAnalyzer) 'NCode.Jose'
+    Assert-Passes 'a package that references the key model contracts, NCode.Secrets.Abstractions, passes' $target 'src' @($secretsContracts) 'NCode.Jose.Abstractions'
+    Assert-Refuses 'a package that references the key model implementation, NCode.Secrets, is refused' $target 'src' @($secretsImplementation) 'ADR-1549' 'Guard' 'NCode.Jose'
     Assert-Passes 'a test project may reference any package' $target 'tests' @($notPackable, $testReferences) 'NCode.Jose.Tests'
 
     $jwkReference = '<ItemGroup><ProjectReference Include="..\NCode.Jwk\NCode.Jwk.csproj" /></ItemGroup>'

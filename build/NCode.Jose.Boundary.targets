@@ -1,9 +1,10 @@
 <Project>
-  <!-- The NCode.Jose product's allowed packages (ADR-1549 decision 6) and namespaces (ADR-1538 decision 5). -->
+  <!-- The NCode.Jose product's allowed packages (ADR-1549 decision 6), the key model's contracts among them (ADR-1592
+       decision 2), and namespaces (ADR-1538 decision 5). -->
   <ItemGroup>
     <NCodeJoseAllowedPackage Include="Microsoft.Extensions.DependencyInjection.Abstractions;Microsoft.Extensions.Options;Microsoft.Extensions.Primitives;Microsoft.Extensions.Logging;Microsoft.Extensions.Logging.Abstractions;Microsoft.Extensions.Configuration.Binder" />
     <NCodeJoseAllowedPackage Include="System.Formats.Cbor;Nerdbank.Streams" />
-    <NCodeJoseAllowedPackage Include="NCode.Buffers;NCode.Disposables;NCode.PropertyBag;NCode.LiveCollections;NCode.LiveCollections.Abstractions;NCode.Registration" />
+    <NCodeJoseAllowedPackage Include="NCode.Buffers;NCode.Disposables;NCode.PropertyBag;NCode.LiveCollections;NCode.LiveCollections.Abstractions;NCode.Registration;NCode.Secrets.Abstractions" />
     <NCodeJoseAllowedPackage
       Include="AWSSDK.KeyManagementService;AWSSDK.SecurityToken"
       Project="NCode.Jose.Secrets.AwsKms"

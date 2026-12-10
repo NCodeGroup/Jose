@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
@@ -23,7 +24,10 @@ public sealed class JwkConfirmationKeyResolverTests : IAsyncLifetime
     public async Task DisposeAsync() => await Host.DisposeAsync();
 
     private JwkConfirmationKeyResolver CreateResolver() =>
-        new(Host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>());
+        new(
+            Host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>(),
+            Host.ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>()
+        );
 
     // An XKP 'jwk' whose 'pub' is a real P-256 SubjectPublicKeyInfo, so the public half alone resolves and only the
     // private member 'sk', when present, makes the difference.
@@ -96,7 +100,9 @@ public sealed class JwkConfirmationKeyResolverTests : IAsyncLifetime
     {
         await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
         var catalog = host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        var resolver = new JwkConfirmationKeyResolver(catalog);
+        var projectionCatalog =
+            host.ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var resolver = new JwkConfirmationKeyResolver(catalog, projectionCatalog);
         var confirmation = CreateXkpConfirmation(includePrivateMember: false);
 
         var key = await resolver.ResolveAsync(confirmation, CancellationToken.None);
@@ -109,7 +115,9 @@ public sealed class JwkConfirmationKeyResolverTests : IAsyncLifetime
     {
         await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
         var catalog = host.ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        var resolver = new JwkConfirmationKeyResolver(catalog);
+        var projectionCatalog =
+            host.ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var resolver = new JwkConfirmationKeyResolver(catalog, projectionCatalog);
         var confirmation = CreateXkpConfirmation(includePrivateMember: true);
 
         var key = await resolver.ResolveAsync(confirmation, CancellationToken.None);

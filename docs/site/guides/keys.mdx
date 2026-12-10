@@ -3,7 +3,7 @@ title: Keys
 description: Create and import keys, keep several in a collection, export a public key as a JWK, read a JWK Set, and hold keys in a key management service.
 ---
 
-Every operation of NCode.Jose takes a `SecretKey` from the key model in `NCode.Jose.Secrets`: a `SymmetricSecretKey`, an `RsaSecretKey`, an `EccSecretKey` or an `AkpSecretKey`, the post-quantum key ML-DSA signs with, and an `OkpSecretKey` with `NCode.Jose.EdDsa`. A key's private material stays encrypted in memory under a key the library makes once per process, so a memory dump doesn't hold it in the clear.
+Every operation of NCode.Jose takes a `SecretKey` from the key model of [NCode.Secrets](https://github.com/NCodeGroup/Secrets), a product of its own in the package `NCode.Secrets`: a `SymmetricSecretKey`, an `RsaSecretKey`, an `EccSecretKey` or an `AkpSecretKey`, the post-quantum key ML-DSA signs with, and an `OkpSecretKey` with `NCode.Jose.EdDsa`. A key's private material stays encrypted in memory under a key the library makes once per process, so a memory dump doesn't hold it in the clear.
 
 ## Register the key model
 
@@ -59,13 +59,13 @@ The key type's descriptor in `ISecretKeyTypeCatalog` exports the same key as `Su
 
 ## Hold keys in a key management service
 
-A remote key's private half never leaves the service that holds it: signing and decrypting happen there. Three opt-in packages each add a provider:
+A remote key's private half never leaves the service that holds it: signing and decrypting happen there. Three opt-in packages of NCode.Secrets each add a provider:
 
 | Package | Registration | Configuration section | Credentials |
 | --- | --- | --- | --- |
-| `NCode.Jose.Secrets.AwsKms` | `AddAwsKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AwsKms` | The AWS SDK's default credential chain |
-| `NCode.Jose.Secrets.AzureKeyVault` | `AddAzureKeyVaultRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AzureKeyVault` | `DefaultAzureCredential` |
-| `NCode.Jose.Secrets.GoogleCloudKms` | `AddGoogleCloudKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:GoogleCloudKms` | Application Default Credentials |
+| [`NCode.Secrets.AwsKms`](https://www.nuget.org/packages/NCode.Secrets.AwsKms/) | `AddAwsKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AwsKms` | The AWS SDK's default credential chain |
+| [`NCode.Secrets.AzureKeyVault`](https://www.nuget.org/packages/NCode.Secrets.AzureKeyVault/) | `AddAzureKeyVaultRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:AzureKeyVault` | `DefaultAzureCredential` |
+| [`NCode.Secrets.GoogleCloudKms`](https://www.nuget.org/packages/NCode.Secrets.GoogleCloudKms/) | `AddGoogleCloudKmsRemoteKeyProvider` | `SecretProtection:RemoteKeyProviders:GoogleCloudKms` | Application Default Credentials |
 
 Each registration extends the builder `AddSecretsLibrary()` returns and binds its section strictly, so a key the options don't have stops the host as it starts; each `…IfConfigured` variant registers the provider only when its section exists. A provider that creates keys, one whose section sets `Region`, `VaultUri` or `KeyRing`, also needs the prefix it names them under, `TagPrefix` for AWS and Azure and `LabelPrefix` for Google, so two applications that share a location never list each other's keys. `IRemoteKeyDescriptorCatalog` lists the providers a host has:
 

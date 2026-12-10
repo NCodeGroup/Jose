@@ -7,7 +7,7 @@ A JSON Web Signature (JWS, RFC 7515) carries a payload and a signature over it. 
 
 ## Register the services
 
-`NCode.Jose.Secrets` holds the keys and `NCode.Jose` signs with them. Register both, then resolve the serializer, the key factory and the collection of registered algorithms:
+`NCode.Secrets`, the key model of [NCode.Secrets](https://github.com/NCodeGroup/Secrets), holds the keys and `NCode.Jose` signs with them. Register both, then resolve the serializer, the key factory and the collection of registered algorithms:
 
 ```cs snippet=SiteJwsServices
 ```

@@ -1,6 +1,6 @@
 # 1560. A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

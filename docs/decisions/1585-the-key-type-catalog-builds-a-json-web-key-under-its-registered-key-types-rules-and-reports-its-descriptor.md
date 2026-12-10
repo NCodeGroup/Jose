@@ -1,6 +1,6 @@
 # 1585. The key type catalog builds a JSON Web Key under its registered key type's rules and reports its descriptor
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

@@ -1,6 +1,6 @@
 # 1538. The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-12-03
 - **Deciders:** NCode Group
 

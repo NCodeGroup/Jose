@@ -14,6 +14,8 @@ namespace NCode.Jose.EdDsa.Tests;
 // See ADR-1592.
 public sealed class OkpJsonWebKeyProjectionRegistrationTests
 {
+    #region AddEdDsa Tests
+
     [Fact]
     public async Task AddEdDsa_RegistersTheOkpProjection_AndTheHostStarts()
     {
@@ -31,4 +33,6 @@ public sealed class OkpJsonWebKeyProjectionRegistrationTests
         var exception = Record.Exception(startupValidator.Validate);
         Assert.Null(exception);
     }
+
+    #endregion
 }

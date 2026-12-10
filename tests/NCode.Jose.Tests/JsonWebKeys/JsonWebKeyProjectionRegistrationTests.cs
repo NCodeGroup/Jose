@@ -22,6 +22,8 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
         return serviceCollection;
     }
 
+    #region AddJoseLibrary Tests
+
     [Theory]
     [InlineData(SecretKeyTypes.Rsa, typeof(RsaJsonWebKeyProjection))]
     [InlineData(SecretKeyTypes.Ecc, typeof(EccJsonWebKeyProjection))]
@@ -59,4 +61,6 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
         var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
         Assert.Contains("'xkp'", exception.Message);
     }
+
+    #endregion
 }

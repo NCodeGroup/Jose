@@ -1,22 +1,49 @@
 ---
 title: NCode.Jose
 description: JOSE for .NET with post-quantum ML-DSA signatures (FIPS 204) — JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
-tableOfContents: false
 hero:
   title: Tokens you can trust, keys you don't leak.
-  tagline: Sign, encrypt and validate JOSE, JWT, SD-JWT, COSE and CWT under a policy you state, with post-quantum ML-DSA signatures built in and keys whose private material stays encrypted in memory or never leaves your key management service.
+  tagline: >-
+    Sign, encrypt and validate JOSE, JWT, SD-JWT, COSE and CWT under a policy you state, with post-quantum ML-DSA
+    signatures built in and keys whose private material stays encrypted in memory or never leaves your key management
+    service.
   actions:
-    - text: Get started
-      link: /start/getting-started/
+    - text: Quick start
+      link: /start/quick-start/
       icon: right-arrow
-      variant: primary
-    - text: View on GitHub
-      link: https://github.com/NCodeGroup/Jose
-      icon: external
+    - text: API map
+      link: /reference/api-map/
       variant: secondary
 ---
 
 import { Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Quick start" description="Register the libraries, issue a JWT and validate it." href="/start/quick-start/" />
+  <LinkCard title="Sign and verify a JWS" description="Post-quantum ML-DSA, HMAC, RSA, ECDSA and detached payloads." href="/guides/sign-and-verify-a-jws/" />
+  <LinkCard title="Issue and validate a JWT" description="A stated policy, failure codes and your own requirements." href="/guides/issue-and-validate-a-jwt/" />
+  <LinkCard title="API map" description="Every public type of every package." href="/reference/api-map/" />
+</CardGrid>
+
+## What it does, and what it does not
+
+<CardGrid>
+  <Card title="It does" icon="approve-check">
+    - Signs JWS, JWT and COSE with post-quantum `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964), on the .NET `MLDsa` type, wherever the platform supports ML-DSA. `ML-DSA-87` is the signature parameter set NSA's CNSA 2.0 names.
+    - Validates a JWT only as a signed token, under the algorithms, keys, issuer, audience, type and lifetime you state.
+    - Keeps a key's private material encrypted in memory, and signs and decrypts with a remote key inside AWS KMS, Azure Key Vault or Google Cloud KMS.
+    - Shares one key model and one set of algorithms, registered as data, across JWS, JWE, JWT, JWK, SD-JWT, COSE and CWT.
+  </Card>
+  <Card title="It does not" icon="close">
+    - Implement the `none` algorithm or `RSA1_5`.
+    - Accept a JWT that isn't signed.
+    - Take a remote key's private material out of its key management service.
+  </Card>
+</CardGrid>
+
+## In the package
 
 ```sh
 dotnet add package NCode.Jose.Secrets
@@ -24,30 +51,4 @@ dotnet add package NCode.Jose
 dotnet add package NCode.Jwt
 ```
 
-<CardGrid>
-  <Card title="Post-quantum signatures." icon="star">
-    `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964) sign JWS, JWT and COSE out of the box, on the .NET `MLDsa` type, wherever the platform supports ML-DSA. `ML-DSA-87` is the signature parameter set NSA's CNSA 2.0 names.
-  </Card>
-  <Card title="Fail closed." icon="approve-check">
-    A JWT validates only as a signed token, under the algorithms, keys, issuer, audience, type and lifetime you state. `none` and `RSA1_5` aren't implemented.
-  </Card>
-  <Card title="Keys stay protected." icon="seti:lock">
-    A key's private material stays encrypted in memory, and a remote key signs and decrypts inside AWS KMS, Azure Key Vault or Google Cloud KMS.
-  </Card>
-  <Card title="One product, every format." icon="puzzle">
-    JWS, JWE, JWT, JWK, SD-JWT, COSE and CWT share one key model and one set of algorithms, registered as data.
-  </Card>
-</CardGrid>
-
-## Where to go next
-
-<CardGrid>
-  <LinkCard title="Getting started" description="Register the libraries, issue a JWT and validate it." href="/start/getting-started/" />
-  <LinkCard title="Sign and verify a JWS" description="Post-quantum ML-DSA, HMAC, RSA, ECDSA and detached payloads." href="/guides/sign-and-verify-a-jws/" />
-  <LinkCard title="Encrypt and decrypt a JWE" description="RSA-OAEP, direct and password-based encryption." href="/guides/encrypt-and-decrypt-a-jwe/" />
-  <LinkCard title="Issue and validate a JWT" description="A stated policy, failure codes and your own requirements." href="/guides/issue-and-validate-a-jwt/" />
-  <LinkCard title="Keys" description="Key types, JWKs and remote keys." href="/guides/keys/" />
-  <LinkCard title="SD-JWT" description="Issue, present and verify selective disclosure." href="/guides/sd-jwt/" />
-  <LinkCard title="COSE and CWT" description="Sign CBOR messages and issue CBOR Web Tokens." href="/guides/cose-and-cwt/" />
-  <LinkCard title="API map" description="Every public type of every package." href="/reference/api-map/" />
-</CardGrid>
+`NCode.Jose.Secrets` is the key model, `NCode.Jose` signs and encrypts, and `NCode.Jwt` issues and validates JSON Web Tokens. [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/), [Keys](/guides/keys/), [SD-JWT](/guides/sd-jwt/) and [COSE and CWT](/guides/cose-and-cwt/) cover the rest, and the [API map](/reference/api-map/) lists every package.

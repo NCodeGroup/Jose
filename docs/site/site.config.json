@@ -14,7 +14,7 @@
   "sidebar": [
     {
       "label": "Start",
-      "items": [{ "slug": "index", "label": "Overview" }, "start/getting-started"]
+      "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"]
     },
     {
       "label": "Guides",

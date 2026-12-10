@@ -1,11 +1,11 @@
 ---
 title: API map
-description: Every public type of every NCode.Jose package, with its kind, its namespace and what it is.
+description: Every public type of every NCode.Jose package, with its namespace, its declaration, what it is and the guide that explains it.
 ---
 
-import ApiMap from '@site/components/ApiMap.astro';
+import { ApiMap } from '@ncodegroup/docs/components';
 
-This page lists every public type of the nineteen packages, with the summary of its documentation. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
+This page lists every public type of the nineteen packages, with its namespace and declaration, the summary of its documentation and the guide that explains it. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
 
 ## Keys
 
@@ -13,27 +13,27 @@ The key model, which every other package signs, encrypts and verifies with: [Key
 
 ### NCode.Jose.Secrets.Abstractions
 
-<ApiMap package="NCode.Jose.Secrets.Abstractions" />
+<ApiMap group="ncode-jose-secrets-abstractions" />
 
 ### NCode.Jose.Secrets
 
-<ApiMap package="NCode.Jose.Secrets" />
+<ApiMap group="ncode-jose-secrets" />
 
 ### NCode.Jose.Secrets.AwsKms
 
-<ApiMap package="NCode.Jose.Secrets.AwsKms" />
+<ApiMap group="ncode-jose-secrets-awskms" />
 
 ### NCode.Jose.Secrets.AzureKeyVault
 
-<ApiMap package="NCode.Jose.Secrets.AzureKeyVault" />
+<ApiMap group="ncode-jose-secrets-azurekeyvault" />
 
 ### NCode.Jose.Secrets.GoogleCloudKms
 
-<ApiMap package="NCode.Jose.Secrets.GoogleCloudKms" />
+<ApiMap group="ncode-jose-secrets-googlecloudkms" />
 
 ### NCode.Jwk
 
-<ApiMap package="NCode.Jwk" />
+<ApiMap group="ncode-jwk" />
 
 ## JOSE
 
@@ -41,19 +41,19 @@ Signing and encryption: [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) 
 
 ### NCode.Jose.Abstractions
 
-<ApiMap package="NCode.Jose.Abstractions" />
+<ApiMap group="ncode-jose-abstractions" />
 
 ### NCode.Jose
 
-<ApiMap package="NCode.Jose" />
+<ApiMap group="ncode-jose" />
 
 ### NCode.Jose.EdDsa
 
-<ApiMap package="NCode.Jose.EdDsa" />
+<ApiMap group="ncode-jose-eddsa" />
 
 ### NCode.Jose.Secp256k1
 
-<ApiMap package="NCode.Jose.Secp256k1" />
+<ApiMap group="ncode-jose-secp256k1" />
 
 ## JWT
 
@@ -61,15 +61,15 @@ Tokens and selective disclosure: [Issue and validate a JWT](/guides/issue-and-va
 
 ### NCode.Jwt.Abstractions
 
-<ApiMap package="NCode.Jwt.Abstractions" />
+<ApiMap group="ncode-jwt-abstractions" />
 
 ### NCode.Jwt
 
-<ApiMap package="NCode.Jwt" />
+<ApiMap group="ncode-jwt" />
 
 ### NCode.Jwt.SdJwt
 
-<ApiMap package="NCode.Jwt.SdJwt" />
+<ApiMap group="ncode-jwt-sdjwt" />
 
 ## COSE and CWT
 
@@ -77,19 +77,19 @@ CBOR messages and tokens: [COSE and CWT](/guides/cose-and-cwt/).
 
 ### NCode.Cose.Abstractions
 
-<ApiMap package="NCode.Cose.Abstractions" />
+<ApiMap group="ncode-cose-abstractions" />
 
 ### NCode.Cose
 
-<ApiMap package="NCode.Cose" />
+<ApiMap group="ncode-cose" />
 
 ### NCode.Cwt.Abstractions
 
-<ApiMap package="NCode.Cwt.Abstractions" />
+<ApiMap group="ncode-cwt-abstractions" />
 
 ### NCode.Cwt
 
-<ApiMap package="NCode.Cwt" />
+<ApiMap group="ncode-cwt" />
 
 ## Shared
 
@@ -97,8 +97,8 @@ The JSON value model with its strict readers, and the whole-second time helpers,
 
 ### NCode.Jose.Json
 
-<ApiMap package="NCode.Jose.Json" />
+<ApiMap group="ncode-jose-json" />
 
 ### NCode.Jose.Time
 
-<ApiMap package="NCode.Jose.Time" />
+<ApiMap group="ncode-jose-time" />

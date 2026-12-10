@@ -1,1 +1,10 @@
 #nullable enable
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjection
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjection.ExportPublicKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> NCode.Jwk.JsonWebKey?
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjection.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjection.KeyType.get -> string!
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjection.ReadPublicKey(System.Text.Json.JsonElement element) -> NCode.Jose.Secrets.KeyMaterial.SecretKeyImportParameters!
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog.Projections.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JsonWebKeys.IJsonWebKeyProjection!>!
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog.TryGet(string! keyType, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog.TryGetByJwkKeyType(string! jwkKeyType, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool

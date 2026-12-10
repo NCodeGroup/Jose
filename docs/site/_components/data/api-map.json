@@ -2109,6 +2109,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-jsonwebkeys-ijsonwebkeyprojection",
+      "group": "ncode-jose-abstractions",
+      "type": "IJsonWebKeyProjection",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public interface IJsonWebKeyProjection"
+      ],
+      "summary": "Projects the keys of one secret key type onto their JSON Web Key (RFC 7517) form: it exports a key's public half as a `JsonWebKey` and reads a public JSON Web Key into the public key material the key model imports.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-jsonwebkeys-ijsonwebkeyprojectioncatalog",
+      "group": "ncode-jose-abstractions",
+      "type": "IJsonWebKeyProjectionCatalog",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public interface IJsonWebKeyProjectionCatalog"
+      ],
+      "summary": "Provides lookup over the registered `IJsonWebKeyProjection` instances, by secret key type and by JSON Web Key `kty`.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-defaultregistration",
       "group": "ncode-jose",
       "type": "DefaultRegistration",

@@ -6,7 +6,8 @@
 
 Opt-in CBOR Web Tokens (CWT, RFC 8392) for NCode.Jose over its COSE library: issuance as `COSE_Sign1` or `COSE_Mac0`,
 optionally inside `COSE_Encrypt0` or `COSE_Encrypt`, and fail-closed validation of algorithms, keys, issuer, audience,
-lifetime and token type. A token's claims are read only after its COSE layer verifies.
+lifetime and token type. A token's claims are read only after its COSE layer verifies. A `COSE_Sign1` token signs with
+post-quantum ML-DSA (FIPS 204, RFC 9964) as with a classical algorithm, wherever the platform supports ML-DSA.
 
 ## Registration
 

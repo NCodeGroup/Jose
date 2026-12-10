@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jose.Secp256k1</RootNamespace>
+    <PackageTags>secp256k1;es256k;ecdsa;jose;jws;dotnet</PackageTags>
     <Description>Opt-in secp256k1 support for NCode.Jose — the secp256k1 elliptic curve (JWK crv "secp256k1") and the ES256K JWS signature algorithm (ECDSA over secp256k1 with SHA-256, RFC 8812), registered only where the platform's cryptography supports the curve.</Description>
   </PropertyGroup>
 

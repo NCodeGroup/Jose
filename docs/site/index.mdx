@@ -1,10 +1,10 @@
 ---
 title: NCode.Jose
-description: JOSE for .NET — JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
+description: JOSE for .NET with post-quantum ML-DSA signatures (FIPS 204) — JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
 tableOfContents: false
 hero:
   title: Tokens you can trust, keys you don't leak.
-  tagline: Sign, encrypt and validate JOSE, JWT, SD-JWT, COSE and CWT under a policy you state, with keys whose private material stays encrypted in memory or never leaves your key management service.
+  tagline: Sign, encrypt and validate JOSE, JWT, SD-JWT, COSE and CWT under a policy you state, with post-quantum ML-DSA signatures built in and keys whose private material stays encrypted in memory or never leaves your key management service.
   actions:
     - text: Get started
       link: /start/getting-started/
@@ -25,6 +25,9 @@ dotnet add package NCode.Jwt
 ```
 
 <CardGrid>
+  <Card title="Post-quantum signatures." icon="star">
+    `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964) sign JWS, JWT and COSE out of the box, on the .NET `MLDsa` type, wherever the platform supports ML-DSA. `ML-DSA-87` is the signature parameter set NSA's CNSA 2.0 names.
+  </Card>
   <Card title="Fail closed." icon="approve-check">
     A JWT validates only as a signed token, under the algorithms, keys, issuer, audience, type and lifetime you state. `none` and `RSA1_5` aren't implemented.
   </Card>
@@ -40,7 +43,7 @@ dotnet add package NCode.Jwt
 
 <CardGrid>
   <LinkCard title="Getting started" description="Register the libraries, issue a JWT and validate it." href="/start/getting-started/" />
-  <LinkCard title="Sign and verify a JWS" description="HMAC, RSA, ECDSA and detached payloads." href="/guides/sign-and-verify-a-jws/" />
+  <LinkCard title="Sign and verify a JWS" description="Post-quantum ML-DSA, HMAC, RSA, ECDSA and detached payloads." href="/guides/sign-and-verify-a-jws/" />
   <LinkCard title="Encrypt and decrypt a JWE" description="RSA-OAEP, direct and password-based encryption." href="/guides/encrypt-and-decrypt-a-jwe/" />
   <LinkCard title="Issue and validate a JWT" description="A stated policy, failure codes and your own requirements." href="/guides/issue-and-validate-a-jwt/" />
   <LinkCard title="Keys" description="Key types, JWKs and remote keys." href="/guides/keys/" />

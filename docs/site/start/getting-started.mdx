@@ -26,7 +26,7 @@ The validator accepts the token only when every requirement you add holds: `HS25
 
 ## Next steps
 
-- [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) covers the JOSE layer under the JWT: HMAC, RSA and ECDSA signatures and detached payloads.
+- [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) covers the JOSE layer under the JWT: post-quantum ML-DSA, HMAC, RSA and ECDSA signatures and detached payloads. To sign a JWT with ML-DSA, give the encoder an AKP key and `ML-DSA-65`, and the validator `ML-DSA-65` among its algorithms, in place of the HMAC key and `HS256`.
 - [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) encrypts a payload to an RSA key, a shared key or a password.
 - [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) states a full policy, reads the claims and adds a requirement of your own.
 - [Keys](/guides/keys/) creates and imports keys, exports a JWK and holds keys in a key management service.

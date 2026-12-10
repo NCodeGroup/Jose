@@ -5,7 +5,8 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Description>JSON Object Signing and Encryption (JOSE, RFC 7515 / 7516 / 7518) for NCode.Jose: JWS signing and JWE encryption in the compact serialization, with detached JWS payloads, over the family's secret keys, with RSA, ECDSA, HMAC and ML-DSA signatures, RSA-OAEP, AES key wrap, AES-GCM key wrap, direct, ECDH-ES and PBES2 key management, AES-CBC-HMAC and AES-GCM content encryption and DEFLATE compression, and DPoP proof creation and validation (RFC 9449).</Description>
+    <PackageTags>jose;jws;jwe;jwa;post-quantum;pqc;ml-dsa;fips-204;quantum-safe;dpop;rsa;ecdsa;cryptography;dotnet</PackageTags>
+    <Description>JSON Object Signing and Encryption (JOSE, RFC 7515 / 7516 / 7518) for NCode.Jose, with post-quantum ML-DSA signatures (FIPS 204, RFC 9964) built in: JWS signing and JWE encryption in the compact serialization, with detached JWS payloads, over the family's secret keys, with ML-DSA, RSA, ECDSA and HMAC signatures, RSA-OAEP, AES key wrap, AES-GCM key wrap, direct, ECDH-ES and PBES2 key management, AES-CBC-HMAC and AES-GCM content encryption and DEFLATE compression, and DPoP proof creation and validation (RFC 9449).</Description>
   </PropertyGroup>
 
   <ItemGroup>

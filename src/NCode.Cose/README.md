@@ -6,7 +6,8 @@
 
 Opt-in CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053) for NCode.Jose over `System.Formats.Cbor`:
 `COSE_Sign1`, `COSE_Sign`, `COSE_Mac0`, `COSE_Mac`, `COSE_Encrypt0` and `COSE_Encrypt` with the family's JOSE algorithms
-and secret keys, and public `COSE_Key` and `COSE_KeySet` conversion.
+and secret keys, and public `COSE_Key` and `COSE_KeySet` conversion. Its signatures include post-quantum ML-DSA
+(`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) with `AKP` keys, wherever the platform supports ML-DSA.
 
 ## Registration
 

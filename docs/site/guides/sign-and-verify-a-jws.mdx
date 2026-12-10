@@ -1,6 +1,6 @@
 ---
 title: Sign and verify a JWS
-description: Sign a payload as a compact JWS with an HMAC, RSA or elliptic-curve key, verify it, pick the key by its kid, and sign a detached payload.
+description: Sign a payload as a compact JWS with a post-quantum ML-DSA, HMAC, RSA or elliptic-curve key, verify it, pick the key by its kid, and sign a detached payload.
 ---
 
 A JSON Web Signature (JWS, RFC 7515) carries a payload and a signature over it. `IJoseSerializer` signs and verifies it in the compact serialization, `header.payload.signature`, with the keys of the key model.
@@ -37,6 +37,17 @@ An asymmetric key signs with its private half and verifies with its public half.
 
 `ES256`, `ES384` and `ES512` each serve only the curve they name. `RS256` to `RS512` and `PS256` to `PS512` take an RSA key from `CreateRsa`, and `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` take an AKP key, an `AkpSecretKey`. `NCode.Jose.EdDsa` adds `Ed25519`, `Ed448` and `EdDSA` with `AddEdDsa()`, and `NCode.Jose.Secp256k1` adds `ES256K` with `AddSecp256k1()`, each on the builder `AddJoseLibrary()` returns.
 
+## Sign with a post-quantum ML-DSA key
+
+ML-DSA (FIPS 204) is the lattice-based signature NIST standardized to resist a quantum computer, which RSA and elliptic-curve signatures don't. Its JOSE binding, RFC 9964, names three parameter sets, `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, from smallest to strongest; `ML-DSA-87` is the one NSA's CNSA 2.0 names for signatures. `AddJoseLibrary()` registers all three, with no extra package or call, wherever the platform supports ML-DSA.
+
+An ML-DSA key is an AKP (Algorithm Key Pair) key. The AKP key type's descriptor in `ISecretKeyTypeCatalog` generates one for a parameter set, named by its `alg` with the size of its public key, as PKCS#8, and makes it a key whose private material stays encrypted in memory:
+
+```cs snippet=SiteJwsSignMlDsa
+```
+
+The token's header names `ML-DSA-65` in `alg`. A verifier holds only the public key: export it as a JWK, with `kty` `AKP` and the raw public key in `pub`, as [Keys](/guides/keys/) shows.
+
 ## Pick the key by its kid
 
 A verifier that holds several keys reads the token's header before it verifies anything, and looks the key up by the `kid` it names. `Parse` reads the token without verifying it, and an `ISecretKeyCollection` finds a key by its ID:
@@ -58,3 +69,5 @@ With `DetachPayload`, the token carries no payload, `header..signature`, and the
 - Choose the key yourself, from keys you hold. A token's header is data its sender wrote, so use its `kid` only to look up one of your keys.
 - The library implements no `none` algorithm: an unsecured JWS can't be made or verified.
 - `TryGetSignatureAlgorithm` returns `false` for an algorithm no package registered, such as `Ed25519` without `AddEdDsa()`.
+- ML-DSA needs the platform's cryptography: OpenSSL 3.5 or later on Linux and macOS, or a recent Windows 11, as `MLDsa.IsSupported` reports. Elsewhere the three `ML-DSA-*` algorithms aren't registered, so `TryGetSignatureAlgorithm` returns `false` for them, and using an AKP key throws `PlatformNotSupportedException`.
+- ML-DSA protects signatures only. JWE key management is classical, RSA-OAEP, ECDH-ES and the others: ML-KEM isn't implemented.

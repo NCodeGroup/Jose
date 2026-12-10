@@ -7,7 +7,8 @@
 JSON Web Tokens (RFC 7519) for NCode.Jose: the JWT encoder and validator over the family's JOSE library, with built-in
 validation handlers for the token's lifetime, its type, claim values such as the issuer and audience, assertions and
 certificate lifetimes. A token is accepted only as a signed token under the caller's stated algorithm, key, type and
-lifetime policy.
+lifetime policy. A token signs and verifies with post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204,
+RFC 9964) as with RSA, ECDSA and HMAC, wherever the platform supports ML-DSA.
 
 ## Registration
 

@@ -3,7 +3,7 @@ title: COSE and CWT
 description: Sign and MAC CBOR messages with COSE, and issue and validate CBOR Web Tokens, over the same keys and algorithms as JOSE.
 ---
 
-CBOR Object Signing and Encryption (COSE, RFC 9052 and RFC 9053) is JOSE for CBOR, a compact binary format, and a CBOR Web Token (CWT, RFC 8392) is a JWT in COSE. `NCode.Cose` and `NCode.Cwt` are opt-in packages over the same keys and algorithms as the JOSE library.
+CBOR Object Signing and Encryption (COSE, RFC 9052 and RFC 9053) is JOSE for CBOR, a compact binary format, and a CBOR Web Token (CWT, RFC 8392) is a JWT in COSE. `NCode.Cose` and `NCode.Cwt` are opt-in packages over the same keys and algorithms as the JOSE library, so a COSE signature or a CWT signs with post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) and an AKP key as with ECDSA or RSA, wherever the platform supports ML-DSA.
 
 ## Register the services
 

@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using JoseException = NCode.Jose.Exceptions.JoseException;
@@ -55,10 +54,7 @@ public class EccEcdhKeyAgreementTests : BaseTests
     // curve can refuse it.
     private static EccSecretKey CreateBrainpoolKey()
     {
-        var factory = new DefaultSecretKeyFactory(
-            SecretKeyMaterialProtector,
-            new DefaultEccCurveCatalog([BrainpoolCurve])
-        );
+        var factory = CreateSecretKeyFactory(BrainpoolCurve);
         using var key = ECDiffieHellman.Create(BrainpoolCurve.Curve);
         return factory.CreateEcc(new KeyMetadata { KeyId = "brainpool" }, key);
     }

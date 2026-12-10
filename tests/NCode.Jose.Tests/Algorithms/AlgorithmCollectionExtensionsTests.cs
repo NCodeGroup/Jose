@@ -8,7 +8,6 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 
@@ -61,10 +60,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     // A key on a curve the application registers in the elliptic-curve catalog, which names it.
     private static EccSecretKey CreateBrainpoolKey()
     {
-        var factory = new DefaultSecretKeyFactory(
-            SecretKeyMaterialProtector,
-            new DefaultEccCurveCatalog([BrainpoolCurve])
-        );
+        var factory = CreateSecretKeyFactory(BrainpoolCurve);
         using var ecdsa = ECDsa.Create(BrainpoolCurve.Curve);
         return factory.CreateEcc(new KeyMetadata { KeyId = "brainpool" }, ecdsa);
     }

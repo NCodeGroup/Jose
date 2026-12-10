@@ -94,10 +94,10 @@ public sealed class Es256KTests : IAsyncDisposable
     public async Task EncodeAsync_WhenSecp256k1Key_IsVerifiedWithItsPublicJwk()
     {
         var privateKey = Services.GenerateKey("secp256k1");
-        var exported = Services.Descriptor.ExportPublicKey(privateKey);
+        var exported = Services.Projection.ExportPublicKey(privateKey);
         Assert.NotNull(exported);
         var publicKey = Services.ImportPublicJwk(
-            Assert.IsType<JsonObject>(JsonNode.Parse(exported.Jwk.AsElement().GetRawText()))
+            Assert.IsType<JsonObject>(JsonNode.Parse(exported.AsElement().GetRawText()))
         );
         var payload = new Dictionary<string, object> { ["sub"] = "alice" };
 
@@ -305,10 +305,10 @@ public sealed class Es256KTests : IAsyncDisposable
     {
         var privateKey = Services.GenerateKey("secp256k1");
 
-        var exported = Services.Descriptor.ExportPublicKey(privateKey);
+        var exported = Services.Projection.ExportPublicKey(privateKey);
 
         Assert.NotNull(exported);
-        var jwk = exported.Jwk.AsElement();
+        var jwk = exported.AsElement();
         Assert.Equal("EC", jwk.GetProperty("kty").GetString());
         Assert.Equal("secp256k1", jwk.GetProperty("crv").GetString());
         Assert.Equal(
@@ -331,10 +331,10 @@ public sealed class Es256KTests : IAsyncDisposable
     {
         var publicKey = Services.ImportPublicJwk(KnownPublicJwk());
 
-        var exported = Services.Descriptor.ExportPublicKey(publicKey);
+        var exported = Services.Projection.ExportPublicKey(publicKey);
 
         Assert.NotNull(exported);
-        var jwk = exported.Jwk.AsElement();
+        var jwk = exported.AsElement();
         Assert.Equal("secp256k1", jwk.GetProperty("crv").GetString());
         Assert.Equal(KnownX, jwk.GetProperty("x").GetString());
         Assert.Equal(KnownY, jwk.GetProperty("y").GetString());

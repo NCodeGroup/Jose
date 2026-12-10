@@ -3,10 +3,12 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -36,6 +38,12 @@ public sealed class Secp256k1TestServices : IAsyncDisposable
                 .TryGet(SecretKeyTypes.Ecc, out var descriptor)
         );
         Descriptor = descriptor;
+        Assert.True(
+            ServiceProvider
+                .GetRequiredService<IJsonWebKeyProjectionCatalog>()
+                .TryGet(SecretKeyTypes.Ecc, out var projection)
+        );
+        Projection = projection;
         AlgorithmCollection = ServiceProvider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
@@ -51,6 +59,11 @@ public sealed class Secp256k1TestServices : IAsyncDisposable
     /// Gets the <c>ecc</c> key-type descriptor.
     /// </summary>
     public ISecretKeyTypeDescriptor Descriptor { get; }
+
+    /// <summary>
+    /// Gets the <c>ecc</c> JSON Web Key projection.
+    /// </summary>
+    public IJsonWebKeyProjection Projection { get; }
 
     /// <summary>
     /// Gets the registered algorithms.
@@ -112,14 +125,8 @@ public sealed class Secp256k1TestServices : IAsyncDisposable
     public EccSecretKey ImportPublicJwk(JsonObject jwk)
     {
         var spki = BufferFactory.CreateArrayBufferWriter();
-        var imported = Descriptor.ImportPublicKeyMaterial(
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwk.ToJsonString(),
-            },
-            ref spki
-        );
+        var importParameters = Projection.ReadPublicKey(JsonElement.Parse(jwk.ToJsonString()));
+        var imported = Descriptor.ImportPublicKeyMaterial(importParameters, ref spki);
         Assert.Equal(SecretEncodings.Spki, imported.SecretEncoding);
         return Deserialize(SecretEncodings.Spki, spki.WrittenSpan);
     }

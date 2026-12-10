@@ -237,6 +237,138 @@ public class DefaultSecretKeyFactoryTests : BaseTests
 
     #endregion
 
+    #region AKP Tests
+
+    // ML-DSA's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006); see ADR-1118.
+#pragma warning disable SYSLIB5006
+
+    public static TheoryData<string> MlDsaParameterSetNames { get; } =
+    ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"];
+
+    private static MLDsaAlgorithm GetMlDsaAlgorithm(string name) =>
+        name switch
+        {
+            "ML-DSA-44" => MLDsaAlgorithm.MLDsa44,
+            "ML-DSA-65" => MLDsaAlgorithm.MLDsa65,
+            _ => MLDsaAlgorithm.MLDsa87,
+        };
+
+    private static byte[] SignedData { get; } = [1, 2, 3, 4, 5];
+
+    [Theory]
+    [MemberData(nameof(MlDsaParameterSetNames))]
+    public void CreateAkp_FromKey_SignsWithItsParameterSet(string name)
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        var algorithm = GetMlDsaAlgorithm(name);
+        using var mlDsa = MLDsa.GenerateKey(algorithm);
+
+        var key = factory.CreateAkp(new KeyMetadata { KeyId = "akp" }, mlDsa);
+
+        Assert.True(key.HasPrivateKey);
+        Assert.False(key.HasCertificate);
+        Assert.Equal(name, key.AlgorithmName);
+        Assert.Equal(algorithm.PublicKeySizeInBytes * 8, key.KeySizeBits);
+
+        using var exported = key.ExportMLDsa();
+        var signature = exported.SignData(SignedData);
+        Assert.True(mlDsa.VerifyData(SignedData, signature));
+    }
+
+    [Fact]
+    public void CreateAkp_FromPublicKey_Throws()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        using var publicOnly = MLDsa.ImportSubjectPublicKeyInfo(mlDsa.ExportSubjectPublicKeyInfo());
+
+        Assert.ThrowsAny<CryptographicException>(() =>
+            factory.CreateAkp(new KeyMetadata(), publicOnly)
+        );
+    }
+
+    [Theory]
+    [MemberData(nameof(MlDsaParameterSetNames))]
+    public void CreateAkpPublicKey_FromKey_VerifiesAndHoldsNoPrivateKey(string name)
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(GetMlDsaAlgorithm(name));
+        var signature = mlDsa.SignData(SignedData);
+
+        var key = factory.CreateAkpPublicKey(new KeyMetadata { KeyId = "akp" }, mlDsa);
+
+        Assert.False(key.HasPrivateKey);
+        Assert.Equal(name, key.AlgorithmName);
+
+        using var exported = key.ExportMLDsa();
+        Assert.True(exported.VerifyData(SignedData, signature));
+    }
+
+    [Fact]
+    public void CreateAkpPem_RoundTripsExportedKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var pem = mlDsa.ExportPkcs8PrivateKeyPem();
+
+        var key = factory.CreateAkpPem(new KeyMetadata(), pem);
+
+        Assert.True(key.HasPrivateKey);
+        using var exported = key.ExportMLDsa();
+        Assert.Equal(mlDsa.ExportPkcs8PrivateKey(), exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateAkpPkcs8_RoundTripsExportedKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
+        var pkcs8 = mlDsa.ExportPkcs8PrivateKey();
+
+        var key = factory.CreateAkpPkcs8(new KeyMetadata(), pkcs8);
+
+        Assert.Equal("ML-DSA-87", key.AlgorithmName);
+        using var exported = key.ExportMLDsa();
+        Assert.Equal(pkcs8, exported.ExportPkcs8PrivateKey());
+    }
+
+    [Fact]
+    public void CreateAkpSpki_VerifiesAndHoldsNoPrivateKey()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        var factory = CreateSecretKeyFactory();
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var signature = mlDsa.SignData(SignedData);
+
+        var key = factory.CreateAkpSpki(new KeyMetadata(), mlDsa.ExportSubjectPublicKeyInfo());
+
+        Assert.False(key.HasPrivateKey);
+        Assert.Equal("ML-DSA-44", key.AlgorithmName);
+        using var exported = key.ExportMLDsa();
+        Assert.True(exported.VerifyData(SignedData, signature));
+    }
+
+#pragma warning restore SYSLIB5006
+
+    #endregion
+
     #region Create From Certificate Tests
 
     [Fact]

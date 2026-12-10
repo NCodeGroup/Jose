@@ -473,6 +473,115 @@ internal class DefaultSecretKeyFactory(
 
     #endregion
 
+    #region AKP
+
+    // ML-DSA's PKCS#8, SubjectPublicKeyInfo and PEM members are [Experimental] (SYSLIB5006) but spec-fixed (RFC 9881).
+    // See ADR-1118 and ADR-1590.
+#pragma warning disable SYSLIB5006
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkp(
+        KeyMetadata metadata,
+        MLDsa key,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        var protectedPkcs8PrivateKey = ExportProtectedPkcs8PrivateKey(key);
+        var publicKey = ExportMLDsaPublicKey(key);
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new DefaultAkpSecretKey(
+            Protector,
+            metadata,
+            key.Algorithm,
+            protectedPkcs8PrivateKey,
+            publicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkpPublicKey(
+        KeyMetadata metadata,
+        MLDsa publicKey,
+        X509Certificate2? certificate = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(publicKey);
+
+        var rawPublicKey = ExportMLDsaPublicKey(publicKey);
+        var certificateRawData = certificate?.Export(X509ContentType.Cert);
+        return new PublicAkpSecretKey(
+            metadata,
+            publicKey.Algorithm,
+            rawPublicKey,
+            certificateRawData is null ? null : (ReadOnlyMemory<byte>?)certificateRawData
+        );
+    }
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkpPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLDsa.ImportFromPem(chars);
+        return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkpPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLDsa.ImportPkcs8PrivateKey(bytes);
+        return CreateAkp(metadata, key, certificate);
+    }
+
+    /// <inheritdoc />
+    public AkpSecretKey CreateAkpSpki(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    )
+    {
+        using var key = MLDsa.ImportSubjectPublicKeyInfo(bytes);
+        return CreateAkpPublicKey(metadata, key, certificate);
+    }
+
+    private ReadOnlyMemory<byte> ExportProtectedPkcs8PrivateKey(MLDsa key)
+    {
+        var byteCount = SecureMemoryPool<byte>.PageSize;
+        while (true)
+        {
+            using var _ = BufferFactory.Rent(byteCount, isSensitive: true, out Span<byte> span);
+
+            if (key.TryExportPkcs8PrivateKey(span, out var bytesWritten))
+            {
+                var pkcs8PrivateKey = span[..bytesWritten];
+
+                return Protector.Protect(pkcs8PrivateKey);
+            }
+
+            byteCount = checked(byteCount * 2);
+        }
+    }
+
+#pragma warning restore SYSLIB5006
+
+    private static byte[] ExportMLDsaPublicKey(MLDsa key)
+    {
+        var publicKey = new byte[key.Algorithm.PublicKeySizeInBytes];
+        key.ExportMLDsaPublicKey(publicKey);
+        return publicKey;
+    }
+
+    #endregion
+
     #region Remote
 
     private static void RequireSecretType(RemoteKeyBinding binding, string secretType)

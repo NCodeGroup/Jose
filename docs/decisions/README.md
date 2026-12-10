@@ -72,7 +72,7 @@ records are indexed in [project-template/](project-template/README.md).
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [ADR-1068](1068-elliptic-curves-are-one-extensible-catalog-and-an-imported-point-is-checked-against-its-curve.md) | Elliptic curves are one extensible catalog, and an imported point is checked against its curve | Accepted |
-| [ADR-1118](1118-ml-dsa-post-quantum-signatures-ship-in-the-core-libraries-over-the-bcl-mldsa-type.md) | ML-DSA post-quantum signatures ship in the core libraries over the BCL MLDsa type | Accepted |
+| [ADR-1118](1118-ml-dsa-post-quantum-signatures-ship-in-the-core-libraries-over-the-bcl-mldsa-type.md) | ML-DSA post-quantum signatures ship in the core libraries over the BCL MLDsa type | Accepted (amended by 1590) |
 | [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md) | A DI-free JWK package models keys, sets and thumbprints, and key types register their rules | Accepted (amended by 1571, 1573) |
 | [ADR-1122](1122-jwt-claim-values-map-to-and-from-json-by-their-declared-type-alone.md) | JWT claim values map to and from JSON by their declared type alone | Accepted |
 | [ADR-1126](1126-the-ecdh-es-concat-kdf-digest-is-sha-256-and-a-test-oracle-must-conform-to-the-rfc.md) | The ECDH-ES Concat KDF digest is SHA-256, and a test oracle must conform to the RFC | Accepted |
@@ -129,3 +129,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1587](1587-a-clock-skew-widens-a-time-bound-only-as-far-as-datetimeoffsets-range-and-never-wraps-or-throws.md) | A clock skew widens a time bound only as far as DateTimeOffset's range, and never wraps or throws (amends 1579 and 1586) | Accepted |
 | [ADR-1588](1588-the-jwt-validator-refuses-a-negative-clock-skew-as-every-other-validator-in-the-product-does.md) | The JWT validator refuses a negative clock skew, as every other validator in the product does | Accepted |
 | [ADR-1589](1589-every-package-carries-a-description-of-its-own-and-the-packing-folder-guard-refuses-one-without.md) | Every package carries a description of its own, and the packing-folder guard refuses one without (amends 1559) | Accepted |
+| [ADR-1590](1590-an-akp-key-is-created-through-the-key-factory-as-an-rsa-or-elliptic-curve-key-is.md) | An AKP key is created through the key factory as an RSA or elliptic-curve key is (amends 1118) | Accepted |

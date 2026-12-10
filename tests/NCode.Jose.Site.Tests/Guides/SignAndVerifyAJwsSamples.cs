@@ -1,10 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Buffers;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
-using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Exceptions;
@@ -12,7 +10,6 @@ using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.Collections;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 
 namespace NCode.Jose.Site.Guides;
 
@@ -144,34 +141,24 @@ public class SignAndVerifyAJwsSamples
 
         await using var provider = CreateProvider();
         var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        var keyTypes = provider.GetRequiredService<ISecretKeyTypeCatalog>();
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJwsSignMlDsa
         if (!algorithms.TryGetSignatureAlgorithm("ML-DSA-65", out var mlDsa65))
             throw new PlatformNotSupportedException("This platform has no ML-DSA.");
-        if (!keyTypes.TryGet(SecretKeyTypes.Akp, out var akp))
-            throw new InvalidOperationException("The AKP key type is not registered.");
 
-        using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true
-        );
-        IBufferWriter<byte> writer = keyMaterial;
-        using var generated = akp.GenerateKeyMaterial(
-            new SecretKeyGenerationParameters
-            {
-                Curve = "ML-DSA-65",
-                KeySizeBits = MLDsaAlgorithm.MLDsa65.PublicKeySizeInBytes * 8,
-            },
-            ref writer
-        );
-        var signingKey = akp.DeserializeKeyMaterial(
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var signingKey = keyFactory.CreateAkp(
             new KeyMetadata { KeyId = "ml-dsa-1" },
-            generated.SecretEncoding,
-            keyMaterial.WrittenSpan
+            mlDsa
+        );
+        var verificationKey = keyFactory.CreateAkpPublicKey(
+            new KeyMetadata { KeyId = "ml-dsa-1" },
+            mlDsa
         );
 
         var encoder = serializer.CreateEncoder(
@@ -179,10 +166,14 @@ public class SignAndVerifyAJwsSamples
         );
         var token = await encoder.EncodeAsync("""{"sub":"alice"}""", cancellationToken);
 
-        var payload = await serializer.DecodeAsync(token, signingKey, cancellationToken);
+        var payload = await serializer.DecodeAsync(
+            token,
+            verificationKey,
+            cancellationToken
+        );
         // end-snippet
 
-        Assert.IsType<AkpSecretKey>(signingKey, exactMatch: false);
+        Assert.False(verificationKey.HasPrivateKey);
         Assert.Equal(Payload, payload);
     }
 

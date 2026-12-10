@@ -87,6 +87,30 @@ public sealed class SecretKeyMaterialProtectionTests : IAsyncDisposable
 
     #endregion
 
+    #region CreateAkpPkcs8 Tests
+
+    [Fact]
+    public void CreateAkpPkcs8_Always_ProtectsAndUnprotectsThroughTheRegisteredProtector()
+    {
+        if (!MLDsa.IsSupported)
+            return;
+
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        var pkcs8 = mlDsa.ExportPkcs8PrivateKey();
+        var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var metadata = new KeyMetadata { KeyId = "akp" };
+
+        var secretKey = factory.CreateAkpPkcs8(metadata, pkcs8);
+        using var exported = secretKey.ExportMLDsa();
+        var exportedPkcs8 = exported.ExportPkcs8PrivateKey();
+
+        AssertProtected(pkcs8);
+        Assert.Equal(pkcs8, exportedPkcs8);
+        Assert.Equal(1, Protector.UnprotectCount);
+    }
+
+    #endregion
+
     #region CreateSymmetric Tests
 
     [Fact]

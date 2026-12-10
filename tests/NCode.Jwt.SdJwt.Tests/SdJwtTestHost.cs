@@ -9,6 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -40,10 +41,20 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     /// Registers the made-up <c>XKP</c> key type, whose private member <c>sk</c> no standard key type uses, so a test can
     /// reach a check that only that type's own JSON Web Key rules can trip.
     /// </summary>
-    public static void AddXkpKeyType(IServiceCollection services) =>
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
-        );
+    public static void AddXkpKeyType(IServiceCollection services)
+    {
+        var descriptor = ServiceDescriptor.Singleton<
+            ISecretKeyTypeDescriptor,
+            XkpSecretKeyTypeDescriptor
+        >();
+        services.TryAddEnumerable(descriptor);
+
+        var projection = ServiceDescriptor.Singleton<
+            IJsonWebKeyProjection,
+            XkpJsonWebKeyProjection
+        >();
+        services.TryAddEnumerable(projection);
+    }
 
     public SdJwtTestHost(
         Action<SdJwtOptions>? configureOptions = null,
@@ -106,11 +117,11 @@ public sealed class SdJwtTestHost : IAsyncDisposable
 
     public JsonWebKey ExportPublicJwk(SecretKey secretKey)
     {
-        var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(catalog.TryGet(secretKey.KeyType, out var descriptor));
-        var exported = descriptor.ExportPublicKey(secretKey);
+        var catalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        Assert.True(catalog.TryGet(secretKey.KeyType, out var projection));
+        var exported = projection.ExportPublicKey(secretKey);
         Assert.NotNull(exported);
-        return exported.Jwk;
+        return exported;
     }
 
     /// <summary>

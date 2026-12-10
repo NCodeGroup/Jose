@@ -6,6 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
@@ -60,7 +61,7 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     public override JsonWebKeyTypeDescriptor JwkKeyType => XkpKeyType.JwkKeyType;
 
     public override IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
-    [SecretKeyImportFormats.Jwk];
+    [SecretKeyImportFormats.Jwk, SecretKeyImportFormats.Pem];
 
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
         RejectCurveIfPresent(parameters);
@@ -78,9 +79,12 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         JsonElement root
     ) => ReadSubjectPublicKeyInfo(GetRequiredBase64UrlMember(root, XkpKeyType.PublicMember));
 
-    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(
-        string pem
-    ) => throw new NotSupportedException();
+    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(string pem)
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportFromPem(pem);
+        return (ecdsa.ExportSubjectPublicKeyInfo(), ecdsa.KeySize);
+    }
 
     protected override bool TryGetCertificateKeySizeBits(
         X509Certificate2 certificate,
@@ -128,5 +132,57 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         using var ecdsa = ECDsa.Create();
         ecdsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo, out _);
         return (subjectPublicKeyInfo, ecdsa.KeySize);
+    }
+}
+
+// See ADR-1592.
+internal sealed class XkpJsonWebKeyProjection : IJsonWebKeyProjection
+{
+    public string KeyType => XkpKeyType.SecretKeyTypeName;
+
+    public JsonWebKeyTypeDescriptor JwkKeyType => XkpKeyType.JwkKeyType;
+
+    public JsonWebKey? ExportPublicKey(SecretKey secretKey)
+    {
+        if (secretKey is not XkpSecretKey xkpSecretKey)
+            return null;
+
+        var jwk = new JsonObject
+        {
+            [JsonWebKeyParameterNames.KeyType] = XkpKeyType.JwkKeyType.Name,
+            [XkpKeyType.PublicMember] = BinaryTextEncoding.EncodeToString(
+                xkpSecretKey.SubjectPublicKeyInfo,
+                BinaryTextFormat.Base64UrlStrict
+            ),
+        };
+        return new JsonWebKey(jwk, XkpKeyType.JwkKeyType);
+    }
+
+    public SecretKeyImportParameters ReadPublicKey(JsonElement element)
+    {
+        if (JsonWebKey.ContainsPrivateKeyMaterial(element, XkpKeyType.JwkKeyType))
+            throw new ArgumentException(
+                "Importing private key material is not supported; supply a public JWK.",
+                nameof(element)
+            );
+
+        if (
+            !element.TryGetProperty(XkpKeyType.PublicMember, out var member)
+            || member.GetString() is not { } encoded
+        )
+            throw new ArgumentException(
+                $"The supplied JWK is missing the '{XkpKeyType.PublicMember}' member.",
+                nameof(element)
+            );
+
+        var subjectPublicKeyInfo = BinaryTextEncoding.DecodeToArray(
+            encoded,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        return new SecretKeyImportParameters
+        {
+            Format = SecretKeyImportFormats.Pem,
+            KeyMaterial = PemEncoding.WriteString("PUBLIC KEY", subjectPublicKeyInfo),
+        };
     }
 }

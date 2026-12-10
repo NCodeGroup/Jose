@@ -3,13 +3,12 @@
 
 using JetBrains.Annotations;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets;
 
 /// <summary>
 /// Contains constants for the <see cref="KeyMetadata.Use"/> property. Its values are the JSON Web Key <c>use</c> values
-/// of <see cref="JsonWebKeyUses"/>. https://datatracker.ietf.org/doc/html/rfc7517#section-4.2
+/// of RFC 7517 §4.2.
 /// </summary>
 [PublicAPI]
 public static class SecretKeyUses
@@ -18,11 +17,11 @@ public static class SecretKeyUses
     /// Contains the constant value for the <see cref="KeyMetadata.Use"/> property when the key is intended for digital
     /// signatures.
     /// </summary>
-    public const string Signature = JsonWebKeyUses.Signature;
+    public const string Signature = "sig";
 
     /// <summary>
     /// Contains the constant value for the <see cref="KeyMetadata.Use"/> property when the key is intended for
     /// encryption.
     /// </summary>
-    public const string Encryption = JsonWebKeyUses.Encryption;
+    public const string Encryption = "enc";
 }

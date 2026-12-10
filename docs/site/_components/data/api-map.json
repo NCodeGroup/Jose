@@ -882,7 +882,7 @@
         "namespace NCode.Jose.Secrets;",
         "public static class SecretKeyUses"
       ],
-      "summary": "Contains constants for the `Use` property. Its values are the JSON Web Key `use` values of `JsonWebKeyUses`. https://datatracker.ietf.org/doc/html/rfc7517#section-4.2",
+      "summary": "Contains constants for the `Use` property. Its values are the JSON Web Key `use` values of RFC 7517 §4.2.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets.Abstractions"
     },

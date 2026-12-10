@@ -135,13 +135,9 @@ public class SignAndVerifyAJwsSamples
         Assert.Equal(Payload, payload);
     }
 
-    [Fact]
+    [MlDsaFact]
     public async Task SiteJwsSignMlDsaSample_Runs()
     {
-        // The site's sample needs a platform that supports ML-DSA; elsewhere there's nothing to show.
-        if (!MLDsa.IsSupported)
-            return;
-
         await using var provider = CreateProvider();
         var serializer = provider.GetRequiredService<IJoseSerializer>();
         var algorithms = provider

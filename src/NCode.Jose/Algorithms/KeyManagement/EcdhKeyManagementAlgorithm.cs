@@ -11,8 +11,8 @@ using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
@@ -82,16 +82,18 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         ];
 
     /// <summary>
-    /// Writes the ephemeral public key as the <c>epk</c> JSON Web Key: the descriptor exports the key and only the
+    /// Writes the ephemeral public key as the <c>epk</c> JSON Web Key: the projection exports the key and only the
     /// required members of the key type (RFC 7638 §3.2) are kept, so the <c>epk</c> carries the minimum that represents
     /// the key (RFC 7518 §4.6.1.1) and never a private member.
     /// </summary>
     private static Dictionary<string, object> WriteEphemeralKey(
         ISecretKeyTypeDescriptor descriptor,
-        JsonWebKeyTypeDescriptor jwkKeyType,
+        IJsonWebKeyProjection projection,
         ReadOnlySpan<byte> subjectPublicKeyInfo
     )
     {
+        var jwkKeyType = projection.JwkKeyType;
+
         SecretKey ephemeralPublicKey;
         try
         {
@@ -110,11 +112,11 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             );
         }
 
-        var exported = descriptor.ExportPublicKey(ephemeralPublicKey)
+        var exported = projection.ExportPublicKey(ephemeralPublicKey)
             ?? throw new JoseException(
                 "The ephemeral public key cannot be represented as a JSON Web Key."
             );
-        var jwk = exported.Jwk.AsElement();
+        var jwk = exported.AsElement();
 
         var epk = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var member in jwkKeyType.ThumbprintMembers)
@@ -145,10 +147,12 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
     private static SecretKey ReadEphemeralKey(
         ISecretKeyTypeDescriptor descriptor,
-        JsonWebKeyTypeDescriptor jwkKeyType,
+        IJsonWebKeyProjection projection,
         JsonElement epk
     )
     {
+        var jwkKeyType = projection.JwkKeyType;
+
         if (epk.ValueKind != JsonValueKind.Object)
         {
             throw new JoseException("The 'epk' header must be a JSON object.");
@@ -203,11 +207,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         try
         {
-            var importParameters = new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = SecureEncoding.UTF8.GetString(minimalBuffer.WrittenSpan),
-            };
+            var minimalEpk = JsonElement.Parse(minimalBuffer.WrittenSpan);
+            var importParameters = projection.ReadPublicKey(minimalEpk);
             return descriptor.ImportPublicKey(default, importParameters);
         }
         catch (Exception exception)
@@ -350,6 +351,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
 
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; }
+
     private ImmutableArray<IEcdhKeyAgreement> KeyAgreements { get; }
 
     private bool IsDirectAgreement { get; }
@@ -362,14 +365,18 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// </summary>
     /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the
     /// <c>epk</c>.</param>
+    /// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
+    /// <c>epk</c>.</param>
     /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
     /// it.</param>
     public EcdhKeyManagementAlgorithm(
         ISecretKeyTypeCatalog secretKeyTypeCatalog,
+        IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
         IEnumerable<IEcdhKeyAgreement> keyAgreements
     )
         : this(
             secretKeyTypeCatalog,
+            jsonWebKeyProjectionCatalog,
             keyAgreements,
             AlgorithmCodes.KeyManagement.EcdhEs,
             isDirectAgreement: true
@@ -383,6 +390,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// </summary>
     /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the
     /// <c>epk</c>.</param>
+    /// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
+    /// <c>epk</c>.</param>
     /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
     /// it.</param>
     /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
@@ -391,12 +400,14 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// <c>false</c> if the algorithm is to use key agreement with key wrapping mode.</param>
     protected EcdhKeyManagementAlgorithm(
         ISecretKeyTypeCatalog secretKeyTypeCatalog,
+        IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
         IEnumerable<IEcdhKeyAgreement> keyAgreements,
         string code,
         bool isDirectAgreement
     )
     {
         SecretKeyTypeCatalog = secretKeyTypeCatalog;
+        JsonWebKeyProjectionCatalog = jsonWebKeyProjectionCatalog;
         KeyAgreements = [.. keyAgreements];
         Code = code;
         IsDirectAgreement = isDirectAgreement;
@@ -438,7 +449,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         Span<byte> destination
     )
     {
-        var (keyAgreement, descriptor, jwkKeyType) = Resolve(secretKey);
+        var (keyAgreement, descriptor, projection) = Resolve(secretKey);
 
         if (!header.TryGetValue<string>(AlgorithmField, out var algorithm))
         {
@@ -464,7 +475,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         header[JoseClaimNames.Header.Epk] = WriteEphemeralKey(
             descriptor,
-            jwkKeyType,
+            projection,
             ephemeralPublicKeyBuffer.WrittenSpan
         );
 
@@ -727,7 +738,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         out string? apv
     )
     {
-        var (_, descriptor, jwkKeyType) = Resolve(recipientKey);
+        var (_, descriptor, projection) = Resolve(recipientKey);
 
         if (!header.TryGetPropertyValue<string>(AlgorithmField, out var localAlgorithm))
         {
@@ -739,7 +750,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             throw new JoseException("The JWT header is missing the 'epk' field.");
         }
 
-        var ephemeralPublicKey = ReadEphemeralKey(descriptor, jwkKeyType, epk);
+        var ephemeralPublicKey = ReadEphemeralKey(descriptor, projection, epk);
 
         algorithm = localAlgorithm;
 
@@ -817,18 +828,15 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     private (
         IEcdhKeyAgreement KeyAgreement,
         ISecretKeyTypeDescriptor Descriptor,
-        JsonWebKeyTypeDescriptor JwkKeyType
+        IJsonWebKeyProjection Projection
     ) Resolve(SecretKey secretKey)
     {
         var keyAgreement = ResolveKeyAgreement(secretKey);
 
         if (
             !SecretKeyTypeCatalog.TryGet(secretKey.KeyType, out var descriptor)
-            || descriptor.JwkKeyType is not { } jwkKeyType
-            || !descriptor.PublicKeyImportFormats.Contains(
-                SecretKeyImportFormats.Jwk,
-                StringComparer.Ordinal
-            )
+            || !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
+            || descriptor.PublicKeyImportFormats.Count == 0
         )
         {
             throw new JoseException(
@@ -837,6 +845,6 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             );
         }
 
-        return (keyAgreement, descriptor, jwkKeyType);
+        return (keyAgreement, descriptor, projection);
     }
 }

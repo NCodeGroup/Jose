@@ -8,6 +8,7 @@ using NCode.Jose.Algorithms.AuthenticatedEncryption;
 using NCode.Jose.Algorithms.Compression;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Algorithms.Signature;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.LiveCollections;
 
@@ -20,6 +21,8 @@ namespace NCode.Jose.Algorithms;
 /// <param name="aesKeyWrap">Provides the common implementation for <c>AES Key Wrap</c> functionality.</param>
 /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the ephemeral public
 /// key of the <c>ECDH-ES</c> algorithms.</param>
+/// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
+/// ephemeral public key of the <c>ECDH-ES</c> algorithms.</param>
 /// <param name="ecdhKeyAgreements">The registered <c>ECDH-ES</c> key agreements, each over the curves of one key type
 /// the <c>ECDH-ES</c> algorithms accept.</param>
 /// <param name="eccSignatureAlgorithms">The registered <c>ECDSA</c> signature algorithms: <c>ES256</c>, <c>ES384</c>
@@ -29,6 +32,7 @@ namespace NCode.Jose.Algorithms;
 internal sealed class DefaultAlgorithmDataSource(
     IAesKeyWrap aesKeyWrap,
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
+    IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
     IEnumerable<IEcdhKeyAgreement> ecdhKeyAgreements,
     IEnumerable<EccSignatureAlgorithmSpecification> eccSignatureAlgorithms,
     IEccCurveCatalog eccCurveCatalog
@@ -93,6 +97,9 @@ internal sealed class DefaultAlgorithmDataSource(
     private IAesKeyWrap AesKeyWrap { get; } = aesKeyWrap;
 
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
+
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; } =
+        jsonWebKeyProjectionCatalog;
 
     private ImmutableArray<IEcdhKeyAgreement> EcdhKeyAgreements { get; } = [.. ecdhKeyAgreements];
 
@@ -306,11 +313,16 @@ internal sealed class DefaultAlgorithmDataSource(
             // contributes them (ADR-1389).
 
             // ECDH-ES
-            yield return new EcdhKeyManagementAlgorithm(SecretKeyTypeCatalog, EcdhKeyAgreements);
+            yield return new EcdhKeyManagementAlgorithm(
+                SecretKeyTypeCatalog,
+                JsonWebKeyProjectionCatalog,
+                EcdhKeyAgreements
+            );
 
             // ECDH-ES+A128KW
             yield return new EcdhWithAesKeyManagementAlgorithm(
                 SecretKeyTypeCatalog,
+                JsonWebKeyProjectionCatalog,
                 EcdhKeyAgreements,
                 AesKeyWrap,
                 AlgorithmCodes.KeyManagement.EcdhEsAes128,
@@ -320,6 +332,7 @@ internal sealed class DefaultAlgorithmDataSource(
             // ECDH-ES+A192KW
             yield return new EcdhWithAesKeyManagementAlgorithm(
                 SecretKeyTypeCatalog,
+                JsonWebKeyProjectionCatalog,
                 EcdhKeyAgreements,
                 AesKeyWrap,
                 AlgorithmCodes.KeyManagement.EcdhEsAes192,
@@ -329,6 +342,7 @@ internal sealed class DefaultAlgorithmDataSource(
             // ECDH-ES+A256KW
             yield return new EcdhWithAesKeyManagementAlgorithm(
                 SecretKeyTypeCatalog,
+                JsonWebKeyProjectionCatalog,
                 EcdhKeyAgreements,
                 AesKeyWrap,
                 AlgorithmCodes.KeyManagement.EcdhEsAes256,

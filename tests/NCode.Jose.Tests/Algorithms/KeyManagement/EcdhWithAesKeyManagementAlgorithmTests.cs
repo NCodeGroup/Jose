@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
@@ -26,6 +27,8 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
 
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
 
+    private IJsonWebKeyProjectionCatalog ProjectionCatalog { get; }
+
     public EcdhWithAesKeyManagementAlgorithmTests()
     {
         MockAesKeyWrap = CreateStrictMock<IAesKeyWrap>();
@@ -34,6 +37,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
         serviceCollection.AddSecretsLibrary().AddJoseLibrary();
         ServiceProvider = serviceCollection.BuildServiceProvider();
         SecretKeyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        ProjectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
     }
 
     protected override async ValueTask DisposeAsyncCore()
@@ -48,6 +52,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
     ) =>
         new(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new EccEcdhKeyAgreement()],
             aesKeyWrap ?? MockAesKeyWrap.Object,
             "code",
@@ -236,6 +241,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
     private EcdhWithAesKeyManagementAlgorithm CreateRemoteAlgorithm() =>
         new(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new EccEcdhKeyAgreement()],
             DefaultAesKeyWrap.Singleton,
             RemoteAlgorithmCode,

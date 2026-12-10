@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -94,6 +95,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
         new DefaultAlgorithmCollection([
             new EcdhKeyManagementAlgorithm(
                 ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>(),
+                ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>(),
                 keyAgreements
             ),
         ]);

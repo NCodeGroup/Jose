@@ -10,12 +10,12 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jose.Secrets.RemoteKeys;
-using NCode.Jwk;
 using JoseException = NCode.Jose.Exceptions.JoseException;
 using JoseInvalidAlgorithmException = NCode.Jose.Exceptions.JoseInvalidAlgorithmException;
 
@@ -38,6 +38,8 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
 
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
 
+    private IJsonWebKeyProjectionCatalog ProjectionCatalog { get; }
+
     private EcdhKeyManagementAlgorithm Algorithm { get; }
 
     public EcdhKeyManagementAlgorithmTests()
@@ -47,8 +49,10 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
         SecretKeyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        ProjectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         Algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new EccEcdhKeyAgreement()]
         );
     }
@@ -198,6 +202,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     {
         var algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new BrainpoolEcdhKeyAgreement(), new EccEcdhKeyAgreement()]
         );
 
@@ -217,6 +222,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             new EcdhKeyManagementAlgorithm(
                 SecretKeyTypeCatalog,
+                ProjectionCatalog,
                 [new EccEcdhKeyAgreement(), new SizedEccEcdhKeyAgreement()]
             )
         );
@@ -233,6 +239,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     {
         var algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new EccEcdhKeyAgreement(), new BrainpoolEcdhKeyAgreement()]
         );
 
@@ -250,6 +257,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     {
         var algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new EccEcdhKeyAgreement(), new EccEcdhKeyAgreement()]
         );
 
@@ -261,6 +269,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     {
         var algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new EccEcdhKeyAgreement(), new EccEcdhKeyAgreement()]
         );
 
@@ -802,10 +811,12 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
         ) => throw new NotSupportedException();
     }
 
-    // The algorithm over the real EC agreement, with a key type catalog that answers for the 'ecc' key type only.
+    // The algorithm over the real EC agreement, with a key type catalog that answers for the 'ecc' key type only and,
+    // unless it is not projected, the registered JSON Web Key projections.
     private EcdhKeyManagementAlgorithm CreateAlgorithmWithCatalog(
         bool registered,
-        ISecretKeyTypeDescriptor? descriptor
+        ISecretKeyTypeDescriptor? descriptor,
+        bool projected = true
     )
     {
         var mockCatalog = CreateStrictMock<ISecretKeyTypeCatalog>();
@@ -813,7 +824,14 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
             .Setup(x => x.TryGet(SecretKeyTypes.Ecc, out descriptor))
             .Returns(registered)
             .Verifiable();
-        return new EcdhKeyManagementAlgorithm(mockCatalog.Object, [new EccEcdhKeyAgreement()]);
+        var projectionCatalog = projected
+            ? ProjectionCatalog
+            : new DefaultJsonWebKeyProjectionCatalog([]);
+        return new EcdhKeyManagementAlgorithm(
+            mockCatalog.Object,
+            projectionCatalog,
+            [new EccEcdhKeyAgreement()]
+        );
     }
 
     #endregion
@@ -825,6 +843,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     {
         var algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new SizedEccEcdhKeyAgreement(256), new SizedEccEcdhKeyAgreement(384)]
         );
 
@@ -902,11 +921,11 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     public void NewKey_WhenTheKeyTypeHasNoJsonWebKeyType_Throws()
     {
         var mockDescriptor = CreateStrictMock<ISecretKeyTypeDescriptor>();
-        mockDescriptor
-            .Setup(x => x.JwkKeyType)
-            .Returns((JsonWebKeyTypeDescriptor?)null)
-            .Verifiable();
-        var algorithm = CreateAlgorithmWithCatalog(registered: true, mockDescriptor.Object);
+        var algorithm = CreateAlgorithmWithCatalog(
+            registered: true,
+            mockDescriptor.Object,
+            projected: false
+        );
         var header = new Dictionary<string, object> { ["enc"] = Enc };
 
         var exception = Assert.Throws<JoseException>(() =>
@@ -922,11 +941,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     public void NewKey_WhenTheKeyTypeCannotImportAJsonWebKey_Throws()
     {
         var mockDescriptor = CreateStrictMock<ISecretKeyTypeDescriptor>();
-        mockDescriptor.Setup(x => x.JwkKeyType).Returns(JsonWebKeyTypeDescriptors.Ec).Verifiable();
-        mockDescriptor
-            .Setup(x => x.PublicKeyImportFormats)
-            .Returns([SecretKeyImportFormats.Pem])
-            .Verifiable();
+        mockDescriptor.Setup(x => x.PublicKeyImportFormats).Returns([]).Verifiable();
         var algorithm = CreateAlgorithmWithCatalog(registered: true, mockDescriptor.Object);
         var header = new Dictionary<string, object> { ["enc"] = Enc };
 
@@ -943,6 +958,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     {
         var algorithm = new EcdhKeyManagementAlgorithm(
             SecretKeyTypeCatalog,
+            ProjectionCatalog,
             [new UnreadableEphemeralKeyAgreement()]
         );
         var header = new Dictionary<string, object> { ["enc"] = Enc };

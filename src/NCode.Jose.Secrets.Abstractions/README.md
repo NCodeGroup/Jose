@@ -11,7 +11,8 @@ its kinds (`RsaSecretKey`, `EccSecretKey`, `SymmetricSecretKey`, `AkpSecretKey`)
 `ContainsPrivateKeyMaterial(element)` and `TryCreateJsonWebKey(element, out key, out descriptor)` extensions screen a
 JSON Web Key element for private key material and build a `JsonWebKey` under its registered key type's rules, and
 `IEccCurveCatalog`), the remote-key contracts (`IRemoteSecretKey`, `IRemoteKeyProvider`, `IRemoteKeyResolver` and their
-catalogs), and the `SecretsLibrary` marker.
+catalogs), and the `SecretsLibrary` marker. An `AkpSecretKey` holds a post-quantum ML-DSA key (FIPS 204), the AKP key
+type of RFC 9964.
 
 ## Registration
 

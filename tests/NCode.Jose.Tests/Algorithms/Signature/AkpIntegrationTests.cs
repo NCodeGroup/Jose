@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.Signature;
 using NCode.Jose.JsonWebKeys;
@@ -305,9 +306,10 @@ public class AkpIntegrationTests
     public void ReadPublicKey_WhenPrivateMemberPresent_Throws(string privateMember)
     {
         var jwk = $$"""{"kty":"AKP","alg":"ML-DSA-44","pub":"AAAA","{{privateMember}}":"AAAA"}""";
+        var element = JsonElement.Parse(jwk);
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            CreateProjection().ReadPublicKey(System.Text.Json.JsonElement.Parse(jwk))
+            CreateProjection().ReadPublicKey(element)
         );
 
         Assert.Contains("private key material", exception.Message, StringComparison.Ordinal);

@@ -815,7 +815,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     }
 
     // The algorithm over the real EC agreement, with a key type catalog that answers for the 'ecc' key type only and,
-    // unless it is not projected, the registered JSON Web Key projections.
+    // when projected is true, the registered JSON Web Key projections; otherwise an empty projection catalog.
     private EcdhKeyManagementAlgorithm CreateAlgorithmWithCatalog(
         bool registered,
         ISecretKeyTypeDescriptor? descriptor,

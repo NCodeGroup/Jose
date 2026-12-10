@@ -122,9 +122,9 @@ public class KeysSamples
     [Fact]
     public async Task SiteKeysExportJwkSample_Runs()
     {
-        var services = new ServiceCollection();
-        services.AddSecretsLibrary().AddJoseLibrary();
-        await using var provider = services.BuildServiceProvider();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        await using var provider = serviceCollection.BuildServiceProvider();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var ecKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);

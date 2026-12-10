@@ -125,7 +125,9 @@ public sealed class Secp256k1TestServices : IAsyncDisposable
     public EccSecretKey ImportPublicJwk(JsonObject jwk)
     {
         var spki = BufferFactory.CreateArrayBufferWriter();
-        var importParameters = Projection.ReadPublicKey(JsonElement.Parse(jwk.ToJsonString()));
+        var json = jwk.ToJsonString();
+        var element = JsonElement.Parse(json);
+        var importParameters = Projection.ReadPublicKey(element);
         var imported = Descriptor.ImportPublicKeyMaterial(importParameters, ref spki);
         Assert.Equal(SecretEncodings.Spki, imported.SecretEncoding);
         return Deserialize(SecretEncodings.Spki, spki.WrittenSpan);

@@ -137,7 +137,12 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
             )}}"}
             """;
 
-        Assert.Throws<ArgumentException>(() => ImportJwk(Rsa(), RsaProjection(), jwk, out _));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ImportJwk(Rsa(), RsaProjection(), jwk, out _)
+        );
+
+        Assert.Contains("Importing private key material is not supported", exception.Message);
+        Assert.Equal("element", exception.ParamName);
     }
 
     [Fact]
@@ -158,7 +163,12 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
             )}}"}
             """;
 
-        Assert.Throws<ArgumentException>(() => ImportJwk(Rsa(), RsaProjection(), jwk, out _));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ImportJwk(Rsa(), RsaProjection(), jwk, out _)
+        );
+
+        Assert.Contains("Importing private key material is not supported", exception.Message);
+        Assert.Equal("element", exception.ParamName);
     }
 
     [Fact]
@@ -197,7 +207,12 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
             )}}"}
             """;
 
-        Assert.Throws<ArgumentException>(() => ImportJwk(Ecc(), EccProjection(), jwk, out _));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ImportJwk(Ecc(), EccProjection(), jwk, out _)
+        );
+
+        Assert.Contains("does not match the expected 'EC'", exception.Message);
+        Assert.Equal("element", exception.ParamName);
     }
 
     [Fact]
@@ -247,7 +262,12 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
-        Assert.Throws<ArgumentException>(() => ImportEccJwk(EccJwk(key, x5c), out _));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ImportEccJwk(EccJwk(key, x5c), out _)
+        );
+
+        Assert.Contains("must be a non-empty array", exception.Message);
+        Assert.Equal("element", exception.ParamName);
     }
 
     [Theory]

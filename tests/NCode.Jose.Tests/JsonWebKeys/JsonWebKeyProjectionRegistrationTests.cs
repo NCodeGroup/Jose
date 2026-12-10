@@ -29,7 +29,7 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     [InlineData(SecretKeyTypes.Ecc, typeof(EccJsonWebKeyProjection))]
     [InlineData(SecretKeyTypes.Akp, typeof(AkpJsonWebKeyProjection))]
     [InlineData(SecretKeyTypes.Symmetric, typeof(SymmetricJsonWebKeyProjection))]
-    public async Task AddJoseLibrary_RegistersTheProjection_AndTheHostStarts(
+    public async Task AddJoseLibrary_WhenTheKeyTypeIsBuiltIn_RegistersItsProjection(
         string keyType,
         Type projectionType
     )
@@ -41,8 +41,16 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
 
         Assert.True(catalog.TryGet(keyType, out var projection));
         Assert.IsType(projectionType, projection);
+    }
 
+    [Fact]
+    public async Task AddJoseLibrary_WhenEveryKeyTypeHasAProjection_StartsTheHost()
+    {
+        var serviceCollection = CreateServiceCollection();
+
+        await using var provider = serviceCollection.BuildServiceProvider();
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
         var exception = Record.Exception(startupValidator.Validate);
         Assert.Null(exception);
     }

@@ -3,6 +3,8 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
@@ -448,14 +450,19 @@ public class OkpIntegrationTests
         var exported = CreateProjection().ExportPublicKey(privateKey);
         Assert.NotNull(exported);
 
-        var members = System.Text.Json.Nodes.JsonNode.Parse(exported.ToJsonString());
+        var exportedJson = exported.ToJsonString();
+        var members = JsonNode.Parse(exportedJson);
         Assert.NotNull(members);
         members[privateMember] = "AAAA";
+        var json = members.ToJsonString();
+        var element = JsonElement.Parse(json);
 
-        Assert.Throws<ArgumentException>(() =>
-            CreateProjection()
-                .ReadPublicKey(System.Text.Json.JsonElement.Parse(members.ToJsonString()))
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CreateProjection().ReadPublicKey(element)
         );
+
+        Assert.Contains("private key material", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("element", exception.ParamName);
     }
 
     private static OkpSecretKey ImportJwk(OkpSecretKeyTypeDescriptor descriptor, JsonWebKey jwk)

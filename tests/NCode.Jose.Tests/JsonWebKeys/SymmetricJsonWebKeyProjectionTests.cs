@@ -17,9 +17,18 @@ public class SymmetricJsonWebKeyProjectionTests : BaseTests
     #region KeyType Property Tests
 
     [Fact]
-    public void KeyType_WhenRead_IsSymmetricAndOct()
+    public void KeyType_WhenRead_IsSymmetric()
     {
         Assert.Equal(SecretKeyTypes.Symmetric, Projection.KeyType);
+    }
+
+    #endregion
+
+    #region JwkKeyType Property Tests
+
+    [Fact]
+    public void JwkKeyType_WhenRead_IsOct()
+    {
         Assert.Same(JsonWebKeyTypeDescriptors.Oct, Projection.JwkKeyType);
     }
 

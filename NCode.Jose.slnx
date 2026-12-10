@@ -14,11 +14,6 @@
     <Project Path="src/NCode.Jose.EdDsa/NCode.Jose.EdDsa.csproj" />
     <Project Path="src/NCode.Jose.Json/NCode.Jose.Json.csproj" />
     <Project Path="src/NCode.Jose.Secp256k1/NCode.Jose.Secp256k1.csproj" />
-    <Project Path="src/NCode.Jose.Secrets.Abstractions/NCode.Jose.Secrets.Abstractions.csproj" />
-    <Project Path="src/NCode.Jose.Secrets.AwsKms/NCode.Jose.Secrets.AwsKms.csproj" />
-    <Project Path="src/NCode.Jose.Secrets.AzureKeyVault/NCode.Jose.Secrets.AzureKeyVault.csproj" />
-    <Project Path="src/NCode.Jose.Secrets.GoogleCloudKms/NCode.Jose.Secrets.GoogleCloudKms.csproj" />
-    <Project Path="src/NCode.Jose.Secrets/NCode.Jose.Secrets.csproj" />
     <Project Path="src/NCode.Jose.Time/NCode.Jose.Time.csproj" />
     <Project Path="src/NCode.Jose/NCode.Jose.csproj" />
     <Project Path="src/NCode.Jwk/NCode.Jwk.csproj" />
@@ -33,11 +28,6 @@
     <Project Path="tests/NCode.Jose.EdDsa.Tests/NCode.Jose.EdDsa.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Json.Tests/NCode.Jose.Json.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Secp256k1.Tests/NCode.Jose.Secp256k1.Tests.csproj" />
-    <Project Path="tests/NCode.Jose.Secrets.Abstractions.Tests/NCode.Jose.Secrets.Abstractions.Tests.csproj" />
-    <Project Path="tests/NCode.Jose.Secrets.AwsKms.Tests/NCode.Jose.Secrets.AwsKms.Tests.csproj" />
-    <Project Path="tests/NCode.Jose.Secrets.AzureKeyVault.Tests/NCode.Jose.Secrets.AzureKeyVault.Tests.csproj" />
-    <Project Path="tests/NCode.Jose.Secrets.GoogleCloudKms.Tests/NCode.Jose.Secrets.GoogleCloudKms.Tests.csproj" />
-    <Project Path="tests/NCode.Jose.Secrets.Tests/NCode.Jose.Secrets.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Site.Tests/NCode.Jose.Site.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Tests/NCode.Jose.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Time.Tests/NCode.Jose.Time.Tests.csproj" />

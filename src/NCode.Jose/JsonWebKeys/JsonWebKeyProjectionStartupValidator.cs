@@ -7,12 +7,6 @@ using NCode.Jose.Secrets.KeyTypes;
 namespace NCode.Jose.JsonWebKeys;
 
 /// <summary>
-/// The options type the startup check of the registered <see cref="IJsonWebKeyProjection"/> instances validates, so the
-/// host's options validation runs it when the host starts.
-/// </summary>
-internal sealed class JsonWebKeyProjectionStartupCheck;
-
-/// <summary>
 /// Checks when the host starts that every registered key type that exports a public key has a registered
 /// <see cref="IJsonWebKeyProjection"/>, so a key type contributed without one stops the host rather than a later export.
 /// </summary>

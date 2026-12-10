@@ -363,8 +363,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// Initializes a new instance of the <see cref="EcdhKeyManagementAlgorithm"/> class for usage in direct key
     /// agreement mode (<c>ECDH-ES</c>).
     /// </summary>
-    /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the
-    /// <c>epk</c>.</param>
+    /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors import the ephemeral public
+    /// key of the <c>epk</c>.</param>
     /// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
     /// <c>epk</c>.</param>
     /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
@@ -388,8 +388,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// <summary>
     /// Initializes a new instance of the <see cref="EcdhKeyManagementAlgorithm"/> class.
     /// </summary>
-    /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the
-    /// <c>epk</c>.</param>
+    /// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors import the ephemeral public
+    /// key of the <c>epk</c>.</param>
     /// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
     /// <c>epk</c>.</param>
     /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts

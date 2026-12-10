@@ -16,8 +16,8 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// Provides an implementation of <see cref="KeyManagementAlgorithm"/> that uses the <c>ECDH-ES with AES</c>
 /// cryptographic algorithm for key management.
 /// </summary>
-/// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the
-/// <c>epk</c>.</param>
+/// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors import the ephemeral public
+/// key of the <c>epk</c>.</param>
 /// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
 /// <c>epk</c>.</param>
 /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts

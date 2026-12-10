@@ -19,7 +19,7 @@ namespace NCode.Jose.Algorithms;
 /// this library.
 /// </summary>
 /// <param name="aesKeyWrap">Provides the common implementation for <c>AES Key Wrap</c> functionality.</param>
-/// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the ephemeral public
+/// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors import the ephemeral public
 /// key of the <c>ECDH-ES</c> algorithms.</param>
 /// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
 /// ephemeral public key of the <c>ECDH-ES</c> algorithms.</param>

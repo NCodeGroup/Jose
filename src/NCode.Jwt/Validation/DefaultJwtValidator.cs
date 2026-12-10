@@ -7,11 +7,11 @@ using System.Text.Json;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Collections;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwt.Claims;
 using NCode.PropertyBag;
+using NCode.Secrets;
+using NCode.Secrets.Collections;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
 

@@ -34,10 +34,10 @@ dotnet add package NCode.Jose
 
 ## Quick start
 
-Add the key model and the JWT library too:
+Add the key model, the `NCode.Secrets` package from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), and the JWT library too:
 
 ```shell
-dotnet add package NCode.Jose.Secrets
+dotnet add package NCode.Secrets
 dotnet add package NCode.Jwt
 ```
 

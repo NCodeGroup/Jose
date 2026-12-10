@@ -6,10 +6,9 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
-using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests;
 
@@ -163,22 +162,18 @@ public class RemoteKeyJwsTests : BaseTests
         var metadata = new KeyMetadata { KeyId = RemoteKid };
         return algorithmCode switch
         {
-            "PS256" => new RemoteRsaSecretKey(
+            "PS256" => SecretKeyFactory.CreateRsaRemote(
                 metadata,
-                2048,
                 HeldRsa.ExportSubjectPublicKeyInfo(),
                 CreateBinding(Ps256Row)
             ),
-            "RS256" => new RemoteRsaSecretKey(
+            "RS256" => SecretKeyFactory.CreateRsaRemote(
                 metadata,
-                2048,
                 HeldRsa.ExportSubjectPublicKeyInfo(),
                 CreateBinding(Rs256Row)
             ),
-            "ES256" => new RemoteEccSecretKey(
+            "ES256" => SecretKeyFactory.CreateEccRemote(
                 metadata,
-                EccCurveSpecification.P256.CurveName,
-                256,
                 HeldEcdsa.ExportSubjectPublicKeyInfo(),
                 CreateBinding(Es256Row)
             ),

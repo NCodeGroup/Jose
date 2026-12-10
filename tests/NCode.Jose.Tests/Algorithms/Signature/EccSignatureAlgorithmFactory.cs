@@ -4,7 +4,7 @@
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.Signature;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Tests.Algorithms.Signature;
 
@@ -27,7 +27,7 @@ internal static class EccSignatureAlgorithmFactory
             var hashSizeBits => hashSizeBits,
         };
 
-        var specification = new DefaultEccCurveCatalog([]).TryGetByCurve(curve, out var known)
+        var specification = BaseTests.EccCurveCatalog.TryGetByCurve(curve, out var known)
             ? known
             : new EccCurveSpecification
             {

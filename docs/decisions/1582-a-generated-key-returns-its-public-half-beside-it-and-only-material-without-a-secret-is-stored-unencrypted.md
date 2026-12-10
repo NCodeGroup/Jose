@@ -1,6 +1,6 @@
 # 1582. A generated key returns its public half beside it, and only material without a secret is stored unencrypted
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1582](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

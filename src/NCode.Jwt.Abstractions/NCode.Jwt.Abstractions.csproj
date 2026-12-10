@@ -18,6 +18,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NCode.Jose.Abstractions\NCode.Jose.Abstractions.csproj" />
-    <ProjectReference Include="..\NCode.Jose.Secrets.Abstractions\NCode.Jose.Secrets.Abstractions.csproj" />
+    <PackageReference Include="NCode.Secrets.Abstractions" />
   </ItemGroup>
 </Project>

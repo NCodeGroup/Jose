@@ -7,9 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
 using NCode.Jwt;
 using NCode.Jwt.SdJwt;
@@ -17,6 +14,9 @@ using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Site.Guides;
 

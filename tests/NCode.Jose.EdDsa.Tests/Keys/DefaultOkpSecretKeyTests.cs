@@ -6,10 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests.Keys;
@@ -31,7 +31,7 @@ public sealed class DefaultOkpSecretKeyTests : IAsyncDisposable
         return serviceCollection.BuildServiceProvider();
     }
 
-    // The default protector is internal to NCode.Jose.Secrets, so a first provider resolves it for the recorder to wrap.
+    // The default protector is internal to NCode.Secrets, so a first provider resolves it for the recorder to wrap.
     public DefaultOkpSecretKeyTests()
     {
         DefaultServiceProvider = CreateDefaultServiceProvider();

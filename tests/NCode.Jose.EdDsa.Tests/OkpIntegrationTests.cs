@@ -10,10 +10,10 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests;

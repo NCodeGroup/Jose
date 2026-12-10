@@ -3,8 +3,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms;
 

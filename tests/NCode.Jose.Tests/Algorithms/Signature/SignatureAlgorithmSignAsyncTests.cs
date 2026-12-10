@@ -4,9 +4,8 @@
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms.Signature;
 using NCode.Jose.Exceptions;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
-using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests.Algorithms.Signature;
 
@@ -91,19 +90,16 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
             Algorithm = row,
         };
 
-    private RemoteRsaSecretKey CreateRemoteRsaKey(RemoteSigningAlgorithm row) =>
-        new(
+    private RsaSecretKey CreateRemoteRsaKey(RemoteSigningAlgorithm row) =>
+        SecretKeyFactory.CreateRsaRemote(
             new KeyMetadata { KeyId = "kid" },
-            2048,
             HeldRsa.ExportSubjectPublicKeyInfo(),
             CreateBinding(row)
         );
 
-    private RemoteEccSecretKey CreateRemoteEccKey() =>
-        new(
+    private EccSecretKey CreateRemoteEccKey() =>
+        SecretKeyFactory.CreateEccRemote(
             new KeyMetadata { KeyId = "kid" },
-            EccCurveSpecification.P256.CurveName,
-            256,
             HeldEcdsa.ExportSubjectPublicKeyInfo(),
             CreateBinding(Es256Row)
         );

@@ -3,7 +3,7 @@
 
 using System.Security.Cryptography;
 using NCode.Cose.Algorithms;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cose.Tests.Messages;
 

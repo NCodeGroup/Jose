@@ -1,6 +1,6 @@
 # 1577. A remote key provider lists only its configured location's keys, retags a key by its identifier, and destroys keys recoverably
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1577](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1577-a-remote-key-provider-lists-only-its-configured-locations-keys-retags-a-key-by-its-identifier-and-destroys-keys-recoverably.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

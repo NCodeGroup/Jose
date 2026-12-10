@@ -1,1 +1,7 @@
 #nullable enable
+*REMOVED*NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!)
+*REMOVED*NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>!).AddJoseLibrary() -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+*REMOVED*static NCode.Jose.DefaultRegistration.AddJoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!)
+NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddJoseLibrary() -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+static NCode.Jose.DefaultRegistration.AddJoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!

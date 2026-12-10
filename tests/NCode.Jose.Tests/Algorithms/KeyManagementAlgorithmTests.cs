@@ -7,9 +7,9 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Exceptions;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Secrets;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests.Algorithms;
 

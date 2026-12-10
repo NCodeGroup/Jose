@@ -1,21 +1,10 @@
 <Project>
-  <!-- The NCode.Jose product's allowed packages (ADR-1549 decision 6) and namespaces (ADR-1538 decision 5). -->
+  <!-- The NCode.Jose product's allowed packages (ADR-1549 decision 6), the key model's contracts among them (ADR-1592
+       decision 2), and namespaces (ADR-1538 decision 5). -->
   <ItemGroup>
-    <NCodeJoseAllowedPackage Include="Microsoft.Extensions.DependencyInjection.Abstractions;Microsoft.Extensions.Options;Microsoft.Extensions.Primitives;Microsoft.Extensions.Logging;Microsoft.Extensions.Logging.Abstractions;Microsoft.Extensions.Configuration.Binder" />
+    <NCodeJoseAllowedPackage Include="Microsoft.Extensions.DependencyInjection.Abstractions;Microsoft.Extensions.Options;Microsoft.Extensions.Primitives;Microsoft.Extensions.Logging;Microsoft.Extensions.Logging.Abstractions" />
     <NCodeJoseAllowedPackage Include="System.Formats.Cbor;Nerdbank.Streams" />
-    <NCodeJoseAllowedPackage Include="NCode.Buffers;NCode.Disposables;NCode.PropertyBag;NCode.LiveCollections;NCode.LiveCollections.Abstractions;NCode.Registration" />
-    <NCodeJoseAllowedPackage
-      Include="AWSSDK.KeyManagementService;AWSSDK.SecurityToken"
-      Project="NCode.Jose.Secrets.AwsKms"
-    />
-    <NCodeJoseAllowedPackage
-      Include="Azure.Identity;Azure.Security.KeyVault.Keys"
-      Project="NCode.Jose.Secrets.AzureKeyVault"
-    />
-    <NCodeJoseAllowedPackage
-      Include="Google.Cloud.Kms.V1"
-      Project="NCode.Jose.Secrets.GoogleCloudKms"
-    />
+    <NCodeJoseAllowedPackage Include="NCode.Buffers;NCode.Disposables;NCode.PropertyBag;NCode.LiveCollections;NCode.LiveCollections.Abstractions;NCode.Registration;NCode.Secrets.Abstractions" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -61,26 +50,6 @@
     <Error
       Condition="'@(_NCodeJoseRefusedFramework)' != ''"
       Text="$(MSBuildProjectName) is an NCode.Jose package, which references no shared framework, not @(_NCodeJoseRefusedFramework, ', ') (ADR-1549)."
-    />
-  </Target>
-
-  <!-- The key model, NCode.Jose.Secrets.Abstractions and NCode.Jose.Secrets, references neither NCode.Jwk nor
-       NCode.Jose.Json, as a project or as a package: a key's JSON Web Key form is NCode.Jose's (ADR-1592). -->
-  <Target
-    Name="RequireKeyModelBoundary"
-    AfterTargets="ResolveReferences"
-    Condition="'$(MSBuildProjectName)' == 'NCode.Jose.Secrets.Abstractions' Or '$(MSBuildProjectName)' == 'NCode.Jose.Secrets'"
-  >
-    <ItemGroup>
-      <_NCodeJoseKeyModelReference Include="@(ProjectReference->'%(Filename)');@(PackageReference)" />
-      <_NCodeJoseKeyModelRefusedReference
-        Include="@(_NCodeJoseKeyModelReference)"
-        Condition="'%(_NCodeJoseKeyModelReference.Identity)' == 'NCode.Jwk' Or '%(_NCodeJoseKeyModelReference.Identity)' == 'NCode.Jose.Json'"
-      />
-    </ItemGroup>
-    <Error
-      Condition="'@(_NCodeJoseKeyModelRefusedReference)' != ''"
-      Text="$(MSBuildProjectName) is the key model, which references neither NCode.Jwk nor NCode.Jose.Json, not @(_NCodeJoseKeyModelRefusedReference, ', '): a key's JSON Web Key form is NCode.Jose's (ADR-1592)."
     />
   </Target>
 

@@ -9,8 +9,8 @@ using NCode.Jose.Algorithms.Compression;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Algorithms.Signature;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.LiveCollections;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Algorithms;
 

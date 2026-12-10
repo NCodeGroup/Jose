@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
 
 namespace NCode.Jose.Tests.JsonWebKeys;
@@ -44,7 +43,7 @@ public class DefaultJsonWebKeyProjectionCatalogTests : BaseTests
     public void TryGet_WhenRegistered_ReturnsProjection()
     {
         var rsa = new RsaJsonWebKeyProjection();
-        var ecc = new EccJsonWebKeyProjection(new DefaultEccCurveCatalog([]));
+        var ecc = new EccJsonWebKeyProjection(EccCurveCatalog);
         var symmetric = new SymmetricJsonWebKeyProjection();
         var catalog = new DefaultJsonWebKeyProjectionCatalog([rsa, ecc, symmetric]);
 

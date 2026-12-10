@@ -3,7 +3,7 @@
 
 using System.Security.Cryptography;
 using NCode.Jose.Secp256k1.KeyTypes;
-using NCode.Jose.Secrets.KeyTypes;
+using NCode.Secrets.KeyTypes;
 using Xunit;
 
 namespace NCode.Jose.Secp256k1.Tests.KeyTypes;

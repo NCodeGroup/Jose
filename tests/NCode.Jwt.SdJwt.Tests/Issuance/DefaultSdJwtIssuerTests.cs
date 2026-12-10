@@ -5,13 +5,13 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Tests.Issuance;
 

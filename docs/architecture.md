@@ -5,7 +5,7 @@ requirements.
 
 ## Components
 
-The product is nineteen packages under `src/`, each with its tests under `tests/`:
+The product is fourteen packages under `src/`, each with its tests under `tests/`:
 
 | Component | Role |
 |---|---|
@@ -14,8 +14,7 @@ The product is nineteen packages under `src/`, each with its tests under `tests/
 | `NCode.Jose.EdDsa`, `NCode.Jose.Secp256k1` | Opt-in algorithms: EdDSA and X25519 and X448 key agreement, clean-room, and `ES256K` over secp256k1 ([ADR-1390](decisions/1390-the-opt-in-eddsa-package-implements-ed25519-ed448-x25519-and-x448-clean-room-over-okp-keys.md), [ADR-1392](decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md)). |
 | `NCode.Jwt.Abstractions`, `NCode.Jwt`, `NCode.Jwt.SdJwt` | JWT issuance and validation under the caller's stated policy, and opt-in SD-JWT ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md), [ADR-1405](decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)). |
 | `NCode.Cose.Abstractions`, `NCode.Cose`, `NCode.Cwt.Abstractions`, `NCode.Cwt` | Opt-in COSE messages over `System.Formats.Cbor`, and CWTs validated fail-closed ([ADR-1409](decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md), [ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)). |
-| `NCode.Jose.Secrets.Abstractions`, `NCode.Jose.Secrets` | The key model: keys and their collections, providers and factories, private material encrypted in memory, and remote-key resolution ([ADR-1592](decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md), [ADR-1540](decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)). |
-| `NCode.Jose.Secrets.AwsKms`, `NCode.Jose.Secrets.AzureKeyVault`, `NCode.Jose.Secrets.GoogleCloudKms` | A remote-key provider for each key management service, whose client is its public seam ([ADR-1568](decisions/1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md), [ADR-1569](decisions/1569-each-key-management-service-has-a-remote-key-provider-package-whose-client-is-its-public-seam.md)). |
+| `NCode.Secrets.Abstractions`, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets) | The key model, a product of its own that every package holding a key references as a package: keys and their collections, providers and factories, private material encrypted in memory, and remote keys ([ADR-1592](decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)). |
 | `NCode.Jose.Json`, `NCode.Jose.Time` | The JSON value model and its strict readers, and the whole-second time helpers ([ADR-1566](decisions/1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)). |
 | `analyzers/NCode.Jose.Analyzers` | The build's own analyzer rules, which every project loads and no package ships ([ADR-1549](decisions/1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)). |
 | `benchmarks/NCode.Jose.EdDsa.Benchmarks` | The EdDSA primitives' benchmarks, which the build compiles and nothing runs ([ADR-1556](decisions/1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md)). |

@@ -1,6 +1,6 @@
 # 1579. A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window
 
-- **Status:** Accepted (amended by 1587)
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1579](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

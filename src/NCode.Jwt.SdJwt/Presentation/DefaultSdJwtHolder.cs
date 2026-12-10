@@ -7,12 +7,12 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Time;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
 using NCode.Jwt.SdJwt.Verification;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Presentation;
 

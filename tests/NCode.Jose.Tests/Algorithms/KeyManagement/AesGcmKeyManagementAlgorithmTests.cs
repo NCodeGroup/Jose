@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 using Jose;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;

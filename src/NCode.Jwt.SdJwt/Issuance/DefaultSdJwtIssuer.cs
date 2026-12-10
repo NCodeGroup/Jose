@@ -7,11 +7,11 @@ using Microsoft.Extensions.Options;
 using NCode.Jose;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jwt.SdJwt.Issuance;
 

@@ -7,7 +7,7 @@ using NCode.Cose.Algorithms;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa;
-using NCode.Jose.Secrets;
+using NCode.Secrets;
 
 namespace NCode.Cose.Tests.Algorithms;
 

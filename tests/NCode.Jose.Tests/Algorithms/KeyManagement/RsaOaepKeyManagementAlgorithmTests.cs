@@ -8,8 +8,8 @@ using Jose;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Exceptions;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.RemoteKeys;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 

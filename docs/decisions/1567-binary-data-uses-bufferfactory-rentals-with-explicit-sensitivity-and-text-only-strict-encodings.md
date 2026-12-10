@@ -157,7 +157,9 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
   — the binary-text helpers
 - `BannedSymbols.Encoding.txt`, `BannedSymbols.Buffers.txt`
 - `src/NCode.Jose/DPoP/DefaultDPoPProofService.cs` — the `ath` check
-- `src/NCode.Jose.Secrets/KeyMaterial/DefaultSecretKeyMaterialProtector.cs` — the per-process key
-- `src/NCode.Jose.Secrets.Abstractions/KeyMaterial/GeneratedSecretKeyMaterial.cs` — the generated symmetric key
+- [NCodeGroup/Secrets `src/NCode.Secrets/KeyMaterial/DefaultSecretKeyMaterialProtector.cs`](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/src/NCode.Secrets/KeyMaterial/DefaultSecretKeyMaterialProtector.cs)
+  — the per-process key
+- [NCodeGroup/Secrets `src/NCode.Secrets.Abstractions/KeyMaterial/GeneratedSecretKeyMaterial.cs`](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/src/NCode.Secrets.Abstractions/KeyMaterial/GeneratedSecretKeyMaterial.cs)
+  — the generated symmetric key
 - `src/NCode.Jwk/JsonWebKey.cs` — a JSON Web Key's members
 - [#18](https://github.com/NCodeGroup/Jose/issues/18) (this decision)

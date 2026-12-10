@@ -5,9 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jose.Tests.ContributedKeyTypes;
+using NCode.Secrets;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Tests.JsonWebKeys;
 

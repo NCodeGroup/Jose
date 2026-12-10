@@ -1,6 +1,6 @@
 # 1578. One resolver reads every remote key, one prover proves it, and one exception refuses it
 
-- **Status:** Accepted
+- **Status:** Moved to [NCodeGroup/Secrets ADR-1578](https://github.com/NCodeGroup/Secrets/blob/v0.1.0/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

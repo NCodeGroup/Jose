@@ -5,31 +5,11 @@ description: Every public type of every NCode.Jose package, with its namespace, 
 
 import { ApiMap } from '@ncodegroup/docs/components';
 
-This page lists every public type of the nineteen packages, with its namespace and declaration, the summary of its documentation and the guide that explains it. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
+This page lists every public type of the fourteen packages, with its namespace and declaration, the summary of its documentation and the guide that explains it. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
 
 ## Keys
 
-The key model, which every other package signs, encrypts and verifies with: [Keys](/guides/keys/).
-
-### NCode.Jose.Secrets.Abstractions
-
-<ApiMap group="ncode-jose-secrets-abstractions" />
-
-### NCode.Jose.Secrets
-
-<ApiMap group="ncode-jose-secrets" />
-
-### NCode.Jose.Secrets.AwsKms
-
-<ApiMap group="ncode-jose-secrets-awskms" />
-
-### NCode.Jose.Secrets.AzureKeyVault
-
-<ApiMap group="ncode-jose-secrets-azurekeyvault" />
-
-### NCode.Jose.Secrets.GoogleCloudKms
-
-<ApiMap group="ncode-jose-secrets-googlecloudkms" />
+A key's JSON Web Key form, its key sets and thumbprints: [Keys](/guides/keys/). The keys themselves, which every other package signs, encrypts and verifies with, are the key model of [NCode.Secrets](https://github.com/NCodeGroup/Secrets), whose packages this map doesn't list.
 
 ### NCode.Jwk
 

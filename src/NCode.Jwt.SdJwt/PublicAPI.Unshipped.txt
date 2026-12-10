@@ -1,1 +1,5 @@
 #nullable enable
+*REMOVED*NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.Secrets.Keys.SecretKey?>
+*REMOVED*NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
+NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.Keys.SecretKey?>
+NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Secrets.Keys.SecretKey!

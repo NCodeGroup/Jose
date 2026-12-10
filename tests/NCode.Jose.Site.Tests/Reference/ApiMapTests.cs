@@ -12,11 +12,11 @@ using System.Xml.Linq;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Exceptions;
-using NCode.Jose.Secrets.Collections;
-using NCode.Jose.Secrets.KeyMaterial;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.RemoteKeys;
 using NCode.Jwt.Validation;
+using NCode.Secrets.Collections;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Site.Reference;
 
@@ -47,11 +47,6 @@ public partial class ApiMapTests
     // have no guide of their own, so the map itself explains them.
     private static PackagePage[] Packages { get; } =
     [
-        new("NCode.Jose.Secrets.Abstractions", KeysPage),
-        new("NCode.Jose.Secrets", KeysPage),
-        new("NCode.Jose.Secrets.AwsKms", KeysPage),
-        new("NCode.Jose.Secrets.AzureKeyVault", KeysPage),
-        new("NCode.Jose.Secrets.GoogleCloudKms", KeysPage),
         new("NCode.Jwk", KeysPage),
         new("NCode.Jose.Abstractions", JwsPage),
         new("NCode.Jose", JwsPage),
@@ -189,9 +184,10 @@ public partial class ApiMapTests
 
     #region GetKind Tests
 
-    // Each expected value is read from the type's declaration under src/, so a wrong
-    // kind fails here, which the map test, comparing the generator's output with a
-    // file the generator wrote, can't catch.
+    // Each expected value is read from the type's declaration, under src/ or, for a
+    // key model type, in NCodeGroup/Secrets, so a wrong kind fails here, which the map
+    // test, comparing the generator's output with a file the generator wrote, can't
+    // catch.
     [Theory]
     [InlineData(typeof(AlgorithmType), "enum")]
     [InlineData(typeof(ISecretKeyCollection), "interface")]

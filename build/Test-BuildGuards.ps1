@@ -147,38 +147,32 @@ try {
     $allowedPackages = '<ItemGroup><PackageReference Include="NCode.Buffers" /><PackageReference Include="NCode.Registration" /><PackageReference Include="Microsoft.Extensions.Logging.Abstractions" /><PackageReference Include="JetBrains.Annotations" PrivateAssets="All" /><FrameworkReference Include="Microsoft.NETCore.App" IsImplicitlyDefined="true" /></ItemGroup>'
     $globalAnalyzer = '<ItemGroup><GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" /><PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" /></ItemGroup>'
     $testReferences = '<ItemGroup><PackageReference Include="Moq" /><PackageReference Include="xunit" /></ItemGroup>'
+    $secretsContracts = '<ItemGroup><PackageReference Include="NCode.Secrets.Abstractions" /></ItemGroup>'
+    $secretsImplementation = '<ItemGroup><PackageReference Include="NCode.Secrets" /></ItemGroup>'
     $target = 'RequireNCodeJoseBoundary'
     Assert-Refuses 'a package that references an ASP.NET Core package is refused' $target 'src' @($aspNetCore) 'ADR-1549' 'Guard' 'NCode.Jwt'
     Assert-Refuses 'a package that references a shared framework is refused' $target 'src' @($sharedFramework) 'ADR-1549' 'Guard' 'NCode.Jwt'
-    Assert-Refuses 'a service SDK outside its provider package is refused' $target 'src' @($kmsSdk) 'ADR-1549' 'Guard' 'NCode.Jose.Secrets'
-    Assert-Passes 'a service SDK in its provider package passes' $target 'src' @($kmsSdk) 'NCode.Jose.Secrets.AwsKms'
+    Assert-Refuses 'a package that references a key management service SDK is refused' $target 'src' @($kmsSdk) 'ADR-1549' 'Guard' 'NCode.Jose'
     Assert-Passes 'a package that references the allowed packages, the registration builder among them, passes' $target 'src' @($allowedPackages) 'NCode.Jose'
     Assert-Passes 'a global package reference reaches no consumer and passes' $target 'src' @($globalAnalyzer) 'NCode.Jose'
+    Assert-Passes 'a package that references the key model contracts, NCode.Secrets.Abstractions, passes' $target 'src' @($secretsContracts) 'NCode.Jose.Abstractions'
+    Assert-Refuses 'a package that references the key model implementation, NCode.Secrets, is refused' $target 'src' @($secretsImplementation) 'ADR-1549' 'Guard' 'NCode.Jose'
     Assert-Passes 'a test project may reference any package' $target 'tests' @($notPackable, $testReferences) 'NCode.Jose.Tests'
-
-    $jwkReference = '<ItemGroup><ProjectReference Include="..\NCode.Jwk\NCode.Jwk.csproj" /></ItemGroup>'
-    $jsonPackage = '<ItemGroup><PackageReference Include="NCode.Jose.Json" /></ItemGroup>'
-    $keyModelReferences = '<ItemGroup><ProjectReference Include="..\NCode.Jose.Secrets.Abstractions\NCode.Jose.Secrets.Abstractions.csproj" /><PackageReference Include="NCode.Buffers" /></ItemGroup>'
-    $target = 'RequireKeyModelBoundary'
-    Assert-Refuses 'the key model''s contracts that reference NCode.Jwk are refused' $target 'src' @($jwkReference) 'ADR-1592' 'Guard' 'NCode.Jose.Secrets.Abstractions'
-    Assert-Refuses 'the key model that references NCode.Jose.Json as a package is refused' $target 'src' @($jsonPackage) 'ADR-1592' 'Guard' 'NCode.Jose.Secrets'
-    Assert-Passes 'the key model that references its contracts and a foundation library passes' $target 'src' @($keyModelReferences) 'NCode.Jose.Secrets'
-    Assert-Passes 'a JOSE package may reference NCode.Jwk' $target 'src' @($jwkReference) 'NCode.Jose.Abstractions'
 
     $identityNamespace = New-GuardSource "namespace NCode.Identity.Json;`n"
     $prefixOnly = New-GuardSource "namespace NCode.JoseExtras;`n"
     $jsonNamespace = New-GuardSource "namespace NCode.Jose.Json;`n"
-    $keysNamespace = New-GuardSource "namespace NCode.Jose.Secrets.Keys;`n"
+    $algorithmsNamespace = New-GuardSource "namespace NCode.Jose.Algorithms;`n"
     $blockNamespace = New-GuardSource "namespace NCode.Jose.Tests.Algorithms`n{`n}`n"
     $benchmarkNamespace = New-GuardSource "namespace NCode.Jose.EdDsa.Benchmarks;`n"
     $identityRoot = '<PropertyGroup><RootNamespace>NCode.Identity.Json</RootNamespace></PropertyGroup>'
-    $secretsRoot = '<PropertyGroup><RootNamespace>NCode.Jose.Secrets</RootNamespace></PropertyGroup>'
+    $joseRoot = '<PropertyGroup><RootNamespace>NCode.Jose</RootNamespace></PropertyGroup>'
     $target = 'RequireNCodeJoseNamespaces'
     Assert-Refuses 'a package that declares an NCode.Identity namespace is refused' $target 'src' @($identityNamespace) 'ADR-1538' 'Guard' 'NCode.Jose.Json'
     Assert-Refuses 'a namespace that only begins with the package ID''s text is refused' $target 'src' @($prefixOnly) 'ADR-1538' 'Guard' 'NCode.Jose'
     Assert-Refuses 'a package whose root namespace is outside its package ID is refused' $target 'src' @($identityRoot, $jsonNamespace) 'ADR-1538' 'Guard' 'NCode.Jose.Json'
     Assert-Refuses 'a test project that declares an NCode.Identity namespace is refused' $target 'tests' @($notPackable, $identityNamespace) 'ADR-1538' 'Guard' 'NCode.Jose.Json.Tests'
-    Assert-Passes 'an abstractions package declares namespaces under its ID without .Abstractions' $target 'src' @($secretsRoot, $keysNamespace) 'NCode.Jose.Secrets.Abstractions'
+    Assert-Passes 'an abstractions package declares namespaces under its ID without .Abstractions' $target 'src' @($joseRoot, $algorithmsNamespace) 'NCode.Jose.Abstractions'
     Assert-Passes 'a test project declares block namespaces under its package ID' $target 'tests' @($notPackable, $blockNamespace) 'NCode.Jose.Tests'
     Assert-Passes 'the benchmark project declares namespaces under its name' $target 'benchmarks' @($notPackable, $benchmarkNamespace) 'NCode.Jose.EdDsa.Benchmarks'
     Assert-Passes 'the analyzer tests, whose sources hold other namespaces as test input, pass' $target 'tests' @($notPackable, $identityNamespace) 'NCode.Jose.Analyzers.Tests'

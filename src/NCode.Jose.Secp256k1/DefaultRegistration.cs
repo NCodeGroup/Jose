@@ -4,8 +4,8 @@
 using JetBrains.Annotations;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Secp256k1.KeyTypes;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Registration;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Secp256k1;
 

@@ -8,9 +8,9 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.KeyTypes;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.LiveCollections;
 using NCode.Registration;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.EdDsa;
 

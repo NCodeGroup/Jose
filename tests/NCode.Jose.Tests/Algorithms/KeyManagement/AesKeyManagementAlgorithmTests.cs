@@ -7,7 +7,7 @@ using System.Text.Json;
 using Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 

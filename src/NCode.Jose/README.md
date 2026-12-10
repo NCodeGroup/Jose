@@ -38,7 +38,8 @@ services.AddSecretsLibrary().AddJoseLibrary();
 - `NCode.Jose.Abstractions` holds the contracts this package implements.
 - `NCode.Jose.EdDsa` and `NCode.Jose.Secp256k1` add opt-in algorithms, and `NCode.Jwt` builds JSON Web Tokens on this
   package.
-- `NCode.Jose.Secrets` holds the secret keys that sign and encrypt.
+- `NCode.Secrets`, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), holds the secret keys that sign and
+  encrypt.
 
 ## Documentation
 

@@ -7,11 +7,11 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
 using NCode.Jwt.SdJwt.Verification;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jwt.SdJwt.Tests.Verification;
 

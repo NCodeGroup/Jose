@@ -6,9 +6,9 @@ using System.Text.Json;
 using NCode.Jose;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jwt.SdJwt.Verification;
 

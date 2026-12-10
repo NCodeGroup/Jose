@@ -9,7 +9,7 @@ using Jose;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets.Keys;
 using JoseEncryptionException = NCode.Jose.Exceptions.JoseEncryptionException;
 using JoseException = NCode.Jose.Exceptions.JoseException;
 

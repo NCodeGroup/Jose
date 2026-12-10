@@ -8,9 +8,9 @@ using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.Collections;
-using NCode.Jose.Secrets.Keys;
+using NCode.Secrets;
+using NCode.Secrets.Collections;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
 

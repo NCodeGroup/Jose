@@ -38,7 +38,8 @@ element that isn't a JSON object or carries a private member throws `ArgumentExc
 ## Related Packages
 
 - `NCode.Jose` is the implementation.
-- `NCode.Jose.Secrets.Abstractions` holds the secret keys the credentials carry.
+- `NCode.Secrets.Abstractions`, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), holds the secret keys
+  the credentials carry.
 
 ## Documentation
 

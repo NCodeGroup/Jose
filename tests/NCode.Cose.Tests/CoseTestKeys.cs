@@ -107,7 +107,7 @@ public static class CoseTestKeys
         string? keyId = null
     )
     {
-        Assert.True(catalog.TryGetByJwkKeyType("OKP", out var descriptor));
+        Assert.True(catalog.TryGet("okp", out var descriptor));
         var pkcs8 = Hex("302E020100300506032B657004220420").Concat(Hex(seedHex)).ToArray();
         return descriptor.DeserializeKeyMaterial(
             new KeyMetadata { KeyId = keyId },

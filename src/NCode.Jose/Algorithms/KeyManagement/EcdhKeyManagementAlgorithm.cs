@@ -23,8 +23,8 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// Provides an implementation of <see cref="KeyManagementAlgorithm"/> that uses the <c>ECDH-ES</c> cryptographic
 /// algorithm for key management. It accepts every key type that has a registered <see cref="IEcdhKeyAgreement"/>, and
 /// writes and reads the ephemeral public key (<c>epk</c>) as a JSON Web Key through that key type's
-/// <see cref="ISecretKeyTypeDescriptor"/>, so neither the <c>kty</c> nor the members of the <c>epk</c> are known to the
-/// algorithm.
+/// <see cref="IJsonWebKeyProjection"/> and imports it through its <see cref="ISecretKeyTypeDescriptor"/>,
+/// so neither the <c>kty</c> nor the members of the <c>epk</c> are known to the algorithm.
 /// </summary>
 // See ADR-1389.
 // See ADR-1575.

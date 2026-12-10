@@ -13,8 +13,8 @@ namespace NCode.Jose.Algorithms;
 /// <c>ECDH-ES</c>, <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and <c>ECDH-ES+A256KW</c> algorithms accept every key
 /// type that has a registered agreement, so a package that contributes a key type contributes its agreement through
 /// dependency injection and the algorithms serve it without changing. The algorithm writes and reads the ephemeral
-/// public key (<c>epk</c>) as a JSON Web Key through the key type's <c>ISecretKeyTypeDescriptor</c>, so the agreement
-/// handles key material only, never JSON.
+/// public key (<c>epk</c>) as a JSON Web Key through the key type's <c>IJsonWebKeyProjection</c> and imports it through
+/// the key type's <c>ISecretKeyTypeDescriptor</c>, so the agreement handles key material only, never JSON.
 /// </summary>
 // See ADR-1389.
 [PublicAPI]

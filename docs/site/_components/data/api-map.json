@@ -1545,7 +1545,7 @@
         "namespace NCode.Jose.Algorithms;",
         "public interface IEcdhKeyAgreement"
       ],
-      "summary": "Performs the Diffie-Hellman key agreement of the `ECDH-ES` key-management algorithms (RFC 7518 §4.6) over the keys of one key type, such as `EC` keys (RFC 7518) or `OKP` X25519 and X448 keys (RFC 8037 §3.2). The `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW` and `ECDH-ES+A256KW` algorithms accept every key type that has a registered agreement, so a package that contributes a key type contributes its agreement through dependency injection and the algorithms serve it without changing. The algorithm writes and reads the ephemeral public key (`epk`) as a JSON Web Key through the key type's `ISecretKeyTypeDescriptor`, so the agreement handles key material only, never JSON.",
+      "summary": "Performs the Diffie-Hellman key agreement of the `ECDH-ES` key-management algorithms (RFC 7518 §4.6) over the keys of one key type, such as `EC` keys (RFC 7518) or `OKP` X25519 and X448 keys (RFC 8037 §3.2). The `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW` and `ECDH-ES+A256KW` algorithms accept every key type that has a registered agreement, so a package that contributes a key type contributes its agreement through dependency injection and the algorithms serve it without changing. The algorithm writes and reads the ephemeral public key (`epk`) as a JSON Web Key through the key type's `IJsonWebKeyProjection` and imports it through the key type's `ISecretKeyTypeDescriptor`, so the agreement handles key material only, never JSON.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

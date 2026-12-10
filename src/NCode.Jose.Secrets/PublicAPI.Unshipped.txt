@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*abstract NCode.Jose.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ParseJwkPublicKey(System.Text.Json.JsonElement root) -> (byte[]! SubjectPublicKeyInfo, int KeySizeBits)
+*REMOVED*static NCode.Jose.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.GetRequiredBase64UrlMember(System.Text.Json.JsonElement root, string! memberName) -> byte[]!

@@ -57,35 +57,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
     #region RSA import
 
     [Fact]
-    public void Rsa_ImportJwk_ProducesSpkiMaterial()
-    {
-        using var rsa = RSA.Create(2048);
-        var parameters = rsa.ExportParameters(includePrivateParameters: false);
-        var jwk = $$"""
-            {"kty":"RSA","n":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Modulus!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","e":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Exponent!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}"}
-            """;
-
-        var material = Import(
-            Rsa(),
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwk,
-            },
-            out _
-        );
-
-        Assert.Equal(SecretEncodings.Spki, material.SecretEncoding);
-        Assert.Equal(2048, material.KeySizeBits);
-    }
-
-    [Fact]
     public void Rsa_ImportPem_ProducesSpkiMaterial()
     {
         using var rsa = RSA.Create(2048);
@@ -136,68 +107,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
 
         Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
         Assert.Equal(2048, material.KeySizeBits);
-    }
-
-    [Fact]
-    public void Rsa_ImportJwk_WithPrivateComponent_IsRejected()
-    {
-        using var rsa = RSA.Create(2048);
-        var parameters = rsa.ExportParameters(includePrivateParameters: true);
-        var jwk = $$"""
-            {"kty":"RSA","n":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Modulus!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","e":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Exponent!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","d":"{{BinaryTextEncoding.EncodeToString(
-                parameters.D!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}"}
-            """;
-
-        Assert.Throws<ArgumentException>(() =>
-            Import(
-                Rsa(),
-                new SecretKeyImportParameters
-                {
-                    Format = SecretKeyImportFormats.Jwk,
-                    KeyMaterial = jwk,
-                },
-                out _
-            )
-        );
-    }
-
-    [Fact]
-    public void Rsa_ImportJwk_WithPrivatePrimeButNoPrivateExponent_IsRejected()
-    {
-        using var rsa = RSA.Create(2048);
-        var parameters = rsa.ExportParameters(includePrivateParameters: true);
-        var jwk = $$"""
-            {"kty":"RSA","n":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Modulus!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","e":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Exponent!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","p":"{{BinaryTextEncoding.EncodeToString(
-                parameters.P!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}"}
-            """;
-
-        Assert.Throws<ArgumentException>(() =>
-            Import(
-                Rsa(),
-                new SecretKeyImportParameters
-                {
-                    Format = SecretKeyImportFormats.Jwk,
-                    KeyMaterial = jwk,
-                },
-                out _
-            )
-        );
     }
 
     [Fact]
@@ -293,35 +202,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
     #region ECC import + round-trip
 
     [Fact]
-    public void Ecc_ImportJwk_ProducesSpkiMaterial()
-    {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var parameters = ecdsa.ExportParameters(includePrivateParameters: false);
-        var jwk = $$"""
-            {"kty":"EC","crv":"P-256","x":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Q.X!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","y":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Q.Y!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}"}
-            """;
-
-        var material = Import(
-            Ecc(),
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwk,
-            },
-            out _
-        );
-
-        Assert.Equal(SecretEncodings.Spki, material.SecretEncoding);
-        Assert.Equal(256, material.KeySizeBits);
-    }
-
-    [Fact]
     public void Ecc_ImportDeserializeExport_RoundTripsPublicKey()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -369,132 +249,6 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
         Assert.Null(Ecc().ExportPublicKey(secretKey));
     }
 
-    [Fact]
-    public void Ecc_ImportJwk_WithWrongKeyType_IsRejected()
-    {
-        using var rsa = RSA.Create(2048);
-        var parameters = rsa.ExportParameters(includePrivateParameters: false);
-        var jwk = $$"""
-            {"kty":"RSA","n":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Modulus!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}","e":"{{BinaryTextEncoding.EncodeToString(
-                parameters.Exponent!,
-                BinaryTextFormat.Base64UrlStrict
-            )}}"}
-            """;
-
-        Assert.Throws<ArgumentException>(() =>
-            Import(
-                Ecc(),
-                new SecretKeyImportParameters
-                {
-                    Format = SecretKeyImportFormats.Jwk,
-                    KeyMaterial = jwk,
-                },
-                out _
-            )
-        );
-    }
-
-    #endregion
-
-    #region JWK x5c import
-
-    private static X509Certificate2 CreateEccCertificate(ECDsa key) =>
-        new CertificateRequest("CN=client", key, HashAlgorithmName.SHA256).CreateSelfSigned(
-            DateTimeOffset.UtcNow.AddDays(-1),
-            DateTimeOffset.UtcNow.AddDays(1)
-        );
-
-    private static string EccJwk(ECDsa key, string x5cMember)
-    {
-        var parameters = key.ExportParameters(includePrivateParameters: false);
-        var x = BinaryTextEncoding.EncodeToString(
-            parameters.Q.X!,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var y = BinaryTextEncoding.EncodeToString(
-            parameters.Q.Y!,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        return $$"""{"kty":"EC","crv":"P-256","x":"{{x}}","y":"{{y}}"{{x5cMember}}}""";
-    }
-
-    private ImportedSecretKeyMaterial ImportEccJwk(string jwk, out byte[] keyMaterial) =>
-        Import(
-            Ecc(),
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwk,
-            },
-            out keyMaterial
-        );
-
-    [Fact]
-    public void Ecc_ImportJwk_WithX5c_ProducesLeafCertificate()
-    {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using var leaf = CreateEccCertificate(key);
-        using var issuer = CreateEccCertificate(ECDsa.Create(ECCurve.NamedCurves.nistP256));
-        var x5c =
-            $$""","x5c":["{{BinaryTextEncoding.EncodeToString(leaf.RawData, BinaryTextFormat.Base64)}}","{{BinaryTextEncoding.EncodeToString(issuer.RawData, BinaryTextFormat.Base64)}}"]""";
-
-        var descriptor = Ecc();
-        var material = ImportEccJwk(EccJwk(key, x5c), out var keyMaterial);
-
-        Assert.Equal(SecretEncodings.X509, material.SecretEncoding);
-        Assert.Equal(256, material.KeySizeBits);
-        Assert.Equal(leaf.RawData, keyMaterial);
-
-        var secretKey = (AsymmetricSecretKey)
-            descriptor.DeserializeKeyMaterial(Metadata, material.SecretEncoding, keyMaterial);
-        Assert.True(secretKey.HasCertificate);
-        Assert.Equal(leaf.RawData, secretKey.CertificateRawData.Value.ToArray());
-    }
-
-    [Fact]
-    public void Ecc_ImportJwk_WithX5cOfAnotherKey_IsRejected()
-    {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using var otherKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using var other = CreateEccCertificate(otherKey);
-        var x5c =
-            $$""","x5c":["{{BinaryTextEncoding.EncodeToString(other.RawData, BinaryTextFormat.Base64)}}"]""";
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            ImportEccJwk(EccJwk(key, x5c), out _)
-        );
-
-        Assert.Contains("does not carry the JWK's public key", exception.Message);
-    }
-
-    [Theory]
-    [InlineData(""","x5c":[]""")]
-    [InlineData(""","x5c":"AAAA" """)]
-    [InlineData(""","x5c":[42]""")]
-    public void Ecc_ImportJwk_WithEmptyOrNonArrayX5c_IsRejected(string x5c)
-    {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-
-        Assert.Throws<ArgumentException>(() => ImportEccJwk(EccJwk(key, x5c), out _));
-    }
-
-    [Theory]
-    [InlineData(""","x5c":["not base64!"]""")]
-    [InlineData(""","x5c":["AAAA"]""")]
-    public void Ecc_ImportJwk_WithMalformedX5c_IsRejected(string x5c)
-    {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            ImportEccJwk(EccJwk(key, x5c), out _)
-        );
-
-        Assert.Contains("malformed", exception.Message);
-    }
-
     #endregion
 
     #region Symmetric does not support public-key import or export
@@ -509,14 +263,9 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
     }
 
     [Fact]
-    public void Asymmetric_PublicKeyImportFormats_AreJwkPemAndCertificate()
+    public void Asymmetric_PublicKeyImportFormats_ArePemAndCertificate()
     {
-        string[] expected =
-        [
-            SecretKeyImportFormats.Jwk,
-            SecretKeyImportFormats.Pem,
-            SecretKeyImportFormats.Certificate,
-        ];
+        string[] expected = [SecretKeyImportFormats.Pem, SecretKeyImportFormats.Certificate];
 
         Assert.Equal(expected, Rsa().PublicKeyImportFormats);
         Assert.Equal(expected, Ecc().PublicKeyImportFormats);
@@ -546,7 +295,7 @@ public class AsymmetricSecretKeyImportExportTests : BaseTests
                 Symmetric(),
                 new SecretKeyImportParameters
                 {
-                    Format = SecretKeyImportFormats.Jwk,
+                    Format = SecretKeyImportFormats.Pem,
                     KeyMaterial = "{}",
                 },
                 out _

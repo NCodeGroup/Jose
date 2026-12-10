@@ -61,7 +61,7 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     public override JsonWebKeyTypeDescriptor JwkKeyType => XkpKeyType.JwkKeyType;
 
     public override IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
-    [SecretKeyImportFormats.Jwk, SecretKeyImportFormats.Pem];
+    [SecretKeyImportFormats.Pem];
 
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
         RejectCurveIfPresent(parameters);
@@ -74,10 +74,6 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         return ExportPkcs8(ecdsa, ref keyMaterial);
     }
-
-    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ParseJwkPublicKey(
-        JsonElement root
-    ) => ReadSubjectPublicKeyInfo(GetRequiredBase64UrlMember(root, XkpKeyType.PublicMember));
 
     protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(string pem)
     {

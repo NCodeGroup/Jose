@@ -4,10 +4,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
-using NCode.Jose.Json;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.RemoteKeys;
@@ -56,53 +54,6 @@ internal sealed class EccSecretKeyTypeDescriptor(
 
         using var ecdsa = ECDsa.Create(specification.Curve);
         return ExportPkcs8(ecdsa, ref keyMaterial);
-    }
-
-    /// <inheritdoc />
-    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ParseJwkPublicKey(
-        JsonElement root
-    )
-    {
-        if (!root.TryGetPropertyValue<string>(JsonWebKeyParameterNames.Curve, out var curveName))
-            throw new ArgumentException("The supplied EC JWK is missing the 'crv' member.");
-
-        if (
-            string.IsNullOrEmpty(curveName)
-            || !EccCurveCatalog.TryGetByName(curveName, out var specification)
-        )
-            throw new ArgumentException($"The elliptic curve '{curveName}' is not supported.");
-
-        var x = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.X);
-        var y = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Y);
-
-        // The point is checked against the curve's domain before the platform sees it, because platforms disagree on
-        // how they report an off-curve point; see ADR-1068.
-        var fieldSizeBytes = specification.Domain.FieldSizeBytes;
-        if (x.Length != fieldSizeBytes || y.Length != fieldSizeBytes)
-            throw new ArgumentException(
-                $"The supplied EC JWK's 'x' and 'y' members must each be {fieldSizeBytes} bytes for the curve '{curveName}'."
-            );
-
-        if (!specification.Domain.ContainsPoint(x, y))
-            throw new ArgumentException(
-                $"The supplied EC JWK's point is not on the curve '{curveName}'."
-            );
-
-        var parameters = new ECParameters
-        {
-            Curve = specification.Curve,
-            Q = new ECPoint { X = x, Y = y },
-        };
-
-        try
-        {
-            using var ecdsa = ECDsa.Create(parameters);
-            return (ecdsa.ExportSubjectPublicKeyInfo(), ecdsa.KeySize);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new ArgumentException("The supplied EC JWK is malformed.", exception);
-        }
     }
 
     /// <inheritdoc />

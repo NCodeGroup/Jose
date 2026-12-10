@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
-using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.RemoteKeys;
@@ -12,96 +11,6 @@ namespace NCode.Jose.Secrets.KeyTypes;
 // See ADR-1068.
 public class EccSecretKeyTypeDescriptorTests : BaseTests
 {
-    private EccSecretKeyTypeDescriptor Descriptor { get; }
-
-    public EccSecretKeyTypeDescriptorTests()
-    {
-        Descriptor = new EccSecretKeyTypeDescriptor(
-            CreateStrictMock<ISecretKeyFactory>().Object,
-            new DefaultEccCurveCatalog([])
-        );
-    }
-
-    private ImportedSecretKeyMaterial Import(string x, string y)
-    {
-        var keyMaterial = BufferFactory.CreateArrayBufferWriter();
-        return Descriptor.ImportPublicKeyMaterial(
-            new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = $$"""{"kty":"EC","crv":"P-256","x":"{{x}}","y":"{{y}}"}""",
-            },
-            ref keyMaterial
-        );
-    }
-
-    private static (byte[] X, byte[] Y) CreateP256Point()
-    {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var parameters = ecdsa.ExportParameters(includePrivateParameters: false);
-        return (parameters.Q.X!, parameters.Q.Y!);
-    }
-
-    #region ImportPublicKeyMaterial Tests
-
-    [Fact]
-    public void ImportPublicKeyMaterial_WhenPointIsOnTheCurve_ImportsTheKey()
-    {
-        var (x, y) = CreateP256Point();
-
-        var material = Import(
-            BinaryTextEncoding.EncodeToString(x, BinaryTextFormat.Base64UrlStrict),
-            BinaryTextEncoding.EncodeToString(y, BinaryTextFormat.Base64UrlStrict)
-        );
-
-        Assert.Equal(SecretEncodings.Spki, material.SecretEncoding);
-        Assert.Equal(256, material.KeySizeBits);
-    }
-
-    [Fact]
-    public void ImportPublicKeyMaterial_WhenPointIsNotOnTheCurve_Throws()
-    {
-        var (x, _) = CreateP256Point();
-        var encodedX = BinaryTextEncoding.EncodeToString(x, BinaryTextFormat.Base64UrlStrict);
-
-        var exception = Assert.Throws<ArgumentException>(() => Import(encodedX, encodedX));
-
-        Assert.Contains("'P-256'", exception.Message);
-        Assert.Contains("not on the curve", exception.Message);
-    }
-
-    [Fact]
-    public void ImportPublicKeyMaterial_WhenACoordinateIsShorterThanTheField_Throws()
-    {
-        var (x, y) = CreateP256Point();
-        var shortX = BinaryTextEncoding.EncodeToString(
-            x.AsSpan(1),
-            BinaryTextFormat.Base64UrlStrict
-        );
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            Import(shortX, BinaryTextEncoding.EncodeToString(y, BinaryTextFormat.Base64UrlStrict))
-        );
-
-        Assert.Contains("must each be 32 bytes", exception.Message);
-        Assert.Contains("'P-256'", exception.Message);
-    }
-
-    [Fact]
-    public void ImportPublicKeyMaterial_WhenACoordinateIsLongerThanTheField_Throws()
-    {
-        var (x, y) = CreateP256Point();
-        var longY = BinaryTextEncoding.EncodeToString([0, .. y], BinaryTextFormat.Base64UrlStrict);
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            Import(BinaryTextEncoding.EncodeToString(x, BinaryTextFormat.Base64UrlStrict), longY)
-        );
-
-        Assert.Contains("must each be 32 bytes", exception.Message);
-    }
-
-    #endregion
-
     #region CreateRemoteKey Tests
 
     [Fact]

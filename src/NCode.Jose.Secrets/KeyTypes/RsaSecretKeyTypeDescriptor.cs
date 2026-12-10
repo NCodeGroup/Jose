@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
@@ -48,28 +47,6 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     {
         using var rsa = RSA.Create(parameters.KeySizeBits);
         return ExportPkcs8(rsa, ref keyMaterial);
-    }
-
-    /// <inheritdoc />
-    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ParseJwkPublicKey(
-        JsonElement root
-    )
-    {
-        var parameters = new RSAParameters
-        {
-            Modulus = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Modulus),
-            Exponent = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Exponent),
-        };
-
-        try
-        {
-            using var rsa = RSA.Create(parameters);
-            return (rsa.ExportSubjectPublicKeyInfo(), rsa.KeySize);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new ArgumentException("The supplied RSA JWK is malformed.", exception);
-        }
     }
 
     /// <inheritdoc />

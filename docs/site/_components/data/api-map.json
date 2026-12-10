@@ -947,7 +947,7 @@
         "namespace NCode.Jose.Secrets.KeyTypes;",
         "public abstract class AsymmetricSecretKeyTypeDescriptor"
       ],
-      "summary": "Provides the common import and deserialization logic shared by the asymmetric (RSA / ECC) secret-key-type descriptors: the `JWK` / `PEM` / certificate import dispatch (public-only), and the `PKCS#8` / `SPKI` / `X.509` deserialization dispatch. Family-specific parsing is delegated to the abstract hooks a concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom asymmetric key types.",
+      "summary": "Provides the common import and deserialization logic shared by the asymmetric (RSA / ECC) secret-key-type descriptors: the `PEM` / certificate import dispatch (public-only), and the `PKCS#8` / `SPKI` / `X.509` deserialization dispatch. Family-specific parsing is delegated to the abstract hooks a concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom asymmetric key types.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets"
     },

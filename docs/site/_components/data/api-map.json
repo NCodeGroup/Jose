@@ -2135,6 +2135,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-jsonwebkeys-jsonwebkeyprojectioncatalogextensions",
+      "group": "ncode-jose-abstractions",
+      "type": "JsonWebKeyProjectionCatalogExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public static class JsonWebKeyProjectionCatalogExtensions"
+      ],
+      "summary": "Provides extension members for the `IJsonWebKeyProjectionCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered projections' rules.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-defaultregistration",
       "group": "ncode-jose",
       "type": "DefaultRegistration",

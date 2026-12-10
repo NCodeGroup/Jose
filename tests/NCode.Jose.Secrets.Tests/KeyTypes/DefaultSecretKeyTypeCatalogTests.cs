@@ -9,8 +9,10 @@ public class DefaultSecretKeyTypeCatalogTests : BaseTests
 {
     private static ISecretKeyFactory Factory { get; } = Mock.Of<ISecretKeyFactory>();
 
+    #region Constructor Tests
+
     [Fact]
-    public void Constructor_IndexesEveryKeyType()
+    public void Constructor_WhenDescriptorsHaveDistinctKeyTypes_IndexesEveryKeyType()
     {
         var rsa = new RsaSecretKeyTypeDescriptor(Factory);
         var symmetric = new SymmetricSecretKeyTypeDescriptor(Factory);
@@ -22,6 +24,10 @@ public class DefaultSecretKeyTypeCatalogTests : BaseTests
         Assert.True(found);
         Assert.Same(symmetric, descriptor);
     }
+
+    #endregion
+
+    #region TryGet Tests
 
     [Fact]
     public void TryGet_WhenKeyTypeIsOverridden_ReturnsLastRegistered()
@@ -46,4 +52,6 @@ public class DefaultSecretKeyTypeCatalogTests : BaseTests
         Assert.False(found);
         Assert.Null(descriptor);
     }
+
+    #endregion
 }

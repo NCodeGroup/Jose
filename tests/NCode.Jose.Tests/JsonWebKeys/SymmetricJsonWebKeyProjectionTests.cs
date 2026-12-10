@@ -17,7 +17,7 @@ public class SymmetricJsonWebKeyProjectionTests : BaseTests
     #region KeyType Property Tests
 
     [Fact]
-    public void KeyType_IsSymmetricAndOct()
+    public void KeyType_WhenRead_IsSymmetricAndOct()
     {
         Assert.Equal(SecretKeyTypes.Symmetric, Projection.KeyType);
         Assert.Same(JsonWebKeyTypeDescriptors.Oct, Projection.JwkKeyType);
@@ -28,7 +28,7 @@ public class SymmetricJsonWebKeyProjectionTests : BaseTests
     #region ExportPublicKey Tests
 
     [Fact]
-    public void ExportPublicKey_ReturnsNull()
+    public void ExportPublicKey_WhenKeyIsSymmetric_ReturnsNull()
     {
         var secretKey = SecretKeyFactory.CreateSymmetric(new KeyMetadata(), new byte[32]);
 
@@ -42,7 +42,7 @@ public class SymmetricJsonWebKeyProjectionTests : BaseTests
     #region ReadPublicKey Tests
 
     [Fact]
-    public void ReadPublicKey_Throws()
+    public void ReadPublicKey_WhenAnyElement_ThrowsNotSupportedException()
     {
         var element = JsonElement.Parse("""{"kty":"oct"}""");
 

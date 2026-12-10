@@ -23,6 +23,15 @@
     <PackageVersion Include="NCode.Registration" Version="0.1.1" />
   </ItemGroup>
 
+  <!-- NCode.Secrets, the key model every package signs, encrypts and verifies with, in a repository of its own
+       (ADR-1592): the packages reference NCode.Secrets.Abstractions, and the tests and the site's samples NCode.Secrets
+       and NCode.Secrets.AwsKms. -->
+  <ItemGroup>
+    <PackageVersion Include="NCode.Secrets" Version="0.1.0" />
+    <PackageVersion Include="NCode.Secrets.Abstractions" Version="0.1.0" />
+    <PackageVersion Include="NCode.Secrets.AwsKms" Version="0.1.0" />
+  </ItemGroup>
+
   <!-- The .NET release's packages stay on the target framework's band, one patch of it, so a host runs one release's
        assemblies; their major moves with the target framework, as one planned migration (ADR-1559). -->
   <!-- Cooldown exception (project-template ADR-0009 decision 3): 10.0.16 was published on 2026-12-08 and is taken

@@ -27,7 +27,7 @@
        assemblies; their major moves with the target framework, as one planned migration (ADR-1559). -->
   <!-- Cooldown exception (project-template ADR-0009 decision 3): 10.0.16 was published on 2026-12-08 and is taken
        before it is three days old, because it is the first System.Formats.Cbor that fixes GHSA-jhxf-6qff-p2jg
-       (CVE-2026-128145), on which NuGet audit fails the restore at 10.0.15 (#91); the band moves with it. Delete this
+       (CVE-2026-128145), on which NuGet audit fails the restore at 10.0.15; the band moves with it. Delete this
        comment once 10.0.16 is three days old, from 2026-12-12. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />

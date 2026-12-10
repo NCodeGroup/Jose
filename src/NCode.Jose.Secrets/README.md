@@ -17,21 +17,6 @@ and the package uses no ASP.NET Core Data Protection.
 returns `IServiceBuilder<SecretsLibrary>`, which `AddJoseLibrary()` and the remote key providers' registrations, such
 as `AddAwsKmsRemoteKeyProvider(configuration)`, extend. Its registrations keep any made before them.
 
-## Screening and Building a JSON Web Key
-
-Before it builds a `JsonWebKey` from members it read, such as a key of a JWK Set a client registers or a provider
-publishes, a caller screens them with `catalog.ContainsPrivateKeyMaterial(element)` on the registered
-`ISecretKeyTypeCatalog`. It resolves the element's `kty` and tests the members under that key type's rules; an element
-whose `kty` is missing, not a non-empty string or not registered counts as private when a member is a standard private
-name or any registered key type's private member.
-
-Then `catalog.TryCreateJsonWebKey(element, out var key, out var descriptor)` builds the key: an element whose `kty` is
-registered becomes a `JsonWebKey` under that key type's rules and returns its descriptor, which says whether the type
-suits the caller, such as `IsAsymmetric`; an element whose `kty` is not registered becomes a `JsonWebKey` under the
-standard rules with a `null` descriptor, once no member is private to a standard or registered key type; and an element
-whose `kty` is missing or not a non-empty string returns `false`. An element that isn't a JSON object or carries a
-private member throws `ArgumentException`.
-
 ## Related Packages
 
 - `NCode.Jose.Secrets.Abstractions` holds the contracts this package implements.
@@ -39,11 +24,6 @@ private member throws `ArgumentException`.
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [ADR-1585](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1585-the-key-type-catalog-builds-a-json-web-key-under-its-registered-key-types-rules-and-reports-its-descriptor.md):
-  the key type catalog builds a JSON Web Key under its registered key type's rules and reports its descriptor.
-- [ADR-1584](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
-  the key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
-  closed.
 - [ADR-1582](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1582-a-generated-key-returns-its-public-half-beside-it-and-only-material-without-a-secret-is-stored-unencrypted.md):
   a generated key returns its public half beside it, and only material without a secret is stored unencrypted.
 - [ADR-1578](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1578-one-resolver-reads-every-remote-key-one-prover-proves-it-and-one-exception-refuses-it.md):
@@ -54,7 +34,7 @@ private member throws `ArgumentException`.
   a remote key provider is described by data and reads, signs and decrypts by key identifier.
 - [ADR-1540](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
   a secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam.
-- [ADR-1562](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md):
-  the key model is the package pair NCode.Jose.Secrets.Abstractions and NCode.Jose.Secrets.
+- [ADR-1592](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
+  the key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

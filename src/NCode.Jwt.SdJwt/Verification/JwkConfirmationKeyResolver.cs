@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Jose;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets.KeyMaterial;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
@@ -14,14 +14,20 @@ namespace NCode.Jwt.SdJwt.Verification;
 
 /// <summary>
 /// Resolves the holder key from the <c>jwk</c> member of a <c>cnf</c> claim (RFC 7800 §3.2) through the registered
-/// secret key types, so every asymmetric key type the JOSE stack supports binds a presentation. A key that carries
-/// private material, a symmetric key, or a key of an unregistered type resolves nothing.
+/// JSON Web Key projections and secret key types, so every asymmetric key type the JOSE stack supports binds a
+/// presentation. A key that carries private material, a symmetric key, or a key of an unregistered type resolves
+/// nothing.
 /// </summary>
 /// <param name="secretKeyTypeCatalog">The registered secret key types.</param>
-internal class JwkConfirmationKeyResolver(ISecretKeyTypeCatalog secretKeyTypeCatalog)
-    : IConfirmationKeyResolver
+/// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections.</param>
+internal class JwkConfirmationKeyResolver(
+    ISecretKeyTypeCatalog secretKeyTypeCatalog,
+    IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog
+) : IConfirmationKeyResolver
 {
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; } =
+        jsonWebKeyProjectionCatalog;
 
     /// <inheritdoc />
     public string Member => JoseClaimNames.Header.Jwk;
@@ -52,12 +58,13 @@ internal class JwkConfirmationKeyResolver(ISecretKeyTypeCatalog secretKeyTypeCat
         }
 
         if (
-            !SecretKeyTypeCatalog.TryGetByJwkKeyType(jwk.KeyType, out var descriptor)
+            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(jwk.KeyType, out var projection)
+            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
             || !descriptor.IsAsymmetric
-            || descriptor.JwkKeyType is not { } jwkKeyType
-            || !descriptor.PublicKeyImportFormats.Contains(SecretKeyImportFormats.Jwk)
         )
             return ValueTask.FromResult<SecretKey?>(null);
+
+        var jwkKeyType = projection.JwkKeyType;
 
         // The key type's own private members count too, not only the standard private names: a holder key that
         // discloses its private half binds nothing.
@@ -68,11 +75,7 @@ internal class JwkConfirmationKeyResolver(ISecretKeyTypeCatalog secretKeyTypeCat
 
         try
         {
-            var importParameters = new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwkElement.GetRawText(),
-            };
+            var importParameters = projection.ReadPublicKey(jwkElement);
             var keyMetadata = new KeyMetadata { KeyId = jwk.KeyId };
             var secretKey = descriptor.ImportPublicKey(keyMetadata, importParameters);
             return ValueTask.FromResult<SecretKey?>(secretKey);

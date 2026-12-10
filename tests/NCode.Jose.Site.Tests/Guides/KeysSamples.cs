@@ -4,12 +4,12 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.AwsKms;
 using NCode.Jose.Secrets.Collections;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jose.Secrets.RemoteKeys;
 using NCode.Jwk;
 
@@ -122,18 +122,21 @@ public class KeysSamples
     [Fact]
     public async Task SiteKeysExportJwkSample_Runs()
     {
-        await using var provider = CreateProvider();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        await using var provider = serviceCollection.BuildServiceProvider();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var ecKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
 
         // begin-snippet: SiteKeysExportJwk
-        var catalog = provider.GetRequiredService<ISecretKeyTypeCatalog>();
-        if (!catalog.TryGet(ecKey.KeyType, out var descriptor))
-            throw new InvalidOperationException($"No key type {ecKey.KeyType}.");
+        var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        if (!projections.TryGet(ecKey.KeyType, out var projection))
+            throw new InvalidOperationException(
+                $"No JSON Web Key form for {ecKey.KeyType}."
+            );
 
-        var exported = descriptor.ExportPublicKey(ecKey);
-        var jwk = exported?.Jwk;
+        var jwk = projection.ExportPublicKey(ecKey);
         var json = jwk?.ToJsonString();
         var thumbprint = jwk?.ComputeThumbprint();
         // end-snippet

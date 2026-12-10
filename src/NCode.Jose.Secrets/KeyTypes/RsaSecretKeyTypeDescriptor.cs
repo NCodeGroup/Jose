@@ -3,13 +3,9 @@
 
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.RemoteKeys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -26,9 +22,6 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
 
     /// <inheritdoc />
     public override Type KeyClrType => typeof(RsaSecretKey);
-
-    /// <inheritdoc />
-    public override JsonWebKeyTypeDescriptor JwkKeyType => JsonWebKeyTypeDescriptors.Rsa;
 
     /// <inheritdoc />
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
@@ -48,28 +41,6 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     {
         using var rsa = RSA.Create(parameters.KeySizeBits);
         return ExportPkcs8(rsa, ref keyMaterial);
-    }
-
-    /// <inheritdoc />
-    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ParseJwkPublicKey(
-        JsonElement root
-    )
-    {
-        var parameters = new RSAParameters
-        {
-            Modulus = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Modulus),
-            Exponent = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Exponent),
-        };
-
-        try
-        {
-            using var rsa = RSA.Create(parameters);
-            return (rsa.ExportSubjectPublicKeyInfo(), rsa.KeySize);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new ArgumentException("The supplied RSA JWK is malformed.", exception);
-        }
     }
 
     /// <inheritdoc />
@@ -119,27 +90,4 @@ internal sealed class RsaSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         ReadOnlySpan<byte> subjectPublicKeyInfo,
         RemoteKeyBinding binding
     ) => SecretKeyFactory.CreateRsaRemote(metadata, subjectPublicKeyInfo, binding);
-
-    /// <inheritdoc />
-    protected override JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey)
-    {
-        using var rsa = ((RsaSecretKey)secretKey).ExportRSA();
-        var parameters = rsa.ExportParameters(includePrivateParameters: false);
-        var modulus = parameters.Modulus
-            ?? throw new InvalidOperationException("The RSA key is missing its modulus.");
-        var exponent = parameters.Exponent
-            ?? throw new InvalidOperationException("The RSA key is missing its exponent.");
-        return new JsonObject
-        {
-            [JsonWebKeyParameterNames.KeyType] = JwkKeyType.Name,
-            [JsonWebKeyParameterNames.Modulus] = BinaryTextEncoding.EncodeToString(
-                modulus,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-            [JsonWebKeyParameterNames.Exponent] = BinaryTextEncoding.EncodeToString(
-                exponent,
-                BinaryTextFormat.Base64UrlStrict
-            ),
-        };
-    }
 }

@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
-using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 
@@ -29,24 +28,16 @@ public class SecretKeyTypeDescriptorExtensionsTests : BaseTests
     #region ImportPublicKey Tests
 
     [Fact]
-    public async Task ImportPublicKey_WhenTheMaterialIsAnEcJwk_ReturnsAPublicKey()
+    public async Task ImportPublicKey_WhenTheMaterialIsAnEcPem_ReturnsAPublicKey()
     {
         await using var serviceProvider = CreateServiceProvider();
         var descriptor = GetEccDescriptor(serviceProvider);
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var parameters = ecdsa.ExportParameters(includePrivateParameters: false);
-        var x = BinaryTextEncoding.EncodeToString(
-            parameters.Q.X!,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var y = BinaryTextEncoding.EncodeToString(
-            parameters.Q.Y!,
-            BinaryTextFormat.Base64UrlStrict
-        );
         var importParameters = new SecretKeyImportParameters
         {
-            Format = SecretKeyImportFormats.Jwk,
-            KeyMaterial = $$"""{"kty":"EC","crv":"P-256","x":"{{x}}","y":"{{y}}"}""",
+            Format = SecretKeyImportFormats.Pem,
+            KeyMaterial = ecdsa.ExportSubjectPublicKeyInfoPem(),
         };
         var metadata = new KeyMetadata { KeyId = "ec-public" };
 
@@ -70,8 +61,8 @@ public class SecretKeyTypeDescriptorExtensionsTests : BaseTests
         var descriptor = GetEccDescriptor(serviceProvider);
         var importParameters = new SecretKeyImportParameters
         {
-            Format = SecretKeyImportFormats.Jwk,
-            KeyMaterial = "not a jwk",
+            Format = SecretKeyImportFormats.Pem,
+            KeyMaterial = "not a pem",
         };
 
         var metadata = new KeyMetadata { KeyId = "bad" };
@@ -89,7 +80,7 @@ public class SecretKeyTypeDescriptorExtensionsTests : BaseTests
         ISecretKeyTypeDescriptor? descriptor = null;
         var importParameters = new SecretKeyImportParameters
         {
-            Format = SecretKeyImportFormats.Jwk,
+            Format = SecretKeyImportFormats.Pem,
             KeyMaterial = "{}",
         };
 

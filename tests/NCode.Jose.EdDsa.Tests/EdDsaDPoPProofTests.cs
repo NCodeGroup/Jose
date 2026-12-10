@@ -7,6 +7,7 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
+using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
@@ -49,7 +50,7 @@ public sealed class EdDsaDPoPProofTests : IAsyncDisposable
     )
     {
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(catalog.TryGetByJwkKeyType("OKP", out var descriptor));
+        Assert.True(catalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
         using var generated = descriptor.GenerateKeyMaterial(

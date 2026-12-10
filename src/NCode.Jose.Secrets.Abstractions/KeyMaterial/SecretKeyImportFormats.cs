@@ -20,11 +20,6 @@ namespace NCode.Jose.Secrets.KeyMaterial;
 public static class SecretKeyImportFormats
 {
     /// <summary>
-    /// The material is a single <c>JSON Web Key</c> (RFC 7517) object carrying only public members.
-    /// </summary>
-    public const string Jwk = "jwk";
-
-    /// <summary>
     /// The material is a <c>PEM</c>-encoded <c>SubjectPublicKeyInfo</c> public key (<c>-----BEGIN PUBLIC KEY-----</c>).
     /// </summary>
     public const string Pem = "pem";

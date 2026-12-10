@@ -1,6 +1,6 @@
 # 1584. The key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails closed
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

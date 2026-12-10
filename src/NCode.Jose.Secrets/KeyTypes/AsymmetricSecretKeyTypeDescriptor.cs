@@ -4,20 +4,16 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 using NCode.Buffers;
-using NCode.Jose.Json;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
 /// <summary>
 /// Provides the common import and deserialization logic shared by the asymmetric (RSA / ECC) secret-key-type
-/// descriptors: the <c>JWK</c> / <c>PEM</c> / certificate import dispatch (public-only), and the <c>PKCS#8</c> /
+/// descriptors: the <c>PEM</c> / certificate import dispatch (public-only), and the <c>PKCS#8</c> /
 /// <c>SPKI</c> / <c>X.509</c> deserialization dispatch. Family-specific parsing is delegated to the abstract hooks a
 /// concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom
 /// asymmetric key types.
@@ -32,14 +28,9 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// </summary>
     protected ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
 
-    /// <summary>
-    /// Gets the <c>JWK</c> <c>kty</c> value this key type accepts (for example <c>RSA</c> or <c>EC</c>).
-    /// </summary>
-    public abstract override JsonWebKeyTypeDescriptor JwkKeyType { get; }
-
     /// <inheritdoc />
     public override IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
-    [SecretKeyImportFormats.Jwk, SecretKeyImportFormats.Pem, SecretKeyImportFormats.Certificate];
+    [SecretKeyImportFormats.Pem, SecretKeyImportFormats.Certificate];
 
     /// <inheritdoc />
     public override ImportedSecretKeyMaterial ImportPublicKeyMaterial<TWriter>(
@@ -48,7 +39,6 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     ) =>
         parameters.Format switch
         {
-            SecretKeyImportFormats.Jwk => ImportJwk(parameters.KeyMaterial, ref keyMaterial),
             SecretKeyImportFormats.Pem => ImportPem(parameters.KeyMaterial, ref keyMaterial),
             SecretKeyImportFormats.Certificate => ImportCertificate(
                 parameters.KeyMaterial,
@@ -82,125 +72,13 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         if (secretKey is not AsymmetricSecretKey asymmetricSecretKey)
             return null;
 
-        var jwk = WritePublicKeyJwk(asymmetricSecretKey);
-        if (jwk is null)
-            return null;
-
-        var metadata = asymmetricSecretKey.Metadata;
-        AddIfPresent(jwk, JsonWebKeyParameterNames.KeyId, metadata.KeyId);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.PublicKeyUse, metadata.Use);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.Algorithm, metadata.Algorithm);
-
+        var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
+        asymmetricSecretKey.ExportSubjectPublicKeyInfo(ref subjectPublicKeyInfo);
         return new ExportedPublicKey
         {
-            Jwk = new JsonWebKey(jwk, JwkKeyType),
+            SubjectPublicKeyInfo = subjectPublicKeyInfo.WrittenMemory,
             Pem = asymmetricSecretKey.ExportSubjectPublicKeyInfoPem(),
         };
-    }
-
-    private static void AddIfPresent(JsonObject jwk, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-            jwk[name] = value;
-    }
-
-    private ImportedSecretKeyMaterial ImportJwk<TWriter>(
-        string keyMaterial,
-        ref TWriter destination
-    )
-        where TWriter : IBufferWriter<byte>, allows ref struct
-    {
-        JsonElement root;
-        try
-        {
-            root = JsonElement.Parse(keyMaterial);
-        }
-        catch (JsonException exception)
-        {
-            throw new ArgumentException(
-                "The supplied JWK material is not valid JSON.",
-                nameof(keyMaterial),
-                exception
-            );
-        }
-
-        if (root.ValueKind != JsonValueKind.Object)
-            throw new ArgumentException(
-                "The supplied JWK material is not a JSON object.",
-                nameof(keyMaterial)
-            );
-
-        root.TryGetPropertyValue<string>(JsonWebKeyParameterNames.KeyType, out var kty);
-        if (!string.Equals(kty, JwkKeyType.Name, StringComparison.Ordinal))
-            throw new ArgumentException(
-                $"The JWK key type '{kty}' does not match the expected '{JwkKeyType.Name}' for a "
-                    + $"'{KeyType}' secret.",
-                nameof(keyMaterial)
-            );
-
-        // A JWK carrying any private or secret component is rejected: only public keys may be imported.
-        if (JsonWebKey.ContainsPrivateKeyMaterial(root, JwkKeyType))
-            throw new ArgumentException(
-                "Importing private key material is not supported; supply a public JWK.",
-                nameof(keyMaterial)
-            );
-
-        var jwk = new JsonWebKey(root, JwkKeyType);
-
-        var (subjectPublicKeyInfo, keySizeBits) = ParseJwkPublicKey(root);
-        if (!root.TryGetProperty(JsonWebKeyParameterNames.X509CertificateChain, out _))
-            return Spki(subjectPublicKeyInfo, keySizeBits, ref destination);
-
-        // The first 'x5c' certificate carries the key (RFC 7517 §4.7); keeping it lets a certificate the client
-        // registered or published be matched by thumbprint (RFC 8705 §2.2). The rest of the chain is not needed.
-        if (jwk.X509CertificateChain is not [var leaf, ..])
-            throw new ArgumentException(
-                "The JWK 'x5c' member must be a non-empty array of base64-encoded certificates.",
-                nameof(keyMaterial)
-            );
-
-        var leafCertificateDer = DecodeJwkCertificate(leaf, subjectPublicKeyInfo);
-        Write(leafCertificateDer, ref destination);
-        return new ImportedSecretKeyMaterial
-        {
-            KeySizeBits = keySizeBits,
-            SecretEncoding = SecretEncodings.X509,
-        };
-    }
-
-    private static byte[] DecodeJwkCertificate(string value, byte[] subjectPublicKeyInfo)
-    {
-        X509Certificate2 certificate;
-        try
-        {
-            using var derLease = BinaryTextEncoding.RentDecoded(
-                value,
-                BinaryTextFormat.Base64,
-                isSensitive: false,
-                out Span<byte> der
-            );
-            certificate = X509CertificateLoader.LoadCertificate(der);
-        }
-        catch (Exception exception) when (exception is CryptographicException or FormatException)
-        {
-            throw new ArgumentException(
-                "The first certificate of the JWK 'x5c' member is malformed.",
-                nameof(value),
-                exception
-            );
-        }
-
-        using (certificate)
-        {
-            var certificateKey = certificate.PublicKey.ExportSubjectPublicKeyInfo();
-            if (!certificateKey.AsSpan().SequenceEqual(subjectPublicKeyInfo))
-                throw new ArgumentException(
-                    "The first certificate of the JWK 'x5c' member does not carry the JWK's public key.",
-                    nameof(value)
-                );
-
-            return certificate.Export(X509ContentType.Cert);
-        }
     }
 
     private ImportedSecretKeyMaterial ImportPem<TWriter>(
@@ -317,36 +195,6 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     }
 
     /// <summary>
-    /// Decodes a required base64url <c>JWK</c> member, throwing <see cref="ArgumentException"/> when it is absent or
-    /// malformed.
-    /// </summary>
-    protected static byte[] GetRequiredBase64UrlMember(JsonElement root, string memberName)
-    {
-        if (!root.TryGetPropertyValue<string>(memberName, out var value))
-            throw new ArgumentException($"The supplied JWK is missing the '{memberName}' member.");
-
-        try
-        {
-            return BinaryTextEncoding.DecodeToArray(value, BinaryTextFormat.Base64UrlStrict);
-        }
-        catch (FormatException exception)
-        {
-            throw new ArgumentException(
-                $"The JWK '{memberName}' member is not valid base64url.",
-                exception
-            );
-        }
-    }
-
-    /// <summary>
-    /// Parses the family-specific public-key members of a validated <c>JWK</c> into <c>SubjectPublicKeyInfo</c> (SPKI)
-    /// DER and the key size in bits.
-    /// </summary>
-    protected abstract (byte[] SubjectPublicKeyInfo, int KeySizeBits) ParseJwkPublicKey(
-        JsonElement root
-    );
-
-    /// <summary>
     /// Imports a family-specific <c>PUBLIC KEY</c> PEM into <c>SubjectPublicKeyInfo</c> (SPKI) DER and the key size in
     /// bits.
     /// </summary>
@@ -378,11 +226,4 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
         KeyMetadata metadata,
         ReadOnlySpan<byte> subjectPublicKeyInfo
     );
-
-    /// <summary>
-    /// Writes the family-specific public <c>JSON Web Key</c> members (<c>kty</c> plus the public key material) for the
-    /// specified key, or returns <c>null</c> when the key cannot be represented (for example an unsupported elliptic
-    /// curve). The common <c>kid</c>/<c>use</c>/<c>alg</c> members are added by the base.
-    /// </summary>
-    protected abstract JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey);
 }

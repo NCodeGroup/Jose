@@ -11,6 +11,7 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Credentials;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -24,7 +25,7 @@ namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 /// <summary>
 /// Composes the ECDH-ES algorithms with a key type the test contributes, the made-up <c>XKP</c> type, and an
 /// <see cref="IEcdhKeyAgreement"/> for it, so the <c>kty</c> and the members of the <c>epk</c> can come only from that
-/// type's descriptors and not from the algorithm.
+/// type's descriptors and projection and not from the algorithm.
 /// </summary>
 // See ADR-1389.
 public class ContributedKeyTypeEcdhTests : BaseTests
@@ -33,6 +34,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
 
     private ServiceProvider ServiceProvider { get; }
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
+    private IJsonWebKeyProjectionCatalog ProjectionCatalog { get; }
     private IAlgorithmCollection AlgorithmCollection { get; }
     private IJoseSerializer JoseSerializer { get; }
 
@@ -44,11 +46,15 @@ public class ContributedKeyTypeEcdhTests : BaseTests
             ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
         );
         serviceCollection.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IJsonWebKeyProjection, XkpJsonWebKeyProjection>()
+        );
+        serviceCollection.TryAddEnumerable(
             ServiceDescriptor.Singleton<IEcdhKeyAgreement, XkpEcdhKeyAgreement>()
         );
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
         SecretKeyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        ProjectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         AlgorithmCollection = ServiceProvider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
@@ -133,83 +139,54 @@ public class ContributedKeyTypeEcdhTests : BaseTests
         }
     }
 
-    // The XKP descriptor with a JSON Web Key form a faulty package could register: a JWK key type of its own, or an export
-    // of its own; every other member is the real descriptor's.
-    private sealed class FaultyXkpSecretKeyTypeDescriptor(
-        ISecretKeyTypeDescriptor inner,
+    // The XKP projection with a JSON Web Key form a faulty package could register: a JWK key type of its own, or an
+    // export of its own; the read is the real projection's.
+    private sealed class FaultyXkpJsonWebKeyProjection(
+        IJsonWebKeyProjection inner,
         JsonWebKeyTypeDescriptor jwkKeyType,
-        Func<SecretKey, ExportedPublicKey?> exportPublicKey
-    ) : ISecretKeyTypeDescriptor
+        Func<SecretKey, JsonWebKey?> exportPublicKey
+    ) : IJsonWebKeyProjection
     {
         public string KeyType => inner.KeyType;
 
-        public Type KeyClrType => inner.KeyClrType;
-
         public JsonWebKeyTypeDescriptor JwkKeyType => jwkKeyType;
 
-        public bool IsAsymmetric => inner.IsAsymmetric;
+        public JsonWebKey? ExportPublicKey(SecretKey secretKey) => exportPublicKey(secretKey);
 
-        public bool SupportsPublicKeyExport => inner.SupportsPublicKeyExport;
-
-        public IReadOnlyCollection<string> PublicKeyImportFormats => inner.PublicKeyImportFormats;
-
-        public string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
-            inner.ValidateGeneration(parameters);
-
-        public GeneratedSecretKeyMaterial GenerateKeyMaterial<TWriter>(
-            SecretKeyGenerationParameters parameters,
-            ref TWriter keyMaterial
-        )
-            where TWriter : IBufferWriter<byte>, allows ref struct =>
-            inner.GenerateKeyMaterial(parameters, ref keyMaterial);
-
-        public ImportedSecretKeyMaterial ImportPublicKeyMaterial<TWriter>(
-            SecretKeyImportParameters parameters,
-            ref TWriter keyMaterial
-        )
-            where TWriter : IBufferWriter<byte>, allows ref struct =>
-            inner.ImportPublicKeyMaterial(parameters, ref keyMaterial);
-
-        public SecretKey DeserializeKeyMaterial(
-            KeyMetadata metadata,
-            string secretEncoding,
-            ReadOnlySpan<byte> keyMaterial
-        ) => inner.DeserializeKeyMaterial(metadata, secretEncoding, keyMaterial);
-
-        public ExportedPublicKey? ExportPublicKey(SecretKey secretKey) =>
-            exportPublicKey(secretKey);
+        public SecretKeyImportParameters ReadPublicKey(JsonElement element) =>
+            inner.ReadPublicKey(element);
     }
 
-    private ISecretKeyTypeDescriptor GetXkpDescriptor()
+    private IJsonWebKeyProjection GetXkpProjection()
     {
-        Assert.True(SecretKeyTypeCatalog.TryGet(XkpKeyType.SecretKeyTypeName, out var descriptor));
-        return descriptor;
+        Assert.True(ProjectionCatalog.TryGet(XkpKeyType.SecretKeyTypeName, out var projection));
+        return projection;
     }
 
-    // The ECDH-ES algorithm over the XKP agreement, whose key type the specified descriptor describes.
-    private EcdhKeyManagementAlgorithm CreateAlgorithm(ISecretKeyTypeDescriptor descriptor)
+    // The ECDH-ES algorithm over the XKP agreement, whose key type the specified projection describes.
+    private EcdhKeyManagementAlgorithm CreateAlgorithm(IJsonWebKeyProjection projection)
     {
-        var mockCatalog = CreateStrictMock<ISecretKeyTypeCatalog>();
-        ISecretKeyTypeDescriptor? registered = descriptor;
+        var mockCatalog = CreateStrictMock<IJsonWebKeyProjectionCatalog>();
+        IJsonWebKeyProjection? registered = projection;
         mockCatalog
             .Setup(x => x.TryGet(XkpKeyType.SecretKeyTypeName, out registered))
             .Returns(true)
             .Verifiable();
-        return new EcdhKeyManagementAlgorithm(mockCatalog.Object, [new XkpEcdhKeyAgreement()]);
+        return new EcdhKeyManagementAlgorithm(
+            SecretKeyTypeCatalog,
+            mockCatalog.Object,
+            [new XkpEcdhKeyAgreement()]
+        );
     }
 
-    // The real descriptor's export of the key, with the members of the JSON Web Key changed as specified.
-    private ExportedPublicKey? ExportWith(SecretKey secretKey, Action<JsonObject> change)
+    // The real projection's export of the key, with the members of the JSON Web Key changed as specified.
+    private JsonWebKey? ExportWith(SecretKey secretKey, Action<JsonObject> change)
     {
-        var exported = GetXkpDescriptor().ExportPublicKey(secretKey);
+        var exported = GetXkpProjection().ExportPublicKey(secretKey);
         Assert.NotNull(exported);
-        var members = Assert.IsType<JsonObject>(JsonNode.Parse(exported.Jwk.ToJsonString()));
+        var members = Assert.IsType<JsonObject>(JsonNode.Parse(exported.ToJsonString()));
         change(members);
-        return new ExportedPublicKey
-        {
-            Jwk = new JsonWebKey(members, XkpKeyType.JwkKeyType),
-            Pem = exported.Pem,
-        };
+        return new JsonWebKey(members, XkpKeyType.JwkKeyType);
     }
 
     #endregion
@@ -242,6 +219,9 @@ public class ContributedKeyTypeEcdhTests : BaseTests
         serviceCollection.TryAddEnumerable(
             ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
         );
+        serviceCollection.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IJsonWebKeyProjection, XkpJsonWebKeyProjection>()
+        );
         serviceCollection.AddSecretsLibrary().AddJoseLibrary();
         await using var serviceProvider = serviceCollection.BuildServiceProvider();
         var collection = serviceProvider
@@ -260,7 +240,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     #region NewKey Tests
 
     [Fact]
-    public void NewKey_WhenContributedKeyType_WritesTheEpkThroughItsDescriptor()
+    public void NewKey_WhenContributedKeyType_WritesTheEpkThroughItsProjection()
     {
         var recipientKey = CreateRecipientKey();
         var header = new Dictionary<string, object> { ["enc"] = Enc };
@@ -277,9 +257,9 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     [Fact]
     public void NewKey_WhenTheKeyTypeRequiresAPrivateMember_Throws()
     {
-        var inner = GetXkpDescriptor();
+        var inner = GetXkpProjection();
         var algorithm = CreateAlgorithm(
-            new FaultyXkpSecretKeyTypeDescriptor(
+            new FaultyXkpJsonWebKeyProjection(
                 inner,
                 new JsonWebKeyTypeDescriptor(
                     XkpKeyType.JwkKeyType.Name,
@@ -305,9 +285,9 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     [Fact]
     public void NewKey_WhenTheExportedKeyLacksARequiredMember_Throws()
     {
-        var inner = GetXkpDescriptor();
+        var inner = GetXkpProjection();
         var algorithm = CreateAlgorithm(
-            new FaultyXkpSecretKeyTypeDescriptor(
+            new FaultyXkpJsonWebKeyProjection(
                 inner,
                 new JsonWebKeyTypeDescriptor(
                     XkpKeyType.JwkKeyType.Name,
@@ -334,10 +314,8 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     public void NewKey_WhenTheKeyTypeCannotExportTheEphemeralKey_Throws()
     {
         var algorithm = CreateAlgorithm(
-            new FaultyXkpSecretKeyTypeDescriptor(
-                GetXkpDescriptor(),
-                XkpKeyType.JwkKeyType,
-                static _ => null
+            new FaultyXkpJsonWebKeyProjection(GetXkpProjection(), XkpKeyType.JwkKeyType, static _ =>
+                null
             )
         );
         var header = new Dictionary<string, object> { ["enc"] = Enc };
@@ -359,8 +337,8 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     {
         const string sizeMember = "len";
         var algorithm = CreateAlgorithm(
-            new FaultyXkpSecretKeyTypeDescriptor(
-                GetXkpDescriptor(),
+            new FaultyXkpJsonWebKeyProjection(
+                GetXkpProjection(),
                 new JsonWebKeyTypeDescriptor(
                     XkpKeyType.JwkKeyType.Name,
                     [XkpKeyType.PublicMember, sizeMember],

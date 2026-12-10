@@ -41,10 +41,12 @@ An `ISecretKeyCollection` finds a key by its ID, as a verifier does with a token
 
 ## Export a public key as a JWK
 
-Each key type has a descriptor in `ISecretKeyTypeCatalog`, which says what the type supports and exports its public key, as a `JsonWebKey` and as PEM:
+`AddJoseLibrary()` registers each key type's JSON Web Key projection in `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` with its `kid`, `use` and `alg`:
 
 ```cs snippet=SiteKeysExportJwk
 ```
+
+The key type's descriptor in `ISecretKeyTypeCatalog` exports the same key as `SubjectPublicKeyInfo` DER and PEM with `ExportPublicKey`.
 
 `ComputeThumbprint()` is the key's JWK Thumbprint (RFC 7638), SHA-256 by default, and `ComputeThumbprintUri()` its Thumbprint URI (RFC 9278).
 
@@ -75,6 +77,6 @@ Each registration extends the builder `AddSecretsLibrary()` returns and binds it
 ## Pitfalls
 
 - A key's `Use` and `Algorithm` limit what it serves when `IJwtValidator` picks it: a key whose `Use` is `enc` doesn't verify a signature. A key that declares neither serves any algorithm its type supports.
-- Keep the private half where it is needed. Give a verifier `CreateEccPublicKey`, `CreateRsaPublicKey` or a `JsonWebKey`, which holds only public members: building one from members that carry a private member throws `ArgumentException`, and `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)` tests the members first, or `ISecretKeyTypeCatalog.ContainsPrivateKeyMaterial(element)`, which resolves the element's `kty` through the registered key types; `ISecretKeyTypeCatalog.TryCreateJsonWebKey(element, out key, out descriptor)` then builds the key under its registered key type's rules.
+- Keep the private half where it is needed. Give a verifier `CreateEccPublicKey`, `CreateRsaPublicKey` or a `JsonWebKey`, which holds only public members: building one from members that carry a private member throws `ArgumentException`, and `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)` tests the members first, or `IJsonWebKeyProjectionCatalog.ContainsPrivateKeyMaterial(element)`, which resolves the element's `kty` through the registered projections; `IJsonWebKeyProjectionCatalog.TryCreateJsonWebKey(element, out key, out projection)` then builds the key under its registered key type's rules.
 - A JWK Set's keys are data from whoever published it: fetch it from a source you trust, and check `kid` and `alg` against your own expectations.
 - Credentials for a key management service come from its SDK, never from configuration.

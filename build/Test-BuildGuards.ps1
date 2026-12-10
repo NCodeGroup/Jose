@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     Checks the build guards of Directory.Build.targets and build/NCode.Jose.Boundary.targets (ADR-1538, ADR-1549,
-    ADR-1559, ADR-1589) against fixture projects.
+    ADR-1559, ADR-1589, ADR-1592) against fixture projects.
 
 .DESCRIPTION
     Copies the repository's Directory.Build.targets and build/NCode.Jose.Boundary.targets into a folder of its own under
@@ -155,6 +155,15 @@ try {
     Assert-Passes 'a package that references the allowed packages, the registration builder among them, passes' $target 'src' @($allowedPackages) 'NCode.Jose'
     Assert-Passes 'a global package reference reaches no consumer and passes' $target 'src' @($globalAnalyzer) 'NCode.Jose'
     Assert-Passes 'a test project may reference any package' $target 'tests' @($notPackable, $testReferences) 'NCode.Jose.Tests'
+
+    $jwkReference = '<ItemGroup><ProjectReference Include="..\NCode.Jwk\NCode.Jwk.csproj" /></ItemGroup>'
+    $jsonPackage = '<ItemGroup><PackageReference Include="NCode.Jose.Json" /></ItemGroup>'
+    $keyModelReferences = '<ItemGroup><ProjectReference Include="..\NCode.Jose.Secrets.Abstractions\NCode.Jose.Secrets.Abstractions.csproj" /><PackageReference Include="NCode.Buffers" /></ItemGroup>'
+    $target = 'RequireKeyModelBoundary'
+    Assert-Refuses 'the key model''s contracts that reference NCode.Jwk are refused' $target 'src' @($jwkReference) 'ADR-1592' 'Guard' 'NCode.Jose.Secrets.Abstractions'
+    Assert-Refuses 'the key model that references NCode.Jose.Json as a package is refused' $target 'src' @($jsonPackage) 'ADR-1592' 'Guard' 'NCode.Jose.Secrets'
+    Assert-Passes 'the key model that references its contracts and a foundation library passes' $target 'src' @($keyModelReferences) 'NCode.Jose.Secrets'
+    Assert-Passes 'a JOSE package may reference NCode.Jwk' $target 'src' @($jwkReference) 'NCode.Jose.Abstractions'
 
     $identityNamespace = New-GuardSource "namespace NCode.Identity.Json;`n"
     $prefixOnly = New-GuardSource "namespace NCode.JoseExtras;`n"

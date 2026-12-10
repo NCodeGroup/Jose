@@ -5,7 +5,6 @@ using System.Buffers;
 using JetBrains.Annotations;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -31,22 +30,13 @@ public interface ISecretKeyTypeDescriptor
     Type KeyClrType { get; }
 
     /// <summary>
-    /// Gets the JSON Web Key key type of keys of this type: its <c>kty</c> name, its RFC 7638 thumbprint members and
-    /// its private members. Returns <c>null</c> when keys of this type have no JSON Web Key form. A key supplied as a
-    /// JSON Web Key is matched to its descriptor by <see cref="JsonWebKeyTypeDescriptor.Name"/>. A key type a package
-    /// contributes supplies its own descriptor.
-    /// </summary>
-    // See ADR-1119.
-    JsonWebKeyTypeDescriptor? JwkKeyType { get; }
-
-    /// <summary>
     /// Gets a value indicating whether this key type uses asymmetric cryptography (its <see cref="KeyClrType"/> derives
     /// from <see cref="AsymmetricSecretKey"/>).
     /// </summary>
     bool IsAsymmetric { get; }
 
     /// <summary>
-    /// Gets a value indicating whether keys of this type expose exportable public-key material (JWK and PEM). Always
+    /// Gets a value indicating whether keys of this type expose exportable public-key material (SPKI and PEM). Always
     /// <c>false</c> for symmetric types.
     /// </summary>
     bool SupportsPublicKeyExport { get; }
@@ -118,9 +108,8 @@ public interface ISecretKeyTypeDescriptor
     );
 
     /// <summary>
-    /// Exports the <b>public</b> material of the specified key as a <c>JSON Web Key</c> and a
-    /// <c>SubjectPublicKeyInfo</c> PEM, or returns <c>null</c> when the key has no exportable public material (for
-    /// example a symmetric key, or an elliptic-curve key whose curve is not in the catalog).
+    /// Exports the <b>public</b> material of the specified key as its <c>SubjectPublicKeyInfo</c> DER and PEM, or
+    /// returns <c>null</c> when the key has no exportable public material, such as a symmetric key.
     /// </summary>
     /// <param name="secretKey">The <see cref="SecretKey"/> whose public material to export.</param>
     /// <returns>The exported public material, or <c>null</c> when none is available.</returns>

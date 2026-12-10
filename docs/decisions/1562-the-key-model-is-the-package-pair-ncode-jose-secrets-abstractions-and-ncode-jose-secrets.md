@@ -1,6 +1,6 @@
 # 1562. The key model is the package pair NCode.Jose.Secrets.Abstractions and NCode.Jose.Secrets
 
-- **Status:** Accepted
+- **Status:** Superseded by 1592
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

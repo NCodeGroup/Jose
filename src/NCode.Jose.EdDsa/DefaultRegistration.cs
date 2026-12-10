@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.KeyTypes;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.LiveCollections;
 using NCode.Registration;
@@ -28,11 +29,11 @@ public static class DefaultRegistration
     {
         /// <summary>
         /// Registers clean-room <c>OKP</c> support: the <c>OKP</c> secret-key type descriptor (generate / import /
-        /// export / deserialize) for the Ed25519, Ed448, X25519 and X448 curves, the <c>EdDSA</c>, <c>Ed25519</c> and
-        /// <c>Ed448</c> <see cref="SignatureAlgorithm"/> instances (RFC 8037, RFC 9864), and the X25519 and X448
-        /// <see cref="IEcdhKeyAgreement"/>, through which the <c>ECDH-ES</c>, <c>ECDH-ES+A128KW</c>,
-        /// <c>ECDH-ES+A192KW</c> and <c>ECDH-ES+A256KW</c> key-management algorithms accept <c>OKP</c> keys (RFC 8037
-        /// §3.2). Safe to call more than once.
+        /// export / deserialize) and its JSON Web Key projection for the Ed25519, Ed448, X25519 and X448 curves, the
+        /// <c>EdDSA</c>, <c>Ed25519</c> and <c>Ed448</c> <see cref="SignatureAlgorithm"/> instances (RFC 8037,
+        /// RFC 9864), and the X25519 and X448 <see cref="IEcdhKeyAgreement"/>, through which the <c>ECDH-ES</c>,
+        /// <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and <c>ECDH-ES+A256KW</c> key-management algorithms accept
+        /// <c>OKP</c> keys (RFC 8037 §3.2). Safe to call more than once.
         /// </summary>
         /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
         public IServiceBuilder<JoseLibrary> AddEdDsa()
@@ -44,6 +45,13 @@ public static class DefaultRegistration
                 OkpSecretKeyTypeDescriptor
             >();
             serviceCollection.TryAddEnumerable(secretKeyTypeDescriptor);
+
+            // See ADR-1592.
+            var jsonWebKeyProjection = ServiceDescriptor.Singleton<
+                IJsonWebKeyProjection,
+                OkpJsonWebKeyProjection
+            >();
+            serviceCollection.TryAddEnumerable(jsonWebKeyProjection);
 
             var algorithmDataSource = ServiceDescriptor.Singleton<
                 ICollectionDataSource<Algorithm>,

@@ -1,6 +1,6 @@
 # 1573. A JSON Web Key holds only public members, and a key that carries a private member is refused
 
-- **Status:** Accepted (amended by 1583)
+- **Status:** Accepted (amended by 1583, 1592)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 - **Amends:** 1119, 1567, 1572

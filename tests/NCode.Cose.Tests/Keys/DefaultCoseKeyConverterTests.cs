@@ -11,6 +11,7 @@ using NCode.Cose.Options;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -34,6 +35,9 @@ public class DefaultCoseKeyConverterTests
 
     private static ISecretKeyTypeCatalog KeyTypeCatalog =>
         Provider.GetRequiredService<ISecretKeyTypeCatalog>();
+
+    private static IJsonWebKeyProjectionCatalog ProjectionCatalog =>
+        Provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
 
     private static DefaultCoseKeyConverter CreateConverter(
         CoseKeyTypeDescriptor[]? keyTypes = null,
@@ -60,6 +64,7 @@ public class DefaultCoseKeyConverterTests
             ),
             catalog,
             KeyTypeCatalog,
+            ProjectionCatalog,
             Microsoft.Extensions.Options.Options.Create(options ?? new CoseOptions())
         );
     }
@@ -105,10 +110,10 @@ public class DefaultCoseKeyConverterTests
 
     private static string ExportedMember(SecretKey key, string member)
     {
-        Assert.True(KeyTypeCatalog.TryGet(key.KeyType, out var descriptor));
-        var exported = descriptor.ExportPublicKey(key);
+        Assert.True(ProjectionCatalog.TryGet(key.KeyType, out var projection));
+        var exported = projection.ExportPublicKey(key);
         Assert.NotNull(exported);
-        var value = exported.Jwk.GetMember(member);
+        var value = exported.GetMember(member);
         Assert.NotNull(value);
         return value;
     }

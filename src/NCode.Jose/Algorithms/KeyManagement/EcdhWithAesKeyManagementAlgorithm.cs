@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Exceptions;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 
@@ -15,7 +16,9 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// Provides an implementation of <see cref="KeyManagementAlgorithm"/> that uses the <c>ECDH-ES with AES</c>
 /// cryptographic algorithm for key management.
 /// </summary>
-/// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors write and read the
+/// <param name="secretKeyTypeCatalog">The registered key types, whose descriptors import the ephemeral public
+/// key of the <c>epk</c>.</param>
+/// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which write and read the
 /// <c>epk</c>.</param>
 /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
 /// it.</param>
@@ -26,11 +29,19 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 // See ADR-1575.
 internal class EcdhWithAesKeyManagementAlgorithm(
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
+    IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
     IEnumerable<IEcdhKeyAgreement> keyAgreements,
     IAesKeyWrap aesKeyWrap,
     string code,
     int kekSizeBits
-) : EcdhKeyManagementAlgorithm(secretKeyTypeCatalog, keyAgreements, code, isDirectAgreement: false)
+)
+    : EcdhKeyManagementAlgorithm(
+        secretKeyTypeCatalog,
+        jsonWebKeyProjectionCatalog,
+        keyAgreements,
+        code,
+        isDirectAgreement: false
+    )
 {
     private IAesKeyWrap AesKeyWrap { get; } = aesKeyWrap;
 

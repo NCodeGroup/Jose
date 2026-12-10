@@ -3,8 +3,10 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.Signature;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -24,6 +26,8 @@ public class AkpIntegrationTests
 
     private static AkpSecretKeyTypeDescriptor CreateDescriptor() =>
         new(BaseTests.SecretKeyMaterialProtector);
+
+    private static AkpJsonWebKeyProjection CreateProjection() => new();
 
     private static MLDsaAlgorithm Resolve(string name) =>
         name switch
@@ -93,6 +97,12 @@ public class AkpIntegrationTests
         return Assert.IsType<AkpSecretKey>(secretKey, exactMatch: false);
     }
 
+    private static AkpSecretKey ImportJwk(AkpSecretKeyTypeDescriptor descriptor, JsonWebKey jwk)
+    {
+        var parameters = CreateProjection().ReadPublicKey(jwk.AsElement());
+        return ImportPublicKey(descriptor, parameters.Format, parameters.KeyMaterial);
+    }
+
     #endregion
 
     #region GenerateSignVerify
@@ -151,7 +161,7 @@ public class AkpIntegrationTests
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
-    public void ExportImportJwk_VerifiesSignatureWithPublicKey(string name)
+    public void ExportPublicKey_ThenReadPublicKey_VerifiesSignatureWithPublicKey(string name)
     {
         if (!MLDsa.IsSupported)
             return;
@@ -164,16 +174,12 @@ public class AkpIntegrationTests
         var signature = new byte[algorithm.GetSignatureSizeBytes(KeySizeBitsOf(name))];
         Assert.True(algorithm.TrySign(privateKey, message, signature, out _));
 
-        var exported = descriptor.ExportPublicKey(privateKey);
+        var exported = CreateProjection().ExportPublicKey(privateKey);
         Assert.NotNull(exported);
-        Assert.Equal("AKP", exported.Jwk.KeyType);
-        Assert.Equal(name, exported.Jwk.Algorithm);
+        Assert.Equal("AKP", exported.KeyType);
+        Assert.Equal(name, exported.Algorithm);
 
-        var publicKey = ImportPublicKey(
-            descriptor,
-            SecretKeyImportFormats.Jwk,
-            System.Text.Json.JsonSerializer.Serialize(exported.Jwk)
-        );
+        var publicKey = ImportJwk(descriptor, exported);
 
         Assert.False(publicKey.HasPrivateKey);
         Assert.True(algorithm.Verify(publicKey, message, signature));
@@ -216,11 +222,11 @@ public class AkpIntegrationTests
         var descriptor = CreateDescriptor();
         var privateKey = GeneratePrivateKey(descriptor, "ML-DSA-44");
 
-        var exported = descriptor.ExportPublicKey(privateKey);
+        var exported = CreateProjection().ExportPublicKey(privateKey);
 
         Assert.NotNull(exported);
-        Assert.Equal(keyId, exported.Jwk.KeyId);
-        Assert.Equal(use, exported.Jwk.PublicKeyUse);
+        Assert.Equal(keyId, exported.KeyId);
+        Assert.Equal(use, exported.PublicKeyUse);
     }
 
     [Theory]
@@ -234,13 +240,9 @@ public class AkpIntegrationTests
         var algorithm = CreateAlgorithm(name);
         var privateKey = GeneratePrivateKey(descriptor, name);
 
-        var exported = descriptor.ExportPublicKey(privateKey);
+        var exported = CreateProjection().ExportPublicKey(privateKey);
         Assert.NotNull(exported);
-        var publicKey = ImportPublicKey(
-            descriptor,
-            SecretKeyImportFormats.Jwk,
-            System.Text.Json.JsonSerializer.Serialize(exported.Jwk)
-        );
+        var publicKey = ImportJwk(descriptor, exported);
 
         var signature = new byte[algorithm.GetSignatureSizeBytes(KeySizeBitsOf(name))];
 
@@ -295,25 +297,19 @@ public class AkpIntegrationTests
     [Fact]
     public void JwkKeyType_IsAkp()
     {
-        Assert.Same(JsonWebKeyTypeDescriptors.Akp, CreateDescriptor().JwkKeyType);
+        Assert.Same(JsonWebKeyTypeDescriptors.Akp, CreateProjection().JwkKeyType);
     }
 
     [Theory]
     [InlineData("priv")]
     [InlineData("d")]
-    public void ImportJwk_WhenPrivateMemberPresent_Throws(string privateMember)
+    public void ReadPublicKey_WhenPrivateMemberPresent_Throws(string privateMember)
     {
-        var descriptor = CreateDescriptor();
         var jwk = $$"""{"kty":"AKP","alg":"ML-DSA-44","pub":"AAAA","{{privateMember}}":"AAAA"}""";
-        var parameters = new SecretKeyImportParameters
-        {
-            Format = SecretKeyImportFormats.Jwk,
-            KeyMaterial = jwk,
-        };
+        var element = JsonElement.Parse(jwk);
 
-        var keyMaterial = BufferFactory.CreateArrayBufferWriter();
         var exception = Assert.Throws<ArgumentException>(() =>
-            descriptor.ImportPublicKeyMaterial(parameters, ref keyMaterial)
+            CreateProjection().ReadPublicKey(element)
         );
 
         Assert.Contains("private key material", exception.Message, StringComparison.Ordinal);

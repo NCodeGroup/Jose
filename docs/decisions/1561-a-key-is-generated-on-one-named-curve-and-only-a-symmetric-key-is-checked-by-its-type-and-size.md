@@ -1,6 +1,6 @@
 # 1561. A key is generated on one named curve, and only a symmetric key is checked by its type and size
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

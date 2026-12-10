@@ -1,6 +1,6 @@
 # 1068. Elliptic curves are one extensible catalog, and an imported point is checked against its curve
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1592)
 - **Date:** 2026-11-05
 - **Deciders:** NCode Group
 

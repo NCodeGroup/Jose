@@ -11,6 +11,7 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -47,6 +48,9 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
         );
         serviceCollection.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IJsonWebKeyProjection, XkpJsonWebKeyProjection>()
+        );
+        serviceCollection.TryAddEnumerable(
             ServiceDescriptor.Singleton<ICollectionDataSource<Algorithm>, XkpAlgorithmDataSource>()
         );
         ServiceProvider = serviceCollection.BuildServiceProvider();
@@ -69,9 +73,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 
     private XkpSecretKey CreateSigningKey()
     {
-        Assert.True(
-            SecretKeyTypeCatalog.TryGetByJwkKeyType(XkpKeyType.JwkKeyType.Name, out var descriptor)
-        );
+        Assert.True(SecretKeyTypeCatalog.TryGet(XkpKeyType.SecretKeyTypeName, out var descriptor));
         using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
         IBufferWriter<byte> keyMaterialWriter = keyMaterial;
         using var generated = descriptor.GenerateKeyMaterial(
@@ -164,8 +166,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
     public async Task CreateProofAsync_WhenContributedKeyType_ValidatesWithKeyThumbprint()
     {
         var secretKey = CreateSigningKey();
-        Assert.True(SecretKeyTypeCatalog.TryGet(secretKey.KeyType, out var descriptor));
-        var exported = descriptor.ExportPublicKey(secretKey);
+        var exported = new XkpJsonWebKeyProjection().ExportPublicKey(secretKey);
         Assert.NotNull(exported);
         var proof = await ProofService.CreateProofAsync(
             new DPoPProofCreationOptions
@@ -189,7 +190,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         Assert.Equal(AlgorithmCode, result.Algorithm);
         Assert.Equal(XkpKeyType.JwkKeyType.Name, result.PublicKey.KeyType);
         Assert.Same(XkpKeyType.JwkKeyType, result.PublicKey.KeyTypeDescriptor);
-        Assert.Equal(exported.Jwk.ComputeThumbprint(), result.JwkThumbprint);
+        Assert.Equal(exported.ComputeThumbprint(), result.JwkThumbprint);
     }
 
     #endregion

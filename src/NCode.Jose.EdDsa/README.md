@@ -11,8 +11,8 @@ X25519 and X448 (RFC 7748), with no third-party cryptographic dependency.
 ## Registration
 
 `builder.AddEdDsa()` extends the `IServiceBuilder<JoseLibrary>` that `AddJoseLibrary()` returns. It registers the OKP
-key type, the signature algorithms and the X25519 and X448 key agreements, through which `ECDH-ES` and `ECDH-ES+A128KW`,
-`+A192KW` and `+A256KW` accept OKP keys. It is safe to call more than once.
+key type and its JSON Web Key projection, the signature algorithms and the X25519 and X448 key agreements, through which
+`ECDH-ES` and `ECDH-ES+A128KW`, `+A192KW` and `+A256KW` accept OKP keys. It is safe to call more than once.
 
 ## Related Packages
 

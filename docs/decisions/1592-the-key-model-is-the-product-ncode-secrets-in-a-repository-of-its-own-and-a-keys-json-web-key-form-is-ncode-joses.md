@@ -1,10 +1,10 @@
 # 1592. The key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 - **Supersedes:** 1562
-- **Amends:** 1119, 1538, 1560, 1569, 1584, 1585
+- **Amends:** 1068, 1118, 1119, 1389, 1390, 1538, 1560, 1561, 1569, 1573, 1580, 1584, 1585
 
 ## Context
 
@@ -86,14 +86,14 @@ implements.**
    API. NCode.Jose's packages reference `NCode.Secrets.Abstractions` as a package; nothing references the other way.
 3. **The key model has no JSON Web Key form.** `ExportedPublicKey` carries a key's SPKI and its PEM; a key type
    descriptor declares no JWK key type; the catalog finds a descriptor by key type alone; and a public key is imported
-   from PEM, SPKI or a certificate, never from a JWK. `SecretKeyUses` keeps `sig` and `enc` as constants of its own,
-   equal to the JWK `use` values. Algorithm and curve identifiers stay open strings drawn from the IANA JOSE registries
+   from PEM or a certificate, never from a JWK. `SecretKeyUses` keeps `sig` and `enc` as constants of its own, equal to
+   the JWK `use` values. Algorithm and curve identifiers stay open strings drawn from the IANA JOSE registries
    ([ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md)).
 4. **The JSON Web Key seam is NCode.Jose's.** `NCode.Jose.Abstractions` holds, in `JsonWebKeys/` (namespace
    `NCode.Jose.JsonWebKeys`), a key type's JSON Web Key projection and its catalog. A projection names its secret key
-   type and its `JsonWebKeyTypeDescriptor`, exports a key's public half as a `JsonWebKey` carrying the `kid`, `use` and
-   `alg` of its metadata, and imports a public JWK by reading it into the SPKI, or the leaf certificate of its `x5c`,
-   that the key model imports. The catalog finds a projection by secret key type or by `kty`, and holds the
+   type and its `JsonWebKeyTypeDescriptor`, exports a key's public half as a `JsonWebKey` carrying its `kid`, `use` and
+   `alg`, and imports a public JWK by reading it into the SPKI, or the leaf certificate of its `x5c`, that the key
+   model imports. The catalog finds a projection by secret key type or by `kty`, and holds the
    `ContainsPrivateKeyMaterial` and `TryCreateJsonWebKey` members, with the behavior ADR-1584 and ADR-1585 define.
    `NCode.Jose` implements the seam. `AddJoseLibrary()` registers the projections of the key types NCode.Secrets
    ships, and `AddEdDsa()` registers OKP's. ADR-1119 decisions 5 and 9 hold for the projections and their catalog.
@@ -119,8 +119,13 @@ implements.**
 
 This record amends ADR-1538 decisions 3 and 4 (the key model and its providers are not packages of NCode.Jose),
 ADR-1560 decisions 1 and 7 (a descriptor declares no JWK key type, and `jwk` is no import format of the key model),
-ADR-1569 decision 1 (the provider packages' names), ADR-1119 decisions 5 and 9, and ADR-1584 and ADR-1585 (their members
-belong to the projection catalog).
+ADR-1569 decision 1 (the provider packages' names), ADR-1119 decisions 5 and 9, ADR-1068 decisions 5 and 6,
+ADR-1118 decision 2, ADR-1389 decision 8 and ADR-1390 decision 6 (a descriptor neither publishes nor parses a key's
+JSON Web Key, its projection does), ADR-1580 decision 4 (a projection reads the proof's `jwk` and the descriptor
+imports what it returns), ADR-1561 decision 4 (a descriptor exports any elliptic-curve key's SubjectPublicKeyInfo and
+PEM, and only the elliptic-curve projection omits a curve the catalog does not hold), ADR-1573 decisions 6 and 7 (the
+projection catalog resolves a key type for the screen, and a key's JSON Web Key form is NCode.Jose's, not the key
+model's), and ADR-1584 and ADR-1585 (their members belong to the projection catalog).
 
 ## Options considered
 

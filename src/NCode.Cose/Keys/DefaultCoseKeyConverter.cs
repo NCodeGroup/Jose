@@ -10,8 +10,8 @@ using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Options;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
-using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
@@ -19,20 +19,24 @@ using NCode.Jwk;
 namespace NCode.Cose.Keys;
 
 /// <summary>
-/// Provides the default implementation of <see cref="ICoseKeyConverter"/>: a COSE_Key is mapped onto a JSON Web Key and
-/// imported through the registered secret key types, so every asymmetric key type the JOSE stack serves can be read.
+/// Provides the default implementation of <see cref="ICoseKeyConverter"/>: a COSE_Key is mapped onto a JSON Web Key,
+/// read by its key type's JSON Web Key projection and imported through the registered secret key types, so every
+/// asymmetric key type the JOSE stack serves can be read.
 /// </summary>
 // See ADR-1409.
 internal class DefaultCoseKeyConverter(
     ICoseKeyTypeCatalog keyTypeCatalog,
     ICoseAlgorithmCatalog algorithmCatalog,
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
+    IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
     IOptions<CoseOptions> options
 ) : ICoseKeyConverter
 {
     private ICoseKeyTypeCatalog KeyTypeCatalog { get; } = keyTypeCatalog;
     private ICoseAlgorithmCatalog AlgorithmCatalog { get; } = algorithmCatalog;
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; } =
+        jsonWebKeyProjectionCatalog;
     private CoseOptions Options { get; } = options.Value;
 
     private static CoseException InvalidKey(string message, Exception? inner = null) =>
@@ -135,15 +139,14 @@ internal class DefaultCoseKeyConverter(
         ArgumentNullException.ThrowIfNull(secretKey);
 
         if (
-            !SecretKeyTypeCatalog.TryGet(secretKey.KeyType, out var secretKeyDescriptor)
-            || secretKeyDescriptor.ExportPublicKey(secretKey) is not { } exported
+            !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
+            || projection.ExportPublicKey(secretKey) is not { } jwk
         )
             throw new ArgumentException(
                 "The key has no public form and cannot be written as a COSE_Key.",
                 nameof(secretKey)
             );
 
-        var jwk = exported.Jwk;
         if (!KeyTypeCatalog.TryGetKeyTypeByJwkKeyType(jwk.KeyType, out var descriptor))
             throw new ArgumentException(
                 "The key type of the key is not a registered COSE key type.",
@@ -394,13 +397,12 @@ internal class DefaultCoseKeyConverter(
     )
     {
         if (
-            !SecretKeyTypeCatalog.TryGetByJwkKeyType(
+            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(
                 descriptor.JwkKeyType,
-                out var secretKeyDescriptor
+                out var projection
             )
+            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var secretKeyDescriptor)
             || !secretKeyDescriptor.IsAsymmetric
-            || secretKeyDescriptor.JwkKeyType is not { } jwkKeyType
-            || !secretKeyDescriptor.PublicKeyImportFormats.Contains(SecretKeyImportFormats.Jwk)
         )
             throw Unsupported(
                 CoseFailureCodes.UnsupportedKeyType,
@@ -409,17 +411,15 @@ internal class DefaultCoseKeyConverter(
 
         try
         {
+            var jwkKeyType = projection.JwkKeyType;
             var element = members.Deserialize<JsonElement>();
             if (JsonWebKey.ContainsPrivateKeyMaterial(element, jwkKeyType))
                 throw InvalidKey("The COSE_Key carries private key material.");
 
             var jwk = new JsonWebKey(element, jwkKeyType);
+            var jwkElement = jwk.AsElement();
 
-            var importParameters = new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwk.ToJsonString(),
-            };
+            var importParameters = projection.ReadPublicKey(jwkElement);
             var keyMetadata = new KeyMetadata
             {
                 KeyId = keyId,

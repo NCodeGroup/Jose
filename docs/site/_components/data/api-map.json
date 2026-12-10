@@ -154,7 +154,7 @@
         "namespace NCode.Jose.Secrets.KeyMaterial;",
         "public sealed class ExportedPublicKey"
       ],
-      "summary": "Represents the exported public material of an asymmetric secret key, produced by a `ISecretKeyTypeDescriptor` — a `JSON Web Key` (RFC 7517) object and a `SubjectPublicKeyInfo` PEM. No private key material is included.",
+      "summary": "Represents the exported public material of an asymmetric secret key, produced by a `ISecretKeyTypeDescriptor` — its `SubjectPublicKeyInfo` DER and PEM. No private key material is included.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets.Abstractions"
     },
@@ -363,19 +363,6 @@
         "public interface ISecretKeyTypeDescriptor"
       ],
       "summary": "Describes a single secret key type (for example `symmetric`, `rsa`, or `ecc`) and its intrinsic capabilities. The set of registered descriptors is the single source of truth for which key types exist, how their key sizes are validated, how their material is generated, imported, deserialized, and which expose exportable public-key material.",
-      "page": "/guides/keys/",
-      "package": "NCode.Jose.Secrets.Abstractions"
-    },
-    {
-      "id": "ncode-jose-secrets-keytypes-secretkeytypecatalogextensions",
-      "group": "ncode-jose-secrets-abstractions",
-      "type": "SecretKeyTypeCatalogExtensions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Secrets.KeyTypes;",
-        "public static class SecretKeyTypeCatalogExtensions"
-      ],
-      "summary": "Provides extension members for the `ISecretKeyTypeCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered key types' rules.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets.Abstractions"
     },
@@ -895,7 +882,7 @@
         "namespace NCode.Jose.Secrets;",
         "public static class SecretKeyUses"
       ],
-      "summary": "Contains constants for the `Use` property. Its values are the JSON Web Key `use` values of `JsonWebKeyUses`. https://datatracker.ietf.org/doc/html/rfc7517#section-4.2",
+      "summary": "Contains constants for the `Use` property. Its values are the JSON Web Key `use` values of RFC 7517 §4.2.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets.Abstractions"
     },
@@ -934,7 +921,7 @@
         "namespace NCode.Jose.Secrets.KeyTypes;",
         "public sealed class AkpSecretKeyTypeDescriptor"
       ],
-      "summary": "The built-in `ISecretKeyTypeDescriptor` for `AKP` (Algorithm Key Pair) keys backing post-quantum `ML-DSA` (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public `JWK` (`kty`=`AKP`) / `PEM` material, and deserializes stored `PKCS#8` / `SPKI` DER into `AkpSecretKey` instances, which hold the private key protected in memory.",
+      "summary": "The built-in `ISecretKeyTypeDescriptor` for `AKP` (Algorithm Key Pair) keys backing post-quantum `ML-DSA` (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public `PEM` material, and deserializes stored `PKCS#8` / `SPKI` DER into `AkpSecretKey` instances, which hold the private key protected in memory.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets"
     },
@@ -947,7 +934,7 @@
         "namespace NCode.Jose.Secrets.KeyTypes;",
         "public abstract class AsymmetricSecretKeyTypeDescriptor"
       ],
-      "summary": "Provides the common import and deserialization logic shared by the asymmetric (RSA / ECC) secret-key-type descriptors: the `JWK` / `PEM` / certificate import dispatch (public-only), and the `PKCS#8` / `SPKI` / `X.509` deserialization dispatch. Family-specific parsing is delegated to the abstract hooks a concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom asymmetric key types.",
+      "summary": "Provides the common import and deserialization logic shared by the asymmetric (RSA / ECC) secret-key-type descriptors: the `PEM` / certificate import dispatch (public-only), and the `PKCS#8` / `SPKI` / `X.509` deserialization dispatch. Family-specific parsing is delegated to the abstract hooks a concrete RSA or ECC descriptor implements. Applications can derive from this base to add support for custom asymmetric key types.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets"
     },
@@ -1558,7 +1545,7 @@
         "namespace NCode.Jose.Algorithms;",
         "public interface IEcdhKeyAgreement"
       ],
-      "summary": "Performs the Diffie-Hellman key agreement of the `ECDH-ES` key-management algorithms (RFC 7518 §4.6) over the keys of one key type, such as `EC` keys (RFC 7518) or `OKP` X25519 and X448 keys (RFC 8037 §3.2). The `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW` and `ECDH-ES+A256KW` algorithms accept every key type that has a registered agreement, so a package that contributes a key type contributes its agreement through dependency injection and the algorithms serve it without changing. The algorithm writes and reads the ephemeral public key (`epk`) as a JSON Web Key through the key type's `ISecretKeyTypeDescriptor`, so the agreement handles key material only, never JSON.",
+      "summary": "Performs the Diffie-Hellman key agreement of the `ECDH-ES` key-management algorithms (RFC 7518 §4.6) over the keys of one key type, such as `EC` keys (RFC 7518) or `OKP` X25519 and X448 keys (RFC 8037 §3.2). The `ECDH-ES`, `ECDH-ES+A128KW`, `ECDH-ES+A192KW` and `ECDH-ES+A256KW` algorithms accept every key type that has a registered agreement, so a package that contributes a key type contributes its agreement through dependency injection and the algorithms serve it without changing. The algorithm writes and reads the ephemeral public key (`epk`) as a JSON Web Key through the key type's `IJsonWebKeyProjection` and imports it through the key type's `ISecretKeyTypeDescriptor`, so the agreement handles key material only, never JSON.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -2109,6 +2096,45 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-jsonwebkeys-ijsonwebkeyprojection",
+      "group": "ncode-jose-abstractions",
+      "type": "IJsonWebKeyProjection",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public interface IJsonWebKeyProjection"
+      ],
+      "summary": "Projects the keys of one secret key type onto their JSON Web Key (RFC 7517) form: it exports a key's public half as a `JsonWebKey` and reads a public JSON Web Key into the public key material the key model imports.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-jsonwebkeys-ijsonwebkeyprojectioncatalog",
+      "group": "ncode-jose-abstractions",
+      "type": "IJsonWebKeyProjectionCatalog",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public interface IJsonWebKeyProjectionCatalog"
+      ],
+      "summary": "Provides lookup over the registered `IJsonWebKeyProjection` instances, by secret key type and by JSON Web Key `kty`.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-jsonwebkeys-jsonwebkeyprojectioncatalogextensions",
+      "group": "ncode-jose-abstractions",
+      "type": "JsonWebKeyProjectionCatalogExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public static class JsonWebKeyProjectionCatalogExtensions"
+      ],
+      "summary": "Provides extension members for the `IJsonWebKeyProjectionCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered projections' rules.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-defaultregistration",
       "group": "ncode-jose",
       "type": "DefaultRegistration",
@@ -2156,7 +2182,7 @@
         "namespace NCode.Jose.EdDsa.KeyTypes;",
         "public sealed class OkpSecretKeyTypeDescriptor"
       ],
-      "summary": "The `ISecretKeyTypeDescriptor` for `OKP` (Octet Key Pair) keys (RFC 8037): the `EdDSA` signing curves Ed25519 and Ed448 and the `ECDH-ES` key-agreement curves X25519 and X448. Generates private keys, imports public `JWK`/`PEM` material, and deserializes stored `PKCS#8`/`SPKI` DER into `OkpSecretKey` instances, which hold the private key protected in memory.",
+      "summary": "The `ISecretKeyTypeDescriptor` for `OKP` (Octet Key Pair) keys (RFC 8037): the `EdDSA` signing curves Ed25519 and Ed448 and the `ECDH-ES` key-agreement curves X25519 and X448. Generates private keys, imports public `PEM` material, and deserializes stored `PKCS#8`/`SPKI` DER into `OkpSecretKey` instances, which hold the private key protected in memory.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.EdDsa"
     },

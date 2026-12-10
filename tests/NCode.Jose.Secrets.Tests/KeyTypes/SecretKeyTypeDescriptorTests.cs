@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -84,24 +83,6 @@ public class SecretKeyTypeDescriptorTests : BaseTests
         var descriptor = Ecc();
         Assert.True(descriptor.IsAsymmetric);
         Assert.True(descriptor.SupportsPublicKeyExport);
-    }
-
-    [Fact]
-    public void Symmetric_JwkKeyType_IsOct()
-    {
-        Assert.Same(JsonWebKeyTypeDescriptors.Oct, Symmetric().JwkKeyType);
-    }
-
-    [Fact]
-    public void Rsa_JwkKeyType_IsRsa()
-    {
-        Assert.Same(JsonWebKeyTypeDescriptors.Rsa, Rsa().JwkKeyType);
-    }
-
-    [Fact]
-    public void Ecc_JwkKeyType_IsEc()
-    {
-        Assert.Same(JsonWebKeyTypeDescriptors.Ec, Ecc().JwkKeyType);
     }
 
     [Theory]

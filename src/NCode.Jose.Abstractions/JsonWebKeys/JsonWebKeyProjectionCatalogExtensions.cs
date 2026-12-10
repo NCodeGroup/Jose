@@ -6,18 +6,19 @@ using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jwk;
 
-namespace NCode.Jose.Secrets.KeyTypes;
+namespace NCode.Jose.JsonWebKeys;
 
 /// <summary>
-/// Provides extension members for the <see cref="ISecretKeyTypeCatalog"/> abstraction that screen a JSON Web Key
-/// element for private key material and build a <see cref="JsonWebKey"/> from it under the registered key types' rules.
+/// Provides extension members for the <see cref="IJsonWebKeyProjectionCatalog"/> abstraction that screen a JSON Web Key
+/// element for private key material and build a <see cref="JsonWebKey"/> from it under the registered projections'
+/// rules.
 /// </summary>
-// See ADR-1584 and ADR-1585.
+// See ADR-1584, ADR-1585 and ADR-1592.
 [PublicAPI]
-public static class SecretKeyTypeCatalogExtensions
+public static class JsonWebKeyProjectionCatalogExtensions
 {
-    /// <param name="catalog">The <see cref="ISecretKeyTypeCatalog"/> instance.</param>
-    extension(ISecretKeyTypeCatalog catalog)
+    /// <param name="catalog">The <see cref="IJsonWebKeyProjectionCatalog"/> instance.</param>
+    extension(IJsonWebKeyProjectionCatalog catalog)
     {
         /// <summary>
         /// Determines whether a JSON Web Key element carries private or secret key material. The element is screened
@@ -36,10 +37,10 @@ public static class SecretKeyTypeCatalogExtensions
 
             if (
                 TryReadKeyType(element, out var kty)
-                && TryResolveRegistered(catalog, kty, out _, out var jwkKeyType)
+                && catalog.TryGetByJwkKeyType(kty, out var registered)
             )
             {
-                return JsonWebKey.ContainsPrivateKeyMaterial(element, jwkKeyType);
+                return JsonWebKey.ContainsPrivateKeyMaterial(element, registered.JwkKeyType);
             }
 
             if (JsonWebKey.ContainsPrivateKeyMaterial(element, keyTypeDescriptor: null))
@@ -47,9 +48,9 @@ public static class SecretKeyTypeCatalogExtensions
 
             foreach (var member in element.EnumerateObject())
             {
-                foreach (var registered in catalog.Descriptors)
+                foreach (var projection in catalog.Projections)
                 {
-                    if (registered.JwkKeyType?.PrivateMembers.Contains(member.Name) ?? false)
+                    if (projection.JwkKeyType.PrivateMembers.Contains(member.Name))
                         return true;
                 }
             }
@@ -60,14 +61,14 @@ public static class SecretKeyTypeCatalogExtensions
         /// <summary>
         /// Builds a <see cref="JsonWebKey"/> from a JSON Web Key element under the rules of its registered key type.
         /// An element whose <c>kty</c> is registered is built under that key type's rules; an element whose
-        /// <c>kty</c> is not registered, or names a key type with no JSON Web Key form, is built under the standard
-        /// rules once no member is a standard private member name or any registered key type's private member.
+        /// <c>kty</c> is not registered is built under the standard rules once no member is a standard private member
+        /// name or any registered key type's private member.
         /// </summary>
         /// <param name="element">The JWK members as a JSON object.</param>
         /// <param name="key">When this method returns <c>true</c>, the built key; otherwise <c>null</c>.</param>
-        /// <param name="descriptor">
-        /// When this method returns <c>true</c>, the descriptor of the key's registered key type, or <c>null</c> when
-        /// its <c>kty</c> is not registered or names a key type with no JSON Web Key form; otherwise <c>null</c>.
+        /// <param name="projection">
+        /// When this method returns <c>true</c>, the projection of the key's registered key type, or <c>null</c> when
+        /// its <c>kty</c> is not registered; otherwise <c>null</c>.
         /// </param>
         /// <returns>
         /// <c>true</c> when the element has a non-empty string <c>kty</c> and the key is built; <c>false</c> when its
@@ -82,7 +83,7 @@ public static class SecretKeyTypeCatalogExtensions
         public bool TryCreateJsonWebKey(
             JsonElement element,
             [NotNullWhen(true)] out JsonWebKey? key,
-            out ISecretKeyTypeDescriptor? descriptor
+            out IJsonWebKeyProjection? projection
         )
         {
             ArgumentNullException.ThrowIfNull(catalog);
@@ -91,14 +92,14 @@ public static class SecretKeyTypeCatalogExtensions
             if (!TryReadKeyType(element, out var kty))
             {
                 key = null;
-                descriptor = null;
+                projection = null;
                 return false;
             }
 
-            if (TryResolveRegistered(catalog, kty, out var registered, out var jwkKeyType))
+            if (catalog.TryGetByJwkKeyType(kty, out var registered))
             {
-                key = new JsonWebKey(element, jwkKeyType);
-                descriptor = registered;
+                key = new JsonWebKey(element, registered.JwkKeyType);
+                projection = registered;
                 return true;
             }
 
@@ -111,7 +112,7 @@ public static class SecretKeyTypeCatalogExtensions
             }
 
             key = new JsonWebKey(element);
-            descriptor = null;
+            projection = null;
             return true;
         }
     }
@@ -146,43 +147,6 @@ public static class SecretKeyTypeCatalogExtensions
         }
 
         kty = null;
-        return false;
-    }
-
-    /// <summary>
-    /// Resolves a <c>kty</c> to its registered key type and that type's JSON Web Key rules, the one lookup the screen
-    /// and the builder share.
-    /// </summary>
-    /// <param name="catalog">The <see cref="ISecretKeyTypeCatalog"/> to look the key type up in.</param>
-    /// <param name="kty">The element's <c>kty</c>.</param>
-    /// <param name="descriptor">
-    /// When this method returns <c>true</c>, the registered key type's descriptor; otherwise <c>null</c>.
-    /// </param>
-    /// <param name="jwkKeyType">
-    /// When this method returns <c>true</c>, the key type's JSON Web Key rules; otherwise <c>null</c>.
-    /// </param>
-    /// <returns>
-    /// <c>true</c> when the <c>kty</c> is registered to a key type with a JSON Web Key form; otherwise <c>false</c>.
-    /// </returns>
-    private static bool TryResolveRegistered(
-        ISecretKeyTypeCatalog catalog,
-        string kty,
-        [NotNullWhen(true)] out ISecretKeyTypeDescriptor? descriptor,
-        [NotNullWhen(true)] out JsonWebKeyTypeDescriptor? jwkKeyType
-    )
-    {
-        if (
-            catalog.TryGetByJwkKeyType(kty, out var registered)
-            && registered.JwkKeyType is { } rules
-        )
-        {
-            descriptor = registered;
-            jwkKeyType = rules;
-            return true;
-        }
-
-        descriptor = null;
-        jwkKeyType = null;
         return false;
     }
 }

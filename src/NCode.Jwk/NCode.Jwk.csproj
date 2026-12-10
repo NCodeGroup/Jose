@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jwk</RootNamespace>
     <PackageTags>jwk;jwks;json-web-key;jwk-thumbprint;jose;akp;post-quantum;pqc;ml-dsa;fips-204;quantum-safe;dotnet</PackageTags>
-    <Description>First-class JSON Web Key (JWK) and JSON Web Key Set (JWKS) types for NCode.Jose, with JWK Thumbprint (RFC 7517 / 7638 / 9278), for every key type, the post-quantum AKP keys of ML-DSA (RFC 9964) among them — a rich, serializable key model shared by the JOSE and Secrets libraries.</Description>
+    <Description>First-class JSON Web Key (JWK) and JSON Web Key Set (JWKS) types for NCode.Jose, with JWK Thumbprint (RFC 7517 / 7638 / 9278), for every key type, the post-quantum AKP keys of ML-DSA (RFC 9964) among them — a rich, serializable key model used by the JOSE libraries.</Description>
   </PropertyGroup>
 
   <ItemGroup>

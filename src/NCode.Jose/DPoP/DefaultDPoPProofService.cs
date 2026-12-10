@@ -9,7 +9,7 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
-using NCode.Jose.Secrets.KeyMaterial;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
@@ -18,15 +18,16 @@ namespace NCode.Jose.DPoP;
 
 /// <summary>
 /// Provides the default implementation of the <see cref="IDPoPProofService"/> abstraction (RFC 9449 §4). The proof's
-/// embedded public <c>jwk</c> is imported through the registered secret key types and its signature is verified by the
-/// registered JOSE signature algorithms, so every asymmetric key type and algorithm the JOSE stack supports is
-/// available to DPoP without a parallel cryptographic code path.
+/// embedded public <c>jwk</c> is read by its key type's JSON Web Key projection and imported through the registered
+/// secret key types and its signature is verified by the registered JOSE signature algorithms, so every asymmetric
+/// key type and algorithm the JOSE stack supports is available to DPoP without a parallel cryptographic code path.
 /// </summary>
 internal class DefaultDPoPProofService(
     TimeProvider timeProvider,
     IJoseSerializer joseSerializer,
     IAlgorithmCollectionProvider algorithmCollectionProvider,
-    ISecretKeyTypeCatalog secretKeyTypeCatalog
+    ISecretKeyTypeCatalog secretKeyTypeCatalog,
+    IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog
 ) : IDPoPProofService
 {
     private const int JtiSizeBytes = 16;
@@ -39,6 +40,8 @@ internal class DefaultDPoPProofService(
     private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
         algorithmCollectionProvider;
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; } =
+        jsonWebKeyProjectionCatalog;
 
     /// <inheritdoc />
     public async ValueTask<string> CreateProofAsync(
@@ -57,8 +60,8 @@ internal class DefaultDPoPProofService(
         }
 
         if (
-            !SecretKeyTypeCatalog.TryGet(secretKey.KeyType, out var descriptor)
-            || descriptor.ExportPublicKey(secretKey) is not { } exportedPublicKey
+            !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
+            || projection.ExportPublicKey(secretKey) is not { } publicJwk
         )
         {
             throw new ArgumentException(
@@ -90,7 +93,7 @@ internal class DefaultDPoPProofService(
             payload[JoseClaimNames.Payload.Nonce] = options.Nonce;
 
         // The proof carries its public key in the 'jwk' header instead of a 'kid' (RFC 9449 §4.2).
-        var jwkElement = exportedPublicKey.Jwk.AsElement();
+        var jwkElement = publicJwk.AsElement();
         var signature = new JoseSignatureOptions(signingCredentials)
         {
             TokenType = JoseTokenTypes.DPoPJwt,
@@ -273,14 +276,16 @@ internal class DefaultDPoPProofService(
         }
 
         if (
-            !SecretKeyTypeCatalog.TryGetByJwkKeyType(keyType, out var descriptor)
-            || descriptor.JwkKeyType is not { } jwkKeyType
-            || !descriptor.PublicKeyImportFormats.Contains(SecretKeyImportFormats.Jwk)
+            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(keyType, out var projection)
+            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
+            || !descriptor.IsAsymmetric
         )
         {
             error = $"The DPoP proof 'jwk' key type '{keyType}' is not supported.";
             return false;
         }
+
+        var jwkKeyType = projection.JwkKeyType;
 
         // The key type's own private members count too, not only the standard private names.
         if (JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, jwkKeyType))
@@ -301,11 +306,7 @@ internal class DefaultDPoPProofService(
 
         try
         {
-            var importParameters = new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Jwk,
-                KeyMaterial = jwkElement.GetRawText(),
-            };
+            var importParameters = projection.ReadPublicKey(jwkElement);
             var keyMetadata = new KeyMetadata();
             secretKey = descriptor.ImportPublicKey(keyMetadata, importParameters);
         }

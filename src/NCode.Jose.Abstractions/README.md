@@ -6,15 +6,34 @@
 
 The contracts of the NCode.Jose product's JOSE library: the algorithm model (`Algorithm`, `SignatureAlgorithm`,
 `KeyManagementAlgorithm`, `AuthenticatedEncryptionAlgorithm`, `CompressionAlgorithm`) and its `IAlgorithmCollection`,
-the signing, encryption and key-management credentials, `CompactJwt`, the JOSE serializer and encoder, DPoP proofs and
-the JOSE exceptions. `AlgorithmCodes.DigitalSignature` names the post-quantum ML-DSA signatures, `ML-DSA-44`,
-`ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964), beside the classical ones.
+the signing, encryption and key-management credentials, `CompactJwt`, the JOSE serializer and encoder, DPoP proofs, a
+key's JSON Web Key form (`IJsonWebKeyProjection` and `IJsonWebKeyProjectionCatalog`) and the JOSE exceptions.
+`AlgorithmCodes.DigitalSignature` names the post-quantum ML-DSA signatures, `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
+(FIPS 204, RFC 9964), beside the classical ones.
 
 ## Registration
 
 The package holds contracts only and registers nothing: `AddJoseLibrary()` from `NCode.Jose` registers their
 implementations. A package that signs, encrypts or contributes an algorithm references this package rather than the
 implementation.
+
+## Screening and Building a JSON Web Key
+
+Each key type's `IJsonWebKeyProjection` exports a key's public half as a `JsonWebKey` and reads a public JSON Web Key
+into the public key material its key type's descriptor imports.
+
+Before it builds a `JsonWebKey` from members it read, such as a key of a JWK Set a client registers or a provider
+publishes, a caller screens them with `catalog.ContainsPrivateKeyMaterial(element)` on the registered
+`IJsonWebKeyProjectionCatalog`. It resolves the element's `kty` and tests the members under that key type's rules; an
+element whose `kty` is missing, not a non-empty string or not registered counts as private when a member is a standard
+private name or any registered key type's private member.
+
+Then `catalog.TryCreateJsonWebKey(element, out var key, out var projection)` builds the key: an element whose `kty` is
+registered becomes a `JsonWebKey` under that key type's rules and returns its projection, whose `KeyType` finds the key
+type's descriptor, which says whether the type suits the caller, such as `IsAsymmetric`; an element whose `kty` is not
+registered becomes a `JsonWebKey` under the standard rules with a `null` projection, once no member is private to a
+standard or registered key type; and an element whose `kty` is missing or not a non-empty string returns `false`. An
+element that isn't a JSON object or carries a private member throws `ArgumentException`.
 
 ## Related Packages
 
@@ -24,6 +43,13 @@ implementation.
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
+- [ADR-1592](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
+  the key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's.
+- [ADR-1585](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1585-the-key-type-catalog-builds-a-json-web-key-under-its-registered-key-types-rules-and-reports-its-descriptor.md):
+  the key type catalog builds a JSON Web Key under its registered key type's rules and reports its descriptor.
+- [ADR-1584](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
+  the key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
+  closed.
 - [ADR-1389](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md):
   one algorithm name serves every key type and curve it declares.
 - [ADR-1565](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md):

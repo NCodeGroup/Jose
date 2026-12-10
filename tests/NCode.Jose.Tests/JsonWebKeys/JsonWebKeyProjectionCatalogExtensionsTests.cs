@@ -2,43 +2,26 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
-using NCode.Jose.Secrets.KeyMaterial;
+using NCode.Jose.JsonWebKeys;
+using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
 
-namespace NCode.Jose.Secrets.KeyTypes;
+namespace NCode.Jose.Tests.JsonWebKeys;
 
-// See ADR-1584 and ADR-1585.
-public class SecretKeyTypeCatalogExtensionsTests : BaseTests
+// See ADR-1584, ADR-1585 and ADR-1592.
+public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
 {
-    private DefaultSecretKeyTypeCatalog CreateCatalog()
+    private DefaultJsonWebKeyProjectionCatalog CreateCatalog()
     {
-        var factory = CreateStrictMock<ISecretKeyFactory>();
-        var ecc = new EccSecretKeyTypeDescriptor(factory.Object, new DefaultEccCurveCatalog([]));
-        var xkp = CreateStrictMock<ISecretKeyTypeDescriptor>();
+        var xkp = CreateStrictMock<IJsonWebKeyProjection>();
         xkp.Setup(x => x.KeyType).Returns("xkp").Verifiable();
         xkp.Setup(x => x.JwkKeyType)
             .Returns(new JsonWebKeyTypeDescriptor("XKP", ["pub"], ["sk"]))
             .Verifiable();
-        return new DefaultSecretKeyTypeCatalog([ecc, xkp.Object]);
-    }
-
-    private Mock<ISecretKeyTypeCatalog> CreateUnboundCatalog()
-    {
-        var xkp = CreateStrictMock<ISecretKeyTypeDescriptor>();
-        xkp.Setup(x => x.JwkKeyType)
-            .Returns(new JsonWebKeyTypeDescriptor("XKP", ["pub"], ["sk"]))
-            .Verifiable();
-        var unbound = CreateStrictMock<ISecretKeyTypeDescriptor>();
-        unbound.Setup(x => x.JwkKeyType).Returns((JsonWebKeyTypeDescriptor?)null).Verifiable();
-        var unboundDescriptor = unbound.Object;
-        ISecretKeyTypeDescriptor[] descriptors = [unboundDescriptor, xkp.Object];
-        var catalog = CreateStrictMock<ISecretKeyTypeCatalog>();
-        catalog
-            .Setup(x => x.TryGetByJwkKeyType("XKP", out unboundDescriptor))
-            .Returns(true)
-            .Verifiable();
-        catalog.Setup(x => x.Descriptors).Returns(descriptors).Verifiable();
-        return catalog;
+        return new DefaultJsonWebKeyProjectionCatalog([
+            new EccJsonWebKeyProjection(new DefaultEccCurveCatalog([])),
+            xkp.Object,
+        ]);
     }
 
     #region ContainsPrivateKeyMaterial Tests
@@ -148,7 +131,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
     [Fact]
     public void ContainsPrivateKeyMaterial_WhenCatalogIsNull_ThrowsArgumentNullException()
     {
-        ISecretKeyTypeCatalog catalog = null!;
+        IJsonWebKeyProjectionCatalog catalog = null!;
         var element = JsonElement.Parse("{}");
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
@@ -156,22 +139,6 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         );
 
         Assert.Equal("catalog", exception.ParamName);
-    }
-
-    [Theory]
-    [InlineData("""{"kty":"XKP","sk":"AQ"}""", true)]
-    [InlineData("""{"kty":"XKP","pub":"AQ"}""", false)]
-    public void ContainsPrivateKeyMaterial_WhenResolvedDescriptorHasNoJwkKeyType_FailsClosed(
-        string json,
-        bool expected
-    )
-    {
-        var catalog = CreateUnboundCatalog();
-        var element = JsonElement.Parse(json);
-
-        var result = catalog.Object.ContainsPrivateKeyMaterial(element);
-
-        Assert.Equal(expected, result);
     }
 
     #endregion
@@ -187,10 +154,10 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         Assert.True(found);
         Assert.NotNull(expected);
 
-        var result = catalog.TryCreateJsonWebKey(element, out var key, out var descriptor);
+        var result = catalog.TryCreateJsonWebKey(element, out var key, out var projection);
 
         Assert.True(result);
-        Assert.Same(expected, descriptor);
+        Assert.Same(expected, projection);
         Assert.NotNull(key);
         Assert.Equal("XKP", key.KeyType);
         Assert.Same(expected.JwkKeyType, key.KeyTypeDescriptor);
@@ -219,10 +186,10 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
             """{"kty":"EC","crv":"P-256","x":"AQ","y":"AQ","sk":"AQ"}"""
         );
 
-        var result = catalog.TryCreateJsonWebKey(element, out var key, out var descriptor);
+        var result = catalog.TryCreateJsonWebKey(element, out var key, out var projection);
 
         Assert.True(result);
-        Assert.NotNull(descriptor);
+        Assert.NotNull(projection);
         Assert.NotNull(key);
         Assert.Equal("EC", key.KeyType);
     }
@@ -240,23 +207,23 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         var catalog = CreateCatalog();
         var element = JsonElement.Parse(json);
 
-        var result = catalog.TryCreateJsonWebKey(element, out var key, out var descriptor);
+        var result = catalog.TryCreateJsonWebKey(element, out var key, out var projection);
 
         Assert.False(result);
         Assert.Null(key);
-        Assert.Null(descriptor);
+        Assert.Null(projection);
     }
 
     [Fact]
-    public void TryCreateJsonWebKey_WhenKeyTypeIsUnregistered_BuildsKeyWithoutDescriptor()
+    public void TryCreateJsonWebKey_WhenKeyTypeIsUnregistered_BuildsKeyWithoutProjection()
     {
         var catalog = CreateCatalog();
         var element = JsonElement.Parse("""{"kty":"ZZZ","pub":"AQ"}""");
 
-        var result = catalog.TryCreateJsonWebKey(element, out var key, out var descriptor);
+        var result = catalog.TryCreateJsonWebKey(element, out var key, out var projection);
 
         Assert.True(result);
-        Assert.Null(descriptor);
+        Assert.Null(projection);
         Assert.NotNull(key);
         Assert.Equal("ZZZ", key.KeyType);
         Assert.Null(key.KeyTypeDescriptor);
@@ -268,10 +235,10 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
         var catalog = CreateCatalog();
         var element = JsonElement.Parse("""{"kty":"OKP","crv":"Ed25519","x":"AQ"}""");
 
-        var result = catalog.TryCreateJsonWebKey(element, out var key, out var descriptor);
+        var result = catalog.TryCreateJsonWebKey(element, out var key, out var projection);
 
         Assert.True(result);
-        Assert.Null(descriptor);
+        Assert.Null(projection);
         Assert.NotNull(key);
         Assert.Same(JsonWebKeyTypeDescriptors.Okp, key.KeyTypeDescriptor);
     }
@@ -295,34 +262,6 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
     }
 
     [Fact]
-    public void TryCreateJsonWebKey_WhenResolvedDescriptorHasNoJwkKeyType_BuildsKeyWithoutDescriptor()
-    {
-        var catalog = CreateUnboundCatalog();
-        var element = JsonElement.Parse("""{"kty":"XKP","pub":"AQ"}""");
-
-        var result = catalog.Object.TryCreateJsonWebKey(element, out var key, out var descriptor);
-
-        Assert.True(result);
-        Assert.Null(descriptor);
-        Assert.NotNull(key);
-        Assert.Null(key.KeyTypeDescriptor);
-    }
-
-    [Fact]
-    public void TryCreateJsonWebKey_WhenResolvedDescriptorHasNoJwkKeyType_FailsClosed()
-    {
-        var catalog = CreateUnboundCatalog();
-        var element = JsonElement.Parse("""{"kty":"XKP","sk":"AQ"}""");
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            catalog.Object.TryCreateJsonWebKey(element, out _, out _)
-        );
-
-        Assert.Equal("element", exception.ParamName);
-        Assert.StartsWith("The JWK's key type has no registered rules", exception.Message);
-    }
-
-    [Fact]
     public void TryCreateJsonWebKey_WhenElementIsNotAnObject_ThrowsArgumentException()
     {
         var catalog = CreateCatalog();
@@ -338,7 +277,7 @@ public class SecretKeyTypeCatalogExtensionsTests : BaseTests
     [Fact]
     public void TryCreateJsonWebKey_WhenCatalogIsNull_ThrowsArgumentNullException()
     {
-        ISecretKeyTypeCatalog catalog = null!;
+        IJsonWebKeyProjectionCatalog catalog = null!;
         var element = JsonElement.Parse("""{"kty":"XKP","pub":"AQ"}""");
 
         var exception = Assert.Throws<ArgumentNullException>(() =>

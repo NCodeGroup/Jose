@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
 using NCode.Jose.Json;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
@@ -25,7 +26,12 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// </summary>
 /// <param name="joseSerializer">The JOSE serializer that signs the issuer-signed JWT.</param>
 /// <param name="digestAlgorithmCatalog">The registered hash algorithms.</param>
-/// <param name="secretKeyTypeCatalog">The registered secret key types, whose JWK rules screen the holder key.</param>
+/// <param name="secretKeyTypeCatalog">
+/// The registered secret key types, which say whether the holder key is asymmetric.
+/// </param>
+/// <param name="jsonWebKeyProjectionCatalog">
+/// The registered JSON Web Key projections, which screen the holder key.
+/// </param>
 /// <param name="randomSource">The source of salts and decoy positions.</param>
 /// <param name="optionsAccessor">The accessor of the limits.</param>
 // See ADR-1405.
@@ -33,6 +39,7 @@ internal class DefaultSdJwtIssuer(
     IJoseSerializer joseSerializer,
     ISdJwtDigestAlgorithmCatalog digestAlgorithmCatalog,
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
+    IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
     ISdJwtRandomSource randomSource,
     IOptions<SdJwtOptions> optionsAccessor
 ) : ISdJwtIssuer
@@ -42,6 +49,8 @@ internal class DefaultSdJwtIssuer(
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
     private ISdJwtDigestAlgorithmCatalog DigestAlgorithmCatalog { get; } = digestAlgorithmCatalog;
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; } =
+        jsonWebKeyProjectionCatalog;
     private ISdJwtRandomSource RandomSource { get; } = randomSource;
     private SdJwtOptions Options { get; } = optionsAccessor.Value;
 
@@ -128,12 +137,12 @@ internal class DefaultSdJwtIssuer(
     }
 
     // The key type's own private members count too, not only the standard private names, so the key is read under
-    // its registered descriptor; a key of an unregistered or symmetric type binds no presentation.
+    // its registered projection; a key of an unregistered or symmetric type binds no presentation.
     private void EnsurePublicHolderKey(SdJwtIssuanceOptions options, JsonWebKey holderKey)
     {
         if (
-            !SecretKeyTypeCatalog.TryGetByJwkKeyType(holderKey.KeyType, out var descriptor)
-            || descriptor.JwkKeyType is not { } jwkKeyType
+            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(holderKey.KeyType, out var projection)
+            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
         )
             throw new ArgumentException(
                 $"The holder key type '{holderKey.KeyType}' is not registered.",
@@ -144,7 +153,7 @@ internal class DefaultSdJwtIssuer(
             throw new ArgumentException("The holder key must be asymmetric.", nameof(options));
 
         var holderElement = holderKey.AsElement();
-        if (JsonWebKey.ContainsPrivateKeyMaterial(holderElement, jwkKeyType))
+        if (JsonWebKey.ContainsPrivateKeyMaterial(holderElement, projection.JwkKeyType))
             throw new ArgumentException(
                 "The holder key must carry only public members.",
                 nameof(options)

@@ -4,12 +4,14 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Profiles;
+using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
 
 namespace NCode.Jwt.SdJwt.Tests.Issuance;
 
@@ -49,6 +51,11 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
 
     private static string[] ReadDigests(JsonElement obj) =>
         [.. obj.GetProperty("_sd").EnumerateArray().Select(x => x.GetString() ?? string.Empty)];
+
+    // Registers the XKP projection without the XKP key type, so a holder key of that type has a projection but no
+    // descriptor.
+    private static void AddXkpProjectionOnly(IServiceCollection serviceCollection) =>
+        serviceCollection.AddSingleton<IJsonWebKeyProjection, XkpJsonWebKeyProjection>();
 
     #region IssueAsync Tests
 
@@ -544,6 +551,32 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
 
         Assert.Contains("'XKP'", exception.Message, StringComparison.Ordinal);
         Assert.Contains("not registered", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task IssueAsync_WhenHolderKeyTypeHasAProjectionButNoDescriptor_Throws()
+    {
+        await using var host = new SdJwtTestHost(configureServices: AddXkpProjectionOnly);
+        var projections = host.ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        Assert.True(projections.TryGetByJwkKeyType("XKP", out _));
+        var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID"}""");
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = host.IssuerCredentials,
+            Claims = Claims,
+            HolderKey = holderKey,
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.IssueAsync(options, CancellationToken.None)
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.StartsWith(
+            "The holder key type 'XKP' is not registered.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]

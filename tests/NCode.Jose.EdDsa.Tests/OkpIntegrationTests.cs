@@ -3,6 +3,8 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
@@ -26,6 +28,8 @@ public class OkpIntegrationTests
 
     private static OkpSecretKeyTypeDescriptor CreateDescriptor() =>
         new(new PassThroughSecretKeyMaterialProtector());
+
+    private static OkpJsonWebKeyProjection CreateProjection() => new();
 
     private static EdDsaSignatureAlgorithm CreateAlgorithm() =>
         new(AlgorithmCodes.DigitalSignature.EdDsa, curve: null);
@@ -213,7 +217,10 @@ public class OkpIntegrationTests
     [Theory]
     [InlineData(OkpCurves.Ed25519Name, 256)]
     [InlineData(OkpCurves.Ed448Name, 456)]
-    public void ExportImportJwk_VerifiesSignatureWithPublicKey(string curve, int keySizeBits)
+    public void ExportPublicKey_ThenReadPublicKey_VerifiesSignatureWithPublicKey(
+        string curve,
+        int keySizeBits
+    )
     {
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm();
@@ -223,14 +230,10 @@ public class OkpIntegrationTests
         var signature = new byte[algorithm.GetSignatureSizeBytes(keySizeBits)];
         Assert.True(algorithm.TrySign(privateKey, message, signature, out _));
 
-        var exported = descriptor.ExportPublicKey(privateKey);
+        var exported = CreateProjection().ExportPublicKey(privateKey);
         Assert.NotNull(exported);
 
-        var publicKey = ImportPublicKey(
-            descriptor,
-            SecretKeyImportFormats.Jwk,
-            System.Text.Json.JsonSerializer.Serialize(exported.Jwk)
-        );
+        var publicKey = ImportJwk(descriptor, exported);
 
         Assert.False(publicKey.HasPrivateKey);
         Assert.True(algorithm.Verify(publicKey, message, signature));
@@ -285,12 +288,12 @@ public class OkpIntegrationTests
             keyMaterial.WrittenSpan
         );
 
-        var exported = descriptor.ExportPublicKey(secretKey);
+        var exported = CreateProjection().ExportPublicKey(secretKey);
 
         Assert.NotNull(exported);
-        Assert.Equal(keyId, exported.Jwk.KeyId);
-        Assert.Equal(use, exported.Jwk.PublicKeyUse);
-        Assert.Equal(AlgorithmCodes.DigitalSignature.EdDsa, exported.Jwk.Algorithm);
+        Assert.Equal(keyId, exported.KeyId);
+        Assert.Equal(use, exported.PublicKeyUse);
+        Assert.Equal(AlgorithmCodes.DigitalSignature.EdDsa, exported.Algorithm);
     }
 
     [Theory]
@@ -302,13 +305,9 @@ public class OkpIntegrationTests
         var algorithm = CreateAlgorithm();
         var privateKey = GeneratePrivateKey(descriptor, curve, keySizeBits);
 
-        var exported = descriptor.ExportPublicKey(privateKey);
+        var exported = CreateProjection().ExportPublicKey(privateKey);
         Assert.NotNull(exported);
-        var publicKey = ImportPublicKey(
-            descriptor,
-            SecretKeyImportFormats.Jwk,
-            System.Text.Json.JsonSerializer.Serialize(exported.Jwk)
-        );
+        var publicKey = ImportJwk(descriptor, exported);
 
         var signature = new byte[algorithm.GetSignatureSizeBytes(keySizeBits)];
 
@@ -438,33 +437,38 @@ public class OkpIntegrationTests
     [Fact]
     public void JwkKeyType_IsOkp()
     {
-        Assert.Same(JsonWebKeyTypeDescriptors.Okp, CreateDescriptor().JwkKeyType);
+        Assert.Same(JsonWebKeyTypeDescriptors.Okp, CreateProjection().JwkKeyType);
     }
 
     [Theory]
     [InlineData("d")]
     [InlineData("k")]
-    public void ImportJwk_WhenPrivateMemberPresent_Throws(string privateMember)
+    public void ReadPublicKey_WhenPrivateMemberPresent_Throws(string privateMember)
     {
         var descriptor = CreateDescriptor();
         var privateKey = GeneratePrivateKey(descriptor, OkpCurves.Ed25519Name, 256);
-        var exported = descriptor.ExportPublicKey(privateKey);
+        var exported = CreateProjection().ExportPublicKey(privateKey);
         Assert.NotNull(exported);
 
-        var members = System.Text.Json.Nodes.JsonNode.Parse(exported.Jwk.ToJsonString());
+        var exportedJson = exported.ToJsonString();
+        var members = JsonNode.Parse(exportedJson);
         Assert.NotNull(members);
         members[privateMember] = "AAAA";
+        var json = members.ToJsonString();
+        var element = JsonElement.Parse(json);
 
-        var parameters = new SecretKeyImportParameters
-        {
-            Format = SecretKeyImportFormats.Jwk,
-            KeyMaterial = members.ToJsonString(),
-        };
-
-        var keyMaterial = BufferFactory.CreateArrayBufferWriter();
-        Assert.Throws<ArgumentException>(() =>
-            descriptor.ImportPublicKeyMaterial(parameters, ref keyMaterial)
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CreateProjection().ReadPublicKey(element)
         );
+
+        Assert.Contains("private key material", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("element", exception.ParamName);
+    }
+
+    private static OkpSecretKey ImportJwk(OkpSecretKeyTypeDescriptor descriptor, JsonWebKey jwk)
+    {
+        var parameters = CreateProjection().ReadPublicKey(jwk.AsElement());
+        return ImportPublicKey(descriptor, parameters.Format, parameters.KeyMaterial);
     }
 
     private static OkpSecretKey ImportPublicKey(

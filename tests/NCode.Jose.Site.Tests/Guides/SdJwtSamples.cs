@@ -6,10 +6,10 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jose.Secrets.KeyTypes;
 using NCode.Jwk;
 using NCode.Jwt;
 using NCode.Jwt.SdJwt;
@@ -47,12 +47,12 @@ public class SdJwtSamples
             IssuerCredentials = new JoseSigningCredentials(IssuerKey, es256);
             HolderCredentials = new JoseSigningCredentials(HolderKey, es256);
 
-            var catalog = Provider.GetRequiredService<ISecretKeyTypeCatalog>();
-            if (!catalog.TryGet(HolderKey.KeyType, out var descriptor))
-                Assert.Fail($"No key type {HolderKey.KeyType}.");
-            var exported = descriptor.ExportPublicKey(HolderKey);
+            var projections = Provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+            if (!projections.TryGet(HolderKey.KeyType, out var projection))
+                Assert.Fail($"No JSON Web Key form for {HolderKey.KeyType}.");
+            var exported = projection.ExportPublicKey(HolderKey);
             Assert.NotNull(exported);
-            HolderJwk = exported.Jwk;
+            HolderJwk = exported;
         }
 
         private ECDsa IssuerEcdsa { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);

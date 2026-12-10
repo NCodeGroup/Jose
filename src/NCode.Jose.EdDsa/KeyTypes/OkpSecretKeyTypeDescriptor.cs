@@ -4,12 +4,10 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.EdDsa.Keys;
-using NCode.Jose.Json;
 using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
@@ -21,7 +19,7 @@ namespace NCode.Jose.EdDsa.KeyTypes;
 /// <summary>
 /// The <see cref="ISecretKeyTypeDescriptor"/> for <c>OKP</c> (Octet Key Pair) keys (RFC 8037): the <c>EdDSA</c> signing
 /// curves Ed25519 and Ed448 and the <c>ECDH-ES</c> key-agreement curves X25519 and X448. Generates private keys,
-/// imports public <c>JWK</c>/<c>PEM</c> material, and deserializes stored <c>PKCS#8</c>/<c>SPKI</c> DER into
+/// imports public <c>PEM</c> material, and deserializes stored <c>PKCS#8</c>/<c>SPKI</c> DER into
 /// <see cref="OkpSecretKey"/> instances, which hold the private key protected in memory.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
@@ -49,7 +47,7 @@ public sealed class OkpSecretKeyTypeDescriptor(
 
     /// <inheritdoc />
     public IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
-    [SecretKeyImportFormats.Jwk, SecretKeyImportFormats.Pem];
+    [SecretKeyImportFormats.Pem];
 
     /// <inheritdoc />
     public string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
@@ -116,7 +114,6 @@ public sealed class OkpSecretKeyTypeDescriptor(
     {
         var (curve, publicKey) = parameters.Format switch
         {
-            SecretKeyImportFormats.Jwk => ParseJwkPublicKey(parameters.KeyMaterial),
             SecretKeyImportFormats.Pem => ParsePemPublicKey(parameters.KeyMaterial),
             _ => throw new ArgumentException(
                 $"The import format '{parameters.Format}' is not supported for OKP keys.",
@@ -270,77 +267,6 @@ public sealed class OkpSecretKeyTypeDescriptor(
 
         error = null;
         return true;
-    }
-
-    private static (OkpCurve Curve, byte[] PublicKey) ParseJwkPublicKey(string keyMaterial)
-    {
-        JsonElement root;
-        try
-        {
-            root = JsonElement.Parse(keyMaterial);
-        }
-        catch (JsonException exception)
-        {
-            throw new ArgumentException("The supplied JWK material is not valid JSON.", exception);
-        }
-
-        if (root.ValueKind != JsonValueKind.Object)
-        {
-            throw new ArgumentException("The supplied JWK material is not a JSON object.");
-        }
-
-        if (
-            !root.TryGetPropertyValue<string>(JsonWebKeyParameterNames.KeyType, out var kty)
-            || kty != JsonWebKeyTypeDescriptors.Okp.Name
-        )
-        {
-            throw new ArgumentException("The supplied JWK is not an 'OKP' key.");
-        }
-
-        // A JWK carrying any private or secret component is rejected: only public keys may be imported.
-        if (JsonWebKey.ContainsPrivateKeyMaterial(root, JsonWebKeyTypeDescriptors.Okp))
-        {
-            throw new ArgumentException(
-                "Importing private key material is not supported; supply a public JWK."
-            );
-        }
-
-        if (
-            !root.TryGetPropertyValue<string>(JsonWebKeyParameterNames.Curve, out var crv)
-            || !OkpCurves.TryGetByName(crv, out var curve)
-        )
-        {
-            throw new ArgumentException(
-                "The supplied OKP JWK has an unsupported or missing 'crv'."
-            );
-        }
-
-        if (!root.TryGetPropertyValue<string>(JsonWebKeyParameterNames.X, out var x))
-        {
-            throw new ArgumentException("The supplied OKP JWK is missing the 'x' member.");
-        }
-
-        byte[] publicKey;
-        try
-        {
-            publicKey = BinaryTextEncoding.DecodeToArray(x, BinaryTextFormat.Base64UrlStrict);
-        }
-        catch (FormatException exception)
-        {
-            throw new ArgumentException(
-                "The OKP JWK 'x' member is not valid base64url.",
-                exception
-            );
-        }
-
-        if (publicKey.Length != curve.PublicKeySize)
-        {
-            throw new ArgumentException(
-                $"The OKP JWK 'x' member has the wrong length for curve '{curve.Name}'."
-            );
-        }
-
-        return (curve, publicKey);
     }
 
     private static (OkpCurve Curve, byte[] PublicKey) ParsePemPublicKey(string keyMaterial)

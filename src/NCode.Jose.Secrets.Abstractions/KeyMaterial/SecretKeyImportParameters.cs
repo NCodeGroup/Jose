@@ -23,8 +23,8 @@ public sealed class SecretKeyImportParameters
     public required string Format { get; init; }
 
     /// <summary>
-    /// Gets the caller-supplied public key material, encoded per <see cref="Format"/> (JWK JSON text, PEM text, or
-    /// base64 DER for a certificate).
+    /// Gets the caller-supplied public key material, encoded per <see cref="Format"/> (PEM text, or base64 DER for a
+    /// certificate).
     /// </summary>
     public required string KeyMaterial { get; init; }
 }

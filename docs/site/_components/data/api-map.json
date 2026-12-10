@@ -934,7 +934,7 @@
         "namespace NCode.Jose.Secrets.KeyTypes;",
         "public sealed class AkpSecretKeyTypeDescriptor"
       ],
-      "summary": "The built-in `ISecretKeyTypeDescriptor` for `AKP` (Algorithm Key Pair) keys backing post-quantum `ML-DSA` (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public `JWK` (`kty`=`AKP`) / `PEM` material, and deserializes stored `PKCS#8` / `SPKI` DER into `AkpSecretKey` instances, which hold the private key protected in memory.",
+      "summary": "The built-in `ISecretKeyTypeDescriptor` for `AKP` (Algorithm Key Pair) keys backing post-quantum `ML-DSA` (FIPS 204 / RFC 9964) signatures. Generates key pairs, imports public `PEM` material, and deserializes stored `PKCS#8` / `SPKI` DER into `AkpSecretKey` instances, which hold the private key protected in memory.",
       "page": "/guides/keys/",
       "package": "NCode.Jose.Secrets"
     },
@@ -2195,7 +2195,7 @@
         "namespace NCode.Jose.EdDsa.KeyTypes;",
         "public sealed class OkpSecretKeyTypeDescriptor"
       ],
-      "summary": "The `ISecretKeyTypeDescriptor` for `OKP` (Octet Key Pair) keys (RFC 8037): the `EdDSA` signing curves Ed25519 and Ed448 and the `ECDH-ES` key-agreement curves X25519 and X448. Generates private keys, imports public `JWK`/`PEM` material, and deserializes stored `PKCS#8`/`SPKI` DER into `OkpSecretKey` instances, which hold the private key protected in memory.",
+      "summary": "The `ISecretKeyTypeDescriptor` for `OKP` (Octet Key Pair) keys (RFC 8037): the `EdDSA` signing curves Ed25519 and Ed448 and the `ECDH-ES` key-agreement curves X25519 and X448. Generates private keys, imports public `PEM` material, and deserializes stored `PKCS#8`/`SPKI` DER into `OkpSecretKey` instances, which hold the private key protected in memory.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.EdDsa"
     },

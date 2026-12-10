@@ -47,11 +47,6 @@ public partial class ApiMapTests
     // have no guide of their own, so the map itself explains them.
     private static PackagePage[] Packages { get; } =
     [
-        new("NCode.Secrets.Abstractions", KeysPage),
-        new("NCode.Secrets", KeysPage),
-        new("NCode.Secrets.AwsKms", KeysPage),
-        new("NCode.Secrets.AzureKeyVault", KeysPage),
-        new("NCode.Secrets.GoogleCloudKms", KeysPage),
         new("NCode.Jwk", KeysPage),
         new("NCode.Jose.Abstractions", JwsPage),
         new("NCode.Jose", JwsPage),
@@ -189,9 +184,10 @@ public partial class ApiMapTests
 
     #region GetKind Tests
 
-    // Each expected value is read from the type's declaration under src/, so a wrong
-    // kind fails here, which the map test, comparing the generator's output with a
-    // file the generator wrote, can't catch.
+    // Each expected value is read from the type's declaration, under src/ or, for a
+    // key model type, in NCodeGroup/Secrets, so a wrong kind fails here, which the map
+    // test, comparing the generator's output with a file the generator wrote, can't
+    // catch.
     [Theory]
     [InlineData(typeof(AlgorithmType), "enum")]
     [InlineData(typeof(ISecretKeyCollection), "interface")]

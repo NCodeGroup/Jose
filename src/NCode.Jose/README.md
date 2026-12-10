@@ -23,7 +23,9 @@ it, as the opt-in EdDSA and secp256k1 packages do.
 
 `builder.AddJoseLibrary()` extends the `IServiceBuilder<SecretsLibrary>` that `services.AddSecretsLibrary()` returns,
 registers the JOSE serializer, encoder, credentials and default algorithms, and returns `IServiceBuilder<JoseLibrary>`,
-which `AddJwtLibrary()`, `AddCoseLibrary()` and the opt-in algorithm packages extend.
+which `AddJwtLibrary()`, `AddCoseLibrary()` and the opt-in algorithm packages extend. It also registers the JSON Web Key
+projections of the RSA, elliptic-curve, AKP and symmetric key types. When the host starts, it fails if a registered key
+type that exports public keys has no projection.
 
 <!-- snippet: JoseRegistration -->
 ```cs

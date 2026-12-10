@@ -367,19 +367,6 @@
       "package": "NCode.Jose.Secrets.Abstractions"
     },
     {
-      "id": "ncode-jose-secrets-keytypes-secretkeytypecatalogextensions",
-      "group": "ncode-jose-secrets-abstractions",
-      "type": "SecretKeyTypeCatalogExtensions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Secrets.KeyTypes;",
-        "public static class SecretKeyTypeCatalogExtensions"
-      ],
-      "summary": "Provides extension members for the `ISecretKeyTypeCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered key types' rules.",
-      "page": "/guides/keys/",
-      "package": "NCode.Jose.Secrets.Abstractions"
-    },
-    {
       "id": "ncode-jose-secrets-keytypes-secretkeytypedescriptorextensions",
       "group": "ncode-jose-secrets-abstractions",
       "type": "SecretKeyTypeDescriptorExtensions",

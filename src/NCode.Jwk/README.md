@@ -6,8 +6,8 @@
 
 First-class **JSON Web Key** (JWK, RFC 7517), **JSON Web Key Set** (JWKS, RFC 7517 §5), and **JWK Thumbprint** /
 **Thumbprint URI** (RFC 7638 / RFC 9278) types of the NCode.Jose product — a rich, serializable key model (`JsonWebKey`,
-`JsonWebKeySet`) shared by the JOSE and Secrets libraries. It holds every key type, the post-quantum `AKP` keys of
-ML-DSA (RFC 9964) among them.
+`JsonWebKeySet`) used by the JOSE libraries. It holds every key type, the post-quantum `AKP` keys of ML-DSA (RFC 9964)
+among them.
 
 ## Why there is no `NCode.Jwk.Abstractions` package
 
@@ -24,14 +24,13 @@ In short:
 - **A "dumb DTO" JWK is duct tape.** A logic-free `JsonWebKey` DTO (typed members + `[JsonExtensionData]`) in an
   abstractions package satisfies the no-logic rule on paper but leaves every real consumer hand-rolling `JsonObject` /
   `JsonElement` and converting only at the serialization edges: the type is bolted on, not used.
-- **It must be first-class in *both* the Secrets and JOSE stacks.** `NCode.Jose.Secrets.Abstractions` is the lowest
-  shared layer (`Jose.Abstractions` depends on it) and is where the descriptor seam that produces JWK members lives. So
-  a single shared JWK type cannot live in `Jose.Abstractions` (Secrets could not see it), and putting a behavior-bearing
-  type in `NCode.Jose.Secrets.Abstractions` would violate the no-logic rule.
+- **It must be first-class across the JOSE stack.** `NCode.Jose.Abstractions` holds each key type's JSON Web Key
+  projection, whose contracts name the JWK types, so a single shared JWK type cannot live in an abstractions package,
+  and putting a behavior-bearing type in `NCode.Jose.Abstractions` would violate the no-logic rule.
 
 The resolution is to ship the rich, behavior-bearing JWK model as **its own dedicated, logic-bearing library** —
-neither an abstractions package nor folded into Secrets or JOSE. Consumers that need JWK depend on this package
-directly; there is no contracts-only companion to depend on, by design.
+neither an abstractions package nor folded into JOSE. Consumers that need JWK depend on this package directly; there is
+no contracts-only companion to depend on, by design.
 
 ## Contributing a key type
 
@@ -81,14 +80,14 @@ and a hash the platform doesn't implement, with an `ArgumentException` that name
 ## Registration
 
 The package registers nothing: the key model is free of dependency injection, so any code constructs and reads a
-`JsonWebKey` or a `JsonWebKeySet` directly. The key types a host contributes reach it through the descriptors that
-`NCode.Jose.Secrets.Abstractions`' `ISecretKeyTypeCatalog` lists.
+`JsonWebKey` or a `JsonWebKeySet` directly. The key types a host contributes reach it through the projections that
+`NCode.Jose.Abstractions`' `IJsonWebKeyProjectionCatalog` lists.
 
 ## Related Packages
 
 - `NCode.Jose.Json` holds the JSON value model this package builds on.
-- `NCode.Jose.Secrets.Abstractions` and `NCode.Jose.Abstractions` use the key model for secret keys and for JOSE headers
-  and key sets.
+- `NCode.Jose.Abstractions` uses it for each key type's JSON Web Key projection and for JOSE headers and key sets; the
+  key model, `NCode.Jose.Secrets.Abstractions` and `NCode.Jose.Secrets`, doesn't reference it.
 
 ## Documentation
 

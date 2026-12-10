@@ -236,6 +236,7 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
         );
 
         Assert.Contains("does not carry the JWK's public key", exception.Message);
+        Assert.Equal("element", exception.ParamName);
     }
 
     [Theory]
@@ -261,6 +262,7 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
         );
 
         Assert.Contains("malformed", exception.Message);
+        Assert.Equal("element", exception.ParamName);
     }
 
     #endregion

@@ -22,7 +22,7 @@ internal sealed class JsonWebKeyProjectionStartupValidator(
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        List<string> failures = [];
+        List<string>? failures = null;
 
         foreach (var descriptor in secretKeyTypeCatalog.Descriptors)
         {
@@ -32,13 +32,14 @@ internal sealed class JsonWebKeyProjectionStartupValidator(
             if (projectionCatalog.TryGet(descriptor.KeyType, out _))
                 continue;
 
+            failures ??= [];
             failures.Add(
                 $"The key type '{descriptor.KeyType}' supports public key export but has no JSON Web Key projection: "
                     + "register an IJsonWebKeyProjection for it."
             );
         }
 
-        return failures.Count == 0
+        return failures is null
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(failures);
     }

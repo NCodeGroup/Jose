@@ -790,6 +790,9 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     private const string NoJsonWebKeyFormMessage =
         "The key type 'ecc' has no registered JSON Web Key form, so it cannot carry an ephemeral public key.";
 
+    private const string NoPublicKeyImportMessage =
+        "The key type 'ecc' imports no public key, so it cannot read an ephemeral public key.";
+
     // An agreement over P-256 that writes an ephemeral public key its key type cannot read, as a faulty package could.
     private sealed class UnreadableEphemeralKeyAgreement : IEcdhKeyAgreement
     {
@@ -936,9 +939,10 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
         Assert.DoesNotContain("epk", header.Keys);
     }
 
-    // The recipient reads the epk as a JSON Web Key, so a key type that cannot import one cannot carry the epk.
+    // The recipient imports the epk through the key type's descriptor, so a key type that imports no public key cannot
+    // carry the epk.
     [Fact]
-    public void NewKey_WhenTheKeyTypeCannotImportAJsonWebKey_Throws()
+    public void NewKey_WhenTheKeyTypeImportsNoPublicKey_Throws()
     {
         var mockDescriptor = CreateStrictMock<ISecretKeyTypeDescriptor>();
         mockDescriptor.Setup(x => x.PublicKeyImportFormats).Returns([]).Verifiable();
@@ -949,7 +953,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
             algorithm.NewKey(CreateRecipientKey(256), header, new byte[16])
         );
 
-        Assert.Equal(NoJsonWebKeyFormMessage, exception.Message);
+        Assert.Equal(NoPublicKeyImportMessage, exception.Message);
         Assert.DoesNotContain("epk", header.Keys);
     }
 

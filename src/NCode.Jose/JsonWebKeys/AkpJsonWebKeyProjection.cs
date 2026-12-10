@@ -24,6 +24,11 @@ namespace NCode.Jose.JsonWebKeys;
 // See ADR-1592.
 internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
 {
+    /// <summary>
+    /// Gets the ML-DSA parameter sets whose names an <c>AKP</c> JSON Web Key's <c>alg</c> may carry.
+    /// <c>NCode.Jose.Secrets</c> lists the same sets in <c>MlDsaParameterSets</c>, but that type is internal to it, so
+    /// the projection lists them itself.
+    /// </summary>
     private static MLDsaAlgorithm[] ParameterSets { get; } =
     [MLDsaAlgorithm.MLDsa44, MLDsaAlgorithm.MLDsa65, MLDsaAlgorithm.MLDsa87];
 
@@ -39,7 +44,11 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
         if (secretKey is not AkpSecretKey akp)
             return null;
 
-        var publicKey = new byte[akp.Algorithm.PublicKeySizeInBytes];
+        using var publicKeyLease = BufferFactory.Rent(
+            akp.Algorithm.PublicKeySizeInBytes,
+            isSensitive: false,
+            out Span<byte> publicKey
+        );
         var writer = new FixedSpanBufferWriter<byte>(publicKey);
         akp.ExportPublicKey(ref writer);
 
@@ -52,8 +61,16 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
                 BinaryTextFormat.Base64UrlStrict
             ),
         };
-        AddIfPresent(jwk, JsonWebKeyParameterNames.KeyId, akp.Metadata.KeyId);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.PublicKeyUse, akp.Metadata.Use);
+        JsonWebKeyProjectionSupport.AddIfPresent(
+            jwk,
+            JsonWebKeyParameterNames.KeyId,
+            akp.Metadata.KeyId
+        );
+        JsonWebKeyProjectionSupport.AddIfPresent(
+            jwk,
+            JsonWebKeyParameterNames.PublicKeyUse,
+            akp.Metadata.Use
+        );
 
         return new JsonWebKey(jwk, JsonWebKeyTypeDescriptors.Akp);
     }
@@ -119,13 +136,10 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
         return new SecretKeyImportParameters
         {
             Format = SecretKeyImportFormats.Pem,
-            KeyMaterial = PemEncoding.WriteString("PUBLIC KEY", subjectPublicKeyInfo),
+            KeyMaterial = PemEncoding.WriteString(
+                JsonWebKeyProjectionSupport.PublicKeyPemLabel,
+                subjectPublicKeyInfo
+            ),
         };
-    }
-
-    private static void AddIfPresent(JsonObject jwk, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-            jwk[name] = value;
     }
 }

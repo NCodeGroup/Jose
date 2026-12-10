@@ -38,9 +38,21 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
             return null;
 
         var metadata = asymmetricSecretKey.Metadata;
-        AddIfPresent(jwk, JsonWebKeyParameterNames.KeyId, metadata.KeyId);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.PublicKeyUse, metadata.Use);
-        AddIfPresent(jwk, JsonWebKeyParameterNames.Algorithm, metadata.Algorithm);
+        JsonWebKeyProjectionSupport.AddIfPresent(
+            jwk,
+            JsonWebKeyParameterNames.KeyId,
+            metadata.KeyId
+        );
+        JsonWebKeyProjectionSupport.AddIfPresent(
+            jwk,
+            JsonWebKeyParameterNames.PublicKeyUse,
+            metadata.Use
+        );
+        JsonWebKeyProjectionSupport.AddIfPresent(
+            jwk,
+            JsonWebKeyParameterNames.Algorithm,
+            metadata.Algorithm
+        );
 
         return new JsonWebKey(jwk, JwkKeyType);
     }
@@ -76,7 +88,10 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
             return new SecretKeyImportParameters
             {
                 Format = SecretKeyImportFormats.Pem,
-                KeyMaterial = PemEncoding.WriteString("PUBLIC KEY", subjectPublicKeyInfo),
+                KeyMaterial = PemEncoding.WriteString(
+                    JsonWebKeyProjectionSupport.PublicKeyPemLabel,
+                    subjectPublicKeyInfo
+                ),
             };
 
         // The first 'x5c' certificate carries the key (RFC 7517 §4.7); keeping it lets a certificate the client
@@ -87,7 +102,7 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
                 nameof(element)
             );
 
-        EnsureCertificateCarriesKey(leaf, subjectPublicKeyInfo);
+        EnsureCertificateCarriesKey(leaf, subjectPublicKeyInfo, nameof(element));
         return new SecretKeyImportParameters
         {
             Format = SecretKeyImportFormats.Certificate,
@@ -95,13 +110,19 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
         };
     }
 
-    private static void AddIfPresent(JsonObject jwk, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-            jwk[name] = value;
-    }
-
-    private static void EnsureCertificateCarriesKey(string value, byte[] subjectPublicKeyInfo)
+    /// <summary>
+    /// Checks that the base64 DER certificate <paramref name="value"/> carries the public key
+    /// <paramref name="subjectPublicKeyInfo"/>, and throws an <see cref="ArgumentException"/> naming
+    /// <paramref name="parameterName"/> when the certificate is malformed or carries another key.
+    /// </summary>
+    /// <param name="value">The base64 DER certificate, the first <c>x5c</c> entry.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the JSON Web Key's public key.</param>
+    /// <param name="parameterName">The name of the caller's argument that the exception reports.</param>
+    private static void EnsureCertificateCarriesKey(
+        string value,
+        byte[] subjectPublicKeyInfo,
+        string parameterName
+    )
     {
         X509Certificate2 certificate;
         try
@@ -118,7 +139,7 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
         {
             throw new ArgumentException(
                 "The first certificate of the JWK 'x5c' member is malformed.",
-                nameof(value),
+                parameterName,
                 exception
             );
         }
@@ -129,7 +150,7 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
             if (!certificateKey.AsSpan().SequenceEqual(subjectPublicKeyInfo))
                 throw new ArgumentException(
                     "The first certificate of the JWK 'x5c' member does not carry the JWK's public key.",
-                    nameof(value)
+                    parameterName
                 );
         }
     }

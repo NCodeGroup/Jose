@@ -836,11 +836,18 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         if (
             !SecretKeyTypeCatalog.TryGet(secretKey.KeyType, out var descriptor)
             || !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
-            || descriptor.PublicKeyImportFormats.Count == 0
         )
         {
             throw new JoseException(
                 $"The key type '{secretKey.KeyType}' has no registered JSON Web Key form, so it cannot carry an "
+                    + "ephemeral public key."
+            );
+        }
+
+        if (descriptor.PublicKeyImportFormats.Count == 0)
+        {
+            throw new JoseException(
+                $"The key type '{secretKey.KeyType}' imports no public key, so it cannot read an "
                     + "ephemeral public key."
             );
         }

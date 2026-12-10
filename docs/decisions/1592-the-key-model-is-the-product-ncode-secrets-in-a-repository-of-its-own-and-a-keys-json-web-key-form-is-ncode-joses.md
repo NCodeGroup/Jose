@@ -91,9 +91,9 @@ implements.**
    ([ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md)).
 4. **The JSON Web Key seam is NCode.Jose's.** `NCode.Jose.Abstractions` holds, in `JsonWebKeys/` (namespace
    `NCode.Jose.JsonWebKeys`), a key type's JSON Web Key projection and its catalog. A projection names its secret key
-   type and its `JsonWebKeyTypeDescriptor`, exports a key's public half as a `JsonWebKey` carrying the `kid`, `use` and
-   `alg` of its metadata, and imports a public JWK by reading it into the SPKI, or the leaf certificate of its `x5c`,
-   that the key model imports. The catalog finds a projection by secret key type or by `kty`, and holds the
+   type and its `JsonWebKeyTypeDescriptor`, exports a key's public half as a `JsonWebKey` carrying its `kid`, `use` and
+   `alg`, and imports a public JWK by reading it into the SPKI, or the leaf certificate of its `x5c`, that the key
+   model imports. The catalog finds a projection by secret key type or by `kty`, and holds the
    `ContainsPrivateKeyMaterial` and `TryCreateJsonWebKey` members, with the behavior ADR-1584 and ADR-1585 define.
    `NCode.Jose` implements the seam. `AddJoseLibrary()` registers the projections of the key types NCode.Secrets
    ships, and `AddEdDsa()` registers OKP's. ADR-1119 decisions 5 and 9 hold for the projections and their catalog.

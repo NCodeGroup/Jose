@@ -28,8 +28,9 @@ public interface IJsonWebKeyProjection
     JsonWebKeyTypeDescriptor JwkKeyType { get; }
 
     /// <summary>
-    /// Exports the public half of the key as a JSON Web Key carrying the <c>kid</c>, <c>use</c> and <c>alg</c> of its
-    /// metadata, or returns <c>null</c> when the key is not of <see cref="KeyType"/> or has no JSON Web Key form.
+    /// Exports the public half of the key as a JSON Web Key carrying its <c>kid</c> and <c>use</c> and its <c>alg</c>,
+    /// the algorithm of its metadata or, for an AKP key, its ML-DSA parameter set, or returns <c>null</c> when the key
+    /// is not of <see cref="KeyType"/> or has no JSON Web Key form.
     /// </summary>
     /// <param name="secretKey">The key to export.</param>
     /// <returns>The public JSON Web Key, or <c>null</c> when the key has no JSON Web Key form.</returns>

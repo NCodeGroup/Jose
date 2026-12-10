@@ -41,7 +41,7 @@ An `ISecretKeyCollection` finds a key by its ID, as a verifier does with a token
 
 ## Export a public key as a JWK
 
-`AddJoseLibrary()` registers each key type's JSON Web Key projection in `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` with the `kid`, `use` and `alg` of its metadata; the key type's descriptor in `ISecretKeyTypeCatalog` exports it as PEM:
+`AddJoseLibrary()` registers each key type's JSON Web Key projection in `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` with its `kid`, `use` and `alg`; the key type's descriptor in `ISecretKeyTypeCatalog` exports it as PEM:
 
 ```cs snippet=SiteKeysExportJwk
 ```

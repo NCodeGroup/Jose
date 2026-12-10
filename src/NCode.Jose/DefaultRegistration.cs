@@ -4,10 +4,12 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets;
 using NCode.LiveCollections;
 using NCode.Registration;
@@ -61,6 +63,43 @@ public static class DefaultRegistration
             serviceCollection.TryAddEnumerableInstance(EccSignatureAlgorithmSpecification.Es256);
             serviceCollection.TryAddEnumerableInstance(EccSignatureAlgorithmSpecification.Es384);
             serviceCollection.TryAddEnumerableInstance(EccSignatureAlgorithmSpecification.Es512);
+
+            // A key's JSON Web Key form is a projection of its key type, checked when the host starts (ADR-1592).
+            serviceCollection.TryAddSingleton<
+                IJsonWebKeyProjectionCatalog,
+                DefaultJsonWebKeyProjectionCatalog
+            >();
+
+            var rsaProjection = ServiceDescriptor.Singleton<
+                IJsonWebKeyProjection,
+                RsaJsonWebKeyProjection
+            >();
+            serviceCollection.TryAddEnumerable(rsaProjection);
+
+            var eccProjection = ServiceDescriptor.Singleton<
+                IJsonWebKeyProjection,
+                EccJsonWebKeyProjection
+            >();
+            serviceCollection.TryAddEnumerable(eccProjection);
+
+            var akpProjection = ServiceDescriptor.Singleton<
+                IJsonWebKeyProjection,
+                AkpJsonWebKeyProjection
+            >();
+            serviceCollection.TryAddEnumerable(akpProjection);
+
+            var symmetricProjection = ServiceDescriptor.Singleton<
+                IJsonWebKeyProjection,
+                SymmetricJsonWebKeyProjection
+            >();
+            serviceCollection.TryAddEnumerable(symmetricProjection);
+
+            serviceCollection.AddOptions<JsonWebKeyProjectionStartupCheck>().ValidateOnStart();
+            var projectionStartupValidator = ServiceDescriptor.Singleton<
+                IValidateOptions<JsonWebKeyProjectionStartupCheck>,
+                JsonWebKeyProjectionStartupValidator
+            >();
+            serviceCollection.TryAddEnumerable(projectionStartupValidator);
 
             serviceCollection.TryAddSingleton<IJoseSerializer, JoseSerializer>();
             serviceCollection.TryAddSingleton(TimeProvider.System);

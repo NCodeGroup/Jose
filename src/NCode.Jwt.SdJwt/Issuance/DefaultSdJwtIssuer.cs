@@ -26,8 +26,12 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// </summary>
 /// <param name="joseSerializer">The JOSE serializer that signs the issuer-signed JWT.</param>
 /// <param name="digestAlgorithmCatalog">The registered hash algorithms.</param>
-/// <param name="secretKeyTypeCatalog">The registered secret key types, which say whether the holder key is asymmetric.</param>
-/// <param name="jsonWebKeyProjectionCatalog">The registered JSON Web Key projections, which screen the holder key.</param>
+/// <param name="secretKeyTypeCatalog">
+/// The registered secret key types, which say whether the holder key is asymmetric.
+/// </param>
+/// <param name="jsonWebKeyProjectionCatalog">
+/// The registered JSON Web Key projections, which screen the holder key.
+/// </param>
 /// <param name="randomSource">The source of salts and decoy positions.</param>
 /// <param name="optionsAccessor">The accessor of the limits.</param>
 // See ADR-1405.

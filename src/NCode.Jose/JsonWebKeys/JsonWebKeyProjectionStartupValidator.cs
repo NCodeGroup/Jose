@@ -8,7 +8,8 @@ namespace NCode.Jose.JsonWebKeys;
 
 /// <summary>
 /// Checks when the host starts that every registered key type that exports a public key has a registered
-/// <see cref="IJsonWebKeyProjection"/>, so a key type contributed without one stops the host rather than a later export.
+/// <see cref="IJsonWebKeyProjection"/>, so a key type contributed without one stops the host rather than a later
+/// export.
 /// </summary>
 // See ADR-1592.
 internal sealed class JsonWebKeyProjectionStartupValidator(

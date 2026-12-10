@@ -37,8 +37,8 @@ public interface IJsonWebKeyProjection
     JsonWebKey? ExportPublicKey(SecretKey secretKey);
 
     /// <summary>
-    /// Reads a public JSON Web Key into the key's <c>SubjectPublicKeyInfo</c> as a <c>PUBLIC KEY</c> PEM or, when it has
-    /// an <c>x5c</c> member, the leaf certificate that carries it.
+    /// Reads a public JSON Web Key into the key's <c>SubjectPublicKeyInfo</c> as a <c>PUBLIC KEY</c> PEM or, when it
+    /// has an <c>x5c</c> member, the leaf certificate that carries it.
     /// </summary>
     /// <param name="element">The JSON Web Key as a JSON object.</param>
     /// <returns>The public key material to import with the key type's descriptor.</returns>

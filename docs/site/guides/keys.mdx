@@ -3,7 +3,7 @@ title: Keys
 description: Create and import keys, keep several in a collection, export a public key as a JWK, read a JWK Set, and hold keys in a key management service.
 ---
 
-Every operation of NCode.Jose takes a `SecretKey` from the key model in `NCode.Jose.Secrets`: a `SymmetricSecretKey`, an `RsaSecretKey`, an `EccSecretKey` or an `AkpSecretKey`, and an `OkpSecretKey` with `NCode.Jose.EdDsa`. A key's private material stays encrypted in memory under a key the library makes once per process, so a memory dump doesn't hold it in the clear.
+Every operation of NCode.Jose takes a `SecretKey` from the key model in `NCode.Jose.Secrets`: a `SymmetricSecretKey`, an `RsaSecretKey`, an `EccSecretKey` or an `AkpSecretKey`, the post-quantum key ML-DSA signs with, and an `OkpSecretKey` with `NCode.Jose.EdDsa`. A key's private material stays encrypted in memory under a key the library makes once per process, so a memory dump doesn't hold it in the clear.
 
 ## Register the key model
 
@@ -23,9 +23,11 @@ A host that keeps private material another way registers its own `ISecretKeyMate
 
 A symmetric key is any number of random bytes; a key for `HS256` or `A256GCM` needs 256 bits. An elliptic-curve key is on the named curve its `ECDsa` or `ECDiffieHellman` uses, and `CreateEccPublicKey` and `CreateRsaPublicKey` keep only the public half, which is all a verifier or an encrypting party needs.
 
+An AKP key, for post-quantum ML-DSA signatures (FIPS 204, RFC 9964), comes from an `MLDsa` through `CreateAkp`, or `CreateAkpPublicKey` for its public half, as [Sign with a post-quantum ML-DSA key](/guides/sign-and-verify-a-jws/#sign-with-a-post-quantum-ml-dsa-key) shows. Its JWK has `kty` `AKP`, the raw public key in `pub` and, for a private key, the 32-byte seed in `priv`.
+
 ## Import a key
 
-`CreateRsaPem` and `CreateEccPem` read PEM text, and `CreateRsaPkcs8`, `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` read DER bytes. `Create` reads an `X509Certificate2`. `KeyMetadata` describes the key: its `KeyId`, the `Algorithm` and `Use` it is limited to, and when it `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`:
+`CreateRsaPem` and `CreateEccPem` read PEM text, and `CreateRsaPkcs8`, `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` read DER bytes; `CreateAkpPem`, `CreateAkpPkcs8` and `CreateAkpSpki` read an ML-DSA key the same ways. `Create` reads an `X509Certificate2`. `KeyMetadata` describes the key: its `KeyId`, the `Algorithm` and `Use` it is limited to, and when it `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`:
 
 ```cs snippet=SiteKeysPem
 ```

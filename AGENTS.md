@@ -1,6 +1,6 @@
 # NCode.Jose
 
-JOSE for .NET: JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
+JOSE for .NET with post-quantum ML-DSA signatures (FIPS 204): JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
 
 Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 

@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>NCode.Jose.EdDsa</RootNamespace>
+    <PackageTags>eddsa;ed25519;ed448;x25519;x448;okp;jose;dotnet</PackageTags>
     <Description>Clean-room OKP (RFC 8037) support for NCode.Jose — an OKP secret-key type, EdDSA (Ed25519 / Ed448, RFC 8032) JWS signatures, and ECDH-ES key agreement over X25519 / X448 (RFC 7748), with no third-party cryptographic dependency.</Description>
   </PropertyGroup>
 

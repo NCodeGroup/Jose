@@ -1,1 +1,6 @@
 #nullable enable
+NCode.Jose.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkp(NCode.Jose.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsa! key, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Jose.Secrets.Keys.AkpSecretKey!
+NCode.Jose.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPem(NCode.Jose.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<char> chars, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Jose.Secrets.Keys.AkpSecretKey!
+NCode.Jose.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPkcs8(NCode.Jose.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Jose.Secrets.Keys.AkpSecretKey!
+NCode.Jose.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpPublicKey(NCode.Jose.Secrets.Keys.KeyMetadata metadata, System.Security.Cryptography.MLDsa! publicKey, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Jose.Secrets.Keys.AkpSecretKey!
+NCode.Jose.Secrets.KeyMaterial.ISecretKeyFactory.CreateAkpSpki(NCode.Jose.Secrets.Keys.KeyMetadata metadata, System.ReadOnlySpan<byte> bytes, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate = null) -> NCode.Jose.Secrets.Keys.AkpSecretKey!

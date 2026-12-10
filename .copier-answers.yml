@@ -14,9 +14,9 @@ license: Apache-2.0
 main_project: src/NCode.Jose/NCode.Jose.csproj
 nuget_package: true
 package_icon: NCodeGroup.png
-project_description: 'JOSE for .NET: JWS signing, JWE encryption, JWT issuance and
-    validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material
-    stays encrypted in memory.'
+project_description: 'JOSE for .NET with post-quantum ML-DSA signatures (FIPS 204):
+    JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and
+    CWT, over a key model whose private key material stays encrypted in memory.'
 project_name: NCode.Jose
 repository: NCodeGroup/Jose
 stack: dotnet

@@ -132,6 +132,47 @@ public class SignAndVerifyAJwsSamples
         Assert.Equal(Payload, payload);
     }
 
+    [MlDsaFact]
+    public async Task SiteJwsSignMlDsaSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var algorithms = provider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteJwsSignMlDsa
+        if (!algorithms.TryGetSignatureAlgorithm("ML-DSA-65", out var mlDsa65))
+            throw new PlatformNotSupportedException("This platform has no ML-DSA.");
+
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        var signingKey = keyFactory.CreateAkp(
+            new KeyMetadata { KeyId = "ml-dsa-1" },
+            mlDsa
+        );
+        var verificationKey = keyFactory.CreateAkpPublicKey(
+            new KeyMetadata { KeyId = "ml-dsa-1" },
+            mlDsa
+        );
+
+        var encoder = serializer.CreateEncoder(
+            new JoseSigningOptions(new JoseSigningCredentials(signingKey, mlDsa65))
+        );
+        var token = await encoder.EncodeAsync("""{"sub":"alice"}""", cancellationToken);
+
+        var payload = await serializer.DecodeAsync(
+            token,
+            verificationKey,
+            cancellationToken
+        );
+        // end-snippet
+
+        Assert.False(verificationKey.HasPrivateKey);
+        Assert.Equal(Payload, payload);
+    }
+
     [Fact]
     public async Task SiteJwsReadHeaderSample_Runs()
     {

@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jose.Time</RootNamespace>
+    <PackageTags>jwt;cwt;numericdate;timeprovider;dotnet</PackageTags>
     <Description>The whole-second precision of the JWT and CWT NumericDate: DateTime, DateTimeOffset and TimeProvider extensions.</Description>
   </PropertyGroup>
 

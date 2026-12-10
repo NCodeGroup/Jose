@@ -6,7 +6,7 @@
 <h1 align="center">NCode.Jose</h1>
 
 <p align="center">
-  JOSE for .NET: JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
+  JOSE for .NET with post-quantum ML-DSA signatures (FIPS 204): JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over a key model whose private key material stays encrypted in memory.
 </p>
 
 <p align="center">
@@ -19,6 +19,8 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Jose"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Jose/badge"></a>
 </p>
 <!-- /template:readme-header -->
+
+**Post-quantum signatures, built in.** JWS, JWT and COSE sign and verify with `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964), the lattice-based signatures NIST standardized to resist a quantum computer; `ML-DSA-87` is the signature parameter set NSA's CNSA 2.0 names. They run on the .NET `MLDsa` type with no extra package and no extra call, wherever the platform supports ML-DSA (OpenSSL 3.5 or later, or a recent Windows 11), and an `AKP` key's private material stays encrypted in memory like every other key's. JWE key management is classical: ML-KEM isn't implemented. [Sign with a post-quantum ML-DSA key](https://jose.ncode.io/guides/sign-and-verify-a-jws/#sign-with-a-post-quantum-ml-dsa-key).
 
 Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change.
 
@@ -87,7 +89,7 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 ### Sign and verify a JWS
 
-[Sign and verify a JWS](https://jose.ncode.io/guides/sign-and-verify-a-jws/) with an HMAC, RSA, ECDSA or ML-DSA key, with the payload in the token or detached from it.
+[Sign and verify a JWS](https://jose.ncode.io/guides/sign-and-verify-a-jws/) with a post-quantum ML-DSA, HMAC, RSA or ECDSA key, with the payload in the token or detached from it.
 
 ### Encrypt and decrypt a JWE
 

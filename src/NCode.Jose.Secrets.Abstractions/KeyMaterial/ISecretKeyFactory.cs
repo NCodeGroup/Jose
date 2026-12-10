@@ -14,10 +14,11 @@ namespace NCode.Jose.Secrets.KeyMaterial;
 /// Provides factory methods to create <see cref="SecretKey"/> instances from cryptographic key material.
 /// </summary>
 /// <remarks>
-/// This is a low-level convenience primitive for the <b>built-in</b> key families (symmetric, RSA, ECC); its typed
-/// methods serve callers that already know which family they want. It is deliberately a closed set and is <b>not</b>
-/// the extensibility seam — a custom key type is added by registering an <see cref="ISecretKeyTypeDescriptor"/> that
-/// constructs its own <see cref="SecretKey"/> subtype, without routing through this factory.
+/// This is a low-level convenience primitive for the <b>built-in</b> key families (symmetric, RSA, ECC and the
+/// post-quantum AKP keys of ML-DSA); its typed methods serve callers that already know which family they want. It is
+/// deliberately a closed set and is <b>not</b> the extensibility seam — a custom key type is added by registering an
+/// <see cref="ISecretKeyTypeDescriptor"/> that constructs its own <see cref="SecretKey"/> subtype, without routing
+/// through this factory.
 /// </remarks>
 [PublicAPI]
 public interface ISecretKeyFactory
@@ -201,6 +202,86 @@ public interface ISecretKeyFactory
     /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
     /// <returns>The newly created secret key.</returns>
     EccSecretKey CreateEccPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AkpSecretKey"/> that signs with post-quantum <c>ML-DSA</c> (FIPS 204 /
+    /// RFC 9964) from an <see cref="MLDsa"/> key with its private key, such as one from
+    /// <see cref="MLDsa.GenerateKey(MLDsaAlgorithm)"/>. The key's parameter set is the <see cref="MLDsa"/> key's, and
+    /// its private key stays encrypted in memory.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="key">The <c>ML-DSA</c> key, with its private key.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="CryptographicException">The key holds no private key.</exception>
+    // See ADR-1590.
+    AkpSecretKey CreateAkp(KeyMetadata metadata, MLDsa key, X509Certificate2? certificate = null);
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="AkpSecretKey"/> from the <b>public</b> half of an
+    /// <c>ML-DSA</c> key. The resulting key can verify <c>ML-DSA</c> signatures but not produce them, and holds no
+    /// private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="publicKey">The <c>ML-DSA</c> key whose public half the secret key holds.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    // See ADR-1590.
+    AkpSecretKey CreateAkpPublicKey(
+        KeyMetadata metadata,
+        MLDsa publicKey,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AkpSecretKey"/> from an <c>ML-DSA</c> private key using <c>PEM</c>
+    /// encoding.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="chars">The <c>ML-DSA</c> private key using <c>PEM</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-DSA</c>.</exception>
+    // See ADR-1590.
+    AkpSecretKey CreateAkpPem(
+        KeyMetadata metadata,
+        ReadOnlySpan<char> chars,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create an <see cref="AkpSecretKey"/> from an <c>ML-DSA</c> private key using <c>PKCS#8</c>
+    /// encoding (RFC 9881).
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>ML-DSA</c> private key using <c>PKCS#8</c> encoding.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-DSA</c>.</exception>
+    // See ADR-1590.
+    AkpSecretKey CreateAkpPkcs8(
+        KeyMetadata metadata,
+        ReadOnlySpan<byte> bytes,
+        X509Certificate2? certificate = null
+    );
+
+    /// <summary>
+    /// Factory method to create a verify-only <see cref="AkpSecretKey"/> from the <b>public</b> half of an
+    /// <c>ML-DSA</c> key encoded as <c>SubjectPublicKeyInfo</c> (SPKI) DER (RFC 9881). The resulting key can verify
+    /// <c>ML-DSA</c> signatures but not produce them, and holds no private material.
+    /// </summary>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="bytes">The <c>ML-DSA</c> public key material encoded as <c>SubjectPublicKeyInfo</c> (SPKI)
+    /// DER.</param>
+    /// <param name="certificate">The optional <see cref="X509Certificate2"/> for the secret key.</param>
+    /// <returns>The newly created secret key.</returns>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support <c>ML-DSA</c>.</exception>
+    // See ADR-1590.
+    AkpSecretKey CreateAkpSpki(
         KeyMetadata metadata,
         ReadOnlySpan<byte> bytes,
         X509Certificate2? certificate = null

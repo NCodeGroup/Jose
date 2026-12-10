@@ -4,11 +4,17 @@
 [![CI](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FJose%2Fmain%2Fsrc%2FNCode.Jose%2FNCode.Jose.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Jose#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-jose.ncode.io-512BD4)](https://jose.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Jose)](https://github.com/NCodeGroup/Jose/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-JSON Object Signing and Encryption (JOSE) of the NCode.Jose product: JWS signing and JWE encryption in the compact
-serialization, with detached JWS payloads, over the family's secret keys, with the RFC 7518 algorithms and ML-DSA built
-in: RSA, ECDSA, HMAC and ML-DSA signatures; RSA-OAEP, AES key wrap, AES-GCM key wrap, direct, ECDH-ES and PBES2 key
-management; AES-CBC-HMAC and AES-GCM content encryption; and DEFLATE compression. It also creates and validates DPoP
-proofs.
+JSON Object Signing and Encryption (JOSE) of the NCode.Jose product, with post-quantum ML-DSA signatures built in: JWS
+signing and JWE encryption in the compact serialization, with detached JWS payloads, over the family's secret keys, with
+the RFC 7518 algorithms and ML-DSA: ML-DSA, RSA, ECDSA and HMAC signatures; RSA-OAEP, AES key wrap, AES-GCM key wrap,
+direct, ECDH-ES and PBES2 key management; AES-CBC-HMAC and AES-GCM content encryption; and DEFLATE compression. It also
+creates and validates DPoP proofs.
+
+**Post-quantum signatures.** `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964) sign and verify with an AKP
+key, an `AkpSecretKey`, over the .NET `MLDsa` type, with no extra package and no extra call. `ML-DSA-87` is the
+signature parameter set NSA's CNSA 2.0 names. The three are registered wherever the platform supports ML-DSA, as
+`MLDsa.IsSupported` reports (OpenSSL 3.5 or later, or a recent Windows 11), so a host never offers an algorithm it can't
+run. JWE key management is classical: ML-KEM isn't implemented.
 
 Algorithms are registered data: each declares the key types and curves it serves, and a package adds one by registering
 it, as the opt-in EdDSA and secp256k1 packages do.

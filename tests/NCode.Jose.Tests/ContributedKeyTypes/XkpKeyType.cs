@@ -6,6 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
@@ -60,7 +61,7 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
     public override JsonWebKeyTypeDescriptor JwkKeyType => XkpKeyType.JwkKeyType;
 
     public override IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
-    [SecretKeyImportFormats.Jwk];
+    [SecretKeyImportFormats.Jwk, SecretKeyImportFormats.Pem];
 
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>
         RejectCurveIfPresent(parameters);
@@ -78,9 +79,12 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         JsonElement root
     ) => ReadSubjectPublicKeyInfo(GetRequiredBase64UrlMember(root, XkpKeyType.PublicMember));
 
-    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(
-        string pem
-    ) => throw new NotSupportedException();
+    protected override (byte[] SubjectPublicKeyInfo, int KeySizeBits) ImportPublicKeyPem(string pem)
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportFromPem(pem);
+        return (ecdsa.ExportSubjectPublicKeyInfo(), ecdsa.KeySize);
+    }
 
     protected override bool TryGetCertificateKeySizeBits(
         X509Certificate2 certificate,
@@ -129,4 +133,27 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
         ecdsa.ImportSubjectPublicKeyInfo(subjectPublicKeyInfo, out _);
         return (subjectPublicKeyInfo, ecdsa.KeySize);
     }
+}
+
+// See ADR-1592.
+internal sealed class XkpJsonWebKeyProjection : AsymmetricJsonWebKeyProjection
+{
+    public override string KeyType => XkpKeyType.SecretKeyTypeName;
+
+    public override JsonWebKeyTypeDescriptor JwkKeyType => XkpKeyType.JwkKeyType;
+
+    protected override byte[] ReadSubjectPublicKeyInfo(JsonElement root) =>
+        GetRequiredBase64UrlMember(root, XkpKeyType.PublicMember);
+
+    protected override JsonObject? WritePublicKeyJwk(AsymmetricSecretKey secretKey) =>
+        secretKey is not XkpSecretKey xkpSecretKey
+            ? null
+            : new()
+            {
+                [JsonWebKeyParameterNames.KeyType] = XkpKeyType.JwkKeyType.Name,
+                [XkpKeyType.PublicMember] = BinaryTextEncoding.EncodeToString(
+                    xkpSecretKey.SubjectPublicKeyInfo,
+                    BinaryTextFormat.Base64UrlStrict
+                ),
+            };
 }

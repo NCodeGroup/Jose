@@ -26,9 +26,9 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
 {
     /// <summary>
     /// Gets the ML-DSA parameter sets whose names an <c>AKP</c> JSON Web Key's <c>alg</c> may carry.
-    /// <c>NCode.Jose.Secrets</c> lists the same sets in <c>MlDsaParameterSets</c>, but that type is internal to it, so
-    /// the projection lists them itself.
     /// </summary>
+    // NCode.Jose.Secrets lists the same sets in MlDsaParameterSets, but that type is internal to it, so the projection
+    // lists them itself.
     private static MLDsaAlgorithm[] ParameterSets { get; } =
     [MLDsaAlgorithm.MLDsa44, MLDsaAlgorithm.MLDsa65, MLDsaAlgorithm.MLDsa87];
 

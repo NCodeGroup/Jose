@@ -139,12 +139,13 @@ internal sealed class OkpJsonWebKeyProjection : IJsonWebKeyProjection
 
     /// <summary>
     /// Sets the member <paramref name="name"/> of <paramref name="jwk"/> to <paramref name="value"/> when the value is
-    /// neither <c>null</c> nor empty, and leaves the member out otherwise. <c>NCode.Jose</c>'s projections share their
-    /// copy, which is internal to <c>NCode.Jose</c>, a package this one doesn't reference.
+    /// neither <c>null</c> nor empty, and leaves the member out otherwise.
     /// </summary>
     /// <param name="jwk">The JSON Web Key being written.</param>
     /// <param name="name">The member's name, such as <c>kid</c>.</param>
     /// <param name="value">The member's value, or <c>null</c> when the key has none.</param>
+    // NCode.Jose.EdDsa doesn't reference NCode.Jose, so it keeps its own copy of the helper that NCode.Jose's
+    // projections share.
     private static void AddIfPresent(JsonObject jwk, string name, string? value)
     {
         if (!string.IsNullOrEmpty(value))

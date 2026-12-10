@@ -40,7 +40,6 @@
        comment once 10.0.16 is three days old, from 2026-12-12. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageVersion
       Include="Microsoft.Extensions.DependencyInjection.Abstractions"
@@ -57,11 +56,6 @@
   <!-- The packages' other dependencies, each on build/NCode.Jose.Boundary.targets' allowed list (ADR-1549). NCodeGroup's
        own packages are at the versions the code was copied with. -->
   <ItemGroup>
-    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.1.2" />
-    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.2" />
-    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <PackageVersion Include="Azure.Security.KeyVault.Keys" Version="4.10.2" />
-    <PackageVersion Include="Google.Cloud.Kms.V1" Version="3.28.0" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="NCode.Buffers" Version="5.7.0" />
     <PackageVersion Include="NCode.Disposables" Version="9.1.0" />

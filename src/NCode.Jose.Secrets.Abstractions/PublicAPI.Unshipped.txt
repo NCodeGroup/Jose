@@ -3,6 +3,7 @@
 *REMOVED*NCode.Jose.Secrets.KeyMaterial.ExportedPublicKey.Jwk.get -> NCode.Jwk.JsonWebKey!
 *REMOVED*NCode.Jose.Secrets.KeyMaterial.ExportedPublicKey.Jwk.init -> void
 *REMOVED*NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog.TryGetByJwkKeyType(string! jwkKeyType, out NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor? descriptor) -> bool
+*REMOVED*NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeDescriptor.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor?
 *REMOVED*NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions
 *REMOVED*NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!)
 *REMOVED*NCode.Jose.Secrets.KeyTypes.SecretKeyTypeCatalogExtensions.extension(NCode.Jose.Secrets.KeyTypes.ISecretKeyTypeCatalog!).ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element) -> bool

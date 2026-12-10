@@ -8,7 +8,6 @@ using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -35,9 +34,6 @@ public sealed class AkpSecretKeyTypeDescriptor(
 
     /// <inheritdoc />
     public Type KeyClrType => typeof(AkpSecretKey);
-
-    /// <inheritdoc />
-    public JsonWebKeyTypeDescriptor JwkKeyType => JsonWebKeyTypeDescriptors.Akp;
 
     /// <inheritdoc />
     public bool IsAsymmetric => true;

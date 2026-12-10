@@ -1,4 +1,7 @@
 #nullable enable
 *REMOVED*abstract NCode.Jose.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.ParseJwkPublicKey(System.Text.Json.JsonElement root) -> (byte[]! SubjectPublicKeyInfo, int KeySizeBits)
 *REMOVED*abstract NCode.Jose.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.WritePublicKeyJwk(NCode.Jose.Secrets.Keys.AsymmetricSecretKey! secretKey) -> System.Text.Json.Nodes.JsonObject?
+*REMOVED*abstract NCode.Jose.Secrets.KeyTypes.SecretKeyTypeDescriptor.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor?
+*REMOVED*NCode.Jose.Secrets.KeyTypes.AkpSecretKeyTypeDescriptor.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!
+*REMOVED*override abstract NCode.Jose.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!
 *REMOVED*static NCode.Jose.Secrets.KeyTypes.AsymmetricSecretKeyTypeDescriptor.GetRequiredBase64UrlMember(System.Text.Json.JsonElement root, string! memberName) -> byte[]!

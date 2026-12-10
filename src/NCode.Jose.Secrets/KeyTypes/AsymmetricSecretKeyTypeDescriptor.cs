@@ -8,7 +8,6 @@ using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -28,11 +27,6 @@ public abstract class AsymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secret
     /// Gets the factory used to build runtime <see cref="SecretKey"/> instances during deserialization.
     /// </summary>
     protected ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
-
-    /// <summary>
-    /// Gets the <c>JWK</c> <c>kty</c> value this key type accepts (for example <c>RSA</c> or <c>EC</c>).
-    /// </summary>
-    public abstract override JsonWebKeyTypeDescriptor JwkKeyType { get; }
 
     /// <inheritdoc />
     public override IReadOnlyCollection<string> PublicKeyImportFormats { get; } =

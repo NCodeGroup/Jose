@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -25,9 +24,6 @@ internal sealed class SymmetricSecretKeyTypeDescriptor(ISecretKeyFactory secretK
 
     /// <inheritdoc />
     public override Type KeyClrType => typeof(SymmetricSecretKey);
-
-    /// <inheritdoc />
-    public override JsonWebKeyTypeDescriptor JwkKeyType => JsonWebKeyTypeDescriptors.Oct;
 
     /// <inheritdoc />
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>

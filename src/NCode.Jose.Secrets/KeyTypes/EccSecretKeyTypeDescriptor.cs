@@ -7,7 +7,6 @@ using System.Security.Cryptography.X509Certificates;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.RemoteKeys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -31,9 +30,6 @@ internal sealed class EccSecretKeyTypeDescriptor(
 
     /// <inheritdoc />
     public override Type KeyClrType => typeof(EccSecretKey);
-
-    /// <inheritdoc />
-    public override JsonWebKeyTypeDescriptor JwkKeyType => JsonWebKeyTypeDescriptors.Ec;
 
     /// <inheritdoc />
     public override string? ValidateGeneration(SecretKeyGenerationParameters parameters) =>

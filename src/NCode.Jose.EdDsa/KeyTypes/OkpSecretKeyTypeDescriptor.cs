@@ -11,7 +11,6 @@ using NCode.Jose.Secrets;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
 using NCode.Jose.Secrets.KeyTypes;
-using NCode.Jwk;
 
 namespace NCode.Jose.EdDsa.KeyTypes;
 
@@ -34,9 +33,6 @@ public sealed class OkpSecretKeyTypeDescriptor(
 
     /// <inheritdoc />
     public Type KeyClrType => typeof(OkpSecretKey);
-
-    /// <inheritdoc />
-    public JsonWebKeyTypeDescriptor JwkKeyType => JsonWebKeyTypeDescriptors.Okp;
 
     /// <inheritdoc />
     public bool IsAsymmetric => true;

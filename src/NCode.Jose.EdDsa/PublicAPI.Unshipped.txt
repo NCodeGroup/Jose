@@ -1,1 +1,2 @@
 #nullable enable
+*REMOVED*NCode.Jose.EdDsa.KeyTypes.OkpSecretKeyTypeDescriptor.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!

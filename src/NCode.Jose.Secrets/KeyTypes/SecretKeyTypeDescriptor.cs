@@ -7,7 +7,6 @@ using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Secrets.KeyMaterial;
 using NCode.Jose.Secrets.Keys;
-using NCode.Jwk;
 
 namespace NCode.Jose.Secrets.KeyTypes;
 
@@ -27,9 +26,6 @@ public abstract class SecretKeyTypeDescriptor : ISecretKeyTypeDescriptor
 
     /// <inheritdoc />
     public abstract Type KeyClrType { get; }
-
-    /// <inheritdoc />
-    public abstract JsonWebKeyTypeDescriptor? JwkKeyType { get; }
 
     /// <inheritdoc />
     public bool IsAsymmetric => typeof(AsymmetricSecretKey).IsAssignableFrom(KeyClrType);

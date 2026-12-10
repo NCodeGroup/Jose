@@ -58,8 +58,6 @@ internal sealed class XkpSecretKeyTypeDescriptor(ISecretKeyFactory secretKeyFact
 
     public override Type KeyClrType => typeof(XkpSecretKey);
 
-    public override JsonWebKeyTypeDescriptor JwkKeyType => XkpKeyType.JwkKeyType;
-
     public override IReadOnlyCollection<string> PublicKeyImportFormats { get; } =
     [SecretKeyImportFormats.Pem];
 

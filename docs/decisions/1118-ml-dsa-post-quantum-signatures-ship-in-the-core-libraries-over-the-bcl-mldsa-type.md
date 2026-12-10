@@ -1,6 +1,6 @@
 # 1118. ML-DSA post-quantum signatures ship in the core libraries over the BCL MLDsa type
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1590)
 - **Date:** 2026-10-16
 - **Deciders:** NCode Group
 

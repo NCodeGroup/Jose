@@ -41,12 +41,12 @@ An asymmetric key signs with its private half and verifies with its public half.
 
 ML-DSA (FIPS 204) is the lattice-based signature NIST standardized to resist a quantum computer, which RSA and elliptic-curve signatures don't. Its JOSE binding, RFC 9964, names three parameter sets, `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, from smallest to strongest; `ML-DSA-87` is the one NSA's CNSA 2.0 names for signatures. `AddJoseLibrary()` registers all three, with no extra package or call, wherever the platform supports ML-DSA.
 
-An ML-DSA key is an AKP (Algorithm Key Pair) key. The AKP key type's descriptor in `ISecretKeyTypeCatalog` generates one for a parameter set, named by its `alg` with the size of its public key, as PKCS#8, and makes it a key whose private material stays encrypted in memory:
+An ML-DSA key is an AKP (Algorithm Key Pair) key. `MLDsa.GenerateKey` makes one for a parameter set; `CreateAkp` takes it with its private key, which stays encrypted in memory, and `CreateAkpPublicKey` keeps only the public half, which is what a verifier holds:
 
 ```cs snippet=SiteJwsSignMlDsa
 ```
 
-The token's header names `ML-DSA-65` in `alg`. A verifier holds only the public key: export it as a JWK, with `kty` `AKP` and the raw public key in `pub`, as [Keys](/guides/keys/) shows.
+The token's header names `ML-DSA-65` in `alg`. `CreateAkpPem` and `CreateAkpPkcs8` read a stored private key, and `CreateAkpSpki` a public one. A verifier elsewhere takes the public key as a JWK, with `kty` `AKP` and the raw public key in `pub`, as [Keys](/guides/keys/) shows.
 
 ## Pick the key by its kid
 

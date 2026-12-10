@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.KeyTypes;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Secrets.KeyTypes;
 using NCode.LiveCollections;
 using NCode.Registration;
@@ -44,6 +45,13 @@ public static class DefaultRegistration
                 OkpSecretKeyTypeDescriptor
             >();
             serviceCollection.TryAddEnumerable(secretKeyTypeDescriptor);
+
+            // See ADR-1592.
+            var jsonWebKeyProjection = ServiceDescriptor.Singleton<
+                IJsonWebKeyProjection,
+                OkpJsonWebKeyProjection
+            >();
+            serviceCollection.TryAddEnumerable(jsonWebKeyProjection);
 
             var algorithmDataSource = ServiceDescriptor.Singleton<
                 ICollectionDataSource<Algorithm>,

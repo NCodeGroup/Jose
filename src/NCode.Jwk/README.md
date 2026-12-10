@@ -56,7 +56,7 @@ refusal's `ParamName` names the caller's own argument, such as `json` for `JsonW
 is private. Code that reports a private key with an error of its own tests the members first with
 `JsonWebKey.ContainsPrivateKeyMaterial(element, descriptor)`, then builds the key. `ToString()` names a key by its
 `kty` and `kid`, and a set by its number of keys and their names; `ToJsonString()` returns the JSON. A private key
-belongs in the key model of `NCode.Jose.Secrets`, never in a `JsonWebKey`. See
+belongs in the key model of `NCode.Secrets`, never in a `JsonWebKey`. See
 [ADR-1573](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md).
 
 `JsonSerializer.Deserialize` reports a key or a set the model refuses, such as one that carries a private member, a
@@ -87,7 +87,7 @@ The package registers nothing: it is free of dependency injection, so any code c
 
 - `NCode.Jose.Json` holds the JSON value model this package builds on.
 - `NCode.Jose.Abstractions` uses it for each key type's JSON Web Key projection and for JOSE headers and key sets; the
-  key model, `NCode.Jose.Secrets.Abstractions` and `NCode.Jose.Secrets`, doesn't reference it.
+  key model, `NCode.Secrets.Abstractions` and `NCode.Secrets`, doesn't reference it.
 
 ## Documentation
 

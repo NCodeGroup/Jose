@@ -160,7 +160,7 @@ public class AkpIntegrationTests
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
-    public void ExportImportJwk_VerifiesSignatureWithPublicKey(string name)
+    public void ExportPublicKey_ThenReadPublicKey_VerifiesSignatureWithPublicKey(string name)
     {
         if (!MLDsa.IsSupported)
             return;
@@ -302,7 +302,7 @@ public class AkpIntegrationTests
     [Theory]
     [InlineData("priv")]
     [InlineData("d")]
-    public void ImportJwk_WhenPrivateMemberPresent_Throws(string privateMember)
+    public void ReadPublicKey_WhenPrivateMemberPresent_Throws(string privateMember)
     {
         var jwk = $$"""{"kty":"AKP","alg":"ML-DSA-44","pub":"AAAA","{{privateMember}}":"AAAA"}""";
 

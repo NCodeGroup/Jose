@@ -215,7 +215,10 @@ public class OkpIntegrationTests
     [Theory]
     [InlineData(OkpCurves.Ed25519Name, 256)]
     [InlineData(OkpCurves.Ed448Name, 456)]
-    public void ExportImportJwk_VerifiesSignatureWithPublicKey(string curve, int keySizeBits)
+    public void ExportPublicKey_ThenReadPublicKey_VerifiesSignatureWithPublicKey(
+        string curve,
+        int keySizeBits
+    )
     {
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm();
@@ -438,7 +441,7 @@ public class OkpIntegrationTests
     [Theory]
     [InlineData("d")]
     [InlineData("k")]
-    public void ImportJwk_WhenPrivateMemberPresent_Throws(string privateMember)
+    public void ReadPublicKey_WhenPrivateMemberPresent_Throws(string privateMember)
     {
         var descriptor = CreateDescriptor();
         var privateKey = GeneratePrivateKey(descriptor, OkpCurves.Ed25519Name, 256);

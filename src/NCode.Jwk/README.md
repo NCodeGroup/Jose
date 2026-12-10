@@ -79,7 +79,7 @@ and a hash the platform doesn't implement, with an `ArgumentException` that name
 
 ## Registration
 
-The package registers nothing: the key model is free of dependency injection, so any code constructs and reads a
+The package registers nothing: it is free of dependency injection, so any code constructs and reads a
 `JsonWebKey` or a `JsonWebKeySet` directly. The key types a host contributes reach it through the projections that
 `NCode.Jose.Abstractions`' `IJsonWebKeyProjectionCatalog` lists.
 

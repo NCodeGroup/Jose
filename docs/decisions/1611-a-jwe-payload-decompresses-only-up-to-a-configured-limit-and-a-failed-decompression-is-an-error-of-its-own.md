@@ -80,6 +80,16 @@ algorithm, with a `JoseDecompressionException` that ends the decode.**
 - A decompression bomb costs a recipient at most the limit and one buffer that the payload writer hands out.
 - A host that decrypts payloads larger than 1 048 576 bytes raises the limit.
 - A caller tells a payload that failed to decompress from a key that failed to decrypt by the exception's type.
+- `DeflateCompressionAlgorithm.Decompress` inflates from a copy of the compressed payload in a sensitive pooled
+  stream, pinned and zeroed as decrypted plaintext is
+  ([ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+  decisions 3 and 9), so it reads the payload through no `unsafe` pointer
+  ([ADR-1612](1612-no-project-of-the-product-allows-unsafe-code-and-a-build-guard-refuses-one-that-does.md)).
+  Measured against inflating through a pointer over the payload, the copy makes inflating JSON-like text compressed
+  at `CompressionLevel.Optimal` about 5% slower at 1 KiB, 17% at 64 KiB and 7% at 1 MiB (BenchmarkDotNet 0.15.8 on
+  the current LTS), and its cost follows the compressed size, which the ciphertext bounds and the limit doesn't: above
+  `SecureMemoryPool<byte>.PageSize`, 4096 bytes, the copy is a fresh pinned allocation of that size, 10 KB for the
+  64 KiB payload and 158 KB for the 1 MiB one.
 - Smell: code that inflates a JWE payload into a writer without the limit writer.
 
 ## References

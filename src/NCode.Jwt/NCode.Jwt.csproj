@@ -1,9 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <PackageTags>jwt;json-web-token;jose;jws;jwe;token-validation;post-quantum;pqc;ml-dsa;fips-204;quantum-safe;dotnet</PackageTags>
     <Description>JSON Web Tokens (JWT, RFC 7519) for NCode.Jose over its JOSE library: the JWT encoder, which signs with post-quantum ML-DSA (FIPS 204, RFC 9964) as with RSA, ECDSA and HMAC, and the validator, which accepts a token only as a signed token under the caller's stated algorithm, key, type and lifetime policy, with built-in handlers for the token's lifetime and type, claim values such as the issuer and audience, assertions and certificate lifetimes.</Description>
   </PropertyGroup>

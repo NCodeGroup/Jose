@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>NCode.Jose.EdDsa</RootNamespace>
     <PackageTags>eddsa;ed25519;ed448;x25519;x448;okp;jose;dotnet</PackageTags>

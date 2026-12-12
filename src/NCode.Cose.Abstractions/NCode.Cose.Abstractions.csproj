@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <RootNamespace>NCode.Cose</RootNamespace>
     <PackageTags>cose;cbor;jose;post-quantum;pqc;ml-dsa;fips-204;quantum-safe;dotnet</PackageTags>
     <Description>Contracts of CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053) for NCode.Jose: the labels and values of COSE maps, the algorithm, key type and curve vocabularies as registered data, the post-quantum ML-DSA algorithms and AKP key type (RFC 9964) among them, the COSE_Key converter and the COSE serializer.</Description>

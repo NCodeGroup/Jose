@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <RootNamespace>NCode.Cwt</RootNamespace>
     <PackageTags>cwt;cbor-web-token;cose;cbor;post-quantum;pqc;ml-dsa;fips-204;quantum-safe;dotnet</PackageTags>
     <Description>Opt-in CBOR Web Tokens (CWT, RFC 8392) for NCode.Jose over its COSE library: issuance as COSE_Sign1, signed with post-quantum ML-DSA (FIPS 204, RFC 9964) or a classical algorithm, or COSE_Mac0, optionally inside COSE_Encrypt0 or COSE_Encrypt, and fail-closed validation of algorithms, keys, issuer, audience, lifetime and token type.</Description>

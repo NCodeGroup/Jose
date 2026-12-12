@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jose</RootNamespace>
     <PackageTags>jose;jws;jwe;jwa;post-quantum;pqc;ml-dsa;fips-204;quantum-safe;cryptography;dotnet</PackageTags>
     <Description>Contracts of JSON Object Signing and Encryption (JOSE, RFC 7515 / 7516 / 7518) for NCode.Jose: the algorithm model and its collection, with the codes of the post-quantum ML-DSA signatures (FIPS 204, RFC 9964), the signing, encryption and key-management credentials, the compact JWT, the JOSE serializer and encoder, DPoP proofs and the JOSE exceptions.</Description>

@@ -11,6 +11,8 @@ namespace NCode.Jose;
 /// package <c>NCode.Secrets.Abstractions</c> doesn't hold.
 /// </summary>
 // See ADR-1610 decision 1.
+// The other copy of this class is in the package NCode.Jose.EdDsa.
+// A change to one copy is made to both.
 internal static class SecretKeyExtensions
 {
     extension(SecretKey secretKey)
@@ -21,6 +23,7 @@ internal static class SecretKeyExtensions
         /// <param name="legalKeyBitSizes">The legal key sizes, in bits.</param>
         /// <typeparam name="T">The expected type of the secret key.</typeparam>
         /// <returns>The secret key as the expected type.</returns>
+        /// <exception cref="ArgumentNullException">The secret key is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">The key is not a <typeparamref name="T"/>, or its size is not
         /// legal.</exception>
         public T Validate<T>(IEnumerable<KeySizes> legalKeyBitSizes)

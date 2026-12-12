@@ -13,6 +13,7 @@ namespace NCode.Jose.EdDsa;
 /// <c>NCode.Secrets.Abstractions</c> doesn't hold.
 /// </summary>
 // See ADR-1540 and ADR-1610 decision 1.
+// No other package in this repository holds a copy of this class.
 internal static class SecretKeyMaterialProtectorExtensions
 {
     extension(ISecretKeyMaterialProtector protector)

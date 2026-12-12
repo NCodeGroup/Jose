@@ -10,6 +10,8 @@ namespace NCode.Jose.EdDsa;
 /// which the package <c>NCode.Secrets.Abstractions</c> doesn't hold.
 /// </summary>
 // See ADR-1610 decision 1.
+// The other copies of this class are in the packages NCode.Jose.Abstractions and NCode.Jose.
+// A change to one copy is made to all three.
 internal static class KeySizesUtility
 {
     /// <summary>

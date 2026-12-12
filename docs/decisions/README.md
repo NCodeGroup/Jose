@@ -26,7 +26,11 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   or more on `origin/<default branch>` and any record an open branch, pull request or worktree is writing. Check again
   after rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title,
   its index row and every link to it. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when they
-  do.
+  do. The number is also above the highest record numbered 1000 or more in NCodeGroup/Secrets, which
+  `gh api repos/NCodeGroup/Secrets/contents/docs/decisions` lists: a record that moves there keeps its number
+  ([ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)
+  decision 7), so no number names two records across the repositories. `.template/Test-AdrIndex.ps1` reads this
+  repository alone and doesn't catch such a clash.
 - Add the record to the index below, in the same change.
 
 ## Statuses

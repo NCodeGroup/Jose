@@ -25,6 +25,7 @@ try {
     # Each guard of Directory.Build.targets and build/NCode.Jose.Boundary.targets passes and refuses the fixture
     # projects it should, so a guard an edit breaks fails here instead of passing every project (ADR-1549, ADR-1559).
     ./build/Test-BuildGuards.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     dotnet tool restore
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # The READMEs and the site's pages take their samples by key from every C# file, so every marker has the one form

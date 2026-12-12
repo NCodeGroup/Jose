@@ -557,7 +557,7 @@ partial class JoseSerializer
         );
         using var plainTextLease = BufferFactory.Rent(
             plainTextSizeBytes,
-            isSensitive: false,
+            isSensitive: true,
             out Span<byte> plainTextBytes
         );
 

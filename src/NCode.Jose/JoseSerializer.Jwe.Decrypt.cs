@@ -1,9 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Jose.Algorithms;
+using NCode.Jose.Algorithms.Compression;
 using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
@@ -139,5 +141,34 @@ partial class JoseSerializer
             throw new JoseEncryptionException(JweDecryptionFailedMessage);
 
         return bytesWritten;
+    }
+
+    /// <summary>
+    /// Decompresses the decrypted JWE plaintext into the payload writer, writing at most
+    /// <see cref="JoseSerializerOptions.MaxDecompressedSizeBytes"/> bytes, and reports a payload that decompresses to
+    /// more, or that is not valid data for the compression algorithm, as a <see cref="JoseDecompressionException"/>.
+    /// Decompression runs only after the authentication tag verifies, so its failure is not one that RFC 7516 §11.5
+    /// asks to hide.
+    /// </summary>
+    // See ADR-1611.
+    private void DecompressPlainText(
+        CompressionAlgorithm compressionAlgorithm,
+        ReadOnlySpan<byte> plainText,
+        IBufferWriter<byte> payloadWriter
+    )
+    {
+        var maxSizeBytes = JoseSerializerOptions.MaxDecompressedSizeBytes;
+        var limitWriter = new DecompressionLimitWriter(payloadWriter, maxSizeBytes);
+        try
+        {
+            compressionAlgorithm.Decompress(plainText, limitWriter);
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new JoseDecompressionException(
+                "The decrypted JWE payload is not valid data for its compression algorithm.",
+                exception
+            );
+        }
     }
 }

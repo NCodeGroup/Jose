@@ -427,8 +427,11 @@ partial class JoseSerializer
                 );
             }
             // a recipient the key does not decrypt is skipped and any other failure (transport, IOException, cancellation) ends the decode, as in the compact path
+            // a payload that fails to decompress was decrypted and authenticated, and every recipient shares it, so it ends the decode too
             catch (Exception exception)
-                when (exception is JoseException or CryptographicException or ArgumentException)
+                when (exception is not JoseDecompressionException
+                    && exception is JoseException or CryptographicException or ArgumentException
+                )
             {
                 (failures ??= []).Add(exception);
                 continue;
@@ -582,7 +585,7 @@ partial class JoseSerializer
         )
         {
             var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmCode);
-            compressionAlgorithm.Decompress(plainTextBytes, payloadWriter);
+            DecompressPlainText(compressionAlgorithm, plainTextBytes, payloadWriter);
         }
         else
         {

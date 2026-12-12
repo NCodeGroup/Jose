@@ -384,7 +384,7 @@ partial class JoseSerializer
         )
         {
             var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmCode);
-            compressionAlgorithm.Decompress(plainTextBytes, payloadBytes);
+            DecompressPlainText(compressionAlgorithm, plainTextBytes, payloadBytes);
         }
         else
         {

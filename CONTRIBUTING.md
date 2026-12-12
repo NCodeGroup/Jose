@@ -7,7 +7,7 @@ Issues and pull requests are welcome. We don't assign issues. Comment only if yo
 A GitHub Codespace or a dev container has all of these: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs them when it is created. Without one, install:
 
 - Git, and PowerShell 7.6 or later (`pwsh`), in which every command here runs from the repository root.
-- The .NET SDK that [global.json](global.json) selects, and the runtime of each older .NET a test project targets, which `./build/Get-TestRuntimes.ps1` names. `./build/Install-Dotnet.ps1` installs both beside the .NET that runs `dotnet`, or into the folder `-InstallDir` names; run it as an administrator, or with `sudo`, when .NET is installed system-wide.
+- The .NET SDK that [global.json](global.json) selects, and the runtime of each older .NET a test project targets, which `./build/Get-TestRuntimes.ps1` names. `./build/Install-Dotnet.ps1` installs both beside the .NET that runs `dotnet`, or into the folder `-InstallDir` names; run it as an administrator, or with `sudo`, when .NET is installed system-wide. `. ./build/env.ps1` puts that SDK on `PATH` for the current PowerShell, and when no `dotnet` runs it, as after Dependabot raises the patch `global.json` pins, first installs both with `./build/Install-Dotnet.ps1` into the user's own .NET folder, `%LOCALAPPDATA%\Microsoft\dotnet` on Windows and `~/.dotnet` elsewhere, which needs no administrator; the coding agents' commands run it first, as the prelude of the Landing section of [AGENTS.md](AGENTS.md).
 - On Windows, `git config --global core.longpaths true`, once: a plan's worktree under `.claude/worktrees/` can pass Windows' 260-character path limit.
 
 ## Set Up
@@ -18,6 +18,7 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 
 | Task | Command |
 | --- | --- |
+| Put the SDK `global.json` selects on `PATH`, installing it when missing | `. ./build/env.ps1` |
 | Build | `dotnet build` |
 | Test | `dotnet test` |
 | The gate, the full one CI runs | `./build/gate.ps1` |
@@ -27,7 +28,7 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Rewrite the API map from the packages | `$env:NCODE_JOSE_UPDATE_API_MAP = '1'; dotnet test tests/NCode.Jose.Site.Tests --filter FullyQualifiedName~ApiMapTests -- RunConfiguration.TreatNoTestsAsError=true; Remove-Item Env:NCODE_JOSE_UPDATE_API_MAP` |
 | Format C# | `dotnet csharpier format .` |
 
-The Definition of Done checks the decision index, checks the Markdown links as CI's Markdown checks job does when Node.js is on `PATH`, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. The gate, `./build/gate.ps1`, first checks the build guards of `Directory.Build.targets` and `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`), then restores the tools, checks the sample keys and that the READMEs' samples match their tests, and runs the Definition of Done, `./build/dod.ps1`, whose Test stage also runs the site's samples and the API map test. CI runs `./build/gate.ps1` on every pull request. A README sample is a test in its package's test project: change it there and run `dotnet mdsnippets` to copy it into the README ([ADR-1570](docs/decisions/1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md)).
+The Definition of Done checks the decision index, checks the Markdown links as CI's Markdown checks job does when Node.js is on `PATH`, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. The gate, `./build/gate.ps1`, first tests `./build/env.ps1` offline (`./build/Test-Env.ps1`) and checks the build guards of `Directory.Build.targets` and `build/NCode.Jose.Boundary.targets` against fixture projects (`./build/Test-BuildGuards.ps1`), then restores the tools, checks the sample keys and that the READMEs' samples match their tests, and runs the Definition of Done, `./build/dod.ps1`, whose Test stage also runs the site's samples and the API map test. CI runs `./build/gate.ps1` on every pull request. A README sample is a test in its package's test project: change it there and run `dotnet mdsnippets` to copy it into the README ([ADR-1570](docs/decisions/1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md)).
 
 CI fails when the tests cover less than 90% of the statements or 80% of the branches, the OpenSSF Best Practices gold thresholds, as `./.template/Test-Coverage.ps1` reports from the coverage the tests write ([the decision](docs/decisions/project-template/0026-tests-gate-coverage-at-the-gold-thresholds-and-a-release-waits-for-them.md)). `./build/dod.ps1` collects it and runs the check in its Coverage stage once the solution has a `*.Tests` project. Run `./.template/Test-Coverage.ps1` after the tests to see the figures.
 

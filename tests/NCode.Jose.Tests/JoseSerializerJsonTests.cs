@@ -102,8 +102,8 @@ public class JoseSerializerJsonTests : BaseTests
         return root.ToJsonString();
     }
 
-    // Edits the members of a JWE in the JSON serialization that its authentication tag doesn't cover, as anyone who
-    // handles the token in transit can.
+    // Edits the members of a JWS or JWE in the JSON serialization that its signatures or its authentication tag don't
+    // cover, as anyone who handles the token in transit can.
     private static string EditToken(string token, Action<JsonObject> edit)
     {
         var root = JsonNode.Parse(token) as JsonObject;
@@ -355,6 +355,107 @@ public class JoseSerializerJsonTests : BaseTests
         var wrongKey = CreateRsaKey("rsa-2");
         await Assert.ThrowsAsync<JoseIntegrityException>(async () =>
             await JoseSerializer.DecodeAsync(token, wrongKey, CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task Parse_WhenFirstSignatureIsNotAnObject_ThrowsJoseException()
+    {
+        var credentials = RsaSigningCredentials("rsa-1");
+        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        {
+            Format = JoseSerializationFormat.General,
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // Parsing reads the first signature's headers into the token's header, before any key is used.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Signatures])
+                .Insert(0, JsonValue.Create(42))
+        );
+
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(tamperedToken));
+
+        Assert.Equal(
+            "Each element of the 'signatures' member must be a JSON object.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenAnEarlierSignatureIsNotAnObject_ThrowsJoseException()
+    {
+        var otherCredentials = RsaSigningCredentials("rsa-1");
+        var credentials = HmacSigningCredentials("hmac-1");
+        var options = new JoseSigningOptions
+        {
+            Format = JoseSerializationFormat.General,
+            Signatures =
+            [
+                new JoseSignatureOptions(otherCredentials),
+                new JoseSignatureOptions(credentials),
+            ],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The signature loop tries the signatures in order and skips the first, which the key doesn't verify, so it
+        // reaches the element inserted after it before the signature the key verifies.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Signatures])
+                .Insert(1, JsonValue.Create(42))
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                credentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            "Each element of the 'signatures' member must be a JSON object.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task VerifyJws_WhenAnEarlierSignatureIsNotAnObject_ThrowsJoseException()
+    {
+        var otherCredentials = RsaSigningCredentials("rsa-1");
+        var credentials = HmacSigningCredentials("hmac-1");
+        var options = new JoseSigningOptions
+        {
+            Format = JoseSerializationFormat.General,
+            DetachPayload = true,
+            Signatures =
+            [
+                new JoseSignatureOptions(otherCredentials),
+                new JoseSignatureOptions(credentials),
+            ],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The detached-payload loop tries the signatures in order and skips the first, which the key doesn't verify,
+        // so it reaches the element inserted after it before the signature the key verifies.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Signatures])
+                .Insert(1, JsonValue.Create(42))
+        );
+
+        var exception = Assert.Throws<JoseException>(() =>
+            JoseSerializer.VerifyJws(tamperedToken, credentials.SecretKey, Payload.AsSpan())
+        );
+
+        Assert.Equal(
+            "Each element of the 'signatures' member must be a JSON object.",
+            exception.Message
         );
     }
 

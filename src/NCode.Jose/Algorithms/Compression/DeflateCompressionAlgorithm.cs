@@ -3,7 +3,7 @@
 
 using System.Buffers;
 using System.IO.Compression;
-using System.Runtime.InteropServices;
+using NCode.Buffers;
 using Nerdbank.Streams;
 
 namespace NCode.Jose.Algorithms.Compression;
@@ -46,7 +46,7 @@ internal class DeflateCompressionAlgorithm : CompressionAlgorithm
     }
 
     /// <inheritdoc />
-    public override unsafe void Decompress(
+    public override void Decompress(
         ReadOnlySpan<byte> compressedData,
         IBufferWriter<byte> uncompressedData
     )
@@ -54,28 +54,23 @@ internal class DeflateCompressionAlgorithm : CompressionAlgorithm
         if (compressedData.IsEmpty)
             return;
 
-        // perf: use GetReference vs GetPinnableReference
-        // https://github.com/dotnet/runtime/issues/27308
-        // https://github.com/dotnet/runtime/issues/29003
+        // The compressed data is decrypted JWE plaintext, so its copy is rented as sensitive: pinned, and zeroed
+        // when the stream is disposed (ADR-1567 decisions 3 and 9).
+        using var compressedStream = BufferFactory.CreatePooledStream(
+            isSensitive: true,
+            initialCapacity: compressedData.Length
+        );
+        compressedStream.Write(compressedData);
+        compressedStream.Position = 0;
 
-        fixed (byte* pCompressedData = &MemoryMarshal.GetReference(compressedData))
+        using var deflateStream = new DeflateStream(compressedStream, CompressionMode.Decompress);
+
+        int bytesRead;
+        do
         {
-            using var compressedStream = new UnmanagedMemoryStream(
-                pCompressedData,
-                compressedData.Length
-            );
-            using var deflateStream = new DeflateStream(
-                compressedStream,
-                CompressionMode.Decompress
-            );
-
-            int bytesRead;
-            do
-            {
-                var buffer = uncompressedData.GetSpan();
-                bytesRead = deflateStream.Read(buffer);
-                uncompressedData.Advance(bytesRead);
-            } while (bytesRead > 0);
-        }
+            var buffer = uncompressedData.GetSpan();
+            bytesRead = deflateStream.Read(buffer);
+            uncompressedData.Advance(bytesRead);
+        } while (bytesRead > 0);
     }
 }

@@ -101,6 +101,14 @@ public static class DefaultRegistration
             >();
             serviceCollection.TryAddEnumerable(projectionStartupValidator);
 
+            // The serializer's decompression limit is checked when the host starts (ADR-1611).
+            serviceCollection.AddOptions<JoseSerializerOptions>().ValidateOnStart();
+            var serializerOptionsValidator = ServiceDescriptor.Singleton<
+                IValidateOptions<JoseSerializerOptions>,
+                JoseSerializerOptionsValidator
+            >();
+            serviceCollection.TryAddEnumerable(serializerOptionsValidator);
+
             serviceCollection.TryAddSingleton<IJoseSerializer, JoseSerializer>();
             serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<IDPoPProofService, DefaultDPoPProofService>();

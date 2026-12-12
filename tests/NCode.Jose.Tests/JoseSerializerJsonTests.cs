@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -84,6 +85,32 @@ public class JoseSerializerJsonTests : BaseTests
             CreateSymmetricKey(keyId, 256),
             GetSignatureAlgorithm(AlgorithmCodes.DigitalSignature.HmacSha256)
         );
+
+    // Adds "zip": "DEF" to the named unprotected header of a flattened JWE, as anyone who handles the token in transit
+    // can, since the authentication tag doesn't cover that header.
+    private static string AddZipToUnprotectedHeader(string token, string memberName)
+    {
+        var root = JsonNode.Parse(token) as JsonObject;
+        Assert.NotNull(root);
+        if (root[memberName] is not JsonObject header)
+        {
+            header = new JsonObject();
+            root[memberName] = header;
+        }
+
+        header[JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate;
+        return root.ToJsonString();
+    }
+
+    // Edits the members of a JWE in the JSON serialization that its authentication tag doesn't cover, as anyone who
+    // handles the token in transit can.
+    private static string EditToken(string token, Action<JsonObject> edit)
+    {
+        var root = JsonNode.Parse(token) as JsonObject;
+        Assert.NotNull(root);
+        edit(root);
+        return root.ToJsonString();
+    }
 
     #endregion
 
@@ -606,6 +633,193 @@ public class JoseSerializerJsonTests : BaseTests
         var wrongKey = CreateRsaKey("rsa-2");
         await Assert.ThrowsAsync<JoseEncryptionException>(async () =>
             await JoseSerializer.DecodeAsync(token, wrongKey, CancellationToken.None)
+        );
+    }
+
+    [Theory]
+    [InlineData(JoseClaimNames.Json.Unprotected)]
+    [InlineData(JoseClaimNames.Json.Header)]
+    public async Task DecodeAsync_WhenUnprotectedHeaderNamesZip_ThrowsJoseException(
+        string memberName
+    )
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = AddZipToUnprotectedHeader(token, memberName);
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                recipient.KeyManagementCredentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            "The JWE names 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenALaterRecipientIsNotAnObject_ReturnsThePayload()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The zip check reads every recipient before any key is used, while the recipient loop returns at the first
+        // recipient the key decrypts, so only the zip check reaches the element appended after it.
+        var tamperedToken = EditToken(token, static root =>
+            Assert.IsType<JsonArray>(root[JoseClaimNames.Json.Recipients]).Add(JsonValue.Create(42))
+        );
+
+        var decoded = await JoseSerializer.DecodeAsync(
+            tamperedToken,
+            recipient.KeyManagementCredentials.SecretKey,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Payload, decoded);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenSharedUnprotectedHeaderIsNotAnObject_ReturnsThePayload()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = EditToken(token, static root =>
+            root[JoseClaimNames.Json.Unprotected] = JsonValue.Create("not an object")
+        );
+
+        var decoded = await JoseSerializer.DecodeAsync(
+            tamperedToken,
+            recipient.KeyManagementCredentials.SecretKey,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Payload, decoded);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenRecipientHeaderIsNotAnObject_ThrowsJoseEncryptionException()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The recipient's header holds its 'alg', so a header that is no object leaves the recipient without one.
+        var tamperedToken = EditToken(token, static root =>
+            root[JoseClaimNames.Json.Header] = JsonValue.Create("not an object")
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseEncryptionException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                recipient.KeyManagementCredentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        var innerException = Assert.IsType<JoseException>(exception.InnerException);
+        Assert.Equal("The JWE header is missing the 'alg' field.", innerException.Message);
+    }
+
+    [Fact]
+    public async Task Parse_WhenFirstRecipientIsNotAnObject_ThrowsJoseException()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // Parsing reads the first recipient's header into the token's header, before any key is used.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Recipients])
+                .Insert(0, JsonValue.Create(42))
+        );
+
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(tamperedToken));
+
+        Assert.Equal(
+            "Each element of the 'recipients' member must be a JSON object.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenAnEarlierRecipientIsNotAnObject_ThrowsJoseException()
+    {
+        var otherRecipient = AesKwRecipient("aes-1");
+        var recipient = AesKwRecipient("aes-2");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [otherRecipient, recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The recipient loop tries the recipients in order and skips the first, which the key doesn't decrypt, so it
+        // reaches the element inserted after it before the recipient the key decrypts.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Recipients])
+                .Insert(1, JsonValue.Create(42))
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                recipient.KeyManagementCredentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            "Each element of the 'recipients' member must be a JSON object.",
+            exception.Message
         );
     }
 

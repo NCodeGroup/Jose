@@ -106,6 +106,15 @@ partial class JoseSerializer
         return MergeHeaders(protectedHeader, unprotectedHeader);
     }
 
+    /// <summary>
+    /// Computes the header of a JWE in the JSON serialization by merging its protected header, its shared unprotected
+    /// header and the unprotected header of its first recipient, in that order.
+    /// </summary>
+    /// <param name="root">The JWE in the JSON serialization.</param>
+    /// <returns>The merged header, in which a member of a later header replaces a member of the same name in an earlier
+    /// one.</returns>
+    /// <exception cref="JoseException">The first element of the <c>recipients</c> member is not a JSON
+    /// object.</exception>
     private static JsonElement ComputeJweHeader(JsonElement root)
     {
         var encodedProtected = root.TryGetPropertyValue<string>(
@@ -132,6 +141,8 @@ partial class JoseSerializer
         {
             foreach (var recipient in recipients.EnumerateArray())
             {
+                ThrowIfRecipientIsNotObject(recipient);
+
                 if (
                     recipient.TryGetProperty(
                         JoseClaimNames.Json.Header,
@@ -346,6 +357,20 @@ partial class JoseSerializer
         );
     }
 
+    /// <summary>
+    /// Decrypts a JWE in the JSON serialization with the first of its recipients that the key decrypts, and writes its
+    /// payload.
+    /// </summary>
+    /// <param name="root">The JWE in the JSON serialization.</param>
+    /// <param name="secretKey">The key that decrypts the content key of one of the JWE's recipients.</param>
+    /// <param name="payloadWriter">The destination for the decrypted payload.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that completes once the payload is written.</returns>
+    /// <exception cref="JoseException">The JWE is malformed, such as when an unprotected header names <c>zip</c>, or when
+    /// a recipient that is not a JSON object comes before the first recipient that the key decrypts.</exception>
+    /// <exception cref="JoseEncryptionException">None of the JWE's recipients could be decrypted with the
+    /// key.</exception>
+    /// <exception cref="JoseDecompressionException">The decrypted payload could not be decompressed.</exception>
     private async ValueTask DecryptJsonJweAsync(
         JsonElement root,
         SecretKey secretKey,
@@ -392,9 +417,21 @@ partial class JoseSerializer
             recipients.Add(root);
         }
 
+        // 'zip' may occur only in the protected header, which the tag covers (RFC 7516 §4.1.3). A JWE that names it in an
+        // unprotected header is refused before any key is used, so no one who changes the token in transit can make a
+        // recipient decompress plaintext that its sender never compressed (ADR-1611).
+        if (IsZipInUnprotectedHeader(sharedUnprotected, recipients))
+            throw new JoseException(
+                "The JWE names 'zip' in an unprotected header; 'zip' may occur only in the protected header."
+            );
+
         List<Exception>? failures = null;
         foreach (var recipient in recipients)
         {
+            // Outside the try, so a recipient that is not a JSON object ends the decode as a malformed JWE instead of
+            // counting as a recipient that the key doesn't decrypt.
+            ThrowIfRecipientIsNotObject(recipient);
+
             var recipientHeader = recipient.TryGetProperty(
                 JoseClaimNames.Json.Header,
                 out var recipientHeaderElement
@@ -427,8 +464,11 @@ partial class JoseSerializer
                 );
             }
             // a recipient the key does not decrypt is skipped and any other failure (transport, IOException, cancellation) ends the decode, as in the compact path
+            // a payload that fails to decompress was decrypted and authenticated, and every recipient shares it, so it ends the decode too
             catch (Exception exception)
-                when (exception is JoseException or CryptographicException or ArgumentException)
+                when ((exception is not JoseDecompressionException)
+                    && (exception is JoseException or CryptographicException or ArgumentException)
+                )
             {
                 (failures ??= []).Add(exception);
                 continue;
@@ -443,6 +483,62 @@ partial class JoseSerializer
             innerException
         );
     }
+
+    /// <summary>
+    /// Refuses an element of a JWE's <c>recipients</c> member that is not a JSON object, before any of its members is
+    /// read.
+    /// </summary>
+    /// <param name="recipient">The element of the <c>recipients</c> member to check.</param>
+    /// <exception cref="JoseException"><paramref name="recipient"/> is not a JSON object.</exception>
+    private static void ThrowIfRecipientIsNotObject(JsonElement recipient)
+    {
+        if (recipient.ValueKind != JsonValueKind.Object)
+            throw new JoseException(
+                "Each element of the 'recipients' member must be a JSON object."
+            );
+    }
+
+    /// <summary>
+    /// Determines whether the shared unprotected header, or the unprotected header of any recipient, of a JWE in the
+    /// JSON serialization names the <c>zip</c> header parameter, which may occur only in the protected header.
+    /// </summary>
+    /// <param name="sharedUnprotected">The JWE's shared unprotected header, or the default element when the JWE has
+    /// none.</param>
+    /// <param name="recipients">The JWE's recipients, or the JWE itself when it has no <c>recipients</c> member; an
+    /// element that is not a JSON object is skipped.</param>
+    /// <returns><see langword="true"/> if an unprotected header names <c>zip</c>, which makes the JWE malformed;
+    /// otherwise, <see langword="false"/>.</returns>
+    private static bool IsZipInUnprotectedHeader(
+        JsonElement sharedUnprotected,
+        List<JsonElement> recipients
+    )
+    {
+        if (HasZip(sharedUnprotected))
+            return true;
+
+        foreach (var recipient in recipients)
+        {
+            if (
+                recipient.ValueKind == JsonValueKind.Object
+                && recipient.TryGetProperty(JoseClaimNames.Json.Header, out var recipientHeader)
+                && HasZip(recipientHeader)
+            )
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Determines whether a header names the <c>zip</c> header parameter; a member that is not a JSON object is no
+    /// header, as when headers are merged.
+    /// </summary>
+    /// <param name="header">The header to inspect, or the default element when the JWE has no such header.</param>
+    /// <returns><see langword="true"/> if <paramref name="header"/> is a JSON object with a <c>zip</c> member;
+    /// otherwise, <see langword="false"/>.</returns>
+    private static bool HasZip(JsonElement header) =>
+        header.ValueKind == JsonValueKind.Object
+        && header.TryGetProperty(JoseClaimNames.Header.Zip, out _);
 
     private static Exception AsInnerException(List<Exception>? failures) =>
         failures switch
@@ -557,7 +653,7 @@ partial class JoseSerializer
         );
         using var plainTextLease = BufferFactory.Rent(
             plainTextSizeBytes,
-            isSensitive: false,
+            isSensitive: true,
             out Span<byte> plainTextBytes
         );
 
@@ -582,7 +678,7 @@ partial class JoseSerializer
         )
         {
             var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmCode);
-            compressionAlgorithm.Decompress(plainTextBytes, payloadWriter);
+            DecompressPlainText(compressionAlgorithm, plainTextBytes, payloadWriter);
         }
         else
         {

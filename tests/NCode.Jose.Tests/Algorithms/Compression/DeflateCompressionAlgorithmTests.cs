@@ -69,4 +69,50 @@ public class DeflateCompressionAlgorithmTests : BaseTests
 
         Assert.Equal(expected, uncompressedData2.AsReadOnlySequence.ToArray());
     }
+
+    [Fact]
+    public void Decompress_WhenGivenSliceOfLargerBuffer_ReturnsDecompressed()
+    {
+        const int offset = 32;
+        var uncompressedData1 = new byte[4096];
+        RandomNumberGenerator.Fill(uncompressedData1);
+        var compressedData = ControlAlgorithm.Compress(uncompressedData1);
+
+        var buffer = new byte[compressedData.Length + 2 * offset];
+        buffer.AsSpan().Fill(0xFF);
+        compressedData.CopyTo(buffer, offset);
+
+        using var uncompressedData2 = new Sequence<byte>(ArrayPool<byte>.Shared);
+
+        Algorithm.Decompress(buffer.AsSpan(offset, compressedData.Length), uncompressedData2);
+
+        Assert.Equal(uncompressedData1, uncompressedData2.AsReadOnlySequence.ToArray());
+    }
+
+    [Fact]
+    public void Decompress_WhenOutputIsLargerThanInput_ReturnsDecompressed()
+    {
+        var uncompressedData1 = new byte[1024 * 1024];
+        uncompressedData1.AsSpan().Fill(0x41);
+        var compressedData = ControlAlgorithm.Compress(uncompressedData1);
+        Assert.True(compressedData.Length < uncompressedData1.Length / 100);
+
+        using var uncompressedData2 = new Sequence<byte>(ArrayPool<byte>.Shared);
+
+        Algorithm.Decompress(compressedData, uncompressedData2);
+
+        Assert.Equal(uncompressedData1, uncompressedData2.AsReadOnlySequence.ToArray());
+    }
+
+    [Fact]
+    public void Decompress_WhenBlockTypeIsReserved_ThrowsInvalidDataException()
+    {
+        // 0x07 sets BFINAL and the reserved block type 11 (RFC 1951 section 3.2.3), which every inflater refuses.
+        byte[] compressedData = [0x07];
+        using var uncompressedData = new Sequence<byte>(ArrayPool<byte>.Shared);
+
+        Assert.Throws<InvalidDataException>(() =>
+            Algorithm.Decompress(compressedData, uncompressedData)
+        );
+    }
 }

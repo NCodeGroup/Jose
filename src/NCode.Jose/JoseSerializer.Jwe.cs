@@ -343,7 +343,7 @@ partial class JoseSerializer
         );
         using var plainTextLease = BufferFactory.Rent(
             plainTextSizeBytes,
-            isSensitive: false,
+            isSensitive: true,
             out Span<byte> plainTextBytes
         );
 
@@ -384,7 +384,7 @@ partial class JoseSerializer
         )
         {
             var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmCode);
-            compressionAlgorithm.Decompress(plainTextBytes, payloadBytes);
+            DecompressPlainText(compressionAlgorithm, plainTextBytes, payloadBytes);
         }
         else
         {

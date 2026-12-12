@@ -1,6 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
@@ -11,16 +14,20 @@ using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;
+using Nerdbank.Streams;
 
 namespace NCode.Jose.Tests;
 
 /// <summary>
 /// Proves that a failed key unwrap is indistinguishable from a failed authentication tag (RFC 7516 §11.5): both fail
-/// with the same exception type and message, and neither carries an inner exception.
+/// with the same exception type and message, and neither carries an inner exception. Also proves that decryption rents
+/// the decrypted plaintext from the secure pool, pinned and zeroed on return (ADR-1567 decision 3).
 /// </summary>
 public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposable
 {
     private const string Payload = "the payload";
+
+    private static string LargePayload { get; } = new('x', 2 * SecureMemoryPool<byte>.PageSize);
 
     private static RemoteDecryptionAlgorithm RsaOaep256Row { get; } =
         new()
@@ -147,6 +154,77 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
 
         Assert.Equal("Failed to decrypt the JWE.", exception.Message);
         Assert.Null(exception.InnerException);
+    }
+
+    // Encrypts LargePayload with the key itself as the content key ("dir"), so the encrypted key is empty and the only
+    // sensitive rental above SecureMemoryPool<byte>.PageSize bytes that decoding it makes is the decrypted plaintext's.
+    private ValueTask<string> EncryptLargePayloadDirectAsync(
+        SecretKey secretKey,
+        JoseSerializationFormat format,
+        CancellationToken cancellationToken
+    )
+    {
+        Assert.True(
+            Algorithms.TryGetKeyManagementAlgorithm(
+                AlgorithmCodes.KeyManagement.Direct,
+                out var keyManagement
+            )
+        );
+        Assert.True(
+            Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
+                AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+                out var contentEncryption
+            )
+        );
+        var recipient = new JoseRecipientOptions(
+            new JoseKeyManagementCredentials(secretKey, keyManagement)
+        );
+        var options = new JoseEncryptionOptions(contentEncryption)
+        {
+            Format = format,
+            Recipients = [recipient],
+        };
+        return JoseSerializer.CreateEncoder(options).EncodeAsync(LargePayload, cancellationToken);
+    }
+
+    // The secure pool's rentals counter is process-wide and tests run in parallel, so the listener keeps only the
+    // rentals that this call's own async flow makes, which the AsyncLocal marks. Each item is a rental's source, which
+    // is "unpooled" for a buffer above SecureMemoryPool<byte>.PageSize bytes (NCode.Buffers' BufferMetrics).
+    private static async ValueTask<IReadOnlyCollection<string?>> RecordSecurePoolRentalSourcesAsync(
+        Func<CancellationToken, ValueTask> action,
+        CancellationToken cancellationToken
+    )
+    {
+        var inThisFlow = new AsyncLocal<bool>();
+        var sources = new ConcurrentQueue<string?>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, meterListener) =>
+        {
+            if (
+                instrument.Meter.Name == BufferMetrics.MeterName
+                && instrument.Name == "ncode.buffers.secure_pool.rentals"
+            )
+                meterListener.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>(
+            (_, _, tags, _) =>
+            {
+                if (!inThisFlow.Value)
+                    return;
+
+                foreach (var tag in tags)
+                {
+                    if (tag.Key == "ncode.buffers.rental.source")
+                        sources.Enqueue(tag.Value as string);
+                }
+            }
+        );
+        listener.Start();
+
+        inThisFlow.Value = true;
+        await action(cancellationToken);
+
+        return [.. sources];
     }
 
     #endregion
@@ -303,6 +381,50 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         );
 
         Assert.Equal("Failed to decrypt the JWE.", exception.Message);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenCompactJweIsDecrypted_RentsPlaintextFromSecurePool()
+    {
+        var secretKey = CreateSymmetricKey(128);
+        var token = await EncryptLargePayloadDirectAsync(
+            secretKey,
+            JoseSerializationFormat.Compact,
+            CancellationToken.None
+        );
+        var parsedToken = JoseSerializer.Parse(token);
+        // The payload writer rents from the shared array pool, so it adds no rental from the secure pool.
+        using var payload = new Sequence<byte>(ArrayPool<byte>.Shared);
+
+        var sources = await RecordSecurePoolRentalSourcesAsync(
+            cancellationToken =>
+                JoseSerializer.DecodeAsync(parsedToken, secretKey, payload, cancellationToken),
+            CancellationToken.None
+        );
+
+        Assert.Contains("unpooled", sources);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenJsonJweIsDecrypted_RentsPlaintextFromSecurePool()
+    {
+        var secretKey = CreateSymmetricKey(128);
+        var token = await EncryptLargePayloadDirectAsync(
+            secretKey,
+            JoseSerializationFormat.Flattened,
+            CancellationToken.None
+        );
+        var parsedToken = JoseSerializer.Parse(token);
+        // The payload writer rents from the shared array pool, so it adds no rental from the secure pool.
+        using var payload = new Sequence<byte>(ArrayPool<byte>.Shared);
+
+        var sources = await RecordSecurePoolRentalSourcesAsync(
+            cancellationToken =>
+                JoseSerializer.DecodeAsync(parsedToken, secretKey, payload, cancellationToken),
+            CancellationToken.None
+        );
+
+        Assert.Contains("unpooled", sources);
     }
 
     #endregion

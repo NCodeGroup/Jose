@@ -91,6 +91,15 @@
     />
   </Target>
 
+  <!-- No project of the product compiles unsafe code: the compiler refuses an unsafe block, method or type in a project
+       that leaves AllowUnsafeBlocks unset or false, so OpenSSF's dynamic_analysis_unsafe stays N/A (ADR-1612). -->
+  <Target Name="RejectUnsafeCode" AfterTargets="ResolveReferences">
+    <Error
+      Condition="'$(AllowUnsafeBlocks)' != '' And '$(AllowUnsafeBlocks)' != 'false'"
+      Text="$(MSBuildProjectName) sets AllowUnsafeBlocks to '$(AllowUnsafeBlocks)', and no project of the product compiles unsafe code: remove AllowUnsafeBlocks, and read memory through spans, MemoryMarshal or a pooled buffer from BufferFactory instead of pointers (ADR-1612)."
+    />
+  </Target>
+
   <!-- The product's allowed packages and namespaces (ADR-1549, ADR-1538). -->
   <Import Project="$(MSBuildThisFileDirectory)build/NCode.Jose.Boundary.targets" />
 </Project>

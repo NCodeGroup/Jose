@@ -685,6 +685,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-exceptions-josedecompressionexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseDecompressionException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Exceptions;",
+        "public sealed class JoseDecompressionException"
+      ],
+      "summary": "Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data for its compression algorithm, or it decompresses to more bytes than the configured limit allows.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-exceptions-joseencryptionexception",
       "group": "ncode-jose-abstractions",
       "type": "JoseEncryptionException",

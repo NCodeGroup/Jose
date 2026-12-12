@@ -18,6 +18,8 @@ project_description: 'JOSE for .NET with post-quantum ML-DSA signatures (FIPS 20
     JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and
     CWT, over a key model whose private key material stays encrypted in memory.'
 project_name: NCode.Jose
+project_owned_files:
+- .github/instructions/csharp.instructions.md
 repository: NCodeGroup/Jose
 stack: dotnet
 test_command: dotnet test

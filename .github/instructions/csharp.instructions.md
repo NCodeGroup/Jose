@@ -224,7 +224,7 @@ Use explicit byte arrays only for invalid UTF-8 or error-condition tests. A fixe
 - Talk to immediate collaborators; avoid `a.B().C().D()` chains.
 - Comments say why, never what. No commented-out code.
 - Model a concept with invariants as a type, not a bare `string`, `int` or `bool`.
-- Don't nest a call inside another call's arguments; hoist it into a named local first.
+- Don't nest a call inside another call's arguments; hoist it into a named local first. This rule binds production code only: tests and benchmarks may nest a call in another call's arguments, and `.editorconfig` turns the analyzer rule `NCJ0006`, which enforces it, off for `tests/**/*.cs` and `benchmarks/**/*.cs` (ADR-1549 decision 2).
 - Dispose what you own with a `using` or `await using` declaration, unless ownership moves to a type that disposes it.
 
 ## Memory and Performance

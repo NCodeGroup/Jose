@@ -17,8 +17,8 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 
 /// <summary>
 /// End-to-end tests over the AKP secret-key descriptor and the <c>ML-DSA</c> (FIPS 204 / RFC 9964) signature algorithm:
-/// generate → sign → verify, and public-key export/re-import round-trips through JWK and PEM. The tests no-op where the
-/// running OS does not provide ML-DSA (<see cref="MLDsa.IsSupported"/>).
+/// generate → sign → verify, and public-key export/re-import round-trips through JWK and PEM. The tests that need
+/// ML-DSA are reported as skipped where the running OS does not provide it (<see cref="MLDsa.IsSupported"/>).
 /// </summary>
 public class AkpIntegrationTests : BaseTests
 {
@@ -104,15 +104,12 @@ public class AkpIntegrationTests : BaseTests
 
     #region GenerateSignVerify
 
-    [Theory]
+    [MlDsaTheory]
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
     public void GenerateSignVerify_RoundTrips(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm(name);
         var secretKey = GeneratePrivateKey(descriptor, name);
@@ -127,15 +124,12 @@ public class AkpIntegrationTests : BaseTests
         Assert.True(algorithm.Verify(secretKey, message, signature));
     }
 
-    [Theory]
+    [MlDsaTheory]
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
     public void Verify_WhenMessageTampered_ReturnsFalse(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm(name);
         var secretKey = GeneratePrivateKey(descriptor, name);
@@ -154,15 +148,12 @@ public class AkpIntegrationTests : BaseTests
 
     #region PublicKeyExportImport
 
-    [Theory]
+    [MlDsaTheory]
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
     public void ExportPublicKey_ThenReadPublicKey_VerifiesSignatureWithPublicKey(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm(name);
         var privateKey = GeneratePrivateKey(descriptor, name);
@@ -182,15 +173,12 @@ public class AkpIntegrationTests : BaseTests
         Assert.True(algorithm.Verify(publicKey, message, signature));
     }
 
-    [Theory]
+    [MlDsaTheory]
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
     public void ExportImportPem_VerifiesSignatureWithPublicKey(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm(name);
         var privateKey = GeneratePrivateKey(descriptor, name);
@@ -208,12 +196,9 @@ public class AkpIntegrationTests : BaseTests
         Assert.True(algorithm.Verify(publicKey, message, signature));
     }
 
-    [Fact]
+    [MlDsaFact]
     public void ExportPublicKey_WhenMetadataIsSet_WritesKidAndUse()
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         const string keyId = "kid-test";
         const string use = "sig";
         var descriptor = CreateDescriptor();
@@ -226,13 +211,10 @@ public class AkpIntegrationTests : BaseTests
         Assert.Equal(use, exported.PublicKeyUse);
     }
 
-    [Theory]
+    [MlDsaTheory]
     [InlineData("ML-DSA-65")]
     public void TrySign_WhenPublicOnlyKey_Throws(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var descriptor = CreateDescriptor();
         var algorithm = CreateAlgorithm(name);
         var privateKey = GeneratePrivateKey(descriptor, name);
@@ -248,15 +230,12 @@ public class AkpIntegrationTests : BaseTests
         );
     }
 
-    [Theory]
+    [MlDsaTheory]
     [InlineData("ML-DSA-44")]
     [InlineData("ML-DSA-65")]
     [InlineData("ML-DSA-87")]
     public void GenerateKeyMaterial_StoresThePrivateKeysSubjectPublicKeyInfo(string name)
     {
-        if (!MLDsa.IsSupported)
-            return;
-
         var descriptor = CreateDescriptor();
         var parameters = new SecretKeyGenerationParameters
         {

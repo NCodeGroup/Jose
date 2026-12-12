@@ -46,7 +46,7 @@ public class HashAlgorithmNameExtensionsTests
     [Fact]
     public void GetHashSizeBits_WithSha3WhenThePlatformSupportsIt_ReturnsItsSize()
     {
-        // A no-op where the running OS provides no SHA-3, as the ML-DSA integration tests are.
+        // A no-op where the running OS provides no SHA-3.
         if (!SHA3_256.IsSupported)
             return;
 
@@ -116,7 +116,7 @@ public class HashAlgorithmNameExtensionsTests
     [Fact]
     public void GetHashFunction_WithSha3WhenThePlatformSupportsIt_HashesLikeTheFramework()
     {
-        // A no-op where the running OS provides no SHA-3, as the ML-DSA integration tests are.
+        // A no-op where the running OS provides no SHA-3.
         if (!SHA3_256.IsSupported)
             return;
 

@@ -27,10 +27,11 @@ For an agent working for someone without write access to this repository. First 
 
 Run from the repository root in PowerShell 7.6 or later.
 
+- SDK: `. ./build/env.ps1` puts the .NET SDK `global.json` selects on `PATH` for the current PowerShell; when no `dotnet` runs it, it first installs it, with `./build/Install-Dotnet.ps1`, into the user's own .NET folder, `%LOCALAPPDATA%\Microsoft\dotnet` on Windows and `~/.dotnet` elsewhere. It is the Landing section's prelude, and `./build/Test-Env.ps1` tests it offline.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): the build guards check, `./build/Test-BuildGuards.ps1`, `dotnet tool restore`, the sample key and README samples checks, each tested offline first, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes and whose Test stage runs the site's samples and the API map test; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`, then rewrite the API map with `$env:NCODE_JOSE_UPDATE_API_MAP = '1'; dotnet test tests/NCode.Jose.Site.Tests --filter FullyQualifiedName~ApiMapTests -- RunConfiguration.TreatNoTestsAsError=true; Remove-Item Env:NCODE_JOSE_UPDATE_API_MAP`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): the offline test of the prelude, `./build/Test-Env.ps1`, the build guards check, `./build/Test-BuildGuards.ps1`, `dotnet tool restore`, the sample key and README samples checks, each tested offline first, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes and whose Test stage runs the site's samples and the API map test; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`, then rewrite the API map with `$env:NCODE_JOSE_UPDATE_API_MAP = '1'; dotnet test tests/NCode.Jose.Site.Tests --filter FullyQualifiedName~ApiMapTests -- RunConfiguration.TreatNoTestsAsError=true; Remove-Item Env:NCODE_JOSE_UPDATE_API_MAP`
 - Samples: `dotnet mdsnippets` copies the README samples from the tests
 - Site: `node build/site.mjs build --out <folder>` builds the documentation site with the NCodeGroup/docs toolchain cloned beside the main checkout, `node build/site.mjs check --out <folder>` checks its layout, and `node build/site.mjs dev` serves it
 
@@ -53,7 +54,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - max-review-rounds: 3
 - board: none
 - planning: NCodeGroup/planning
-- prelude: none
+- prelude: ./build/env.ps1
 - template-feedback: NCodeGroup/project-template
 
 ## Conventions

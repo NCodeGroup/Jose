@@ -43,8 +43,9 @@ arguments.**
 - **State the scope only in `AGENTS.md` or in a project instruction file for tests.** Rejected: the instruction file a
   review reads for every `.cs` file still states the rule with no scope.
 - **Ask the template to scope the rule.** Not enough alone: the template's rule binds every project's tests, and the
-  scope of `NCJ0006` is this project's choice. A follow-up in NCodeGroup/project-template asks for a way to scope one
-  rule without owning the file.
+  scope of `NCJ0006` is this project's choice. The follow-up
+  [NCodeGroup/project-template#1266](https://github.com/NCodeGroup/project-template/issues/1266) asks for a way to
+  scope one rule without owning the file.
 - **Own the file through `project_owned_files` and scope the bullet (chosen).**
 
 ## Consequences

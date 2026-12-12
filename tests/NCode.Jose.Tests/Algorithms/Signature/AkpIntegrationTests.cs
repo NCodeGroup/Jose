@@ -20,12 +20,12 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 /// generate → sign → verify, and public-key export/re-import round-trips through JWK and PEM. The tests no-op where the
 /// running OS does not provide ML-DSA (<see cref="MLDsa.IsSupported"/>).
 /// </summary>
-public class AkpIntegrationTests
+public class AkpIntegrationTests : BaseTests
 {
     #region Helpers
 
-    private static AkpSecretKeyTypeDescriptor CreateDescriptor() =>
-        new(BaseTests.SecretKeyMaterialProtector);
+    private static ISecretKeyTypeDescriptor CreateDescriptor() =>
+        GetKeyTypeDescriptor(SecretKeyTypes.Akp);
 
     private static AkpJsonWebKeyProjection CreateProjection() => new();
 
@@ -43,10 +43,7 @@ public class AkpIntegrationTests
 
     private static int KeySizeBitsOf(string name) => Resolve(name).PublicKeySizeInBytes * 8;
 
-    private static AkpSecretKey GeneratePrivateKey(
-        AkpSecretKeyTypeDescriptor descriptor,
-        string name
-    )
+    private static AkpSecretKey GeneratePrivateKey(ISecretKeyTypeDescriptor descriptor, string name)
     {
         var parameters = new SecretKeyGenerationParameters
         {
@@ -73,7 +70,7 @@ public class AkpIntegrationTests
     }
 
     private static AkpSecretKey ImportPublicKey(
-        AkpSecretKeyTypeDescriptor descriptor,
+        ISecretKeyTypeDescriptor descriptor,
         string format,
         string keyMaterial
     )
@@ -97,7 +94,7 @@ public class AkpIntegrationTests
         return Assert.IsType<AkpSecretKey>(secretKey, exactMatch: false);
     }
 
-    private static AkpSecretKey ImportJwk(AkpSecretKeyTypeDescriptor descriptor, JsonWebKey jwk)
+    private static AkpSecretKey ImportJwk(ISecretKeyTypeDescriptor descriptor, JsonWebKey jwk)
     {
         var parameters = CreateProjection().ReadPublicKey(jwk.AsElement());
         return ImportPublicKey(descriptor, parameters.Format, parameters.KeyMaterial);

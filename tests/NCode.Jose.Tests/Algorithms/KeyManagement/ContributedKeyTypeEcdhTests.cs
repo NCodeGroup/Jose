@@ -92,53 +92,6 @@ public class ContributedKeyTypeEcdhTests : BaseTests
         return algorithm;
     }
 
-    // An ECDH agreement over the XKP type's P-256 key material.
-    internal sealed class XkpEcdhKeyAgreement : IEcdhKeyAgreement
-    {
-        public AlgorithmKeyType AlgorithmKeyType { get; } =
-            new(typeof(XkpSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)]);
-
-        public int GetSharedSecretSizeBytes(SecretKey secretKey) => 32;
-
-        public void AgreeWithEphemeralKey(
-            SecretKey recipientKey,
-            IBufferWriter<byte> ephemeralPublicKeyWriter,
-            Span<byte> sharedSecret
-        )
-        {
-            using var recipient = ECDiffieHellman.Create();
-            recipient.ImportSubjectPublicKeyInfo(
-                ((XkpSecretKey)recipientKey).SubjectPublicKeyInfo,
-                out _
-            );
-            using var recipientPublicKey = recipient.PublicKey;
-            using var ephemeral = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-            ephemeral.DeriveRawSecretAgreement(recipientPublicKey).CopyTo(sharedSecret);
-            ephemeralPublicKeyWriter.Write(ephemeral.ExportSubjectPublicKeyInfo());
-        }
-
-        public void Agree(
-            SecretKey recipientKey,
-            SecretKey ephemeralPublicKey,
-            Span<byte> sharedSecret
-        )
-        {
-            using var recipient = ECDiffieHellman.Create();
-            recipient.ImportPkcs8PrivateKey(
-                ((XkpSecretKey)recipientKey).Pkcs8PrivateKey
-                    ?? throw new InvalidOperationException("The key holds only its public half."),
-                out _
-            );
-            using var ephemeral = ECDiffieHellman.Create();
-            ephemeral.ImportSubjectPublicKeyInfo(
-                ((XkpSecretKey)ephemeralPublicKey).SubjectPublicKeyInfo,
-                out _
-            );
-            using var ephemeralPublic = ephemeral.PublicKey;
-            recipient.DeriveRawSecretAgreement(ephemeralPublic).CopyTo(sharedSecret);
-        }
-    }
-
     // The XKP projection with a JSON Web Key form a faulty package could register: a JWK key type of its own, or an
     // export of its own; the read is the real projection's.
     private sealed class FaultyXkpJsonWebKeyProjection(

@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NCode.Jose.Algorithms;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.Tests.Algorithms.KeyManagement;
 using NCode.Jose.Tests.ContributedKeyTypes;
 using NCode.Secrets;
 using NCode.Secrets.KeyTypes;
@@ -67,7 +66,7 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
         >();
         var keyAgreementDescriptor = ServiceDescriptor.Singleton<
             IEcdhKeyAgreement,
-            ContributedKeyTypeEcdhTests.XkpEcdhKeyAgreement
+            XkpEcdhKeyAgreement
         >();
         serviceCollection.TryAddEnumerable(keyTypeDescriptor);
         serviceCollection.TryAddEnumerable(keyAgreementDescriptor);

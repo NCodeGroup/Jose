@@ -55,6 +55,9 @@ algorithm, with a `JoseDecompressionException` that ends the decode.**
    at once. The caller's payload writer may hold part of the payload, as after any failed decode.
 6. **It is outside ADR-1282's single failure.** Only plaintext whose tag verified reaches decompression, and only a
    holder of its content key can produce such plaintext, so the exception tells nothing about a key or a ciphertext.
+   Only the protected header, which the tag covers, turns decompression on: the JSON serialization refuses a JWE that
+   names `zip` in its shared or a recipient's unprotected header with a `JoseException`, before any key is used
+   (RFC 7516 §4.1.3), so no one who changes a token in transit can make a recipient decompress.
 
 ## Options considered
 

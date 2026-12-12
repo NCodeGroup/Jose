@@ -392,6 +392,14 @@ partial class JoseSerializer
             recipients.Add(root);
         }
 
+        // 'zip' may occur only in the protected header, which the tag covers (RFC 7516 §4.1.3). A JWE that names it in an
+        // unprotected header is refused before any key is used, so no one who changes the token in transit can make a
+        // recipient decompress plaintext that its sender never compressed (ADR-1611).
+        if (IsZipInUnprotectedHeader(sharedUnprotected, recipients))
+            throw new JoseException(
+                "The JWE names 'zip' in an unprotected header; 'zip' may occur only in the protected header."
+            );
+
         List<Exception>? failures = null;
         foreach (var recipient in recipients)
         {
@@ -446,6 +454,39 @@ partial class JoseSerializer
             innerException
         );
     }
+
+    /// <summary>
+    /// Determines whether the shared unprotected header, or the unprotected header of any recipient, of a JWE in the
+    /// JSON serialization names the <c>zip</c> header parameter, which may occur only in the protected header.
+    /// </summary>
+    private static bool IsZipInUnprotectedHeader(
+        JsonElement sharedUnprotected,
+        List<JsonElement> recipients
+    )
+    {
+        if (HasZip(sharedUnprotected))
+            return true;
+
+        foreach (var recipient in recipients)
+        {
+            if (
+                recipient.ValueKind == JsonValueKind.Object
+                && recipient.TryGetProperty(JoseClaimNames.Json.Header, out var recipientHeader)
+                && HasZip(recipientHeader)
+            )
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Determines whether a header names the <c>zip</c> header parameter; a member that is not a JSON object is no
+    /// header, as when headers are merged.
+    /// </summary>
+    private static bool HasZip(JsonElement header) =>
+        header.ValueKind == JsonValueKind.Object
+        && header.TryGetProperty(JoseClaimNames.Header.Zip, out _);
 
     private static Exception AsInnerException(List<Exception>? failures) =>
         failures switch

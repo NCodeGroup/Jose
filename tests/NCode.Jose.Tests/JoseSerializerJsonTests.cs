@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -84,6 +85,22 @@ public class JoseSerializerJsonTests : BaseTests
             CreateSymmetricKey(keyId, 256),
             GetSignatureAlgorithm(AlgorithmCodes.DigitalSignature.HmacSha256)
         );
+
+    // Adds "zip": "DEF" to the named unprotected header of a flattened JWE, as anyone who handles the token in transit
+    // can, since the authentication tag doesn't cover that header.
+    private static string AddZipToUnprotectedHeader(string token, string memberName)
+    {
+        var root = JsonNode.Parse(token) as JsonObject;
+        Assert.NotNull(root);
+        if (root[memberName] is not JsonObject header)
+        {
+            header = new JsonObject();
+            root[memberName] = header;
+        }
+
+        header[JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate;
+        return root.ToJsonString();
+    }
 
     #endregion
 
@@ -606,6 +623,40 @@ public class JoseSerializerJsonTests : BaseTests
         var wrongKey = CreateRsaKey("rsa-2");
         await Assert.ThrowsAsync<JoseEncryptionException>(async () =>
             await JoseSerializer.DecodeAsync(token, wrongKey, CancellationToken.None)
+        );
+    }
+
+    [Theory]
+    [InlineData(JoseClaimNames.Json.Unprotected)]
+    [InlineData(JoseClaimNames.Json.Header)]
+    public async Task DecodeAsync_WhenUnprotectedHeaderNamesZip_ThrowsJoseException(
+        string memberName
+    )
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = AddZipToUnprotectedHeader(token, memberName);
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                recipient.KeyManagementCredentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            "The JWE names 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            exception.Message
         );
     }
 

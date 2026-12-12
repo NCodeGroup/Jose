@@ -43,13 +43,9 @@ public class HashAlgorithmNameExtensionsTests
         }
     }
 
-    [Fact]
+    [Sha3Fact]
     public void GetHashSizeBits_WithSha3WhenThePlatformSupportsIt_ReturnsItsSize()
     {
-        // A no-op where the running OS provides no SHA-3, as the ML-DSA integration tests are.
-        if (!SHA3_256.IsSupported)
-            return;
-
         Assert.Equal(256, HashAlgorithmName.SHA3_256.GetHashSizeBits());
     }
 
@@ -113,13 +109,9 @@ public class HashAlgorithmNameExtensionsTests
         Assert.Equal(CryptographicOperations.HashData(hashAlgorithmName, source), destination);
     }
 
-    [Fact]
+    [Sha3Fact]
     public void GetHashFunction_WithSha3WhenThePlatformSupportsIt_HashesLikeTheFramework()
     {
-        // A no-op where the running OS provides no SHA-3, as the ML-DSA integration tests are.
-        if (!SHA3_256.IsSupported)
-            return;
-
         var source = "hash me"u8.ToArray();
         var destination = new byte[32];
 

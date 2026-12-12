@@ -123,7 +123,7 @@ public class JsonWebKeyThumbprintTests
         );
     }
 
-    [Theory]
+    [Sha3Theory]
     [InlineData("SHA3-256", "sha3-256")]
     [InlineData("SHA3-384", "sha3-384")]
     [InlineData("SHA3-512", "sha3-512")]
@@ -132,10 +132,6 @@ public class JsonWebKeyThumbprintTests
         string hashName
     )
     {
-        // Some Windows versions lack SHA-3.
-        if (!SHA3_256.IsSupported || !SHA3_384.IsSupported || !SHA3_512.IsSupported)
-            return;
-
         var jwk = JsonWebKey.Parse($$"""{"kty":"RSA","n":"{{Rfc7638Modulus}}","e":"AQAB"}""");
         var hash = new HashAlgorithmName(algorithm);
 

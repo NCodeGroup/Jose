@@ -83,6 +83,8 @@ partial class JoseSerializer
             signature = default;
             foreach (var element in signatures.EnumerateArray())
             {
+                ThrowIfSignatureIsNotObject(element);
+
                 signature = element;
                 break;
             }
@@ -204,6 +206,10 @@ partial class JoseSerializer
         List<Exception>? failures = null;
         foreach (var signature in GetJwsSignatures(jsonJwt.Root))
         {
+            // Outside the try, so a signature that is not a JSON object ends the verification as a malformed JWS
+            // instead of counting as a signature that the key doesn't verify.
+            ThrowIfSignatureIsNotObject(signature);
+
             var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
             var protectedHeader = DeserializeHeader(encodedProtected);
             var unprotectedHeader = signature.TryGetProperty(
@@ -265,6 +271,20 @@ partial class JoseSerializer
         return signatures;
     }
 
+    /// <summary>
+    /// Refuses an element of a JWS's <c>signatures</c> member that is not a JSON object, before any of its members is
+    /// read.
+    /// </summary>
+    /// <param name="signature">The element of the <c>signatures</c> member to check.</param>
+    /// <exception cref="JoseException"><paramref name="signature"/> is not a JSON object.</exception>
+    private static void ThrowIfSignatureIsNotObject(JsonElement signature)
+    {
+        if (signature.ValueKind != JsonValueKind.Object)
+            throw new JoseException(
+                "Each element of the 'signatures' member must be a JSON object."
+            );
+    }
+
     private static JsonElement MergeHeaders(params JsonElement[] sources)
     {
         var merged = new JsonObject();
@@ -309,6 +329,10 @@ partial class JoseSerializer
         List<Exception>? failures = null;
         foreach (var signature in GetJwsSignatures(root))
         {
+            // Outside the try, so a signature that is not a JSON object ends the decode as a malformed JWS instead
+            // of counting as a signature that the key doesn't verify.
+            ThrowIfSignatureIsNotObject(signature);
+
             var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
             var protectedHeader = DeserializeHeader(encodedProtected);
 

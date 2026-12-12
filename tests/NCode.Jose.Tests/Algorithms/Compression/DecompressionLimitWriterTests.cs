@@ -63,7 +63,8 @@ public class DecompressionLimitWriterTests
         var inner = new ArrayBufferWriter<byte>();
         var writer = new DecompressionLimitWriter(inner, MaxSizeBytes);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => writer.Advance(-1));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => writer.Advance(-1));
+        Assert.Equal("count", exception.ParamName);
     }
 
     #endregion

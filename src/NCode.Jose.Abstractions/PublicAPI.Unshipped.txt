@@ -65,6 +65,10 @@ NCode.Jose.Credentials.JoseKeyManagementCredentials.Deconstruct(out NCode.Secret
 NCode.Jose.Credentials.JoseKeyManagementCredentials.JoseKeyManagementCredentials(NCode.Secrets.Keys.SecretKey! SecretKey, NCode.Jose.Algorithms.KeyManagementAlgorithm! KeyManagementAlgorithm) -> void
 NCode.Jose.Credentials.JoseSigningCredentials.Deconstruct(out NCode.Secrets.Keys.SecretKey! SecretKey, out NCode.Jose.Algorithms.SignatureAlgorithm! SignatureAlgorithm) -> void
 NCode.Jose.Credentials.JoseSigningCredentials.JoseSigningCredentials(NCode.Secrets.Keys.SecretKey! SecretKey, NCode.Jose.Algorithms.SignatureAlgorithm! SignatureAlgorithm) -> void
+NCode.Jose.Exceptions.JoseDecompressionException
+NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException() -> void
+NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException(string! message, System.Exception! inner) -> void
+NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException(string! message) -> void
 NCode.Jose.IJoseSerializer.DecodeAsync(NCode.Jose.JoseToken! token, NCode.Secrets.Keys.SecretKey! secretKey, System.Buffers.IBufferWriter<byte>! payload, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 NCode.Jose.IJoseSerializer.DecodeAsync(NCode.Jose.JoseToken! token, NCode.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.IJoseSerializer.DecodeAsync(string! token, NCode.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>

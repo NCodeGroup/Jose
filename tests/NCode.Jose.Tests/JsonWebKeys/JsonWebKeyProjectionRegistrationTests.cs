@@ -4,7 +4,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NCode.Jose.Algorithms;
 using NCode.Jose.JsonWebKeys;
+using NCode.Jose.Tests.Algorithms.KeyManagement;
 using NCode.Jose.Tests.ContributedKeyTypes;
 using NCode.Secrets;
 using NCode.Secrets.KeyTypes;
@@ -44,7 +46,7 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     }
 
     [Fact]
-    public async Task AddJoseLibrary_WhenEveryKeyTypeHasAProjection_StartsTheHost()
+    public async Task AddJoseLibrary_WhenEveryKeyTypeAnAlgorithmAcceptsHasAProjection_StartsTheHost()
     {
         var serviceCollection = CreateServiceCollection();
 
@@ -56,7 +58,28 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     }
 
     [Fact]
-    public async Task AddJoseLibrary_WhenAKeyTypeThatExportsPublicKeysHasNoProjection_FailsTheHost()
+    public async Task AddJoseLibrary_WhenAKeyTypeAnAlgorithmAcceptsHasNoProjection_FailsTheHost()
+    {
+        var serviceCollection = CreateServiceCollection();
+        serviceCollection.TryAddEnumerable(
+            ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
+        );
+        serviceCollection.TryAddEnumerable(
+            ServiceDescriptor.Singleton<
+                IEcdhKeyAgreement,
+                ContributedKeyTypeEcdhTests.XkpEcdhKeyAgreement
+            >()
+        );
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains("'xkp'", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddJoseLibrary_WhenNoAlgorithmAcceptsAKeyTypeWithoutAProjection_StartsTheHost()
     {
         var serviceCollection = CreateServiceCollection();
         serviceCollection.TryAddEnumerable(
@@ -66,8 +89,8 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
         await using var provider = serviceCollection.BuildServiceProvider();
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
 
-        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
-        Assert.Contains("'xkp'", exception.Message);
+        var exception = Record.Exception(startupValidator.Validate);
+        Assert.Null(exception);
     }
 
     #endregion

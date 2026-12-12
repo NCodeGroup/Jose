@@ -93,7 +93,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     }
 
     // An ECDH agreement over the XKP type's P-256 key material.
-    private sealed class XkpEcdhKeyAgreement : IEcdhKeyAgreement
+    internal sealed class XkpEcdhKeyAgreement : IEcdhKeyAgreement
     {
         public AlgorithmKeyType AlgorithmKeyType { get; } =
             new(typeof(XkpSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)]);

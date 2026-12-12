@@ -15,9 +15,9 @@
     When dotnet --version exits 0 in -Root, where global.json selects the SDK, the script changes nothing. Otherwise it
     sets DOTNET_ROOT to -InstallDir and puts that folder first on PATH, and when dotnet --version still fails, it
     installs the SDK global.json selects and the test runtimes there with build/Install-Dotnet.ps1, which needs no
-    administrator for a folder of the user's own. It throws when dotnet --version fails after that. It leaves the
-    caller's preferences as they were and $LASTEXITCODE at 0, and, as for any dot-sourced script, its parameters stay
-    in the caller's session as variables.
+    administrator for a folder of the user's own. It throws when dotnet --version fails after that, with its exit code
+    and what it printed. It leaves the caller's preferences as they were and $LASTEXITCODE at 0, and, as for any
+    dot-sourced script, its parameters stay in the caller's session as variables.
 .PARAMETER Root
     The folder whose global.json selects the SDK, where dotnet --version runs; the default is the repository this
     script is in.
@@ -42,14 +42,19 @@ param(
     # PATH and DOTNET_ROOT take a full path, never ~ or one relative to the current folder.
     $dotnetDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 
-    # Whether the dotnet PATH finds runs an SDK global.json selects: dotnet --version exits non-zero when none is there.
-    function Test-Sdk {
+    # Why the dotnet PATH finds runs no SDK global.json selects, or nothing when it runs one: dotnet --version exits
+    # non-zero when none is there, and prints why.
+    function Get-SdkFault {
         Push-Location -LiteralPath $Root
         try {
-            $null = & dotnet --version 2>&1
-            $LASTEXITCODE -eq 0
+            $said = @(& dotnet --version 2>&1)
+            $code = $LASTEXITCODE
+            if ($code) {
+                $text = @($said | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join ' '
+                if ($text) { "It exited $code and printed: $text" } else { "It exited $code and printed nothing." }
+            }
         }
-        catch [Management.Automation.CommandNotFoundException] { $false }
+        catch [Management.Automation.CommandNotFoundException] { $_.Exception.Message }
         finally { Pop-Location }
     }
 
@@ -62,14 +67,15 @@ param(
         $env:PATH = (@($dotnetDir) + @($others)) -join [IO.Path]::PathSeparator
     }
 
-    if (Test-Sdk) { return }
+    if (-not (Get-SdkFault)) { return }
     Use-DotnetDir
-    if (Test-Sdk) { return }
+    if (-not (Get-SdkFault)) { return }
     if ($Install) { & $Install $dotnetDir | Out-Host }
     else { & (Join-Path $PSScriptRoot 'Install-Dotnet.ps1') -InstallDir $dotnetDir | Out-Host }
     # build/Install-Dotnet.ps1 puts the folder on PATH once more.
     Use-DotnetDir
-    if (-not (Test-Sdk)) {
-        throw "dotnet --version fails in $Root after the SDK global.json selects was installed into $dotnetDir."
+    $fault = Get-SdkFault
+    if ($fault) {
+        throw "dotnet --version fails in $Root after the SDK global.json selects was installed into $dotnetDir. $fault"
     }
 }

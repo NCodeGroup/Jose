@@ -13,7 +13,8 @@
     child prints: the installs, DOTNET_ROOT, PATH, the caller's error preference and which dotnet then runs. A dotnet
     on PATH that passes installs nothing and changes nothing; an SDK in the user's folder goes on PATH without an
     install; no passing dotnet, or none at all, installs once; a second run adds nothing; and an install that leaves no
-    passing dotnet throws. Exits 1 on the first failed check. build/gate.ps1 runs it.
+    passing dotnet throws, with dotnet's exit code and what it printed. Exits 1 on the first failed check.
+    build/gate.ps1 runs it.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'env.ps1'
@@ -137,5 +138,8 @@ Invoke-Case 'an install that leaves no SDK' -System $fail -Installed $fail -Expe
     }
     finally { if (Test-Path -LiteralPath $base) { Remove-Item -LiteralPath $base -Recurse -Force } }
 }
+# The throw after an install that leaves no SDK carries the exit code and what the fake dotnet printed.
+Invoke-Case 'an install that leaves no SDK, with what dotnet printed' -System $fail -Installed $fail -Expect 2 `
+    -Says 'It exited 145 and printed: A compatible .NET SDK was not found.'
 # Every case passed.
 exit 0

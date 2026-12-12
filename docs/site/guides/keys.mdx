@@ -41,12 +41,14 @@ An `ISecretKeyCollection` finds a key by its ID, as a verifier does with a token
 
 ## Export a public key as a JWK
 
-`AddJoseLibrary()` registers each key type's JSON Web Key projection in `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` with its `kid`, `use` and `alg`:
+`AddJoseLibrary()` registers the JSON Web Key projections of the RSA, elliptic-curve, AKP and symmetric key types in `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` with its `kid`, `use` and `alg`:
 
 ```cs snippet=SiteKeysExportJwk
 ```
 
 The key type's descriptor in `ISecretKeyTypeCatalog` exports the same key as `SubjectPublicKeyInfo` DER and PEM with `ExportPublicKey`.
+
+NCode.Secrets' ML-KEM, SLH-DSA and composite ML-DSA keys have no JOSE algorithm and no projection, so they have no JWK form here, and a host that registers them starts: the host fails as it starts only when a key type that a registered algorithm accepts exports public keys and has no projection.
 
 `ComputeThumbprint()` is the key's JWK Thumbprint (RFC 7638), SHA-256 by default, and `ComputeThumbprintUri()` its Thumbprint URI (RFC 9278).
 

@@ -204,7 +204,9 @@ partial class JoseSerializer
 
     /// <summary>
     /// Verifies a JWS in the JSON serialization over a detached payload with the first of its signatures that the key
-    /// verifies.
+    /// verifies. A signature whose verification fails with a <see cref="JoseException"/>, a
+    /// <see cref="CryptographicException"/> or an <see cref="ArgumentException"/>, as one that is malformed or whose
+    /// algorithm doesn't fit the key does, is skipped for the next one; any other exception ends the verification.
     /// </summary>
     /// <param name="jsonJwt">The JWS in the JSON serialization.</param>
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
@@ -258,7 +260,10 @@ partial class JoseSerializer
                     encodedSignature
                 );
             }
+            // A signature that is malformed or that the key doesn't verify is skipped; any other failure, such as an
+            // IOException from a signature algorithm, ends the verification, as in the compact path.
             catch (Exception exception)
+                when (exception is JoseException or CryptographicException or ArgumentException)
             {
                 (failures ??= []).Add(exception);
                 continue;
@@ -338,7 +343,9 @@ partial class JoseSerializer
 
     /// <summary>
     /// Verifies a JWS in the JSON serialization with the first of its signatures that the key verifies, and writes its
-    /// payload.
+    /// payload. A signature whose verification fails with a <see cref="JoseException"/>, a
+    /// <see cref="CryptographicException"/> or an <see cref="ArgumentException"/>, as one that is malformed or whose
+    /// algorithm doesn't fit the key does, is skipped for the next one; any other exception ends the decode.
     /// </summary>
     /// <param name="root">The JWS in the JSON serialization.</param>
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
@@ -390,7 +397,10 @@ partial class JoseSerializer
                     encodedSignature
                 );
             }
+            // A signature that is malformed or that the key doesn't verify is skipped; any other failure, such as an
+            // IOException from a signature algorithm, ends the decode, as in the compact path.
             catch (Exception exception)
+                when (exception is JoseException or CryptographicException or ArgumentException)
             {
                 (failures ??= []).Add(exception);
                 continue;

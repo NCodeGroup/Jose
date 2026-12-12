@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jwt.SdJwt</RootNamespace>
     <PackageTags>sd-jwt;selective-disclosure;jwt;verifiable-credentials;sd-jwt-vc;jose;dotnet</PackageTags>
     <Description>Opt-in Selective Disclosure for JWTs (SD-JWT, RFC 9901) for NCode.Jose — issuance with salted claim digests and decoys, holder presentation with Key Binding JWTs, verification with recursive disclosure resolution, and the SD-JWT VC profile (dc+sd-jwt, vct, status) as data.</Description>

@@ -31,7 +31,7 @@ public class JoseSerializerJsonTests : BaseTests
         serviceCollection.TryAddEnumerable(
             ServiceDescriptor.Singleton<
                 ICollectionDataSource<Algorithm>,
-                UnreachableSignatureAlgorithmDataSource
+                FailingSignatureAlgorithmDataSource
             >()
         );
         ServiceProvider = serviceCollection.BuildServiceProvider();
@@ -104,13 +104,18 @@ public class JoseSerializerJsonTests : BaseTests
         );
     }
 
-    // A signature algorithm whose verification fails as one that reaches a device or a service can, with an exception
-    // that says nothing about the signature. Its signatures are zeros, since none is ever verified.
-    private sealed class UnreachableSignatureAlgorithm : SignatureAlgorithm
+    // A signature algorithm whose verification fails with the exception it is given: an IOException, as one that
+    // reaches a device or a service can, which says nothing about the signature, or a CryptographicException, as the
+    // platform's verification raises for a signature it can't check. Its signatures are zeros, since none is ever
+    // verified.
+    private sealed class FailingSignatureAlgorithm(string code, Func<Exception> createException)
+        : SignatureAlgorithm
     {
-        public const string AlgorithmCode = "HS256-UNREACHABLE";
+        public const string UnreachableCode = "HS256-UNREACHABLE";
 
-        public override string Code => AlgorithmCode;
+        public const string RefusingCode = "HS256-REFUSING";
+
+        public override string Code => code;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SymmetricSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];
@@ -141,12 +146,20 @@ public class JoseSerializerJsonTests : BaseTests
             SecretKey secretKey,
             ReadOnlySpan<byte> inputData,
             ReadOnlySpan<byte> signature
-        ) => throw new IOException("The service that holds the key is unreachable.");
+        ) => throw createException();
     }
 
-    private sealed class UnreachableSignatureAlgorithmDataSource : ICollectionDataSource<Algorithm>
+    private sealed class FailingSignatureAlgorithmDataSource : ICollectionDataSource<Algorithm>
     {
-        public IEnumerable<Algorithm> Collection { get; } = [new UnreachableSignatureAlgorithm()];
+        public IEnumerable<Algorithm> Collection { get; } =
+        [
+            new FailingSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode, static () =>
+                new IOException("The service that holds the key is unreachable.")
+            ),
+            new FailingSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode, static () =>
+                new CryptographicException("The signature could not be checked.")
+            ),
+        ];
 
         public IChangeToken GetChangeToken() => NullChangeToken.Singleton;
     }
@@ -565,7 +578,7 @@ public class JoseSerializerJsonTests : BaseTests
         var credentials = HmacSigningCredentials("hmac-1");
         var unreachableCredentials = new JoseSigningCredentials(
             credentials.SecretKey,
-            GetSignatureAlgorithm(UnreachableSignatureAlgorithm.AlgorithmCode)
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode)
         );
         var options = new JoseSigningOptions
         {
@@ -593,7 +606,7 @@ public class JoseSerializerJsonTests : BaseTests
         var credentials = HmacSigningCredentials("hmac-1");
         var unreachableCredentials = new JoseSigningCredentials(
             credentials.SecretKey,
-            GetSignatureAlgorithm(UnreachableSignatureAlgorithm.AlgorithmCode)
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode)
         );
         var options = new JoseSigningOptions
         {
@@ -614,6 +627,65 @@ public class JoseSerializerJsonTests : BaseTests
         Assert.Throws<IOException>(() =>
             JoseSerializer.VerifyJws(token, credentials.SecretKey, Payload.AsSpan())
         );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenEarlierSignatureVerificationThrowsCryptographicException_ReturnsThePayload()
+    {
+        var credentials = HmacSigningCredentials("hmac-1");
+        var refusingCredentials = new JoseSigningCredentials(
+            credentials.SecretKey,
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode)
+        );
+        var options = new JoseSigningOptions
+        {
+            Format = JoseSerializationFormat.General,
+            Signatures =
+            [
+                new JoseSignatureOptions(refusingCredentials),
+                new JoseSignatureOptions(credentials),
+            ],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+
+        // A CryptographicException says that the first signature can't be checked, so the decode skips it for the
+        // signature the key verifies.
+        var decoded = await JoseSerializer.DecodeAsync(
+            token,
+            credentials.SecretKey,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Payload, decoded);
+    }
+
+    [Fact]
+    public async Task VerifyJws_WhenEarlierSignatureVerificationThrowsCryptographicException_Verifies()
+    {
+        var credentials = HmacSigningCredentials("hmac-1");
+        var refusingCredentials = new JoseSigningCredentials(
+            credentials.SecretKey,
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode)
+        );
+        var options = new JoseSigningOptions
+        {
+            Format = JoseSerializationFormat.General,
+            DetachPayload = true,
+            Signatures =
+            [
+                new JoseSignatureOptions(refusingCredentials),
+                new JoseSignatureOptions(credentials),
+            ],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+
+        // A CryptographicException says that the first signature can't be checked, so the verification skips it for
+        // the signature the key verifies, and returns without an exception.
+        JoseSerializer.VerifyJws(token, credentials.SecretKey, Payload.AsSpan());
     }
 
     #endregion

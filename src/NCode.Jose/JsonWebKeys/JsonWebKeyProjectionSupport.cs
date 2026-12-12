@@ -1,13 +1,19 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using NCode.Buffers;
+using NCode.Jwk;
+using NCode.Secrets.KeyMaterial;
 
 namespace NCode.Jose.JsonWebKeys;
 
 /// <summary>
-/// Provides what the JSON Web Key projections of <c>NCode.Jose</c> share: the label of the PEM a public key is read
-/// into, and the writing of an optional JSON Web Key member.
+/// Provides what the JSON Web Key projections of <c>NCode.Jose</c> share: the read of a public JSON Web Key into a
+/// <c>PUBLIC KEY</c> PEM or the leaf certificate of its <c>x5c</c>, and the writing of an optional JSON Web Key member.
 /// </summary>
 // See ADR-1592.
 internal static class JsonWebKeyProjectionSupport
@@ -16,6 +22,93 @@ internal static class JsonWebKeyProjectionSupport
     /// The label of the <c>PUBLIC KEY</c> PEM (RFC 7468 §13) that a projection reads a public JSON Web Key into.
     /// </summary>
     public const string PublicKeyPemLabel = "PUBLIC KEY";
+
+    /// <summary>
+    /// Returns the import parameters of a public JSON Web Key whose key members hold the public key
+    /// <paramref name="subjectPublicKeyInfo"/>: the leaf certificate of its <c>x5c</c>, in the <c>certificate</c> import
+    /// format, when the key has an <c>x5c</c> member, and a <c>PUBLIC KEY</c> PEM otherwise.
+    /// </summary>
+    /// <param name="element">The JSON Web Key, a public key of the <c>kty</c> that <paramref name="jwkKeyType"/>
+    /// names.</param>
+    /// <param name="jwkKeyType">The JSON Web Key type of the projection that reads the key.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the key's public key.</param>
+    /// <returns>The import parameters that the key type's descriptor imports.</returns>
+    /// <exception cref="ArgumentException">The <c>x5c</c> member is not a non-empty array of certificates, or its
+    /// first certificate is malformed or carries another key.</exception>
+    public static SecretKeyImportParameters CreateImportParameters(
+        JsonElement element,
+        JsonWebKeyTypeDescriptor jwkKeyType,
+        byte[] subjectPublicKeyInfo
+    )
+    {
+        if (!element.TryGetProperty(JsonWebKeyParameterNames.X509CertificateChain, out _))
+            return new SecretKeyImportParameters
+            {
+                Format = SecretKeyImportFormats.Pem,
+                KeyMaterial = PemEncoding.WriteString(PublicKeyPemLabel, subjectPublicKeyInfo),
+            };
+
+        // The first 'x5c' certificate carries the key (RFC 7517 §4.7); keeping it lets a certificate the client
+        // registered or published be matched by thumbprint (RFC 8705 §2.2). The rest of the chain is not needed.
+        var jwk = new JsonWebKey(element, jwkKeyType);
+        if (jwk.X509CertificateChain is not [var leaf, ..])
+            throw new ArgumentException(
+                "The JWK 'x5c' member must be a non-empty array of base64-encoded certificates.",
+                nameof(element)
+            );
+
+        EnsureCertificateCarriesKey(leaf, subjectPublicKeyInfo, nameof(element));
+        return new SecretKeyImportParameters
+        {
+            Format = SecretKeyImportFormats.Certificate,
+            KeyMaterial = leaf,
+        };
+    }
+
+    /// <summary>
+    /// Checks that the base64 DER certificate <paramref name="value"/> carries the public key
+    /// <paramref name="subjectPublicKeyInfo"/>, and throws an <see cref="ArgumentException"/> naming
+    /// <paramref name="parameterName"/> when the certificate is malformed or carries another key.
+    /// </summary>
+    /// <param name="value">The base64 DER certificate, the first <c>x5c</c> entry.</param>
+    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the JSON Web Key's public key.</param>
+    /// <param name="parameterName">The name of the caller's argument that the exception reports.</param>
+    private static void EnsureCertificateCarriesKey(
+        string value,
+        byte[] subjectPublicKeyInfo,
+        string parameterName
+    )
+    {
+        X509Certificate2 certificate;
+        try
+        {
+            using var derLease = BinaryTextEncoding.RentDecoded(
+                value,
+                BinaryTextFormat.Base64,
+                isSensitive: false,
+                out Span<byte> der
+            );
+            certificate = X509CertificateLoader.LoadCertificate(der);
+        }
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
+        {
+            throw new ArgumentException(
+                "The first certificate of the JWK 'x5c' member is malformed.",
+                parameterName,
+                exception
+            );
+        }
+
+        using (certificate)
+        {
+            var certificateKey = certificate.PublicKey.ExportSubjectPublicKeyInfo();
+            if (!certificateKey.AsSpan().SequenceEqual(subjectPublicKeyInfo))
+                throw new ArgumentException(
+                    "The first certificate of the JWK 'x5c' member does not carry the JWK's public key.",
+                    parameterName
+                );
+        }
+    }
 
     /// <summary>
     /// Sets the member <paramref name="name"/> of <paramref name="jwk"/> to <paramref name="value"/> when the value is

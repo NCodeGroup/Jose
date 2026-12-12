@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Primitives;
@@ -13,12 +14,15 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Json;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jwt.Encoding;
 using NCode.LiveCollections;
 using NCode.PropertyBag;
 using NCode.Secrets;
+using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jwt.Validation;
@@ -230,6 +234,54 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         var parameters = new JwtValidationParameters();
         configure(parameters);
         return await Validator.ValidateAsync(token, parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Returns a self-signed certificate of <paramref name="mlDsa"/>, with its private key, valid from an hour before
+    /// <see cref="UtcNow"/> to an hour after it.
+    /// </summary>
+    // The ML-DSA constructor of CertificateRequest is [Experimental] (SYSLIB5006); see ADR-1118.
+#pragma warning disable SYSLIB5006
+    private X509Certificate2 CreateMlDsaCertificate(MLDsa mlDsa) =>
+        new CertificateRequest("CN=client", mlDsa).CreateSelfSigned(
+            UtcNow.AddMinutes(-60),
+            UtcNow.AddMinutes(60)
+        );
+#pragma warning restore SYSLIB5006
+
+    /// <summary>
+    /// Returns the public <c>AKP</c> JSON Web Key of <paramref name="mlDsa"/> whose <c>x5c</c> holds
+    /// <paramref name="certificate"/>.
+    /// </summary>
+    private static string CreateAkpJwk(MLDsa mlDsa, X509Certificate2 certificate)
+    {
+        var pub = BinaryTextEncoding.EncodeToString(
+            mlDsa.ExportMLDsaPublicKey(),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var leaf = BinaryTextEncoding.EncodeToString(certificate.RawData, BinaryTextFormat.Base64);
+        return $$"""{"kty":"AKP","alg":"{{mlDsa.Algorithm.Name}}","pub":"{{pub}}","x5c":["{{leaf}}"]}""";
+    }
+
+    /// <summary>
+    /// Reads <paramref name="jwk"/> into a key through the JSON Web Key projection of its <c>kty</c> and the descriptor
+    /// of the projection's key type, as a verifier reads a key a party publishes.
+    /// </summary>
+    private SecretKey ReadJwk(string jwk, KeyMetadata metadata)
+    {
+        var element = JsonElement.Parse(jwk);
+        var projections = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        Assert.True(projections.TryGetByJwkKeyType("AKP", out var projection));
+        var keyTypes = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
+        Assert.True(keyTypes.TryGet(projection.KeyType, out var descriptor));
+        var parameters = projection.ReadPublicKey(element);
+        var keyMaterial = BufferFactory.CreateArrayBufferWriter();
+        var imported = descriptor.ImportPublicKeyMaterial(parameters, ref keyMaterial);
+        return descriptor.DeserializeKeyMaterial(
+            metadata,
+            imported.SecretEncoding,
+            keyMaterial.WrittenSpan
+        );
     }
 
     private sealed class PermissiveNoneSignatureAlgorithm : SignatureAlgorithm
@@ -1126,6 +1178,75 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.True(result.IsValid);
         var decodedJwt = Assert.IsType<DecodedJwt>(result.DecodedJwt);
         Assert.Same(otherKey, decodedJwt.DecryptionKey);
+    }
+
+    /// <summary>
+    /// A JWT signed with an ML-DSA certificate key validates through a key read from an <c>AKP</c> JSON Web Key whose
+    /// <c>x5c</c> holds that certificate, found by the <c>x5t#S256</c> header that names it.
+    /// </summary>
+    [MlDsaFact]
+    public async Task ValidateAsync_WhenX5tS256NamesTheCertificateOfAnAkpJwk_VerifiesWithTheKeyReadFromIt()
+    {
+        using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        using var certificate = CreateMlDsaCertificate(mlDsa);
+        var signingKey = ServiceProvider
+            .GetRequiredService<ISecretKeyFactory>()
+            .Create(new KeyMetadata { KeyId = "ml-dsa-signer" }, certificate);
+        var jwkKey = ReadJwk(
+            CreateAkpJwk(mlDsa, certificate),
+            new KeyMetadata { KeyId = "ml-dsa-jwk" }
+        );
+        var otherCertificateKey = CreateCertificateKey(
+            UtcNow.AddMinutes(-60),
+            UtcNow.AddMinutes(60)
+        );
+        var keys = ServiceProvider
+            .GetRequiredService<ISecretKeyCollectionFactory>()
+            .Create([otherCertificateKey, jwkKey]);
+        var thumbprint = BinaryTextEncoding.EncodeToString(
+            certificate.GetCertHash(HashAlgorithmName.SHA256),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var token = await Encoder.EncodeAsync(
+            new JwtEncodingParameters
+            {
+                SigningCredentials = CreateSigningCredentials(
+                    signingKey,
+                    AlgorithmCodes.DigitalSignature.MlDsa65
+                ),
+                AddKeyIdHeader = false,
+                ExtraSignatureHeaderClaims = new Dictionary<string, object>
+                {
+                    [JoseClaimNames.Header.X5tS256] = thumbprint,
+                },
+                Issuer = Issuer,
+                IssuedAt = UtcNow,
+                NotBefore = UtcNow,
+                Expires = UtcNow.AddMinutes(5),
+            },
+            CancellationToken.None
+        );
+        List<SecretKey>? resolvedKeys = null;
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+                x.ResolveValidationKeysAsync = (joseToken, _, _, _) =>
+                {
+                    var resolved = DefaultValidationKeyResolver
+                        .ResolveValidationKeys(joseToken.ProtectionType, joseToken.Header, keys)
+                        .ToList();
+                    resolvedKeys = resolved;
+                    return ValueTask.FromResult<IEnumerable<SecretKey>>(resolved);
+                },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+        Assert.NotNull(resolvedKeys);
+        Assert.Same(jwkKey, Assert.Single(resolvedKeys));
+        var decodedJwt = Assert.IsType<DecodedJwt>(result.DecodedJwt);
+        Assert.Same(jwkKey, decodedJwt.SigningKey);
     }
 
     #endregion

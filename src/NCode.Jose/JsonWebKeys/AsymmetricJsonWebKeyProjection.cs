@@ -1,8 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
@@ -81,78 +79,12 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
                 nameof(element)
             );
 
-        var jwk = new JsonWebKey(element, JwkKeyType);
-
         var subjectPublicKeyInfo = ReadSubjectPublicKeyInfo(element);
-        if (!element.TryGetProperty(JsonWebKeyParameterNames.X509CertificateChain, out _))
-            return new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Pem,
-                KeyMaterial = PemEncoding.WriteString(
-                    JsonWebKeyProjectionSupport.PublicKeyPemLabel,
-                    subjectPublicKeyInfo
-                ),
-            };
-
-        // The first 'x5c' certificate carries the key (RFC 7517 §4.7); keeping it lets a certificate the client
-        // registered or published be matched by thumbprint (RFC 8705 §2.2). The rest of the chain is not needed.
-        if (jwk.X509CertificateChain is not [var leaf, ..])
-            throw new ArgumentException(
-                "The JWK 'x5c' member must be a non-empty array of base64-encoded certificates.",
-                nameof(element)
-            );
-
-        EnsureCertificateCarriesKey(leaf, subjectPublicKeyInfo, nameof(element));
-        return new SecretKeyImportParameters
-        {
-            Format = SecretKeyImportFormats.Certificate,
-            KeyMaterial = leaf,
-        };
-    }
-
-    /// <summary>
-    /// Checks that the base64 DER certificate <paramref name="value"/> carries the public key
-    /// <paramref name="subjectPublicKeyInfo"/>, and throws an <see cref="ArgumentException"/> naming
-    /// <paramref name="parameterName"/> when the certificate is malformed or carries another key.
-    /// </summary>
-    /// <param name="value">The base64 DER certificate, the first <c>x5c</c> entry.</param>
-    /// <param name="subjectPublicKeyInfo">The <c>SubjectPublicKeyInfo</c> DER of the JSON Web Key's public key.</param>
-    /// <param name="parameterName">The name of the caller's argument that the exception reports.</param>
-    private static void EnsureCertificateCarriesKey(
-        string value,
-        byte[] subjectPublicKeyInfo,
-        string parameterName
-    )
-    {
-        X509Certificate2 certificate;
-        try
-        {
-            using var derLease = BinaryTextEncoding.RentDecoded(
-                value,
-                BinaryTextFormat.Base64,
-                isSensitive: false,
-                out Span<byte> der
-            );
-            certificate = X509CertificateLoader.LoadCertificate(der);
-        }
-        catch (Exception exception) when (exception is CryptographicException or FormatException)
-        {
-            throw new ArgumentException(
-                "The first certificate of the JWK 'x5c' member is malformed.",
-                parameterName,
-                exception
-            );
-        }
-
-        using (certificate)
-        {
-            var certificateKey = certificate.PublicKey.ExportSubjectPublicKeyInfo();
-            if (!certificateKey.AsSpan().SequenceEqual(subjectPublicKeyInfo))
-                throw new ArgumentException(
-                    "The first certificate of the JWK 'x5c' member does not carry the JWK's public key.",
-                    parameterName
-                );
-        }
+        return JsonWebKeyProjectionSupport.CreateImportParameters(
+            element,
+            JwkKeyType,
+            subjectPublicKeyInfo
+        );
     }
 
     /// <summary>

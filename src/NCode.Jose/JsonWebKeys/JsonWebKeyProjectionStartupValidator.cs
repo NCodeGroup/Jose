@@ -25,6 +25,10 @@ internal sealed class JsonWebKeyProjectionStartupValidator(
     {
         ArgumentNullException.ThrowIfNull(options);
 
+        // An exception to csharp.instructions.md's rule that an options validator reads only dependency-free
+        // registrations: only its registration and this validator name JsonWebKeyProjectionStartupCheck, so no
+        // service that builds the algorithm collection reads IOptions<JsonWebKeyProjectionStartupCheck>, and
+        // building it here can't deadlock (ADR-1610 decision 2).
         var algorithms = algorithmCollectionProvider.Collection;
         List<string>? failures = null;
 

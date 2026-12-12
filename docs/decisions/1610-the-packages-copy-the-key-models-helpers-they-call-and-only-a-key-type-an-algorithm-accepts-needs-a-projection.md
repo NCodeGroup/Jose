@@ -51,7 +51,13 @@ Web Key projection.**
 2. **The startup check.** A key type needs a projection when it exports public keys and a registered
    `KeyedAlgorithm` lists an `AlgorithmKeyType` whose `Accepts` takes the key type's `KeyClrType`. The check reads
    the algorithms from `IAlgorithmCollectionProvider` as the host starts. A key type no algorithm accepts has no
-   JSON Web Key form in NCode.Jose, as any key type without a projection.
+   JSON Web Key form in NCode.Jose, as any key type without a projection. Reading the algorithms is an exception to
+   the rule in [`.github/instructions/csharp.instructions.md`](../../.github/instructions/csharp.instructions.md)
+   that an options validator reads only dependency-free registrations, since the algorithm collection is built from
+   services with dependencies of their own. The exception is safe: the options type
+   `JsonWebKeyProjectionStartupCheck` is internal and only its registration and the check name it, so no service
+   that builds the algorithm collection reads `IOptions<JsonWebKeyProjectionStartupCheck>`, and building the
+   collection inside the options validation can't deadlock.
 
 This record amends ADR-1592 decision 4 and its consequence that a key type is two registrations for JOSE: a key
 type needs its projection for the host to start only when a registered algorithm accepts it.

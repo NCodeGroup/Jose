@@ -19,7 +19,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// <summary>
 /// The <see cref="IJsonWebKeyProjection"/> for <c>AKP</c> (Algorithm Key Pair) keys backing post-quantum <c>ML-DSA</c>
 /// signatures: it exports the public half of an <see cref="AkpSecretKey"/> as a <c>kty</c>=<c>AKP</c> JSON Web Key and
-/// reads a public one into a <c>PUBLIC KEY</c> PEM.
+/// reads a public one into a <c>PUBLIC KEY</c> PEM, or the leaf certificate of its <c>x5c</c> when it has one.
 /// </summary>
 // See ADR-1592.
 internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
@@ -133,13 +133,10 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
 
         using var key = MLDsa.ImportMLDsaPublicKey(algorithm, publicKey);
         var subjectPublicKeyInfo = key.ExportSubjectPublicKeyInfo();
-        return new SecretKeyImportParameters
-        {
-            Format = SecretKeyImportFormats.Pem,
-            KeyMaterial = PemEncoding.WriteString(
-                JsonWebKeyProjectionSupport.PublicKeyPemLabel,
-                subjectPublicKeyInfo
-            ),
-        };
+        return JsonWebKeyProjectionSupport.CreateImportParameters(
+            element,
+            JsonWebKeyTypeDescriptors.Akp,
+            subjectPublicKeyInfo
+        );
     }
 }

@@ -8,13 +8,14 @@
 .DESCRIPTION
     Each case writes fake dotnet commands, dotnet.ps1 files that PowerShell finds on PATH and that pass dotnet --version
     only in a folder with a global.json. It dot-sources the script in a child pwsh, from another folder, with PATH
-    holding only the fake system folder, and with a fake installer that records the folder it installs into, puts that
-    folder on PATH as build/Install-Dotnet.ps1 does and writes a dotnet.ps1 there. It checks the exit code and what the
-    child prints: the installs, DOTNET_ROOT, PATH, the caller's error preference and which dotnet then runs. A dotnet
-    on PATH that passes installs nothing and changes nothing; an SDK in the user's folder goes on PATH without an
-    install; no passing dotnet, or none at all, installs once; a second run adds nothing; and an install that leaves no
-    passing dotnet throws, with dotnet's exit code and what it printed. Exits 1 on the first failed check.
-    build/gate.ps1 runs it.
+    holding only the fake system folder unless the case gives another, and with a fake installer that records the folder
+    it installs into, puts that folder on PATH as build/Install-Dotnet.ps1 does and writes a dotnet.ps1 there. It checks
+    the exit code and what the child prints: the installs, DOTNET_ROOT, PATH, the caller's error preference and which
+    dotnet then runs. A dotnet on PATH that passes installs nothing and changes nothing; an SDK in the user's folder
+    goes on PATH without an install, once and first, even when PATH already holds that folder with a trailing separator,
+    and an entry that only starts with the folder's name stays; no passing dotnet, or none at all, installs once; a
+    second run adds nothing; and an install that leaves no passing dotnet throws, with dotnet's exit code and what it
+    printed. Exits 1 on the first failed check. build/gate.ps1 runs it.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'env.ps1'
@@ -26,12 +27,14 @@ function Pass([string]$Name) {
 }
 
 # $System and $Local are the bodies of the fake system dotnet and of the one already in the user's folder, none when
-# empty; $Installed is the body the fake installer writes. $Installs, $DotnetRoot, $Path and $Version are what the
-# child must print, with <system> and <local> standing for the two folders; $Says is text a failing run must print.
-# PowerShell's variable names ignore case, so the folders are $systemDir and $localDir, apart from $System and $Local.
+# empty; $Installed is the body the fake installer writes. $StartPath is the PATH the child starts with, and $Installs,
+# $DotnetRoot, $Path and $Version are what it must print, with <system> and <local> standing for the two folders in
+# each; $Says is text a failing run must print. PowerShell's variable names ignore case, so the folders are $systemDir
+# and $localDir, apart from $System and $Local.
 function Invoke-Case {
     param([string]$Case, [string]$System, [string]$Local, [string]$Installed, [int]$Expect, [string]$Installs = '',
-        [string]$DotnetRoot = '', [string]$Path = '<system>', [string]$Version = '', [string]$Says = '', [switch]$Twice)
+        [string]$DotnetRoot = '', [string]$Path = '<system>', [string]$Version = '', [string]$Says = '', [switch]$Twice,
+        [string]$StartPath = '<system>')
     $base = Join-Path ([IO.Path]::GetTempPath()) "env-test-$([guid]::NewGuid().ToString('N'))"
     $root = Join-Path $base 'repo'
     $systemDir = Join-Path $base 'system'
@@ -54,8 +57,9 @@ function Invoke-Case {
         # As the workflow runs a prelude: dot-sourced, and failed by a throw, by $? or by $LASTEXITCODE.
         $load = "try { . '$script' -Root '$root' -InstallDir '$localDir' -Install $install } " +
             "catch { ""threw: `$_""; exit 2 }; if (-not `$? -or `$LASTEXITCODE) { 'failed'; exit 3 }"
+        $start = $StartPath.Replace('<system>', $systemDir).Replace('<local>', $localDir)
         $command = @(
-            "Set-Location -LiteralPath '$elsewhere'; `$env:PATH = '$systemDir'; Remove-Item Env:DOTNET_ROOT -ErrorAction Ignore"
+            "Set-Location -LiteralPath '$elsewhere'; `$env:PATH = '$start'; Remove-Item Env:DOTNET_ROOT -ErrorAction Ignore"
             $load
             if ($Twice) { $load }
             "'installs=' + (@(Get-Content -LiteralPath '$calls' -ErrorAction Ignore) -join ',')"
@@ -141,5 +145,11 @@ Invoke-Case 'an install that leaves no SDK' -System $fail -Installed $fail -Expe
 # The throw after an install that leaves no SDK carries the exit code and what the fake dotnet printed.
 Invoke-Case 'an install that leaves no SDK, with what dotnet printed' -System $fail -Installed $fail -Expect 2 `
     -Says 'It exited 145 and printed: A compatible .NET SDK was not found.'
+# PATH holds the system folder, then the user's folder with a trailing separator and a folder whose name only starts
+# with the user's folder's: the user's folder goes first and once, and that other folder stays.
+$list = [IO.Path]::PathSeparator
+$slash = [IO.Path]::DirectorySeparatorChar
+Invoke-Case 'the user''s folder already on PATH' -System $fail -Local (Pass local) -Expect 0 -DotnetRoot '<local>' `
+    -StartPath "<system>$list<local>$slash$list<local>-other" -Path "<local>$list<system>$list<local>-other" -Version local
 # Every case passed.
 exit 0

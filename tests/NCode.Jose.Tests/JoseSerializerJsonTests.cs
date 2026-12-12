@@ -102,6 +102,16 @@ public class JoseSerializerJsonTests : BaseTests
         return root.ToJsonString();
     }
 
+    // Edits the members of a JWE in the JSON serialization that its authentication tag doesn't cover, as anyone who
+    // handles the token in transit can.
+    private static string EditToken(string token, Action<JsonObject> edit)
+    {
+        var root = JsonNode.Parse(token) as JsonObject;
+        Assert.NotNull(root);
+        edit(root);
+        return root.ToJsonString();
+    }
+
     #endregion
 
     #region JWS JSON
@@ -658,6 +668,93 @@ public class JoseSerializerJsonTests : BaseTests
             "The JWE names 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
             exception.Message
         );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenALaterRecipientIsNotAnObject_ReturnsThePayload()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The zip check reads every recipient before any key is used, while the recipient loop returns at the first
+        // recipient the key decrypts, so only the zip check reaches the element appended after it.
+        var tamperedToken = EditToken(token, static root =>
+            Assert.IsType<JsonArray>(root[JoseClaimNames.Json.Recipients]).Add(JsonValue.Create(42))
+        );
+
+        var decoded = await JoseSerializer.DecodeAsync(
+            tamperedToken,
+            recipient.KeyManagementCredentials.SecretKey,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Payload, decoded);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenSharedUnprotectedHeaderIsNotAnObject_ReturnsThePayload()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = EditToken(token, static root =>
+            root[JoseClaimNames.Json.Unprotected] = JsonValue.Create("not an object")
+        );
+
+        var decoded = await JoseSerializer.DecodeAsync(
+            tamperedToken,
+            recipient.KeyManagementCredentials.SecretKey,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Payload, decoded);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenRecipientHeaderIsNotAnObject_ThrowsJoseEncryptionException()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The recipient's header holds its 'alg', so a header that is no object leaves the recipient without one.
+        var tamperedToken = EditToken(token, static root =>
+            root[JoseClaimNames.Json.Header] = JsonValue.Create("not an object")
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseEncryptionException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                recipient.KeyManagementCredentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        var innerException = Assert.IsType<JoseException>(exception.InnerException);
+        Assert.Equal("The JWE header is missing the 'alg' field.", innerException.Message);
     }
 
     #endregion

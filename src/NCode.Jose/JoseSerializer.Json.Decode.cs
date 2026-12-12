@@ -437,8 +437,8 @@ partial class JoseSerializer
             // a recipient the key does not decrypt is skipped and any other failure (transport, IOException, cancellation) ends the decode, as in the compact path
             // a payload that fails to decompress was decrypted and authenticated, and every recipient shares it, so it ends the decode too
             catch (Exception exception)
-                when (exception is not JoseDecompressionException
-                    && exception is JoseException or CryptographicException or ArgumentException
+                when ((exception is not JoseDecompressionException)
+                    && (exception is JoseException or CryptographicException or ArgumentException)
                 )
             {
                 (failures ??= []).Add(exception);
@@ -459,6 +459,12 @@ partial class JoseSerializer
     /// Determines whether the shared unprotected header, or the unprotected header of any recipient, of a JWE in the
     /// JSON serialization names the <c>zip</c> header parameter, which may occur only in the protected header.
     /// </summary>
+    /// <param name="sharedUnprotected">The JWE's shared unprotected header, or the default element when the JWE has
+    /// none.</param>
+    /// <param name="recipients">The JWE's recipients, or the JWE itself when it has no <c>recipients</c> member; an
+    /// element that is not a JSON object is skipped.</param>
+    /// <returns><see langword="true"/> if an unprotected header names <c>zip</c>, which makes the JWE malformed;
+    /// otherwise, <see langword="false"/>.</returns>
     private static bool IsZipInUnprotectedHeader(
         JsonElement sharedUnprotected,
         List<JsonElement> recipients
@@ -484,6 +490,9 @@ partial class JoseSerializer
     /// Determines whether a header names the <c>zip</c> header parameter; a member that is not a JSON object is no
     /// header, as when headers are merged.
     /// </summary>
+    /// <param name="header">The header to inspect, or the default element when the JWE has no such header.</param>
+    /// <returns><see langword="true"/> if <paramref name="header"/> is a JSON object with a <c>zip</c> member;
+    /// otherwise, <see langword="false"/>.</returns>
     private static bool HasZip(JsonElement header) =>
         header.ValueKind == JsonValueKind.Object
         && header.TryGetProperty(JoseClaimNames.Header.Zip, out _);

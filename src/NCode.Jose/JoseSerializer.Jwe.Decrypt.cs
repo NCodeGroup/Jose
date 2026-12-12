@@ -150,6 +150,11 @@ partial class JoseSerializer
     /// Decompression runs only after the authentication tag verifies, so its failure is not one that RFC 7516 §11.5
     /// asks to hide.
     /// </summary>
+    /// <param name="compressionAlgorithm">The compression algorithm that the JWE's <c>zip</c> header parameter
+    /// names.</param>
+    /// <param name="plainText">The decrypted JWE plaintext, whose authentication tag has verified, which holds the
+    /// compressed payload.</param>
+    /// <param name="payloadWriter">The destination for the decompressed payload.</param>
     // See ADR-1611.
     private void DecompressPlainText(
         CompressionAlgorithm compressionAlgorithm,

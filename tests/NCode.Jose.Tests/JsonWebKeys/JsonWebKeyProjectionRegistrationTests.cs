@@ -4,6 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using NCode.Jose.Algorithms;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Tests.ContributedKeyTypes;
 using NCode.Secrets;
@@ -44,7 +45,7 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     }
 
     [Fact]
-    public async Task AddJoseLibrary_WhenEveryKeyTypeHasAProjection_StartsTheHost()
+    public async Task AddJoseLibrary_WhenEveryKeyTypeAnAlgorithmAcceptsHasAProjection_StartsTheHost()
     {
         var serviceCollection = CreateServiceCollection();
 
@@ -56,18 +57,42 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     }
 
     [Fact]
-    public async Task AddJoseLibrary_WhenAKeyTypeThatExportsPublicKeysHasNoProjection_FailsTheHost()
+    public async Task AddJoseLibrary_WhenAKeyTypeAnAlgorithmAcceptsHasNoProjection_FailsTheHost()
     {
         var serviceCollection = CreateServiceCollection();
-        serviceCollection.TryAddEnumerable(
-            ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
-        );
+        var keyTypeDescriptor = ServiceDescriptor.Singleton<
+            ISecretKeyTypeDescriptor,
+            XkpSecretKeyTypeDescriptor
+        >();
+        var keyAgreementDescriptor = ServiceDescriptor.Singleton<
+            IEcdhKeyAgreement,
+            XkpEcdhKeyAgreement
+        >();
+        serviceCollection.TryAddEnumerable(keyTypeDescriptor);
+        serviceCollection.TryAddEnumerable(keyAgreementDescriptor);
 
         await using var provider = serviceCollection.BuildServiceProvider();
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
 
         var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
         Assert.Contains("'xkp'", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddJoseLibrary_WhenNoAlgorithmAcceptsAKeyTypeWithoutAProjection_StartsTheHost()
+    {
+        var serviceCollection = CreateServiceCollection();
+        var keyTypeDescriptor = ServiceDescriptor.Singleton<
+            ISecretKeyTypeDescriptor,
+            XkpSecretKeyTypeDescriptor
+        >();
+        serviceCollection.TryAddEnumerable(keyTypeDescriptor);
+
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Record.Exception(startupValidator.Validate);
+        Assert.Null(exception);
     }
 
     #endregion

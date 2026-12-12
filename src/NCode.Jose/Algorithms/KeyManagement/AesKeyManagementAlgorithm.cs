@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms.KeyManagement;

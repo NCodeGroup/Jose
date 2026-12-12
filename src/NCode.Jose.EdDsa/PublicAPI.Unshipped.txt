@@ -1,4 +1,5 @@
 #nullable enable
+*REMOVED*abstract NCode.Jose.EdDsa.Keys.OkpSecretKey.HasPrivateKey.get -> bool
 *REMOVED*NCode.Jose.EdDsa.Keys.OkpSecretKey.OkpSecretKey(NCode.Jose.Secrets.Keys.KeyMetadata metadata, string! curve, int keySizeBits, System.ReadOnlyMemory<byte> publicKey, System.ReadOnlyMemory<byte>? certificateRawData) -> void
 *REMOVED*NCode.Jose.EdDsa.KeyTypes.OkpSecretKeyTypeDescriptor.DeserializeKeyMaterial(NCode.Jose.Secrets.Keys.KeyMetadata metadata, string! secretEncoding, System.ReadOnlySpan<byte> keyMaterial) -> NCode.Jose.Secrets.Keys.SecretKey!
 *REMOVED*NCode.Jose.EdDsa.KeyTypes.OkpSecretKeyTypeDescriptor.ExportPublicKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> NCode.Jose.Secrets.KeyMaterial.ExportedPublicKey?

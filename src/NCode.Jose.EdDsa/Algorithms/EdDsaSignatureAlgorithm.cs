@@ -7,7 +7,6 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.EdDsa.Algorithms;

@@ -1,6 +1,6 @@
 # 1592. The key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1610)
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 - **Supersedes:** 1562

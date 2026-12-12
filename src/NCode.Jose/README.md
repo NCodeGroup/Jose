@@ -25,7 +25,8 @@ it, as the opt-in EdDSA and secp256k1 packages do.
 registers the JOSE serializer, encoder, credentials and default algorithms, and returns `IServiceBuilder<JoseLibrary>`,
 which `AddJwtLibrary()`, `AddCoseLibrary()` and the opt-in algorithm packages extend. It also registers the JSON Web Key
 projections of the RSA, elliptic-curve, AKP and symmetric key types. When the host starts, it fails if a registered key
-type that exports public keys has no projection.
+type that exports public keys and that a registered algorithm accepts has no projection; a key type no algorithm
+accepts, such as NCode.Secrets' ML-KEM, SLH-DSA and composite ML-DSA keys, needs none.
 
 <!-- snippet: JoseRegistration -->
 ```cs

@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using NCode.Jose.Exceptions;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 

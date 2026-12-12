@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <RootNamespace>NCode.Jose.Json</RootNamespace>
     <PackageTags>jose;jwt;cose;cwt;json;claims;dotnet</PackageTags>
     <Description>The JSON value model of JOSE, JWT, COSE and CWT: NumericDate coercion, claim sets as object graphs, strict claim reads on JsonElement and the strict whole-number converter.</Description>

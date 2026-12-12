@@ -5,10 +5,10 @@
 <#
 .SYNOPSIS
     The project's gate: the offline test of the prelude build/env.ps1 (build/Test-Env.ps1), the build guards check
-    (build/Test-BuildGuards.ps1), the sample key check (build/Assert-SampleKeys.ps1, tested offline by
-    build/Test-AssertSampleKeys.ps1) and the README samples check (build/Assert-Markdown.ps1, tested offline by
-    build/Test-AssertMarkdown.ps1), then the Definition of Done, build/dod.ps1, whose Test stage runs the site's
-    samples and the API map test (ADR-1570).
+    (build/Test-BuildGuards.ps1, whose exit code on a failed case build/Test-BuildGuardsExit.ps1 tests offline), the
+    sample key check (build/Assert-SampleKeys.ps1, tested offline by build/Test-AssertSampleKeys.ps1) and the README
+    samples check (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1), then the Definition of
+    Done, build/dod.ps1, whose Test stage runs the site's samples and the API map test (ADR-1570).
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     -Fast and -Filter are passed on to build/dod.ps1.
@@ -24,6 +24,10 @@ try {
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # Each guard of Directory.Build.targets and build/NCode.Jose.Boundary.targets passes and refuses the fixture
     # projects it should, so a guard an edit breaks fails here instead of passing every project (ADR-1549, ADR-1559).
+    # The check's exit code on a failed case is tested offline first, so a check that stops reporting a failed case by
+    # its exit code fails here instead of passing every guard.
+    ./build/Test-BuildGuardsExit.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     ./build/Test-BuildGuards.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     dotnet tool restore

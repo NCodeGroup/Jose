@@ -15,7 +15,8 @@
     message cites, as NCodeGroup/identity's build/tests/build-guards.tests.ps1 does for its copies of these guards. It
     prints FAILED with the first case that fails and exits 1, and exits 0 when every case passes, as
     build/Test-AssertSampleKeys.ps1 does, so its exit code is its result both in a child pwsh and in the caller's
-    session, where build/gate.ps1 reads $LASTEXITCODE after it.
+    session, where build/gate.ps1 reads $LASTEXITCODE after it. build/gate.ps1 runs it after
+    build/Test-BuildGuardsExit.ps1, which tests offline that a failed case exits 1.
 #>
 [CmdletBinding()]
 param()
@@ -190,8 +191,8 @@ try {
     Assert-Passes 'the analyzer tests, whose sources hold other namespaces as test input, pass' $target 'tests' @($notPackable, $identityNamespace) 'NCode.Jose.Analyzers.Tests'
 }
 catch {
-    # An exit code instead of the throw, so a caller that runs this script in its own session, as build/gate.ps1 does,
-    # reads the result from $LASTEXITCODE, as it does for its other checks.
+    # The failed case is printed and the exit code is 1, so a caller that runs this script in its own session, as
+    # build/gate.ps1 does, reads the result from $LASTEXITCODE, as it does for its other checks.
     Write-Host "FAILED: $_"
     exit 1
 }

@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     Checks the build guards of Directory.Build.targets and build/NCode.Jose.Boundary.targets (ADR-1538, ADR-1549,
-    ADR-1559, ADR-1589, ADR-1592) against fixture projects.
+    ADR-1559, ADR-1589, ADR-1592, ADR-1612) against fixture projects.
 
 .DESCRIPTION
     Copies the repository's Directory.Build.targets and build/NCode.Jose.Boundary.targets into a folder of its own under
@@ -140,6 +140,16 @@ try {
     Assert-Passes 'a tests project that does not pack passes' $target 'tests' @($notPackable)
     Assert-Passes 'a benchmarks project that does not pack passes' $target 'benchmarks' @($notPackable)
     Assert-Passes 'an analyzers project that does not pack passes' $target 'analyzers' @($notPackable)
+
+    $allowUnsafe = '<PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>'
+    $allowUnsafeYes = '<PropertyGroup><AllowUnsafeBlocks>yes</AllowUnsafeBlocks></PropertyGroup>'
+    $disallowUnsafe = '<PropertyGroup><AllowUnsafeBlocks>False</AllowUnsafeBlocks></PropertyGroup>'
+    $target = 'RejectUnsafeCode'
+    Assert-Refuses 'a src project that allows unsafe code is refused' $target 'src' @($allowUnsafe) 'ADR-1612'
+    Assert-Refuses 'a tests project that allows unsafe code is refused' $target 'tests' @($notPackable, $allowUnsafe) 'ADR-1612'
+    Assert-Refuses 'a project that allows unsafe code with yes, which MSBuild reads as true, is refused' $target 'src' @($allowUnsafeYes) 'ADR-1612'
+    Assert-Passes 'a src project that leaves AllowUnsafeBlocks unset passes' $target 'src' @()
+    Assert-Passes 'a src project that sets AllowUnsafeBlocks to False passes' $target 'src' @($disallowUnsafe)
 
     $aspNetCore = '<ItemGroup><PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" /></ItemGroup>'
     $sharedFramework = '<ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>'

@@ -54,7 +54,8 @@
   </ItemGroup>
 
   <!-- The packages' other dependencies, each on build/NCode.Jose.Boundary.targets' allowed list (ADR-1549). NCodeGroup's
-       own packages are at the versions the code was copied with. -->
+       own packages are the versions the build and tests pass against, which may be newer than the ones the code was copied
+       from. -->
   <ItemGroup>
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="NCode.Buffers" Version="5.7.1" />

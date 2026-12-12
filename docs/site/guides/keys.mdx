@@ -27,7 +27,7 @@ An AKP key, for post-quantum ML-DSA signatures (FIPS 204, RFC 9964), comes from 
 
 ## Import a key
 
-`CreateRsaPem` and `CreateEccPem` read PEM text, and `CreateRsaPkcs8`, `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` read DER bytes; `CreateAkpPem`, `CreateAkpPkcs8` and `CreateAkpSpki` read an ML-DSA key the same ways. `Create` reads an `X509Certificate2`. `KeyMetadata` describes the key: its `KeyId`, the `Algorithm` and `Use` it is limited to, and when it `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`:
+`CreateRsaPem` and `CreateEccPem` read PEM text, and `CreateRsaPkcs8`, `CreateRsaSpki`, `CreateEccPkcs8` and `CreateEccSpki` read DER bytes; `CreateAkpPem`, `CreateAkpPkcs8` and `CreateAkpSpki` read an ML-DSA key the same ways. `Create` reads an RSA, elliptic-curve or ML-DSA certificate, an `X509Certificate2`. `KeyMetadata` describes the key: its `KeyId`, the `Algorithm` and `Use` it is limited to, and when it `ActivatesWhen`, `RetiresWhen` and `ExpiresWhen`:
 
 ```cs snippet=SiteKeysPem
 ```

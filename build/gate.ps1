@@ -4,10 +4,11 @@
 #requires -version 7
 <#
 .SYNOPSIS
-    The project's gate: the build guards check (build/Test-BuildGuards.ps1), the sample key check
-    (build/Assert-SampleKeys.ps1, tested offline by build/Test-AssertSampleKeys.ps1) and the README samples check
-    (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1), then the Definition of Done,
-    build/dod.ps1, whose Test stage runs the site's samples and the API map test (ADR-1570).
+    The project's gate: the offline test of the prelude build/env.ps1 (build/Test-Env.ps1), the build guards check
+    (build/Test-BuildGuards.ps1), the sample key check (build/Assert-SampleKeys.ps1, tested offline by
+    build/Test-AssertSampleKeys.ps1) and the README samples check (build/Assert-Markdown.ps1, tested offline by
+    build/Test-AssertMarkdown.ps1), then the Definition of Done, build/dod.ps1, whose Test stage runs the site's
+    samples and the API map test (ADR-1570).
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     -Fast and -Filter are passed on to build/dod.ps1.
@@ -17,6 +18,10 @@ param([switch]$Fast, [string]$Filter)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
+    # build/env.ps1, the prelude of the Landing section of AGENTS.md, runs before the gate on a workstation and never
+    # in CI, so its offline test runs here, where a broken prelude fails CI too.
+    ./build/Test-Env.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     # Each guard of Directory.Build.targets and build/NCode.Jose.Boundary.targets passes and refuses the fixture
     # projects it should, so a guard an edit breaks fails here instead of passing every project (ADR-1549, ADR-1559).
     ./build/Test-BuildGuards.ps1

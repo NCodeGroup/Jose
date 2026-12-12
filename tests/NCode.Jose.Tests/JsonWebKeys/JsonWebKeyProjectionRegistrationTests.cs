@@ -61,15 +61,16 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     public async Task AddJoseLibrary_WhenAKeyTypeAnAlgorithmAcceptsHasNoProjection_FailsTheHost()
     {
         var serviceCollection = CreateServiceCollection();
-        serviceCollection.TryAddEnumerable(
-            ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
-        );
-        serviceCollection.TryAddEnumerable(
-            ServiceDescriptor.Singleton<
-                IEcdhKeyAgreement,
-                ContributedKeyTypeEcdhTests.XkpEcdhKeyAgreement
-            >()
-        );
+        var keyTypeDescriptor = ServiceDescriptor.Singleton<
+            ISecretKeyTypeDescriptor,
+            XkpSecretKeyTypeDescriptor
+        >();
+        var keyAgreementDescriptor = ServiceDescriptor.Singleton<
+            IEcdhKeyAgreement,
+            ContributedKeyTypeEcdhTests.XkpEcdhKeyAgreement
+        >();
+        serviceCollection.TryAddEnumerable(keyTypeDescriptor);
+        serviceCollection.TryAddEnumerable(keyAgreementDescriptor);
 
         await using var provider = serviceCollection.BuildServiceProvider();
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
@@ -82,9 +83,11 @@ public class JsonWebKeyProjectionRegistrationTests : BaseTests
     public async Task AddJoseLibrary_WhenNoAlgorithmAcceptsAKeyTypeWithoutAProjection_StartsTheHost()
     {
         var serviceCollection = CreateServiceCollection();
-        serviceCollection.TryAddEnumerable(
-            ServiceDescriptor.Singleton<ISecretKeyTypeDescriptor, XkpSecretKeyTypeDescriptor>()
-        );
+        var keyTypeDescriptor = ServiceDescriptor.Singleton<
+            ISecretKeyTypeDescriptor,
+            XkpSecretKeyTypeDescriptor
+        >();
+        serviceCollection.TryAddEnumerable(keyTypeDescriptor);
 
         await using var provider = serviceCollection.BuildServiceProvider();
         var startupValidator = provider.GetRequiredService<IStartupValidator>();

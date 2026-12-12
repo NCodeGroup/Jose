@@ -84,5 +84,58 @@ Invoke-Case 'no dotnet on PATH' -Installed (Pass local) -Expect 0 -Installs '<lo
 Invoke-Case 'a second run in the same session' -System $fail -Installed (Pass local) -Expect 0 -Installs '<local>' `
     -DotnetRoot '<local>' -Path $both -Version local -Twice
 Invoke-Case 'an install that leaves no SDK' -System $fail -Installed $fail -Expect 2 -Says 'threw: dotnet --version fails in'
+# No -Install: build/env.ps1 runs Install-Dotnet.ps1 -InstallDir from its own folder. The real build/Install-Dotnet.ps1
+# must declare -InstallDir, and a copy of build/env.ps1 in a fake repository's build folder, called without -Root, runs
+# a stub Install-Dotnet.ps1 beside it that takes only -InstallDir, records it and installs as the fake installer does.
+& {
+    $case = 'the default installer, build/Install-Dotnet.ps1'
+    $installer = Join-Path $PSScriptRoot 'Install-Dotnet.ps1'
+    if (-not (Test-Path -LiteralPath $installer)) { "FAILED: $case, $installer is missing."; exit 1 }
+    $tokens = $null; $errors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile($installer, [ref]$tokens, [ref]$errors)
+    if ('InstallDir' -notin $ast.ParamBlock.Parameters.Name.VariablePath.UserPath) {
+        "FAILED: $case, $installer declares no -InstallDir."; exit 1
+    }
+    $base = Join-Path ([IO.Path]::GetTempPath()) "env-test-$([guid]::NewGuid().ToString('N'))"
+    $root = Join-Path $base 'repo'
+    $build = Join-Path $root 'build'
+    $systemDir = Join-Path $base 'system'
+    $localDir = Join-Path $base 'local'
+    $elsewhere = Join-Path $base 'elsewhere'
+    $calls = Join-Path $base 'calls.txt'
+    try {
+        foreach ($folder in $build, $systemDir, $elsewhere) { New-Item -ItemType Directory -Path $folder | Out-Null }
+        Set-Content -LiteralPath (Join-Path $root 'global.json') -Value '{}'
+        Set-Content -LiteralPath (Join-Path $systemDir 'dotnet.ps1') -Value $fail
+        Copy-Item -LiteralPath $script -Destination $build
+        $body = (Pass local) -replace "'", "''"
+        Set-Content -LiteralPath (Join-Path $build 'Install-Dotnet.ps1') -Value @(
+            '[CmdletBinding()]'
+            'param([Parameter(Mandatory)][string]$InstallDir)'
+            "Add-Content -LiteralPath '$calls' -Value `$InstallDir"
+            "`$env:PATH = `$InstallDir + [IO.Path]::PathSeparator + `$env:PATH"
+            "New-Item -ItemType Directory -Force -Path `$InstallDir | Out-Null"
+            "Set-Content -LiteralPath (Join-Path `$InstallDir 'dotnet.ps1') -Value '$body'"
+        )
+        $load = "try { . '$(Join-Path $build 'env.ps1')' -InstallDir '$localDir' } " +
+            "catch { ""threw: `$_""; exit 2 }; if (-not `$? -or `$LASTEXITCODE) { 'failed'; exit 3 }"
+        $command = @(
+            "Set-Location -LiteralPath '$elsewhere'; `$env:PATH = '$systemDir'; Remove-Item Env:DOTNET_ROOT -ErrorAction Ignore"
+            $load
+            "'installs=' + (@(Get-Content -LiteralPath '$calls' -ErrorAction Ignore) -join ',')"
+            "'DOTNET_ROOT=' + `$env:DOTNET_ROOT; 'PATH=' + `$env:PATH; 'preference=' + `$ErrorActionPreference"
+            "Set-Location -LiteralPath '$root'; 'version=' + (dotnet --version)"
+        ) -join "`n"
+        $output = @(pwsh -NoProfile -NonInteractive -Command $command 2>&1 | ForEach-Object { "$_" })
+        $code = $LASTEXITCODE
+        $expected = @("installs=$localDir", "DOTNET_ROOT=$localDir", "PATH=$localDir$([IO.Path]::PathSeparator)$systemDir",
+            'preference=Continue', 'version=local')
+        if ($code -or ($output -join "`n") -cne ($expected -join "`n")) {
+            "FAILED: $case exited $code and printed: $($output -join ' | ')"; exit 1
+        }
+        "ok: $case"
+    }
+    finally { if (Test-Path -LiteralPath $base) { Remove-Item -LiteralPath $base -Recurse -Force } }
+}
 # Every case passed.
 exit 0

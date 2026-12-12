@@ -11,12 +11,30 @@ public class JoseSerializerOptionsValidatorTests
 {
     private static JoseSerializerOptionsValidator Validator { get; } = new();
 
+    private static ServiceCollection CreateServiceCollection()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        return serviceCollection;
+    }
+
     #region Validate Tests
 
     [Fact]
     public void Validate_WhenOptionsAreDefault_Succeeds()
     {
         var result = Validator.Validate(null, new JoseSerializerOptions());
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_WhenMaxDecompressedSizeBytesIsOne_Succeeds()
+    {
+        var options = new JoseSerializerOptions { MaxDecompressedSizeBytes = 1 };
+
+        var result = Validator.Validate(null, options);
 
         Assert.True(result.Succeeded);
     }
@@ -38,11 +56,17 @@ public class JoseSerializerOptionsValidatorTests
     }
 
     [Fact]
+    public void Validate_WhenOptionsAreNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => Validator.Validate(null, null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
     public async Task Validate_WhenRegisteredByAddJoseLibrary_RefusesALimitBelowOne()
     {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        var serviceCollection = CreateServiceCollection();
         serviceCollection.Configure<JoseSerializerOptions>(options =>
             options.MaxDecompressedSizeBytes = 0
         );
@@ -52,6 +76,32 @@ public class JoseSerializerOptionsValidatorTests
         var exception = Assert.Throws<OptionsValidationException>(() => optionsAccessor.Value);
 
         Assert.Contains(nameof(JoseSerializerOptions.MaxDecompressedSizeBytes), exception.Message);
+    }
+
+    [Fact]
+    public async Task Validate_WhenTheHostStartsWithALimitBelowOne_FailsTheHost()
+    {
+        var serviceCollection = CreateServiceCollection();
+        serviceCollection.Configure<JoseSerializerOptions>(options =>
+            options.MaxDecompressedSizeBytes = 0
+        );
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
+        var startupValidator = serviceProvider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+
+        Assert.Contains(nameof(JoseSerializerOptions.MaxDecompressedSizeBytes), exception.Message);
+    }
+
+    [Fact]
+    public async Task Validate_WhenTheHostStartsWithTheDefaultLimit_StartsTheHost()
+    {
+        await using var serviceProvider = CreateServiceCollection().BuildServiceProvider();
+        var startupValidator = serviceProvider.GetRequiredService<IStartupValidator>();
+
+        var exception = Record.Exception(startupValidator.Validate);
+
+        Assert.Null(exception);
     }
 
     #endregion

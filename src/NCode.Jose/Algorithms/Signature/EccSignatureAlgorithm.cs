@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 

@@ -757,5 +757,71 @@ public class JoseSerializerJsonTests : BaseTests
         Assert.Equal("The JWE header is missing the 'alg' field.", innerException.Message);
     }
 
+    [Fact]
+    public async Task Parse_WhenFirstRecipientIsNotAnObject_ThrowsJoseException()
+    {
+        var recipient = AesKwRecipient("aes-1");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // Parsing reads the first recipient's header into the token's header, before any key is used.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Recipients])
+                .Insert(0, JsonValue.Create(42))
+        );
+
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(tamperedToken));
+
+        Assert.Equal(
+            "Each element of the 'recipients' member must be a JSON object.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenAnEarlierRecipientIsNotAnObject_ThrowsJoseException()
+    {
+        var otherRecipient = AesKwRecipient("aes-1");
+        var recipient = AesKwRecipient("aes-2");
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            Recipients = [otherRecipient, recipient],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        // The recipient loop tries the recipients in order and skips the first, which the key doesn't decrypt, so it
+        // reaches the element inserted after it before the recipient the key decrypts.
+        var tamperedToken = EditToken(token, static root =>
+            Assert
+                .IsType<JsonArray>(root[JoseClaimNames.Json.Recipients])
+                .Insert(1, JsonValue.Create(42))
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                tamperedToken,
+                recipient.KeyManagementCredentials.SecretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            "Each element of the 'recipients' member must be a JSON object.",
+            exception.Message
+        );
+    }
+
     #endregion
 }

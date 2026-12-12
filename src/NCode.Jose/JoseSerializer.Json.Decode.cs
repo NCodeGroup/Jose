@@ -106,6 +106,15 @@ partial class JoseSerializer
         return MergeHeaders(protectedHeader, unprotectedHeader);
     }
 
+    /// <summary>
+    /// Computes the header of a JWE in the JSON serialization by merging its protected header, its shared unprotected
+    /// header and the unprotected header of its first recipient, in that order.
+    /// </summary>
+    /// <param name="root">The JWE in the JSON serialization.</param>
+    /// <returns>The merged header, in which a member of a later header replaces a member of the same name in an earlier
+    /// one.</returns>
+    /// <exception cref="JoseException">The first element of the <c>recipients</c> member is not a JSON
+    /// object.</exception>
     private static JsonElement ComputeJweHeader(JsonElement root)
     {
         var encodedProtected = root.TryGetPropertyValue<string>(
@@ -132,6 +141,8 @@ partial class JoseSerializer
         {
             foreach (var recipient in recipients.EnumerateArray())
             {
+                ThrowIfRecipientIsNotObject(recipient);
+
                 if (
                     recipient.TryGetProperty(
                         JoseClaimNames.Json.Header,
@@ -346,6 +357,20 @@ partial class JoseSerializer
         );
     }
 
+    /// <summary>
+    /// Decrypts a JWE in the JSON serialization with the first of its recipients that the key decrypts, and writes its
+    /// payload.
+    /// </summary>
+    /// <param name="root">The JWE in the JSON serialization.</param>
+    /// <param name="secretKey">The key that decrypts the content key of one of the JWE's recipients.</param>
+    /// <param name="payloadWriter">The destination for the decrypted payload.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>A task that completes once the payload is written.</returns>
+    /// <exception cref="JoseException">The JWE is malformed, such as when an unprotected header names <c>zip</c>, or when
+    /// a recipient that is not a JSON object comes before the first recipient that the key decrypts.</exception>
+    /// <exception cref="JoseEncryptionException">None of the JWE's recipients could be decrypted with the
+    /// key.</exception>
+    /// <exception cref="JoseDecompressionException">The decrypted payload could not be decompressed.</exception>
     private async ValueTask DecryptJsonJweAsync(
         JsonElement root,
         SecretKey secretKey,
@@ -403,6 +428,10 @@ partial class JoseSerializer
         List<Exception>? failures = null;
         foreach (var recipient in recipients)
         {
+            // Outside the try, so a recipient that is not a JSON object ends the decode as a malformed JWE instead of
+            // counting as a recipient that the key doesn't decrypt.
+            ThrowIfRecipientIsNotObject(recipient);
+
             var recipientHeader = recipient.TryGetProperty(
                 JoseClaimNames.Json.Header,
                 out var recipientHeaderElement
@@ -453,6 +482,20 @@ partial class JoseSerializer
             "None of the JWE recipients could be decrypted with the provided key.",
             innerException
         );
+    }
+
+    /// <summary>
+    /// Refuses an element of a JWE's <c>recipients</c> member that is not a JSON object, before any of its members is
+    /// read.
+    /// </summary>
+    /// <param name="recipient">The element of the <c>recipients</c> member to check.</param>
+    /// <exception cref="JoseException"><paramref name="recipient"/> is not a JSON object.</exception>
+    private static void ThrowIfRecipientIsNotObject(JsonElement recipient)
+    {
+        if (recipient.ValueKind != JsonValueKind.Object)
+            throw new JoseException(
+                "Each element of the 'recipients' member must be a JSON object."
+            );
     }
 
     /// <summary>

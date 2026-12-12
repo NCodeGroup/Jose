@@ -72,6 +72,16 @@ partial class JoseSerializer
         throw new JoseException("The JOSE JSON serialization is neither a recognized JWS nor JWE.");
     }
 
+    /// <summary>
+    /// Computes the header of a JWS in the JSON serialization by merging the protected header and the unprotected
+    /// header of its first signature, or of the JWS itself when its <c>signatures</c> member is missing or is not an
+    /// array.
+    /// </summary>
+    /// <param name="root">The JWS in the JSON serialization.</param>
+    /// <returns>The merged header, in which a member of the unprotected header replaces a member of the same name in
+    /// the protected header.</returns>
+    /// <exception cref="JoseException">The first element of the <c>signatures</c> member is not a JSON
+    /// object.</exception>
     private static JsonElement ComputeJwsHeader(JsonElement root)
     {
         var signature = root;
@@ -192,6 +202,18 @@ partial class JoseSerializer
         }
     }
 
+    /// <summary>
+    /// Verifies a JWS in the JSON serialization over a detached payload with the first of its signatures that the key
+    /// verifies.
+    /// </summary>
+    /// <param name="jsonJwt">The JWS in the JSON serialization.</param>
+    /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
+    /// <param name="detachedPayload">The payload that the JWS signs and doesn't carry.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="jsonJwt"/> is not a JWS.</exception>
+    /// <exception cref="JoseException">The JWS is malformed, such as when a signature that is not a JSON object comes
+    /// before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
+    /// key.</exception>
     private void VerifyJwsJson(
         JsonJwt jsonJwt,
         SecretKey secretKey,
@@ -314,6 +336,17 @@ partial class JoseSerializer
         return value;
     }
 
+    /// <summary>
+    /// Verifies a JWS in the JSON serialization with the first of its signatures that the key verifies, and writes its
+    /// payload.
+    /// </summary>
+    /// <param name="root">The JWS in the JSON serialization.</param>
+    /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
+    /// <param name="payloadWriter">The destination for the payload.</param>
+    /// <exception cref="JoseException">The JWS is malformed, such as when it carries no payload, or when a signature
+    /// that is not a JSON object comes before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
+    /// key.</exception>
     private void VerifyJsonJws(
         JsonElement root,
         SecretKey secretKey,

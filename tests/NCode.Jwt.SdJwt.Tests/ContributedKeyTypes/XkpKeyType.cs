@@ -43,6 +43,8 @@ internal sealed class XkpSecretKey(
 
     public override string KeyType => XkpKeyType.SecretKeyTypeName;
 
+    public override bool HasPrivateKey => Pkcs8PrivateKey is not null;
+
     public override void ExportSubjectPublicKeyInfo<TWriter>(ref TWriter destination)
     {
         var span = destination.GetSpan(SubjectPublicKeyInfo.Length);

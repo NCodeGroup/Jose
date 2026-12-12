@@ -26,10 +26,14 @@
   <!-- NCode.Secrets, the key model every package signs, encrypts and verifies with, in a repository of its own
        (ADR-1592): the packages reference NCode.Secrets.Abstractions, and the tests and the site's samples NCode.Secrets
        and NCode.Secrets.AwsKms. -->
+  <!-- Cooldown exception (project-template ADR-0009 decision 3): 1.0.1 was published on 2026-12-12 and is taken
+       before it is three days old, because NCode.Jose takes each NCode.Secrets release in the pull request that
+       needs it (ADR-1592 decision 6), and #97 takes the first release of its stable API, with 1.0.1's fix to
+       elliptic-curve imports. Delete this comment once 1.0.1 is three days old, from 2026-12-16. -->
   <ItemGroup>
-    <PackageVersion Include="NCode.Secrets" Version="0.1.0" />
-    <PackageVersion Include="NCode.Secrets.Abstractions" Version="0.1.0" />
-    <PackageVersion Include="NCode.Secrets.AwsKms" Version="0.1.0" />
+    <PackageVersion Include="NCode.Secrets" Version="1.0.1" />
+    <PackageVersion Include="NCode.Secrets.Abstractions" Version="1.0.1" />
+    <PackageVersion Include="NCode.Secrets.AwsKms" Version="1.0.1" />
   </ItemGroup>
 
   <!-- The .NET release's packages stay on the target framework's band, one patch of it, so a host runs one release's

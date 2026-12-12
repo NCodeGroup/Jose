@@ -46,12 +46,6 @@ public abstract class OkpSecretKey(
     public override string CurveName { get; } = curve;
 
     /// <summary>
-    /// Gets a value indicating whether this key holds the private key, and can therefore sign or, on a key-agreement
-    /// curve, agree keys as a recipient.
-    /// </summary>
-    public abstract bool HasPrivateKey { get; }
-
-    /// <summary>
     /// Writes the raw public key bytes (32 for Ed25519 and X25519, 57 for Ed448, 56 for X448) to the destination.
     /// </summary>
     public void ExportPublicKey<TWriter>(ref TWriter destination)

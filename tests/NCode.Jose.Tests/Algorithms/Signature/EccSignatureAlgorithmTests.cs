@@ -261,6 +261,8 @@ public class EccSignatureAlgorithmTests : BaseTests
             certificateRawData: null
         )
     {
+        public override bool HasPrivateKey => true;
+
         public override ECDsa ExportECDsa() =>
             ECDsa.Create(ecdsa.ExportParameters(includePrivateParameters: true));
 

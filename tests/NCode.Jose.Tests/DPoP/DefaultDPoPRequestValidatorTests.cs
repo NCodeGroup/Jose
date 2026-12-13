@@ -716,7 +716,7 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
     }
 
     [Fact]
-    public async Task ValidateAsync_WhenTheReplayFailsAfterThePreviousNonce_ReturnsTheCurrentNonce()
+    public async Task ValidateAsync_WhenTheProofIsReplayedAfterThePreviousNonce_ReturnsTheCurrentNonce()
     {
         var validator = CreateValidator();
         var previous = await NonceService.IssueNonceAsync(CancellationToken.None);

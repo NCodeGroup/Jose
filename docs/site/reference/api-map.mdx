@@ -5,7 +5,7 @@ description: Every public type of every NCode.Jose package, with its namespace, 
 
 import { ApiMap } from '@ncodegroup/docs/components';
 
-This page lists every public type of the seventeen packages, with its namespace and declaration, the summary of its documentation and the guide that explains it. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
+This page lists every public type of the eighteen packages, with its namespace and declaration, the summary of its documentation and the guide that explains it. A test writes the map from the packages themselves, and the build fails when the two differ, so every type that ships is here. Each package's `PublicAPI.Shipped.txt` lists its members.
 
 ## Keys
 
@@ -62,6 +62,14 @@ A JWK Set fetched from its `jwks_uri`, cached and refreshed: [Fetch a remote key
 ### NCode.Jose.Discovery
 
 <ApiMap group="ncode-jose-discovery" />
+
+## DPoP clients
+
+DPoP proofs on the requests an `HttpClient` sends, with the server's nonce: [Send DPoP proofs](/guides/send-dpop-proofs/).
+
+### NCode.Jose.DPoP.Http
+
+<ApiMap group="ncode-jose-dpop-http" />
 
 ## COSE and CWT
 

@@ -11,6 +11,9 @@
       Include="Microsoft.Extensions.Http;Polly.Core"
       Project="NCode.Jose.Discovery"
     />
+    <!-- The HTTP client factory of the DPoP handler package too, which adds proofs to a client's requests (ADR-1633
+         decision 2). -->
+    <NCodeJoseAllowedPackage Include="Microsoft.Extensions.Http" Project="NCode.Jose.DPoP.Http" />
   </ItemGroup>
 
   <!-- The one shared framework a package may reference: ASP.NET Core's, in NCode.Jwt.AspNetCore alone (ADR-1621

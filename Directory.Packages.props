@@ -40,6 +40,7 @@
   <!-- The .NET release's packages stay on the target framework's band, one patch of it, so a host runs one release's
        assemblies; their major moves with the target framework, as one planned migration (ADR-1559). -->
   <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageVersion

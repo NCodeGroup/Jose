@@ -1,0 +1,52 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace NCode.Jose.Discovery.Tests;
+
+/// <summary>
+/// Provides tests for <see cref="JsonWebKeySetSourceRegistration"/> through the real composition.
+/// </summary>
+public class JsonWebKeySetSourceRegistrationTests
+{
+    #region AddJsonWebKeySetSource Tests
+
+    [Fact]
+    public async Task AddJsonWebKeySetSource_WhenResolvedByName_ReturnsOneInstance()
+    {
+        await using var host = new DiscoveryTestHost();
+
+        var first = host.Services.GetRequiredKeyedService<IJsonWebKeySetSource>(
+            DiscoveryTestHost.SourceName
+        );
+        var second = host.Services.GetRequiredKeyedService<IJsonWebKeySetSource>(
+            DiscoveryTestHost.SourceName
+        );
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public async Task AddJsonWebKeySetSource_WhenResolvedByAnotherName_ReturnsNull()
+    {
+        await using var host = new DiscoveryTestHost();
+
+        var source = host.Services.GetKeyedService<IJsonWebKeySetSource>("other");
+
+        Assert.Null(source);
+    }
+
+    [Fact]
+    public async Task AddJsonWebKeySetSource_WhenTheAddressIsHttp_TheStartFails()
+    {
+        await using var host = new DiscoveryTestHost("http://issuer.example/jwks");
+
+        var exception = Assert.Throws<OptionsValidationException>(host.StartupValidator.Validate);
+
+        Assert.Contains(DiscoveryFailureCodes.AddressRefused, exception.Message);
+    }
+
+    #endregion
+}

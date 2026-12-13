@@ -225,5 +225,121 @@ public class JsonWebKeySetEndpointRouteBuilderExtensionsTests
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
 
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenTheKeysAreAsymmetricAndSymmetric_PublishesThePublicHalvesOfTheAsymmetricOnes()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            services =>
+                [
+                    JsonWebKeySetTestHost.CreateEccKey(
+                        services,
+                        new KeyMetadata { KeyId = "ec-1" }
+                    ),
+                    JsonWebKeySetTestHost.CreateRsaKey(services, "rsa-1"),
+                    JsonWebKeySetTestHost.CreateSymmetricKey(services, "oct-1"),
+                ],
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+
+        var body = await response.Content.ReadAsStringAsync(CancellationToken.None);
+        var keyIds = JsonWebKeySet.Parse(body).Keys.Select(key => key.KeyId).Order();
+        Assert.Equal(new[] { "ec-1", "rsa-1" }, keyIds);
+        Assert.DoesNotContain("\"d\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"p\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"oct\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenAKeyHasExpired_LeavesItOut()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            services =>
+                [
+                    JsonWebKeySetTestHost.CreateEccKey(
+                        services,
+                        new KeyMetadata { KeyId = "current" }
+                    ),
+                    JsonWebKeySetTestHost.CreateEccKey(
+                        services,
+                        new KeyMetadata
+                        {
+                            KeyId = "expired",
+                            ExpiresWhen = JsonWebKeySetTestHost.StartTime.AddSeconds(-1),
+                        }
+                    ),
+                ],
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+
+        var body = await response.Content.ReadAsStringAsync(CancellationToken.None);
+        var key = Assert.Single(JsonWebKeySet.Parse(body).Keys);
+        Assert.Equal("current", key.KeyId);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenIfNoneMatchHoldsTheEntityTag_AnswersNotModified()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            CreateOneKey,
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var first = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+        var tag = first.Headers.ETag?.ToString();
+        Assert.NotNull(tag);
+
+        using var second = await host.SendAsync(HttpMethod.Get, tag, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.NotModified, second.StatusCode);
+        Assert.Equal(tag, second.Headers.ETag?.ToString());
+        Assert.Equal("max-age=3600", second.Headers.CacheControl?.ToString());
+        var body = await second.Content.ReadAsByteArrayAsync(CancellationToken.None);
+        Assert.Empty(body);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenAKeyExpiresBetweenRequests_ChangesTheEntityTag()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            services =>
+                [
+                    JsonWebKeySetTestHost.CreateEccKey(
+                        services,
+                        new KeyMetadata { KeyId = "current" }
+                    ),
+                    JsonWebKeySetTestHost.CreateEccKey(
+                        services,
+                        new KeyMetadata
+                        {
+                            KeyId = "expiring",
+                            ExpiresWhen = JsonWebKeySetTestHost.StartTime.AddHours(1),
+                        }
+                    ),
+                ],
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var first = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+        var tag = first.Headers.ETag?.ToString();
+        Assert.NotNull(tag);
+        host.Time.Advance(TimeSpan.FromHours(2));
+
+        using var second = await host.SendAsync(HttpMethod.Get, tag, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.NotEqual(tag, second.Headers.ETag?.ToString());
+        var body = await second.Content.ReadAsStringAsync(CancellationToken.None);
+        var key = Assert.Single(JsonWebKeySet.Parse(body).Keys);
+        Assert.Equal("current", key.KeyId);
+    }
+
     #endregion
 }

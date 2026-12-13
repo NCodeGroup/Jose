@@ -65,8 +65,9 @@ internal class JsonWebKeySetEndpoint(
     public JsonWebKeySet CreateKeySet()
     {
         var now = TimeProvider.GetUtcNow();
-        var keys = new List<JsonWebKey>();
-        foreach (var secretKey in KeyCollectionProvider.Collection)
+        var collection = KeyCollectionProvider.Collection;
+        var keys = new List<JsonWebKey>(collection.Count);
+        foreach (var secretKey in collection)
         {
             if (
                 secretKey.Metadata.IsExpired(now)
@@ -101,6 +102,10 @@ internal class JsonWebKeySetEndpoint(
     /// 304 with no body, any other request 200 with the set, whose body a HEAD doesn't get, and every answer carries
     /// <c>ETag</c> and <c>Cache-Control</c>.
     /// </summary>
+    /// <remarks>
+    /// This method is the body of the <see cref="RequestDelegate"/> that the mapped endpoint runs, so it returns a
+    /// <see cref="Task"/> and takes its cancellation from <see cref="HttpContext.RequestAborted"/>.
+    /// </remarks>
     /// <param name="context">The context of the request.</param>
     /// <returns>A task that completes when the response is written.</returns>
     public async Task InvokeAsync(HttpContext context)
@@ -113,6 +118,9 @@ internal class JsonWebKeySetEndpoint(
         response.Headers.CacheControl = CacheControl;
         response.Headers.ETag = entityTag;
 
+        // An If-None-Match that doesn't parse holds no entity tag, so it matches nothing and the request gets 200 with
+        // the set, as one that names another tag does: it never earns a 304, and a 400 would cut the client off from
+        // the keys it needs to verify tokens.
         var ifNoneMatch = context.Request.GetTypedHeaders().IfNoneMatch;
         if (Matches(ifNoneMatch, entityTag))
         {

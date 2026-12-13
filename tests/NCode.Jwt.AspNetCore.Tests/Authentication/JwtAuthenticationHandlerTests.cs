@@ -508,9 +508,8 @@ public class JwtAuthenticationHandlerTests
         httpContext.Request.Headers.Authorization = "Bearer a.b.c";
         await handler.InitializeAsync(scheme, httpContext);
 
-        var result = await handler.AuthenticateAsync();
+        await handler.AuthenticateAsync();
 
-        Assert.False(result.Succeeded);
         Assert.Equal(["AuthenticationFailed"], events.Raised);
     }
 

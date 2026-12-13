@@ -1,0 +1,45 @@
+---
+title: Send DPoP proofs
+description: Add a fresh DPoP proof to each request an HttpClient sends, bind it to a DPoP access token, and answer a server's nonce challenge once.
+---
+
+`NCode.Jose.DPoP.Http` adds DPoP (RFC 9449) to an `HttpClient` from `IHttpClientFactory`. A handler signs a fresh proof for each request with the JOSE library's proof service and puts it in the request's `DPoP` header, so the client writes no proof and no nonce loop.
+
+## Add proofs to a client
+
+`AddDPoPProofs` extends the builder `AddHttpClient` returns and takes the builder `AddJoseLibrary()` returns, so the handler can't be added without the proof service. Its function returns the asymmetric key and signature algorithm that sign the proofs, where `dpopKey` is the client's key, made or imported as [Keys](/guides/keys/) shows:
+
+```cs snippet=SiteDPoPClient
+```
+
+The function runs once for each handler the client factory builds, about every two minutes by default, so it can read a key that rotates.
+
+## Send a DPoP access token
+
+Send an access token bound to the key with the `DPoP` scheme. The handler hashes it into the proof's `ath` claim and leaves the `Authorization` header as it is:
+
+```cs snippet=SiteDPoPRequest
+```
+
+Each proof carries the request's method, its URI without the query and fragment, a fresh `jti` and the time. A request without a `DPoP` access token, such as a token request, gets a proof without `ath`.
+
+## Answer a nonce challenge
+
+A server that wants a nonce in each proof refuses a proof without it and supplies one in a `DPoP-Nonce` header. The handler keeps the last nonce each origin supplies, per client, and sends it in the next proof to that origin only.
+
+| The server answers | The handler |
+| --- | --- |
+| Any response with one valid `DPoP-Nonce` header | Keeps the nonce for the request's origin and this client |
+| 401 with `WWW-Authenticate: DPoP error="use_dpop_nonce"` and a new nonce | Sends the request once more with a fresh proof that carries the nonce, and returns that answer |
+| 400 with an `application/json` body whose `error` is `use_dpop_nonce` and a new nonce | The same, reading at most 64 KiB of the body, which stays readable |
+| A second `use_dpop_nonce` | Returns it as it is: the handler retries a request at most once |
+| `use_dpop_nonce` for a request whose body is a stream | Returns it as it is; the next request carries the nonce |
+
+A request is sent again only when it has no body, or a body held in memory: `StringContent`, `FormUrlEncodedContent`, `ByteArrayContent` or `ReadOnlyMemoryContent`. Any other refusal, such as `invalid_dpop_proof`, is returned as it is.
+
+## Pitfalls
+
+- The key must be asymmetric, such as an `ES256` or `PS256` key: a symmetric key fails the first request with an `ArgumentException`.
+- A body sent as a stream, `JsonContent` or `MultipartContent` isn't sent again after a nonce challenge: send such a request again yourself, or send a small request first so the client holds the nonce.
+- The nonces are kept in memory, at most 1,000 at once; the store is emptied when it is full, which costs each origin one retry.
+- The handler sets no `Authorization` header and obtains no access token: get the token from your authorization server with the same key, and set it on each request.

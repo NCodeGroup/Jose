@@ -3,7 +3,6 @@
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
-using NCode.Jose.DPoP;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Tests;
@@ -18,13 +17,6 @@ public class DPoPAuthenticationEventsTests
         );
 
     private static CancellationToken Cancelled { get; } = new(canceled: true);
-
-    private static DPoPRequestValidationResult RefusedProof { get; } =
-        DPoPRequestValidationResult.Fail(
-            DPoPValidationFailureCodes.InvalidProof,
-            "The proof is refused.",
-            null
-        );
 
     #region TokenValidatedAsync Tests
 
@@ -44,7 +36,7 @@ public class DPoPAuthenticationEventsTests
             Scheme,
             new DPoPAuthenticationOptions(),
             TestValidationResult.CreateRefused(),
-            RefusedProof
+            TestValidationResult.CreateRefusedProof()
         );
 
         await events.TokenValidatedAsync(context, CancellationToken.None);
@@ -70,7 +62,7 @@ public class DPoPAuthenticationEventsTests
             Scheme,
             new DPoPAuthenticationOptions(),
             TestValidationResult.CreateRefused(),
-            RefusedProof
+            TestValidationResult.CreateRefusedProof()
         );
 
         await events.TokenValidatedAsync(context, Cancelled);
@@ -99,7 +91,7 @@ public class DPoPAuthenticationEventsTests
             new DefaultHttpContext(),
             Scheme,
             new DPoPAuthenticationOptions(),
-            "invalid_token"
+            JwtValidationFailureCodes.InvalidToken
         )
         {
             ValidationResult = result,
@@ -126,7 +118,7 @@ public class DPoPAuthenticationEventsTests
             new DefaultHttpContext(),
             Scheme,
             new DPoPAuthenticationOptions(),
-            "invalid_token"
+            JwtValidationFailureCodes.InvalidToken
         );
 
         await events.AuthenticationFailedAsync(context, Cancelled);

@@ -27,7 +27,8 @@ only a failure a `DiscoveryException` causes.
 ## Decision
 
 **A replay cache that throws fails the validation closed with the code `replay_cache_unavailable`, in the JWT validator
-and the DPoP request validator alike, and an HTTP host answers it with 503 and that code, never 401.**
+and the DPoP request validator alike, and an HTTP host answers it with 503 and that code, never 401. A nonce service
+that throws fails the DPoP request validator closed the same way, with the code `nonce_service_unavailable`.**
 
 1. **Closed.** An exception from `IReplayCache.TryAddAsync`, the `InvalidOperationException` of a full
    `MemoryReplayCache`
@@ -35,26 +36,36 @@ and the DPoP request validator alike, and an HTTP host answers it with 503 and t
    decision 5) among them, is never read as an absent or a held key: the validation fails.
 2. **A JWT.** `TokenReplayRequirementHandler`
    ([ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md))
-   throws a `JwtValidationException` whose `FailureCode` is `replay_cache_unavailable`, the value of a constant
-   `ReplayCacheUnavailable` that `JwtValidationFailureCodes` gains, and whose inner exception is the cache's, so the
-   result carries the code and the cause; it never reports `token_replayed` for a key it could not check.
+   throws a `JwtValidationException` whose `FailureCode` is `replay_cache_unavailable`, the value of the constant
+   `JwtValidationFailureCodes.ReplayCacheUnavailable`, and whose inner exception is the cache's, so the result carries
+   the code and the cause; it never reports `token_replayed` for a key it could not check.
 3. **A DPoP proof.** `IDPoPRequestValidator` returns a failed result whose `FailureCode` is
    `DPoPValidationFailureCodes.ReplayCacheUnavailable`, `replay_cache_unavailable`, with the cache's exception as its
    `Exception`
    ([ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)).
 4. **One value.** Both constants are `replay_cache_unavailable`, so a host maps one code for both validators
    (ADR-1564).
-5. **Cancellation.** An `OperationCanceledException` for the caller's own `CancellationToken` is not a cache failure and
-   propagates as it does from any other handler.
-6. **The HTTP answer.** 503 with an `application/problem+json` body whose `code` is `replay_cache_unavailable`, never
-   401 or 403 (project-template ADR-0144 decision 2). In `NCode.Jwt.AspNetCore`, the Bearer scheme and the `DPoP` scheme
-   answer a failure whose `FailureCode` is `replay_cache_unavailable` as ADR-1624 decision 4 answers an outage of the
-   key source: 503, no `WWW-Authenticate`, and a body of `title` `Service Unavailable`, `status` 503 and `code`. #133
-   adds this answer to both schemes.
+5. **Cancellation.** An `OperationCanceledException` for the caller's own `CancellationToken` is not a cache failure:
+   neither validator reports it as `replay_cache_unavailable` or `nonce_service_unavailable`. The handler lets it escape
+   unchanged, `DefaultJwtValidator` reports it as it reports any exception a handler throws, a failed result with the
+   code `invalid_token`, and `DefaultDPoPRequestValidator` lets it propagate.
+6. **The HTTP answer.** 503 with an `application/problem+json` body whose `code` is the failure's code, never 401 or 403
+   (project-template ADR-0144 decision 2). In `NCode.Jwt.AspNetCore`, the Bearer scheme answers a failure whose
+   `FailureCode` is `replay_cache_unavailable`, and the `DPoP` scheme that one and `nonce_service_unavailable`, as
+   ADR-1624 decision 4 answers an outage of the key source: 503, no `WWW-Authenticate`, and a body of `title`
+   `Service Unavailable`, `status` 503 and `code`. #133 adds this answer to both schemes.
 7. **Readiness.** A host's shared store is its readiness dependency (project-template ADR-0144 decision 4); the library
    adds no health check.
-8. **Amends.** This record amends ADR-1624 decisions 2 and 4: a replay cache outage is answered as an outage of the key
-   source is, not as a failed token.
+8. **A nonce service.** The nonce checks are correctness guards too (project-template ADR-0144 decision 1), and an
+   `IDPoPNonceService` a host registers over shared state
+   ([ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md)
+   decision 7) is a store. An exception from it is never read as a missing, refused or accepted nonce:
+   `IDPoPRequestValidator` returns a failed result whose `FailureCode` is
+   `DPoPValidationFailureCodes.NonceServiceUnavailable`, `nonce_service_unavailable`, with the service's exception as
+   its `Exception`, and decision 6 answers it as it answers `replay_cache_unavailable`. The default nonce service keeps
+   its state in memory and has no store to fail.
+9. **Amends.** This record amends ADR-1624 decisions 2 and 4: a replay cache or nonce service outage is answered as an
+   outage of the key source is, not as a failed token.
 
 ## Options considered
 
@@ -68,7 +79,7 @@ and the DPoP request validator alike, and an HTTP host answers it with 503 and t
 
 ## Consequences
 
-- An outage of the cache fails, visibly, every validation that needs it.
+- An outage of the cache or the nonce service fails, visibly, every validation that needs it.
 - Smell: a cache exception caught as a miss, `token_replayed` for an unanswered key, or a cache outage answered with
   401.
 
@@ -84,6 +95,8 @@ and the DPoP request validator alike, and an HTTP host answers it with 503 and t
   — the replay cache
 - [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)
   — replay keys and lifetimes
+- [ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md)
+  — the DPoP server nonce
 - [project-template ADR-0111](project-template/0111-failures-carry-a-machine-readable-code.md) — a failure carries a
   machine-readable code
 - [project-template ADR-0144](project-template/0144-correctness-guards-fail-closed-capacity-guards-fail-open.md) —

@@ -1,12 +1,18 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
+using NCode.Jwk;
 using NCode.Secrets;
+using NCode.Secrets.Collections;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.AspNetCore.Tests;
 
@@ -20,6 +26,9 @@ public class JsonWebKeySetEndpointRouteBuilderExtensionsTests
         builder.Services.AddSecretsLibrary().AddJoseLibrary();
         return builder.Build();
     }
+
+    private static IEnumerable<SecretKey> CreateOneKey(IServiceProvider services) =>
+        [JsonWebKeySetTestHost.CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" })];
 
     private static RouteEndpoint FindEndpoint(IEndpointRouteBuilder endpoints) =>
         endpoints
@@ -120,6 +129,100 @@ public class JsonWebKeySetEndpointRouteBuilderExtensionsTests
         Assert.Null(metadata.GetMetadata<ICorsMetadata>());
         Assert.Null(metadata.GetMetadata<IAuthorizeData>());
         Assert.Null(metadata.GetMetadata<IAllowAnonymous>());
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenRequested_AnswersTheSetAsItsMediaType()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            CreateOneKey,
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/jwk-set+json", response.Content.Headers.ContentType?.ToString());
+        var body = await response.Content.ReadAsStringAsync(CancellationToken.None);
+        var key = Assert.Single(JsonWebKeySet.Parse(body).Keys);
+        Assert.Equal("ec-1", key.KeyId);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenNoProviderIsSet_PublishesTheRegisteredKeys()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSecretsLibrary().AddJoseLibrary();
+        builder.Services.AddSingleton<ISecretKeyCollectionProvider>(services =>
+            services
+                .GetRequiredService<ISecretKeyCollectionProviderFactory>()
+                .CreateStatic([
+                    JsonWebKeySetTestHost.CreateEccKey(
+                        services,
+                        new KeyMetadata { KeyId = "registered" }
+                    ),
+                ])
+        );
+        await using var app = builder.Build();
+        app.MapJsonWebKeySet(Pattern);
+        await app.StartAsync(CancellationToken.None);
+
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync(Pattern, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(CancellationToken.None);
+        var key = Assert.Single(JsonWebKeySet.Parse(body).Keys);
+        Assert.Equal("registered", key.KeyId);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenTheCacheMaxAgeIsSet_SendsItsWholeSeconds()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            CreateOneKey,
+            options => options.CacheMaxAge = TimeSpan.FromMilliseconds(90_900),
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+
+        Assert.Equal("max-age=90", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenHead_SendsTheHeadersWithoutTheBody()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            CreateOneKey,
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var get = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
+        using var head = await host.SendAsync(HttpMethod.Head, null, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, head.StatusCode);
+        Assert.NotNull(get.Headers.ETag);
+        Assert.Equal(get.Headers.ETag.ToString(), head.Headers.ETag?.ToString());
+        var body = await head.Content.ReadAsByteArrayAsync(CancellationToken.None);
+        Assert.Empty(body);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenPosted_AnswersMethodNotAllowed()
+    {
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            CreateOneKey,
+            _ => { },
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(HttpMethod.Post, null, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
 
     #endregion

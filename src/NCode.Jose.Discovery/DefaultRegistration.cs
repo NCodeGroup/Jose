@@ -62,10 +62,16 @@ public static class DefaultRegistration
                 JsonWebKeySetSourceOptionsValidator
             >();
             serviceCollection.TryAddEnumerable(sourceValidator);
+            var providerValidator = ServiceDescriptor.Singleton<
+                IValidateOptions<ProviderMetadataSourceOptions>,
+                ProviderMetadataSourceOptionsValidator
+            >();
+            serviceCollection.TryAddEnumerable(providerValidator);
 
             serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<DocumentFetcher>();
             serviceCollection.TryAddSingleton<JsonWebKeySetReader>();
+            serviceCollection.TryAddSingleton<JsonWebKeySetSourceFactory>();
 
             AddClient(serviceCollection, DiscoveryHttpClientNames.Default, false);
             AddClient(serviceCollection, DiscoveryHttpClientNames.PrivateNetwork, true);

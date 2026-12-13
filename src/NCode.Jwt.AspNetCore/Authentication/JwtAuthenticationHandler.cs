@@ -34,11 +34,6 @@ internal sealed class JwtAuthenticationHandler(
     private const string AccessTokenName = "access_token";
 
     /// <summary>
-    /// The authentication scheme name that the <c>WWW-Authenticate</c> header of a challenge carries.
-    /// </summary>
-    private const string BearerScheme = "Bearer";
-
-    /// <summary>
     /// The error code of a challenge to a malformed <c>Authorization</c> header.
     /// </summary>
     private const string InvalidRequest = "invalid_request";
@@ -63,9 +58,7 @@ internal sealed class JwtAuthenticationHandler(
     /// </summary>
     private new JwtAuthenticationEvents Events =>
         base.Events as JwtAuthenticationEvents
-        ?? throw new InvalidOperationException(
-            "The events of a JWT authentication scheme are a JwtAuthenticationEvents."
-        );
+        ?? throw new InvalidOperationException(JwtAuthenticationOptions.WrongEventsMessage);
 
     /// <inheritdoc />
     protected override Task<object> CreateEventsAsync()
@@ -178,8 +171,8 @@ internal sealed class JwtAuthenticationHandler(
 
         Response.StatusCode = challenge.StatusCode;
         var wwwAuthenticate = string.IsNullOrEmpty(challenge.Error)
-            ? BearerScheme
-            : $"{BearerScheme} error=\"{challenge.Error}\"";
+            ? BearerTokenReader.Scheme
+            : $"{BearerTokenReader.Scheme} error=\"{challenge.Error}\"";
         Response.Headers.Append(HeaderNames.WWWAuthenticate, wwwAuthenticate);
     }
 

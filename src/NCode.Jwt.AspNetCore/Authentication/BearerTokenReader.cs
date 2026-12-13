@@ -13,9 +13,10 @@ namespace NCode.Jwt.AspNetCore.Authentication;
 internal static class BearerTokenReader
 {
     /// <summary>
-    /// The name of the authentication scheme in the <c>Authorization</c> header.
+    /// The name of the authentication scheme in the <c>Authorization</c> header and in the <c>WWW-Authenticate</c>
+    /// header of a challenge.
     /// </summary>
-    private const string Scheme = "Bearer";
+    public const string Scheme = "Bearer";
 
     /// <summary>
     /// The characters of the <c>b64token</c> syntax, without its trailing <c>=</c> characters.

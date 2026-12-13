@@ -14,6 +14,13 @@ namespace NCode.Jwt.AspNetCore;
 public sealed class JwtAuthenticationOptions : AuthenticationSchemeOptions
 {
     /// <summary>
+    /// The message of the exception that a reader of the events throws when they are not a
+    /// <see cref="JwtAuthenticationEvents"/>.
+    /// </summary>
+    internal const string WrongEventsMessage =
+        "The events of a JWT authentication scheme are a JwtAuthenticationEvents.";
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="JwtAuthenticationOptions"/> class, whose events do nothing.
     /// </summary>
     public JwtAuthenticationOptions() => Events = new JwtAuthenticationEvents();
@@ -27,9 +34,7 @@ public sealed class JwtAuthenticationOptions : AuthenticationSchemeOptions
     {
         get =>
             base.Events as JwtAuthenticationEvents
-            ?? throw new InvalidOperationException(
-                "The events of a JWT authentication scheme are a JwtAuthenticationEvents."
-            );
+            ?? throw new InvalidOperationException(WrongEventsMessage);
         set => base.Events = value;
     }
 

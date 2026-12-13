@@ -1,0 +1,125 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Buffers;
+using System.Text.Json;
+using NCode.Jose.Telemetry;
+using NCode.Secrets.Keys;
+
+namespace NCode.Jose;
+
+// Each operation checks once whether anything listens, and runs its old code when nothing does (ADR-1639).
+partial class JoseSerializer
+{
+    /// <inheritdoc />
+    public ValueTask DecodeAsync(
+        JoseToken token,
+        SecretKey secretKey,
+        IBufferWriter<byte> payload,
+        CancellationToken cancellationToken
+    )
+    {
+        var isJwe = token.ProtectionType == JoseProtectionTypes.Jwe;
+        var recorder = isJwe ? Metrics.Decrypt : Metrics.Verify;
+        if (!recorder.IsEnabled)
+            return DecodeTokenAsync(token, secretKey, payload, cancellationToken);
+
+        var header = token.Header;
+        var algorithmCode = ReadHeaderString(header, JoseClaimNames.Header.Alg);
+        var encryptionCode = isJwe ? ReadHeaderString(header, JoseClaimNames.Header.Enc) : null;
+        var algorithm = isJwe
+            ? GetKeyManagementAlgorithmTag(algorithmCode)
+            : GetSignatureAlgorithmTag(algorithmCode);
+        var encryptionAlgorithm = isJwe ? GetEncryptionAlgorithmTag(encryptionCode) : null;
+        var measurement = recorder.Start(algorithm, encryptionAlgorithm);
+        var operation = DecodeTokenAsync(token, secretKey, payload, cancellationToken);
+        return MeasureAsync(operation, measurement, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void VerifyJws(JoseToken token, SecretKey secretKey, ReadOnlySpan<byte> detachedPayload)
+    {
+        var recorder = Metrics.Verify;
+        if (!recorder.IsEnabled)
+        {
+            VerifyJwsToken(token, secretKey, detachedPayload);
+            return;
+        }
+
+        var algorithmCode = ReadHeaderString(token.Header, JoseClaimNames.Header.Alg);
+        var algorithm = GetSignatureAlgorithmTag(algorithmCode);
+        var measurement = recorder.Start(algorithm, encryptionAlgorithm: null);
+        try
+        {
+            VerifyJwsToken(token, secretKey, detachedPayload);
+        }
+        catch (Exception exception)
+        {
+            measurement.RecordFailure(exception, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+    }
+
+    /// <summary>
+    /// Awaits an operation and records its outcome and duration in the measurement.
+    /// </summary>
+    private static async ValueTask MeasureAsync(
+        ValueTask operation,
+        JoseOperationMeasurement measurement,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            await operation;
+        }
+        catch (Exception exception)
+        {
+            measurement.RecordFailure(exception, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+    }
+
+    /// <summary>
+    /// Gets the attribute value for a signature algorithm code: the registered algorithm's code, or
+    /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
+    /// </summary>
+    private string GetSignatureAlgorithmTag(string? code) =>
+        code is not null && AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm)
+            ? algorithm.Code
+            : JoseMetrics.Other;
+
+    /// <summary>
+    /// Gets the attribute value for a key management algorithm code: the registered algorithm's code, or
+    /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
+    /// </summary>
+    private string GetKeyManagementAlgorithmTag(string? code) =>
+        code is not null
+        && AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm)
+            ? algorithm.Code
+            : JoseMetrics.Other;
+
+    /// <summary>
+    /// Gets the attribute value for an encryption algorithm code: the registered algorithm's code, or
+    /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
+    /// </summary>
+    private string GetEncryptionAlgorithmTag(string? code) =>
+        code is not null
+        && AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
+            ? algorithm.Code
+            : JoseMetrics.Other;
+
+    /// <summary>
+    /// Reads a string member of a header, or <see langword="null"/> when the header lacks it or it isn't a string.
+    /// </summary>
+    private static string? ReadHeaderString(JsonElement header, string name) =>
+        header.ValueKind == JsonValueKind.Object
+        && header.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+}

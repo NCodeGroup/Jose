@@ -1,0 +1,132 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NCode.Jose.Discovery.KeySets;
+using NCode.Jose.JsonWebKeys;
+using NCode.Secrets;
+using NCode.Secrets.KeyTypes;
+
+namespace NCode.Jose.Discovery.Tests.KeySets;
+
+/// <summary>
+/// Provides unit tests for the <see cref="JsonWebKeySetReader"/> class.
+/// </summary>
+public class JsonWebKeySetReaderTests : IDisposable
+{
+    private static Uri Address { get; } = new("https://issuer.example/jwks?tenant=1");
+
+    private ServiceProvider Services { get; }
+    private JsonWebKeySetReader Reader { get; }
+
+    public JsonWebKeySetReaderTests()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        Services = serviceCollection.BuildServiceProvider();
+
+        var projectionCatalog = Services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var keyTypeCatalog = Services.GetRequiredService<ISecretKeyTypeCatalog>();
+        var logger = NullLogger<JsonWebKeySetReader>.Instance;
+        Reader = new JsonWebKeySetReader(projectionCatalog, keyTypeCatalog, logger);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Services.Dispose();
+    }
+
+    private string CreateOneKeySet(string keyId)
+    {
+        var key = DiscoveryTestKeys.CreateSigningKey(Services, keyId);
+        return DiscoveryTestKeys.CreateKeySet(Services, key);
+    }
+
+    /// <summary>
+    /// Inserts the members, followed by a comma, ahead of the members of a key set document.
+    /// </summary>
+    private static string InsertMembers(string keySet, string members)
+    {
+        const string opening = """{"keys":[""";
+        Assert.StartsWith(opening, keySet);
+        return string.Concat(opening, members, keySet.AsSpan(opening.Length));
+    }
+
+    #region Read Tests
+
+    [Fact]
+    public void Read_WhenTheSetHoldsTwoKeys_ReturnsBothPublicKeysWithTheirMetadata()
+    {
+        var first = DiscoveryTestKeys.CreateSigningKey(Services, "key-1");
+        var second = DiscoveryTestKeys.CreateSigningKey(Services, "key-2");
+        var json = DiscoveryTestKeys.CreateKeySet(Services, first, second);
+        var document = JsonElement.Parse(json);
+
+        var keys = Reader.Read(document, Address);
+
+        Assert.Equal(2, keys.Count);
+        Assert.Equal(["key-1", "key-2"], keys.Select(key => key.KeyId));
+        Assert.All(keys, key => Assert.Equal("ES256", key.Metadata.Algorithm));
+    }
+
+    [Fact]
+    public void Read_WhenTheKeysArrayIsEmpty_ReturnsNoKey()
+    {
+        var document = JsonElement.Parse("""{"keys":[]}""");
+
+        var keys = Reader.Read(document, Address);
+
+        Assert.Empty(keys);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"keys":{}}""")]
+    public void Read_WhenTheDocumentHasNoKeysArray_ThrowsDocumentInvalid(string json)
+    {
+        var document = JsonElement.Parse(json);
+
+        var exception = Assert.Throws<DiscoveryException>(() => Reader.Read(document, Address));
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+        Assert.Equal(
+            "The key set at https://issuer.example/jwks has no 'keys' array.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public void Read_WhenAKeyCarriesPrivateMaterial_ThrowsPrivateKeyRefusedWithoutTheMaterial()
+    {
+        var keySet = CreateOneKeySet("key-1");
+        var json = keySet.Replace("]}", """,{"kty":"oct","k":"c2VjcmV0"}]}""");
+        var document = JsonElement.Parse(json);
+
+        var exception = Assert.Throws<DiscoveryException>(() => Reader.Read(document, Address));
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
+        Assert.Contains("position 1", exception.Message);
+        Assert.DoesNotContain("c2VjcmV0", exception.Message);
+    }
+
+    [Fact]
+    public void Read_WhenSomeMembersCannotBeImported_SkipsThemAndReturnsTheValidKey()
+    {
+        const string unusable = """
+            42,{},{"kty":"unknown","x":"AQ"},{"kty":"oct","kid":"symmetric"},{"kty":"EC","kid":"broken","crv":"P-256","x":"AQ","y":"AQ"},
+            """;
+        var json = InsertMembers(CreateOneKeySet("key-1"), unusable);
+        var document = JsonElement.Parse(json);
+
+        var keys = Reader.Read(document, Address);
+
+        var key = Assert.Single(keys);
+        Assert.Equal("key-1", key.KeyId);
+    }
+
+    #endregion
+}

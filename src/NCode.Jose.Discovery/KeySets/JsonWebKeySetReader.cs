@@ -1,0 +1,157 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using NCode.Jose.Discovery.Logging;
+using NCode.Jose.Discovery.Transport;
+using NCode.Jose.JsonWebKeys;
+using NCode.Jwk;
+using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
+
+namespace NCode.Jose.Discovery.KeySets;
+
+/// <summary>
+/// Reads a fetched JWK Set document into the public keys it holds. A set that carries private key material is refused
+/// as a whole, and a key that cannot be imported is skipped with a debug message, so one bad key never hides the rest.
+/// </summary>
+// See ADR-1617.
+internal class JsonWebKeySetReader(
+    IJsonWebKeyProjectionCatalog projectionCatalog,
+    ISecretKeyTypeCatalog keyTypeCatalog,
+    ILogger<JsonWebKeySetReader> logger
+)
+{
+    private IJsonWebKeyProjectionCatalog ProjectionCatalog { get; } = projectionCatalog;
+    private ISecretKeyTypeCatalog KeyTypeCatalog { get; } = keyTypeCatalog;
+    private ILogger<JsonWebKeySetReader> Logger { get; } = logger;
+
+    /// <summary>
+    /// Reads the importable public keys of a JWK Set document.
+    /// </summary>
+    /// <param name="document">The parsed JWK Set document.</param>
+    /// <param name="address">The address the document was fetched from, for messages.</param>
+    /// <returns>The public keys the set holds, in document order.</returns>
+    /// <exception cref="DiscoveryException">
+    /// The document has no <c>keys</c> array, or a key carries private key material.
+    /// </exception>
+    public virtual IReadOnlyCollection<SecretKey> Read(JsonElement document, Uri address)
+    {
+        if (
+            document.ValueKind != JsonValueKind.Object
+            || !document.TryGetProperty("keys", out var keys)
+            || keys.ValueKind != JsonValueKind.Array
+        )
+        {
+            throw CreateFailure(
+                address,
+                "has no 'keys' array",
+                DiscoveryFailureCodes.DocumentInvalid
+            );
+        }
+
+        var position = 0;
+        foreach (var element in keys.EnumerateArray())
+        {
+            if (
+                element.ValueKind == JsonValueKind.Object
+                && ProjectionCatalog.ContainsPrivateKeyMaterial(element)
+            )
+            {
+                throw CreateFailure(
+                    address,
+                    $"carries a private key member in the key at position {position}",
+                    DiscoveryFailureCodes.PrivateKeyRefused
+                );
+            }
+
+            position++;
+        }
+
+        var result = new List<SecretKey>();
+        foreach (var element in keys.EnumerateArray())
+        {
+            if (element.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var key = TryImport(element, address);
+            if (key is not null)
+            {
+                result.Add(key);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Imports one key as a public key, or returns <c>null</c> after logging when it cannot be imported.
+    /// </summary>
+    private SecretKey? TryImport(JsonElement element, Uri address)
+    {
+        var keyId = ReadString(element, JsonWebKeyParameterNames.KeyId);
+        var keyType = ReadString(element, JsonWebKeyParameterNames.KeyType);
+
+        try
+        {
+            if (
+                !ProjectionCatalog.TryCreateJsonWebKey(element, out _, out var projection)
+                || projection is null
+                || !KeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
+                || !descriptor.IsAsymmetric
+            )
+            {
+                return null;
+            }
+
+            var metadata = new KeyMetadata
+            {
+                KeyId = keyId,
+                Use = ReadString(element, JsonWebKeyParameterNames.PublicKeyUse),
+                Algorithm = ReadString(element, JsonWebKeyParameterNames.Algorithm),
+            };
+            var parameters = projection.ReadPublicKey(element);
+            return descriptor.ImportPublicKey(metadata, parameters);
+        }
+        catch (Exception exception)
+            when (exception
+                    is ArgumentException
+                        or FormatException
+                        or JsonException
+                        or NotSupportedException
+                        or CryptographicException
+            )
+        {
+            var redacted = DiscoveryAddress.Redact(address);
+            Logger.KeySkipped(keyId, keyType, redacted, exception);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Reads a member that is a string, or <c>null</c> when it is missing or another kind.
+    /// </summary>
+    private static string? ReadString(JsonElement element, string name)
+    {
+        if (
+            !element.TryGetProperty(name, out var member)
+            || member.ValueKind != JsonValueKind.String
+        )
+        {
+            return null;
+        }
+
+        return member.GetString();
+    }
+
+    private static DiscoveryException CreateFailure(Uri address, string reason, string failureCode)
+    {
+        var redacted = DiscoveryAddress.Redact(address);
+        var message = $"The key set at {redacted} {reason}.";
+        return new DiscoveryException(message) { FailureCode = failureCode };
+    }
+}

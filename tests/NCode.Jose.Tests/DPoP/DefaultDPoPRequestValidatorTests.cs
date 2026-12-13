@@ -689,5 +689,178 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
         );
     }
 
+    [Fact]
+    public async Task ValidateAsync_WhenTheNonceIsRefused_RecordsNoReplayEntry()
+    {
+        var validator = CreateValidator();
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var refused = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true),
+            CancellationToken.None
+        );
+        var accepted = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(),
+            CancellationToken.None
+        );
+
+        Assert.False(refused.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.UseNonce, refused.FailureCode);
+        Assert.True(accepted.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheReplayFailsAfterThePreviousNonce_ReturnsTheCurrentNonce()
+    {
+        var validator = CreateValidator();
+        var previous = await NonceService.IssueNonceAsync(CancellationToken.None);
+        TimeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { Nonce = previous },
+            CancellationToken.None
+        );
+        var first = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true),
+            CancellationToken.None
+        );
+
+        var second = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true),
+            CancellationToken.None
+        );
+
+        Assert.True(first.IsValid);
+        Assert.False(second.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.ProofReplayed, second.FailureCode);
+        var current = await NonceService.IssueNonceAsync(CancellationToken.None);
+        Assert.NotEqual(previous, current);
+        Assert.Equal(current, second.Nonce);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheReplayCacheThrowsAfterThePreviousNonce_ReturnsTheCurrentNonce()
+    {
+        var replayCache = CreateStrictMock<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new InvalidOperationException("The replay cache is full."))
+            .Verifiable();
+        var validator = CreateValidator(replayCache: replayCache.Object);
+        var previous = await NonceService.IssueNonceAsync(CancellationToken.None);
+        TimeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { Nonce = previous },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.ReplayCacheUnavailable, result.FailureCode);
+        var current = await NonceService.IssueNonceAsync(CancellationToken.None);
+        Assert.NotEqual(previous, current);
+        Assert.Equal(current, result.Nonce);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheNonceServiceIsCancelledOnItsOwn_FailsWithNonceServiceUnavailable()
+    {
+        var exception = new OperationCanceledException("The nonce store timed out.");
+        var nonceService = CreateStrictMock<IDPoPNonceService>();
+        nonceService
+            .Setup(x => x.ValidateNonceAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(exception)
+            .Verifiable();
+        var validator = CreateValidator(nonceService.Object);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.NonceServiceUnavailable, result.FailureCode);
+        Assert.Same(exception, result.Exception);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheReplayCacheIsCancelledOnItsOwn_FailsWithReplayCacheUnavailable()
+    {
+        var exception = new OperationCanceledException("The replay store timed out.");
+        var replayCache = CreateStrictMock<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(exception)
+            .Verifiable();
+        var validator = CreateValidator(replayCache: replayCache.Object);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.ReplayCacheUnavailable, result.FailureCode);
+        Assert.Same(exception, result.Exception);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheExpectedThumbprintIsEmpty_FailsWithBindingMismatch()
+    {
+        var validator = CreateValidator();
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(expectedJwkThumbprint: ""),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, result.FailureCode);
+    }
+
     #endregion
 }

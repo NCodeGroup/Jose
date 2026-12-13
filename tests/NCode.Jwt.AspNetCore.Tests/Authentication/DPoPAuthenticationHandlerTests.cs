@@ -3,13 +3,18 @@
 
 using System.Net;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.DPoP;
 using NCode.Jose.Replay;
+using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
 
@@ -653,6 +658,45 @@ public class DPoPAuthenticationHandlerTests
         Assert.Equal("none", await response.Content.ReadAsStringAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheRequestWasAbortedAndTheTokenIsRefused_ThrowsInsteadOfRefusingIt()
+    {
+        var failedRaised = false;
+        var services = new ServiceCollection();
+        services
+            .AddOptions<DPoPAuthenticationOptions>(DPoPAuthenticationDefaults.AuthenticationScheme)
+            .Configure(options =>
+                options.Events.OnAuthenticationFailed = (_, _) =>
+                {
+                    failedRaised = true;
+                    return ValueTask.CompletedTask;
+                }
+            );
+        await using var provider = services.BuildServiceProvider();
+        var handler = new DPoPAuthenticationHandler(
+            provider.GetRequiredService<IOptionsMonitor<DPoPAuthenticationOptions>>(),
+            NullLoggerFactory.Instance,
+            UrlEncoder.Default,
+            new RefusingValidator(new OperationCanceledException()),
+            new UnreachableRequestValidator()
+        );
+        var scheme = new AuthenticationScheme(
+            DPoPAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(DPoPAuthenticationHandler)
+        );
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+        var httpContext = new DefaultHttpContext { RequestAborted = aborted.Token };
+        httpContext.Request.Headers.Authorization = "DPoP a.b.c";
+        httpContext.Request.Headers["DPoP"] = "d.e.f";
+        await handler.InitializeAsync(scheme, httpContext);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.AuthenticateAsync());
+
+        Assert.False(failedRaised);
+    }
+
     #endregion
 
     #region HandleChallengeAsync Tests
@@ -860,6 +904,22 @@ public class DPoPAuthenticationHandlerTests
     }
 
     #endregion
+
+    /// <summary>
+    /// A request validator that no test reaches: every call returns a faulted task.
+    /// </summary>
+    private sealed class UnreachableRequestValidator : IDPoPRequestValidator
+    {
+        /// <inheritdoc />
+        public ValueTask<DPoPRequestValidationResult> ValidateAsync(
+            string proofJwt,
+            DPoPRequestValidationParameters parameters,
+            CancellationToken cancellationToken
+        ) =>
+            ValueTask.FromException<DPoPRequestValidationResult>(
+                new InvalidOperationException("The request validator is never reached.")
+            );
+    }
 
     /// <summary>
     /// A nonce service that cannot answer: every call returns a faulted task, as an unreachable service does.

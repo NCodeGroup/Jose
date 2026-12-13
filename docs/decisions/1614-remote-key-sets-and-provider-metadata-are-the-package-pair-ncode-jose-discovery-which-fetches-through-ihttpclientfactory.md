@@ -1,6 +1,6 @@
 # 1614. Remote key sets and provider metadata are the package pair NCode.Jose.Discovery, which fetches through IHttpClientFactory
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1633)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

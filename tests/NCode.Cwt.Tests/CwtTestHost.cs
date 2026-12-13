@@ -41,6 +41,7 @@ public sealed class CwtTestHost : IAsyncDisposable
         TimeProvider = new FakeTimeProvider(now ?? StartTime);
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
+        serviceCollection.AddMetrics();
         serviceCollection.AddSingleton<TimeProvider>(TimeProvider);
         var cose = serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary();
         foreach (var algorithm in extraAlgorithms ?? [])

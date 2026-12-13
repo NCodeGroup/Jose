@@ -701,6 +701,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-dpop-dpoprequestvalidationparameters",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPRequestValidationParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPRequestValidationParameters"
+      ],
+      "summary": "Contains the request, the policy and the state-dependent expectations a DPoP proof is validated against.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-dpop-dpoprequestvalidationresult",
       "group": "ncode-jose-abstractions",
       "type": "DPoPRequestValidationResult",
@@ -748,7 +761,20 @@
         "namespace NCode.Jose.DPoP;",
         "public interface IDPoPProofService"
       ],
-      "summary": "Creates and validates DPoP proofs (RFC 9449): compact `dpop+jwt` JWS tokens signed by an asymmetric key whose public half travels in the proof's own `jwk` header. Validation covers everything a single proof can prove on its own — structure, signature, HTTP binding, freshness, and access-token hash — and returns the proof's JWK thumbprint (`jkt`), `jti`, and `nonce`; the stateful replay and server-nonce checks belong to the caller, which owns the state they need.",
+      "summary": "Creates and validates DPoP proofs (RFC 9449): compact `dpop+jwt` JWS tokens signed by an asymmetric key whose public half travels in the proof's own `jwk` header. Validation covers everything a single proof can prove on its own — structure, signature, HTTP binding, freshness, and access-token hash — and returns the proof's JWK thumbprint (`jkt`), `jti`, and `nonce`. `IDPoPRequestValidator` adds the checks that need state: the server's nonce, the key the request is bound to, and replay.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-idpoprequestvalidator",
+      "group": "ncode-jose-abstractions",
+      "type": "IDPoPRequestValidator",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public interface IDPoPRequestValidator"
+      ],
+      "summary": "Validates the DPoP proof of a request with four checks in order: the proof's own checks, the server's nonce, the key the request is bound to, and replay.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

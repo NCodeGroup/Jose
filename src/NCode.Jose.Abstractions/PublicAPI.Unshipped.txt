@@ -78,6 +78,14 @@ NCode.Jose.DPoP.DPoPNonceOptions.RotationPeriod.set -> void
 NCode.Jose.DPoP.DPoPNonceValidationResult
 NCode.Jose.DPoP.DPoPNonceValidationResult.IsValid.get -> bool
 NCode.Jose.DPoP.DPoPNonceValidationResult.NextNonce.get -> string?
+NCode.Jose.DPoP.DPoPRequestValidationParameters
+NCode.Jose.DPoP.DPoPRequestValidationParameters.DPoPRequestValidationParameters() -> void
+NCode.Jose.DPoP.DPoPRequestValidationParameters.ExpectedJwkThumbprint.get -> string?
+NCode.Jose.DPoP.DPoPRequestValidationParameters.ExpectedJwkThumbprint.init -> void
+NCode.Jose.DPoP.DPoPRequestValidationParameters.Proof.get -> NCode.Jose.DPoP.DPoPProofValidationParameters!
+NCode.Jose.DPoP.DPoPRequestValidationParameters.Proof.init -> void
+NCode.Jose.DPoP.DPoPRequestValidationParameters.RequireNonce.get -> bool
+NCode.Jose.DPoP.DPoPRequestValidationParameters.RequireNonce.init -> void
 NCode.Jose.DPoP.DPoPRequestValidationResult
 NCode.Jose.DPoP.DPoPRequestValidationResult.Exception.get -> System.Exception?
 NCode.Jose.DPoP.DPoPRequestValidationResult.FailureCode.get -> string?
@@ -89,6 +97,8 @@ NCode.Jose.DPoP.DPoPValidationFailureCodes
 NCode.Jose.DPoP.IDPoPNonceService
 NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
+NCode.Jose.DPoP.IDPoPRequestValidator
+NCode.Jose.DPoP.IDPoPRequestValidator.ValidateAsync(string! proofJwt, NCode.Jose.DPoP.DPoPRequestValidationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPRequestValidationResult!>
 NCode.Jose.Exceptions.JoseDecompressionException
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException() -> void
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException(string! message, System.Exception! inner) -> void

@@ -36,8 +36,19 @@ internal class DocumentFetcher(
     private static JsonDocumentOptions ParseOptions { get; } =
         new() { AllowDuplicateProperties = false };
 
+    /// <summary>
+    /// Gets the factory of the named <c>HttpClient</c> instances.
+    /// </summary>
     private IHttpClientFactory HttpClientFactory { get; } = httpClientFactory;
+
+    /// <summary>
+    /// Gets the discovery options that bound the fetch.
+    /// </summary>
     private IOptions<DiscoveryOptions> OptionsAccessor { get; } = options;
+
+    /// <summary>
+    /// Gets the clock that drives the total timeout.
+    /// </summary>
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <summary>
@@ -89,6 +100,10 @@ internal class DocumentFetcher(
     /// <summary>
     /// Sends the request and reads the answer under a token that also covers the total timeout.
     /// </summary>
+    /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <param name="settings">The discovery options that bound the fetch.</param>
+    /// <param name="cancellationToken">The token that covers the caller's cancellation and the total timeout.</param>
+    /// <returns>The parsed document with its bounded lifetime, or a not-modified answer.</returns>
     private async ValueTask<FetchedDocument> FetchCoreAsync(
         DocumentRequest request,
         DiscoveryOptions settings,
@@ -148,6 +163,8 @@ internal class DocumentFetcher(
     /// <summary>
     /// Creates the <c>GET</c> request: one <c>Accept</c> per media type and <c>If-None-Match</c> for the held copy.
     /// </summary>
+    /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <returns>The request message, which the caller disposes.</returns>
     private static HttpRequestMessage CreateMessage(DocumentRequest request)
     {
         var message = new HttpRequestMessage(HttpMethod.Get, request.Address);
@@ -168,6 +185,11 @@ internal class DocumentFetcher(
     /// <summary>
     /// Sends the request and turns a transport failure into a <see cref="DiscoveryException"/>.
     /// </summary>
+    /// <param name="client">The named client that applies the transport policy.</param>
+    /// <param name="message">The request to send.</param>
+    /// <param name="address">The address of the document, for messages.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The response, once its headers have arrived.</returns>
     private static async ValueTask<HttpResponseMessage> SendAsync(
         HttpClient client,
         HttpRequestMessage message,
@@ -217,6 +239,9 @@ internal class DocumentFetcher(
     /// <summary>
     /// Checks the media type and the charset of the answer against the accepted media types.
     /// </summary>
+    /// <param name="contentType">The content type of the answer, or <see langword="null"/> when it has none.</param>
+    /// <param name="accepted">The media types the fetch accepts.</param>
+    /// <returns><see langword="true"/> when the media type is accepted and the charset, if any, is UTF-8.</returns>
     private static bool IsAccepted(
         MediaTypeHeaderValue? contentType,
         IReadOnlyList<string> accepted
@@ -251,6 +276,11 @@ internal class DocumentFetcher(
     /// <summary>
     /// Reads the body up to the cap and parses it as a JSON object with no duplicate member.
     /// </summary>
+    /// <param name="response">The response whose body is read.</param>
+    /// <param name="address">The address of the document, for messages.</param>
+    /// <param name="maxBytes">The largest body size allowed, in bytes.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The parsed document.</returns>
     private static async ValueTask<JsonElement> ReadDocumentAsync(
         HttpResponseMessage response,
         Uri address,
@@ -288,8 +318,15 @@ internal class DocumentFetcher(
                 }
             }
         }
+        // GZipStream and DeflateStream throw InvalidDataException for a corrupt body, and BrotliStream throws
+        // InvalidOperationException.
         catch (Exception exception)
-            when (exception is IOException or HttpRequestException or InvalidDataException)
+            when (exception
+                    is IOException
+                        or HttpRequestException
+                        or InvalidDataException
+                        or InvalidOperationException
+            )
         {
             throw CreateFailure(
                 address,

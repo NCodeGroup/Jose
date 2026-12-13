@@ -21,6 +21,9 @@ namespace NCode.Jose.Benchmarks;
 [MemoryDiagnoser]
 public class TelemetryBenchmarks
 {
+    /// <summary>
+    /// The claims that each benchmark signs or encrypts.
+    /// </summary>
     private const string Payload = """{"sub":"alice","scope":"read write"}""";
 
     /// <summary>
@@ -57,23 +60,45 @@ public class TelemetryBenchmarks
         );
     }
 
+    /// <summary>
+    /// Gets the serializer that verifies and decrypts the tokens.
+    /// </summary>
     private IJoseSerializer Serializer { get; }
 
+    /// <summary>
+    /// Gets the key that signs and verifies the <c>HS256</c> JWS.
+    /// </summary>
     private SecretKey HmacKey { get; }
 
+    /// <summary>
+    /// Gets the key that encrypts and decrypts the <c>dir</c> JWE.
+    /// </summary>
     private SecretKey ContentKey { get; }
 
+    /// <summary>
+    /// Gets the encoder that signs the payload as an <c>HS256</c> JWS.
+    /// </summary>
     private JoseEncoder SigningEncoder { get; }
 
+    /// <summary>
+    /// Gets the encoder that encrypts the payload as a <c>dir</c> and <c>A256GCM</c> JWE.
+    /// </summary>
     private JoseEncoder EncryptionEncoder { get; }
 
+    /// <summary>
+    /// Gets or sets the JWS that <see cref="VerifyHs256"/> verifies.
+    /// </summary>
     private string Jws { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets the JWE that <see cref="DecryptDirA256Gcm"/> decrypts.
+    /// </summary>
     private string Jwe { get; set; } = string.Empty;
 
     /// <summary>
     /// Makes the JWS and the JWE to verify and decrypt.
     /// </summary>
+    /// <returns>A task that completes when both tokens are made.</returns>
     [GlobalSetup]
     public async Task SetupAsync()
     {
@@ -84,6 +109,7 @@ public class TelemetryBenchmarks
     /// <summary>
     /// Signs the payload as an <c>HS256</c> JWS.
     /// </summary>
+    /// <returns>A task whose result is the compact JWS.</returns>
     [Benchmark]
     public ValueTask<string> SignHs256() =>
         SigningEncoder.EncodeAsync(Payload, CancellationToken.None);
@@ -91,6 +117,7 @@ public class TelemetryBenchmarks
     /// <summary>
     /// Verifies the <c>HS256</c> JWS and decodes its payload.
     /// </summary>
+    /// <returns>A task whose result is the decoded payload.</returns>
     [Benchmark]
     public ValueTask<string> VerifyHs256() =>
         Serializer.DecodeAsync(Jws, HmacKey, CancellationToken.None);
@@ -98,6 +125,7 @@ public class TelemetryBenchmarks
     /// <summary>
     /// Encrypts the payload as a <c>dir</c> and <c>A256GCM</c> JWE.
     /// </summary>
+    /// <returns>A task whose result is the compact JWE.</returns>
     [Benchmark]
     public ValueTask<string> EncryptDirA256Gcm() =>
         EncryptionEncoder.EncodeAsync(Payload, CancellationToken.None);
@@ -105,6 +133,7 @@ public class TelemetryBenchmarks
     /// <summary>
     /// Decrypts the <c>dir</c> and <c>A256GCM</c> JWE and decodes its payload.
     /// </summary>
+    /// <returns>A task whose result is the decoded payload.</returns>
     [Benchmark]
     public ValueTask<string> DecryptDirA256Gcm() =>
         Serializer.DecodeAsync(Jwe, ContentKey, CancellationToken.None);

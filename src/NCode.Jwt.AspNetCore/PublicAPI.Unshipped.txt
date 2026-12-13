@@ -9,6 +9,20 @@ NCode.Jwt.AspNetCore.JwtAuthenticationOptions.JwtAuthenticationOptions() -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.get -> bool
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.set -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.AspNetCore.JwtChallengeContext
+NCode.Jwt.AspNetCore.JwtChallengeContext.AuthenticateFailure.get -> System.Exception?
+NCode.Jwt.AspNetCore.JwtChallengeContext.AuthenticateFailure.init -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.Error.get -> string?
+NCode.Jwt.AspNetCore.JwtChallengeContext.Error.set -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.JwtChallengeContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.JwtChallengeContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.StatusCode.get -> int
+NCode.Jwt.AspNetCore.JwtChallengeContext.StatusCode.set -> void
+NCode.Jwt.AspNetCore.JwtForbiddenContext
+NCode.Jwt.AspNetCore.JwtForbiddenContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.JwtForbiddenContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.JwtForbiddenContext.JwtForbiddenContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
 NCode.Jwt.AspNetCore.JwtMessageReceivedContext
 NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Fail(System.Exception! failure) -> void
 NCode.Jwt.AspNetCore.JwtMessageReceivedContext.JwtMessageReceivedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options) -> void

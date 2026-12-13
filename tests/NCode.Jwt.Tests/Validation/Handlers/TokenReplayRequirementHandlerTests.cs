@@ -300,5 +300,89 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
     }
 
+    [Fact]
+    public async Task HandleRequirementAsync_WhenAHandlerIsRegisteredAfterIt_IsJudgedLast()
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: true);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var parameters = CreatePolicy(key).AddRequirement(new TenantRequirement());
+
+        var result = await ValidateAsync(provider, token, parameters, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenAThousandPresentationsRunInParallel_AcceptsExactlyOne()
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var presentations = Enumerable
+            .Range(0, 1000)
+            .Select(_ =>
+                Task.Run(async () =>
+                    await ValidateAsync(provider, token, CreatePolicy(key), CancellationToken.None)
+                )
+            );
+
+        var results = await Task.WhenAll(presentations);
+
+        Assert.Single(results, result => result.IsValid);
+        Assert.Equal(
+            999,
+            results.Count(result => result.FailureCode == JwtValidationFailureCodes.TokenReplayed)
+        );
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenAnotherRequirementFails_TakesNoEntry()
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+
+        var first = await ValidateAsync(
+            provider,
+            token,
+            CreatePolicy(key).ValidateAudience("https://api.example"),
+            CancellationToken.None
+        );
+        var second = await ValidateAsync(
+            provider,
+            token,
+            CreatePolicy(key),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, first.FailureCode);
+        Assert.True(second.IsValid, second.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheRequirementIsAddedTwice_AcceptsTheTokenOnce()
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+
+        var first = await ValidateAsync(
+            provider,
+            token,
+            CreatePolicy(key).ValidateTokenReplay(),
+            CancellationToken.None
+        );
+        var second = await ValidateAsync(
+            provider,
+            token,
+            CreatePolicy(key),
+            CancellationToken.None
+        );
+
+        Assert.True(first.IsValid, first.Exception?.Message);
+        Assert.Equal(JwtValidationFailureCodes.TokenReplayed, second.FailureCode);
+    }
+
     #endregion
 }

@@ -76,7 +76,7 @@ internal sealed class DefaultJwtValidator(
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
     private ISecretKeyCollectionProvider SecretKeyCollectionProvider { get; } =
         secretKeyCollectionProvider;
-    private IReadOnlyCollection<IJwtValidationHandler> Handlers { get; } = [.. handlers];
+    private IReadOnlyCollection<IJwtValidationHandler> Handlers { get; } = OrderHandlers(handlers);
     private IClaimsIdentityFactory ClaimsIdentityFactory { get; } = claimsIdentityFactory;
 
     /// <inheritdoc />
@@ -177,6 +177,22 @@ internal sealed class DefaultJwtValidator(
 
         if (negative)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
+    }
+
+    // The replay handler runs after every other handler, so a refused token takes no entry. See ADR-1629 decision 7.
+    /// <summary>
+    /// Orders the handlers so each <see cref="TokenReplayRequirementHandler"/> comes after every other one.
+    /// </summary>
+    /// <param name="handlers">The registered handlers, in registration order.</param>
+    /// <returns>The handlers in the order the validator runs them.</returns>
+    private static IReadOnlyCollection<IJwtValidationHandler> OrderHandlers(
+        IEnumerable<IJwtValidationHandler> handlers
+    )
+    {
+        List<IJwtValidationHandler> registered = [.. handlers];
+        var others = registered.Where(handler => handler is not TokenReplayRequirementHandler);
+        var replay = registered.OfType<TokenReplayRequirementHandler>();
+        return [.. others, .. replay];
     }
 
     private JoseToken ParseCompact(string token)

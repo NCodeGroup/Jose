@@ -645,7 +645,7 @@
         "public sealed class DPoPNonceOptions"
       ],
       "summary": "Provides the settings of the in-memory `IDPoPNonceService` that `AddJoseLibrary` registers.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -658,7 +658,7 @@
         "public sealed class DPoPNonceValidationResult"
       ],
       "summary": "Represents the answer of an `IDPoPNonceService` to a proof's `nonce` claim.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -671,7 +671,7 @@
         "public sealed class DPoPProof"
       ],
       "summary": "Represents a DPoP proof whose structure, signature, HTTP binding, and freshness are valid (RFC 9449 §4.3).",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -697,7 +697,7 @@
         "public sealed class DPoPProofValidationParameters"
       ],
       "summary": "Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3).",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -710,7 +710,7 @@
         "public sealed class DPoPRequestValidationParameters"
       ],
       "summary": "Contains the request, the policy and the state-dependent expectations a DPoP proof is validated against.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -723,7 +723,7 @@
         "public sealed class DPoPRequestValidationResult"
       ],
       "summary": "Represents the outcome of validating the DPoP proof of a request: the proof when every check passes, or the code and reason of the first check that failed.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -736,7 +736,7 @@
         "public static class DPoPValidationFailureCodes"
       ],
       "summary": "The known codes of a DPoP request validation failure. Carried on `FailureCode` so a caller can tell why a request failed without matching on the text of the failure reason.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -749,7 +749,7 @@
         "public interface IDPoPNonceService"
       ],
       "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -775,7 +775,7 @@
         "public interface IDPoPRequestValidator"
       ],
       "summary": "Validates the DPoP proof of a request with four checks in order: the proof's own checks, the server's nonce, the key the request is bound to, and replay.",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {

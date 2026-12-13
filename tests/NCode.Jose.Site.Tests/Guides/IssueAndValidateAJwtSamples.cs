@@ -194,6 +194,44 @@ public class IssueAndValidateAJwtSamples
     }
 
     [Fact]
+    public async Task SiteJwtReplaySample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var (key, credentials) = CreateSigning(provider);
+        Claim[] claims = [new Claim("sub", "alice"), new Claim("jti", "b7f3c2e1")];
+        var issuer = "https://issuer.example";
+        var token = await IssueAsync(
+            provider,
+            credentials,
+            issuer,
+            claims,
+            CancellationToken.None
+        );
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteJwtReplay
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateIssuer("https://issuer.example")
+            .ValidateAudience("https://api.example")
+            .ValidateTokenLifeTime()
+            .ValidateTokenReplay();
+
+        var first = await validator.ValidateAsync(token, parameters, cancellationToken);
+        var second = await validator.ValidateAsync(token, parameters, cancellationToken);
+        var refusedAsReplayed =
+            first.IsValid
+            && second.FailureCode == JwtValidationFailureCodes.TokenReplayed;
+        // end-snippet
+
+        Assert.True(refusedAsReplayed);
+    }
+
+    [Fact]
     public async Task SiteJwtFailureCodeSample_Runs()
     {
         await using var provider = CreateProvider();

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The core packages' native AOT smoke application, which build/Test-AotSmoke.ps1 publishes and runs (ADR-1641).
+  <!-- The core packages' native AOT smoke application, which build/Test-AotSmoke.ps1 publishes and runs (ADR-1647).
        Reflection-based JSON is off in a JIT run too, so dotnet run checks the same paths without the native toolchain. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

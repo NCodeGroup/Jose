@@ -69,7 +69,7 @@ resolver supplies `NotSupportedException`.
 - [ADR-1627](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
   the DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
   replace.
-- [ADR-1641](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1641-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md):
+- [ADR-1647](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1647-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md):
   every shipping package is trim and AOT compatible unless its readme says otherwise, and JSON type information comes
   from the options' resolver.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0

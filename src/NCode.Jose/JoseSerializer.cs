@@ -320,7 +320,7 @@ internal partial class JoseSerializer(
 
     /// <summary>
     /// Gets the JSON metadata of <typeparamref name="T"/> that the resolver of <paramref name="options"/> supplies,
-    /// marking the options read-only first so that the metadata is cached (ADR-1641).
+    /// marking the options read-only first so that the metadata is cached (ADR-1647).
     /// </summary>
     /// <param name="options">The options whose type information resolver supplies the metadata.</param>
     /// <typeparam name="T">The type to serialize or deserialize.</typeparam>

@@ -28,7 +28,7 @@ public sealed class JoseSerializerOptions
     /// <summary>
     /// Gets the <see cref="JsonSerializerOptions"/> that is used for JSON serialization. Its type information comes from
     /// the source-generated metadata of the JSON types a JOSE header or payload holds, never from reflection: add a
-    /// resolver for a payload type of your own to its <c>TypeInfoResolverChain</c> (ADR-1641).
+    /// resolver for a payload type of your own to its <c>TypeInfoResolverChain</c> (ADR-1647).
     /// </summary>
     public JsonSerializerOptions JsonSerializerOptions { get; } =
         new(JsonSerializerDefaults.Web)

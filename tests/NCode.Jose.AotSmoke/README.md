@@ -5,7 +5,7 @@
 <!-- /template:package-header -->
 
 The native AOT smoke application of the core packages
-([ADR-1641](../../docs/decisions/1641-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md)):
+([ADR-1647](../../docs/decisions/1647-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md)):
 it round-trips a JWS, a JWE and a JWK Set with reflection-based JSON off. Nothing packs it. CI runs
 `build/Test-AotSmoke.ps1`, which publishes it with `PublishAot`, every warning an error, and checks its exit code and
 output; run it where the native toolchain is installed:

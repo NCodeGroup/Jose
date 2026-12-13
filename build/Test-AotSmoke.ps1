@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     Publishes the native AOT smoke application, tests/NCode.Jose.AotSmoke, runs it and checks its exit code and output
-    (ADR-1641).
+    (ADR-1647).
 .DESCRIPTION
     The publish treats every trim and AOT warning as an error, as every build does. It needs the native toolchain: the
     Desktop development with C++ workload of Visual Studio on Windows, clang on Linux. The check passes only when the

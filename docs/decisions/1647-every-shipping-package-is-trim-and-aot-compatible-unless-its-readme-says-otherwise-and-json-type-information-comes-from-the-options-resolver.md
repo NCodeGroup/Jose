@@ -1,4 +1,4 @@
-# 1641. Every shipping package is trim and AOT compatible unless its readme says otherwise, and JSON type information comes from the options' resolver
+# 1647. Every shipping package is trim and AOT compatible unless its readme says otherwise, and JSON type information comes from the options' resolver
 
 - **Status:** Accepted
 - **Date:** 2026-12-13

@@ -12,7 +12,7 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Encrypts a payload as a JWE with ECDH-ES key agreement, A256GCM and DEFLATE compression, and decrypts it
-/// (ADR-1641).
+/// (ADR-1647).
 /// </summary>
 internal static class JweRoundTrip
 {

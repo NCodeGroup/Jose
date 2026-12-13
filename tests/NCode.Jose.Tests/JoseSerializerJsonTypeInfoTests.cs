@@ -15,7 +15,7 @@ namespace NCode.Jose.Tests;
 /// <summary>
 /// Proves that the JOSE serializer reads and writes JSON only through the type information of the options in play:
 /// the default options resolve the JOSE types from a source-generated context alone, a caller's own type needs a
-/// resolver the caller adds, and options without a resolver are refused (ADR-1641).
+/// resolver the caller adds, and options without a resolver are refused (ADR-1647).
 /// </summary>
 public sealed class JoseSerializerJsonTypeInfoTests
 {

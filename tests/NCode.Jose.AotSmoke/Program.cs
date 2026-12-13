@@ -7,7 +7,7 @@ using NCode.Secrets;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Runs each round trip of the core packages, printing one line for each and then the verdict (ADR-1641).
+/// Runs each round trip of the core packages, printing one line for each and then the verdict (ADR-1647).
 /// </summary>
 internal static class Program
 {

@@ -10,7 +10,7 @@ namespace NCode.Jose;
 /// <summary>
 /// The source-generated JSON metadata of every type NCode.Jose writes or reads in a JOSE header or payload through
 /// <see cref="JoseSerializerOptions.JsonSerializerOptions"/>, so a trimmed or native AOT application serializes them
-/// without reflection (ADR-1641).
+/// without reflection (ADR-1647).
 /// </summary>
 [JsonSerializable(typeof(object))]
 [JsonSerializable(typeof(string))]

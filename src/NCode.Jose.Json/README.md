@@ -15,7 +15,7 @@ The package is trim and native AOT compatible. `ObjectJsonConverter` reads a JSO
 by its runtime type, through the type information that the resolver of the options in play supplies, never by
 reflection of its own: in a trimmed or native AOT application, that resolver supplies `Dictionary<string, object>`,
 `List<object>` and each type a graph holds
-([ADR-1641](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1641-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md)).
+([ADR-1647](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1647-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md)).
 
 ## Registration
 

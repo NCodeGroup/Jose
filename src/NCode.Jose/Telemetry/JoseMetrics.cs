@@ -13,8 +13,9 @@ namespace NCode.Jose.Telemetry;
 // See ADR-1635 to ADR-1637.
 // AlgorithmAttribute to Other are the vocabulary of every package (ADR-1636 decision 6), and other packages copy them,
 // since this class is internal: JwtMetrics in NCode.Jwt and SdJwtMetrics in NCode.Jwt.SdJwt copy each of them but
-// EncryptionAlgorithmAttribute, and DiscoveryMetrics in NCode.Jose.Discovery copies OutcomeAttribute,
-// ErrorTypeAttribute, Success, Failure and Other. A change to one is made in each copy that holds it.
+// EncryptionAlgorithmAttribute, CoseMetrics in NCode.Cose and CwtMetrics in NCode.Cwt copy OutcomeAttribute to Other,
+// and DiscoveryMetrics in NCode.Jose.Discovery copies OutcomeAttribute, ErrorTypeAttribute, Success, Failure and Other.
+// A change to one is made in each copy that holds it.
 internal sealed class JoseMetrics
 {
     /// <summary>

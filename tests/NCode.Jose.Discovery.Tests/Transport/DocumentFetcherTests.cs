@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -352,6 +353,26 @@ public class DocumentFetcherTests : IDisposable
             exception.Message
         );
         Assert.Same(failure, exception.InnerException);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheBodyCannotBeDecompressed_ThrowsFetchFailedAroundTheFailure()
+    {
+        // The primary handler decompresses a br body through a BrotliStream, as this content does.
+        byte[] corrupt = [.. Enumerable.Repeat((byte)0xff, 32)];
+        var decompressing = new BrotliStream(new MemoryStream(corrupt), CompressionMode.Decompress);
+        var content = new StreamContent(decompressing);
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse(DiscoveryMediaTypes.JwkSet);
+        DefaultStub.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks could not be read.",
+            exception.Message
+        );
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
     }
 
     #endregion

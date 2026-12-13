@@ -43,6 +43,13 @@ public class JoseSerializerOptionsTests
     [InlineData(typeof(IReadOnlyDictionary<string, object>))]
     [InlineData(typeof(JsonElement))]
     [InlineData(typeof(JsonObject))]
+    [InlineData(typeof(byte))]
+    [InlineData(typeof(sbyte))]
+    [InlineData(typeof(short))]
+    [InlineData(typeof(ushort))]
+    [InlineData(typeof(uint))]
+    [InlineData(typeof(float))]
+    [InlineData(typeof(HashSet<object>))]
     public void JsonSerializerOptions_WhenNotSet_ResolvesEachJoseType(Type type)
     {
         var options = new JoseSerializerOptions();

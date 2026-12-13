@@ -98,6 +98,12 @@ NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!)
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element) -> bool
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryCreateJsonWebKey(System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+NCode.Jose.Replay.IReplayCache
+NCode.Jose.Replay.IReplayCache.TryAddAsync(string! key, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+NCode.Jose.Replay.MemoryReplayCacheOptions
+NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.get -> int
+NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.set -> void
+NCode.Jose.Replay.MemoryReplayCacheOptions.MemoryReplayCacheOptions() -> void
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element) -> bool
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryCreateJsonWebKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
 virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool

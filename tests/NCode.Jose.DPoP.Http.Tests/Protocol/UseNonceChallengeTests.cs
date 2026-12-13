@@ -174,6 +174,35 @@ public class UseNonceChallengeTests
     }
 
     [Fact]
+    public async Task IsInBodyAsync_WhenTheLengthIsAtTheLimit_ReturnsTrue()
+    {
+        var bytes = SecureEncoding.UTF8.GetBytes(
+            UseNonceBody.PadRight(UseNonceChallenge.MaxErrorBodySize)
+        );
+        Assert.Equal(UseNonceChallenge.MaxErrorBodySize, bytes.Length);
+        using var response = CreateError(new ByteArrayContent(bytes));
+
+        var result = await UseNonceChallenge.IsInBodyAsync(response, CancellationToken.None);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task IsInBodyAsync_WhenAnUnsizedBodyIsAtTheLimit_ReturnsTrue()
+    {
+        var bytes = SecureEncoding.UTF8.GetBytes(
+            UseNonceBody.PadRight(UseNonceChallenge.MaxErrorBodySize)
+        );
+        Assert.Equal(UseNonceChallenge.MaxErrorBodySize, bytes.Length);
+        using var content = new UnsizedContent(bytes);
+        using var response = CreateError(content);
+
+        var result = await UseNonceChallenge.IsInBodyAsync(response, CancellationToken.None);
+
+        Assert.True(result);
+    }
+
+    [Fact]
     public async Task IsInBodyAsync_WhenTheLengthIsOverTheLimit_ReturnsFalseWithoutReadingIt()
     {
         var bytes = new byte[UseNonceChallenge.MaxErrorBodySize + 1];

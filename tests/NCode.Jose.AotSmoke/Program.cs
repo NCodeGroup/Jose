@@ -2,12 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Cose;
+using NCode.Cwt;
+using NCode.Jose.EdDsa;
+using NCode.Jose.Secp256k1;
+using NCode.Jwt;
+using NCode.Jwt.SdJwt;
 using NCode.Secrets;
 
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Runs each round trip of the core packages, printing one line for each and then the verdict (ADR-1647).
+/// Runs each round trip of the packages, printing one line for each and then the verdict (ADR-1647).
 /// </summary>
 internal static class Program
 {
@@ -19,7 +25,9 @@ internal static class Program
     private static async Task<int> Main()
     {
         var services = new ServiceCollection();
-        services.AddSecretsLibrary().AddJoseLibrary();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary().AddEdDsa().AddSecp256k1();
+        jose.AddJwtLibrary().AddSdJwt();
+        jose.AddCoseLibrary().AddCwtLibrary();
         await using var provider = services.BuildServiceProvider();
 
         var roundTrips = new (string Name, Func<ValueTask<bool>> RunAsync)[]
@@ -27,6 +35,7 @@ internal static class Program
             ("jws", () => JwsRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("jwe", () => JweRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("jwk set", () => ValueTask.FromResult(JwkSetRoundTrip.Run())),
+            ("jwt", () => JwtRoundTrip.RunAsync(provider, CancellationToken.None)),
         };
 
         var passed = true;

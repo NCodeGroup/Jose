@@ -119,6 +119,57 @@ public class MemoryReplayCacheTests
     }
 
     [Fact]
+    public async Task TryAddAsync_WhenAnEarlierExpiryIsAddedLater_RemovesItOnceExpired()
+    {
+        var cache = CreateCache(maxEntries: 2);
+        var now = TimeProvider.GetUtcNow();
+        Assert.True(
+            await cache.TryAddAsync("jwt:first", now.AddMinutes(5), CancellationToken.None)
+        );
+        Assert.True(
+            await cache.TryAddAsync("jwt:second", now.AddMinutes(1), CancellationToken.None)
+        );
+        TimeProvider.Advance(TimeSpan.FromMinutes(2));
+
+        var added = await cache.TryAddAsync(
+            "jwt:third",
+            now.AddMinutes(10),
+            CancellationToken.None
+        );
+
+        Assert.True(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenAFullCacheRefusedAKey_AddsItOnceTheEarliestEntryExpires()
+    {
+        var cache = CreateCache(maxEntries: 2);
+        var now = TimeProvider.GetUtcNow();
+        Assert.True(
+            await cache.TryAddAsync("jwt:first", now.AddMinutes(1), CancellationToken.None)
+        );
+        Assert.True(
+            await cache.TryAddAsync("jwt:second", now.AddMinutes(3), CancellationToken.None)
+        );
+        TimeProvider.Advance(TimeSpan.FromMinutes(2));
+        Assert.True(
+            await cache.TryAddAsync("jwt:third", now.AddMinutes(10), CancellationToken.None)
+        );
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await cache.TryAddAsync("jwt:fourth", now.AddMinutes(10), CancellationToken.None)
+        );
+        TimeProvider.Advance(TimeSpan.FromMinutes(2));
+
+        var added = await cache.TryAddAsync(
+            "jwt:fourth",
+            now.AddMinutes(10),
+            CancellationToken.None
+        );
+
+        Assert.True(added);
+    }
+
+    [Fact]
     public async Task TryAddAsync_WhenOneKeyIsAddedConcurrently_ReturnsTrueOnce()
     {
         var cache = CreateCache();

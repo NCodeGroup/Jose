@@ -38,9 +38,11 @@ refuses a missing or unknown one with `use_dpop_nonce` and the nonce to send.**
    ([ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md));
    every proof then needs an accepted nonce, which meets RFC 9449 §11.3 without state per client. While it is `false`, a
    proof's `nonce` claim is not checked.
-3. **The default.** `DefaultDPoPNonceService` (`NCode.Jose`), which `AddJoseLibrary` registers with `TryAddSingleton`,
+3. **The default.** `MemoryDPoPNonceService` (`NCode.Jose`), which `AddJoseLibrary` registers with `TryAddSingleton`,
    keeps a current and a previous nonce in memory, each 16 bytes from `RandomNumberGenerator` written in base64url
-   without padding: 22 characters, all NQCHAR, and unpredictable. A nonce is a challenge that any caller receives, not a
+   without padding: 22 characters, all NQCHAR, and unpredictable. It is named for how it works, as the first carve-out
+   of [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md) says, since
+   a host's own service over shared state is another variant. A nonce is a challenge that any caller receives, not a
    credential the application issues, so project-template ADR-0146 decision 4's 256 bits do not apply.
 4. **Rotation.** When the current nonce is older than `DPoPNonceOptions.RotationPeriod` by the registered
    `TimeProvider`, the next call makes a fresh current nonce and keeps the replaced one as the previous. A nonce is
@@ -88,6 +90,8 @@ refuses a missing or unknown one with `use_dpop_nonce` and the nonce to send.**
   — the DPoP request validator
 - [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
   — a replay cache or nonce service that cannot answer
+- [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md) — the name of
+  a canonical implementation and its carve-outs
 - [project-template ADR-0106](project-template/0106-configuration-binds-strictly-and-is-validated-at-startup.md) —
   configuration validated at startup
 - [project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)

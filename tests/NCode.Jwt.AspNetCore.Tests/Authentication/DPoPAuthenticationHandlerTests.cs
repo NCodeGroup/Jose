@@ -862,18 +862,23 @@ public class DPoPAuthenticationHandlerTests
     #endregion
 
     /// <summary>
-    /// A nonce service that cannot answer: every call throws, as an unreachable service does.
+    /// A nonce service that cannot answer: every call returns a faulted task, as an unreachable service does.
     /// </summary>
     private sealed class ThrowingNonceService : IDPoPNonceService
     {
         /// <inheritdoc />
         public ValueTask<string> IssueNonceAsync(CancellationToken cancellationToken) =>
-            throw new InvalidOperationException("The nonce service is unreachable.");
+            ValueTask.FromException<string>(
+                new InvalidOperationException("The nonce service is unreachable.")
+            );
 
         /// <inheritdoc />
         public ValueTask<DPoPNonceValidationResult> ValidateNonceAsync(
             string? nonce,
             CancellationToken cancellationToken
-        ) => throw new InvalidOperationException("The nonce service is unreachable.");
+        ) =>
+            ValueTask.FromException<DPoPNonceValidationResult>(
+                new InvalidOperationException("The nonce service is unreachable.")
+            );
     }
 }

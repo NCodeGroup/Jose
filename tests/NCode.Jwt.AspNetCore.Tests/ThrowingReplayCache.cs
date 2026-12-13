@@ -6,7 +6,7 @@ using NCode.Jose.Replay;
 namespace NCode.Jwt.AspNetCore.Tests;
 
 /// <summary>
-/// A replay cache that cannot answer: every call throws, as an unreachable cache does.
+/// A replay cache that cannot answer: every call returns a faulted task, as an unreachable cache does.
 /// </summary>
 internal sealed class ThrowingReplayCache : IReplayCache
 {
@@ -15,5 +15,8 @@ internal sealed class ThrowingReplayCache : IReplayCache
         string key,
         DateTimeOffset expiresAt,
         CancellationToken cancellationToken
-    ) => throw new InvalidOperationException("The replay cache is unreachable.");
+    ) =>
+        ValueTask.FromException<bool>(
+            new InvalidOperationException("The replay cache is unreachable.")
+        );
 }

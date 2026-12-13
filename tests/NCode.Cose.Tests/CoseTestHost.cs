@@ -30,6 +30,7 @@ internal sealed class CoseTestHost : IAsyncDisposable
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
+        serviceCollection.AddMetrics();
         serviceCollection.AddSingleton<TimeProvider>(TimeProvider);
         if (randomSource is not null)
             serviceCollection.AddSingleton<ICoseRandomSource>(randomSource);

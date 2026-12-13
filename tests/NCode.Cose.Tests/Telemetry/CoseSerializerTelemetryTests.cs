@@ -1,0 +1,530 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
+using NCode.Buffers;
+using NCode.Cose.Algorithms;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cose.Tests.Telemetry;
+
+// Each test reads its own container's measurements, and the spans under a parent activity it starts (ADR-1635).
+public class CoseSerializerTelemetryTests
+{
+    private const string KeyIdText = "kid-text-3a9e";
+    private const string ContentText = "This is the content.";
+
+    /// <summary>
+    /// The name of the meter, as ADR-1636 decision 1 gives it.
+    /// </summary>
+    private const string MeterName = "NCode.Cose";
+
+    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
+
+    /// <summary>
+    /// Collects the measurements of the named duration histogram in the host's container.
+    /// </summary>
+    /// <param name="host">The host that owns the meter factory.</param>
+    /// <param name="name">The name of the instrument.</param>
+    /// <returns>The collector.</returns>
+    private static MetricCollector<double> CreateCollector(CoseTestHost host, string name) =>
+        new(host.Services.GetRequiredService<IMeterFactory>(), MeterName, name);
+
+    /// <summary>
+    /// Creates a P-256 key with the identifier <see cref="KeyIdText"/>.
+    /// </summary>
+    /// <param name="host">The host that holds the key factory.</param>
+    /// <param name="x">The hexadecimal X coordinate.</param>
+    /// <param name="y">The hexadecimal Y coordinate.</param>
+    /// <param name="d">The hexadecimal private value, or <see langword="null"/> for a public key.</param>
+    /// <returns>The key.</returns>
+    private static SecretKey CreateEcKey(CoseTestHost host, string x, string y, string? d) =>
+        CoseTestKeys.CreateEcP256(host.KeyFactory, x, y, d, KeyIdText);
+
+    /// <summary>
+    /// Creates a symmetric key with the identifier <see cref="KeyIdText"/>.
+    /// </summary>
+    /// <param name="host">The host that holds the key factory.</param>
+    /// <param name="hex">The hexadecimal key bytes.</param>
+    /// <returns>The key.</returns>
+    private static SecretKey CreateSymmetricKey(CoseTestHost host, string hex) =>
+        CoseTestKeys.CreateSymmetric(host.KeyFactory, hex, KeyIdText);
+
+    /// <summary>
+    /// Signs the content as an <c>ES256</c> <c>COSE_Sign1</c> message.
+    /// </summary>
+    /// <param name="host">The host that holds the serializer.</param>
+    /// <param name="cancellationToken">The token that cancels the signing.</param>
+    /// <returns>The task whose result is the encoded message.</returns>
+    private static async ValueTask<byte[]> SignAsync(
+        CoseTestHost host,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        return await host.Serializer.EncodeSign1Async(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.Es256),
+            new CoseEncodingOptions(),
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Creates the policy that accepts an <c>ES256</c> message verified by the given public key.
+    /// </summary>
+    /// <param name="host">The host that holds the key factory.</param>
+    /// <param name="x">The hexadecimal X coordinate.</param>
+    /// <param name="y">The hexadecimal Y coordinate.</param>
+    /// <returns>The parameters.</returns>
+    private static CoseVerificationParameters CreateVerification(
+        CoseTestHost host,
+        string x,
+        string y
+    ) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [CreateEcKey(host, x, y, d: null)],
+        };
+
+    /// <summary>
+    /// Encrypts the content as an <c>A128GCM</c> <c>COSE_Encrypt0</c> message.
+    /// </summary>
+    /// <param name="host">The host that holds the serializer.</param>
+    /// <returns>The encoded message.</returns>
+    private static byte[] Encrypt(CoseTestHost host) =>
+        host.Serializer.EncodeEncrypt0(
+            Content,
+            new CoseCredentials(
+                CreateSymmetricKey(host, CoseTestKeys.AesKey),
+                CoseAlgorithms.A128Gcm
+            ),
+            new CoseEncodingOptions()
+        );
+
+    /// <summary>
+    /// Creates the policy that accepts an <c>A128GCM</c> message decrypted by the given key.
+    /// </summary>
+    /// <param name="host">The host that holds the key factory.</param>
+    /// <param name="hex">The hexadecimal key bytes.</param>
+    /// <returns>The parameters.</returns>
+    private static CoseDecryptionParameters CreateDecryption(CoseTestHost host, string hex) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            Keys = [CreateSymmetricKey(host, hex)],
+        };
+
+    #region EncodeSign1Async Tests
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenAwaited_LeavesTheCallersActivityCurrent()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var callersActivity = Activity.Current;
+
+        await SignAsync(host, CancellationToken.None);
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenTheCredentialsAreNullAndASpanListens_ReturnsAFaultedTask()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var signing = host
+            .Serializer.EncodeSign1Async(
+                Content,
+                null!,
+                new CoseEncodingOptions(),
+                CancellationToken.None
+            )
+            .AsTask();
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => signing);
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenAMessageIsSigned_RecordsTheSignDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.sign.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        await SignAsync(host, CancellationToken.None);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.sign");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("sign1", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.False(tags.ContainsKey("error.type"));
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("ES256", span.GetTagItem("ncode.cose.algorithm"));
+        Assert.Equal("sign1", span.GetTagItem("ncode.cose.message_type"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenAMessageIsSigned_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.sign.duration");
+
+        await SignAsync(host, CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    #endregion
+
+    #region EncodeSignAsync Tests
+
+    [Fact]
+    public async Task EncodeSignAsync_WhenAMessageIsSigned_RecordsTheFirstSignersAlgorithm()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.sign.duration");
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var signer = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+
+        await host.Serializer.EncodeSignAsync(
+            Content,
+            [signer],
+            new CoseEncodingOptions(),
+            CancellationToken.None
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("sign", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    #endregion
+
+    #region EncodeMac0 Tests
+
+    [Fact]
+    public async Task EncodeMac0_WhenASpanListens_LeavesTheCallersActivityCurrent()
+    {
+        await using var host = new CoseTestHost();
+        var key = CreateSymmetricKey(host, CoseTestKeys.HmacKey);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var callersActivity = Activity.Current;
+
+        host.Serializer.EncodeMac0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+            new CoseEncodingOptions()
+        );
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
+    [Fact]
+    public async Task EncodeMac0_WhenTheCredentialsAreNullAndASpanListens_ThrowsArgumentNullException()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        Assert.Throws<ArgumentNullException>(() =>
+            host.Serializer.EncodeMac0(Content, null!, new CoseEncodingOptions())
+        );
+    }
+
+    [Fact]
+    public async Task EncodeMac0_WhenAMessageIsAuthenticated_RecordsTheMacDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.mac.duration");
+        var key = CreateSymmetricKey(host, CoseTestKeys.HmacKey);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        host.Serializer.EncodeMac0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+            new CoseEncodingOptions()
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.mac");
+        Assert.Equal("HMAC 256/256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("mac0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.False(tags.ContainsKey("error.type"));
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("mac0", span.GetTagItem("ncode.cose.message_type"));
+    }
+
+    [Fact]
+    public async Task EncodeMac0_WhenTheKeyIsTooShort_RecordsTheExceptionType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.mac.duration");
+        var key = CreateSymmetricKey(host, CoseTestKeys.AesKey);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac0(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+                new CoseEncodingOptions()
+            )
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.mac");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentException", tags["error.type"]);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Null(span.StatusDescription);
+    }
+
+    #endregion
+
+    #region EncodeMac Tests
+
+    [Fact]
+    public async Task EncodeMac_WhenAMessageIsAuthenticated_RecordsTheContentAlgorithm()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.mac.duration");
+        var key = CreateSymmetricKey(host, CoseTestKeys.HmacKey);
+        var recipient = new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct));
+
+        host.Serializer.EncodeMac(
+            Content,
+            new CoseRecipients(CoseAlgorithms.HmacSha256, [recipient]),
+            new CoseEncodingOptions()
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("HMAC 256/256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("mac", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    #endregion
+
+    #region EncodeEncrypt0 Tests
+
+    [Fact]
+    public async Task EncodeEncrypt0_WhenAMessageIsEncrypted_RecordsTheEncryptDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.encrypt.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        Encrypt(host);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.encrypt");
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("encrypt0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("A128GCM", span.GetTagItem("ncode.cose.algorithm"));
+    }
+
+    #endregion
+
+    #region EncodeEncrypt Tests
+
+    [Fact]
+    public async Task EncodeEncrypt_WhenAMessageIsEncrypted_RecordsTheContentAlgorithm()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.encrypt.duration");
+        var key = CreateSymmetricKey(host, CoseTestKeys.AesKey);
+        var recipient = new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct));
+
+        host.Serializer.EncodeEncrypt(
+            Content,
+            new CoseRecipients(CoseAlgorithms.A128Gcm, [recipient]),
+            new CoseEncodingOptions()
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("encrypt", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    #endregion
+
+    #region Verify Tests
+
+    [Fact]
+    public async Task Verify_WhenTheSignatureFails_LeavesTheCallersActivityCurrent()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(host, CancellationToken.None);
+        var parameters = CreateVerification(host, CoseTestKeys.CwtX, CoseTestKeys.CwtY);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var callersActivity = Activity.Current;
+
+        Assert.Throws<CoseException>(() => host.Serializer.Verify(message, parameters));
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheParametersAreNullAndASpanListens_ThrowsArgumentNullException()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        Assert.Throws<ArgumentNullException>(() => host.Serializer.Verify(Content, null!));
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheSignatureVerifies_RecordsTheVerifyDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(host, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        var parameters = CreateVerification(host, CoseTestKeys.EcP256X, CoseTestKeys.EcP256Y);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        host.Serializer.Verify(message, parameters);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("sign1", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.False(tags.ContainsKey("error.type"));
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("sign1", span.GetTagItem("ncode.cose.message_type"));
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheSignatureFails_RecordsTheFailureCode()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(host, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        var parameters = CreateVerification(host, CoseTestKeys.CwtX, CoseTestKeys.CwtY);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Verify(message, parameters)
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(exception.FailureCode, tags["error.type"]);
+        Assert.Equal(exception.FailureCode, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheSignatureFails_RecordsNoMessageKeyOrExceptionText()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(host, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        var parameters = CreateVerification(host, CoseTestKeys.CwtX, CoseTestKeys.CwtY);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Verify(message, parameters)
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify");
+        List<string> recorded = [span.OperationName, span.StatusDescription ?? ""];
+        recorded.AddRange(tags.Select(tag => $"{tag.Key}={tag.Value}"));
+        recorded.AddRange(span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
+        var messageText = BinaryTextEncoding.EncodeToString(message, BinaryTextFormat.HexUpper);
+        string[] secrets = [KeyIdText, ContentText, messageText, exception.Message];
+        Assert.DoesNotContain(recorded, text => secrets.Any(secret => text.Contains(secret)));
+        Assert.Empty(span.Events);
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheMessageIsNotCose_RecordsOther()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        var parameters = CreateVerification(host, CoseTestKeys.EcP256X, CoseTestKeys.EcP256Y);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Verify(new byte[] { 0xA0 }, parameters)
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("_OTHER", tags["ncode.cose.algorithm"]);
+        Assert.Equal("_OTHER", tags["ncode.cose.message_type"]);
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(exception.FailureCode, tags["error.type"]);
+    }
+
+    #endregion
+
+    #region Decrypt Tests
+
+    [Fact]
+    public async Task Decrypt_WhenTheMessageDecrypts_RecordsTheDecryptDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, CoseTestKeys.AesKey);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        host.Serializer.Decrypt(message, parameters);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.decrypt");
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("encrypt0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("encrypt0", span.GetTagItem("ncode.cose.message_type"));
+    }
+
+    [Fact]
+    public async Task Decrypt_WhenTheKeyIsWrong_RecordsTheFailureCode()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, "000102030405060708090A0B0C0D0E0F");
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(message, parameters)
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(exception.FailureCode, tags["error.type"]);
+    }
+
+    #endregion
+}

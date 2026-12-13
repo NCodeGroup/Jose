@@ -17,6 +17,7 @@ The package registers nothing: `AddDiscoveryLibrary()` from `NCode.Jose.Discover
 
 ## Documentation
 
+- [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1614](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1614-remote-key-sets-and-provider-metadata-are-the-package-pair-ncode-jose-discovery-which-fetches-through-ihttpclientfactory.md):
   remote key sets are the package pair NCode.Jose.Discovery.
 - NCode.Jose is pre-release: its API changes without a deprecation cycle until 1.0.0

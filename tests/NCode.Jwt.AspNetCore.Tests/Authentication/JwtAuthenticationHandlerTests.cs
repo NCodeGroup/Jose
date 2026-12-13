@@ -19,7 +19,6 @@ using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
-using NCode.PropertyBag;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
@@ -1170,23 +1169,6 @@ public class JwtAuthenticationHandlerTests
             Raised.Add("AuthenticationFailed");
             FailureCode = context.ValidationResult.FailureCode;
             return base.AuthenticationFailedAsync(context, cancellationToken);
-        }
-    }
-
-    /// <summary>
-    /// A JWT validator that refuses every token with the exception it holds.
-    /// </summary>
-    private sealed class RefusingValidator(Exception exception) : IJwtValidator
-    {
-        public ValueTask<JwtValidationResult> ValidateAsync(
-            string token,
-            JwtValidationParameters parameters,
-            CancellationToken cancellationToken
-        )
-        {
-            var propertyBag = parameters.PropertyBag.CreateChild();
-            var result = JwtValidationResult.Fail(parameters, propertyBag, token, exception);
-            return ValueTask.FromResult(result);
         }
     }
 }

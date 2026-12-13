@@ -12,17 +12,20 @@ decision 5 leaves the replay, server-nonce and token-binding checks to the calle
 `IDPoPProofService.TryValidateProof` is synchronous and holds no state
 (`src/NCode.Jose.Abstractions/DPoP/IDPoPProofService.cs`, `NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12).
 
-RFC 9449 §4.3 lists a server's checks of a proof, among them item 10, the `nonce` when the server provided one, and
+RFC 9449 §4.3 lists a server's checks of a proof, among them item 1, that there is not more than one `DPoP` header
+field, which only the transport sees (ADR-1580 decision 6), item 10, the `nonce` when the server provided one, and
 item 12, at a protected resource, the `ath` and that the token's bound key is the proof's; the checks "may be performed
-in any order". RFC 9449 §11.1 stores each `jti` for the window in which the proof would be accepted.
+in any order". RFC 9449 §11.1: a server can store the `jti` of each proof for the window in which the proof would be
+accepted.
 
 A cache or nonce that a host's instances share is reached over the network, so a check that reads one is asynchronous.
 
 ## Decision
 
-**`IDPoPRequestValidator` makes every check RFC 9449 §4.3 asks of a server: the stateless checks of
-`IDPoPProofService`, then the nonce, binding and replay checks, the replay check last, over an `IDPoPNonceService` and
-an `IReplayCache` whose implementations hold the state and which a host can replace.**
+**`IDPoPRequestValidator` makes every check RFC 9449 §4.3 asks of a server but the count of `DPoP` header fields, which
+stays with the caller's transport: the stateless checks of `IDPoPProofService`, then the nonce, binding and replay
+checks, the replay check last, over an `IDPoPNonceService` and an `IReplayCache` whose implementations hold the state
+and which a host can replace.**
 
 1. **The proof service.** `IDPoPProofService` keeps ADR-1580 decisions 1 to 4 and 6 and holds no state;
    `IDPoPRequestValidator` calls its `TryValidateProof` first.
@@ -36,7 +39,8 @@ an `IReplayCache` whose implementations hold the state and which a host can repl
    and `ExpectedJwkThumbprint`, the JWK thumbprint the request is bound to, or null
    ([ADR-1632](1632-a-dpop-bound-tokens-cnf-jkt-must-equal-the-proofs-jwk-thumbprint-compared-ordinally-and-an-unbound-token-is-refused-with-a-proof.md)).
 4. **The order.** (1) `TryValidateProof`, refused with `invalid_dpop_proof`; (2) when `RequireNonce` is set, the nonce
-   through `IDPoPNonceService` (ADR-1631), refused with `use_dpop_nonce`; (3) the binding (ADR-1632), refused with
+   through `IDPoPNonceService` (ADR-1631), refused with `use_dpop_nonce`, or failed with `nonce_service_unavailable`
+   when the service cannot answer (ADR-1630 decision 8); (3) the binding (ADR-1632), refused with
    `dpop_binding_mismatch`; (4) last, the replay check through `IReplayCache`
    ([ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md),
    [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)),
@@ -44,9 +48,9 @@ an `IReplayCache` whose implementations hold the state and which a host can repl
    ([ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)).
    The first failure ends the validation, so a proof another check refuses takes no replay entry.
 5. **The result.** `DPoPRequestValidationResult` has `IsValid`; `Proof`, the `DPoPProof` of a valid proof;
-   `FailureCode`, `FailureReason` and `Exception`, the cache's exception when the replay cache failed (ADR-1630); and
-   `Nonce`, a nonce for the response's `DPoP-Nonce` header, or null (ADR-1631). A failure reason never holds the proof
-   or the access token
+   `FailureCode`, `FailureReason` and `Exception`, the exception of a replay cache or nonce service that failed
+   (ADR-1630); and `Nonce`, a nonce for the response's `DPoP-Nonce` header, or null (ADR-1631). A failure reason never
+   holds the proof or the access token
    ([ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)
    decision 6).
 6. **The codes.** `DPoPValidationFailureCodes`, a static class of `const string` in `NCode.Jose.Abstractions`,
@@ -57,9 +61,10 @@ an `IReplayCache` whose implementations hold the state and which a host can repl
    | --- | --- | --- | --- |
    | `InvalidProof` | `invalid_dpop_proof` | a check of `IDPoPProofService` fails | `invalid_dpop_proof` |
    | `UseNonce` | `use_dpop_nonce` | `RequireNonce` is set and the nonce is missing or refused | `use_dpop_nonce` |
-   | `BindingMismatch` | `dpop_binding_mismatch` | the proof's key is not the one the request is bound to | `invalid_token` |
+   | `BindingMismatch` | `dpop_binding_mismatch` | the proof's key is not the one the request is bound to, or an access token is bound to no key | `invalid_token` |
    | `ProofReplayed` | `dpop_proof_replayed` | the replay cache holds the proof's key | `invalid_dpop_proof` |
    | `ReplayCacheUnavailable` | `replay_cache_unavailable` | the replay cache cannot answer | none: 503 (ADR-1630) |
+   | `NonceServiceUnavailable` | `nonce_service_unavailable` | the nonce service cannot answer | none: 503 (ADR-1630) |
 
    The last column follows RFC 9449 §7.1, which names `invalid_dpop_proof` for an invalid proof and answers a failed
    binding with `invalid_token` (Figure 16), and §9; the caller writes the answer, such as the `DPoP` scheme of
@@ -100,7 +105,7 @@ an `IReplayCache` whose implementations hold the state and which a host can repl
 - [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)
   — replay keys and lifetimes
 - [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
-  — a replay cache that cannot answer
+  — a replay cache or nonce service that cannot answer
 - [ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md)
   — the DPoP server nonce
 - [ADR-1632](1632-a-dpop-bound-tokens-cnf-jkt-must-equal-the-proofs-jwk-thumbprint-compared-ordinally-and-an-unbound-token-is-refused-with-a-proof.md)

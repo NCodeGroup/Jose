@@ -40,8 +40,8 @@ services.AddSecretsLibrary().AddJoseLibrary();
 The package is trim and native AOT compatible, as are `NCode.Jose.Abstractions`, `NCode.Jose.Json`, `NCode.Jose.Time`
 and `NCode.Jwk`. `JoseSerializerOptions.JsonSerializerOptions` reads and writes the JSON types of JOSE headers and
 payloads, such as strings, numbers, `Dictionary<string, object>` and `JsonElement`, from source-generated metadata,
-never by reflection. For a payload type of your own, add a resolver that supplies it, such as your
-`JsonSerializerContext`:
+never by reflection. For a payload or claim value of another type, such as a class of your own, an array of numbers or
+a `Dictionary<string, string>`, add a resolver that supplies it, such as your `JsonSerializerContext`:
 `services.Configure<JoseSerializerOptions>(options => options.JsonSerializerOptions.TypeInfoResolverChain.Add(MyJsonContext.Default))`,
 or pass options whose `TypeInfoResolver` supplies it; an application that doesn't trim may add a
 `DefaultJsonTypeInfoResolver`. Options without a `TypeInfoResolver` throw `InvalidOperationException`, and a type no

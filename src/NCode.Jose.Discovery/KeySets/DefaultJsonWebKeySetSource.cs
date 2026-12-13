@@ -4,6 +4,7 @@
 using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NCode.Jose.Discovery.Caching;
 using NCode.Jose.Discovery.Logging;
 using NCode.Jose.Discovery.Transport;
 using NCode.Secrets.Keys;
@@ -78,7 +79,7 @@ internal class DefaultJsonWebKeySetSource(
 
             if (coolingDown && Fetch is null && LastFailure is { } failure)
             {
-                if (current is not null && now < current.ExpiresAt + settings.StaleLifetime)
+                if (current is not null && now < current.StaleUntil(settings.StaleLifetime))
                 {
                     return current.Keys;
                 }
@@ -124,7 +125,7 @@ internal class DefaultJsonWebKeySetSource(
             var fetched = await Fetcher.FetchAsync(request, cancellationToken);
 
             var now = TimeProvider.GetUtcNow();
-            var expiresAt = now + fetched.Lifetime;
+            var expiresAt = ExpiryTime.Add(now, fetched.Lifetime);
             CachedKeySet next;
             if (fetched.NotModified && held is not null)
             {
@@ -186,7 +187,7 @@ internal class DefaultJsonWebKeySetSource(
         var redacted = DiscoveryAddress.Redact(address);
         if (held is not null)
         {
-            var staleUntil = held.ExpiresAt + settings.StaleLifetime;
+            var staleUntil = held.StaleUntil(settings.StaleLifetime);
             if (now < staleUntil)
             {
                 Logger.StaleKeySetServed(redacted, exception.FailureCode, staleUntil);

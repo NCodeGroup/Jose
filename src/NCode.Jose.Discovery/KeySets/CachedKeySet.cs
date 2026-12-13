@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Jose.Discovery.Caching;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Discovery.KeySets;
@@ -17,6 +18,16 @@ internal sealed record CachedKeySet(
     string? ETag
 )
 {
+    /// <summary>
+    /// Computes the time until which the copy may still answer when a refresh fails.
+    /// </summary>
+    /// <param name="staleLifetime">How long past its expiry the copy may answer.</param>
+    /// <returns>The expiry plus the stale lifetime, held at the last instant a time can state.</returns>
+    public DateTimeOffset StaleUntil(TimeSpan staleLifetime)
+    {
+        return ExpiryTime.Add(ExpiresAt, staleLifetime);
+    }
+
     /// <summary>
     /// Determines whether one of the keys carries the key identifier.
     /// </summary>

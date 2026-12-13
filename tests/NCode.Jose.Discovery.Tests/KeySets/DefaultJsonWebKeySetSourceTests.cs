@@ -305,6 +305,43 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetKeysAsync_WhenTheMaximumLifetimeIsUnbounded_KeepsTheCopyAndDoesNotOverflow()
+    {
+        Settings.MaximumLifetime = TimeSpan.MaxValue;
+        var response = StubHttpMessageHandler.Json(CreateKeySet("key-1"));
+        response.Headers.CacheControl = new CacheControlHeaderValue
+        {
+            MaxAge = TimeSpan.FromSeconds(922337203685),
+        };
+        DefaultStub.Enqueue(response);
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromDays(365));
+        var keys = await Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheStaleLifetimeIsUnbounded_AnswersWithTheLastGoodSetAfterAFailedRefresh()
+    {
+        Settings.StaleLifetime = TimeSpan.MaxValue;
+        EnqueueKeySet("key-1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var afterFailure = await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(10));
+        var withinCooldown = await Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], afterFailure.Select(key => key.KeyId));
+        Assert.Equal(["key-1"], withinCooldown.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
     public async Task GetKeysAsync_WhenTheAddressIsHttp_ThrowsAddressRefusedWithoutARequest()
     {
         var source = CreateSource("http://issuer.example/jwks");

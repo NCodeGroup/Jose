@@ -37,9 +37,9 @@ skew and one second, or `iat` plus the proof's `Lifetime`.**
 
 1. **The key's shape.** The purpose, a colon, then the base64url without padding of the SHA-256 of the parts, each
    written as its UTF-8 byte length in a 4-byte big-endian unsigned integer followed by its UTF-8 bytes, so two
-   different lists of parts never give one input. The purpose is `jwt` or `dpop`, so a key is `jwt:` or `dpop:` and 43
-   characters. A cache holds a hash, never a `jti` (RFC 9449 §11.1), and every key has one length whatever a token
-   sends.
+   different lists of parts never give one input. The purpose is `jwt` or `dpop`, so a key is `jwt:` or `dpop:`
+   followed by 43 characters. A cache holds a hash, never a `jti` (RFC 9449 §11.1), and the keys of one purpose have one
+   length whatever a token sends.
 2. **A JWT's parts.** Its `iss` and its `jti`, as sent and case-sensitive (RFC 7519 §4.1.7), so one `jti` from two
    issuers gives two keys.
 3. **A proof's parts.** `DPoPProof.JwkThumbprint` and `DPoPProof.Jti`, so one client's `jti` never collides with another

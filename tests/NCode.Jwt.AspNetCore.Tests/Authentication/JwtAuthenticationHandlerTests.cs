@@ -399,6 +399,76 @@ public class JwtAuthenticationHandlerTests
         await AssertInvalidTokenAsync(response, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenEventsIsADerivedType_RaisesItsTokenValidatedOverride()
+    {
+        var events = new RecordingEvents();
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.Events = events,
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(["TokenValidated"], events.Raised);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenEventsIsADerivedType_RaisesItsAuthenticationFailedOverride()
+    {
+        var events = new RecordingEvents();
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.Events = events,
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            host.OtherKey,
+            "HS256",
+            BearerTestHost.Issuer,
+            TimeSpan.FromMinutes(5),
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(["AuthenticationFailed"], events.Raised);
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenEventsTypeNamesAService_RaisesThatServicesEvents()
+    {
+        var events = new RecordingEvents();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(events);
+        services
+            .AddOptions<JwtAuthenticationOptions>(JwtAuthenticationDefaults.AuthenticationScheme)
+            .Configure(options => options.EventsType = typeof(RecordingEvents));
+        await using var provider = services.BuildServiceProvider();
+        var handler = new JwtAuthenticationHandler(
+            provider.GetRequiredService<IOptionsMonitor<JwtAuthenticationOptions>>(),
+            provider.GetRequiredService<ILoggerFactory>(),
+            UrlEncoder.Default,
+            new RefusingValidator(new InvalidOperationException("The token is refused."))
+        );
+        var scheme = new AuthenticationScheme(
+            JwtAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(JwtAuthenticationHandler)
+        );
+        var httpContext = new DefaultHttpContext { RequestServices = provider };
+        httpContext.Request.Headers.Authorization = "Bearer a.b.c";
+        await handler.InitializeAsync(scheme, httpContext);
+
+        var result = await handler.AuthenticateAsync();
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(["AuthenticationFailed"], events.Raised);
+    }
+
     #endregion
 
     #region HandleChallengeAsync Tests
@@ -709,6 +779,32 @@ public class JwtAuthenticationHandlerTests
     }
 
     #endregion
+
+    /// <summary>
+    /// Events that record which of their overridden methods ran.
+    /// </summary>
+    private sealed class RecordingEvents : JwtAuthenticationEvents
+    {
+        public List<string> Raised { get; } = [];
+
+        public override ValueTask TokenValidatedAsync(
+            JwtTokenValidatedContext context,
+            CancellationToken cancellationToken
+        )
+        {
+            Raised.Add("TokenValidated");
+            return base.TokenValidatedAsync(context, cancellationToken);
+        }
+
+        public override ValueTask AuthenticationFailedAsync(
+            JwtAuthenticationFailedContext context,
+            CancellationToken cancellationToken
+        )
+        {
+            Raised.Add("AuthenticationFailed");
+            return base.AuthenticationFailedAsync(context, cancellationToken);
+        }
+    }
 
     /// <summary>
     /// A JWT validator that refuses every token with the exception it holds.

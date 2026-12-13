@@ -19,7 +19,7 @@ partial class JoseSerializer
         CancellationToken cancellationToken
     )
     {
-        var isJwe = token.ProtectionType == JoseProtectionTypes.Jwe;
+        var isJwe = IsJwe(token);
         var recorder = isJwe ? Metrics.Decrypt : Metrics.Verify;
         if (!recorder.IsEnabled)
             return DecodeTokenAsync(token, secretKey, payload, cancellationToken);
@@ -217,6 +217,14 @@ partial class JoseSerializer
         && AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
             ? algorithm.Code
             : JoseMetrics.Other;
+
+    /// <summary>
+    /// Determines whether a token is a JWE. A <see langword="null"/> token reads as a JWS, so that the asynchronous
+    /// decoding faults its task with the exception, as it does for any other token it can't decode.
+    /// </summary>
+    /// <param name="token">The token to decode.</param>
+    /// <returns><see langword="true"/> when the token is a JWE; otherwise, <see langword="false"/>.</returns>
+    private static bool IsJwe(JoseToken token) => token?.ProtectionType == JoseProtectionTypes.Jwe;
 
     /// <summary>
     /// Reads a string member of a header, or <see langword="null"/> when the header lacks it or it isn't a string.

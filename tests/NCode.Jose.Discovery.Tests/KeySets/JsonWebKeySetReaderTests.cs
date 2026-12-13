@@ -16,7 +16,7 @@ namespace NCode.Jose.Discovery.Tests.KeySets;
 /// <summary>
 /// Provides unit tests for the <see cref="JsonWebKeySetReader"/> class.
 /// </summary>
-public class JsonWebKeySetReaderTests : IDisposable
+public class JsonWebKeySetReaderTests : IAsyncLifetime
 {
     private static Uri Address { get; } = new("https://issuer.example/jwks?tenant=1");
 
@@ -33,14 +33,16 @@ public class JsonWebKeySetReaderTests : IDisposable
 
         var projectionCatalog = Services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         var keyTypeCatalog = Services.GetRequiredService<ISecretKeyTypeCatalog>();
-        var logger = ReaderLogger;
-        Reader = new JsonWebKeySetReader(projectionCatalog, keyTypeCatalog, logger);
+        Reader = new JsonWebKeySetReader(projectionCatalog, keyTypeCatalog, ReaderLogger);
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync()
     {
-        Services.Dispose();
+        await Services.DisposeAsync();
     }
 
     private string CreateOneKeySet(string keyId)

@@ -151,7 +151,7 @@ public class FetchARemoteKeySetSamples
     }
 
     [Fact]
-    public void SiteDiscoveryOptionsSample_Runs()
+    public async Task SiteDiscoveryOptionsSample_Runs()
     {
         var services = new ServiceCollection();
         var jose = services.AddSecretsLibrary().AddJoseLibrary();
@@ -165,7 +165,7 @@ public class FetchARemoteKeySetSamples
         });
         // end-snippet
 
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
 
         startupValidator.Validate();

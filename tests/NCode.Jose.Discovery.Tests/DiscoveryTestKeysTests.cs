@@ -15,12 +15,12 @@ public class DiscoveryTestKeysTests
     #region CreateKeySet Tests
 
     [Fact]
-    public void CreateKeySet_WhenGivenASigningKey_WritesItsPublicHalfWithItsKid()
+    public async Task CreateKeySet_WhenGivenASigningKey_WritesItsPublicHalfWithItsKid()
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
         serviceCollection.AddSecretsLibrary().AddJoseLibrary();
-        using var services = serviceCollection.BuildServiceProvider();
+        await using var services = serviceCollection.BuildServiceProvider();
         var key = DiscoveryTestKeys.CreateSigningKey(services, "key-1");
 
         var json = DiscoveryTestKeys.CreateKeySet(services, key);

@@ -14,6 +14,12 @@ namespace NCode.Jwt.SdJwt.Telemetry;
 /// operations, the names of their attributes, and the reading of the algorithm and failure code they are tagged with.
 /// </summary>
 // See ADR-1635 to ADR-1637.
+// The other copy of this class is JwtMetrics in the package NCode.Jwt; this copy adds the SD-JWT readings.
+// A change to one copy is made to both.
+// Each package keeps its own copy: a source file the packages shared would declare a namespace outside one of them,
+// which ADR-1538 decision 5 refuses, and InternalsVisibleTo between shipped packages would couple them.
+// AlgorithmAttribute to Other are NCode.Jose's JoseMetrics constants of the same names, one vocabulary for every
+// package (ADR-1636 decision 6): a change to one is made to all three.
 internal sealed class SdJwtMetrics
 {
     /// <summary>

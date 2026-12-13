@@ -1,0 +1,46 @@
+---
+title: Fetch a remote key set
+description: Validate JWTs against the keys a provider publishes at its jwks_uri, fetched over HTTPS, cached and refreshed when a key rotates.
+---
+
+A provider publishes its public keys as a JSON Web Key Set (JWK Set, RFC 7517) at its `jwks_uri`. `NCode.Jose.Discovery` fetches that set over HTTPS, caches its public keys, fetches it again when a token names a key it lacks, and gives them to the JWT validator.
+
+## Register a source
+
+`AddDiscoveryLibrary()` extends the builder `AddJoseLibrary()` returns, and `AddJsonWebKeySetSource` registers a source under a name with the set's address, an absolute `https` URL checked when the host starts:
+
+```cs snippet=SiteDiscoveryServices
+```
+
+## Validate a JWT with its keys
+
+`UseJsonWebKeySetSource` makes a source, resolved by its name, the validator's key resolver, with the keys whose `kid` is the token's:
+
+```cs snippet=SiteDiscoveryValidate
+```
+
+The set is cached for its `Cache-Control` lifetime, held between 5 minutes and 24 hours, or 1 hour without one. A token whose `kid` the cached set lacks refetches it, at most once every 30 seconds.
+
+## Bound the fetches
+
+`DiscoveryOptions` holds each fetch's timeouts, retries and size limit and the cache's bounds; the host refuses to start when one is out of range:
+
+```cs snippet=SiteDiscoveryOptions
+```
+
+A fetch follows no redirect, reaches no loopback, private or link-local address, stops past `MaxResponseSizeBytes`, and accepts only `application/jwk-set+json` or `application/json`. `AllowPrivateNetwork` admits loopback and private addresses, never link-local ones.
+
+## Tell an outage from a bad token
+
+A set that can't be fetched or read fails the validation with a `DiscoveryFailureCodes` code and a `DiscoveryException` inside: an outage, answered with 503, never 401.
+
+```cs snippet=SiteDiscoveryFailureCode
+```
+
+After a failed refresh, the cached set answers for `StaleLifetime`, 1 hour by default, past its expiry, and a warning is logged. A set that carries a private key is refused, and the cached set is dropped.
+
+## Pitfalls
+
+- A source proves only where the keys came from: state the issuer and the algorithms as for any JWT.
+- A redirect is refused: configure the provider's final `https` address.
+- Each host instance caches its own copy, and a removed key stays trusted until that copy expires.

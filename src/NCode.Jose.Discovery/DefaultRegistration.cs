@@ -1,12 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.Discovery.Options;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Registration;
 
@@ -69,6 +71,15 @@ public static class DefaultRegistration
             serviceCollection.TryAddEnumerable(providerValidator);
 
             serviceCollection.TryAddSingleton(TimeProvider.System);
+
+            // Each fetch's duration and span and each lookup's count, through the host's meter factory when it
+            // registers one (ADR-1635).
+            serviceCollection.TryAddSingleton(static serviceProvider =>
+            {
+                var meterFactory = serviceProvider.GetService<IMeterFactory>();
+                return new DiscoveryMetrics(meterFactory);
+            });
+
             serviceCollection.TryAddSingleton<DocumentFetcher>();
             serviceCollection.TryAddSingleton<JsonWebKeySetReader>();
             serviceCollection.TryAddSingleton<JsonWebKeySetSourceFactory>();

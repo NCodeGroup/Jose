@@ -14,6 +14,15 @@ description: Authenticate Authorization Bearer JWTs in ASP.NET Core with the JWT
 
 The host refuses to start when the policy states no signature algorithms, issuer, audience or token lifetime that requires an `exp`.
 
+## Trust an authority
+
+To validate tokens against the keys of an OAuth 2.0 or OpenID Connect provider, with no key of your own, register a provider metadata source for its issuer, as [Discover a provider](/guides/discover-a-provider/) shows, and bind it with the `AddJwtAuthentication` overload whose action also receives the application's services:
+
+```cs snippet=SiteBearerAuthority
+```
+
+The source uses the provider's metadata only when its `issuer` equals the authority character for character, and takes each token's keys from the key set at its `jwks_uri`. When a token names a `kid` the cached set lacks, the set is fetched again, at most once every 30 seconds, so a key the provider rotates in is accepted on its first use after that refresh. `ValidateIssuer(authority.Issuer)` still checks the token's own `iss`.
+
 ## Protect an endpoint
 
 Add the authentication and authorization middleware, and require a user on an endpoint. The claims keep their JWT names, such as `sub` and `scope`:
@@ -27,6 +36,7 @@ Add the authentication and authorization middleware, and require a user on an en
 | --- | --- |
 | No `Authorization` header, or one of another scheme | No result, so another scheme can authenticate it; an endpoint that requires a user answers 401 with `WWW-Authenticate: Bearer` |
 | A token the validator refuses | 401 with `WWW-Authenticate: Bearer error="invalid_token"` |
+| A token whose keys can't be fetched, such as from an unreachable authority or one whose metadata names another issuer | 503 with an `application/problem+json` body whose `code` is the failure code, such as `fetch_failed`, and no `WWW-Authenticate` |
 | Two `Authorization` headers, a blank one, or `Bearer` without a valid token | 400 with `WWW-Authenticate: Bearer error="invalid_request"` |
 | A valid token whose user the endpoint's policy refuses | 403 |
 
@@ -47,3 +57,4 @@ The scheme reads the `Authorization` header only, never a form body or a query s
 - `SaveToken` is off, so the ticket keeps no token. Set it only when the host forwards the token, which `GetTokenAsync("access_token")` then reads.
 - A query string reaches logs and `Referer` headers: take a token from one only on the paths that need it.
 - The options bind no configuration: set them in code, which a native AOT application needs anyway.
+- An outage of the authority is answered with 503, never 401, so a client keeps its token and retries. A key set that can't be refreshed keeps answering for an hour past its lifetime, so a short outage refuses no token.

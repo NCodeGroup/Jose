@@ -57,21 +57,23 @@ only from the configured issuer its `iss` names.**
      `request_object_signing_alg_values_supported`, `code_challenge_methods_supported` and
      `dpop_signing_alg_values_supported`.
 
-   A typed member of another JSON type, a URL member that isn't absolute, or a non-string array element is
-   `document_invalid`; a missing member is `null`, with no default inferred. Every member stays readable by name from
-   the document's JSON element, and `signed_metadata` is ignored.
+   A typed member of another JSON type or a non-string array element is `document_invalid`, and a URL member that
+   isn't an absolute `https` URL without user information or fragment is `address_refused` (ADR-1615 decision 1); a
+   missing member is `null`, with no default inferred. Every member stays readable by name from the document's JSON
+   element, and `signed_metadata` is ignored.
 5. **Read and kept as a key set is.** Parsed with `AllowDuplicateProperties` `false`, so a second `issuer` can't
-   contradict the first; the transport is
+   contradict the first; the transport, its response size cap included, is
    [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)'s
    and the cache
    [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)'s,
    without its unknown-`kid` refresh.
-6. **Keys by issuer.** The issuer key resolver reads the token's `iss` before its signature is verified and takes the
-   configured issuer equal to it by ordinal comparison; a token without `iss`, or whose `iss` matches no configured
-   issuer, fails with `invalid_issuer` before any request. It answers only with the keys of that issuer's `jwks_uri`, so
-   one issuer's key never verifies a token naming another, and the validator's own issuer requirement still applies. A
-   document without `jwks_uri` is `document_invalid` for the resolver; when a refreshed document names another
-   `jwks_uri`, keys come from the new address.
+6. **Keys by issuer.** The issuer key resolver reads the token's `iss` before its signature is verified, from the
+   payload segment of the encoded token that `ToString()` returns, since `JoseToken` exposes the header and not the
+   claims, and takes the configured issuer equal to it by ordinal comparison; a token without `iss`, or whose `iss`
+   matches no configured issuer, fails with `invalid_issuer` before any request. It answers only with the keys of
+   that issuer's `jwks_uri`, so one issuer's key never verifies a token naming another, and the validator's own
+   issuer requirement still applies. A document without `jwks_uri` is `document_invalid` for the resolver; when a
+   refreshed document names another `jwks_uri`, keys come from the address it names.
 7. **The private network.** An issuer's `AllowPrivateNetwork` (ADR-1615 decision 4) covers its document and its
    `jwks_uri`.
 
@@ -105,6 +107,7 @@ only from the configured issuer its `iss` names.**
   — the transport and the private-network setting
 - [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
   — the cache
+- `src/NCode.Jose.Abstractions/JoseToken.cs`
 - RFC 8414 §2, §2.1, §3, §3.1, §3.2, §3.3, §4, §5 and §6.2, OpenID Connect Discovery 1.0 §2, §3, §4.1, §4.3, §5 and
   §7.2, RFC 9449 §5.1, RFC 9126 §5
 - [#122](https://github.com/NCodeGroup/Jose/issues/122) (this decision)

@@ -24,6 +24,7 @@
         { "slug": "guides/issue-and-validate-a-jwt", "label": "Issue and validate a JWT" },
         { "slug": "guides/keys", "label": "Keys" },
         { "slug": "guides/sd-jwt", "label": "SD-JWT" },
+        { "slug": "guides/authenticate-bearer-tokens", "label": "Authenticate bearer tokens" },
         { "slug": "guides/cose-and-cwt", "label": "COSE and CWT" }
       ]
     },

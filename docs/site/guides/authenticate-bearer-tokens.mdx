@@ -1,0 +1,49 @@
+---
+title: Authenticate bearer tokens
+description: Authenticate Authorization Bearer JWTs in ASP.NET Core with the JWT validator under a policy you state, and answer a failed token with invalid_token alone.
+---
+
+`NCode.Jwt.AspNetCore` adds the `Bearer` authentication scheme to ASP.NET Core. It reads a JWT from the `Authorization: Bearer` header, validates it with `IJwtValidator` under the policy you state, and makes the request's `ClaimsPrincipal` from the token's claims, without `Microsoft.AspNetCore.Authentication.JwtBearer` or `System.IdentityModel.Tokens.Jwt`.
+
+## Register the scheme
+
+`AddJwtAuthentication` extends the builder `AddAuthentication()` returns and takes the builder `AddJwtLibrary()` returns, so the scheme can't be registered without the JWT validator. `ValidationParameters` is the policy every token is validated under, as in [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/), and `issuerKeys` holds the issuer's keys, made or imported as [Keys](/guides/keys/) shows:
+
+```cs snippet=SiteBearerServices
+```
+
+The host refuses to start when the policy states no signature algorithms, issuer, audience or token lifetime that requires an `exp`.
+
+## Protect an endpoint
+
+Add the authentication and authorization middleware, and require a user on an endpoint. The claims keep their JWT names, such as `sub` and `scope`:
+
+```cs snippet=SiteBearerPipeline
+```
+
+## What a client gets back
+
+| Request | Answer |
+| --- | --- |
+| No `Authorization` header, or one of another scheme | No result, so another scheme can authenticate it; an endpoint that requires a user answers 401 with `WWW-Authenticate: Bearer` |
+| A token the validator refuses | 401 with `WWW-Authenticate: Bearer error="invalid_token"` |
+| Two `Authorization` headers, or `Bearer` without a token | 400 with `WWW-Authenticate: Bearer error="invalid_request"` |
+| A valid token whose user the endpoint's policy refuses | 403 |
+
+No answer says why a token failed. The failure code, such as `expired` or `invalid_signature`, is logged at information level with the scheme's name, and the token never is.
+
+## Take a token from elsewhere
+
+The scheme reads the `Authorization` header only, never a form body or a query string. A host that must take a token from elsewhere, such as a WebSocket's query string, sets it in `OnMessageReceived`, on the paths that need it:
+
+```cs snippet=SiteBearerQueryToken
+```
+
+`OnTokenValidated` can replace the principal or fail it, `OnAuthenticationFailed` sees the failure code, and `OnChallenge` and `OnForbidden` can change the answers or write them, such as a 403 with `error="insufficient_scope"`.
+
+## Pitfalls
+
+- The scheme validates every request and caches no token or principal: cache the keys, such as in a key set source.
+- `SaveToken` is off, so the ticket keeps no token. Set it only when the host forwards the token, which `GetTokenAsync("access_token")` then reads.
+- A query string reaches logs and `Referer` headers: take a token from one only on the paths that need it.
+- The options bind no configuration: set them in code, which a native AOT application needs anyway.

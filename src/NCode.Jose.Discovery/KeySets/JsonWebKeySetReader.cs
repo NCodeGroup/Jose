@@ -17,6 +17,9 @@ namespace NCode.Jose.Discovery.KeySets;
 /// Reads a fetched JWK Set document into the public keys it holds. A set that carries private key material is refused
 /// as a whole, and a key that cannot be imported is skipped with a debug message, so one bad key never hides the rest.
 /// </summary>
+/// <param name="projectionCatalog">The catalog that recognizes and reads the key members of a JWK.</param>
+/// <param name="keyTypeCatalog">The catalog of the key types that can import a public key.</param>
+/// <param name="logger">The logger of the reader.</param>
 // See ADR-1617.
 internal class JsonWebKeySetReader(
     IJsonWebKeyProjectionCatalog projectionCatalog,
@@ -148,6 +151,13 @@ internal class JsonWebKeySetReader(
         return member.GetString();
     }
 
+    /// <summary>
+    /// Creates a failure whose message names the key set's address without its query.
+    /// </summary>
+    /// <param name="address">The address the document was fetched from.</param>
+    /// <param name="reason">The reason the document is refused, which completes the sentence of the message.</param>
+    /// <param name="failureCode">The stable code of the failure.</param>
+    /// <returns>The failure to throw.</returns>
     private static DiscoveryException CreateFailure(Uri address, string reason, string failureCode)
     {
         var redacted = DiscoveryAddress.Redact(address);

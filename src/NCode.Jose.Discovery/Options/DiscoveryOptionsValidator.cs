@@ -33,8 +33,8 @@ internal class DiscoveryOptionsValidator : IValidateOptions<DiscoveryOptions>
 
         List<string> failures = [];
 
-        // The options are configured in code, by the AddDiscovery callback, so a failure names the property and the
-        // value it refuses rather than a configuration key.
+        // The options are configured in code, by the AddDiscoveryLibrary callback, so a failure names the property and
+        // the value it refuses rather than a configuration key.
         CheckRange(
             failures,
             nameof(DiscoveryOptions.AttemptTimeout),
@@ -118,6 +118,14 @@ internal class DiscoveryOptionsValidator : IValidateOptions<DiscoveryOptions>
             : ValidateOptionsResult.Fail(failures);
     }
 
+    /// <summary>
+    /// Adds a failure when a period is outside its inclusive range.
+    /// </summary>
+    /// <param name="failures">The failures to add to.</param>
+    /// <param name="property">The name of the option that holds the period.</param>
+    /// <param name="value">The period to check.</param>
+    /// <param name="minimum">The shortest period allowed.</param>
+    /// <param name="maximum">The longest period allowed.</param>
     private static void CheckRange(
         List<string> failures,
         string property,

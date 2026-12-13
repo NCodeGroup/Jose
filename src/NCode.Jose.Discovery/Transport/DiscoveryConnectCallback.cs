@@ -77,6 +77,12 @@ internal static class DiscoveryConnectCallback
         throw new DiscoveryException($"The host '{host}' has no address a fetch could connect to.");
     }
 
+    /// <summary>
+    /// Resolves a host to its addresses, taking an address literal as it is written.
+    /// </summary>
+    /// <param name="host">The host name or address literal.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The addresses of the host.</returns>
     private static async ValueTask<IPAddress[]> ResolveAsync(
         string host,
         CancellationToken cancellationToken

@@ -38,6 +38,14 @@ public static class JwtValidationParametersDiscoveryExtensions
         }
     }
 
+    /// <summary>
+    /// Resolves the keys that verify a token from a source, and keeps the ones the token names.
+    /// </summary>
+    /// <param name="source">The source that provides the keys.</param>
+    /// <param name="token">The token to resolve the keys for.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The keys whose <c>kid</c> is the token's, or every key when the token names none.</returns>
+    /// <exception cref="JwtValidationException">The source could not answer.</exception>
     private static async ValueTask<IEnumerable<SecretKey>> ResolveAsync(
         IJsonWebKeySetSource source,
         JoseToken token,
@@ -76,6 +84,13 @@ public static class JwtValidationParametersDiscoveryExtensions
         return named;
     }
 
+    /// <summary>
+    /// Reads the <c>kid</c> of a token's header.
+    /// </summary>
+    /// <param name="token">The token to read.</param>
+    /// <returns>
+    /// The key identifier, or <see langword="null"/> when the header has none that is a non-empty string.
+    /// </returns>
     private static string? ReadKeyId(JoseToken token)
     {
         var header = token.Header;

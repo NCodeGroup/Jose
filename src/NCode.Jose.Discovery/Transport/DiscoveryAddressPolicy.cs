@@ -89,6 +89,11 @@ internal static class DiscoveryAddressPolicy
         return false;
     }
 
+    /// <summary>
+    /// Reads an IPv4-mapped IPv6 address, or one in the NAT64 prefix, as the IPv4 address it carries.
+    /// </summary>
+    /// <param name="address">The address to unwrap.</param>
+    /// <returns>The embedded IPv4 address, or the address itself when it embeds none.</returns>
     private static IPAddress Unwrap(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6)

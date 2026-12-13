@@ -16,14 +16,23 @@ namespace NCode.Jose.Discovery.Transport;
 /// content type, its size and that it is a JSON object. Every failure is a <see cref="DiscoveryException"/> that names
 /// the address without its query.
 /// </summary>
+/// <param name="httpClientFactory">The factory of the named <c>HttpClient</c> instances.</param>
+/// <param name="options">The discovery options that bound the fetch.</param>
+/// <param name="timeProvider">The clock that drives the total timeout.</param>
 internal class DocumentFetcher(
     IHttpClientFactory httpClientFactory,
     IOptions<DiscoveryOptions> options,
     TimeProvider timeProvider
 )
 {
+    /// <summary>
+    /// The number of bytes requested from the body stream at a time.
+    /// </summary>
     private const int ReadChunkSize = 8192;
 
+    /// <summary>
+    /// Gets the JSON options that refuse a duplicate member in the document.
+    /// </summary>
     private static JsonDocumentOptions ParseOptions { get; } =
         new() { AllowDuplicateProperties = false };
 
@@ -317,6 +326,12 @@ internal class DocumentFetcher(
         return document;
     }
 
+    /// <summary>
+    /// Creates the failure for a body larger than the cap.
+    /// </summary>
+    /// <param name="address">The address of the document.</param>
+    /// <param name="maxBytes">The largest body size allowed, in bytes.</param>
+    /// <returns>The failure to throw.</returns>
     private static DiscoveryException CreateTooLarge(Uri address, int maxBytes)
     {
         return CreateFailure(
@@ -326,6 +341,14 @@ internal class DocumentFetcher(
         );
     }
 
+    /// <summary>
+    /// Creates a failure whose message names the address without its query.
+    /// </summary>
+    /// <param name="address">The address of the document.</param>
+    /// <param name="reason">The reason the fetch failed, which completes the sentence of the message.</param>
+    /// <param name="failureCode">The stable code of the failure.</param>
+    /// <param name="inner">The exception that caused the failure, if any.</param>
+    /// <returns>The failure to throw.</returns>
     private static DiscoveryException CreateFailure(
         Uri address,
         string reason,

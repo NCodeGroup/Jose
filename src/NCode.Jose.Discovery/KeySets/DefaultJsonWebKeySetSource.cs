@@ -16,6 +16,12 @@ namespace NCode.Jose.Discovery.KeySets;
 /// when a caller asks for an unknown <c>kid</c>, at most once per refresh cooldown, shares one fetch among the callers
 /// that wait for it, and lets a stale copy answer when a refresh fails.
 /// </summary>
+/// <param name="sourceOptions">The options of this source: its address and the private network it may reach.</param>
+/// <param name="fetcher">The fetcher that gets and checks the document.</param>
+/// <param name="reader">The reader that turns the document into public keys.</param>
+/// <param name="options">The discovery options that hold the cooldown and the stale lifetime.</param>
+/// <param name="timeProvider">The clock that decides when the copy expires.</param>
+/// <param name="logger">The logger of the source.</param>
 // See ADR-1616 and ADR-1619.
 internal class DefaultJsonWebKeySetSource(
     JsonWebKeySetSourceOptions sourceOptions,
@@ -26,6 +32,9 @@ internal class DefaultJsonWebKeySetSource(
     ILogger<DefaultJsonWebKeySetSource> logger
 ) : IJsonWebKeySetSource
 {
+    /// <summary>
+    /// Gets the media types a fetch accepts for a key set.
+    /// </summary>
     private static IReadOnlyList<string> MediaTypes { get; } =
     [DiscoveryMediaTypes.JwkSet, DiscoveryMediaTypes.Json];
 
@@ -36,12 +45,31 @@ internal class DefaultJsonWebKeySetSource(
     private TimeProvider TimeProvider { get; } = timeProvider;
     private ILogger<DefaultJsonWebKeySetSource> Logger { get; } = logger;
 
+    /// <summary>
+    /// Gets the lock that guards the cached copy, the last failure and the shared fetch.
+    /// </summary>
     private Lock Gate { get; } = new();
 
     // The members below are guarded by Gate.
+
+    /// <summary>
+    /// Gets or sets the cached copy of the key set, or <see langword="null"/> before the first successful fetch.
+    /// </summary>
     private CachedKeySet? Current { get; set; }
+
+    /// <summary>
+    /// Gets or sets the failure of the last fetch, or <see langword="null"/> when that fetch succeeded.
+    /// </summary>
     private DiscoveryException? LastFailure { get; set; }
+
+    /// <summary>
+    /// Gets or sets the time the last fetch ended, which starts the refresh cooldown.
+    /// </summary>
     private DateTimeOffset? LastFetchEnd { get; set; }
+
+    /// <summary>
+    /// Gets or sets the fetch in flight that the waiting callers share, or <see langword="null"/> when none is.
+    /// </summary>
     private Lazy<Task<IReadOnlyCollection<SecretKey>>>? Fetch { get; set; }
 
     /// <inheritdoc />

@@ -11,6 +11,9 @@ namespace NCode.Jose.Discovery.Transport;
 /// </summary>
 internal static class DiscoveryAddress
 {
+    /// <summary>
+    /// The scheme prefix every accepted address starts with.
+    /// </summary>
     private const string HttpsPrefix = "https://";
 
     /// <summary>

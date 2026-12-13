@@ -13,6 +13,9 @@ namespace NCode.Jose.Discovery;
 [Serializable]
 public class DiscoveryException : Exception
 {
+    /// <summary>
+    /// The message of an exception created without one.
+    /// </summary>
     private const string DefaultMessage = "The remote document could not be fetched.";
 
     /// <summary>

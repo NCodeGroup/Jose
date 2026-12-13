@@ -9,6 +9,9 @@ namespace NCode.Jose.Discovery.Logging;
 /// </summary>
 internal static class EventIds
 {
+    /// <summary>
+    /// The first identifier of the band the package logs in.
+    /// </summary>
     private const int Base = 1000;
 
     /// <summary>

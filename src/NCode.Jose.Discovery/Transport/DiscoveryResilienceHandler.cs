@@ -8,6 +8,7 @@ namespace NCode.Jose.Discovery.Transport;
 /// <summary>
 /// Sends each request of a fetch through the resilience pipeline, so every attempt and the whole call are bounded.
 /// </summary>
+/// <param name="pipeline">The resilience pipeline that every attempt and the whole call pass through.</param>
 internal class DiscoveryResilienceHandler(ResiliencePipeline<HttpResponseMessage> pipeline)
     : DelegatingHandler
 {
@@ -20,13 +21,11 @@ internal class DiscoveryResilienceHandler(ResiliencePipeline<HttpResponseMessage
     )
     {
         var state = (Handler: this, Request: request);
-        return await Pipeline
-            .ExecuteAsync(
-                static (state, token) => state.Handler.SendAttemptAsync(state.Request, token),
-                state,
-                cancellationToken
-            )
-            .ConfigureAwait(false);
+        return await Pipeline.ExecuteAsync(
+            static (state, token) => state.Handler.SendAttemptAsync(state.Request, token),
+            state,
+            cancellationToken
+        );
     }
 
     /// <summary>

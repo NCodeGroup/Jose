@@ -61,7 +61,6 @@ public sealed class JoseSerializerJsonTypeInfoTests
 
     #region EncodeAsync Tests
 
-
     [Fact]
     public async Task EncodeAsync_WhenThePayloadTypeIsTheCallers_ThrowsNotSupportedException()
     {
@@ -70,9 +69,11 @@ public sealed class JoseSerializerJsonTypeInfoTests
         var (_, signingOptions) = CreateSigning(provider, jsonOptions: null);
         var encoder = serializer.CreateEncoder(signingOptions);
 
-        await Assert.ThrowsAsync<NotSupportedException>(async () =>
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
             await encoder.EncodeAsync(new TestPayload(Subject), CancellationToken.None)
         );
+
+        Assert.Contains(nameof(TestPayload), exception.Message);
     }
 
     [Fact]
@@ -106,9 +107,11 @@ public sealed class JoseSerializerJsonTypeInfoTests
         var encoder = serializer.CreateEncoder(signingOptions);
         var payload = new Dictionary<string, object> { ["sub"] = Subject };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await encoder.EncodeAsync(payload, CancellationToken.None)
         );
+
+        Assert.Contains(nameof(JsonSerializerOptions.TypeInfoResolver), exception.Message);
     }
 
     #endregion

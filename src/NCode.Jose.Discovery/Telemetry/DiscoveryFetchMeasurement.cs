@@ -47,6 +47,8 @@ internal readonly record struct DiscoveryFetchMeasurement
     /// <param name="exception">The <see cref="Exception"/> that ended the fetch.</param>
     public void RecordFailure(Exception exception)
     {
+        // A fetch that nothing listens to holds the default value, whose span and histogram are both null: this one
+        // check returns before the exception's type name is read (ADR-1639), since Record would record nothing.
         if (Activity is null && Histogram is null)
             return;
 

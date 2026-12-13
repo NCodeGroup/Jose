@@ -45,7 +45,8 @@ host's `OnMessageReceived`.**
    ([ADR-1623](1623-a-validated-tokens-principal-is-the-jwt-validators-claims-identity-and-the-token-is-kept-only-when-the-host-asks.md)).
    No name is one of Microsoft's JwtBearer names, so a host can import both namespaces.
 2. **Registration.**
-   `AddJwtAuthentication(this AuthenticationBuilder builder, IServiceBuilder<JwtLibrary> jwtLibrary, Action<JwtAuthenticationOptions> configureOptions)`,
+   `AddJwtAuthentication(this AuthenticationBuilder builder, IServiceBuilder<JwtLibrary> jwtLibrary,
+   Action<JwtAuthenticationOptions> configureOptions)`,
    and an overload with `string authenticationScheme` before `configureOptions`; each returns the
    `AuthenticationBuilder`, and `jwtLibrary` is the witness that `AddJwtLibrary()` ran. A host writes the two calls
    below, where `jwt` is what `AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary()` returned:

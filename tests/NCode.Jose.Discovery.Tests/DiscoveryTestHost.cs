@@ -1,0 +1,80 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Jwt;
+using NCode.Secrets;
+
+namespace NCode.Jose.Discovery.Tests;
+
+/// <summary>
+/// The real composition the discovery tests run against: the Secrets, JOSE, JWT and discovery libraries with one named
+/// source, over a fake clock and, by default, a stub in place of the network.
+/// </summary>
+public sealed class DiscoveryTestHost : IAsyncDisposable
+{
+    public const string SourceName = "issuer";
+
+    public const string Address = "https://issuer.example/jwks";
+
+    public static DateTimeOffset StartTime { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    public DiscoveryTestHost(
+        string address = Address,
+        bool allowPrivateNetwork = false,
+        bool useStub = true,
+        Action<DiscoveryOptions>? configureOptions = null
+    )
+    {
+        TimeProvider = new FakeTimeProvider(StartTime);
+        Stub = new StubHttpMessageHandler();
+
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSingleton<TimeProvider>(TimeProvider);
+
+        var jose = serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        jose.AddJwtLibrary();
+        var discovery = jose.AddDiscoveryLibrary(options =>
+        {
+            options.RetryDelay = TimeSpan.Zero;
+            configureOptions?.Invoke(options);
+        });
+        discovery.AddJsonWebKeySetSource(SourceName, options =>
+        {
+            options.Address = address;
+            options.AllowPrivateNetwork = allowPrivateNetwork;
+        });
+
+        if (useStub)
+        {
+            serviceCollection
+                .AddHttpClient(DiscoveryHttpClientNames.Default)
+                .ConfigurePrimaryHttpMessageHandler(() => Stub);
+            serviceCollection
+                .AddHttpClient(DiscoveryHttpClientNames.PrivateNetwork)
+                .ConfigurePrimaryHttpMessageHandler(() => Stub);
+        }
+
+        Services = serviceCollection.BuildServiceProvider();
+    }
+
+    public StubHttpMessageHandler Stub { get; }
+
+    public FakeTimeProvider TimeProvider { get; }
+
+    public ServiceProvider Services { get; }
+
+    public IJsonWebKeySetSource Source =>
+        Services.GetRequiredKeyedService<IJsonWebKeySetSource>(SourceName);
+
+    public IStartupValidator StartupValidator => Services.GetRequiredService<IStartupValidator>();
+
+    public async ValueTask DisposeAsync()
+    {
+        await Services.DisposeAsync();
+        Stub.Dispose();
+    }
+}

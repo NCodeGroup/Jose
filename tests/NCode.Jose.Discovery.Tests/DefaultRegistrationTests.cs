@@ -1,0 +1,70 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Net;
+using Microsoft.Extensions.Options;
+
+namespace NCode.Jose.Discovery.Tests;
+
+/// <summary>
+/// Provides tests for <see cref="DefaultRegistration"/> through the real composition.
+/// </summary>
+public class DefaultRegistrationTests
+{
+    #region AddDiscoveryLibrary Tests
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenTheFirstAnswerIsATransientFailure_TheClientRetries()
+    {
+        await using var host = new DiscoveryTestHost();
+        host.Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        host.Stub.Enqueue(StubHttpMessageHandler.Json("""{"keys":[]}"""));
+
+        var keys = await host.Source.GetKeysAsync(null, CancellationToken.None);
+
+        Assert.Empty(keys);
+        Assert.Equal(2, host.Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenTheRetryAttemptsAreTooMany_TheStartFails()
+    {
+        await using var host = new DiscoveryTestHost(configureOptions: options =>
+            options.MaxRetryAttempts = 11
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(host.StartupValidator.Validate);
+
+        Assert.Contains(nameof(DiscoveryOptions.MaxRetryAttempts), exception.Message);
+    }
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenTheHostIsLoopback_RefusesTheAddress()
+    {
+        await using var host = new DiscoveryTestHost("https://127.0.0.1/jwks", useStub: false);
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await host.Source.GetKeysAsync(null, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenTheHostIsLinkLocalAndPrivateIsAllowed_RefusesTheAddress()
+    {
+        await using var host = new DiscoveryTestHost(
+            "https://169.254.169.254/jwks",
+            allowPrivateNetwork: true,
+            useStub: false
+        );
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await host.Source.GetKeysAsync(null, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+    }
+
+    #endregion
+}

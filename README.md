@@ -99,6 +99,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Issue and validate a JWT](https://jose.ncode.io/guides/issue-and-validate-a-jwt/) under a policy you state, and add a requirement of your own.
 
+### Fetch a remote key set
+
+[Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.
+
 ### Keys
 
 [Keys, key types and remote keys](https://jose.ncode.io/guides/keys/): create and import keys, export a JWK, and hold keys in AWS KMS, Azure Key Vault or Google Cloud KMS.

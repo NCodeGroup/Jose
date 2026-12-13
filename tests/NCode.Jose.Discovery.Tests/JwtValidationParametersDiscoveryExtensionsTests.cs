@@ -1,0 +1,288 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Net;
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jwt.Encoding;
+using NCode.Jwt.Validation;
+using NCode.PropertyBag;
+using NCode.Secrets.Collections;
+using NCode.Secrets.Keys;
+
+namespace NCode.Jose.Discovery.Tests;
+
+/// <summary>
+/// Provides unit tests for the <see cref="JwtValidationParametersDiscoveryExtensions"/> class.
+/// </summary>
+public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
+{
+    private const string Issuer = "https://issuer.example";
+
+    private MockRepository Mocks { get; } = new(MockBehavior.Strict);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Mocks.Verify();
+    }
+
+    private async ValueTask<IEnumerable<SecretKey>> ResolveAsync(
+        IJsonWebKeySetSource source,
+        string headerJson,
+        CancellationToken cancellationToken
+    )
+    {
+        var parameters = new JwtValidationParameters().UseJsonWebKeySetSource(source);
+        var resolve = parameters.ResolveValidationKeysAsync;
+        Assert.NotNull(resolve);
+
+        var token = new HeaderToken(headerJson);
+        var propertyBag = Mocks.Create<IPropertyBag>().Object;
+        var secretKeyCollectionProvider = Mocks.Create<ISecretKeyCollectionProvider>().Object;
+        return await resolve(token, propertyBag, secretKeyCollectionProvider, cancellationToken);
+    }
+
+    private static async ValueTask<string> EncodeAsync(
+        DiscoveryTestHost host,
+        SecretKey signingKey,
+        CancellationToken cancellationToken
+    )
+    {
+        var provider = host.Services.GetRequiredService<IAlgorithmCollectionProvider>();
+        Assert.True(provider.Collection.TryGetSignatureAlgorithm("ES256", out var es256));
+
+        var now = host.TimeProvider.GetUtcNow();
+        var encoder = host.Services.GetRequiredService<IJwtEncoder>();
+        return await encoder.EncodeAsync(
+            new JwtEncodingParameters
+            {
+                SigningCredentials = new JoseSigningCredentials(signingKey, es256),
+                Issuer = Issuer,
+                IssuedAt = now,
+                NotBefore = now,
+                Expires = now.AddMinutes(5),
+                SubjectClaims = [new Claim("sub", "alice")],
+            },
+            cancellationToken
+        );
+    }
+
+    private static async ValueTask<JwtValidationResult> ValidateAsync(
+        DiscoveryTestHost host,
+        string token,
+        CancellationToken cancellationToken
+    )
+    {
+        var validator = host.Services.GetRequiredService<IJwtValidator>();
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+            .UseJsonWebKeySetSource(host.Source)
+            .ValidateIssuer(Issuer);
+        return await validator.ValidateAsync(token, parameters, cancellationToken);
+    }
+
+    #region UseJsonWebKeySetSource Tests
+
+    [Fact]
+    public void UseJsonWebKeySetSource_WhenTheSourceIsNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        Assert.Throws<ArgumentNullException>(() => parameters.UseJsonWebKeySetSource(null!));
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenCalled_SetsTheResolverAndReturnsTheParameters()
+    {
+        await using var host = new DiscoveryTestHost();
+        var parameters = new JwtValidationParameters();
+
+        var result = parameters.UseJsonWebKeySetSource(host.Source);
+
+        Assert.Same(parameters, result);
+        Assert.NotNull(parameters.ResolveValidationKeysAsync);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheSetServesTheSigningKey_ValidatesTheToken()
+    {
+        await using var host = new DiscoveryTestHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
+        host.Stub.Enqueue(StubHttpMessageHandler.Json(keySet));
+        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+
+        var result = await ValidateAsync(host, token, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+        Assert.Single(host.Stub.Requests);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheTokenNamesAKeyThatARefreshAdds_ValidatesWithTwoRequests()
+    {
+        await using var host = new DiscoveryTestHost();
+        var key1 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
+        var firstSet = DiscoveryTestKeys.CreateKeySet(host.Services, key1);
+        var secondSet = DiscoveryTestKeys.CreateKeySet(host.Services, key1, key2);
+        host.Stub.Enqueue(StubHttpMessageHandler.Json(firstSet));
+        host.Stub.Enqueue(StubHttpMessageHandler.Json(secondSet));
+        var firstToken = await EncodeAsync(host, key1, CancellationToken.None);
+        var secondToken = await EncodeAsync(host, key2, CancellationToken.None);
+
+        var first = await ValidateAsync(host, firstToken, CancellationToken.None);
+        host.TimeProvider.Advance(TimeSpan.FromSeconds(30));
+        var second = await ValidateAsync(host, secondToken, CancellationToken.None);
+
+        Assert.True(first.IsValid);
+        Assert.True(second.IsValid);
+        Assert.Equal(2, host.Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheSetHoldsNoKeyOfTheTokensKeyId_FailsWithKeyNotFound()
+    {
+        await using var host = new DiscoveryTestHost();
+        var key1 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, key2);
+        host.Stub.Enqueue(StubHttpMessageHandler.Json(keySet));
+        var token = await EncodeAsync(host, key1, CancellationToken.None);
+
+        var result = await ValidateAsync(host, token, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.KeyNotFound, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheSourceCannotFetchTheSet_FailsWithFetchFailed()
+    {
+        await using var host = new DiscoveryTestHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        host.Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
+        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+
+        var result = await ValidateAsync(host, token, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, result.FailureCode);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        Assert.IsType<DiscoveryException>(exception.InnerException);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheTokenNamesNoKeyId_ReturnsEveryKey()
+    {
+        await using var host = new DiscoveryTestHost();
+        var key1 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
+        IReadOnlyCollection<SecretKey> served = [key1, key2];
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+        // The strict setup also pins that a token without a kid asks the source for no key id.
+        source
+            .Setup(x => x.GetKeysAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(served)
+            .Verifiable();
+
+        var keys = await ResolveAsync(source.Object, """{"alg":"ES256"}""", CancellationToken.None);
+
+        Assert.Equal(["key-1", "key-2"], keys.Select(key => key.Metadata.KeyId));
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheTokenNamesAKeyId_ReturnsOnlyTheKeysWithThatKeyId()
+    {
+        await using var host = new DiscoveryTestHost();
+        var key1 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
+        IReadOnlyCollection<SecretKey> served = [key1, key2];
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+        source
+            .Setup(x => x.GetKeysAsync("key-2", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(served)
+            .Verifiable();
+
+        var keys = await ResolveAsync(
+            source.Object,
+            """{"alg":"ES256","kid":"key-2"}""",
+            CancellationToken.None
+        );
+
+        Assert.Equal(["key-2"], keys.Select(key => key.Metadata.KeyId));
+    }
+
+    [Theory]
+    [InlineData("""{"alg":"ES256","kid":""}""")]
+    [InlineData("""{"alg":"ES256","kid":5}""")]
+    [InlineData("""{"alg":"ES256","kid":null}""")]
+    public async Task UseJsonWebKeySetSource_WhenTheKeyIdIsNotANonEmptyString_ThrowsInvalidToken(
+        string headerJson
+    )
+    {
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await ResolveAsync(source.Object, headerJson, CancellationToken.None)
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidToken, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheHeaderIsNotAnObject_ThrowsInvalidToken()
+    {
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await ResolveAsync(source.Object, "[]", CancellationToken.None)
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidToken, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheSourceFails_ThrowsAJwtValidationExceptionWithTheSameCode()
+    {
+        var failure = new DiscoveryException("The set is down.")
+        {
+            FailureCode = DiscoveryFailureCodes.AddressRefused,
+        };
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+        source
+            .Setup(x => x.GetKeysAsync("key-1", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure)
+            .Verifiable();
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await ResolveAsync(
+                source.Object,
+                """{"alg":"ES256","kid":"key-1"}""",
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+        Assert.Equal("The set is down.", exception.Message);
+        Assert.Same(failure, exception.InnerException);
+    }
+
+    #endregion
+
+    private sealed class HeaderToken(string headerJson) : JoseToken
+    {
+        public override string ProtectionType => JoseProtectionTypes.Jws;
+
+        public override JoseSerializationFormat SerializationFormat =>
+            JoseSerializationFormat.Compact;
+
+        public override JsonElement Header { get; } = JsonElement.Parse(headerJson);
+
+        public override string ToString() => string.Empty;
+    }
+}

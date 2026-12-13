@@ -5,6 +5,12 @@
     <NCodeJoseAllowedPackage Include="Microsoft.Extensions.DependencyInjection.Abstractions;Microsoft.Extensions.Options;Microsoft.Extensions.Primitives;Microsoft.Extensions.Logging;Microsoft.Extensions.Logging.Abstractions" />
     <NCodeJoseAllowedPackage Include="System.Formats.Cbor;Nerdbank.Streams" />
     <NCodeJoseAllowedPackage Include="NCode.Buffers;NCode.Disposables;NCode.PropertyBag;NCode.LiveCollections;NCode.LiveCollections.Abstractions;NCode.Registration;NCode.Secrets.Abstractions" />
+    <!-- The outbound HTTP calls of the discovery package alone, which fetches key sets and metadata (ADR-1614 decision
+         6, ADR-1615 decision 6). -->
+    <NCodeJoseAllowedPackage
+      Include="Microsoft.Extensions.Http;Polly.Core"
+      Project="NCode.Jose.Discovery"
+    />
   </ItemGroup>
 
   <PropertyGroup>

@@ -262,5 +262,83 @@ public class JwtAuthenticationRegistrationTests
         Assert.Equal("configureOptions", exception.ParamName);
     }
 
+    [Fact]
+    public void AddJwtAuthentication_WhenTheActionTakesServicesAndTheBuilderIsNull_Throws()
+    {
+        CreateServices(out var jwt);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ((AuthenticationBuilder)null!).AddJwtAuthentication(jwt, Scheme, (_, _) => { })
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddJwtAuthentication_WhenTheActionTakesServicesAndTheJwtLibraryIsNull_Throws()
+    {
+        var builder = new ServiceCollection().AddAuthentication();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJwtAuthentication(null!, Scheme, (_, _) => { })
+        );
+
+        Assert.Equal("jwtLibrary", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddJwtAuthentication_WhenTheActionTakesServicesAndTheSchemeIsNull_Throws()
+    {
+        var services = CreateServices(out var jwt);
+        var builder = services.AddAuthentication();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJwtAuthentication(jwt, null!, (_, _) => { })
+        );
+
+        Assert.Equal("authenticationScheme", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddJwtAuthentication_WhenTheActionTakesServicesAndTheSchemeIsEmpty_Throws()
+    {
+        var services = CreateServices(out var jwt);
+        var builder = services.AddAuthentication();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            builder.AddJwtAuthentication(jwt, string.Empty, (_, _) => { })
+        );
+
+        Assert.Equal("authenticationScheme", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddJwtAuthentication_WhenTheActionTakesServicesAndNoSchemeIsNamedAndTheJwtLibraryIsNull_Throws()
+    {
+        var builder = new ServiceCollection().AddAuthentication();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJwtAuthentication(null!, (_, _) => { })
+        );
+
+        Assert.Equal("jwtLibrary", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddJwtAuthentication_WhenTheActionTakingServicesIsNullAndNoSchemeIsNamed_Throws()
+    {
+        var services = CreateServices(out var jwt);
+        var builder = services.AddAuthentication();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJwtAuthentication(
+                jwt,
+                (Action<JwtAuthenticationOptions, IServiceProvider>)null!
+            )
+        );
+
+        Assert.Equal("configureOptions", exception.ParamName);
+    }
+
     #endregion
 }

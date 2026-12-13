@@ -110,7 +110,7 @@ internal sealed class JwtAuthenticationHandler(
             // refused token: it is rethrown.
             cancellationToken.ThrowIfCancellationRequested();
             Logger.BearerTokenRefused(Scheme.Name, result.FailureCode, result.Exception);
-            if (KeySourceOutage.IsCause(result.Exception))
+            if (KeySourceOutage.IsOutage(result.FailureCode, result.Exception))
                 OutageCode = result.FailureCode;
 
             var failed = new JwtAuthenticationFailedContext(Context, Scheme, Options, result);

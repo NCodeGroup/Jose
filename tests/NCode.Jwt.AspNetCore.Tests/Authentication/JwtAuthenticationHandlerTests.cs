@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose.Discovery;
+using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
@@ -1030,6 +1031,29 @@ public class JwtAuthenticationHandlerTests
 
         Assert.Equal(StatusCodes.Status418ImATeapot, (int)response.StatusCode);
         Assert.Empty(await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheReplayCacheCannotAnswer_Answers503WithItsCode()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.ValidationParameters.ValidateTokenReplay(),
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            new Dictionary<string, object> { ["jti"] = "token-1" },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
     }
 
     #endregion

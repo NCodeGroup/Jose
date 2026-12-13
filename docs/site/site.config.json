@@ -25,6 +25,7 @@
         { "slug": "guides/fetch-a-remote-key-set", "label": "Fetch a remote key set" },
         { "slug": "guides/keys", "label": "Keys" },
         { "slug": "guides/sd-jwt", "label": "SD-JWT" },
+        { "slug": "guides/authenticate-bearer-tokens", "label": "Authenticate bearer tokens" },
         { "slug": "guides/cose-and-cwt", "label": "COSE and CWT" }
       ]
     },

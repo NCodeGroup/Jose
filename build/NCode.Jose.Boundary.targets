@@ -13,6 +13,12 @@
     />
   </ItemGroup>
 
+  <!-- The one shared framework a package may reference: ASP.NET Core's, in NCode.Jwt.AspNetCore alone (ADR-1621
+       decision 6). -->
+  <ItemGroup>
+    <NCodeJoseAllowedFramework Include="Microsoft.AspNetCore.App" Project="NCode.Jwt.AspNetCore" />
+  </ItemGroup>
+
   <PropertyGroup>
     <_NCodeJoseBoundaryName>$(MSBuildProjectName)</_NCodeJoseBoundaryName>
     <_NCodeJoseBoundaryName Condition="$(MSBuildProjectName.EndsWith('.Tests'))"
@@ -44,9 +50,17 @@
         Include="@(_NCodeJosePackage)"
         Exclude="@(_NCodeJoseAllowedHere);@(GlobalPackageReference)"
       />
-      <_NCodeJoseRefusedFramework
+      <_NCodeJoseAllowedFrameworkHere
+        Include="@(NCodeJoseAllowedFramework)"
+        Condition="'%(NCodeJoseAllowedFramework.Project)' == '$(MSBuildProjectName)'"
+      />
+      <_NCodeJoseFramework
         Include="@(FrameworkReference)"
         Condition="'%(FrameworkReference.IsImplicitlyDefined)' != 'true'"
+      />
+      <_NCodeJoseRefusedFramework
+        Include="@(_NCodeJoseFramework)"
+        Exclude="@(_NCodeJoseAllowedFrameworkHere)"
       />
     </ItemGroup>
     <Error
@@ -55,7 +69,7 @@
     />
     <Error
       Condition="'@(_NCodeJoseRefusedFramework)' != ''"
-      Text="$(MSBuildProjectName) is an NCode.Jose package, which references no shared framework, not @(_NCodeJoseRefusedFramework, ', ') (ADR-1549)."
+      Text="$(MSBuildProjectName) is an NCode.Jose package, which references no shared framework but the one build/NCode.Jose.Boundary.targets allows it, not @(_NCodeJoseRefusedFramework, ', ') (ADR-1549, ADR-1621)."
     />
   </Target>
 

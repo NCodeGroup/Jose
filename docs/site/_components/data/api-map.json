@@ -43,6 +43,10 @@
       "title": "NCode.Jose.Discovery"
     },
     {
+      "id": "ncode-jwt-aspnetcore",
+      "title": "NCode.Jwt.AspNetCore"
+    },
+    {
       "id": "ncode-cose-abstractions",
       "title": "NCode.Cose.Abstractions"
     },
@@ -1926,6 +1930,123 @@
       "summary": "Provides extension methods for `JwtValidationParameters` that resolve the validation keys from a remote key set.",
       "page": "/guides/fetch-a-remote-key-set/",
       "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtauthenticationdefaults",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtAuthenticationDefaults",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public static class JwtAuthenticationDefaults"
+      ],
+      "summary": "Holds the default values of the JWT bearer authentication scheme.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtauthenticationevents",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtAuthenticationEvents",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public class JwtAuthenticationEvents"
+      ],
+      "summary": "Provides the events of the JWT bearer authentication scheme. There is one object per scheme, set as `Events` or through `EventsType`. A host type may derive from it, and each event does nothing until it is set.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtauthenticationfailedcontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtAuthenticationFailedContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JwtAuthenticationFailedContext"
+      ],
+      "summary": "Provides the context of the `OnAuthenticationFailed` event, which runs once the validator refused the token. The host reads its `FailureCode` and `Exception`, and the authentication fails whatever the event does.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtauthenticationoptions",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtAuthenticationOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JwtAuthenticationOptions"
+      ],
+      "summary": "Provides the options of the JWT bearer authentication scheme.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtauthenticationregistration",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtAuthenticationRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public static class JwtAuthenticationRegistration"
+      ],
+      "summary": "Provides extension methods for `AuthenticationBuilder` to register the JWT bearer authentication scheme.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtchallengecontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtChallengeContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JwtChallengeContext"
+      ],
+      "summary": "Provides the context of the `OnChallenge` event, which runs before the scheme writes its challenge. The host may change the error and the status code, or write the answer itself.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtforbiddencontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtForbiddenContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JwtForbiddenContext"
+      ],
+      "summary": "Provides the context of the `OnForbidden` event, which runs before the scheme answers 403. The host may write the answer itself, such as with `error=\"insufficient_scope\"`.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwtmessagereceivedcontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtMessageReceivedContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JwtMessageReceivedContext"
+      ],
+      "summary": "Provides the context of the `OnMessageReceived` event, which runs before the scheme reads the `Authorization` header. The host supplies the token, or ends the authentication with no result or a failure, but never with a success.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jwttokenvalidatedcontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JwtTokenValidatedContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JwtTokenValidatedContext"
+      ],
+      "summary": "Provides the context of the `OnTokenValidated` event, which runs once the validator accepted the token and the principal is made. The host may replace the principal or fail the authentication.",
+      "page": "/guides/authenticate-bearer-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
     },
     {
       "id": "ncode-cose-algorithms-cosealgorithm",

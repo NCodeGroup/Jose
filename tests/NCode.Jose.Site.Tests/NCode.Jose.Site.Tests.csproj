@@ -12,8 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
@@ -40,6 +42,7 @@
     <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwk\NCode.Jwk.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt.Abstractions\NCode.Jwt.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt.AspNetCore\NCode.Jwt.AspNetCore.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt.SdJwt\NCode.Jwt.SdJwt.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
   </ItemGroup>

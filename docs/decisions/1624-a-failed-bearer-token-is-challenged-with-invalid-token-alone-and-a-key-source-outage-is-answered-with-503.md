@@ -59,7 +59,10 @@ source fails that way, decision 2 answers every failure.
 6. **Forbidden.** 403 with no `WWW-Authenticate`, since the handler can't tell which scope a policy wanted; a host's
    `OnForbidden` can add `error="insufficient_scope"` and `scope`.
 7. **The events first.** `OnChallenge` sees the error it would send, `invalid_token`, `invalid_request` or none, the
-   failure and the status, and may change them or write the answer itself; `OnForbidden` may write the 403 itself.
+   failure and the status, and may change them or write the answer itself; `OnForbidden` may write the 403 itself. Both
+   are events of
+   [ADR-1623](1623-a-validated-tokens-principal-is-the-jwt-validators-claims-identity-and-the-token-is-kept-only-when-the-host-asks.md)
+   decision 4.
 8. **Logged, not sent.** Each failure is logged through `[LoggerMessage]` at information level with the scheme, its
    `FailureCode` and its exception, never the token (ADR-1564 decision 6,
    [project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)).

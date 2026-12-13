@@ -26,9 +26,26 @@ public class DPoPRequestValidatorRegistrationTests : BaseTests
     {
         await using var provider = CreateServiceCollection().BuildServiceProvider();
 
+        var first = provider.GetRequiredService<IDPoPRequestValidator>();
+        var second = provider.GetRequiredService<IDPoPRequestValidator>();
+
+        Assert.IsType<DefaultDPoPRequestValidator>(first);
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public async Task AddJoseLibrary_WhenTheHostRegistersARequestValidatorFirst_KeepsTheHostsValidator()
+    {
+        var hostValidator = CreateStrictMock<IDPoPRequestValidator>().Object;
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSingleton(hostValidator);
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        await using var provider = serviceCollection.BuildServiceProvider();
+
         var validator = provider.GetRequiredService<IDPoPRequestValidator>();
 
-        Assert.IsType<DefaultDPoPRequestValidator>(validator);
+        Assert.Same(hostValidator, validator);
     }
 
     [Fact]

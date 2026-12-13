@@ -19,12 +19,12 @@ internal class ProviderMetadataSourceOptionsValidator
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var failures = new List<string>();
+        List<string>? failures = null;
 
         // The messages never hold the issuer or an address, which may carry a secret in its user information or query.
         if (!ProviderMetadataAddress.IsIssuer(options.Issuer))
         {
-            failures.Add(
+            (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.Issuer)} of the source "
                     + $"'{name}' must be an absolute https URL without user information, query or fragment "
                     + $"({DiscoveryFailureCodes.AddressRefused})."
@@ -33,7 +33,7 @@ internal class ProviderMetadataSourceOptionsValidator
 
         if (!ProviderMetadataAddress.IsKind(options.Kind))
         {
-            failures.Add(
+            (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.Kind)} of the source "
                     + $"'{name}' must be one path segment of ASCII letters, digits, '-', '.' and '_'."
             );
@@ -44,14 +44,14 @@ internal class ProviderMetadataSourceOptionsValidator
             && !DiscoveryAddress.TryParse(options.MetadataAddress, out _)
         )
         {
-            failures.Add(
+            (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.MetadataAddress)} of the "
                     + $"source '{name}' must be an absolute https URL without user information or fragment "
                     + $"({DiscoveryFailureCodes.AddressRefused})."
             );
         }
 
-        return failures.Count == 0
+        return failures is null
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(failures);
     }

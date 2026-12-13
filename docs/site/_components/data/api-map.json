@@ -43,6 +43,10 @@
       "title": "NCode.Jose.Discovery"
     },
     {
+      "id": "ncode-jose-dpop-http",
+      "title": "NCode.Jose.DPoP.Http"
+    },
+    {
       "id": "ncode-jwt-aspnetcore",
       "title": "NCode.Jwt.AspNetCore"
     },
@@ -1995,6 +1999,19 @@
       "summary": "Provides extension methods for `IServiceBuilder` to register named provider metadata sources.",
       "page": "/guides/discover-a-provider/",
       "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jose-dpop-http-dpopproofregistration",
+      "group": "ncode-jose-dpop-http",
+      "type": "DPoPProofRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP.Http;",
+        "public static class DPoPProofRegistration"
+      ],
+      "summary": "Provides extension methods for `IHttpClientBuilder` to add DPoP proofs to the requests a client sends.",
+      "page": "/guides/send-dpop-proofs/",
+      "package": "NCode.Jose.DPoP.Http"
     },
     {
       "id": "ncode-jwt-aspnetcore-jsonwebkeysetendpointoptions",

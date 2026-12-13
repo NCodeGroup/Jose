@@ -42,6 +42,7 @@ public partial class ApiMapTests
     private const string SdJwtPage = "/guides/sd-jwt/";
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
+    private const string DPoPPage = "/guides/send-dpop-proofs/";
     private const string BearerPage = "/guides/authenticate-bearer-tokens/";
     private const string JwksPage = "/guides/publish-a-jwk-set/";
     private const string CosePage = "/guides/cose-and-cwt/";
@@ -61,6 +62,7 @@ public partial class ApiMapTests
         new("NCode.Jwt.SdJwt", SdJwtPage),
         new("NCode.Jose.Discovery.Abstractions", KeySetPage),
         new("NCode.Jose.Discovery", KeySetPage),
+        new("NCode.Jose.DPoP.Http", DPoPPage),
         new("NCode.Jwt.AspNetCore", BearerPage),
         new("NCode.Cose.Abstractions", CosePage),
         new("NCode.Cose", CosePage),

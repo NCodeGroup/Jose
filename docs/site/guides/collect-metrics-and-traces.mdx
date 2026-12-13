@@ -1,0 +1,37 @@
+---
+title: Collect metrics and traces
+description: See how long the JOSE library signs, verifies, encrypts and decrypts, with which algorithms, and why an operation failed.
+---
+
+`NCode.Jose` records each JWS signing and verification and each JWE encryption and decryption as a duration histogram and a span, through `System.Diagnostics`. The meter and the activity source are both named `NCode.Jose`: `JoseTelemetry.MeterName` and `JoseTelemetry.ActivitySourceName`. With no listener, an operation makes one check and allocates nothing for them.
+
+## Register the meter factory
+
+The meter comes from the host's `IMeterFactory`, which `Host.CreateApplicationBuilder` and `WebApplication.CreateBuilder` register; a host that builds its own `ServiceCollection` calls `AddMetrics()`, from `Microsoft.Extensions.Diagnostics`:
+
+```cs snippet=SiteTelemetryServices
+```
+
+## Collect the metrics
+
+OpenTelemetry takes them with `AddMeter("NCode.*")` and `AddSource("NCode.*")`, or with `AddMeter(JoseTelemetry.MeterName)` and `AddSource(JoseTelemetry.ActivitySourceName)` for this library alone, and `dotnet-counters monitor --counters NCode.Jose` shows them. In the process, a `MeterListener` reads them:
+
+```cs snippet=SiteTelemetryListen
+```
+
+## What is recorded
+
+| Histogram, in seconds | Recorded around | Attributes |
+| --- | --- | --- |
+| `ncode.jose.sign.duration` | An encoder's JWS signing | `ncode.jose.algorithm` |
+| `ncode.jose.verify.duration` | `VerifyJws`, and a `DecodeAsync` or `DeserializeAsync` of a JWS | `ncode.jose.algorithm` |
+| `ncode.jose.encrypt.duration` | An encoder's JWE encryption | `ncode.jose.algorithm`, `ncode.jose.encryption_algorithm` |
+| `ncode.jose.decrypt.duration` | A `DecodeAsync` or `DeserializeAsync` of a JWE | `ncode.jose.algorithm`, `ncode.jose.encryption_algorithm` |
+
+Each histogram's span has its name without `.duration`, the kind `Internal` and the same attributes. The algorithms are the `alg` and `enc` of the outermost header, or of the first signature or recipient written, when the algorithm collection registers them, and `_OTHER` otherwise. `ncode.jose.outcome` is `success`, `failure`, or `canceled` when the caller's token was canceled; any outcome but `success` adds `error.type`, the exception's full type name, such as `NCode.Jose.Exceptions.JoseIntegrityException`, and sets the span's status to `Error`.
+
+## Pitfalls
+
+- No token, claim, key identifier, key material or exception message is recorded: find which token failed in your own logs, through its trace.
+- A host that builds its own `ServiceCollection` without `AddMetrics()` records no metric, though its spans still start.
+- A string token that fails to parse records nothing: no operation has started.

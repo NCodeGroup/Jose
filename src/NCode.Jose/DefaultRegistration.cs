@@ -124,6 +124,17 @@ public static class DefaultRegistration
             serviceCollection.TryAddEnumerable(replayCacheOptionsValidator);
             serviceCollection.TryAddSingleton<IReplayCache, MemoryReplayCache>();
 
+            // The DPoP request validator, and the in-memory nonce service with its rotation period, checked when the
+            // host starts (ADR-1627, ADR-1631).
+            serviceCollection.AddOptions<DPoPNonceOptions>().ValidateOnStart();
+            var nonceOptionsValidator = ServiceDescriptor.Singleton<
+                IValidateOptions<DPoPNonceOptions>,
+                DPoPNonceOptionsValidator
+            >();
+            serviceCollection.TryAddEnumerable(nonceOptionsValidator);
+            serviceCollection.TryAddSingleton<IDPoPNonceService, MemoryDPoPNonceService>();
+            serviceCollection.TryAddSingleton<IDPoPRequestValidator, DefaultDPoPRequestValidator>();
+
             return newBuilder;
         }
     }

@@ -47,7 +47,7 @@ Send `result.Nonce` whenever it is set, in one `DPoP-Nonce` header with `Cache-C
 | `dpop_binding_mismatch` | 401 with `WWW-Authenticate: DPoP error="invalid_token"` |
 | `replay_cache_unavailable` or `nonce_service_unavailable` | 503 with a problem details body whose `code` is the failure code, and no `WWW-Authenticate` |
 
-An authorization server answers `use_dpop_nonce` with 400, the error `use_dpop_nonce` and the nonce in `DPoP-Nonce`.
+An authorization server answers `use_dpop_nonce` with 400, the error `use_dpop_nonce` and the nonce in `DPoP-Nonce`. In ASP.NET Core, the `DPoP` scheme of `NCode.Jwt.AspNetCore` validates the token and its proof and makes these answers for you, as [Authenticate DPoP-bound tokens](/guides/authenticate-dpop-bound-tokens/) shows.
 
 ## Pitfalls
 

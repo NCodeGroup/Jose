@@ -37,7 +37,7 @@ ticket keeps the token only when `SaveToken` is set; and five events let a host 
 3. **The token kept on request.** `JwtAuthenticationOptions.SaveToken`, `false` by default; when `true`, the ticket's
    properties keep the token as `access_token` through `StoreTokens`, for `GetTokenAsync`.
 4. **The events of `JwtAuthenticationEvents`.** A host sets `Events`, or sets `EventsType` to a type it registers as a
-   service. They are the scheme's own hook object, one per scheme, not a strategy collection
+   service. `JwtAuthenticationEvents` is the scheme's own hook object, one per scheme, not a strategy collection
    ([ADR-1552](1552-behavior-is-a-service-or-a-strategy-collection-and-the-product-has-no-mediator-seam.md)
    decision 2): the handler base reads one `Events`, and several contributors changing one principal or one answer are
    a seam that ADR-1552 decision 3 starts with a record of its own.

@@ -158,5 +158,81 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         Assert.Equal(JwtValidationFailureCodes.TokenReplayed, second.FailureCode);
     }
 
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheTokenIsValid_AddsItsHashedKeyUntilExpPlusSkewAndASecond()
+    {
+        // The default clock skew is five minutes, and the token expires five minutes after UtcNow.
+        var expectedExpiresAt = UtcNow.AddMinutes(10).AddSeconds(1);
+        var replayCache = MockRepository.Create<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(ExpectedKey, expectedExpiresAt, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(true)
+            .Verifiable();
+
+        var result = await IssueAndValidateAsync(replayCache.Object, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTwoIssuersSendOneJti_AcceptsBoth()
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var first = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var second = await IssueAsync(
+            provider,
+            credentials,
+            "https://other.example",
+            Jti,
+            CancellationToken.None
+        );
+
+        var firstResult = await ValidateAsync(
+            provider,
+            first,
+            CreatePolicy(key),
+            CancellationToken.None
+        );
+        var secondResult = await ValidateAsync(
+            provider,
+            second,
+            CreatePolicy(key),
+            CancellationToken.None
+        );
+
+        Assert.True(firstResult.IsValid, firstResult.Exception?.Message);
+        Assert.True(secondResult.IsValid, secondResult.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheClockSkewIsTheMaximum_KeepsTheEntryUntilTheLastInstant()
+    {
+        var replayCache = MockRepository.Create<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(ExpectedKey, DateTimeOffset.MaxValue, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(true)
+            .Verifiable();
+        await using var provider = CreateProvider(replayCache.Object, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var policy = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+            ClockSkew = TimeSpan.MaxValue,
+        }
+            .UseValidationKeys([key])
+            .ValidateTokenLifeTime()
+            .ValidateTokenReplay();
+
+        var result = await ValidateAsync(provider, token, policy, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
     #endregion
 }

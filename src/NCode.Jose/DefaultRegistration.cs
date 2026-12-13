@@ -10,6 +10,7 @@ using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
 using NCode.Jose.JsonWebKeys;
+using NCode.Jose.Replay;
 using NCode.LiveCollections;
 using NCode.Registration;
 using NCode.Secrets;
@@ -113,6 +114,15 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<IDPoPProofService, DefaultDPoPProofService>();
             serviceCollection.TryAddSingleton<IRemoteKeyProver, DefaultRemoteKeyProver>();
+
+            // The in-memory replay cache and its bound, checked when the host starts (ADR-1628).
+            serviceCollection.AddOptions<MemoryReplayCacheOptions>().ValidateOnStart();
+            var replayCacheOptionsValidator = ServiceDescriptor.Singleton<
+                IValidateOptions<MemoryReplayCacheOptions>,
+                MemoryReplayCacheOptionsValidator
+            >();
+            serviceCollection.TryAddEnumerable(replayCacheOptionsValidator);
+            serviceCollection.TryAddSingleton<IReplayCache, MemoryReplayCache>();
 
             return newBuilder;
         }

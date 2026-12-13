@@ -1,0 +1,322 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Net;
+using System.Net.Http.Headers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Jose.Discovery.KeySets;
+using NCode.Jose.Discovery.Transport;
+using NCode.Jose.JsonWebKeys;
+using NCode.Secrets;
+using NCode.Secrets.KeyTypes;
+
+namespace NCode.Jose.Discovery.Tests.KeySets;
+
+/// <summary>
+/// Provides unit tests for the <see cref="DefaultJsonWebKeySetSource"/> class and its cached copy.
+/// </summary>
+public class DefaultJsonWebKeySetSourceTests : IDisposable
+{
+    private const string SourceAddress = "https://issuer.example/jwks";
+
+    private DiscoveryOptions Settings { get; } = new();
+    private FakeTimeProvider Time { get; } =
+        new(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+    private StubHttpMessageHandler DefaultStub { get; } = new();
+    private StubHttpMessageHandler PrivateStub { get; } = new();
+    private ServiceProvider Services { get; }
+    private DefaultJsonWebKeySetSource Source { get; }
+
+    public DefaultJsonWebKeySetSourceTests()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSecretsLibrary().AddJoseLibrary();
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.Default)
+            .ConfigurePrimaryHttpMessageHandler(() => DefaultStub);
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.PrivateNetwork)
+            .ConfigurePrimaryHttpMessageHandler(() => PrivateStub);
+        Services = services.BuildServiceProvider();
+
+        Source = CreateSource(SourceAddress);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Services.Dispose();
+        DefaultStub.Dispose();
+        PrivateStub.Dispose();
+    }
+
+    private DefaultJsonWebKeySetSource CreateSource(string address)
+    {
+        var factory = Services.GetRequiredService<IHttpClientFactory>();
+        var optionsAccessor = new OptionsWrapper<DiscoveryOptions>(Settings);
+        var fetcher = new DocumentFetcher(factory, optionsAccessor);
+
+        var projectionCatalog = Services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var keyTypeCatalog = Services.GetRequiredService<ISecretKeyTypeCatalog>();
+        var reader = new JsonWebKeySetReader(
+            projectionCatalog,
+            keyTypeCatalog,
+            NullLogger<JsonWebKeySetReader>.Instance
+        );
+
+        var sourceOptions = new JsonWebKeySetSourceOptions { Address = address };
+        return new DefaultJsonWebKeySetSource(
+            sourceOptions,
+            fetcher,
+            reader,
+            optionsAccessor,
+            Time,
+            NullLogger<DefaultJsonWebKeySetSource>.Instance
+        );
+    }
+
+    private string CreateKeySet(params string[] keyIds)
+    {
+        var keys = keyIds.Select(keyId => DiscoveryTestKeys.CreateSigningKey(Services, keyId));
+        return DiscoveryTestKeys.CreateKeySet(Services, keys);
+    }
+
+    private void EnqueueKeySet(params string[] keyIds)
+    {
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(CreateKeySet(keyIds)));
+    }
+
+    private void EnqueueStatus(HttpStatusCode status)
+    {
+        DefaultStub.Enqueue(new HttpResponseMessage(status));
+    }
+
+    private async ValueTask<DiscoveryException> GetKeysFailureAsync(
+        string? keyId,
+        CancellationToken cancellationToken
+    )
+    {
+        return await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Source.GetKeysAsync(keyId, cancellationToken)
+        );
+    }
+
+    #region GetKeysAsync Tests
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheCopyIsFresh_AnswersFromItWithOneRequest()
+    {
+        EnqueueKeySet("key-1");
+
+        var first = await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromMinutes(59));
+        var second = await Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], first.Select(key => key.KeyId));
+        Assert.Same(first, second);
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheCopyHasExpired_FetchesAgain()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueKeySet("key-2");
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var keys = await Source.GetKeysAsync("key-2", CancellationToken.None);
+
+        Assert.Equal(["key-2"], keys.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheKeyIdIsUnknownAfterTheCooldown_RefreshesTheSet()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueKeySet("key-1", "key-2");
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(30));
+        var keys = await Source.GetKeysAsync("key-2", CancellationToken.None);
+
+        Assert.Equal(["key-1", "key-2"], keys.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheKeyIdIsUnknownAgainWithinTheCooldown_DoesNotFetchAThirdTime()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueKeySet("key-1");
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(30));
+        await Source.GetKeysAsync("key-2", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(29));
+        var keys = await Source.GetKeysAsync("key-2", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheCallerNamesNoKeyId_DoesNotRefresh()
+    {
+        EnqueueKeySet("key-1");
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(30));
+        var keys = await Source.GetKeysAsync(null, CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshFailsWithinTheStaleLifetime_AnswersWithTheLastGoodSet()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromMinutes(119));
+        var keys = await Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshFailsAfterTheStaleLifetime_ThrowsFetchFailed()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(2));
+        var exception = await GetKeysFailureAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFirstFetchFails_ThrowsAgainWithinTheCooldownThenRefetches()
+    {
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+        EnqueueKeySet("key-1");
+
+        var first = await GetKeysFailureAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(29));
+        var second = await GetKeysFailureAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, first.FailureCode);
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, second.FailureCode);
+        Assert.Same(first, second.InnerException);
+        Assert.Single(DefaultStub.Requests);
+
+        Time.Advance(TimeSpan.FromSeconds(1));
+        var keys = await Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshedSetHoldsAPrivateKey_ThrowsPrivateKeyRefusedAndDropsTheCopy()
+    {
+        EnqueueKeySet("key-1");
+        var withPrivateKey = CreateKeySet("key-1")
+            .Replace("]}", """,{"kty":"oct","k":"c2VjcmV0"}]}""");
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(withPrivateKey));
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var first = await GetKeysFailureAsync("key-1", CancellationToken.None);
+        var second = await GetKeysFailureAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, first.FailureCode);
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, second.FailureCode);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheServerConfirmsTheCopy_KeepsItForAnotherLifetime()
+    {
+        var response = StubHttpMessageHandler.Json(CreateKeySet("key-1"));
+        response.Headers.ETag = new EntityTagHeaderValue("\"v1\"");
+        DefaultStub.Enqueue(response);
+        EnqueueStatus(HttpStatusCode.NotModified);
+
+        var first = await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var second = await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromMinutes(59));
+        var third = await Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Same(first, second);
+        Assert.Same(first, third);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+        Assert.Equal("\"v1\"", DefaultStub.Requests[1].Headers.IfNoneMatch.ToString());
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenCallersOverlap_ShareOneFetch()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+
+        var first = Source.GetKeysAsync("key-1", CancellationToken.None).AsTask();
+        var second = Source.GetKeysAsync("key-1", CancellationToken.None).AsTask();
+        gate.SetResult(StubHttpMessageHandler.Json(CreateKeySet("key-1")));
+        var firstKeys = await first;
+        var secondKeys = await second;
+
+        Assert.Equal(["key-1"], firstKeys.Select(key => key.KeyId));
+        Assert.Same(firstKeys, secondKeys);
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenOneOverlappingCallerIsCancelled_TheOtherStillGetsTheKeys()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+        using var cancellation = new CancellationTokenSource();
+
+        var cancelled = Source.GetKeysAsync("key-1", cancellation.Token).AsTask();
+        var waiting = Source.GetKeysAsync("key-1", CancellationToken.None).AsTask();
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        gate.SetResult(StubHttpMessageHandler.Json(CreateKeySet("key-1")));
+        var keys = await waiting;
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheAddressIsHttp_ThrowsAddressRefusedWithoutARequest()
+    {
+        var source = CreateSource("http://issuer.example/jwks");
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+        Assert.Empty(DefaultStub.Requests);
+        Assert.Empty(PrivateStub.Requests);
+    }
+
+    #endregion
+}

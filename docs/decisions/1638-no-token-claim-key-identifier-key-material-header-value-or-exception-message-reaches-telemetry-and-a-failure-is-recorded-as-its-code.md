@@ -59,8 +59,9 @@ is ever an attribute, a span name, an event or a status description; every value
    ([ADR-1619](1619-a-failed-discovery-fetch-throws-a-discoveryexception-with-a-machine-readable-code-and-a-stale-answer-is-logged.md)).
    A JOSE failure, which carries none, records the exception's full type name, such as
    `NCode.Jose.Exceptions.JoseInvalidSignatureException`, and so does any other exception, such as
-   `System.OperationCanceledException`. A code is the constant set where the failure is detected, never text from the
-   token; a host's own code passes as it is.
+   `System.OperationCanceledException`, which a `canceled` outcome records also when a `JwtValidationResult` carries it
+   and its `FailureCode` is `invalid_token`. A code is the constant set where the failure is detected, never text from
+   the token; a host's own code passes as it is.
 4. **No exception data on a span.** A failed operation's span has the status `Error` with no description, no
    `Activity.AddException` call and no event; the exception reaches the caller, which logs it.
 5. **No baggage.** The packages read and write no `Activity` baggage and add no link.

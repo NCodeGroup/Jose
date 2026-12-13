@@ -75,9 +75,11 @@ set or metadata lookup is counted by its cache result.**
    key; a fetch's histogram advises 0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5 and 10 s, as
    NCode.Secrets' remote calls do.
 4. **The outcome.** `ncode.jose.outcome` is `success`; `canceled` when an `OperationCanceledException` ends the
-   operation after the caller's token is canceled; or `failure` for any other exception and for a result that reports a
-   failure (a `JwtValidationResult`, `SdJwtVerificationResult` or `CwtValidationResult` whose `IsValid` is false). Every
-   outcome other than `success` sets `error.type`, as
+   operation after the caller's token is canceled, or when a `JwtValidationResult` carries one as its `Exception` after
+   the caller's token is canceled, since the JWT validator reports every exception its work throws in its result; or
+   `failure` for any other exception and for a result that reports a failure (a `JwtValidationResult`,
+   `SdJwtVerificationResult` or `CwtValidationResult` whose `IsValid` is false). Every outcome other than `success` sets
+   `error.type`, as
    [ADR-1638](1638-no-token-claim-key-identifier-key-material-header-value-or-exception-message-reaches-telemetry-and-a-failure-is-recorded-as-its-code.md)
    decision 3 says, and the span's status to `Error`.
 5. **The algorithm.** `ncode.jose.algorithm` is the `alg` of the outermost JOSE header and
@@ -140,6 +142,8 @@ set or metadata lookup is counted by its cache result.**
   named like its meter
 - [NCode.Secrets ADR-1599](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1599-remote-key-calls-are-traced-and-measured-through-one-static-activity-source-and-meter-and-no-secret-reaches-telemetry.md)
   — the remote key signals and their bucket advice, at `v1.1.0` (read 2026-12-13)
+- `src/NCode.Jwt/Validation/DefaultJwtValidator.cs` (`NCodeGroup/Jose` branch `main`, read 2026-12-13): the JWT
+  validator returns the exception its work throws, cancellation included, in its result
 - Microsoft Learn, read 2026-12-13: ASP.NET Core built-in authentication and authorization metrics; Creating Metrics
 - OpenTelemetry semantic conventions, Recording errors (read 2026-12-13)
 - [#134](https://github.com/NCodeGroup/Jose/issues/134) (this decision)

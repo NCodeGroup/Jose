@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Testing;
 using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
+using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Discovery.Tests.KeySets;
@@ -73,6 +74,20 @@ public class JsonWebKeySetReaderTests : IDisposable
         Assert.Equal(2, keys.Count);
         Assert.Equal(["key-1", "key-2"], keys.Select(key => key.KeyId));
         Assert.All(keys, key => Assert.Equal("ES256", key.Metadata.Algorithm));
+    }
+
+    [Fact]
+    public void Read_WhenTheSetHoldsAKey_ReturnsACollectionNoCallerCanChange()
+    {
+        var document = JsonElement.Parse(CreateOneKeySet("key-1"));
+
+        var keys = Reader.Read(document, Address);
+
+        var collection = Assert.IsAssignableFrom<ICollection<SecretKey>>(keys);
+        Assert.True(
+            collection.IsReadOnly,
+            "The keys every caller shares can be changed through a cast."
+        );
     }
 
     [Fact]

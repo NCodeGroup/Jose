@@ -7,6 +7,8 @@ const NCode.Jose.Discovery.DiscoveryFailureCodes.IssuerMismatch = "issuer_mismat
 const NCode.Jose.Discovery.DiscoveryFailureCodes.PrivateKeyRefused = "private_key_refused" -> string!
 const NCode.Jose.Discovery.DiscoveryFailureCodes.RedirectRefused = "redirect_refused" -> string!
 const NCode.Jose.Discovery.DiscoveryFailureCodes.ResponseTooLarge = "response_too_large" -> string!
+const NCode.Jose.Discovery.ProviderMetadataKinds.OAuthAuthorizationServer = "oauth-authorization-server" -> string!
+const NCode.Jose.Discovery.ProviderMetadataKinds.OpenIdConfiguration = "openid-configuration" -> string!
 NCode.Jose.Discovery.DiscoveryException
 NCode.Jose.Discovery.DiscoveryException.DiscoveryException() -> void
 NCode.Jose.Discovery.DiscoveryException.DiscoveryException(string! message, System.Exception! inner) -> void
@@ -46,3 +48,14 @@ NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.set -> void
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.get -> bool
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.set -> void
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.JsonWebKeySetSourceOptions() -> void
+NCode.Jose.Discovery.ProviderMetadataKinds
+NCode.Jose.Discovery.ProviderMetadataSourceOptions
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowPrivateNetwork.get -> bool
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowPrivateNetwork.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Issuer.get -> string?
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Issuer.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Kind.get -> string!
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Kind.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.get -> string?
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.ProviderMetadataSourceOptions() -> void

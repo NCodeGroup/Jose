@@ -79,5 +79,16 @@ public class BearerTokenReaderTests
         Assert.Equal(string.Empty, token);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Read_WhenTheValueIsBlank_ReturnsMalformed(string header)
+    {
+        var status = BearerTokenReader.Read(header, out var token);
+
+        Assert.Equal(BearerTokenStatus.Malformed, status);
+        Assert.Equal(string.Empty, token);
+    }
+
     #endregion
 }

@@ -27,7 +27,7 @@ Add the authentication and authorization middleware, and require a user on an en
 | --- | --- |
 | No `Authorization` header, or one of another scheme | No result, so another scheme can authenticate it; an endpoint that requires a user answers 401 with `WWW-Authenticate: Bearer` |
 | A token the validator refuses | 401 with `WWW-Authenticate: Bearer error="invalid_token"` |
-| Two `Authorization` headers, or `Bearer` without a token | 400 with `WWW-Authenticate: Bearer error="invalid_request"` |
+| Two `Authorization` headers, a blank one, or `Bearer` without a token | 400 with `WWW-Authenticate: Bearer error="invalid_request"` |
 | A valid token whose user the endpoint's policy refuses | 403 |
 
 No answer says why a token failed. The failure code, such as `expired` or `invalid_signature`, is logged at information level with the scheme's name, and the token never is.

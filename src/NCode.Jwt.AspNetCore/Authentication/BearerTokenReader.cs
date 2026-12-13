@@ -41,6 +41,11 @@ internal static class BearerTokenReader
             return BearerTokenStatus.Malformed;
 
         var value = (authorization[0] ?? string.Empty).AsSpan();
+
+        // A header that is present and blank is malformed, never read as if it had not been sent.
+        if (value.IsWhiteSpace())
+            return BearerTokenStatus.Malformed;
+
         if (!value.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase))
             return BearerTokenStatus.None;
 

@@ -430,7 +430,44 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleAuthenticateAsync_WhenANonceIsRequired_AsksForItThenAcceptsIt()
+    public async Task HandleAuthenticateAsync_WhenANonceIsRequiredAndTheProofHasNone_AnswersUseDPoPNonce()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.RequireNonce = true,
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/orders",
+            CancellationToken.None
+        );
+
+        AssertChallenge(response, UseNonce);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenANonceIsRequiredAndTheProofHasNone_SendsANonceWithNoStore()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.RequireNonce = true,
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/orders",
+            CancellationToken.None
+        );
+
+        Assert.Single(response.Headers.GetValues("DPoP-Nonce"));
+        Assert.Equal(["no-store"], response.Headers.GetValues("Cache-Control"));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheProofCarriesTheIssuedNonce_AcceptsIt()
     {
         await using var host = await DPoPTestHost.StartAsync(
             options => options.RequireNonce = true,
@@ -455,9 +492,7 @@ public class DPoPAuthenticationHandlerTests
             CancellationToken.None
         );
 
-        AssertChallenge(asked, UseNonce);
         var nonce = Assert.Single(asked.Headers.GetValues("DPoP-Nonce"));
-        Assert.Equal(["no-store"], asked.Headers.GetValues("Cache-Control"));
         var second = await host.CreateProofAsync(
             host.ProofCredentials,
             HttpMethod.Get,

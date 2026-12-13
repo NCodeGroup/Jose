@@ -54,6 +54,21 @@ public class DPoPNonceStoreTests
     }
 
     [Fact]
+    public void SetNonce_WhenANewKeyFillsTheLastPlace_KeepsTheOthers()
+    {
+        var store = new DPoPNonceStore();
+        for (var port = 1; port < DPoPNonceStore.Capacity; ++port)
+        {
+            store.SetNonce(Key("orders", port), "nonce");
+        }
+
+        store.SetNonce(Key("orders", 0), "last");
+
+        Assert.Equal(DPoPNonceStore.Capacity, store.Count);
+        Assert.Equal("nonce", store.GetNonce(Key("orders", 1)));
+    }
+
+    [Fact]
     public void SetNonce_WhenANewKeyFindsTheStoreFull_EmptiesItFirst()
     {
         var store = new DPoPNonceStore();

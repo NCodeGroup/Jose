@@ -19,7 +19,15 @@ partial class JoseSerializer
     public JoseEncoder CreateEncoder(JoseSigningOptions signingOptions) =>
         new JoseSigningEncoder(this, signingOptions);
 
-    internal async ValueTask EncodeAsync(
+    /// <summary>
+    /// Signs a payload as a JWS token in the serialization format the options name, and writes the token to a buffer.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to sign.</param>
+    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the signing.</param>
+    /// <returns>A task that completes when the token is written.</returns>
+    private async ValueTask EncodeJwsAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
         JoseSigningOptions signingOptions,

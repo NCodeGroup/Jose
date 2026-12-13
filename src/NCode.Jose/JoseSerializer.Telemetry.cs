@@ -63,6 +63,76 @@ partial class JoseSerializer
     }
 
     /// <summary>
+    /// Signs a payload as a JWS token, and records the signing's duration and span when anything listens.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to sign.</param>
+    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the signing.</param>
+    /// <returns>A task that completes when the token is written.</returns>
+    internal ValueTask EncodeAsync(
+        IBufferWriter<char> tokenWriter,
+        ReadOnlyMemory<byte> payload,
+        JoseSigningOptions signingOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        var recorder = Metrics.Sign;
+        if (!recorder.IsEnabled)
+            return EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken);
+
+        var signature = signingOptions.Signatures.FirstOrDefault();
+        var algorithmCode = signature?.SigningCredentials.SignatureAlgorithm.Code;
+        var algorithm = GetSignatureAlgorithmTag(algorithmCode);
+        var measurement = recorder.Start(algorithm, encryptionAlgorithm: null);
+        var operation = EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken);
+        return MeasureAsync(operation, measurement, cancellationToken);
+    }
+
+    /// <summary>
+    /// Encrypts a payload as a JWE token, and records the encryption's duration and span when anything listens.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to encrypt.</param>
+    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the encryption.</param>
+    /// <returns>A task that completes when the token is written.</returns>
+    internal ValueTask EncodeAsync(
+        IBufferWriter<char> tokenWriter,
+        ReadOnlyMemory<byte> payload,
+        JoseEncryptionOptions encryptionOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        var recorder = Metrics.Encrypt;
+        if (!recorder.IsEnabled)
+            return EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken);
+
+        var recipient = encryptionOptions.Recipients.FirstOrDefault();
+        var algorithmCode = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Code;
+        var algorithm = GetKeyManagementAlgorithmTag(algorithmCode);
+        var encryptionCode = encryptionOptions.EncryptionAlgorithm.Code;
+        var encryptionAlgorithm = GetEncryptionAlgorithmTag(encryptionCode);
+        var measurement = recorder.Start(algorithm, encryptionAlgorithm);
+        try
+        {
+            var operation = EncodeJweAsync(
+                tokenWriter,
+                payload,
+                encryptionOptions,
+                cancellationToken
+            );
+            return MeasureAsync(operation, measurement, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // the encryption completes synchronously, so it throws before it returns its task
+            measurement.RecordFailure(exception, cancellationToken);
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Awaits an operation and records its outcome and duration in the measurement.
     /// </summary>
     private static async ValueTask MeasureAsync(

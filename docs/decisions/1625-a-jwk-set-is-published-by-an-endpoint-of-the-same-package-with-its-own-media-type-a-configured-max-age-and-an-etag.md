@@ -27,8 +27,10 @@ decision 4 publishes a key in its validity window, an upcoming and a retired key
 `KeyMetadata.IsExpired` judges at a given time. `ISecretKeyCollectionProvider.Collection` holds the host's keys, and
 `ISecretKeyCollectionProviderFactory.CreateStatic` wraps a fixed set of keys (NCode.Secrets).
 
-The `Map*` overloads that take a `RequestDelegate` return an `IEndpointConventionBuilder`, on which a host chains
-`RequireCors`, `AllowAnonymous` and `CacheOutput`. RFC 8414 §2 makes `jwks_uri` whatever URL the metadata names.
+The `Map*` overloads that take a `RequestDelegate` return an `IEndpointConventionBuilder`
+(`src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs`, `dotnet/aspnetcore` branch `release/10.0`, read
+2026-12-12), on which a host chains `RequireCors`, `AllowAnonymous` and `CacheOutput`. RFC 8414 §2 makes `jwks_uri`
+whatever URL the metadata names.
 
 ## Decision
 
@@ -40,7 +42,8 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
    ([ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)),
    beside the schemes.
 2. **The mapping.**
-   `MapJsonWebKeySet(this IEndpointRouteBuilder endpoints, string pattern, Action<JsonWebKeySetEndpointOptions>? configureOptions = null)`
+   `MapJsonWebKeySet(this IEndpointRouteBuilder endpoints, string pattern,
+   Action<JsonWebKeySetEndpointOptions>? configureOptions = null)`
    maps GET and HEAD through `MapMethods` with a `RequestDelegate` and returns its `IEndpointConventionBuilder`. The
    pattern has no default: the host's `jwks_uri` is its own. It resolves `IJsonWebKeyProjectionCatalog`, `TimeProvider`
    and, when no provider is set, `ISecretKeyCollectionProvider` as it maps, so a host without `AddJoseLibrary()` fails
@@ -92,6 +95,8 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
 - [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)
   — the package
 - `src/NCode.Jose/JsonWebKeys/SymmetricJsonWebKeyProjection.cs`
+- `src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs` (`dotnet/aspnetcore` branch `release/10.0`, read
+  2026-12-12)
 - RFC 7517 §8.5 (the `application/jwk-set+json` media type)
 - RFC 8414 §2 (`jwks_uri`)
 - RFC 9110 §8.8.3, §13.1.2 and §15.4.5 (`ETag`, `If-None-Match` and 304)

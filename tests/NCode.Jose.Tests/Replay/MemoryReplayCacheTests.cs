@@ -72,5 +72,80 @@ public class MemoryReplayCacheTests
         Assert.True(added);
     }
 
+    [Fact]
+    public async Task TryAddAsync_WhenTheKeysDifferOnlyInCase_ReturnsTrue()
+    {
+        var cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        Assert.True(await cache.TryAddAsync("jwt:abc", expiresAt, CancellationToken.None));
+
+        var added = await cache.TryAddAsync("jwt:ABC", expiresAt, CancellationToken.None);
+
+        Assert.True(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenTheCacheIsFullOfUnexpiredEntries_ThrowsInvalidOperationException()
+    {
+        var cache = CreateCache(maxEntries: 1);
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        Assert.True(await cache.TryAddAsync("jwt:first", expiresAt, CancellationToken.None));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await cache.TryAddAsync("jwt:second", expiresAt, CancellationToken.None)
+        );
+
+        TimeProvider.Advance(TimeSpan.FromMinutes(1));
+        Assert.False(await cache.TryAddAsync("jwt:first", expiresAt, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenTheCacheIsFullAndAnEntryHasExpired_RemovesItAndAddsTheKey()
+    {
+        var cache = CreateCache(maxEntries: 1);
+        var now = TimeProvider.GetUtcNow();
+        Assert.True(
+            await cache.TryAddAsync("jwt:first", now.AddMinutes(1), CancellationToken.None)
+        );
+        TimeProvider.Advance(TimeSpan.FromMinutes(2));
+
+        var added = await cache.TryAddAsync(
+            "jwt:second",
+            now.AddMinutes(5),
+            CancellationToken.None
+        );
+
+        Assert.True(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenOneKeyIsAddedConcurrently_ReturnsTrueOnce()
+    {
+        var cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+
+        var adds = Enumerable
+            .Range(0, 1000)
+            .Select(_ =>
+                Task.Run(async () =>
+                    await cache.TryAddAsync(Key, expiresAt, CancellationToken.None)
+                )
+            );
+        var results = await Task.WhenAll(adds);
+
+        Assert.Single(results, added => added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenTheKeyIsEmpty_ThrowsArgumentException()
+    {
+        var cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await cache.TryAddAsync(string.Empty, expiresAt, CancellationToken.None)
+        );
+    }
+
     #endregion
 }

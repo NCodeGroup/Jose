@@ -11,9 +11,10 @@ auth-scheme `Bearer`; a request whose token failed SHOULD get `error`, and MAY g
 §3.1: `invalid_request` with 400, `invalid_token` with 401, `insufficient_scope` with 403; a request with no
 authentication information SHOULD get no error code.
 
-Microsoft's `JwtBearerOptions.IncludeErrorDetails` is `true`, which writes `error_description` from the failure's
-exception messages (`src/Security/Authentication/JwtBearer/src/JwtBearerHandler.cs` and `JwtBearerOptions.cs`,
-`dotnet/aspnetcore` branch `release/10.0`, read 2026-12-12).
+Microsoft's `JwtBearerOptions.IncludeErrorDetails` is `true`, which writes `error_description` from the type of each
+exception in the failure, such as an expired token or an unknown signature key
+(`src/Security/Authentication/JwtBearer/src/JwtBearerHandler.cs` and `JwtBearerOptions.cs`, `dotnet/aspnetcore` branch
+`release/10.0`, read 2026-12-12).
 [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)
 decision 6: a failure's reason is for people, and code acts on `FailureCode`. `JwtValidationResult.FailureCode` is
 `invalid_token` for an exception that isn't a `JwtValidationException`.
@@ -52,8 +53,9 @@ body has a `title` of `Service Unavailable`, a `status` of 503 and a `code`, the
 source fails that way, decision 2 answers every failure.
 
 5. **Nothing else.** No answer carries `error_description`, `error_uri`, an exception message, a failure reason, a key
-   identifier or the token, and a 400 or 401 carries no `FailureCode`. The package adds no `realm` or `scope`; a host
-   adds them in `OnChallenge`.
+   identifier or the token, and a 400 or 401 carries no `FailureCode`: its `error` is one of the three
+   codes of RFC 6750 §3.1, and the `code` of project-template ADR-0111 rides in a problem details body, which only the
+   503 has. The package adds no `realm` or `scope`; a host adds them in `OnChallenge`.
 6. **Forbidden.** 403 with no `WWW-Authenticate`, since the handler can't tell which scope a policy wanted; a host's
    `OnForbidden` can add `error="insufficient_scope"` and `scope`.
 7. **The events first.** `OnChallenge` sees the error it would send, `invalid_token`, `invalid_request` or none, the

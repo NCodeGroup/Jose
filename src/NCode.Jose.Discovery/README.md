@@ -6,7 +6,8 @@
 
 Remote JSON Web Key Sets for NCode.Jose: a source fetches a `jwks_uri` over HTTPS, caches its public keys,
 refreshes when a token names a key it lacks, and gives the JWT validator its keys. A fetch refuses `http`, every
-redirect, a loopback, private or link-local address, an oversized body and a body that is not a JWK Set.
+redirect, a link-local address, a loopback or private address unless the source allows the private network, an
+oversized body and a body that is not a JWK Set.
 
 ## Registration
 

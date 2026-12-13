@@ -38,6 +38,11 @@ One row per instrument; an empty table means NCode.Jose defines none.
 | `ncode.jose.verify.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jose.sign.duration` | `NCode.Jose` |
 | `ncode.jose.encrypt.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jose.sign.duration`, and `ncode.jose.encryption_algorithm`: the registered `enc` code, or `_OTHER` | `NCode.Jose` |
 | `ncode.jose.decrypt.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jose.encrypt.duration` | `NCode.Jose` |
+| `ncode.jwt.encode.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | `ncode.jose.algorithm`: the registered `alg` code of the token's outermost header, or `_OTHER`; `ncode.jose.outcome`: `success`, `failure` or `canceled`; `error.type`: the exception's full type name, unless the outcome is `success` | `NCode.Jwt` |
+| `ncode.jwt.validate.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jwt.encode.duration`, except that `error.type` of a `failure` the result reports is its `JwtValidationResult.FailureCode`; a result that carries an `OperationCanceledException` after the caller's token is canceled is `canceled` | `NCode.Jwt` |
+| `ncode.jwt.sd_jwt.issue.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | `ncode.jose.algorithm`: the registered `alg` code of the issuer-signed JWT, or `_OTHER`; `ncode.jose.outcome`: `success`, `failure` or `canceled`; `error.type`: an `SdJwtException`'s `FailureCode`, else the exception's full type name, unless the outcome is `success` | `NCode.Jwt.SdJwt` |
+| `ncode.jwt.sd_jwt.present.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jwt.sd_jwt.issue.duration` | `NCode.Jwt.SdJwt` |
+| `ncode.jwt.sd_jwt.verify.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jwt.sd_jwt.issue.duration`, and `error.type` of a rejected presentation is its `SdJwtVerificationResult.FailureCode` | `NCode.Jwt.SdJwt` |
 
 ## Activity Sources and Spans
 
@@ -49,3 +54,8 @@ One row per span; an empty table means NCode.Jose starts none.
 | `NCode.Jose` | `ncode.jose.verify` | `ncode.jose.verify.duration` | As `ncode.jose.sign` | `NCode.Jose` |
 | `NCode.Jose` | `ncode.jose.encrypt` | `ncode.jose.encrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
 | `NCode.Jose` | `ncode.jose.decrypt` | `ncode.jose.decrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
+| `NCode.Jwt` | `ncode.jwt.encode` | `ncode.jwt.encode.duration` | As `ncode.jose.sign`; holds the JOSE signing and encryption spans of the token | `NCode.Jwt` |
+| `NCode.Jwt` | `ncode.jwt.validate` | `ncode.jwt.validate.duration` | As `ncode.jose.sign`; holds the JOSE verification and decryption spans of the token | `NCode.Jwt` |
+| `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.issue` | `ncode.jwt.sd_jwt.issue.duration` | As `ncode.jose.sign`; holds the JOSE signing span of the issuer-signed JWT | `NCode.Jwt.SdJwt` |
+| `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.present` | `ncode.jwt.sd_jwt.present.duration` | As `ncode.jose.sign`; holds the JOSE signing span of the Key Binding JWT | `NCode.Jwt.SdJwt` |
+| `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.verify` | `ncode.jwt.sd_jwt.verify.duration` | As `ncode.jose.sign`; holds the `ncode.jwt.validate` spans of the issuer-signed JWT and the Key Binding JWT | `NCode.Jwt.SdJwt` |

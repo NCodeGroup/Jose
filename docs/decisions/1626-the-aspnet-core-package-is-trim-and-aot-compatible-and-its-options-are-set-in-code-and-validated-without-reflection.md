@@ -7,23 +7,26 @@
 ## Context
 
 `IsAotCompatible` set to `true` defaults `IsTrimmable`, `EnableTrimAnalyzer`, `EnableSingleFileAnalyzer` and
-`EnableAotAnalyzer` to `true` (Microsoft Learn, Native AOT deployment overview), and a warning fails the build
-([project-template ADR-0100](project-template/0100-warnings-are-errors-in-every-project.md)). #138 has every shipping
-package set it, and a package created later sets it in the story that creates it.
+`EnableAotAnalyzer` to `true` (Microsoft Learn, Native AOT deployment overview, read 2026-12-12), and a warning fails
+the build ([project-template ADR-0100](project-template/0100-warnings-are-errors-in-every-project.md)). #138 and #139
+have every shipping package set it, and a package neither of them names sets it in the story that creates it.
 
 Microsoft Learn's ASP.NET Core support for Native AOT lists JWT authentication as supported and minimal APIs as partly
-supported. The `Map*` overloads that take a `Delegate` carry `RequiresDynamicCode`, and those that take a
-`RequestDelegate` carry neither it nor `RequiresUnreferencedCode`
-(`src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs`); the request delegate generator of
+supported (read 2026-12-12). The `Map*` overloads that take a `Delegate` carry `RequiresUnreferencedCode` and
+`RequiresDynamicCode`, and those that take a `RequestDelegate` carry neither
+(`src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs`, `dotnet/aspnetcore` branch `release/10.0`, read
+2026-12-12); the request delegate generator of
 [project-template ADR-0120](project-template/0120-request-delegates-are-generated-at-compile-time.md) runs only in a
 project of the Web SDK. `AddScheme<TOptions, THandler>` marks `THandler` with
 `DynamicallyAccessedMembers(PublicConstructors)`, and `AuthenticationHandler` resolves `EventsType` from the request's
-services (`src/Security/Authentication/Core/src/AuthenticationHandler.cs`).
+services (`src/Security/Authentication/Core/src/AuthenticationHandler.cs` and `AuthenticationBuilder.cs`,
+`dotnet/aspnetcore` branch `release/10.0`, read 2026-12-12).
 
 Configuration binding by reflection is `RequiresUnreferencedCode`, and the configuration binding source generator,
 `EnableConfigurationBindingGenerator`, binds in the project that calls the binder (Microsoft Learn, Compile-time
-configuration source generation). `ValidateDataAnnotations` is `RequiresUnreferencedCode` (dotnet/runtime
-`release/10.0`, `OptionsBuilderDataAnnotationsExtensions.cs`); the product validates options with hand-written
+configuration source generation, read 2026-12-12). `ValidateDataAnnotations` is `RequiresUnreferencedCode`
+(`src/libraries/Microsoft.Extensions.Options.DataAnnotations/src/OptionsBuilderDataAnnotationsExtensions.cs`,
+`dotnet/runtime` branch `release/10.0`, read 2026-12-12); the product validates options with hand-written
 `IValidateOptions<T>` classes registered with `ValidateOnStart()`, such as `JoseSerializerOptionsValidator`.
 [Project-template ADR-0106](project-template/0106-configuration-binds-strictly-and-is-validated-at-startup.md)
 decision 2 has a library bind only its own section. A `JwtValidationParameters` holds keys, requirements and
@@ -31,9 +34,9 @@ delegates, which no configuration binder builds.
 
 ## Decision
 
-**`NCode.Jwt.AspNetCore` sets `IsAotCompatible` from its first commit and fixes every finding in code; its endpoint is
-a `RequestDelegate`, its JSON is written without reflection, and its options are set in code, bound from no
-configuration and validated by a hand-written validator.**
+**`NCode.Jwt.AspNetCore` sets `IsAotCompatible` in the story that creates it and fixes every finding in code; its
+endpoint is a `RequestDelegate`, its JSON is written without reflection, and its options are set in code, bound from
+no configuration and validated by a hand-written validator.**
 
 1. **The property.** The project sets `IsAotCompatible` to `true` in #126; a finding is fixed in code, never
    suppressed, and no public member carries `RequiresUnreferencedCode` or `RequiresDynamicCode`.
@@ -60,8 +63,8 @@ configuration and validated by a hand-written validator.**
 
 ## Options considered
 
-- **(a) The property left out until #139.** Rejected: #138 has each package created later take it in its own story, and
-  a finding costs more to fix later.
+- **(a) The property left out until #139.** Rejected: #138 has a package it doesn't name take it in the story that
+  creates it, and a finding costs more to fix once other code depends on it.
 - **(b) `ValidateDataAnnotations`.** Rejected: it is `RequiresUnreferencedCode`.
 - **(c) Options bound from a configuration section the package names.** Rejected: a `JwtValidationParameters` can't be
   bound, and binding by reflection is `RequiresUnreferencedCode`.
@@ -88,9 +91,12 @@ configuration and validated by a hand-written validator.**
   library binds only its own section
 - [project-template ADR-0120](project-template/0120-request-delegates-are-generated-at-compile-time.md) — request
   delegates generated at compile time
-- `src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs` (ASP.NET Core)
-- `src/Security/Authentication/Core/src/AuthenticationHandler.cs` (ASP.NET Core)
-- Microsoft Learn: Native AOT deployment overview; ASP.NET Core support for Native AOT; Compile-time configuration
-  source generation
-- dotnet/runtime `release/10.0`, `OptionsBuilderDataAnnotationsExtensions.cs`
+- `src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs` (`dotnet/aspnetcore` branch `release/10.0`, read
+  2026-12-12)
+- `src/Security/Authentication/Core/src/AuthenticationBuilder.cs` and `AuthenticationHandler.cs` (`dotnet/aspnetcore`
+  branch `release/10.0`, read 2026-12-12)
+- Microsoft Learn, read 2026-12-12: Native AOT deployment overview; ASP.NET Core support for Native AOT; Compile-time
+  configuration source generation
+- `src/libraries/Microsoft.Extensions.Options.DataAnnotations/src/OptionsBuilderDataAnnotationsExtensions.cs`
+  (`dotnet/runtime` branch `release/10.0`, read 2026-12-12)
 - [#125](https://github.com/NCodeGroup/Jose/issues/125) (this decision)

@@ -2,15 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Net;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jose.Discovery;
 using NCode.Jwk;
 using NCode.Jwt;
 using NCode.Jwt.AspNetCore;
+using NCode.Jwt.Encoding;
+using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
@@ -40,6 +46,77 @@ public class PublishAJwkSetSamples
         builder.Services.AddSingleton<TimeProvider>(time);
         builder.Services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         return builder;
+    }
+
+    private static async ValueTask<(
+        WebApplication Issuer,
+        SecretKey Key
+    )> StartIssuerAsync(FakeTimeProvider time, CancellationToken cancellationToken)
+    {
+        var builder = CreateIssuerBuilder(time);
+        var issuer = builder.Build();
+        var key = CreateKey(issuer.Services);
+        var factory =
+            issuer.Services.GetRequiredService<ISecretKeyCollectionProviderFactory>();
+        var signingKeys = factory.CreateStatic([key]);
+        issuer.MapJsonWebKeySet(Path, options =>
+            options.KeyCollectionProvider = signingKeys
+        );
+        await issuer.StartAsync(cancellationToken);
+        return (issuer, key);
+    }
+
+    private static ValueTask<string> IssueAsync(
+        IServiceProvider services,
+        SecretKey key,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithms = services
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+            Assert.Fail("ES256 is not registered.");
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        return services
+            .GetRequiredService<IJwtEncoder>()
+            .EncodeAsync(
+                new JwtEncodingParameters
+                {
+                    SigningCredentials = new JoseSigningCredentials(key, es256),
+                    Issuer = "https://issuer.example",
+                    IssuedAt = now,
+                    NotBefore = now,
+                    Expires = now.AddMinutes(5),
+                    SubjectClaims = [new Claim("sub", "alice")],
+                },
+                cancellationToken
+            );
+    }
+
+    private static ServiceCollection CreateRelyingPartyServices(
+        WebApplication issuer,
+        FakeTimeProvider time
+    )
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
+
+        // begin-snippet: SiteJwksRelyingParty
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        jose.AddJwtLibrary();
+        jose.AddDiscoveryLibrary()
+            .AddJsonWebKeySetSource("issuer", options =>
+                options.Address = "https://issuer.example/.well-known/jwks.json"
+            );
+        // end-snippet
+
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.Default)
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                issuer.GetTestServer().CreateHandler()
+            );
+        return services;
     }
 
     [Fact]
@@ -104,5 +181,47 @@ public class PublishAJwkSetSamples
             ["https://app.example"],
             response.Headers.GetValues("Access-Control-Allow-Origin")
         );
+    }
+
+    [Fact]
+    public async Task SiteJwksRelyingPartySample_Runs()
+    {
+        var time = new FakeTimeProvider(StartTime);
+        var (issuer, _) = await StartIssuerAsync(time, CancellationToken.None);
+        await using var started = issuer;
+        var services = CreateRelyingPartyServices(issuer, time);
+
+        await using var provider = services.BuildServiceProvider();
+        var source = provider.GetRequiredKeyedService<IJsonWebKeySetSource>("issuer");
+
+        Assert.NotNull(source);
+    }
+
+    [Fact]
+    public async Task SiteJwksValidateSample_Runs()
+    {
+        var time = new FakeTimeProvider(StartTime);
+        var (issuer, key) = await StartIssuerAsync(time, CancellationToken.None);
+        await using var started = issuer;
+        var token = await IssueAsync(issuer.Services, key, CancellationToken.None);
+        var services = CreateRelyingPartyServices(issuer, time);
+        await using var relyingParty = services.BuildServiceProvider();
+        var validator = relyingParty.GetRequiredService<IJwtValidator>();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteJwksValidate
+        var source = relyingParty.GetRequiredKeyedService<IJsonWebKeySetSource>("issuer");
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["ES256"],
+        }
+            .UseJsonWebKeySetSource(source)
+            .ValidateIssuer("https://issuer.example")
+            .ValidateTokenLifeTime();
+
+        var result = await validator.ValidateAsync(token, parameters, cancellationToken);
+        // end-snippet
+
+        Assert.True(result.IsValid, result.FailureCode);
     }
 }

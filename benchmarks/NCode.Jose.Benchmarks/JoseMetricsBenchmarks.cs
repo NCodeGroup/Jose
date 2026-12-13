@@ -27,11 +27,15 @@ public class JoseMetricsBenchmarks
         Metrics = new JoseMetrics(meterFactory);
     }
 
+    /// <summary>
+    /// Gets the metrics whose signing recorder each benchmark uses.
+    /// </summary>
     private JoseMetrics Metrics { get; }
 
     /// <summary>
     /// Asks whether anything listens to a signing, the one check an operation makes.
     /// </summary>
+    /// <returns><see langword="true"/> when anything listens to a signing; otherwise, <see langword="false"/>.</returns>
     [Benchmark]
     public bool CheckSign() => Metrics.Sign.IsEnabled;
 

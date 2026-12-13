@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
@@ -159,6 +160,38 @@ public class JoseSerializerTelemetryTests
         Assert.Equal("System.OperationCanceledException", tags["error.type"]);
     }
 
+    [Fact]
+    public async Task EncodeAsync_WhenTheBufferOverloadIsAwaited_LeavesTheCallersActivityCurrent()
+    {
+        await using var provider = CreateProvider();
+        var signer = CreateSigner(provider, CreateKey(provider, 1));
+        using var spans = new SpanCapture();
+        var callersActivity = Activity.Current;
+        var tokenWriter = new ArrayBufferWriter<char>();
+        ReadOnlyMemory<byte> payload = "{}"u8.ToArray();
+
+        await signer.EncodeAsync(tokenWriter, payload, CancellationToken.None);
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenNoMeterFactoryIsRegistered_StillStartsTheSpan()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary();
+        await using var provider = services.BuildServiceProvider();
+        var signer = CreateSigner(provider, CreateKey(provider, 1));
+        using var spans = new SpanCapture();
+
+        await signer.EncodeAsync(Payload, CancellationToken.None);
+
+        var span = spans.Single("ncode.jose.sign");
+        Assert.Equal("HS256", span.GetTagItem("ncode.jose.algorithm"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
     #endregion
 
     #region DecodeAsync Tests
@@ -261,9 +294,46 @@ public class JoseSerializerTelemetryTests
         Assert.Equal("_OTHER", SingleTags(collector)["ncode.jose.algorithm"]);
     }
 
+    [Fact]
+    public async Task DecodeAsync_WhenTheBufferOverloadIsAwaited_LeavesTheCallersActivityCurrent()
+    {
+        await using var provider = CreateProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateSigner(provider, key).EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var parsedToken = serializer.Parse(token);
+        using var spans = new SpanCapture();
+        var callersActivity = Activity.Current;
+        var payload = new ArrayBufferWriter<byte>();
+
+        await serializer.DecodeAsync(parsedToken, key, payload, CancellationToken.None);
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
     #endregion
 
     #region VerifyJws Tests
+
+    [Fact]
+    public async Task VerifyJws_WhenTheSignatureVerifies_RecordsTheVerifyDurationAndSpan()
+    {
+        await using var provider = CreateProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateSigner(provider, key).EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        using var collector = CreateCollector(provider, "ncode.jose.verify.duration");
+        using var spans = new SpanCapture();
+
+        serializer.VerifyJws(token, key, Payload.AsSpan());
+
+        var tags = SingleTags(collector);
+        var span = spans.Single("ncode.jose.verify");
+        Assert.Equal("HS256", tags["ncode.jose.algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
 
     [Fact]
     public async Task VerifyJws_WhenTheSignatureFails_RecordsNoTokenClaimKeyOrMessageText()

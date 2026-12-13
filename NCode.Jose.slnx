@@ -3,6 +3,7 @@
     <Project Path="analyzers/NCode.Jose.Analyzers/NCode.Jose.Analyzers.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/NCode.Jose.Benchmarks/NCode.Jose.Benchmarks.csproj" />
     <Project Path="benchmarks/NCode.Jose.EdDsa.Benchmarks/NCode.Jose.EdDsa.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/src/">

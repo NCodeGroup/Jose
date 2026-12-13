@@ -5,7 +5,7 @@ requirements.
 
 ## Components
 
-The product is fourteen packages under `src/`, each with its tests under `tests/`:
+The product is fifteen packages under `src/`, each with its tests under `tests/`:
 
 | Component | Role |
 |---|---|
@@ -14,6 +14,7 @@ The product is fourteen packages under `src/`, each with its tests under `tests/
 | `NCode.Jose.EdDsa`, `NCode.Jose.Secp256k1` | Opt-in algorithms: EdDSA and X25519 and X448 key agreement, clean-room, and `ES256K` over secp256k1 ([ADR-1390](decisions/1390-the-opt-in-eddsa-package-implements-ed25519-ed448-x25519-and-x448-clean-room-over-okp-keys.md), [ADR-1392](decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md)). |
 | `NCode.Jwt.Abstractions`, `NCode.Jwt`, `NCode.Jwt.SdJwt` | JWT issuance and validation under the caller's stated policy, and opt-in SD-JWT ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md), [ADR-1405](decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)). |
 | `NCode.Cose.Abstractions`, `NCode.Cose`, `NCode.Cwt.Abstractions`, `NCode.Cwt` | Opt-in COSE messages over `System.Formats.Cbor`, and CWTs validated fail-closed ([ADR-1409](decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md), [ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)). |
+| `NCode.Jwt.AspNetCore` | Opt-in ASP.NET Core support and the only package with a framework reference: the `Bearer` scheme reads a JWT from the `Authorization` header alone, validates it with `IJwtValidator` under a policy the host must state, and challenges a failed token with `invalid_token` alone ([ADR-1621](decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md), [ADR-1622](decisions/1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md), [ADR-1624](decisions/1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md)). |
 | `NCode.Secrets.Abstractions`, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets) | The key model, a product of its own that every package holding a key references as a package: keys and their collections, providers and factories, private material encrypted in memory, and remote keys ([ADR-1592](decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)). |
 | `NCode.Jose.Json`, `NCode.Jose.Time` | The JSON value model and its strict readers, and the whole-second time helpers ([ADR-1566](decisions/1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)). |
 | `analyzers/NCode.Jose.Analyzers` | The build's own analyzer rules, which every project loads and no package ships ([ADR-1549](decisions/1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)). |

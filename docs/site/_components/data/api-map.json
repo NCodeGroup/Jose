@@ -35,6 +35,14 @@
       "title": "NCode.Jwt.SdJwt"
     },
     {
+      "id": "ncode-jose-discovery-abstractions",
+      "title": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery",
+      "title": "NCode.Jose.Discovery"
+    },
+    {
       "id": "ncode-cose-abstractions",
       "title": "NCode.Cose.Abstractions"
     },
@@ -1788,6 +1796,136 @@
       "summary": "The outcome of verifying a presentation of a Selective Disclosure JWT: the disclosed claims with every disclosure resolved into place, or the code of the rule the presentation failed.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
+    },
+    {
+      "id": "ncode-jose-discovery-discoveryexception",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "DiscoveryException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public class DiscoveryException"
+      ],
+      "summary": "Represents errors that occur while a remote document, such as a `JSON Web Key Set (JWK Set)`, is fetched or read.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-discoveryfailurecodes",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "DiscoveryFailureCodes",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class DiscoveryFailureCodes"
+      ],
+      "summary": "The known codes of a remote document failure. Carried on `FailureCode` so a caller can tell why a key set could not be fetched without matching on the text of the failure message.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-discoverylibrary",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "DiscoveryLibrary",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public struct DiscoveryLibrary"
+      ],
+      "summary": "Provides a type discriminator for `IServiceBuilder`.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-discoveryoptions",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "DiscoveryOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public sealed class DiscoveryOptions"
+      ],
+      "summary": "The limits and lifetimes of the remote document fetches, validated when the host starts. The limits bound the time, the attempts and the size of each fetch, and the lifetimes bound how long a fetched document is kept.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-ijsonwebkeysetsource",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "IJsonWebKeySetSource",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public interface IJsonWebKeySetSource"
+      ],
+      "summary": "Provides the public keys of one remote `JSON Web Key Set (JWK Set)`, which the source fetches, caches and refreshes.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-jsonwebkeysetsourceoptions",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "JsonWebKeySetSourceOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public sealed class JsonWebKeySetSourceOptions"
+      ],
+      "summary": "The options of one named remote `JSON Web Key Set (JWK Set)` source, validated when the host starts.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-defaultregistration",
+      "group": "ncode-jose-discovery",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class DefaultRegistration"
+      ],
+      "summary": "Provides extension methods for `IServiceBuilder` to register the discovery library: the `DiscoveryOptions`, the document fetcher, the key set reader and the named `HttpClient` instances that apply the transport policy.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jose-discovery-discoveryhttpclientnames",
+      "group": "ncode-jose-discovery",
+      "type": "DiscoveryHttpClientNames",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class DiscoveryHttpClientNames"
+      ],
+      "summary": "Provides the names of the `HttpClient` instances that fetch remote documents. A test or a host behind an egress proxy replaces a client's primary handler by its name and then owns that client's transport policy.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jose-discovery-jsonwebkeysetsourceregistration",
+      "group": "ncode-jose-discovery",
+      "type": "JsonWebKeySetSourceRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class JsonWebKeySetSourceRegistration"
+      ],
+      "summary": "Provides extension methods for `IServiceBuilder` to register named remote key set sources.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jose-discovery-jwtvalidationparametersdiscoveryextensions",
+      "group": "ncode-jose-discovery",
+      "type": "JwtValidationParametersDiscoveryExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class JwtValidationParametersDiscoveryExtensions"
+      ],
+      "summary": "Provides extension methods for `JwtValidationParameters` that resolve the validation keys from a remote key set.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery"
     },
     {
       "id": "ncode-cose-algorithms-cosealgorithm",

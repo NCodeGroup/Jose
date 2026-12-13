@@ -18,6 +18,7 @@
     <Project Path="src/NCode.Jose/NCode.Jose.csproj" />
     <Project Path="src/NCode.Jwk/NCode.Jwk.csproj" />
     <Project Path="src/NCode.Jwt.Abstractions/NCode.Jwt.Abstractions.csproj" />
+    <Project Path="src/NCode.Jwt.AspNetCore/NCode.Jwt.AspNetCore.csproj" />
     <Project Path="src/NCode.Jwt.SdJwt/NCode.Jwt.SdJwt.csproj" />
     <Project Path="src/NCode.Jwt/NCode.Jwt.csproj" />
   </Folder>

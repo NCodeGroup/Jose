@@ -1,0 +1,3 @@
+#nullable enable
+const NCode.Jwt.AspNetCore.JwtAuthenticationDefaults.AuthenticationScheme = "Bearer" -> string!
+NCode.Jwt.AspNetCore.JwtAuthenticationDefaults

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NCode.Jwt.AspNetCore</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageTags>jwt;bearer;authentication;aspnetcore;oauth;jose;dotnet</PackageTags>
+    <Description>Opt-in ASP.NET Core support for NCode.Jose: the Bearer authentication scheme, which reads a JWT from the Authorization header only, validates it with the JWT validator under a policy the host states, builds the principal from its claims, and challenges a failed token with invalid_token alone.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NCode.Jose.Abstractions\NCode.Jose.Abstractions.csproj" />
+    <ProjectReference Include="..\NCode.Jwt.Abstractions\NCode.Jwt.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="All" />
+    <PackageReference Include="NCode.Registration" />
+  </ItemGroup>
+</Project>

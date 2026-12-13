@@ -6,7 +6,7 @@
 
 ## Context
 
-OpenID Connect Core 1.0 §10.1.1: a signer adds keys to its JWK Set and signals a new one by its `kid`, and "the verifier
+OpenID Connect Core 1.0 §10.1.1: a signer adds keys to its JWK Set and signals each one by its `kid`, and "the verifier
 knows to go back to the jwks_uri location to re-retrieve the keys when it sees an unfamiliar kid value". RFC 9111
 §5.2.2.1 (`max-age`), §5.1 (`Age`), §5.3 (`Expires`), §5.2.2.4 (`no-cache`) and §5.2.2.5 (`no-store`) give a response's
 freshness, and §4.3.4 freshens it from a 304; RFC 9110 §8.8.3 defines `ETag` and §13.1.2 `If-None-Match`.

@@ -51,9 +51,10 @@ default timeout.
    `IServiceBuilder<DiscoveryLibrary>`, as `AddCoseLibrary()` does (ADR-1538 decision 3,
    [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)),
    because importing a key takes the catalogs `AddJoseLibrary()` registers.
-3. **References.** `NCode.Jose.Discovery` references `NCode.Jose.Abstractions`, `NCode.Jwk`, `NCode.Jose.Json`,
-   `NCode.Secrets.Abstractions`, `NCode.Jwt.Abstractions` and allowed packages, never another implementation (ADR-1557
-   decision 2); `NCode.Jose.Discovery.Abstractions` references no HTTP package.
+3. **References.** `NCode.Jose.Discovery` references `NCode.Jose.Discovery.Abstractions`, `NCode.Jose.Abstractions`,
+   `NCode.Jwk`, `NCode.Jose.Json`, `NCode.Secrets.Abstractions`, `NCode.Jwt.Abstractions`, `NCode.Cwt.Abstractions` for
+   a CWT binding, and allowed packages, never another implementation (ADR-1557 decision 2);
+   `NCode.Jose.Discovery.Abstractions` references no HTTP package.
 4. **The validator's binding.** Extension members on `JwtValidationParameters`, in `NCode.Jose.Discovery`, set
    `ResolveValidationKeysAsync` to a key set source or to an issuer key resolver
    ([ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md)

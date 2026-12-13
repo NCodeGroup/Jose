@@ -55,7 +55,9 @@ entries, and a distributed store is the host's own implementation.**
    ([ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)).
 4. **The in-memory default.** `MemoryReplayCache` (internal, `NCode.Jose`), which `AddJoseLibrary` registers with
    `TryAddSingleton`, judges expiry by the registered `TimeProvider` and keeps its entries in process memory, so it
-   serves one instance.
+   serves one instance. It is named for how it works, as the first carve-out of
+   [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md) says, since a
+   host's own store is another variant.
 5. **Its bound.** `MemoryReplayCacheOptions.MaxEntries` (`NCode.Jose.Abstractions`, namespace `NCode.Jose.Replay`),
    100,000 by default and at least 1, checked at start by a hand-written `IValidateOptions<MemoryReplayCacheOptions>`
    registered with `ValidateOnStart()`, as `JoseSerializerOptionsValidator`
@@ -78,7 +80,7 @@ entries, and a distributed store is the host's own implementation.**
 - **(c) `IDistributedCache`, or `MemoryCache` with a size limit.** Rejected: neither has an add-if-absent, and
   `Microsoft.Extensions.Caching.Memory` is not on the allowed list.
 - **(d) Evicting the entry soonest to expire when the cache is full.** Rejected: an evicted unexpired entry lets its
-  token be replayed, and whoever fills the cache chooses when (project-template ADR-0144).
+  token be replayed, and whoever fills the cache chooses when.
 - **(e) No bound.** Rejected: memory grows with every accepted token.
 - **(f) One atomic add, a bounded in-memory default and the host's store.** Chosen.
 
@@ -87,6 +89,11 @@ entries, and a distributed store is the host's own implementation.**
 - A host of one instance is protected without a store of its own; a host of several registers a shared store, or each
   instance accepts a token once.
 - At 100,000 entries the default holds about 20 MB, an estimate at about 200 bytes per entry.
+- A cache at its bound refuses every key it does not hold until an entry expires, and the validators fail that closed as
+  `replay_cache_unavailable`
+  ([ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md));
+  only a token or proof that passed every other check takes an entry, and a host that expects more entries raises
+  `MaxEntries`.
 - Smell: a find followed by an add, an unexpired entry evicted, or a cache exception read as an absent key.
 
 ## References
@@ -101,6 +108,8 @@ entries, and a distributed store is the host's own implementation.**
   — replay keys and lifetimes
 - [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
   — a replay cache that cannot answer
+- [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md) — the name of
+  a canonical implementation and its carve-outs
 - [project-template ADR-0106](project-template/0106-configuration-binds-strictly-and-is-validated-at-startup.md) —
   configuration validated at startup
 - [project-template ADR-0144](project-template/0144-correctness-guards-fail-closed-capacity-guards-fail-open.md) —

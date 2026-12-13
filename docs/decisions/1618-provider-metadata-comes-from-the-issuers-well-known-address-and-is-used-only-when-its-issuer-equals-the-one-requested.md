@@ -1,6 +1,6 @@
 # 1618. Provider metadata comes from the issuer's well-known address and is used only when its issuer equals the one requested
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1652)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

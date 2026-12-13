@@ -416,6 +416,28 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
+    public async Task TryValidateProof_WhenLifetimeIsTimeSpanMaxValue_Succeeds()
+    {
+        var credentials = CreateCredentials("ES256");
+        var proof = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+        var parameters = new DPoPProofValidationParameters
+        {
+            HttpMethod = HttpMethod,
+            HttpUri = HttpUri,
+            AllowedAlgorithms = ["ES256"],
+            Lifetime = TimeSpan.MaxValue,
+        };
+
+        var valid = ProofService.TryValidateProof(proof, parameters, out _, out var error);
+
+        Assert.True(valid, error);
+    }
+
+    [Fact]
     public async Task TryValidateProof_WhenSignatureTampered_Fails()
     {
         var proof = await CreateProofAsync(

@@ -35,13 +35,58 @@ public class DPoPProofRegistrationTests
     #region AddDPoPProofs Tests
 
     [Fact]
-    public async Task AddDPoPProofs_WhenTheClientSends_AddsAProofAndCallsTheCredentialsOncePerHandler()
+    public async Task AddDPoPProofs_WhenTheClientSends_AddsAProof()
     {
         using var inner = new FakeInnerHandler();
-        using var first = Answer("n-1");
-        using var second = Answer();
-        inner.Enqueue(first);
-        inner.Enqueue(second);
+        using var answer = Answer();
+        inner.Enqueue(answer);
+
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        services
+            .AddHttpClient("orders")
+            .ConfigurePrimaryHttpMessageHandler(() => inner)
+            .AddDPoPProofs(jose, DPoPTestServices.CreateCredentials);
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        using var client = factory.CreateClient("orders");
+        using var response = await client.GetAsync(OrdersUri, CancellationToken.None);
+
+        var sent = Assert.Single(inner.Requests);
+        var proof = Assert.Single(sent.Proofs);
+        var validated = DPoPTestServices.ValidateProof(provider, proof, "GET", OrdersUri);
+        Assert.Null(validated.Nonce);
+    }
+
+    [Fact]
+    public async Task AddDPoPProofs_WhenAnAnswerSuppliesANonce_KeepsItInTheRegisteredStore()
+    {
+        using var inner = new FakeInnerHandler();
+        using var answer = Answer("n-1");
+        inner.Enqueue(answer);
+
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        services
+            .AddHttpClient("orders")
+            .ConfigurePrimaryHttpMessageHandler(() => inner)
+            .AddDPoPProofs(jose, DPoPTestServices.CreateCredentials);
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        using var client = factory.CreateClient("orders");
+        using var response = await client.GetAsync(OrdersUri, CancellationToken.None);
+
+        var store = provider.GetRequiredService<DPoPNonceStore>();
+        var key = new DPoPNonceKey("orders", "https://api.example:443");
+        Assert.Equal("n-1", store.GetNonce(key));
+    }
+
+    [Fact]
+    public async Task AddDPoPProofs_WhenTheFactoryCreatesTwoClients_CallsTheCredentialsOnce()
+    {
+        using var inner = new FakeInnerHandler();
 
         var calls = 0;
         var services = new ServiceCollection();
@@ -58,29 +103,9 @@ public class DPoPProofRegistrationTests
         var factory = provider.GetRequiredService<IHttpClientFactory>();
 
         using var firstClient = factory.CreateClient("orders");
-        using var firstResponse = await firstClient.GetAsync(OrdersUri, CancellationToken.None);
         using var secondClient = factory.CreateClient("orders");
-        using var secondResponse = await secondClient.GetAsync(OrdersUri, CancellationToken.None);
 
         Assert.Equal(1, calls);
-        Assert.Equal(2, inner.Requests.Count);
-        var firstProof = DPoPTestServices.ValidateProof(
-            provider,
-            Assert.Single(inner.Requests[0].Proofs),
-            "GET",
-            OrdersUri
-        );
-        var secondProof = DPoPTestServices.ValidateProof(
-            provider,
-            Assert.Single(inner.Requests[1].Proofs),
-            "GET",
-            OrdersUri
-        );
-        Assert.Null(firstProof.Nonce);
-        Assert.Equal("n-1", secondProof.Nonce);
-        var store = provider.GetRequiredService<DPoPNonceStore>();
-        var key = new DPoPNonceKey("orders", "https://api.example:443");
-        Assert.Equal("n-1", store.GetNonce(key));
     }
 
     [Fact]

@@ -20,6 +20,22 @@ NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.RequireNonce.set -> void
 NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.get -> bool
 NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.set -> void
 NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.AspNetCore.DPoPChallengeContext
+NCode.Jwt.AspNetCore.DPoPChallengeContext.AuthenticateFailure.get -> System.Exception?
+NCode.Jwt.AspNetCore.DPoPChallengeContext.AuthenticateFailure.init -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.DPoPChallengeContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Error.get -> string?
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Error.set -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.DPoPChallengeContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Nonce.get -> string?
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Nonce.set -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.StatusCode.get -> int
+NCode.Jwt.AspNetCore.DPoPChallengeContext.StatusCode.set -> void
+NCode.Jwt.AspNetCore.DPoPForbiddenContext
+NCode.Jwt.AspNetCore.DPoPForbiddenContext.DPoPForbiddenContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.DPoPForbiddenContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.DPoPForbiddenContext.HandleResponse() -> void
 NCode.Jwt.AspNetCore.DPoPTokenValidatedContext
 NCode.Jwt.AspNetCore.DPoPTokenValidatedContext.DPoPTokenValidatedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult, NCode.Jose.DPoP.DPoPRequestValidationResult! proofValidationResult) -> void
 NCode.Jwt.AspNetCore.DPoPTokenValidatedContext.ProofValidationResult.get -> NCode.Jose.DPoP.DPoPRequestValidationResult!

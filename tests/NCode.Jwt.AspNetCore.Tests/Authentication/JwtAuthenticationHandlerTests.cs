@@ -512,6 +512,39 @@ public class JwtAuthenticationHandlerTests
         Assert.Equal(["AuthenticationFailed"], events.Raised);
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheAuthoritysKeySignedTheToken_ReachesTheEndpoint()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var key = host.CreateKey("key-1");
+        host.Publish(key);
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("alice", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheAuthorityRotatedItsKey_AcceptsTheNewKeyOnItsFirstUse()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var oldKey = host.CreateKey("key-1");
+        var newKey = host.CreateKey("key-2");
+        host.Publish(oldKey);
+        var oldToken = await host.IssueAsync(oldKey, CancellationToken.None);
+        using var before = await host.GetAsync("/orders", oldToken, CancellationToken.None);
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        host.Publish(oldKey, newKey);
+        host.Time.Advance(TimeSpan.FromSeconds(30));
+        var newToken = await host.IssueAsync(newKey, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", newToken, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     #endregion
 
     #region HandleChallengeAsync Tests
@@ -797,6 +830,56 @@ public class JwtAuthenticationHandlerTests
             ["Bearer error=\"insufficient_scope\""],
             response.Headers.GetValues(WwwAuthenticate)
         );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheTokenNamesAnotherIssuerThanTheAuthority_AnswersInvalidToken()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var key = host.CreateKey("key-1");
+        host.Publish(key);
+        var token = await host.IssueAsync(
+            key,
+            "https://other.example",
+            AuthorityTestHost.Audience,
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthoritysTokenHasAnotherAudience_AnswersInvalidToken()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var key = host.CreateKey("key-1");
+        host.Publish(key);
+        var token = await host.IssueAsync(
+            key,
+            AuthorityTestHost.Authority,
+            "https://other-api.example",
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenAKeyOutsideTheAuthoritysSetSignedTheToken_AnswersInvalidToken()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var published = host.CreateKey("key-1");
+        var outside = host.CreateKey("key-1");
+        host.Publish(published);
+        var token = await host.IssueAsync(outside, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
     }
 
     #endregion

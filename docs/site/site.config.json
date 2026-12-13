@@ -26,6 +26,7 @@
         { "slug": "guides/keys", "label": "Keys" },
         { "slug": "guides/sd-jwt", "label": "SD-JWT" },
         { "slug": "guides/authenticate-bearer-tokens", "label": "Authenticate bearer tokens" },
+        { "slug": "guides/publish-a-jwk-set", "label": "Publish a JWK Set" },
         { "slug": "guides/cose-and-cwt", "label": "COSE and CWT" }
       ]
     },

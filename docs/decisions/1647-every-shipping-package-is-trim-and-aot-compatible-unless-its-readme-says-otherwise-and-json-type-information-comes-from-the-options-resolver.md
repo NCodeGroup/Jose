@@ -13,12 +13,10 @@ PublishTrimmed projects fail reflection-based serialization, read 2026-12-13). `
 read 2026-12-13), and a warning fails the build
 ([project-template ADR-0100](project-template/0100-warnings-are-errors-in-every-project.md)).
 
-With the property set, the build of `NCode.Jose.Abstractions`, `NCode.Jose`, `NCode.Jose.Json`, `NCode.Jose.Time` and
-`NCode.Jwk` reports `IL2026` and `IL3050` at each `JsonSerializer` call that passes options without type information,
-in `ObjectJsonConverter`, `JoseSerializer` and `JsonWebKey`, and nothing else (build of 2026-12-13).
-`JsonSerializerOptions.Default` and the `DefaultJsonTypeInfoResolver` constructor report the same, so a reflection
-fallback needs a suppression. `IJoseSerializer` and `JoseEncoder` take a payload of any type and, optionally, the
-caller's `JsonSerializerOptions`.
+With the property set, the analyzers report `IL2026` and `IL3050` at each `JsonSerializer` call that passes options
+without type information. `JsonSerializerOptions.Default` and the `DefaultJsonTypeInfoResolver` constructor report the
+same, so a reflection fallback needs a suppression. `IJoseSerializer` and `JoseEncoder` take a payload of any type and,
+optionally, the caller's `JsonSerializerOptions`.
 
 ## Decision
 

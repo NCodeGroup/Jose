@@ -45,6 +45,37 @@ public class DiscoveryOptionsValidatorTests
             },
         };
 
+    public static TheoryData<string, Action<DiscoveryOptions>> AcceptedLimits { get; } =
+        new()
+        {
+            {
+                "AttemptTimeout at the shortest timeout",
+                o => o.AttemptTimeout = DiscoveryOptionsValidator.ShortestTimeout
+            },
+            { "AttemptTimeout equal to TotalTimeout", o => o.AttemptTimeout = o.TotalTimeout },
+            {
+                "TotalTimeout at the longest period",
+                o => o.TotalTimeout = DiscoveryOptionsValidator.LongestPeriod
+            },
+            { "MaxRetryAttempts at 10", o => o.MaxRetryAttempts = 10 },
+            { "RetryDelay at zero", o => o.RetryDelay = TimeSpan.Zero },
+            {
+                "RetryDelay at the longest period",
+                o => o.RetryDelay = DiscoveryOptionsValidator.LongestPeriod
+            },
+            { "MaxResponseSizeBytes at 1", o => o.MaxResponseSizeBytes = 1 },
+            { "DefaultLifetime at the minimum", o => o.DefaultLifetime = o.MinimumLifetime },
+            { "DefaultLifetime at the maximum", o => o.DefaultLifetime = o.MaximumLifetime },
+            {
+                "RefreshCooldown at the shortest cooldown",
+                o => o.RefreshCooldown = DiscoveryOptionsValidator.ShortestCooldown
+            },
+            {
+                "RefreshCooldown equal to MinimumLifetime",
+                o => o.RefreshCooldown = o.MinimumLifetime
+            },
+        };
+
     #region Validate Tests
 
     [Fact]
@@ -83,6 +114,21 @@ public class DiscoveryOptionsValidatorTests
             $"{nameof(DiscoveryOptions)}.{property} ",
             string.Join(' ', result.Failures)
         );
+    }
+
+    [Theory]
+    [MemberData(nameof(AcceptedLimits))]
+    public void Validate_WhenAnOptionIsAtItsLimit_Succeeds(
+        string limit,
+        Action<DiscoveryOptions> configure
+    )
+    {
+        var options = new DiscoveryOptions();
+        configure(options);
+
+        var result = Validator.Validate(null, options);
+
+        Assert.True(result.Succeeded, limit);
     }
 
     #endregion

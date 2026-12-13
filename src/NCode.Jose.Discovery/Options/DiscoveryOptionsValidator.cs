@@ -17,7 +17,7 @@ internal class DiscoveryOptionsValidator : IValidateOptions<DiscoveryOptions>
     public static TimeSpan ShortestTimeout { get; } = TimeSpan.FromMilliseconds(10);
 
     /// <summary>
-    /// Gets the longest timeout, delay or lifetime the options accept.
+    /// Gets the longest timeout or retry delay the options accept. The lifetimes have no such bound.
     /// </summary>
     public static TimeSpan LongestPeriod { get; } = TimeSpan.FromHours(24);
 

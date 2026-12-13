@@ -1,1 +1,5 @@
 #nullable enable
+NCode.Jose.DPoP.Http.DPoPProofRegistration
+NCode.Jose.DPoP.Http.DPoPProofRegistration.extension(Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!)
+NCode.Jose.DPoP.Http.DPoPProofRegistration.extension(Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!).AddDPoPProofs(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! jose, System.Func<System.IServiceProvider!, NCode.Jose.Credentials.JoseSigningCredentials!>! signingCredentials) -> Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!
+static NCode.Jose.DPoP.Http.DPoPProofRegistration.AddDPoPProofs(this Microsoft.Extensions.DependencyInjection.IHttpClientBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! jose, System.Func<System.IServiceProvider!, NCode.Jose.Credentials.JoseSigningCredentials!>! signingCredentials) -> Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!

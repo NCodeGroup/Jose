@@ -4,6 +4,7 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NCode.Jwt.AspNetCore.Logging;
@@ -30,6 +31,21 @@ internal sealed class JwtAuthenticationHandler(
     /// The name under which the ticket keeps the validated token.
     /// </summary>
     private const string AccessTokenName = "access_token";
+
+    /// <summary>
+    /// The authentication scheme name that the <c>WWW-Authenticate</c> header of a challenge carries.
+    /// </summary>
+    private const string BearerScheme = "Bearer";
+
+    /// <summary>
+    /// The error code of a challenge to a malformed <c>Authorization</c> header.
+    /// </summary>
+    private const string InvalidRequest = "invalid_request";
+
+    /// <summary>
+    /// The error code of a challenge to a token that was refused.
+    /// </summary>
+    private const string InvalidToken = "invalid_token";
 
     /// <summary>
     /// Gets the JWT validator that validates each token.
@@ -134,5 +150,42 @@ internal sealed class JwtAuthenticationHandler(
 
         var ticket = new AuthenticationTicket(principal, validated.Properties, Scheme.Name);
         return AuthenticateResult.Success(ticket);
+    }
+
+    /// <inheritdoc />
+    protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        var authenticateResult = await HandleAuthenticateOnceSafeAsync();
+        var failure = authenticateResult.Failure;
+        var challenge = new JwtChallengeContext(Context, Scheme, Options, properties)
+        {
+            AuthenticateFailure = failure,
+            Error =
+                failure is null ? null
+                : HeaderMalformed ? InvalidRequest
+                : InvalidToken,
+            StatusCode = HeaderMalformed
+                ? StatusCodes.Status400BadRequest
+                : StatusCodes.Status401Unauthorized,
+        };
+        await Events.ChallengeAsync(challenge, Context.RequestAborted);
+        if (challenge.Handled)
+            return;
+
+        Response.StatusCode = challenge.StatusCode;
+        Response.Headers.WWWAuthenticate = string.IsNullOrEmpty(challenge.Error)
+            ? BearerScheme
+            : $"{BearerScheme} error=\"{challenge.Error}\"";
+    }
+
+    /// <inheritdoc />
+    protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
+    {
+        var forbidden = new JwtForbiddenContext(Context, Scheme, Options, properties);
+        await Events.ForbiddenAsync(forbidden, Context.RequestAborted);
+        if (forbidden.Handled)
+            return;
+
+        Response.StatusCode = StatusCodes.Status403Forbidden;
     }
 }

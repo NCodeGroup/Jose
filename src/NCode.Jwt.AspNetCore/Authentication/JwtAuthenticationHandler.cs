@@ -54,6 +54,12 @@ internal sealed class JwtAuthenticationHandler(
     private bool HeaderMalformed { get; set; }
 
     /// <summary>
+    /// Gets or sets the failure code of a token that an outage of the key source failed, or <see langword="null"/>
+    /// when no outage failed the token.
+    /// </summary>
+    private string? OutageCode { get; set; }
+
+    /// <summary>
     /// Gets the events the scheme raises.
     /// </summary>
     private new JwtAuthenticationEvents Events =>
@@ -104,6 +110,9 @@ internal sealed class JwtAuthenticationHandler(
             // refused token: it is rethrown.
             cancellationToken.ThrowIfCancellationRequested();
             Logger.BearerTokenRefused(Scheme.Name, result.FailureCode, result.Exception);
+            if (KeySourceOutage.IsCause(result.Exception))
+                OutageCode = result.FailureCode;
+
             var failed = new JwtAuthenticationFailedContext(Context, Scheme, Options, result);
             await Events.AuthenticationFailedAsync(failed, cancellationToken);
             return AuthenticateResult.Fail(result.Exception);
@@ -158,11 +167,12 @@ internal sealed class JwtAuthenticationHandler(
         {
             AuthenticateFailure = failure,
             Error =
-                failure is null ? null
+                failure is null || OutageCode is not null ? null
                 : HeaderMalformed ? InvalidRequest
                 : InvalidToken,
-            StatusCode = HeaderMalformed
-                ? StatusCodes.Status400BadRequest
+            StatusCode =
+                OutageCode is not null ? StatusCodes.Status503ServiceUnavailable
+                : HeaderMalformed ? StatusCodes.Status400BadRequest
                 : StatusCodes.Status401Unauthorized,
         };
         await Events.ChallengeAsync(challenge, Context.RequestAborted);
@@ -170,6 +180,17 @@ internal sealed class JwtAuthenticationHandler(
             return;
 
         Response.StatusCode = challenge.StatusCode;
+        if (
+            OutageCode is not null
+            && challenge.StatusCode == StatusCodes.Status503ServiceUnavailable
+        )
+        {
+            // An outage of the key source is no refused token: it gets no challenge, and its code rides in a problem
+            // details body.
+            await KeySourceOutage.WriteProblemAsync(Response, OutageCode, Context.RequestAborted);
+            return;
+        }
+
         var wwwAuthenticate = string.IsNullOrEmpty(challenge.Error)
             ? BearerTokenReader.Scheme
             : $"{BearerTokenReader.Scheme} error=\"{challenge.Error}\"";

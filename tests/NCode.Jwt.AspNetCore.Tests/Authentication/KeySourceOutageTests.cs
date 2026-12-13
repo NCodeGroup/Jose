@@ -1,0 +1,89 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.AspNetCore.Http;
+using NCode.Buffers;
+using NCode.Jose.Discovery;
+using NCode.Jwt.AspNetCore.Authentication;
+using NCode.Jwt.Validation;
+
+namespace NCode.Jwt.AspNetCore.Tests.Authentication;
+
+public class KeySourceOutageTests
+{
+    #region IsCause Tests
+
+    [Fact]
+    public void IsCause_WhenThereIsNoFailure_ReturnsFalse()
+    {
+        Assert.False(KeySourceOutage.IsCause(null));
+    }
+
+    [Fact]
+    public void IsCause_WhenTheFailureIsADiscoveryException_ReturnsTrue()
+    {
+        var failure = new DiscoveryException("The key set can't be fetched.");
+
+        Assert.True(KeySourceOutage.IsCause(failure));
+    }
+
+    [Fact]
+    public void IsCause_WhenAnInnerExceptionIsADiscoveryException_ReturnsTrue()
+    {
+        var discovery = new DiscoveryException("The key set can't be fetched.");
+        var validation = new JwtValidationException("The keys can't be resolved.", discovery);
+        var failure = new InvalidOperationException("The token failed.", validation);
+
+        Assert.True(KeySourceOutage.IsCause(failure));
+    }
+
+    [Fact]
+    public void IsCause_WhenNoExceptionIsADiscoveryException_ReturnsFalse()
+    {
+        var inner = new InvalidOperationException("The signature is wrong.");
+        var failure = new JwtValidationException("The token is refused.", inner);
+
+        Assert.False(KeySourceOutage.IsCause(failure));
+    }
+
+    #endregion
+
+    #region WriteProblemAsync Tests
+
+    [Fact]
+    public async Task WriteProblemAsync_WhenCalled_WritesTheTitleStatusAndCode()
+    {
+        var context = new DefaultHttpContext();
+        using var body = new MemoryStream();
+        context.Response.Body = body;
+
+        await KeySourceOutage.WriteProblemAsync(
+            context.Response,
+            "fetch_failed",
+            CancellationToken.None
+        );
+
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"fetch_failed"}""",
+            SecureEncoding.UTF8.GetString(body.ToArray())
+        );
+    }
+
+    [Fact]
+    public async Task WriteProblemAsync_WhenCalled_SetsTheProblemDetailsMediaType()
+    {
+        var context = new DefaultHttpContext();
+        using var body = new MemoryStream();
+        context.Response.Body = body;
+
+        await KeySourceOutage.WriteProblemAsync(
+            context.Response,
+            "fetch_failed",
+            CancellationToken.None
+        );
+
+        Assert.Equal("application/problem+json", context.Response.ContentType);
+    }
+
+    #endregion
+}

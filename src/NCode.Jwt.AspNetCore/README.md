@@ -17,6 +17,12 @@ one of the product with a framework reference, to `Microsoft.AspNetCore.App`, an
 The host refuses to start when the scheme's `ValidationParameters` state no signature algorithms, issuer, audience or
 token lifetime.
 
+An overload of `AddJwtAuthentication` hands its action the application's services too, so the scheme can validate tokens
+against an authority with no key of its own: the provider metadata source that `NCode.Jose.Discovery` registers for the
+authority's issuer, bound with `UseProviderMetadataSources`, gives each token the keys of the authority's `jwks_uri`. A
+token whose keys can't be fetched, such as from an unreachable authority, is answered with 503 and an
+`application/problem+json` body whose `code` is the failure code, never with 401.
+
 ## JSON Web Key Set Endpoint
 
 `MapJsonWebKeySet` maps a GET and HEAD endpoint at the route of the `jwks_uri` the host advertises. It publishes the
@@ -30,6 +36,7 @@ and authorization stay with the host's own policy on the endpoint.
 - `NCode.Jose` registers the projections that export each key's public half.
 - `NCode.Jwt` registers the JWT validator the scheme calls.
 - `NCode.Jwt.Abstractions` holds the validator's contracts and its validation parameters.
+- `NCode.Jose.Discovery` reads an authority's metadata and key set, whose keys the scheme can validate tokens against.
 
 ## Documentation
 

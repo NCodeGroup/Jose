@@ -25,6 +25,7 @@ internal static class Program
         var roundTrips = new (string Name, Func<ValueTask<bool>> RunAsync)[]
         {
             ("jws", () => JwsRoundTrip.RunAsync(provider, CancellationToken.None)),
+            ("jwe", () => JweRoundTrip.RunAsync(provider, CancellationToken.None)),
         };
 
         var passed = true;

@@ -223,6 +223,9 @@ public class JwtAuthenticationRegistrationTests
         );
 
         Assert.Equal(4, exception.Failures.Count());
+        Assert.All(exception.Failures, failure =>
+            Assert.StartsWith("The JWT authentication scheme 'Api' states no ", failure)
+        );
     }
 
     [Fact]

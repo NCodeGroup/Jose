@@ -87,6 +87,7 @@ internal sealed class DefaultJwtValidator(
     )
     {
         CheckClockSkew(parameters);
+        CheckReplayLifetime(parameters);
 
         var propertyBag = parameters.PropertyBag.CreateChild();
         try
@@ -177,6 +178,33 @@ internal sealed class DefaultJwtValidator(
 
         if (negative)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
+    }
+
+    // Without exp a replay entry has no end. See ADR-1629 decision 8.
+    /// <summary>
+    /// Refuses parameters that check replay without a <see cref="TokenLifetimeRequirement"/> that requires <c>exp</c>,
+    /// through <c>RequireExpirationTime</c> or <c>MaxLifetime</c>, before the token is read.
+    /// </summary>
+    /// <param name="parameters">The parameters whose requirements are checked.</param>
+    /// <exception cref="ArgumentException">The parameters check replay without requiring <c>exp</c>.</exception>
+    private static void CheckReplayLifetime(JwtValidationParameters parameters)
+    {
+        var checksReplay = false;
+        var requiresExpiration = false;
+        foreach (var requirement in parameters.Requirements)
+        {
+            checksReplay |= requirement is TokenReplayRequirement;
+            requiresExpiration |=
+                requirement
+                    is TokenLifetimeRequirement { RequireExpirationTime: true }
+                        or TokenLifetimeRequirement { MaxLifetime: not null };
+        }
+
+        if (checksReplay && !requiresExpiration)
+            throw new ArgumentException(
+                "A token replay requirement needs a token lifetime requirement that requires 'exp'.",
+                nameof(parameters)
+            );
     }
 
     // The replay handler runs after every other handler, so a refused token takes no entry. See ADR-1629 decision 7.

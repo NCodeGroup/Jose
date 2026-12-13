@@ -461,6 +461,57 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.Equal("parameters", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ValidateAsync_WhenReplayIsCheckedWithoutALifetimeThatRequiresExp_Throws(
+        bool withLifetime
+    )
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+        Action<JwtValidationParameters> configure = withLifetime
+            ? x =>
+                x.ValidateTokenLifeTime(o => o.RequireExpirationTime = false).ValidateTokenReplay()
+            : x => x.ValidateTokenReplay();
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(token, configure, CancellationToken.None)
+        );
+
+        Assert.StartsWith("A token replay requirement needs", exception.Message);
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenReplayIsCheckedWithAMaxLifetime_ReadsTheToken()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+                x.UseValidationKeys([SigningKey])
+                    .ValidateTokenLifeTime(o =>
+                    {
+                        o.RequireExpirationTime = false;
+                        o.MaxLifetime = TimeSpan.FromHours(1);
+                    })
+                    .ValidateTokenReplay(),
+            CancellationToken.None
+        );
+
+        // The token carries no jti, so a result that names the claim shows the parameters were accepted.
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
+    }
+
     [Fact]
     public async Task ValidateAsync_WhenUnsecuredJws_Fails()
     {

@@ -1,6 +1,6 @@
 # 1405. Selective Disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1648)
 - **Date:** 2026-11-04
 - **Deciders:** NCode Group
 

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -156,6 +157,92 @@ public class JoseSerializerTelemetryTests
         var tags = SingleTags(collector);
         Assert.Equal("canceled", tags["ncode.jose.outcome"]);
         Assert.Equal("System.OperationCanceledException", tags["error.type"]);
+    }
+
+    #endregion
+
+    #region DecodeAsync Tests
+
+    [Fact]
+    public async Task DecodeAsync_WhenAJwsVerifies_RecordsTheVerifyDurationAndSpan()
+    {
+        await using var provider = CreateProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateSigner(provider, key).EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        using var collector = CreateCollector(provider, "ncode.jose.verify.duration");
+        using var spans = new SpanCapture();
+
+        await serializer.DecodeAsync(token, key, CancellationToken.None);
+
+        var tags = SingleTags(collector);
+        var span = spans.Single("ncode.jose.verify");
+        Assert.Equal("HS256", tags["ncode.jose.algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenAJweDecrypts_RecordsTheDecryptDurationAndSpan()
+    {
+        await using var provider = CreateProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateEncrypter(provider, key)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        using var collector = CreateCollector(provider, "ncode.jose.decrypt.duration");
+        using var spans = new SpanCapture();
+
+        await serializer.DecodeAsync(token, key, CancellationToken.None);
+
+        var tags = SingleTags(collector);
+        var span = spans.Single("ncode.jose.decrypt");
+        Assert.Equal("dir", tags["ncode.jose.algorithm"]);
+        Assert.Equal("A256GCM", tags["ncode.jose.encryption_algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal("dir", span.GetTagItem("ncode.jose.algorithm"));
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenTheSignatureFails_RecordsTheExceptionType()
+    {
+        await using var provider = CreateProvider();
+        var signer = CreateSigner(provider, CreateKey(provider, 1));
+        var token = await signer.EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        using var collector = CreateCollector(provider, "ncode.jose.verify.duration");
+        using var spans = new SpanCapture();
+
+        await Assert.ThrowsAsync<JoseIntegrityException>(async () =>
+            await serializer.DecodeAsync(token, CreateKey(provider, 2), CancellationToken.None)
+        );
+
+        const string errorType = "NCode.Jose.Exceptions.JoseIntegrityException";
+        var tags = SingleTags(collector);
+        var span = spans.Single("ncode.jose.verify");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(errorType, tags["error.type"]);
+        Assert.Equal(errorType, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Null(span.StatusDescription);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenTheDecryptionFails_RecordsTheExceptionType()
+    {
+        await using var provider = CreateProvider();
+        var encrypter = CreateEncrypter(provider, CreateKey(provider, 1));
+        var token = await encrypter.EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        using var collector = CreateCollector(provider, "ncode.jose.decrypt.duration");
+
+        await Assert.ThrowsAsync<JoseEncryptionException>(async () =>
+            await serializer.DecodeAsync(token, CreateKey(provider, 2), CancellationToken.None)
+        );
+
+        var tags = SingleTags(collector);
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("NCode.Jose.Exceptions.JoseEncryptionException", tags["error.type"]);
     }
 
     #endregion

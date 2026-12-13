@@ -349,7 +349,7 @@ internal class DefaultCoseKeyConverter(
         {
             var operations = new JsonArray();
             foreach (var operation in keyOperations)
-                operations.Add(operation);
+                operations.Add((JsonNode)operation);
 
             members[JsonWebKeyParameterNames.KeyOperations] = operations;
         }
@@ -412,7 +412,10 @@ internal class DefaultCoseKeyConverter(
         try
         {
             var jwkKeyType = projection.JwkKeyType;
-            var element = members.Deserialize<JsonElement>();
+            var element = JsonSerializer.SerializeToElement(
+                members,
+                CoseJsonSerializerContext.Default.JsonObject
+            );
             if (JsonWebKey.ContainsPrivateKeyMaterial(element, jwkKeyType))
                 throw InvalidKey("The COSE_Key carries private key material.");
 

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>NCode.Jose.Discovery</RootNamespace>
     <PackageTags>jwks;jwk-set;openid-connect;discovery;oauth;jose;jwt;dotnet</PackageTags>
     <Description>Remote JSON Web Key Sets and OAuth 2.0 and OpenID Connect provider metadata for NCode.Jose: fetches a jwks_uri or an issuer's metadata over HTTPS through IHttpClientFactory under a vetted transport policy, caches them within bounds, refreshes for an unknown kid, and resolves the JWT validator's keys by key set or by issuer.</Description>

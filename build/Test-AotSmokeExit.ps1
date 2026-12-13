@@ -15,7 +15,7 @@
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Test-AotSmoke.ps1'
 $name = 'NCode.Jose.AotSmoke.ps1'
-$lines = "'jws: ok'; 'jwe: ok'; 'jwk set: ok'; 'AOT smoke: PASSED'"
+$lines = "'jws: ok'; 'jwe: ok'; 'jwk set: ok'; 'jwt: ok'; 'sd-jwt: ok'; 'cose: ok'; 'cwt: ok'; 'AOT smoke: PASSED'"
 
 # $Application is the body of the fake application, none when empty; $PublishExit is the fake publish's exit code;
 # $Expect is the check's exit code, and $Says is text its output must hold.
@@ -45,7 +45,7 @@ Invoke-Case 'an application that prints the expected lines' -Application "$lines
 Invoke-Case 'a failing publish' -Application "$lines; exit 0" -PublishExit 3 -Expect 1 -Says 'AOT smoke: FAILED: dotnet publish exited 3.'
 Invoke-Case 'a publish that writes no application' -Expect 1 -Says "AOT smoke: FAILED: the publish wrote no $name."
 Invoke-Case 'an application that exits non-zero' -Application "$lines; exit 4" -Expect 1 -Says 'AOT smoke: FAILED: the application exited 4.'
-Invoke-Case 'an application that prints another line' -Application "'jws: ok'; 'jwe: ok'; 'jwk set: FAILED'; 'AOT smoke: PASSED'; exit 0" -Expect 1 -Says $other
-Invoke-Case 'an application that prints a line in another letter case' -Application "'jws: ok'; 'jwe: ok'; 'jwk set: ok'; 'AOT smoke: passed'; exit 0" -Expect 1 -Says $other
+Invoke-Case 'an application that prints another line' -Application "'jws: ok'; 'jwe: ok'; 'jwk set: ok'; 'jwt: ok'; 'sd-jwt: ok'; 'cose: ok'; 'cwt: FAILED'; 'AOT smoke: PASSED'; exit 0" -Expect 1 -Says $other
+Invoke-Case 'an application that prints a line in another letter case' -Application "'jws: ok'; 'jwe: ok'; 'jwk set: ok'; 'jwt: ok'; 'sd-jwt: ok'; 'cose: ok'; 'cwt: ok'; 'AOT smoke: passed'; exit 0" -Expect 1 -Says $other
 # Every case passed.
 exit 0

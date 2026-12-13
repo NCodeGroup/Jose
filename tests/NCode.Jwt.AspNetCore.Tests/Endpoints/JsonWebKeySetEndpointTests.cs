@@ -303,5 +303,14 @@ public class JsonWebKeySetEndpointTests
         Assert.Equal(json, ReadBody(context));
     }
 
+    [Fact]
+    public async Task InvokeAsync_WhenIfNoneMatchDoesNotParse_WritesTheSet()
+    {
+        var (context, _, json) = await InvokeAsync("GET", "not a tag", CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal(json, ReadBody(context));
+    }
+
     #endregion
 }

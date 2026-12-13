@@ -25,6 +25,11 @@ public class DefaultJwtValidatorTelemetryTests
     private const string ClaimText = "claim-text-8c2e";
 
     /// <summary>
+    /// The name of the meter, as ADR-1636 decision 1 gives it.
+    /// </summary>
+    private const string MeterName = "NCode.Jwt";
+
+    /// <summary>
     /// Builds a container with a metrics pipeline and the JWT library, and optionally a validation handler that
     /// throws an <see cref="OperationCanceledException"/>.
     /// </summary>
@@ -49,7 +54,7 @@ public class DefaultJwtValidatorTelemetryTests
     /// <param name="provider">The container that owns the meter factory.</param>
     /// <returns>The collector.</returns>
     private static MetricCollector<double> CreateCollector(IServiceProvider provider) =>
-        new(provider.GetRequiredService<IMeterFactory>(), JwtTelemetry.MeterName, Duration);
+        new(provider.GetRequiredService<IMeterFactory>(), MeterName, Duration);
 
     /// <summary>
     /// Creates a symmetric key whose bytes all equal the given value.
@@ -167,6 +172,23 @@ public class DefaultJwtValidatorTelemetryTests
         Assert.Equal(ActivityKind.Internal, span.Kind);
         Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
         Assert.Equal("HS256", verifySpan.GetTagItem("ncode.jose.algorithm"));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheTokenIsValid_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var provider = CreateProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateTokenAsync(provider, key, CancellationToken.None);
+        using var collector = CreateCollector(provider);
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var parameters = CreateParameters(key);
+
+        await validator.ValidateAsync(token, parameters, CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
     }
 
     [Fact]

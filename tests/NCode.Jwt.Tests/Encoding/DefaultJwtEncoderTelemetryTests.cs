@@ -22,6 +22,11 @@ public class DefaultJwtEncoderTelemetryTests
     private const string Duration = "ncode.jwt.encode.duration";
 
     /// <summary>
+    /// The name of the meter, as ADR-1636 decision 1 gives it.
+    /// </summary>
+    private const string MeterName = "NCode.Jwt";
+
+    /// <summary>
     /// Builds a container with a metrics pipeline and the JWT library.
     /// </summary>
     /// <returns>The container.</returns>
@@ -39,7 +44,7 @@ public class DefaultJwtEncoderTelemetryTests
     /// <param name="provider">The container that owns the meter factory.</param>
     /// <returns>The collector.</returns>
     private static MetricCollector<double> CreateCollector(IServiceProvider provider) =>
-        new(provider.GetRequiredService<IMeterFactory>(), JwtTelemetry.MeterName, Duration);
+        new(provider.GetRequiredService<IMeterFactory>(), MeterName, Duration);
 
     /// <summary>
     /// Creates the parameters of a token that is signed with <c>HS256</c> or encrypted with <c>dir</c> and
@@ -133,6 +138,21 @@ public class DefaultJwtEncoderTelemetryTests
         Assert.Equal(ActivityKind.Internal, span.Kind);
         Assert.Equal("HS256", span.GetTagItem("ncode.jose.algorithm"));
         Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenAJwtIsSigned_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var provider = CreateProvider();
+        using var collector = CreateCollector(provider);
+        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var parameters = CreateParameters(provider, encrypt: false);
+
+        await encoder.EncodeAsync(parameters, CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
     }
 
     [Fact]

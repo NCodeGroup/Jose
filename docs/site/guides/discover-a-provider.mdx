@@ -1,0 +1,45 @@
+---
+title: Discover a provider
+description: Read an OAuth 2.0 or OpenID Connect provider's metadata from its issuer, and validate JWTs against the keys of the jwks_uri it names.
+---
+
+An OAuth 2.0 authorization server (RFC 8414) or an OpenID Connect provider publishes its metadata at a well-known address under its issuer: its `jwks_uri`, its endpoints and the algorithms it supports. `NCode.Jose.Discovery` reads that document over HTTPS, uses it only when its `issuer` is the issuer you configured, caches it, and resolves a JWT's keys from the `jwks_uri` of the issuer the token names.
+
+## Register a provider
+
+`AddProviderMetadataSource` registers a source under a name with the provider's issuer, an absolute `https` URL without a query or a fragment, checked when the host starts:
+
+```cs snippet=SiteProviderServices
+```
+
+## Read its metadata
+
+`GetMetadataAsync` returns the typed document: the `jwks_uri` and the endpoints as `Uri` values and the supported values as string lists, each `null` when the document omits it. `Document` keeps every member readable by name:
+
+```cs snippet=SiteProviderMetadata
+```
+
+The document is used only when its `issuer` equals the configured issuer character for character: another issuer, even one that differs only by a trailing `/` or a letter's case, is `issuer_mismatch`. It is cached for its `Cache-Control` lifetime, held between 5 minutes and 24 hours, and refreshed as a key set is.
+
+## Validate a JWT by its issuer
+
+`UseProviderMetadataSources` makes the validator take each token's keys from the source of the issuer its `iss` names, from the key set at that issuer's `jwks_uri`:
+
+```cs snippet=SiteProviderValidate
+```
+
+A token whose `iss` names no configured issuer fails with `invalid_issuer` before any request, so one issuer's key never verifies a token that names another. A token whose `kid` the cached set lacks refetches the set, never the metadata.
+
+## Choose the address
+
+By default the address is the issuer followed by `/.well-known/openid-configuration` (OpenID Connect Discovery 1.0). `ProviderMetadataKinds.OAuthAuthorizationServer` puts `/.well-known/oauth-authorization-server` between the issuer's host and its path instead (RFC 8414), and `MetadataAddress` names any other address, whose document is still checked against the issuer:
+
+```cs snippet=SiteProviderAddress
+```
+
+## Pitfalls
+
+- Configure the issuer exactly as the provider's tokens carry it: `https://issuer.example` and `https://issuer.example/` are two issuers.
+- A document that names a template issuer, such as Microsoft Entra ID's `common` one, fails the check: configure each tenant's issuer.
+- Every address a document names must be an `https` URL, or the whole document is refused with `address_refused`; `AllowPrivateNetwork` covers both the document and its `jwks_uri`.
+- A source proves only where the keys came from: state the issuer and the algorithms as for any JWT.

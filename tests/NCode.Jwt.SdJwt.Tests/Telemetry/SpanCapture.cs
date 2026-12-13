@@ -10,8 +10,9 @@ namespace NCode.Jwt.SdJwt.Tests.Telemetry;
 /// Collects the spans that the named activity sources stop while it listens, and starts a parent activity that stays
 /// current until it is disposed, so a test reads only the spans of its own operations.
 /// </summary>
-// The other copies of this class are in the test projects NCode.Jwt.Tests and NCode.Jose.Discovery.Tests, which this
-// one doesn't reference. A change to one copy is made to all three.
+// This class has a copy in each of the test projects NCode.Jwt.Tests, NCode.Jwt.SdJwt.Tests,
+// NCode.Jose.Discovery.Tests, NCode.Cose.Tests and NCode.Cwt.Tests, none of which references another. A change to
+// one copy is made to all five.
 internal sealed class SpanCapture : IDisposable
 {
     /// <summary>

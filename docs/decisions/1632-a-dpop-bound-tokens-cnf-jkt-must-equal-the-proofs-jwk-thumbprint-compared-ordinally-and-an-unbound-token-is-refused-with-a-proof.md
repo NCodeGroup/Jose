@@ -31,8 +31,8 @@ has the Bearer scheme of `NCode.Jwt.AspNetCore` validate through `IJwtValidator`
    the base64url without padding of the RFC 7638 SHA-256 thumbprint, as exact strings with an ordinal comparison,
    without decoding or case folding.
 2. **Not in constant time.** Both values are the thumbprint of a public key, which the proof carries in its `jwk`
-   header and a token or an authorization request names in the clear, so neither is a secret or a verifier that
-   project-template ADR-0146 decision 3 compares in constant time.
+   header and a token or an authorization request names in the clear, so neither is a secret or a derivative of one,
+   such as the MAC, the hash or the verifier that project-template ADR-0146 decision 3 compares in constant time.
 3. **Where the thumbprint comes from.** The caller reads it, from a validated JWT's payload as the `jkt` string member
    of its `cnf` object, from an introspection response as its top-level `cnf.jkt` (RFC 9449 §6.2), or at a token
    endpoint from the authorization request's `dpop_jkt` (§10). A `cnf` that is not an object, or a `jkt` that is not a

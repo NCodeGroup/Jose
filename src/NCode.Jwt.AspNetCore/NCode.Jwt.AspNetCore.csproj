@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NCode.Jose.Abstractions\NCode.Jose.Abstractions.csproj" />
+    <ProjectReference Include="..\NCode.Jose.Discovery.Abstractions\NCode.Jose.Discovery.Abstractions.csproj" />
     <ProjectReference Include="..\NCode.Jwt.Abstractions\NCode.Jwt.Abstractions.csproj" />
   </ItemGroup>
 

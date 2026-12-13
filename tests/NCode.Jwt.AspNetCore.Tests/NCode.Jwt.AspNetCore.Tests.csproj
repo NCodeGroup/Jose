@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jose.Discovery\NCode.Jose.Discovery.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt.AspNetCore\NCode.Jwt.AspNetCore.csproj" />
     <PackageReference Include="NCode.Secrets" />

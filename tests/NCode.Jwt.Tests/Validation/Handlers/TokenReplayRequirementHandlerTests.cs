@@ -234,6 +234,45 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
+    [Theory]
+    [InlineData(1, 10)]
+    [InlineData(10, 1)]
+    public async Task HandleRequirementAsync_WhenTwoLifetimesHaveDifferentSkews_KeepsTheEntryForTheLarger(
+        int firstSkewMinutes,
+        int secondSkewMinutes
+    )
+    {
+        // The token expires five minutes after UtcNow, and the larger skew is ten minutes.
+        var expectedExpiresAt = UtcNow.AddMinutes(15).AddSeconds(1);
+        var replayCache = MockRepository.Create<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(ExpectedKey, expectedExpiresAt, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(true)
+            .Verifiable();
+        await using var provider = CreateProvider(replayCache.Object, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var firstLifetime = new TokenLifetimeRequirement(
+            RequireExpirationTime: true,
+            TimeSpan.FromMinutes(firstSkewMinutes)
+        );
+        var secondLifetime = new TokenLifetimeRequirement(
+            RequireExpirationTime: true,
+            TimeSpan.FromMinutes(secondSkewMinutes)
+        );
+        var policy = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
+            .UseValidationKeys([key])
+            .AddRequirement(firstLifetime)
+            .AddRequirement(secondLifetime)
+            .ValidateTokenReplay();
+
+        var result = await ValidateAsync(provider, token, policy, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
     [Fact]
     public async Task HandleRequirementAsync_WhenTheCacheThrows_FailsClosedWithReplayCacheUnavailable()
     {
@@ -319,14 +358,25 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
         var (key, credentials) = CreateSigning(provider);
         var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var presentations = Enumerable
             .Range(0, 1000)
             .Select(_ =>
                 Task.Run(async () =>
-                    await ValidateAsync(provider, token, CreatePolicy(key), CancellationToken.None)
-                )
-            );
+                {
+                    await gate.Task;
+                    return await ValidateAsync(
+                        provider,
+                        token,
+                        CreatePolicy(key),
+                        CancellationToken.None
+                    );
+                })
+            )
+            .ToArray();
+        Assert.DoesNotContain(presentations, presentation => presentation.IsCompleted);
 
+        gate.SetResult();
         var results = await Task.WhenAll(presentations);
 
         Assert.Single(results, result => result.IsValid);

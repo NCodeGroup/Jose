@@ -40,13 +40,16 @@ refuses a missing or unknown one with `use_dpop_nonce` and the nonce to send.**
    proof's `nonce` claim is not checked.
 3. **The default.** `DefaultDPoPNonceService` (`NCode.Jose`), which `AddJoseLibrary` registers with `TryAddSingleton`,
    keeps a current and a previous nonce in memory, each 16 bytes from `RandomNumberGenerator` written in base64url
-   without padding: 22 characters, all NQCHAR, and unpredictable.
+   without padding: 22 characters, all NQCHAR, and unpredictable. A nonce is a challenge that any caller receives, not a
+   credential the application issues, so project-template ADR-0146 decision 4's 256 bits do not apply.
 4. **Rotation.** When the current nonce is older than `DPoPNonceOptions.RotationPeriod` by the registered
    `TimeProvider`, the next call makes a fresh current nonce and keeps the replaced one as the previous. A nonce is
    accepted when it equals the current one, or the previous one while that is younger than twice the period, compared
-   ordinally, as RFC 9449 §8's exact match asks. `DPoPNonceOptions` (`NCode.Jose.Abstractions`, namespace
-   `NCode.Jose.DPoP`) sets `RotationPeriod`, 5 minutes by default, more than zero and at most 1 hour, checked at start
-   by a hand-written `IValidateOptions<DPoPNonceOptions>` registered with `ValidateOnStart()`.
+   ordinally, as RFC 9449 §8's exact match asks, and not in constant time: a caller that sends no nonce receives the
+   current one (decision 5), so it is no secret (project-template ADR-0146 decision 3). `DPoPNonceOptions`
+   (`NCode.Jose.Abstractions`, namespace `NCode.Jose.DPoP`) sets `RotationPeriod`, 5 minutes by default, more than zero
+   and at most 1 hour, checked at start by a hand-written `IValidateOptions<DPoPNonceOptions>` registered with
+   `ValidateOnStart()`.
 5. **The next nonce.** A missing or refused nonce gets the current nonce as `NextNonce`, and so does an accepted
    previous nonce, so a client moves on without a refusal (RFC 9449 §8.2); an accepted current nonce gets null.
    `IDPoPRequestValidator` returns it as the result's `Nonce`.
@@ -55,7 +58,10 @@ refuses a missing or unknown one with `use_dpop_nonce` and the nonce to send.**
    (§9); either sends the nonce in one `DPoP-Nonce` header, and a response that carries a `DPoP-Nonce` header also
    carries `Cache-Control: no-store` (§8.2). The `DPoP` scheme of `NCode.Jwt.AspNetCore` (#133) writes this.
 7. **Several instances.** The default serves one process; a host of several instances registers an
-   `IDPoPNonceService` over shared state (ADR-1627 decision 7), or a client may be refused once at each.
+   `IDPoPNonceService` over shared state (ADR-1627 decision 7), or a client may be refused once at each. A service that
+   cannot answer fails the validation closed with `nonce_service_unavailable`, answered with 503
+   ([ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
+   decision 8).
 
 ## Options considered
 
@@ -80,8 +86,12 @@ refuses a missing or unknown one with `use_dpop_nonce` and the nonce to send.**
 
 - [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)
   — the DPoP request validator
+- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
+  — a replay cache or nonce service that cannot answer
 - [project-template ADR-0106](project-template/0106-configuration-binds-strictly-and-is-validated-at-startup.md) —
   configuration validated at startup
+- [project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)
+  — secrets
 - RFC 6749 (OAuth 2.0) Appendix A
 - RFC 9449 (DPoP) §8, §8.1, §8.2, §9, §11.1, §11.2, §11.3
 - `src/NCode.Jose/JoseSerializerOptionsValidator.cs` (`NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12)

@@ -20,7 +20,7 @@ namespace NCode.Jose.Discovery.Tests.KeySets;
 /// <summary>
 /// Provides unit tests for the <see cref="DefaultJsonWebKeySetSource"/> class and its cached copy.
 /// </summary>
-public class DefaultJsonWebKeySetSourceTests : IDisposable
+public class DefaultJsonWebKeySetSourceTests : IAsyncLifetime
 {
     private const string SourceAddress = "https://issuer.example/jwks";
 
@@ -50,9 +50,12 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync()
     {
-        Services.Dispose();
+        await Services.DisposeAsync();
         DefaultStub.Dispose();
         PrivateStub.Dispose();
     }
@@ -96,6 +99,13 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     private void EnqueueStatus(HttpStatusCode status)
     {
         DefaultStub.Enqueue(new HttpResponseMessage(status));
+    }
+
+    private void EnqueueKeySetWithAPrivateKey(string keyId)
+    {
+        var withPrivateKey = CreateKeySet(keyId)
+            .Replace("]}", """,{"kty":"oct","k":"c2VjcmV0"}]}""");
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(withPrivateKey));
     }
 
     private async ValueTask<DiscoveryException> GetKeysFailureAsync(
@@ -209,21 +219,27 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetKeysAsync_WhenTheFirstFetchFails_ThrowsAgainWithinTheCooldownThenRefetches()
+    public async Task GetKeysAsync_WhenTheFirstFetchFailedWithinTheCooldown_ThrowsTheRememberedFailure()
     {
         EnqueueStatus(HttpStatusCode.ServiceUnavailable);
-        EnqueueKeySet("key-1");
 
         var first = await GetKeysFailureAsync("key-1", CancellationToken.None);
         Time.Advance(TimeSpan.FromSeconds(29));
         var second = await GetKeysFailureAsync("key-1", CancellationToken.None);
 
-        Assert.Equal(DiscoveryFailureCodes.FetchFailed, first.FailureCode);
         Assert.Equal(DiscoveryFailureCodes.FetchFailed, second.FailureCode);
         Assert.Same(first, second.InnerException);
         Assert.Single(DefaultStub.Requests);
+    }
 
-        Time.Advance(TimeSpan.FromSeconds(1));
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFirstFetchFailedAndTheCooldownHasPassed_FetchesAgain()
+    {
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+        EnqueueKeySet("key-1");
+
+        await GetKeysFailureAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(30));
         var keys = await Source.GetKeysAsync("key-1", CancellationToken.None);
 
         Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
@@ -231,20 +247,30 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetKeysAsync_WhenTheRefreshedSetHoldsAPrivateKey_ThrowsPrivateKeyRefusedAndDropsTheCopy()
+    public async Task GetKeysAsync_WhenTheRefreshedSetHoldsAPrivateKey_ThrowsPrivateKeyRefused()
     {
         EnqueueKeySet("key-1");
-        var withPrivateKey = CreateKeySet("key-1")
-            .Replace("]}", """,{"kty":"oct","k":"c2VjcmV0"}]}""");
-        DefaultStub.Enqueue(StubHttpMessageHandler.Json(withPrivateKey));
+        EnqueueKeySetWithAPrivateKey("key-1");
 
         await Source.GetKeysAsync("key-1", CancellationToken.None);
         Time.Advance(TimeSpan.FromHours(1));
-        var first = await GetKeysFailureAsync("key-1", CancellationToken.None);
-        var second = await GetKeysFailureAsync("key-1", CancellationToken.None);
+        var exception = await GetKeysFailureAsync("key-1", CancellationToken.None);
 
-        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, first.FailureCode);
-        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, second.FailureCode);
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenARefreshWasRefusedForAPrivateKeyWithinTheCooldown_ThrowsWithoutTheDroppedCopy()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueKeySetWithAPrivateKey("key-1");
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        await GetKeysFailureAsync("key-1", CancellationToken.None);
+        var exception = await GetKeysFailureAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
         Assert.Equal(2, DefaultStub.Requests.Count);
     }
 
@@ -300,6 +326,40 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
         var waiting = Source.GetKeysAsync("key-1", CancellationToken.None).AsTask();
         await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        gate.SetResult(StubHttpMessageHandler.Json(CreateKeySet("key-1")));
+        var keys = await waiting;
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheCallersTokenIsAlreadyCancelled_ThrowsOperationCanceled()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Source.GetKeysAsync("key-1", cancellation.Token)
+        );
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenAnEarlierCallersTokenWasAlreadyCancelled_AnswersFromTheSharedFetch()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        _ = Source.GetKeysAsync("key-1", cancellation.Token).AsTask();
+        var waiting = Source.GetKeysAsync("key-1", CancellationToken.None).AsTask();
         gate.SetResult(StubHttpMessageHandler.Json(CreateKeySet("key-1")));
         var keys = await waiting;
 

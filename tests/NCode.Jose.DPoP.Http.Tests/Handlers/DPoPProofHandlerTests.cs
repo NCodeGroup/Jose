@@ -154,6 +154,24 @@ public class DPoPProofHandlerTests
     }
 
     [Fact]
+    public async Task SendAsync_WhenTheDPoPAuthorizationHasNoToken_SendsNoTokenHash()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var answer = Answer(HttpStatusCode.OK);
+        inner.Enqueue(answer);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri, authorization: "DPoP");
+
+        await invoker.SendAsync(request, CancellationToken.None);
+
+        var sent = Assert.Single(inner.Requests);
+        var proof = Assert.Single(sent.Proofs);
+        Assert.False(DPoPTestServices.ReadPayload(proof).TryGetProperty("ath", out _));
+    }
+
+    [Fact]
     public async Task SendAsync_WhenTheRequestHasADPoPHeader_ReplacesIt()
     {
         await using var services = DPoPTestServices.CreateProvider();

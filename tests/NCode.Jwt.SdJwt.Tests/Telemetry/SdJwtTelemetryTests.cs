@@ -19,6 +19,11 @@ public class SdJwtTelemetryTests
 {
     private const string ClaimText = "claim-text-4b7d";
 
+    /// <summary>
+    /// The name of the meter, as ADR-1636 decision 1 gives it.
+    /// </summary>
+    private const string MeterName = "NCode.Jwt.SdJwt";
+
     private const string ClaimsJson =
         """{"iss":"https://issuer.example","given_name":"claim-text-4b7d"}""";
 
@@ -29,11 +34,7 @@ public class SdJwtTelemetryTests
     /// <param name="name">The name of the histogram.</param>
     /// <returns>The collector.</returns>
     private static MetricCollector<double> CreateCollector(SdJwtTestHost host, string name) =>
-        new(
-            host.ServiceProvider.GetRequiredService<IMeterFactory>(),
-            SdJwtTelemetry.MeterName,
-            name
-        );
+        new(host.ServiceProvider.GetRequiredService<IMeterFactory>(), MeterName, name);
 
     /// <summary>
     /// Issues an SD-JWT whose <c>given_name</c> claim is selectively disclosable and which binds the holder's key.
@@ -154,6 +155,19 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
+    public async Task IssueAsync_WhenAnSdJwtIsIssued_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new SdJwtTestHost();
+        using var collector = CreateCollector(host, "ncode.jwt.sd_jwt.issue.duration");
+
+        await IssueAsync(host, CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
     public async Task IssueAsync_WhenAPathNamesNoClaim_RecordsTheExceptionType()
     {
         await using var host = new SdJwtTestHost();
@@ -250,6 +264,20 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
+    public async Task CreatePresentationAsync_WhenAPresentationIsMade_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new SdJwtTestHost();
+        var sdJwt = await IssueAsync(host, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.jwt.sd_jwt.present.duration");
+
+        await PresentAsync(host, sdJwt, CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
     public async Task CreatePresentationAsync_WhenTheIssuerJwtIsNotAJwt_RecordsTheFailureCode()
     {
         await using var host = new SdJwtTestHost();
@@ -341,6 +369,22 @@ public class SdJwtTelemetryTests
         Assert.Equal(ActivityKind.Internal, span.Kind);
         Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
         Assert.Equal("success", validateSpan.GetTagItem("ncode.jose.outcome"));
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WhenThePresentationVerifies_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new SdJwtTestHost();
+        var sdJwt = await IssueAsync(host, CancellationToken.None);
+        var presentation = await PresentAsync(host, sdJwt, CancellationToken.None);
+        var parameters = CreateParameters(host, requireKeyBinding: false);
+        using var collector = CreateCollector(host, "ncode.jwt.sd_jwt.verify.duration");
+
+        await host.Verifier.VerifyAsync(presentation, parameters, CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
     }
 
     [Fact]

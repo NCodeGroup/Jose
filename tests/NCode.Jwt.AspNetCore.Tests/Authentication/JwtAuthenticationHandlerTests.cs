@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
@@ -123,7 +124,6 @@ public class JwtAuthenticationHandlerTests
     {
         var failedRaised = false;
         var services = new ServiceCollection();
-        services.AddLogging();
         services
             .AddOptions<JwtAuthenticationOptions>(JwtAuthenticationDefaults.AuthenticationScheme)
             .Configure(options =>
@@ -136,7 +136,7 @@ public class JwtAuthenticationHandlerTests
         await using var provider = services.BuildServiceProvider();
         var handler = new JwtAuthenticationHandler(
             provider.GetRequiredService<IOptionsMonitor<JwtAuthenticationOptions>>(),
-            provider.GetRequiredService<ILoggerFactory>(),
+            NullLoggerFactory.Instance,
             UrlEncoder.Default,
             new RefusingValidator(new OperationCanceledException())
         );
@@ -487,7 +487,6 @@ public class JwtAuthenticationHandlerTests
     {
         var events = new RecordingEvents();
         var services = new ServiceCollection();
-        services.AddLogging();
         services.AddSingleton(events);
         services
             .AddOptions<JwtAuthenticationOptions>(JwtAuthenticationDefaults.AuthenticationScheme)
@@ -495,7 +494,7 @@ public class JwtAuthenticationHandlerTests
         await using var provider = services.BuildServiceProvider();
         var handler = new JwtAuthenticationHandler(
             provider.GetRequiredService<IOptionsMonitor<JwtAuthenticationOptions>>(),
-            provider.GetRequiredService<ILoggerFactory>(),
+            NullLoggerFactory.Instance,
             UrlEncoder.Default,
             new RefusingValidator(new InvalidOperationException("The token is refused."))
         );

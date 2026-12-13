@@ -47,7 +47,7 @@ the host starts.**
    information or fragment; any other is refused with `address_refused`, a configured one when the host starts. No
    setting allows `http`; a development provider serves HTTPS with a development certificate. Certificate validation is
    the platform's, and no handler sets `ServerCertificateCustomValidationCallback`.
-2. **No redirect.** `AllowAutoRedirect` is `false`, and a 3xx answer fails with `redirect_refused`.
+2. **No redirect.** `AllowAutoRedirect` is `false`, and a 3xx answer other than a 304 fails with `redirect_refused`.
 3. **The address floor.** The primary handler is a `SocketsHttpHandler` whose `ConnectCallback` resolves the host once,
    skips each refused address, connects to an address it vetted and fails with `address_refused` when none is left. An
    IPv4-mapped (`::ffff:0:0/96`) or NAT64 (`64:ff9b::/96`) address is judged by the IPv4 address it carries.

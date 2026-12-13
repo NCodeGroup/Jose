@@ -45,7 +45,7 @@ a `JwtValidationException`, and a stale answer is a success with a logged warnin
    | --- | --- | --- |
    | `FetchFailed` | `fetch_failed` | no answer within the timeouts and retries (a connection, name-resolution or TLS failure, or a timeout), or a final status other than 200, a 304 to a fetch that sent no `If-None-Match` included; the default |
    | `AddressRefused` | `address_refused` | an address that isn't absolute `https`, or a host that resolves only to refused addresses |
-   | `RedirectRefused` | `redirect_refused` | a 3xx answer |
+   | `RedirectRefused` | `redirect_refused` | a 3xx answer other than a 304 |
    | `ResponseTooLarge` | `response_too_large` | a body past the cap |
    | `ContentTypeRefused` | `content_type_refused` | a type or `charset` not accepted |
    | `DocumentInvalid` | `document_invalid` | a body that isn't a JSON object, a duplicate member, a set without `keys`, a mistyped metadata member, or no `jwks_uri` where keys are needed |

@@ -8,6 +8,35 @@ Remote JSON Web Key Sets for NCode.Jose: a source fetches a `jwks_uri` over HTTP
 refreshes when a token names a key it lacks, and gives the JWT validator its keys. A fetch refuses `http`, every
 redirect, a loopback, private or link-local address, an oversized body and a body that is not a JWK Set.
 
+## Registration
+
+`AddDiscoveryLibrary()` registers the discovery clients; `AddJsonWebKeySetSource` registers a named source.
+
+<!-- snippet: DiscoveryRegistration -->
+```cs
+services
+    .AddSecretsLibrary()
+    .AddJoseLibrary()
+    .AddDiscoveryLibrary()
+    .AddJsonWebKeySetSource("issuer", options =>
+        options.Address = "https://issuer.example/.well-known/jwks.json"
+    );
+```
+<!-- endSnippet -->
+
+## Validating a JWT
+
+`UseJsonWebKeySetSource` resolves the JWT validator's keys from a source.
+
+<!-- snippet: DiscoveryValidation -->
+```cs
+var source = provider.GetRequiredKeyedService<IJsonWebKeySetSource>("issuer");
+var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+    .UseJsonWebKeySetSource(source)
+    .ValidateIssuer("https://issuer.example");
+```
+<!-- endSnippet -->
+
 ## Related Packages
 
 - `NCode.Jose.Discovery.Abstractions` holds the contracts this package implements.

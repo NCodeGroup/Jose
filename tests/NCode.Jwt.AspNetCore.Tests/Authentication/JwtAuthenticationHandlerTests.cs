@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Net;
+using System.Security.Claims;
 using NCode.Buffers;
+using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
@@ -250,6 +252,168 @@ public class JwtAuthenticationHandlerTests
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.False(response.Headers.Contains(WwwAuthenticate));
+    }
+
+    #endregion
+
+    #region Events Tests
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenOnMessageReceivedSuppliesAToken_AuthenticatesWithIt()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnMessageReceived = (context, _) =>
+                {
+                    context.Token = context.Request.Query["access_token"];
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(CancellationToken.None);
+
+        using var response = await host.GetAsync(
+            $"/orders?access_token={token}",
+            null,
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("alice", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenOnMessageReceivedEndsWithNoResult_IgnoresTheHeader()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnMessageReceived = (context, _) =>
+                {
+                    context.NoResult();
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(CancellationToken.None);
+
+        using var response = await host.GetAsync("/result", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("none", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenOnTokenValidatedFails_AnswersInvalidToken()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnTokenValidated = (context, _) =>
+                {
+                    context.Fail("The host refused the token.");
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenOnTokenValidatedReplacesThePrincipal_AuthenticatesIt()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnTokenValidated = (context, _) =>
+                {
+                    context.Principal = new ClaimsPrincipal(
+                        new ClaimsIdentity([new Claim("sub", "bob")], "test")
+                    );
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("bob", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenExpired_RaisesOnAuthenticationFailedWithItsCode()
+    {
+        string? failureCode = null;
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnAuthenticationFailed = (context, _) =>
+                {
+                    failureCode = context.ValidationResult.FailureCode;
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            host.Key,
+            "HS256",
+            BearerTestHost.Issuer,
+            TimeSpan.FromMinutes(-10),
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.Expired, failureCode);
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenOnChallengeHandlesTheResponse_WritesNothing()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    context.Response.StatusCode = 418;
+                    context.HandleResponse();
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", null, CancellationToken.None);
+
+        Assert.Equal((HttpStatusCode)418, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+    }
+
+    [Fact]
+    public async Task HandleForbiddenAsync_WhenOnForbiddenHandlesTheResponse_SendsItsAnswer()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.Events.OnForbidden = (context, _) =>
+                {
+                    context.Response.StatusCode = 403;
+                    context.Response.Headers.WWWAuthenticate =
+                        "Bearer error=\"insufficient_scope\"";
+                    context.HandleResponse();
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(CancellationToken.None);
+
+        using var response = await host.GetAsync("/admin", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(
+            ["Bearer error=\"insufficient_scope\""],
+            response.Headers.GetValues(WwwAuthenticate)
+        );
     }
 
     #endregion

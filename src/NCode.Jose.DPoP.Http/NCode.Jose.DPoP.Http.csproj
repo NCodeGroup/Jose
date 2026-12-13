@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NCode.Jose.DPoP.Http</RootNamespace>
+    <PackageTags>dpop;oauth;proof-of-possession;httpclient;jose;jwt;dotnet</PackageTags>
+    <Description>Opt-in DPoP for HttpClient in NCode.Jose: a delegating handler, added to a client with AddDPoPProofs, signs a fresh DPoP proof for each request with the proof service, binds it to the request's access token, keeps the last DPoP-Nonce of each origin per client, and sends a request once more with a new nonce when the server answers use_dpop_nonce and the request's body can be sent again.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NCode.Jose.Abstractions\NCode.Jose.Abstractions.csproj" />
+    <PackageReference Include="NCode.Secrets.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JetBrains.Annotations" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="NCode.Registration" />
+  </ItemGroup>
+</Project>

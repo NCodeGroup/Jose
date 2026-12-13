@@ -13,7 +13,7 @@ using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1622, ADR-1623 and ADR-1624.
+// See ADR-1622, ADR-1623, ADR-1624 and ADR-1632 decision 7.
 /// <summary>
 /// Authenticates a request by validating the bearer token of its <c>Authorization</c> header with the JWT validator.
 /// </summary>
@@ -116,6 +116,17 @@ internal sealed class JwtAuthenticationHandler(
             var failed = new JwtAuthenticationFailedContext(Context, Scheme, Options, result);
             await Events.AuthenticationFailedAsync(failed, cancellationToken);
             return AuthenticateResult.Fail(result.Exception);
+        }
+
+        // A DPoP-bound token is refused as a bearer token (RFC 9449 §7.2).
+        var decodedJwt = result.DecodedJwt;
+        if (
+            decodedJwt is not null
+            && ConfirmationReader.ReadJwkThumbprint(decodedJwt.Payload) is not null
+        )
+        {
+            Logger.BoundTokenPresentedAsBearer(Scheme.Name);
+            return AuthenticateResult.Fail("A DPoP-bound token was presented as a bearer token.");
         }
 
         return await SucceedAsync(token, result, cancellationToken);

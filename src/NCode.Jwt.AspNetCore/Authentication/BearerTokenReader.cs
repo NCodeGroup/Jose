@@ -6,7 +6,7 @@ using Microsoft.Extensions.Primitives;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// RFC 6750 §2.1 and RFC 9110 §11.1; see ADR-1622 decision 5.
+// RFC 6750 §2.1, RFC 9110 §11.1 and RFC 9449 §7.1; see ADR-1622 decision 5 and ADR-1640 decision 3.
 /// <summary>
 /// Reads the bearer token of the <c>Authorization</c> header values of a request.
 /// </summary>
@@ -30,7 +30,19 @@ internal static class BearerTokenReader
     /// <param name="authorization">The <c>Authorization</c> header values of the request.</param>
     /// <param name="token">The token when the result is <see cref="BearerTokenStatus.Found"/>, otherwise empty.</param>
     /// <returns>What the header holds for the <c>Bearer</c> scheme.</returns>
-    public static BearerTokenStatus Read(StringValues authorization, out string token)
+    public static BearerTokenStatus Read(StringValues authorization, out string token) =>
+        Read(authorization, Scheme, out token);
+
+    /// <summary>
+    /// Reads the token of an authentication scheme whose credentials have the <c>b64token</c> syntax, which the
+    /// <c>token68</c> syntax of the <c>DPoP</c> scheme shares, from the <c>Authorization</c> header values of a
+    /// request.
+    /// </summary>
+    /// <param name="authorization">The <c>Authorization</c> header values of the request.</param>
+    /// <param name="scheme">The name of the authentication scheme to read.</param>
+    /// <param name="token">The token when the result is <see cref="BearerTokenStatus.Found"/>, otherwise empty.</param>
+    /// <returns>What the header holds for the scheme.</returns>
+    public static BearerTokenStatus Read(StringValues authorization, string scheme, out string token)
     {
         token = string.Empty;
 
@@ -46,10 +58,10 @@ internal static class BearerTokenReader
         if (value.IsWhiteSpace())
             return BearerTokenStatus.Malformed;
 
-        if (!value.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase))
+        if (!value.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
             return BearerTokenStatus.None;
 
-        var rest = value[Scheme.Length..];
+        var rest = value[scheme.Length..];
         if (!rest.IsEmpty && rest[0] != ' ')
             return BearerTokenStatus.None;
 

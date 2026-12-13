@@ -4,6 +4,7 @@
 using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -264,6 +265,49 @@ public class JwtAuthenticationHandlerTests
             candidate.Id.Id == EventIds.AuthorizationHeaderMalformed
         );
         Assert.DoesNotContain(records, candidate => candidate.Message.Contains(token));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenIsDPoPBound_AnswersInvalidTokenAndLogsIt()
+    {
+        var logs = new FakeLoggerProvider();
+        await using var host = await BearerTestHost.StartAsync(
+            _ => { },
+            logs,
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            new Dictionary<string, object> { ["cnf"] = JsonElement.Parse("""{"jkt":"abc"}""") },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+        var records = logs.Collector.GetSnapshot();
+        var entry = Assert.Single(records, candidate =>
+            candidate.Id.Id == EventIds.BoundTokenPresentedAsBearer
+        );
+        Assert.Equal(2003, entry.Id.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(
+            "The Bearer scheme refused a DPoP-bound token presented as a bearer token.",
+            entry.Message
+        );
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheCnfNamesNoJkt_ReachesTheEndpoint()
+    {
+        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var token = await host.IssueAsync(
+            new Dictionary<string, object> { ["cnf"] = JsonElement.Parse("""{"jkt":42}""") },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

@@ -80,6 +80,39 @@ public class BearerTokenReaderTests
     }
 
     [Theory]
+    [InlineData("DPoP a.b.c")]
+    [InlineData("dpop   a.b.c")]
+    public void Read_WhenTheSchemeIsDPoPAndOneDPoPToken_ReturnsTheToken(string header)
+    {
+        var status = BearerTokenReader.Read(header, "DPoP", out var token);
+
+        Assert.Equal(BearerTokenStatus.Found, status);
+        Assert.Equal("a.b.c", token);
+    }
+
+    [Theory]
+    [InlineData("Bearer a.b.c")]
+    [InlineData("DPoPx a.b.c")]
+    public void Read_WhenTheSchemeIsDPoPAndAnotherScheme_ReturnsNone(string header)
+    {
+        var status = BearerTokenReader.Read(header, "DPoP", out var token);
+
+        Assert.Equal(BearerTokenStatus.None, status);
+        Assert.Equal(string.Empty, token);
+    }
+
+    [Theory]
+    [InlineData("DPoP")]
+    [InlineData("DPoP a b")]
+    public void Read_WhenTheSchemeIsDPoPAndNoValidToken_ReturnsMalformed(string header)
+    {
+        var status = BearerTokenReader.Read(header, "DPoP", out var token);
+
+        Assert.Equal(BearerTokenStatus.Malformed, status);
+        Assert.Equal(string.Empty, token);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void Read_WhenTheValueIsBlank_ReturnsMalformed(string header)

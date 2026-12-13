@@ -176,6 +176,10 @@ try {
     Assert-Passes 'a package that references the key model contracts, NCode.Secrets.Abstractions, passes' $target 'src' @($secretsContracts) 'NCode.Jose.Abstractions'
     Assert-Refuses 'a package that references the key model implementation, NCode.Secrets, is refused' $target 'src' @($secretsImplementation) 'ADR-1549' 'Guard' 'NCode.Jose'
     Assert-Passes 'a test project may reference any package' $target 'tests' @($notPackable, $testReferences) 'NCode.Jose.Tests'
+    $httpPackages = '<ItemGroup><PackageReference Include="Microsoft.Extensions.Http" /><PackageReference Include="Polly.Core" /></ItemGroup>'
+    Assert-Passes 'the discovery package may reference the HTTP client factory and Polly.Core' $target 'src' @($httpPackages) 'NCode.Jose.Discovery'
+    Assert-Refuses 'a package other than the discovery package that references the HTTP client factory is refused' $target 'src' @($httpPackages) 'ADR-1549' 'Guard' 'NCode.Jwt'
+    Assert-Refuses 'the discovery contracts package that references the HTTP client factory is refused' $target 'src' @($httpPackages) 'ADR-1549' 'Guard' 'NCode.Jose.Discovery.Abstractions'
 
     $identityNamespace = New-GuardSource "namespace NCode.Identity.Json;`n"
     $prefixOnly = New-GuardSource "namespace NCode.JoseExtras;`n"

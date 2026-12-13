@@ -1,0 +1,48 @@
+#nullable enable
+const NCode.Jose.Discovery.DiscoveryFailureCodes.AddressRefused = "address_refused" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.ContentTypeRefused = "content_type_refused" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.DocumentInvalid = "document_invalid" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.FetchFailed = "fetch_failed" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.IssuerMismatch = "issuer_mismatch" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.PrivateKeyRefused = "private_key_refused" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.RedirectRefused = "redirect_refused" -> string!
+const NCode.Jose.Discovery.DiscoveryFailureCodes.ResponseTooLarge = "response_too_large" -> string!
+NCode.Jose.Discovery.DiscoveryException
+NCode.Jose.Discovery.DiscoveryException.DiscoveryException() -> void
+NCode.Jose.Discovery.DiscoveryException.DiscoveryException(string! message, System.Exception! inner) -> void
+NCode.Jose.Discovery.DiscoveryException.DiscoveryException(string! message) -> void
+NCode.Jose.Discovery.DiscoveryException.FailureCode.get -> string!
+NCode.Jose.Discovery.DiscoveryException.FailureCode.init -> void
+NCode.Jose.Discovery.DiscoveryFailureCodes
+NCode.Jose.Discovery.DiscoveryLibrary
+NCode.Jose.Discovery.DiscoveryLibrary.DiscoveryLibrary() -> void
+NCode.Jose.Discovery.DiscoveryOptions
+NCode.Jose.Discovery.DiscoveryOptions.AttemptTimeout.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.AttemptTimeout.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.DefaultLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.DefaultLifetime.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.DiscoveryOptions() -> void
+NCode.Jose.Discovery.DiscoveryOptions.MaximumLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.MaximumLifetime.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.MaxResponseSizeBytes.get -> int
+NCode.Jose.Discovery.DiscoveryOptions.MaxResponseSizeBytes.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.MaxRetryAttempts.get -> int
+NCode.Jose.Discovery.DiscoveryOptions.MaxRetryAttempts.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.MinimumLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.MinimumLifetime.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.RefreshCooldown.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.RefreshCooldown.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.RetryDelay.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.RetryDelay.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.StaleLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.StaleLifetime.set -> void
+NCode.Jose.Discovery.DiscoveryOptions.TotalTimeout.get -> System.TimeSpan
+NCode.Jose.Discovery.DiscoveryOptions.TotalTimeout.set -> void
+NCode.Jose.Discovery.IJsonWebKeySetSource
+NCode.Jose.Discovery.IJsonWebKeySetSource.GetKeysAsync(string? keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.get -> string?
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.set -> void
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.get -> bool
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.set -> void
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.JsonWebKeySetSourceOptions() -> void

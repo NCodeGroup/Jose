@@ -11,6 +11,8 @@
     <Project Path="src/NCode.Cwt.Abstractions/NCode.Cwt.Abstractions.csproj" />
     <Project Path="src/NCode.Cwt/NCode.Cwt.csproj" />
     <Project Path="src/NCode.Jose.Abstractions/NCode.Jose.Abstractions.csproj" />
+    <Project Path="src/NCode.Jose.Discovery.Abstractions/NCode.Jose.Discovery.Abstractions.csproj" />
+    <Project Path="src/NCode.Jose.Discovery/NCode.Jose.Discovery.csproj" />
     <Project Path="src/NCode.Jose.EdDsa/NCode.Jose.EdDsa.csproj" />
     <Project Path="src/NCode.Jose.Json/NCode.Jose.Json.csproj" />
     <Project Path="src/NCode.Jose.Secp256k1/NCode.Jose.Secp256k1.csproj" />
@@ -26,6 +28,7 @@
     <Project Path="tests/NCode.Cose.Tests/NCode.Cose.Tests.csproj" />
     <Project Path="tests/NCode.Cwt.Tests/NCode.Cwt.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Analyzers.Tests/NCode.Jose.Analyzers.Tests.csproj" />
+    <Project Path="tests/NCode.Jose.Discovery.Tests/NCode.Jose.Discovery.Tests.csproj" />
     <Project Path="tests/NCode.Jose.EdDsa.Tests/NCode.Jose.EdDsa.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Json.Tests/NCode.Jose.Json.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Secp256k1.Tests/NCode.Jose.Secp256k1.Tests.csproj" />

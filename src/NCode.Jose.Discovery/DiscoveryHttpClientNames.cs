@@ -1,0 +1,24 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using JetBrains.Annotations;
+
+namespace NCode.Jose.Discovery;
+
+/// <summary>
+/// Provides the names of the <c>HttpClient</c> instances that fetch remote documents. A test or a host behind an egress
+/// proxy replaces a client's primary handler by its name and then owns that client's transport policy.
+/// </summary>
+[PublicAPI]
+public static class DiscoveryHttpClientNames
+{
+    /// <summary>
+    /// The name of the client that fetches from public addresses only.
+    /// </summary>
+    public const string Default = "NCode.Jose.Discovery";
+
+    /// <summary>
+    /// The name of the client that also fetches from loopback and private addresses.
+    /// </summary>
+    public const string PrivateNetwork = "NCode.Jose.Discovery.PrivateNetwork";
+}

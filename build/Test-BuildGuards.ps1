@@ -180,6 +180,9 @@ try {
     Assert-Passes 'the discovery package may reference the HTTP client factory and Polly.Core' $target 'src' @($httpPackages) 'NCode.Jose.Discovery'
     Assert-Refuses 'a package other than the discovery package that references the HTTP client factory is refused' $target 'src' @($httpPackages) 'ADR-1549' 'Guard' 'NCode.Jwt'
     Assert-Refuses 'the discovery contracts package that references the HTTP client factory is refused' $target 'src' @($httpPackages) 'ADR-1549' 'Guard' 'NCode.Jose.Discovery.Abstractions'
+    $httpClientFactory = '<ItemGroup><PackageReference Include="Microsoft.Extensions.Http" /></ItemGroup>'
+    Assert-Passes 'the DPoP handler package may reference the HTTP client factory' $target 'src' @($httpClientFactory) 'NCode.Jose.DPoP.Http'
+    Assert-Refuses 'the DPoP handler package that references Polly.Core is refused' $target 'src' @($httpPackages) 'ADR-1549' 'Guard' 'NCode.Jose.DPoP.Http'
 
     $identityNamespace = New-GuardSource "namespace NCode.Identity.Json;`n"
     $prefixOnly = New-GuardSource "namespace NCode.JoseExtras;`n"

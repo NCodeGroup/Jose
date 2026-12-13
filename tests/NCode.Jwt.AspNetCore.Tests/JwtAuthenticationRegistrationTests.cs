@@ -157,7 +157,23 @@ public class JwtAuthenticationRegistrationTests
     }
 
     [Fact]
-    public async Task AddJwtAuthentication_WhenTwoSchemesAreAdded_RegistersOneValidatorThatChecksEach()
+    public async Task AddJwtAuthentication_WhenTwoSchemesAreAdded_RegistersOneValidator()
+    {
+        var services = CreateServices(out var jwt);
+        var builder = services.AddAuthentication();
+        builder.AddJwtAuthentication(jwt, Scheme, StatePolicy);
+        builder.AddJwtAuthentication(jwt, "Admin", StatePolicy);
+        await using var provider = services.BuildServiceProvider();
+
+        var validators = provider
+            .GetServices<IValidateOptions<JwtAuthenticationOptions>>()
+            .OfType<JwtAuthenticationOptionsValidator>();
+
+        Assert.Single(validators);
+    }
+
+    [Fact]
+    public async Task AddJwtAuthentication_WhenTwoSchemesAreAdded_ChecksTheOptionsOfEach()
     {
         var services = CreateServices(out var jwt);
         var builder = services.AddAuthentication();
@@ -165,14 +181,10 @@ public class JwtAuthenticationRegistrationTests
         builder.AddJwtAuthentication(jwt, "Admin", _ => { });
         await using var provider = services.BuildServiceProvider();
 
-        var validators = provider
-            .GetServices<IValidateOptions<JwtAuthenticationOptions>>()
-            .OfType<JwtAuthenticationOptionsValidator>();
         var exception = Assert.Throws<OptionsValidationException>(() =>
             provider.GetRequiredService<IStartupValidator>().Validate()
         );
 
-        Assert.Single(validators);
         Assert.Equal(4, exception.Failures.Count());
         Assert.All(exception.Failures, failure =>
             Assert.StartsWith("The JWT authentication scheme 'Admin' states no ", failure)

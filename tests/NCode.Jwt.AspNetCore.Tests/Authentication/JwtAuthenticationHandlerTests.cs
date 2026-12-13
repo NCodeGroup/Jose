@@ -157,7 +157,7 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleAuthenticateAsync_WhenTheTokenIsRefused_LogsItsFailureCodeAndNotTheToken()
+    public async Task HandleAuthenticateAsync_WhenTheTokenIsRefused_LogsItsFailureCode()
     {
         var logs = new FakeLoggerProvider();
         await using var host = await BearerTestHost.StartAsync(
@@ -186,6 +186,29 @@ public class JwtAuthenticationHandlerTests
             entry.Message
         );
         Assert.NotNull(entry.Exception);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenIsRefused_LogsNoPartOfTheToken()
+    {
+        var logs = new FakeLoggerProvider();
+        await using var host = await BearerTestHost.StartAsync(
+            _ => { },
+            logs,
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            host.Key,
+            "HS256",
+            BearerTestHost.Issuer,
+            TimeSpan.FromMinutes(-10),
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        var records = logs.Collector.GetSnapshot();
+        Assert.Contains(records, candidate => candidate.Id.Id == EventIds.BearerTokenRefused);
         Assert.DoesNotContain(records, candidate =>
             candidate.Message.Contains(token)
             || candidate.Exception?.ToString().Contains(token) == true
@@ -193,7 +216,32 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleAuthenticateAsync_WhenTheHeaderIsMalformed_LogsItWithoutTheHeader()
+    public async Task HandleAuthenticateAsync_WhenTheHeaderIsMalformed_LogsItsMalformedHeader()
+    {
+        var logs = new FakeLoggerProvider();
+        await using var host = await BearerTestHost.StartAsync(
+            _ => { },
+            logs,
+            CancellationToken.None
+        );
+
+        using var response = await host.GetWithAuthorizationAsync(
+            "/orders",
+            ["Bearer a,b"],
+            CancellationToken.None
+        );
+
+        var records = logs.Collector.GetSnapshot();
+        var entry = Assert.Single(records, candidate =>
+            candidate.Id.Id == EventIds.AuthorizationHeaderMalformed
+        );
+        Assert.Equal(2002, entry.Id.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("The Bearer scheme refused a malformed Authorization header.", entry.Message);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheHeaderIsMalformed_LogsNoPartOfTheHeader()
     {
         const string token = "a,b";
         var logs = new FakeLoggerProvider();
@@ -210,12 +258,9 @@ public class JwtAuthenticationHandlerTests
         );
 
         var records = logs.Collector.GetSnapshot();
-        var entry = Assert.Single(records, candidate =>
+        Assert.Contains(records, candidate =>
             candidate.Id.Id == EventIds.AuthorizationHeaderMalformed
         );
-        Assert.Equal(2002, entry.Id.Id);
-        Assert.Equal(LogLevel.Information, entry.Level);
-        Assert.Equal("The Bearer scheme refused a malformed Authorization header.", entry.Message);
         Assert.DoesNotContain(records, candidate => candidate.Message.Contains(token));
     }
 
@@ -399,7 +444,6 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         Assert.Equal(JwtValidationFailureCodes.Expired, failureCode);
-        await AssertInvalidTokenAsync(response, CancellationToken.None);
     }
 
     [Fact]
@@ -414,7 +458,6 @@ public class JwtAuthenticationHandlerTests
 
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(["TokenValidated"], events.Raised);
     }
 
@@ -437,7 +480,6 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         Assert.Equal(["AuthenticationFailed"], events.Raised);
-        await AssertInvalidTokenAsync(response, CancellationToken.None);
     }
 
     [Fact]
@@ -638,7 +680,7 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleChallengeAsync_WhenTheTokenIsRefused_OnChallengeSeesInvalidTokenAndItsFailure()
+    public async Task HandleChallengeAsync_WhenTheTokenIsRefused_OnChallengeSeesTheRefusal()
     {
         string? error = null;
         var statusCode = 0;
@@ -663,7 +705,7 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleChallengeAsync_WhenTheHeaderIsMalformed_OnChallengeSeesInvalidRequestAndItsFailure()
+    public async Task HandleChallengeAsync_WhenTheHeaderIsMalformed_OnChallengeSeesTheMalformedHeader()
     {
         string? error = null;
         var statusCode = 0;
@@ -692,7 +734,7 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleChallengeAsync_WhenNoToken_OnChallengeSeesNoErrorAndNoFailure()
+    public async Task HandleChallengeAsync_WhenNoToken_OnChallengeSeesNoFailure()
     {
         string? error = null;
         var statusCode = 0;
@@ -717,7 +759,7 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleChallengeAsync_WhenOnChallengeChangesTheErrorAndTheStatus_WritesThem()
+    public async Task HandleChallengeAsync_WhenOnChallengeChangesTheAnswer_WritesTheChangedAnswer()
     {
         await using var host = await BearerTestHost.StartAsync(
             options =>

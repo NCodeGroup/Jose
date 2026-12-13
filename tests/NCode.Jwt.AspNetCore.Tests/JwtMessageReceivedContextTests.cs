@@ -25,11 +25,18 @@ public class JwtMessageReceivedContextTests
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_WhenCreated_HasNoTokenAndNoResult()
+    public void Constructor_WhenCreated_HasNoToken()
     {
         var context = CreateContext();
 
         Assert.Null(context.Token);
+    }
+
+    [Fact]
+    public void Constructor_WhenCreated_HasNoResult()
+    {
+        var context = CreateContext();
+
         Assert.Null(context.Result);
     }
 

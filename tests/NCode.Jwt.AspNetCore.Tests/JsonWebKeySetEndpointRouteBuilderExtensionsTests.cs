@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using NCode.Jose;
 using NCode.Secrets;
@@ -93,6 +95,31 @@ public class JsonWebKeySetEndpointRouteBuilderExtensionsTests
         await using var app = WebApplication.CreateSlimBuilder().Build();
 
         Assert.Throws<InvalidOperationException>(() => app.MapJsonWebKeySet(Pattern));
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenMapped_AcceptsGetAndHeadOnly()
+    {
+        await using var app = BuildApp();
+
+        app.MapJsonWebKeySet(Pattern);
+
+        var metadata = FindEndpoint(app).Metadata.GetMetadata<IHttpMethodMetadata>();
+        Assert.NotNull(metadata);
+        Assert.Equal(["GET", "HEAD"], metadata.HttpMethods);
+    }
+
+    [Fact]
+    public async Task MapJsonWebKeySet_WhenMapped_AddsNoCorsOrAuthorizationRule()
+    {
+        await using var app = BuildApp();
+
+        app.MapJsonWebKeySet(Pattern);
+
+        var metadata = FindEndpoint(app).Metadata;
+        Assert.Null(metadata.GetMetadata<ICorsMetadata>());
+        Assert.Null(metadata.GetMetadata<IAuthorizeData>());
+        Assert.Null(metadata.GetMetadata<IAllowAnonymous>());
     }
 
     #endregion

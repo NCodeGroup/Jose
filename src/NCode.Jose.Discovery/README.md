@@ -4,10 +4,11 @@
 [![CI](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FJose%2Fmain%2Fsrc%2FNCode.Jose.Discovery%2FNCode.Jose.Discovery.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Jose.Discovery#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-jose.ncode.io-512BD4)](https://jose.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Jose)](https://github.com/NCodeGroup/Jose/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-Remote JSON Web Key Sets for NCode.Jose: a source fetches a `jwks_uri` over HTTPS, caches its public keys,
-refreshes when a token names a key it lacks, and gives the JWT validator its keys. A fetch refuses `http`, every
-redirect, a link-local address, a loopback or private address unless the source allows the private network, an
-oversized body and a body that is not a JWK Set.
+Remote JSON Web Key Sets and provider metadata for NCode.Jose: a source fetches a `jwks_uri` over HTTPS, caches its
+public keys, refreshes when a token names a key it lacks, and gives the JWT validator its keys; a provider metadata
+source reads an issuer's OAuth 2.0 or OpenID Connect metadata and resolves a token's keys from the `jwks_uri` of the
+issuer it names. A fetch refuses `http`, every redirect, a link-local address, a loopback or private address unless
+the source allows the private network, an oversized body and a body that is not the document it asks for.
 
 ## Registration
 
@@ -38,6 +39,32 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES25
 ```
 <!-- endSnippet -->
 
+## Discovering a provider
+
+`AddProviderMetadataSource` registers a named source for an issuer, whose metadata is used only when its `issuer` is
+that issuer, character for character.
+
+<!-- snippet: DiscoveryProvider -->
+```cs
+jose.AddDiscoveryLibrary()
+    .AddProviderMetadataSource("issuer", options =>
+        options.Issuer = "https://issuer.example"
+    );
+```
+<!-- endSnippet -->
+
+`UseProviderMetadataSources` resolves a token's keys from the `jwks_uri` of the configured issuer its `iss` names, and
+fails any other token with `invalid_issuer` before a request.
+
+<!-- snippet: DiscoveryProviderValidation -->
+```cs
+var source = provider.GetRequiredKeyedService<IProviderMetadataSource>("issuer");
+var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+    .UseProviderMetadataSources(source)
+    .ValidateIssuer(source.Issuer);
+```
+<!-- endSnippet -->
+
 ## Related Packages
 
 - `NCode.Jose.Discovery.Abstractions` holds the contracts this package implements.
@@ -49,5 +76,7 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES25
   and
   [ADR-1616](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
   the transport policy and the cache.
+- [ADR-1618](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md):
+  provider metadata, used only when its issuer is the one configured, and keys by issuer.
 - NCode.Jose is pre-release: its API changes without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

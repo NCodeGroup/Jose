@@ -43,6 +43,7 @@ public partial class ApiMapTests
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
     private const string BearerPage = "/guides/authenticate-bearer-tokens/";
+    private const string JwksPage = "/guides/publish-a-jwk-set/";
     private const string CosePage = "/guides/cose-and-cwt/";
     private const string ApiMapPage = "/reference/api-map/";
 
@@ -78,6 +79,9 @@ public partial class ApiMapTests
             ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceOptions"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceRegistration"] = ProviderPage,
+            ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions"] = JwksPage,
+            ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions"] =
+                JwksPage,
         };
 
     private static Dictionary<Type, string> Keywords { get; } =

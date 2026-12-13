@@ -1997,6 +1997,32 @@
       "package": "NCode.Jose.Discovery"
     },
     {
+      "id": "ncode-jwt-aspnetcore-jsonwebkeysetendpointoptions",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JsonWebKeySetEndpointOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class JsonWebKeySetEndpointOptions"
+      ],
+      "summary": "Provides the options of a JSON Web Key Set endpoint.",
+      "page": "/guides/publish-a-jwk-set/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-jsonwebkeysetendpointroutebuilderextensions",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "JsonWebKeySetEndpointRouteBuilderExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public static class JsonWebKeySetEndpointRouteBuilderExtensions"
+      ],
+      "summary": "Provides extension methods for `IEndpointRouteBuilder` that map an endpoint publishing a JSON Web Key Set.",
+      "page": "/guides/publish-a-jwk-set/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
       "id": "ncode-jwt-aspnetcore-jwtauthenticationdefaults",
       "group": "ncode-jwt-aspnetcore",
       "type": "JwtAuthenticationDefaults",

@@ -1,0 +1,61 @@
+---
+title: Publish a JWK Set
+description: Publish the public halves of your signing keys as a JWK Set from an ASP.NET Core endpoint, with its media type, a max-age and an ETag, so relying parties validate your tokens.
+---
+
+`NCode.Jwt.AspNetCore` maps an endpoint that publishes the public halves of your signing keys as a JSON Web Key Set (JWK Set, RFC 7517), so a relying party fetches them from the `jwks_uri` you advertise and validates the tokens you sign.
+
+## Map the endpoint
+
+`MapJsonWebKeySet` maps a GET and HEAD endpoint at the route you name, over the services `AddSecretsLibrary().AddJoseLibrary()` registers. `issuerKeys` holds your signing keys, made or imported as [Keys](/guides/keys/) shows, and `CreateStatic` makes a provider of them:
+
+```cs snippet=SiteJwksEndpoint
+```
+
+Without a `KeyCollectionProvider`, the endpoint publishes the keys of the registered `ISecretKeyCollectionProvider`. `CacheMaxAge` is one hour by default, and at most one day.
+
+## What the endpoint publishes
+
+Each key of the provider, in its order, as the public JWK its projection exports, with its `kid`, `use` and `alg`:
+
+- A private member is never written, and a symmetric key, which has no public half, is never listed.
+- A key is listed until it expires: an upcoming key, before it activates, and a retired key, until it expires, are listed too, so a relying party knows a key before its first token and keeps it for the tokens it signed.
+- The set is built for each request, so a key drops out the moment it expires.
+
+## What a client gets back
+
+| Request | Answer |
+| --- | --- |
+| GET | 200 with the set as `application/jwk-set+json`, `Cache-Control: max-age=3600` and an `ETag` |
+| GET or HEAD whose `If-None-Match` holds the `ETag`, or `*` | 304 with the same `ETag` and `Cache-Control`, and no body |
+| HEAD | The headers of the 200, with no body |
+| Any other method | 405 |
+
+The `ETag` is the base64url of the body's SHA-256 in double quotes, so two hosts that publish the same keys send the same tag, and the tag changes whenever a key is added, removed or expires.
+
+## CORS and authorization
+
+The endpoint adds no CORS policy and no authorization rule. Chain the host's own on the builder it returns, such as a CORS policy for browser clients and `AllowAnonymous()` under a fallback policy that requires a user:
+
+```cs snippet=SiteJwksHostPolicy
+```
+
+## Validate against the endpoint
+
+A relying party, a second application, fetches the set with `NCode.Jose.Discovery`, as [Fetch a remote key set](/guides/fetch-a-remote-key-set/) shows. It registers a key set source at the address of the issuer's endpoint:
+
+```cs snippet=SiteJwksRelyingParty
+```
+
+and validates the issuer's tokens against the keys the source fetches and caches for the `max-age` the endpoint sends:
+
+```cs snippet=SiteJwksValidate
+```
+
+## Pitfalls
+
+- Publish a new key at least `CacheMaxAge` before you sign with it: a relying party that cached the set sees the key only once its copy expires, or when a token names a `kid` it lacks.
+- Give each key an expiry, or remove it from the provider: the endpoint lists a key until its expiry has passed.
+- A symmetric key is never published: a relying party validates an HMAC token only with a secret you share with it another way.
+- A browser client needs a CORS policy on the endpoint, and a fallback authorization policy refuses the endpoint until it allows anonymous callers.
+- The set is built for each request: cache answers in the server with `CacheOutput()` when many clients fetch it.

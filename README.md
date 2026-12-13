@@ -119,6 +119,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Authenticate bearer tokens](https://jose.ncode.io/guides/authenticate-bearer-tokens/) in ASP.NET Core with `IJwtValidator` under a policy you state, and answer a failed token with `invalid_token` alone.
 
+### Publish a JWK Set
+
+[Publish a JWK Set](https://jose.ncode.io/guides/publish-a-jwk-set/) from an ASP.NET Core endpoint, so relying parties validate your tokens against the public halves of your keys.
+
 ### COSE and CWT
 
 [COSE and CWT](https://jose.ncode.io/guides/cose-and-cwt/): sign and MAC CBOR messages, and issue and validate CBOR Web Tokens.

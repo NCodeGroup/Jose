@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Runtime.ExceptionServices;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.Caching;
@@ -38,11 +38,41 @@ internal class DefaultJsonWebKeySetSource(
     private static IReadOnlyList<string> MediaTypes { get; } =
     [DiscoveryMediaTypes.JwkSet, DiscoveryMediaTypes.Json];
 
+    /// <summary>
+    /// Gets the options of this source: its address and the private network it may reach.
+    /// </summary>
     private JsonWebKeySetSourceOptions SourceOptions { get; } = sourceOptions;
+
+    /// <summary>
+    /// Gets the address of the key set, parsed once, or <see langword="null"/> when it is not an address a fetch may
+    /// use.
+    /// </summary>
+    private Uri? Address { get; } =
+        DiscoveryAddress.TryParse(sourceOptions.Address, out var parsed) ? parsed : null;
+
+    /// <summary>
+    /// Gets the fetcher that gets and checks the document.
+    /// </summary>
     private DocumentFetcher Fetcher { get; } = fetcher;
+
+    /// <summary>
+    /// Gets the reader that turns the document into public keys.
+    /// </summary>
     private JsonWebKeySetReader Reader { get; } = reader;
+
+    /// <summary>
+    /// Gets the discovery options that hold the cooldown and the stale lifetime.
+    /// </summary>
     private IOptions<DiscoveryOptions> OptionsAccessor { get; } = options;
+
+    /// <summary>
+    /// Gets the clock that decides when the copy expires.
+    /// </summary>
     private TimeProvider TimeProvider { get; } = timeProvider;
+
+    /// <summary>
+    /// Gets the logger of the source.
+    /// </summary>
     private ILogger<DefaultJsonWebKeySetSource> Logger { get; } = logger;
 
     /// <summary>
@@ -78,7 +108,7 @@ internal class DefaultJsonWebKeySetSource(
         CancellationToken cancellationToken
     )
     {
-        if (!DiscoveryAddress.TryParse(SourceOptions.Address, out var address))
+        if (Address is not { } address)
         {
             throw new DiscoveryException(
                 "The address of the key set source is not an absolute https address without user information or a fragment."
@@ -131,6 +161,9 @@ internal class DefaultJsonWebKeySetSource(
     /// Fetches the document, stores the copy it yields and returns its keys, or answers a failed fetch. The fetch is
     /// shared by every waiting caller, so its token is never a caller's: one caller's cancellation cannot cancel it.
     /// </summary>
+    /// <param name="address">The address of the key set.</param>
+    /// <param name="cancellationToken">The token of the shared fetch, which no caller holds.</param>
+    /// <returns>The keys of the fetched copy, or of the last good copy that answers for a failed fetch.</returns>
     private async ValueTask<IReadOnlyCollection<SecretKey>> FetchAndStoreAsync(
         Uri address,
         CancellationToken cancellationToken
@@ -176,7 +209,12 @@ internal class DefaultJsonWebKeySetSource(
         }
         catch (DiscoveryException exception)
         {
-            return AnswerFailedFetch(exception, address);
+            if (TryAnswerFailedFetch(exception, address, out var stale))
+            {
+                return stale;
+            }
+
+            throw;
         }
         finally
         {
@@ -188,12 +226,19 @@ internal class DefaultJsonWebKeySetSource(
     }
 
     /// <summary>
-    /// Records a failed fetch, then answers with the last good copy while it may still answer, else rethrows the
-    /// failure. The held copy is dropped when the fetch showed a set with private key material.
+    /// Records a failed fetch, then finds the last good copy while it may still answer, and logs the outcome. The held
+    /// copy is dropped when the fetch showed a set with private key material.
     /// </summary>
-    private IReadOnlyCollection<SecretKey> AnswerFailedFetch(
+    /// <param name="exception">The failure of the fetch.</param>
+    /// <param name="address">The address of the key set, for the log messages.</param>
+    /// <param name="keys">The keys of the last good copy, when this method returns <see langword="true"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when the last good copy answers; <see langword="false"/> when the failure is thrown.
+    /// </returns>
+    private bool TryAnswerFailedFetch(
         DiscoveryException exception,
-        Uri address
+        Uri address,
+        [NotNullWhen(true)] out IReadOnlyCollection<SecretKey>? keys
     )
     {
         var settings = OptionsAccessor.Value;
@@ -219,14 +264,13 @@ internal class DefaultJsonWebKeySetSource(
             if (now < staleUntil)
             {
                 Logger.StaleKeySetServed(redacted, exception.FailureCode, staleUntil);
-                return held.Keys;
+                keys = held.Keys;
+                return true;
             }
         }
 
         Logger.KeySetFetchFailed(redacted, exception.FailureCode, exception);
-        ExceptionDispatchInfo.Throw(exception);
-
-        // Not reached: the call above always throws, and the compiler cannot know it.
-        return [];
+        keys = null;
+        return false;
     }
 }

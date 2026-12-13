@@ -42,7 +42,11 @@ internal static class BearerTokenReader
     /// <param name="scheme">The name of the authentication scheme to read.</param>
     /// <param name="token">The token when the result is <see cref="BearerTokenStatus.Found"/>, otherwise empty.</param>
     /// <returns>What the header holds for the scheme.</returns>
-    public static BearerTokenStatus Read(StringValues authorization, string scheme, out string token)
+    public static BearerTokenStatus Read(
+        StringValues authorization,
+        string scheme,
+        out string token
+    )
     {
         token = string.Empty;
 

@@ -1867,6 +1867,19 @@
       "package": "NCode.Jose.Discovery.Abstractions"
     },
     {
+      "id": "ncode-jose-discovery-iprovidermetadatasource",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "IProviderMetadataSource",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public interface IProviderMetadataSource"
+      ],
+      "summary": "Provides the metadata of one configured issuer and the public keys of the key set its `jwks_uri` names, which the source fetches, caches and refreshes.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
       "id": "ncode-jose-discovery-jsonwebkeysetsourceoptions",
       "group": "ncode-jose-discovery-abstractions",
       "type": "JsonWebKeySetSourceOptions",
@@ -1876,6 +1889,45 @@
         "public sealed class JsonWebKeySetSourceOptions"
       ],
       "summary": "The options of one named remote `JSON Web Key Set (JWK Set)` source, validated when the host starts.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-providermetadata",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "ProviderMetadata",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public sealed class ProviderMetadata"
+      ],
+      "summary": "The metadata of an OAuth 2.0 authorization server or OpenID Connect provider, read from a document whose `issuer` is the one requested. The members the library uses are typed, each `null` when the document omits it, and every member stays readable by name from `Document`.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-providermetadatakinds",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "ProviderMetadataKinds",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class ProviderMetadataKinds"
+      ],
+      "summary": "The known kinds of provider metadata. A kind is the well-known suffix of the address a provider's metadata is read from.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
+      "id": "ncode-jose-discovery-providermetadatasourceoptions",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "ProviderMetadataSourceOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public sealed class ProviderMetadataSourceOptions"
+      ],
+      "summary": "The options of one named provider metadata source, validated when the host starts.",
       "page": "/guides/fetch-a-remote-key-set/",
       "package": "NCode.Jose.Discovery.Abstractions"
     },
@@ -1927,7 +1979,20 @@
         "namespace NCode.Jose.Discovery;",
         "public static class JwtValidationParametersDiscoveryExtensions"
       ],
-      "summary": "Provides extension methods for `JwtValidationParameters` that resolve the validation keys from a remote key set.",
+      "summary": "Provides extension methods for `JwtValidationParameters` that resolve the validation keys from a remote key set, or from the key set of the configured issuer a token names.",
+      "page": "/guides/fetch-a-remote-key-set/",
+      "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jose-discovery-providermetadatasourceregistration",
+      "group": "ncode-jose-discovery",
+      "type": "ProviderMetadataSourceRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class ProviderMetadataSourceRegistration"
+      ],
+      "summary": "Provides extension methods for `IServiceBuilder` to register named provider metadata sources.",
       "page": "/guides/fetch-a-remote-key-set/",
       "package": "NCode.Jose.Discovery"
     },

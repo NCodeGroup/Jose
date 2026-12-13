@@ -1035,6 +1035,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-replay-ireplaycache",
+      "group": "ncode-jose-abstractions",
+      "type": "IReplayCache",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Replay;",
+        "public interface IReplayCache"
+      ],
+      "summary": "Records the keys of the tokens and proofs a validator has accepted, so a second presentation is refused. A host of several instances registers its own over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-replay-memoryreplaycacheoptions",
+      "group": "ncode-jose-abstractions",
+      "type": "MemoryReplayCacheOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Replay;",
+        "public sealed class MemoryReplayCacheOptions"
+      ],
+      "summary": "Contains the options of the in-memory `IReplayCache` that `AddJoseLibrary` registers.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-defaultregistration",
       "group": "ncode-jose",
       "type": "DefaultRegistration",
@@ -1421,6 +1447,19 @@
         "public sealed record TokenLifetimeRequirement"
       ],
       "summary": "A requirement that asserts the `nbf`, `iat`, and `exp` claims in the JSON Web Token (JWT) payload are valid, allowing for the configured `ClockSkew`: the token is not yet expired, is not used before its `nbf`, was not issued in the future, and (when `MaxLifetime` is set) is not valid for longer than the maximum.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-tokenreplayrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "TokenReplayRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record TokenReplayRequirement"
+      ],
+      "summary": "A requirement that refuses a JSON Web Token (JWT) presented before: the token must carry a non-empty string `iss` and `jti`, and the registered `NCode.Jose.Replay.IReplayCache` must not hold them yet. It is judged after every other requirement, so a token another check refuses takes no entry, and it needs a `TokenLifetimeRequirement` that requires `exp`, which ends the entry.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

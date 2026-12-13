@@ -6,12 +6,12 @@
 
 ## Context
 
-Microsoft Learn's Creating Metrics (read 2026-12-13) has code that is not designed for a dependency injection container
-create its `Meter` once and keep it in a static variable, while "for usage in DI-aware libraries static variables are
-considered an anti-pattern". Code that uses dependency injection creates its `Meter` with `IMeterFactory`. Hosts
-register `IMeterFactory` from .NET 8, and `AddMetrics()` registers it in any `IServiceCollection`. The factory keeps the
-meters of different service collections apart even under one name, so tests that run in parallel observe only their own
-measurements, and it disposes the meters it creates with the container.
+Microsoft Learn's Creating Metrics (read 2026-12-13) advises code that is not designed for use in a dependency injection
+container to create its `Meter` once and store it in a static variable, while "for usage in DI-aware libraries static
+variables are considered an anti-pattern". Code that uses dependency injection creates its `Meter` with `IMeterFactory`.
+Hosts register `IMeterFactory` from .NET 8, and `AddMetrics()` registers it in any `IServiceCollection`. The factory
+keeps the meters of different service collections apart even under one name, so tests that run in parallel observe only
+their own measurements, and it disposes the meters it creates with the container.
 
 Microsoft Learn's Distributed tracing instrumentation (read 2026-12-13) creates an `ActivitySource` once and keeps it in
 a static variable, and `StartActivity` returns null when no listener records the activity. An activity source has no

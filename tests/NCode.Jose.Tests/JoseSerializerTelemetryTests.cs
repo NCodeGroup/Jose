@@ -245,5 +245,53 @@ public class JoseSerializerTelemetryTests
         Assert.Equal("NCode.Jose.Exceptions.JoseEncryptionException", tags["error.type"]);
     }
 
+    [Fact]
+    public async Task DecodeAsync_WhenTheAlgorithmIsNotRegistered_RecordsOther()
+    {
+        await using var provider = CreateProvider();
+        // {"alg":"XS999"}, {"sub":"alice"} and "signature", each in base64url
+        const string token = "eyJhbGciOiJYUzk5OSJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJl";
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        using var collector = CreateCollector(provider, "ncode.jose.verify.duration");
+
+        await Assert.ThrowsAsync<JoseInvalidAlgorithmException>(async () =>
+            await serializer.DecodeAsync(token, CreateKey(provider, 1), CancellationToken.None)
+        );
+
+        Assert.Equal("_OTHER", SingleTags(collector)["ncode.jose.algorithm"]);
+    }
+
+    #endregion
+
+    #region VerifyJws Tests
+
+    [Fact]
+    public async Task VerifyJws_WhenTheSignatureFails_RecordsNoTokenClaimKeyOrMessageText()
+    {
+        await using var provider = CreateProvider();
+        var signer = CreateSigner(provider, CreateKey(provider, 1));
+        var token = await signer.EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var otherKey = CreateKey(provider, 2);
+        using var collector = CreateCollector(provider, "ncode.jose.verify.duration");
+        using var spans = new SpanCapture();
+        var keyId = serializer.Parse(token).Header.GetProperty("kid").GetString();
+        Assert.Equal(KeyIdText, keyId);
+
+        var exception = Assert.Throws<JoseIntegrityException>(() =>
+            serializer.VerifyJws(token, otherKey, Payload.AsSpan())
+        );
+
+        var tags = SingleTags(collector);
+        var span = spans.Single("ncode.jose.verify");
+        List<string> recorded = [span.OperationName, span.StatusDescription ?? ""];
+        recorded.AddRange(tags.Select(tag => $"{tag.Key}={tag.Value}"));
+        recorded.AddRange(span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
+        string[] secrets = [KeyIdText, ClaimText, token, exception.Message];
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.DoesNotContain(recorded, text => secrets.Any(secret => text.Contains(secret)));
+        Assert.Empty(span.Events);
+    }
+
     #endregion
 }

@@ -19,13 +19,18 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
 
     public const string Address = "https://issuer.example/jwks";
 
+    public const string MetadataSourceName = "provider";
+
+    public const string Issuer = "https://issuer.example";
+
     public static DateTimeOffset StartTime { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
     public DiscoveryTestHost(
         string address = Address,
         bool allowPrivateNetwork = false,
         bool useStub = true,
-        Action<DiscoveryOptions>? configureOptions = null
+        Action<DiscoveryOptions>? configureOptions = null,
+        Action<ProviderMetadataSourceOptions>? configureMetadataSource = null
     )
     {
         TimeProvider = new FakeTimeProvider(StartTime);
@@ -47,6 +52,10 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
             options.Address = address;
             options.AllowPrivateNetwork = allowPrivateNetwork;
         });
+        if (configureMetadataSource is not null)
+        {
+            discovery.AddProviderMetadataSource(MetadataSourceName, configureMetadataSource);
+        }
 
         if (useStub)
         {
@@ -69,6 +78,9 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
 
     public IJsonWebKeySetSource Source =>
         Services.GetRequiredKeyedService<IJsonWebKeySetSource>(SourceName);
+
+    public IProviderMetadataSource MetadataSource =>
+        Services.GetRequiredKeyedService<IProviderMetadataSource>(MetadataSourceName);
 
     public IStartupValidator StartupValidator => Services.GetRequiredService<IStartupValidator>();
 

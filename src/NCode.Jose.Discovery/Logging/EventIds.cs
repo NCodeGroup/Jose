@@ -28,4 +28,14 @@ internal static class EventIds
     /// A key set could not be fetched and no copy could answer.
     /// </summary>
     public const int KeySetFetchFailed = Base + 3;
+
+    /// <summary>
+    /// A provider's metadata could not be refreshed, so its last good copy answered.
+    /// </summary>
+    public const int StaleMetadataServed = Base + 4;
+
+    /// <summary>
+    /// A provider's metadata could not be fetched and no copy could answer.
+    /// </summary>
+    public const int MetadataFetchFailed = Base + 5;
 }

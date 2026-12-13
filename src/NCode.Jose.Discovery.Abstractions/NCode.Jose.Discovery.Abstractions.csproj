@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>NCode.Jose.Discovery</RootNamespace>
     <PackageTags>jwks;jwk-set;openid-connect;discovery;oauth;jose;dotnet</PackageTags>
-    <Description>Contracts of remote JSON Web Key Sets for NCode.Jose: the key set source, its options and the discovery options, and the discovery exception with its machine-readable failure codes.</Description>
+    <Description>Contracts of remote JSON Web Key Sets and provider metadata for NCode.Jose: the key set and provider metadata sources, their options and the discovery options, the typed provider metadata, and the discovery exception with its machine-readable failure codes.</Description>
   </PropertyGroup>
 
   <ItemGroup>

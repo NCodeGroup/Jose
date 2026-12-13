@@ -55,4 +55,34 @@ internal static partial class Log
         string failureCode,
         Exception exception
     );
+
+    /// <summary>
+    /// Logs that a provider's metadata could not be refreshed and its last good copy answers.
+    /// </summary>
+    [LoggerMessage(
+        EventId = EventIds.StaleMetadataServed,
+        Level = LogLevel.Warning,
+        Message = "The provider metadata at {Address} could not be refreshed ({FailureCode}); its last good copy answers until {StaleUntil}."
+    )]
+    public static partial void StaleMetadataServed(
+        this ILogger logger,
+        string address,
+        string failureCode,
+        DateTimeOffset staleUntil
+    );
+
+    /// <summary>
+    /// Logs that a provider's metadata could not be fetched.
+    /// </summary>
+    [LoggerMessage(
+        EventId = EventIds.MetadataFetchFailed,
+        Level = LogLevel.Error,
+        Message = "The provider metadata at {Address} could not be fetched ({FailureCode})."
+    )]
+    public static partial void MetadataFetchFailed(
+        this ILogger logger,
+        string address,
+        string failureCode,
+        Exception exception
+    );
 }

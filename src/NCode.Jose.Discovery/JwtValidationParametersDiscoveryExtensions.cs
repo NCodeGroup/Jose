@@ -1,8 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using System.Text.Json;
 using JetBrains.Annotations;
+using NCode.Jwt;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
 
@@ -10,9 +12,9 @@ namespace NCode.Jose.Discovery;
 
 /// <summary>
 /// Provides extension methods for <see cref="JwtValidationParameters"/> that resolve the validation keys from a remote
-/// key set.
+/// key set, or from the key set of the configured issuer a token names.
 /// </summary>
-// See ADR-1614 and ADR-1619.
+// See ADR-1614, ADR-1618 and ADR-1619.
 [PublicAPI]
 public static class JwtValidationParametersDiscoveryExtensions
 {
@@ -34,6 +36,60 @@ public static class JwtValidationParametersDiscoveryExtensions
 
             parameters.ResolveValidationKeysAsync = (token, _, _, cancellationToken) =>
                 ResolveAsync(source, token, cancellationToken);
+            return parameters;
+        }
+
+        /// <summary>
+        /// Sets <see cref="JwtValidationParameters.ResolveValidationKeysAsync"/> to resolve the keys that verify a
+        /// token from the <paramref name="sources"/> entry whose <see cref="IProviderMetadataSource.Issuer"/> is the
+        /// token's <c>iss</c>, compared ordinally. A token whose <c>iss</c> is missing, is not a non-empty string or
+        /// names no configured issuer fails the validation with <c>invalid_issuer</c> before any request, and a source
+        /// that cannot answer fails it with the source's failure code. The keys are the ones whose <c>kid</c> is the
+        /// token's and, when the token names none, every key.
+        /// </summary>
+        /// <param name="sources">The <see cref="IProviderMetadataSource"/> instances, one for each issuer.</param>
+        /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentException">
+        /// No source is given, a source is <see langword="null"/>, or two sources name the same issuer.
+        /// </exception>
+        public JwtValidationParameters UseProviderMetadataSources(
+            params IEnumerable<IProviderMetadataSource> sources
+        )
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(sources);
+
+            var byIssuer = new Dictionary<string, IProviderMetadataSource>(StringComparer.Ordinal);
+            foreach (var source in sources)
+            {
+                if (source is null)
+                {
+                    throw new ArgumentException(
+                        "A provider metadata source is null.",
+                        nameof(sources)
+                    );
+                }
+
+                if (!byIssuer.TryAdd(source.Issuer, source))
+                {
+                    throw new ArgumentException(
+                        "Two provider metadata sources name the same issuer.",
+                        nameof(sources)
+                    );
+                }
+            }
+
+            if (byIssuer.Count == 0)
+            {
+                throw new ArgumentException(
+                    "No provider metadata source is given.",
+                    nameof(sources)
+                );
+            }
+
+            var issuers = byIssuer.ToFrozenDictionary(StringComparer.Ordinal);
+            parameters.ResolveValidationKeysAsync = (token, _, _, cancellationToken) =>
+                ResolveByIssuerAsync(issuers, token, cancellationToken);
             return parameters;
         }
     }
@@ -61,28 +117,10 @@ public static class JwtValidationParametersDiscoveryExtensions
         }
         catch (DiscoveryException exception)
         {
-            throw new JwtValidationException(exception.Message, exception)
-            {
-                FailureCode = exception.FailureCode,
-            };
+            throw CreateFailure(exception);
         }
 
-        if (keyId is null)
-        {
-            return keys;
-        }
-
-        List<SecretKey>? named = null;
-        foreach (var key in keys)
-        {
-            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
-            {
-                named ??= [];
-                named.Add(key);
-            }
-        }
-
-        return named ?? (IEnumerable<SecretKey>)[];
+        return SelectNamed(keys, keyId);
     }
 
     /// <summary>
@@ -116,5 +154,95 @@ public static class JwtValidationParametersDiscoveryExtensions
         }
 
         return keyId;
+    }
+
+    /// <summary>
+    /// Resolves the keys that verify a token from the source of the issuer the token names, and keeps the ones the
+    /// token names.
+    /// </summary>
+    /// <param name="sources">The sources, by the issuer each one serves.</param>
+    /// <param name="token">The token to resolve the keys for.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The keys whose <c>kid</c> is the token's, or every key when the token names none.</returns>
+    /// <exception cref="JwtValidationException">
+    /// The token names no configured issuer, or the source could not answer.
+    /// </exception>
+    private static async ValueTask<IEnumerable<SecretKey>> ResolveByIssuerAsync(
+        FrozenDictionary<string, IProviderMetadataSource> sources,
+        JoseToken token,
+        CancellationToken cancellationToken
+    )
+    {
+        // The issuer is read before the signature is verified, only to choose the source: no request is made for an
+        // issuer that isn't configured, and the validator's own issuer requirement still checks the verified claim.
+        var encoded = token.ToString();
+        if (
+            !UnverifiedJwt.TryReadIssuer(encoded, out var issuer)
+            || !sources.TryGetValue(issuer, out var source)
+        )
+        {
+            throw new JwtValidationException(
+                "The token's 'iss' claim names no issuer a provider metadata source is configured for."
+            )
+            {
+                FailureCode = JwtValidationFailureCodes.InvalidIssuer,
+            };
+        }
+
+        var keyId = ReadKeyId(token);
+
+        IReadOnlyCollection<SecretKey> keys;
+        try
+        {
+            keys = await source.GetKeysAsync(keyId, cancellationToken);
+        }
+        catch (DiscoveryException exception)
+        {
+            throw CreateFailure(exception);
+        }
+
+        return SelectNamed(keys, keyId);
+    }
+
+    /// <summary>
+    /// Keeps the keys whose <c>kid</c> is the one a token names.
+    /// </summary>
+    /// <param name="keys">The keys a source provided.</param>
+    /// <param name="keyId">The key identifier the token names, or <see langword="null"/> when it names none.</param>
+    /// <returns>The keys whose <c>kid</c> is the token's, or every key when the token names none.</returns>
+    private static IEnumerable<SecretKey> SelectNamed(
+        IReadOnlyCollection<SecretKey> keys,
+        string? keyId
+    )
+    {
+        if (keyId is null)
+        {
+            return keys;
+        }
+
+        List<SecretKey>? named = null;
+        foreach (var key in keys)
+        {
+            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
+            {
+                named ??= [];
+                named.Add(key);
+            }
+        }
+
+        return named ?? (IEnumerable<SecretKey>)[];
+    }
+
+    /// <summary>
+    /// Creates the validation failure that passes a discovery failure's code and message through.
+    /// </summary>
+    /// <param name="exception">The discovery failure.</param>
+    /// <returns>The <see cref="JwtValidationException"/> that carries the failure's code and message.</returns>
+    private static JwtValidationException CreateFailure(DiscoveryException exception)
+    {
+        return new JwtValidationException(exception.Message, exception)
+        {
+            FailureCode = exception.FailureCode,
+        };
     }
 }

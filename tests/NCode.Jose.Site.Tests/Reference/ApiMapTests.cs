@@ -98,6 +98,8 @@ public partial class ApiMapTests
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions"] = JwksPage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions"] =
                 JwksPage,
+            ["NCode.Jwt.JwtTelemetry"] = TelemetryPage,
+            ["NCode.Jwt.SdJwt.SdJwtTelemetry"] = TelemetryPage,
         };
 
     private static Dictionary<Type, string> Keywords { get; } =

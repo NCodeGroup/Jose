@@ -1,1 +1,4 @@
 #nullable enable
+const NCode.Jwt.JwtTelemetry.ActivitySourceName = "NCode.Jwt" -> string!
+const NCode.Jwt.JwtTelemetry.MeterName = "NCode.Jwt" -> string!
+NCode.Jwt.JwtTelemetry

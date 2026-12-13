@@ -192,7 +192,7 @@ public class DefaultJwtValidatorTelemetryTests
     }
 
     [Fact]
-    public async Task ValidateAsync_WhenTheSignatureFails_RecordsTheFailureCodeAndNoTokenText()
+    public async Task ValidateAsync_WhenTheSignatureFails_RecordsTheFailureCode()
     {
         await using var provider = CreateProvider();
         var token = await CreateTokenAsync(
@@ -209,6 +209,31 @@ public class DefaultJwtValidatorTelemetryTests
 
         Assert.False(result.IsValid);
         Assert.NotNull(result.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.jwt.validate");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(result.FailureCode, tags["error.type"]);
+        Assert.Equal(result.FailureCode, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheSignatureFails_RecordsNoTokenClaimKeyOrMessageText()
+    {
+        await using var provider = CreateProvider();
+        var token = await CreateTokenAsync(
+            provider,
+            CreateKey(provider, 1),
+            CancellationToken.None
+        );
+        using var collector = CreateCollector(provider);
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var parameters = CreateParameters(CreateKey(provider, 2));
+        using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
+
+        var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
+
+        Assert.False(result.IsValid);
         Assert.NotNull(result.Exception);
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         var span = spans.Single(spans.Parent, "ncode.jwt.validate");
@@ -216,10 +241,6 @@ public class DefaultJwtValidatorTelemetryTests
         recorded.AddRange(tags.Select(tag => $"{tag.Key}={tag.Value}"));
         recorded.AddRange(span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
         string[] secrets = [KeyIdText, ClaimText, token, result.Exception.Message];
-        Assert.Equal("failure", tags["ncode.jose.outcome"]);
-        Assert.Equal(result.FailureCode, tags["error.type"]);
-        Assert.Equal(result.FailureCode, span.GetTagItem("error.type"));
-        Assert.Equal(ActivityStatusCode.Error, span.Status);
         Assert.DoesNotContain(recorded, text => secrets.Any(secret => text.Contains(secret)));
         Assert.Empty(span.Events);
     }

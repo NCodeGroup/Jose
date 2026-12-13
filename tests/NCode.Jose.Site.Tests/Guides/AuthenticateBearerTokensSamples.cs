@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
@@ -25,6 +26,9 @@ namespace NCode.Jose.Site.Guides;
 
 public class AuthenticateBearerTokensSamples
 {
+    private static DateTimeOffset StartTime { get; } =
+        new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private static SecretKey CreateKey(IServiceProvider services) =>
         services
             .GetRequiredService<ISecretKeyFactory>()
@@ -45,7 +49,7 @@ public class AuthenticateBearerTokensSamples
         if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
             Assert.Fail("HS256 is not registered.");
 
-        var now = TimeProvider.System.GetUtcNow();
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         return services
             .GetRequiredService<IJwtEncoder>()
             .EncodeAsync(
@@ -117,6 +121,8 @@ public class AuthenticateBearerTokensSamples
     {
         var issuerKeys = new List<SecretKey>();
         var builder = WebApplication.CreateSlimBuilder();
+        var time = new FakeTimeProvider(StartTime);
+        builder.Services.AddSingleton<TimeProvider>(time);
         builder.WebHost.UseTestServer();
         var jwt = builder.Services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         builder
@@ -161,6 +167,8 @@ public class AuthenticateBearerTokensSamples
     {
         var issuerKeys = new List<SecretKey>();
         var builder = WebApplication.CreateSlimBuilder();
+        var time = new FakeTimeProvider(StartTime);
+        builder.Services.AddSingleton<TimeProvider>(time);
         builder.WebHost.UseTestServer();
         var jwt = builder.Services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         builder

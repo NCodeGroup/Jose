@@ -363,6 +363,20 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetKeysAsync_WhenTheIssuerIsHttp_ThrowsAddressRefusedWithoutARequest()
+    {
+        var source = CreateSource(sourceOptions => sourceOptions.Issuer = "http://issuer.example");
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+        Assert.Empty(DefaultStub.Requests);
+        Assert.Empty(PrivateStub.Requests);
+    }
+
+    [Fact]
     public async Task GetKeysAsync_WhenTheKeyIdIsUnknown_RefreshesTheSetButNotTheMetadata()
     {
         DefaultStub.Enqueue(CreateMetadata());

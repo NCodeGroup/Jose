@@ -120,15 +120,7 @@ internal class DefaultProviderMetadataSource(
         CancellationToken cancellationToken
     )
     {
-        if (Address is not { } address)
-        {
-            throw new DiscoveryException(
-                "The issuer, the kind or the metadata address of the provider metadata source is not one a fetch may use."
-            )
-            {
-                FailureCode = DiscoveryFailureCodes.AddressRefused,
-            };
-        }
+        var address = RequireAddress();
 
         var settings = OptionsAccessor.Value;
         Lazy<Task<ProviderMetadata>> fetch;
@@ -171,10 +163,11 @@ internal class DefaultProviderMetadataSource(
         CancellationToken cancellationToken
     )
     {
+        var address = RequireAddress();
         var metadata = await GetMetadataAsync(cancellationToken);
         if (metadata.JwksUri is not { } jwksUri)
         {
-            var redacted = Address is { } address ? DiscoveryAddress.Redact(address) : Issuer;
+            var redacted = DiscoveryAddress.Redact(address);
             throw new DiscoveryException(
                 $"The provider metadata at {redacted} names no 'jwks_uri'."
             )
@@ -185,6 +178,28 @@ internal class DefaultProviderMetadataSource(
 
         var keySet = GetKeySet(jwksUri);
         return await keySet.GetKeysAsync(keyId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Finds the address of the metadata document, which every fetch needs.
+    /// </summary>
+    /// <returns>The parsed address of the metadata document.</returns>
+    /// <exception cref="DiscoveryException">
+    /// The issuer, the kind or the metadata address is not one a fetch may use.
+    /// </exception>
+    private Uri RequireAddress()
+    {
+        if (Address is not { } address)
+        {
+            throw new DiscoveryException(
+                "The issuer, the kind or the metadata address of the provider metadata source is not one a fetch may use."
+            )
+            {
+                FailureCode = DiscoveryFailureCodes.AddressRefused,
+            };
+        }
+
+        return address;
     }
 
     /// <summary>

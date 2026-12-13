@@ -1,6 +1,6 @@
 # 1580. DPoP proofs are created and validated by one JOSE service, and their stateful checks stay with the caller
 
-- **Status:** Accepted (amended by 1592)
+- **Status:** Accepted (amended by 1592, 1627)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

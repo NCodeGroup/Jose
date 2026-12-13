@@ -52,6 +52,9 @@ public static class JsonWebKeySetSourceRegistration
     /// <summary>
     /// Creates the source of one name from the options registered under that name.
     /// </summary>
+    /// <param name="serviceProvider">The provider that supplies the source's dependencies and options.</param>
+    /// <param name="serviceKey">The name of the source, its service key.</param>
+    /// <returns>The source of that name.</returns>
     private static DefaultJsonWebKeySetSource CreateSource(
         IServiceProvider serviceProvider,
         object? serviceKey

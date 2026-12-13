@@ -78,6 +78,11 @@ public static class DefaultRegistration
     /// Registers a named <c>HttpClient</c> whose primary handler connects only to vetted addresses and whose requests
     /// pass through the resilience pipeline.
     /// </summary>
+    /// <param name="serviceCollection">The services to register the client in.</param>
+    /// <param name="name">The name of the client, from <see cref="DiscoveryHttpClientNames"/>.</param>
+    /// <param name="allowPrivateNetwork">
+    /// <see langword="true"/> to let the client reach loopback and private addresses.
+    /// </param>
     private static void AddClient(
         IServiceCollection serviceCollection,
         string name,

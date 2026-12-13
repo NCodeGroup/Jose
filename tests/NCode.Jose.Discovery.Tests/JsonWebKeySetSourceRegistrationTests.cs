@@ -3,6 +3,8 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NCode.Registration;
+using NCode.Secrets;
 
 namespace NCode.Jose.Discovery.Tests;
 
@@ -11,7 +13,38 @@ namespace NCode.Jose.Discovery.Tests;
 /// </summary>
 public class JsonWebKeySetSourceRegistrationTests
 {
+    private static IServiceBuilder<DiscoveryLibrary> CreateBuilder()
+    {
+        var serviceCollection = new ServiceCollection();
+        var jose = serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        return jose.AddDiscoveryLibrary();
+    }
+
     #region AddJsonWebKeySetSource Tests
+
+    [Fact]
+    public void AddJsonWebKeySetSource_WhenTheNameIsEmpty_ThrowsArgumentException()
+    {
+        var builder = CreateBuilder();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            builder.AddJsonWebKeySetSource(string.Empty, static _ => { })
+        );
+
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddJsonWebKeySetSource_WhenTheCallbackIsNull_ThrowsArgumentNullException()
+    {
+        var builder = CreateBuilder();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJsonWebKeySetSource(DiscoveryTestHost.SourceName, null!)
+        );
+
+        Assert.Equal("configureOptions", exception.ParamName);
+    }
 
     [Fact]
     public async Task AddJsonWebKeySetSource_WhenResolvedByName_ReturnsOneInstance()

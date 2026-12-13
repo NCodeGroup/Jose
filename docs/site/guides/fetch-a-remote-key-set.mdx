@@ -28,7 +28,7 @@ The set is cached for its `Cache-Control` lifetime, held between 5 minutes and 2
 ```cs snippet=SiteDiscoveryOptions
 ```
 
-A fetch follows no redirect, reaches no loopback, private or link-local address, stops past `MaxResponseSizeBytes`, and accepts only `application/jwk-set+json` or `application/json`. `AllowPrivateNetwork` admits loopback and private addresses, never link-local ones.
+A fetch follows no redirect, never reaches a link-local or other special-purpose address, reaches a loopback or private address only for a source whose `AllowPrivateNetwork` is set, stops past `MaxResponseSizeBytes`, and accepts only `application/jwk-set+json` or `application/json`.
 
 ## Tell an outage from a bad token
 

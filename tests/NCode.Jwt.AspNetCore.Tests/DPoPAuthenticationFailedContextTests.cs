@@ -9,26 +9,24 @@ namespace NCode.Jwt.AspNetCore.Tests;
 
 public class DPoPAuthenticationFailedContextTests
 {
+    private static AuthenticationScheme Scheme { get; } =
+        new(
+            DPoPAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(PolicySchemeHandler)
+        );
+
     #region Constructor Tests
 
     [Fact]
     public void Constructor_WhenCreated_KeepsBothResults()
     {
-        var scheme = new AuthenticationScheme(
-            DPoPAuthenticationDefaults.AuthenticationScheme,
-            displayName: null,
-            typeof(PolicySchemeHandler)
-        );
         var result = TestValidationResult.CreateRefused();
-        var proofResult = DPoPRequestValidationResult.Fail(
-            DPoPValidationFailureCodes.InvalidProof,
-            "The proof is refused.",
-            null
-        );
+        var proofResult = TestValidationResult.CreateRefusedProof();
 
         var context = new DPoPAuthenticationFailedContext(
             new DefaultHttpContext(),
-            scheme,
+            Scheme,
             new DPoPAuthenticationOptions(),
             DPoPValidationFailureCodes.InvalidProof
         )
@@ -42,22 +40,28 @@ public class DPoPAuthenticationFailedContextTests
     }
 
     [Fact]
-    public void Constructor_WhenCreated_KeepsTheFailureCodeAndNoResult()
+    public void Constructor_WhenCreated_KeepsTheFailureCode()
     {
-        var scheme = new AuthenticationScheme(
-            DPoPAuthenticationDefaults.AuthenticationScheme,
-            displayName: null,
-            typeof(PolicySchemeHandler)
-        );
-
         var context = new DPoPAuthenticationFailedContext(
             new DefaultHttpContext(),
-            scheme,
+            Scheme,
             new DPoPAuthenticationOptions(),
-            "invalid_dpop_proof"
+            DPoPValidationFailureCodes.InvalidProof
         );
 
-        Assert.Equal("invalid_dpop_proof", context.FailureCode);
+        Assert.Equal(DPoPValidationFailureCodes.InvalidProof, context.FailureCode);
+    }
+
+    [Fact]
+    public void Constructor_WhenNoResultIsSet_HasNoResults()
+    {
+        var context = new DPoPAuthenticationFailedContext(
+            new DefaultHttpContext(),
+            Scheme,
+            new DPoPAuthenticationOptions(),
+            DPoPValidationFailureCodes.InvalidProof
+        );
+
         Assert.Null(context.ValidationResult);
         Assert.Null(context.ProofValidationResult);
     }

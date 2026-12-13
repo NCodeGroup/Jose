@@ -3,7 +3,6 @@
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
-using NCode.Jose.DPoP;
 
 namespace NCode.Jwt.AspNetCore.Tests;
 
@@ -20,11 +19,7 @@ public class DPoPTokenValidatedContextTests
             typeof(PolicySchemeHandler)
         );
         var result = TestValidationResult.CreateRefused();
-        var proofResult = DPoPRequestValidationResult.Fail(
-            DPoPValidationFailureCodes.InvalidProof,
-            "The proof is refused.",
-            null
-        );
+        var proofResult = TestValidationResult.CreateRefusedProof();
 
         var context = new DPoPTokenValidatedContext(
             new DefaultHttpContext(),

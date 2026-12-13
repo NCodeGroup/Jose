@@ -357,6 +357,31 @@ public class DPoPProofHandlerTests
     }
 
     [Fact]
+    public async Task SendAsync_WhenTheErrorBodyReadIsCancelled_ThrowsWithTheResponseDisposed()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var source = new CancellationTokenSource();
+        using var content = new CancellingContent(source);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var refused = Answer(HttpStatusCode.BadRequest, "n-1");
+        refused.Content = content;
+        inner.Enqueue(refused);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await invoker.SendAsync(request, source.Token)
+        );
+
+        Assert.Single(inner.Requests);
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await refused.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
     public async Task SendAsync_WhenTheBodyIsStreamed_ReturnsTheRefusalUnretried()
     {
         await using var services = DPoPTestServices.CreateProvider();
@@ -420,4 +445,39 @@ public class DPoPProofHandlerTests
     }
 
     #endregion
+
+    /// <summary>
+    /// Holds a body whose read cancels a token source and then honours the token it was given, as a read cancelled
+    /// midway does.
+    /// </summary>
+    /// <param name="source">The source to cancel when the body is read.</param>
+    private sealed class CancellingContent(CancellationTokenSource source) : HttpContent
+    {
+        /// <summary>
+        /// Gets the source to cancel when the body is read.
+        /// </summary>
+        private CancellationTokenSource Source { get; } = source;
+
+        /// <inheritdoc />
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        /// <inheritdoc />
+        protected override async Task SerializeToStreamAsync(
+            Stream stream,
+            TransportContext? context,
+            CancellationToken cancellationToken
+        )
+        {
+            await Source.CancelAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        /// <inheritdoc />
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
 }

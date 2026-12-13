@@ -3,6 +3,12 @@
 
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
+using NCode.Cose;
+using NCode.Cose.Algorithms;
+using NCode.Cwt;
+using NCode.Cwt.Issuance;
+using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
@@ -17,8 +23,9 @@ namespace NCode.Jose.Benchmarks;
 #pragma warning disable NCJ0002, NCJ0003
 
 /// <summary>
-/// Measures the public JOSE and JWT operations with no telemetry listener: an <c>HS256</c> JWS signing and its
-/// verification, a <c>dir</c> and <c>A256GCM</c> JWE encryption and its decryption, and an <c>HS256</c> JWT validation.
+/// Measures the public JOSE, JWT, COSE and CWT operations with no telemetry listener: an <c>HS256</c> JWS signing and
+/// its verification, a <c>dir</c> and <c>A256GCM</c> JWE encryption and its decryption, an <c>HS256</c> JWT validation,
+/// an HMAC 256/256 <c>COSE_Mac0</c> authentication and its verification, and an HMAC 256/256 CWT validation.
 /// </summary>
 [MemoryDiagnoser]
 public class TelemetryBenchmarks
@@ -29,16 +36,26 @@ public class TelemetryBenchmarks
     private const string Payload = """{"sub":"alice","scope":"read write"}""";
 
     /// <summary>
+    /// The issuer of the CWT.
+    /// </summary>
+    private const string Issuer = "https://issuer.example";
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="TelemetryBenchmarks"/> class.
     /// </summary>
     public TelemetryBenchmarks()
     {
         var services = new ServiceCollection();
-        services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        jose.AddJwtLibrary();
+        jose.AddCoseLibrary().AddCwtLibrary();
         var provider = services.BuildServiceProvider();
 
         Serializer = provider.GetRequiredService<IJoseSerializer>();
         Validator = provider.GetRequiredService<IJwtValidator>();
+        CoseSerializer = provider.GetRequiredService<ICoseSerializer>();
+        CwtIssuer = provider.GetRequiredService<ICwtIssuer>();
+        CwtValidator = provider.GetRequiredService<ICwtValidator>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         if (
@@ -58,6 +75,19 @@ public class TelemetryBenchmarks
         {
             ValidSignatureAlgorithms = ["HS256"],
         }.UseValidationKeys([HmacKey]);
+
+        MacCredentials = new CoseCredentials(HmacKey, CoseAlgorithms.HmacSha256);
+        CoseParameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            Keys = [HmacKey],
+        };
+        CwtParameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            ValidIssuers = [Issuer],
+            ValidationKeys = [HmacKey],
+        };
 
         SigningEncoder = Serializer.CreateEncoder(
             new JoseSigningOptions(new JoseSigningCredentials(HmacKey, hs256))
@@ -81,6 +111,56 @@ public class TelemetryBenchmarks
     /// Gets the policy that accepts the <c>HS256</c> JWS as a JWT signed by <see cref="HmacKey"/>.
     /// </summary>
     private JwtValidationParameters ValidationParameters { get; }
+
+    /// <summary>
+    /// Gets the payload of the <c>COSE_Mac0</c> message as bytes.
+    /// </summary>
+    private static byte[] PayloadBytes { get; } = SecureEncoding.UTF8.GetBytes(Payload);
+
+    /// <summary>
+    /// Gets the serializer that authenticates and verifies the <c>COSE_Mac0</c> message.
+    /// </summary>
+    private ICoseSerializer CoseSerializer { get; }
+
+    /// <summary>
+    /// Gets the issuer that issues the CWT.
+    /// </summary>
+    private ICwtIssuer CwtIssuer { get; }
+
+    /// <summary>
+    /// Gets the validator that validates the CWT.
+    /// </summary>
+    private ICwtValidator CwtValidator { get; }
+
+    /// <summary>
+    /// Gets the credentials that authenticate the <c>COSE_Mac0</c> message and the CWT with HMAC 256/256.
+    /// </summary>
+    private CoseCredentials MacCredentials { get; }
+
+    /// <summary>
+    /// Gets the policy that accepts the <c>COSE_Mac0</c> message as authenticated by <see cref="HmacKey"/>.
+    /// </summary>
+    private CoseVerificationParameters CoseParameters { get; }
+
+    /// <summary>
+    /// Gets the policy that accepts the CWT as authenticated by <see cref="HmacKey"/> and issued by the issuer.
+    /// </summary>
+    private CwtValidationParameters CwtParameters { get; }
+
+    /// <summary>
+    /// Gets the options that the <c>COSE_Mac0</c> authentication uses.
+    /// </summary>
+    private CoseEncodingOptions EncodingOptions { get; } = new();
+
+    /// <summary>
+    /// Gets or sets the <c>COSE_Mac0</c> message that <see cref="VerifyCoseMac0"/> verifies.
+    /// </summary>
+    private byte[] Mac0 { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the CWT that <see cref="ValidateCwtMac0"/> validates.
+    /// </summary>
+    private byte[] Cwt { get; set; } = [];
 
     /// <summary>
     /// Gets the key that signs and verifies the <c>HS256</c> JWS.
@@ -132,6 +212,23 @@ public class TelemetryBenchmarks
                 "The HS256 JWS is not a valid JWT.",
                 result.Exception
             );
+
+        Mac0 = CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingOptions);
+        var expiresAt = DateTimeOffset.UtcNow.AddHours(1);
+        var issuance = new CwtIssuanceParameters
+        {
+            Credentials = MacCredentials,
+            Issuer = Issuer,
+            ExpiresAt = expiresAt,
+        };
+        Cwt = await CwtIssuer.IssueAsync(issuance, CancellationToken.None);
+        var cwtResult = await CwtValidator.ValidateAsync(
+            Cwt,
+            CwtParameters,
+            CancellationToken.None
+        );
+        if (!cwtResult.IsValid)
+            throw new InvalidOperationException("The HMAC 256/256 CWT is not valid.");
     }
 
     /// <summary>
@@ -157,6 +254,29 @@ public class TelemetryBenchmarks
     [Benchmark]
     public ValueTask<JwtValidationResult> ValidateHs256Jwt() =>
         Validator.ValidateAsync(Jws, ValidationParameters, CancellationToken.None);
+
+    /// <summary>
+    /// Authenticates the payload as an HMAC 256/256 <c>COSE_Mac0</c> message.
+    /// </summary>
+    /// <returns>The encoded message.</returns>
+    [Benchmark]
+    public byte[] EncodeCoseMac0() =>
+        CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingOptions);
+
+    /// <summary>
+    /// Verifies the HMAC 256/256 <c>COSE_Mac0</c> message.
+    /// </summary>
+    /// <returns>The verified message.</returns>
+    [Benchmark]
+    public CoseVerifiedMessage VerifyCoseMac0() => CoseSerializer.Verify(Mac0, CoseParameters);
+
+    /// <summary>
+    /// Validates the HMAC 256/256 CWT.
+    /// </summary>
+    /// <returns>A task whose result is the validation's result.</returns>
+    [Benchmark]
+    public ValueTask<CwtValidationResult> ValidateCwtMac0() =>
+        CwtValidator.ValidateAsync(Cwt, CwtParameters, CancellationToken.None);
 
     /// <summary>
     /// Encrypts the payload as a <c>dir</c> and <c>A256GCM</c> JWE.

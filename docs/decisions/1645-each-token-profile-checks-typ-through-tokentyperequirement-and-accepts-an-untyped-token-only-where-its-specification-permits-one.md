@@ -27,15 +27,16 @@ specification, read on 2026-12-13:
 
 ## Decision
 
-**Every profile checks `typ` with `TokenTypeRequirement`, which has `RequireTokenType`, `true` by default: a
-profile requires its type where the specification does, lets the caller allow an untyped token where the
+**Every profile checks `typ` with `TokenTypeRequirement`, which takes a `RequireTokenType` property, `true` by
+default: a profile requires its type where the specification does, lets the caller allow an untyped token where the
 specification warns that requiring the type breaks deployments, and, with no type of its own, accepts no `typ` or
 `JWT` and refuses every other type.**
 
 1. **Matching.** A type matches by RFC 7515 §4.1.9 on the inner JWT, as the handler matches it, so `at+jwt`,
    `application/at+jwt` and `AT+JWT` are one type, and a missing or other type fails with `invalid_token_type`.
-2. **`RequireTokenType`.** `TokenTypeRequirement` has `bool RequireTokenType { get; init; } = true`. When it is
-   `false`, a token without `typ` satisfies the requirement; a token with one still matches `ValidTokenTypes`.
+2. **`RequireTokenType`.** `TokenTypeRequirement` takes the property `bool RequireTokenType { get; init; } = true`,
+   which its handler reads. When it is `false`, a token without `typ` satisfies the requirement; a token with one
+   still matches `ValidTokenTypes`.
 3. **The types.**
 
    | Profile | The builder writes | Validation accepts |
@@ -54,7 +55,9 @@ specification warns that requiring the type breaks deployments, and, with no typ
    when it is `true`, the profile adds `JWT` to `ValidTokenTypes` and sets `RequireTokenType` to `false`. The other
    profiles have no such option.
 5. **`JWT` is untyped.** RFC 7519 §5.1's `JWT` names a JWT of any kind, so a token typed `JWT` declares no profile.
-6. **Constants.** `JoseTokenTypes` holds each type, `client-authentication+jwt` as `ClientAuthenticationJwt`.
+6. **Constants.** `JoseTokenTypes` holds `at+jwt`, `token-introspection+jwt`, `secevent+jwt`, `logout+jwt` and
+   `oauth-authz-req+jwt` as constants, and the client assertion profile adds `client-authentication+jwt` to it as
+   `ClientAuthenticationJwt`.
 
 ## Options considered
 
@@ -74,9 +77,11 @@ specification warns that requiring the type breaks deployments, and, with no typ
 
 - A typed token of one profile fails another's validation with `invalid_token_type`, so an ID token presented as a
   JWT access token is refused by its type, as RFC 9068 §5 intends.
-- An untyped logout token or SET is not told from an ID token by its type, since ID token validation reads none (RFC
-  8417 §4.1); the ID token profile's `nonce` rule refuses one where the caller sent a `nonce`, which a logout token
-  never carries.
+- `TokenTypeRequirement` and its handler carry the `RequireTokenType` property, and a requirement that leaves it
+  `true` is judged by `ValidTokenTypes` alone.
+- An untyped logout token is not told from an ID token by its type, since an ID token carries none (RFC 8417 §4.1);
+  the ID token profile's `nonce` rule refuses one where the caller sent a `nonce`, which a logout token never
+  carries.
 - A caller whose provider sends untyped logout tokens sets `AllowUntypedToken`, and the profile's `events` and
   prohibited `nonce` rules stay its defense.
 - Smell: a profile that skips `TokenTypeRequirement`, or one that accepts an untyped token its specification

@@ -388,7 +388,35 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task VerifyAsync_WhenTheKeyBindingIsMissing_RecordsTheFailureCodeAndNoTokenText()
+    public async Task VerifyAsync_WhenTheKeyBindingIsMissing_RecordsTheFailureCode()
+    {
+        await using var host = new SdJwtTestHost();
+        var sdJwt = await IssueAsync(host, CancellationToken.None);
+        var presentation = await PresentAsync(host, sdJwt, CancellationToken.None);
+        var parameters = CreateParameters(host, requireKeyBinding: true);
+        using var collector = CreateCollector(host, "ncode.jwt.sd_jwt.verify.duration");
+        using var spans = new SpanCapture(SdJwtTelemetry.ActivitySourceName);
+
+        var result = await host.Verifier.VerifyAsync(
+            presentation,
+            parameters,
+            CancellationToken.None
+        );
+
+        Assert.Equal(SdJwtVerificationFailureCodes.KeyBindingRequired, result.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.jwt.sd_jwt.verify");
+        Assert.Equal(SdJwtVerificationFailureCodes.KeyBindingRequired, tags["error.type"]);
+        Assert.Equal(
+            SdJwtVerificationFailureCodes.KeyBindingRequired,
+            span.GetTagItem("error.type")
+        );
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WhenTheKeyBindingIsMissing_RecordsNoPresentationClaimOrReasonText()
     {
         await using var host = new SdJwtTestHost();
         var sdJwt = await IssueAsync(host, CancellationToken.None);
@@ -410,13 +438,6 @@ public class SdJwtTelemetryTests
         recorded.AddRange(tags.Select(tag => $"{tag.Key}={tag.Value}"));
         recorded.AddRange(span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
         string[] secrets = [ClaimText, presentation, result.FailureReason ?? ""];
-        Assert.Equal(SdJwtVerificationFailureCodes.KeyBindingRequired, tags["error.type"]);
-        Assert.Equal(
-            SdJwtVerificationFailureCodes.KeyBindingRequired,
-            span.GetTagItem("error.type")
-        );
-        Assert.Equal("failure", tags["ncode.jose.outcome"]);
-        Assert.Equal(ActivityStatusCode.Error, span.Status);
         Assert.DoesNotContain(recorded, text => secrets.Any(secret => text.Contains(secret)));
         Assert.Empty(span.Events);
     }

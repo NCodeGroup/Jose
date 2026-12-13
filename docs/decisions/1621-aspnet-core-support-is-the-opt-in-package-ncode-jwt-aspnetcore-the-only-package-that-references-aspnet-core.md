@@ -36,8 +36,8 @@ an authority (#128) and authenticate DPoP-bound tokens (#133).
 ## Decision
 
 **ASP.NET Core support, the `Bearer` scheme, the `DPoP` scheme and the JWK Set endpoint, is the opt-in package
-`NCode.Jwt.AspNetCore`, the only project of the product with a `FrameworkReference`, to `Microsoft.AspNetCore.App`, and
-no other package references it.**
+`NCode.Jwt.AspNetCore`, the only shipping project of the product with a `FrameworkReference`, to
+`Microsoft.AspNetCore.App`, and no other package references it.**
 
 1. **The package.** `NCode.Jwt.AspNetCore`, root namespace `NCode.Jwt.AspNetCore` (ADR-1538 decision 5), named under the
    JWT library whose builder its scheme takes
@@ -57,12 +57,14 @@ no other package references it.**
    `NCode.Jose.Discovery.Abstractions` when #128 needs `DiscoveryException` (ADR-1624); never an implementation, such as
    `NCode.Jwt` or `NCode.Jose.Discovery` (ADR-1557 decision 2). It takes no
    `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.IdentityModel.*` or `System.IdentityModel.Tokens.Jwt`.
-5. **Nothing references it.** No package of the product references `NCode.Jwt.AspNetCore`, and no other project has a
-   framework reference, so `NCode.Jwt`, `NCode.Jose`, `NCode.Jwk` and every `.Abstractions` package stay free of
-   ASP.NET Core.
+5. **Nothing references it.** No package of the product references `NCode.Jwt.AspNetCore`, and no other shipping
+   project has a framework reference, so `NCode.Jwt`, `NCode.Jose`, `NCode.Jwk` and every `.Abstractions` package stay
+   free of ASP.NET Core. A test or sample project that references `NCode.Jwt.AspNetCore` takes the framework reference
+   through it.
 6. **The boundary check.** `build/NCode.Jose.Boundary.targets` allows `Microsoft.AspNetCore.App` for
    `NCode.Jwt.AspNetCore` alone, through `Project` metadata as it allows a package, in the story that adds the project
-   (#126), and fails every other project with a framework reference.
+   (#126), and fails every other shipping project with a framework reference. It checks a shipping project alone
+   (`IsPackable` is not `false`), so a test or sample project is not refused (ADR-1549 decision 6).
 7. **Amends.** This record amends ADR-1557 decision 5 and ADR-1549 decision 6, which hold for every project but
    `NCode.Jwt.AspNetCore`.
 
@@ -84,8 +86,8 @@ no other package references it.**
 
 - A consumer outside ASP.NET Core takes no shared framework; a host takes one package for its schemes and its JWK Set
   endpoint.
-- Smell: a framework reference in another project, a product package that references `NCode.Jwt.AspNetCore`, or an
-  implementation package referenced from it.
+- Smell: a framework reference in another shipping project, a product package that references `NCode.Jwt.AspNetCore`,
+  or an implementation package referenced from it.
 
 ## References
 

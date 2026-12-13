@@ -26,6 +26,7 @@ internal static class Program
         {
             ("jws", () => JwsRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("jwe", () => JweRoundTrip.RunAsync(provider, CancellationToken.None)),
+            ("jwk set", () => ValueTask.FromResult(JwkSetRoundTrip.Run())),
         };
 
         var passed = true;

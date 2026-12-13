@@ -46,8 +46,8 @@ entry points are in the namespace `NCode.Jwt.Profiles`, and the requirements and
    `AddJwtLibrary()` registers it with the others, so a host validates every profile with no call beyond
    `AddJwtLibrary()`.
 4. **Token types.** Each `typ` value a profile writes or accepts is a constant of `JoseTokenTypes`, which holds
-   `at+jwt`, `token-introspection+jwt`, `secevent+jwt`, `logout+jwt`, `oauth-authz-req+jwt` and, for client
-   assertions, `client-authentication+jwt`.
+   `at+jwt`, `token-introspection+jwt`, `secevent+jwt`, `logout+jwt` and `oauth-authz-req+jwt`; the client assertion
+   profile adds `client-authentication+jwt` to it as `ClientAuthenticationJwt`.
 
 ## Options considered
 

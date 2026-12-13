@@ -12,8 +12,11 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Discovery;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jwt;
 using NCode.Jwt.AspNetCore;
 using NCode.Jwt.Encoding;
@@ -28,6 +31,51 @@ public class AuthenticateBearerTokensSamples
 {
     private static DateTimeOffset StartTime { get; } =
         new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private sealed class AuthorityHandler : HttpMessageHandler
+    {
+        public string KeySet { get; set; } = """{"keys":[]}""";
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            var isMetadata =
+                request.RequestUri?.AbsolutePath == "/.well-known/openid-configuration";
+            var content = new StringContent(
+                isMetadata
+                    ? """{"issuer":"https://issuer.example","jwks_uri":"https://issuer.example/jwks"}"""
+                    : KeySet,
+                SecureEncoding.UTF8
+            );
+            content.Headers.ContentType = new MediaTypeHeaderValue(
+                isMetadata ? "application/json" : "application/jwk-set+json"
+            );
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = content,
+            };
+            return Task.FromResult(response);
+        }
+    }
+
+    private static SecretKey CreateAuthorityKey(IServiceProvider services)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return services
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateEcc(new KeyMetadata { KeyId = "key-1", Algorithm = "ES256" }, ecdsa);
+    }
+
+    private static string Publish(IServiceProvider services, SecretKey key)
+    {
+        var catalog = services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        Assert.True(catalog.TryGet(key.KeyType, out var projection));
+        var publicKey = projection.ExportPublicKey(key);
+        Assert.NotNull(publicKey);
+        return $$"""{"keys":[{{publicKey.ToJsonString()}}]}""";
+    }
 
     private static SecretKey CreateKey(IServiceProvider services) =>
         services
@@ -46,8 +94,9 @@ public class AuthenticateBearerTokensSamples
         var algorithms = services
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
-            Assert.Fail("HS256 is not registered.");
+        var algorithmCode = key.Metadata.Algorithm ?? "HS256";
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
+            Assert.Fail($"{algorithmCode} is not registered.");
 
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         return services
@@ -55,7 +104,7 @@ public class AuthenticateBearerTokensSamples
             .EncodeAsync(
                 new JwtEncodingParameters
                 {
-                    SigningCredentials = new JoseSigningCredentials(key, hs256),
+                    SigningCredentials = new JoseSigningCredentials(key, algorithm),
                     Issuer = "https://issuer.example",
                     Audience = "https://api.example",
                     IssuedAt = now,
@@ -217,5 +266,61 @@ public class AuthenticateBearerTokensSamples
             "connected",
             await response.Content.ReadAsStringAsync(cancellationToken)
         );
+    }
+
+    [Fact]
+    public async Task SiteBearerAuthoritySample_Runs()
+    {
+        var authorityHandler = new AuthorityHandler();
+        var builder = WebApplication.CreateSlimBuilder();
+        var time = new FakeTimeProvider(StartTime);
+        builder.Services.AddSingleton<TimeProvider>(time);
+        builder.WebHost.UseTestServer();
+
+        // begin-snippet: SiteBearerAuthority
+        var jose = builder.Services.AddSecretsLibrary().AddJoseLibrary();
+        var jwt = jose.AddJwtLibrary();
+        jose.AddDiscoveryLibrary()
+            .AddProviderMetadataSource("authority", options =>
+                options.Issuer = "https://issuer.example"
+            );
+        builder
+            .Services.AddAuthentication(JwtAuthenticationDefaults.AuthenticationScheme)
+            .AddJwtAuthentication(jwt, (options, services) =>
+            {
+                var authority = services.GetRequiredKeyedService<IProviderMetadataSource>(
+                    "authority"
+                );
+                options.ValidationParameters.ValidSignatureAlgorithms = ["ES256"];
+                options
+                    .ValidationParameters.UseProviderMetadataSources(authority)
+                    .ValidateIssuer(authority.Issuer)
+                    .ValidateAudience("https://api.example")
+                    .ValidateTokenLifeTime();
+            });
+        builder.Services.AddAuthorization();
+        // end-snippet
+
+        builder
+            .Services.AddHttpClient(DiscoveryHttpClientNames.Default)
+            .ConfigurePrimaryHttpMessageHandler(() => authorityHandler);
+        await using var app = builder.Build();
+        var key = CreateAuthorityKey(app.Services);
+        authorityHandler.KeySet = Publish(app.Services, key);
+
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapGet("/orders", [Authorize] (ClaimsPrincipal user) =>
+            $"Orders of {user.FindFirst("sub")?.Value}"
+        );
+
+        var cancellationToken = CancellationToken.None;
+        await app.StartAsync(cancellationToken);
+        var token = await IssueAsync(app.Services, key, cancellationToken);
+
+        var (status, body) = await GetAsync(app, "/orders", token, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("Orders of alice", body);
     }
 }

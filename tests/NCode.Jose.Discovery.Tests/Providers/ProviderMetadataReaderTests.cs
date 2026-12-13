@@ -57,17 +57,26 @@ public class ProviderMetadataReaderTests
         var metadata = Read(json);
 
         Assert.Equal(Issuer, metadata.Issuer);
-        Assert.Equal(new Uri("https://keys.example/jwks"), metadata.JwksUri);
-        Assert.Equal(new Uri("https://issuer.example/authorize"), metadata.AuthorizationEndpoint);
-        Assert.Equal(new Uri("https://issuer.example/token"), metadata.TokenEndpoint);
-        Assert.Equal(new Uri("https://issuer.example/userinfo"), metadata.UserInfoEndpoint);
-        Assert.Equal(new Uri("https://issuer.example/register"), metadata.RegistrationEndpoint);
-        Assert.Equal(new Uri("https://issuer.example/introspect"), metadata.IntrospectionEndpoint);
-        Assert.Equal(new Uri("https://issuer.example/revoke"), metadata.RevocationEndpoint);
-        Assert.Equal(new Uri("https://issuer.example/logout"), metadata.EndSessionEndpoint);
+        Assert.Equal("https://keys.example/jwks", metadata.JwksUri?.OriginalString);
         Assert.Equal(
-            new Uri("https://issuer.example/par"),
-            metadata.PushedAuthorizationRequestEndpoint
+            "https://issuer.example/authorize",
+            metadata.AuthorizationEndpoint?.OriginalString
+        );
+        Assert.Equal("https://issuer.example/token", metadata.TokenEndpoint?.OriginalString);
+        Assert.Equal("https://issuer.example/userinfo", metadata.UserInfoEndpoint?.OriginalString);
+        Assert.Equal(
+            "https://issuer.example/register",
+            metadata.RegistrationEndpoint?.OriginalString
+        );
+        Assert.Equal(
+            "https://issuer.example/introspect",
+            metadata.IntrospectionEndpoint?.OriginalString
+        );
+        Assert.Equal("https://issuer.example/revoke", metadata.RevocationEndpoint?.OriginalString);
+        Assert.Equal("https://issuer.example/logout", metadata.EndSessionEndpoint?.OriginalString);
+        Assert.Equal(
+            "https://issuer.example/par",
+            metadata.PushedAuthorizationRequestEndpoint?.OriginalString
         );
         Assert.Equal(["openid", "profile"], metadata.ScopesSupported);
         Assert.Equal(["code"], metadata.ResponseTypesSupported);

@@ -159,7 +159,7 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
 
         Assert.Equal(issuer, metadata.Issuer);
         var request = Assert.Single(DefaultStub.Requests);
-        Assert.Equal(expectedAddress, request.RequestUri?.ToString());
+        Assert.Equal(expectedAddress, request.RequestUri?.OriginalString);
         var accept = Assert.Single(request.Headers.Accept);
         Assert.Equal("application/json", accept.MediaType);
     }
@@ -175,7 +175,7 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         await source.GetMetadataAsync(CancellationToken.None);
 
         var request = Assert.Single(DefaultStub.Requests);
-        Assert.Equal("https://metadata.example/issuer.json", request.RequestUri?.ToString());
+        Assert.Equal("https://metadata.example/issuer.json", request.RequestUri?.OriginalString);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         Time.Advance(TimeSpan.FromHours(1));
         var metadata = await Source.GetMetadataAsync(CancellationToken.None);
 
-        Assert.Equal("https://keys.example/rotated", metadata.JwksUri?.ToString());
+        Assert.Equal("https://keys.example/rotated", metadata.JwksUri?.OriginalString);
         Assert.Equal(2, DefaultStub.Requests.Count);
     }
 
@@ -342,8 +342,8 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
 
         Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
         Assert.Equal(2, DefaultStub.Requests.Count);
-        Assert.Equal(MetadataAddress, DefaultStub.Requests[0].RequestUri?.ToString());
-        Assert.Equal(JwksUri, DefaultStub.Requests[1].RequestUri?.ToString());
+        Assert.Equal(MetadataAddress, DefaultStub.Requests[0].RequestUri?.OriginalString);
+        Assert.Equal(JwksUri, DefaultStub.Requests[1].RequestUri?.OriginalString);
     }
 
     [Fact]
@@ -389,9 +389,9 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
 
         Assert.Equal(["key-1", "key-2"], keys.Select(key => key.KeyId));
         Assert.Equal(3, DefaultStub.Requests.Count);
-        Assert.Equal(MetadataAddress, DefaultStub.Requests[0].RequestUri?.ToString());
-        Assert.Equal(JwksUri, DefaultStub.Requests[1].RequestUri?.ToString());
-        Assert.Equal(JwksUri, DefaultStub.Requests[2].RequestUri?.ToString());
+        Assert.Equal(MetadataAddress, DefaultStub.Requests[0].RequestUri?.OriginalString);
+        Assert.Equal(JwksUri, DefaultStub.Requests[1].RequestUri?.OriginalString);
+        Assert.Equal(JwksUri, DefaultStub.Requests[2].RequestUri?.OriginalString);
     }
 
     [Fact]
@@ -410,7 +410,7 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         Assert.Equal(4, DefaultStub.Requests.Count);
         Assert.Equal(
             "https://keys.example/rotated",
-            DefaultStub.Requests[3].RequestUri?.ToString()
+            DefaultStub.Requests[3].RequestUri?.OriginalString
         );
     }
 

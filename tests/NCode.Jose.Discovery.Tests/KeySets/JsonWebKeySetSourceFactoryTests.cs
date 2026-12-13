@@ -87,7 +87,7 @@ public class JsonWebKeySetSourceFactoryTests : IAsyncLifetime
 
         Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
         var request = Assert.Single(DefaultStub.Requests);
-        Assert.Equal(KeySetAddress, request.RequestUri?.ToString());
+        Assert.Equal(KeySetAddress, request.RequestUri?.OriginalString);
     }
 
     [Fact]

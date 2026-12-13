@@ -387,9 +387,9 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.Equal(2, requests.Count);
         Assert.Equal(
             "https://issuer.example/.well-known/openid-configuration",
-            requests[0].RequestUri?.ToString()
+            requests[0].RequestUri?.OriginalString
         );
-        Assert.Equal("https://keys.example/jwks", requests[1].RequestUri?.ToString());
+        Assert.Equal("https://keys.example/jwks", requests[1].RequestUri?.OriginalString);
     }
 
     [Fact]

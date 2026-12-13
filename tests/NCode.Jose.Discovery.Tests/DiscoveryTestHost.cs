@@ -38,6 +38,7 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
 
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
+        serviceCollection.AddMetrics();
         serviceCollection.AddSingleton<TimeProvider>(TimeProvider);
 
         var jose = serviceCollection.AddSecretsLibrary().AddJoseLibrary();

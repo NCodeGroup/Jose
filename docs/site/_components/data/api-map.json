@@ -2131,6 +2131,19 @@
       "package": "NCode.Jose.Discovery"
     },
     {
+      "id": "ncode-jose-discovery-discoverytelemetry",
+      "group": "ncode-jose-discovery",
+      "type": "DiscoveryTelemetry",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class DiscoveryTelemetry"
+      ],
+      "summary": "Provides the names under which the discovery library records the metrics and traces of its key set and provider metadata fetches and lookups, so a host can subscribe to them.",
+      "page": "/guides/collect-metrics-and-traces/",
+      "package": "NCode.Jose.Discovery"
+    },
+    {
       "id": "ncode-jose-discovery-jsonwebkeysetsourceregistration",
       "group": "ncode-jose-discovery",
       "type": "JsonWebKeySetSourceRegistration",

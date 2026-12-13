@@ -1,8 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NCode.Jose.Discovery.Telemetry;
+using NCode.Secrets;
 
 namespace NCode.Jose.Discovery.Tests;
 
@@ -12,6 +16,29 @@ namespace NCode.Jose.Discovery.Tests;
 public class DefaultRegistrationTests
 {
     #region AddDiscoveryLibrary Tests
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenCalled_RegistersOneDiscoveryMetrics()
+    {
+        await using var host = new DiscoveryTestHost();
+
+        var first = host.Services.GetRequiredService<DiscoveryMetrics>();
+        var second = host.Services.GetRequiredService<DiscoveryMetrics>();
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenTheHostAddsNoMetrics_RegistersTheMeterFactory()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddDiscoveryLibrary();
+        await using var provider = services.BuildServiceProvider();
+
+        var meterFactory = provider.GetService<IMeterFactory>();
+
+        Assert.NotNull(meterFactory);
+    }
 
     [Fact]
     public async Task AddDiscoveryLibrary_WhenTheFirstAnswerIsATransientFailure_TheClientRetries()

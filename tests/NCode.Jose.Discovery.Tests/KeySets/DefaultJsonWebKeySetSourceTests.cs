@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Discovery.KeySets;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
@@ -81,7 +82,8 @@ public class DefaultJsonWebKeySetSourceTests : IAsyncLifetime
             reader,
             optionsAccessor,
             Time,
-            SourceLogger
+            SourceLogger,
+            new DiscoveryMetrics(meterFactory: null)
         );
     }
 

@@ -62,6 +62,12 @@ jobs:
       - name: Gate
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./build/gate.ps1
+      # The native AOT smoke application publishes the core packages with PublishAot, every trim and AOT warning an
+      # error, and runs a JWS, a JWE and a JWK Set round trip; the runner has clang, the native toolchain it needs
+      # (ADR-1641).
+      - name: Native AOT smoke test
+        if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
+        run: ./build/Test-AotSmoke.ps1
       # A TRX file per test project, kept after a failure too, to see which test failed.
       - name: Upload test results
         if: always()

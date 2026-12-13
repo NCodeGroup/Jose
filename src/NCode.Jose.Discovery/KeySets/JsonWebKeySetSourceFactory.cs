@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 
 namespace NCode.Jose.Discovery.KeySets;
@@ -16,12 +17,14 @@ namespace NCode.Jose.Discovery.KeySets;
 /// <param name="options">The discovery options that hold the cooldown and the stale lifetime.</param>
 /// <param name="timeProvider">The clock that decides when a copy expires.</param>
 /// <param name="logger">The logger the created sources share.</param>
+/// <param name="metrics">The metrics the created sources share.</param>
 internal class JsonWebKeySetSourceFactory(
     DocumentFetcher fetcher,
     JsonWebKeySetReader reader,
     IOptions<DiscoveryOptions> options,
     TimeProvider timeProvider,
-    ILogger<DefaultJsonWebKeySetSource> logger
+    ILogger<DefaultJsonWebKeySetSource> logger,
+    DiscoveryMetrics metrics
 )
 {
     /// <summary>
@@ -50,6 +53,11 @@ internal class JsonWebKeySetSourceFactory(
     private ILogger<DefaultJsonWebKeySetSource> Logger { get; } = logger;
 
     /// <summary>
+    /// Gets the metrics the created sources share.
+    /// </summary>
+    private DiscoveryMetrics Metrics { get; } = metrics;
+
+    /// <summary>
     /// Creates a key set source for the address in the given options.
     /// </summary>
     /// <param name="sourceOptions">
@@ -64,7 +72,8 @@ internal class JsonWebKeySetSourceFactory(
             Reader,
             OptionsAccessor,
             TimeProvider,
-            Logger
+            Logger,
+            Metrics
         );
     }
 }

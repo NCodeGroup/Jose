@@ -12,6 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.Discovery.Logging;
 using NCode.Jose.Discovery.Providers;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
@@ -79,12 +80,14 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
             keyTypeCatalog,
             NullLogger<JsonWebKeySetReader>.Instance
         );
+        var metrics = new DiscoveryMetrics(meterFactory: null);
         var keySetSourceFactory = new JsonWebKeySetSourceFactory(
             fetcher,
             reader,
             optionsAccessor,
             Time,
-            NullLogger<DefaultJsonWebKeySetSource>.Instance
+            NullLogger<DefaultJsonWebKeySetSource>.Instance,
+            metrics
         );
 
         var sourceOptions = new ProviderMetadataSourceOptions { Issuer = Issuer };

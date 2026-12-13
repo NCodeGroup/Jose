@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Discovery.KeySets;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
@@ -56,7 +57,8 @@ public class JsonWebKeySetSourceFactoryTests : IAsyncLifetime
             reader,
             optionsAccessor,
             time,
-            NullLogger<DefaultJsonWebKeySetSource>.Instance
+            NullLogger<DefaultJsonWebKeySetSource>.Instance,
+            new DiscoveryMetrics(meterFactory: null)
         );
     }
 

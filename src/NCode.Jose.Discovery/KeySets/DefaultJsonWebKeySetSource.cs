@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.Caching;
 using NCode.Jose.Discovery.Logging;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Secrets.Keys;
 
@@ -22,14 +23,16 @@ namespace NCode.Jose.Discovery.KeySets;
 /// <param name="options">The discovery options that hold the cooldown and the stale lifetime.</param>
 /// <param name="timeProvider">The clock that decides when the copy expires.</param>
 /// <param name="logger">The logger of the source.</param>
-// See ADR-1616 and ADR-1619.
+/// <param name="metrics">The metrics that count each lookup and record each fetch's duration and span.</param>
+// See ADR-1616 and ADR-1619, and ADR-1637 decisions 1, 6 and 7 for the telemetry.
 internal class DefaultJsonWebKeySetSource(
     JsonWebKeySetSourceOptions sourceOptions,
     DocumentFetcher fetcher,
     JsonWebKeySetReader reader,
     IOptions<DiscoveryOptions> options,
     TimeProvider timeProvider,
-    ILogger<DefaultJsonWebKeySetSource> logger
+    ILogger<DefaultJsonWebKeySetSource> logger,
+    DiscoveryMetrics metrics
 ) : IJsonWebKeySetSource
 {
     /// <summary>
@@ -76,6 +79,11 @@ internal class DefaultJsonWebKeySetSource(
     private ILogger<DefaultJsonWebKeySetSource> Logger { get; } = logger;
 
     /// <summary>
+    /// Gets the metrics that count each lookup and record each fetch's duration and span.
+    /// </summary>
+    private DiscoveryMetrics Metrics { get; } = metrics;
+
+    /// <summary>
     /// Gets the lock that guards the cached copy, the last failure and the shared fetch.
     /// </summary>
     private Lock Gate { get; } = new();
@@ -100,8 +108,10 @@ internal class DefaultJsonWebKeySetSource(
     /// <summary>
     /// Gets or sets the fetch in flight that the waiting callers share, or <see langword="null"/> when none is.
     /// </summary>
-    private Lazy<Task<IReadOnlyCollection<SecretKey>>>? Fetch { get; set; }
+    private Lazy<Task<LookupAnswer<IReadOnlyCollection<SecretKey>>>>? Fetch { get; set; }
 
+    // Each answer is counted by how the cache gave it; a lookup its caller's token cancels is not counted, since no
+    // document failed to answer it (ADR-1637 decision 7).
     /// <inheritdoc />
     public virtual async ValueTask<IReadOnlyCollection<SecretKey>> GetKeysAsync(
         string? keyId,
@@ -110,6 +120,7 @@ internal class DefaultJsonWebKeySetSource(
     {
         if (Address is not { } address)
         {
+            Metrics.RecordLookup(DiscoveryMetrics.KeySetDocument, DiscoveryMetrics.Failure);
             throw new DiscoveryException(
                 "The address of the key set source is not an absolute https address without user information or a fragment."
             )
@@ -119,7 +130,7 @@ internal class DefaultJsonWebKeySetSource(
         }
 
         var settings = OptionsAccessor.Value;
-        Lazy<Task<IReadOnlyCollection<SecretKey>>> fetch;
+        Lazy<Task<LookupAnswer<IReadOnlyCollection<SecretKey>>>> fetch;
         lock (Gate)
         {
             var now = TimeProvider.GetUtcNow();
@@ -132,6 +143,7 @@ internal class DefaultJsonWebKeySetSource(
                 && (keyId is null || coolingDown || current.Contains(keyId))
             )
             {
+                Metrics.RecordLookup(DiscoveryMetrics.KeySetDocument, DiscoveryMetrics.Hit);
                 return current.Keys;
             }
 
@@ -139,36 +151,58 @@ internal class DefaultJsonWebKeySetSource(
             {
                 if (current is not null && now < current.StaleUntil(settings.StaleLifetime))
                 {
+                    Metrics.RecordLookup(DiscoveryMetrics.KeySetDocument, DiscoveryMetrics.Stale);
                     return current.Keys;
                 }
 
+                Metrics.RecordLookup(DiscoveryMetrics.KeySetDocument, DiscoveryMetrics.Failure);
                 throw new DiscoveryException(failure.Message, failure)
                 {
                     FailureCode = failure.FailureCode,
                 };
             }
 
-            fetch = Fetch ??= new Lazy<Task<IReadOnlyCollection<SecretKey>>>(() =>
+            fetch = Fetch ??= new Lazy<Task<LookupAnswer<IReadOnlyCollection<SecretKey>>>>(() =>
                 FetchAndStoreAsync(address, CancellationToken.None).AsTask()
             );
         }
 
         var task = fetch.Value;
-        return await task.WaitAsync(cancellationToken);
+        LookupAnswer<IReadOnlyCollection<SecretKey>> answer;
+        try
+        {
+            answer = await task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            Metrics.RecordLookup(DiscoveryMetrics.KeySetDocument, DiscoveryMetrics.Failure);
+            throw;
+        }
+
+        Metrics.RecordLookup(DiscoveryMetrics.KeySetDocument, answer.CacheResult);
+        return answer.Value;
     }
 
     /// <summary>
-    /// Fetches the document, stores the copy it yields and returns its keys, or answers a failed fetch. The fetch is
-    /// shared by every waiting caller, so its token is never a caller's: one caller's cancellation cannot cancel it.
+    /// Fetches the document, stores the copy it yields and returns its keys, or answers a failed fetch, and records the
+    /// fetch's duration and span. The fetch is shared by every waiting caller, so its token is never a caller's: one
+    /// caller's cancellation cannot cancel it.
     /// </summary>
     /// <param name="address">The address of the key set.</param>
     /// <param name="cancellationToken">The token of the shared fetch, which no caller holds.</param>
-    /// <returns>The keys of the fetched copy, or of the last good copy that answers for a failed fetch.</returns>
-    private async ValueTask<IReadOnlyCollection<SecretKey>> FetchAndStoreAsync(
+    /// <returns>The keys of the fetched copy, or of the last good copy that answers for a failed fetch, with the cache
+    /// result each waiting lookup counts.</returns>
+    // The span starts inside this asynchronous method, so the caller's current activity is the same before and after
+    // the call, and the span is current while the document is requested (ADR-1637 decision 6). One check, and no span
+    // or clock when nothing listens (ADR-1639).
+    private async ValueTask<LookupAnswer<IReadOnlyCollection<SecretKey>>> FetchAndStoreAsync(
         Uri address,
         CancellationToken cancellationToken
     )
     {
+        var measurement = Metrics.IsFetchEnabled
+            ? Metrics.StartFetch(DiscoveryMetrics.KeySetDocument)
+            : default;
         try
         {
             CachedKeySet? held;
@@ -205,13 +239,22 @@ internal class DefaultJsonWebKeySetSource(
                 LastFetchEnd = now;
             }
 
-            return next.Keys;
+            measurement.RecordSuccess();
+            var cacheResult = held is null ? DiscoveryMetrics.Miss : DiscoveryMetrics.Refresh;
+            return new LookupAnswer<IReadOnlyCollection<SecretKey>>(next.Keys, cacheResult);
         }
-        catch (DiscoveryException exception)
+        catch (Exception exception)
         {
-            if (TryAnswerFailedFetch(exception, address, out var stale))
+            measurement.RecordFailure(exception);
+            if (
+                exception is DiscoveryException failure
+                && TryAnswerFailedFetch(failure, address, out var stale)
+            )
             {
-                return stale;
+                return new LookupAnswer<IReadOnlyCollection<SecretKey>>(
+                    stale,
+                    DiscoveryMetrics.Stale
+                );
             }
 
             throw;

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,6 +10,7 @@ using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
+using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Registration;
 
@@ -69,6 +71,13 @@ public static class DefaultRegistration
 
             serviceCollection.TryAddSingleton(TimeProvider.System);
             serviceCollection.TryAddSingleton<ISdJwtRandomSource, DefaultSdJwtRandomSource>();
+            // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
+            serviceCollection.TryAddSingleton(static serviceProvider =>
+            {
+                var meterFactory = serviceProvider.GetService<IMeterFactory>();
+                return new SdJwtMetrics(meterFactory);
+            });
+
             serviceCollection.TryAddSingleton<ISdJwtIssuer, DefaultSdJwtIssuer>();
             serviceCollection.TryAddSingleton<ISdJwtHolder, DefaultSdJwtHolder>();
             serviceCollection.TryAddSingleton<ISdJwtVerifier, DefaultSdJwtVerifier>();

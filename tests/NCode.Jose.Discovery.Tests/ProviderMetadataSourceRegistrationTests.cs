@@ -23,6 +23,19 @@ public class ProviderMetadataSourceRegistrationTests
     #region AddProviderMetadataSource Tests
 
     [Fact]
+    public void AddProviderMetadataSource_WhenTheBuilderIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ((IServiceBuilder<DiscoveryLibrary>)null!).AddProviderMetadataSource(
+                DiscoveryTestHost.MetadataSourceName,
+                static _ => { }
+            )
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
     public void AddProviderMetadataSource_WhenTheNameIsEmpty_ThrowsArgumentException()
     {
         var builder = CreateBuilder();

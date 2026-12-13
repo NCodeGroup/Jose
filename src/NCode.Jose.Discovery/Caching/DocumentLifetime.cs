@@ -9,6 +9,16 @@ namespace NCode.Jose.Discovery.Caching;
 internal static class DocumentLifetime
 {
     /// <summary>
+    /// The name of the <c>Cache-Control</c> response header.
+    /// </summary>
+    private const string CacheControlHeader = "Cache-Control";
+
+    /// <summary>
+    /// The name of the <c>Age</c> response header.
+    /// </summary>
+    private const string AgeHeader = "Age";
+
+    /// <summary>
     /// Computes the lifetime of a response's document, held between the minimum and the maximum lifetime.
     /// </summary>
     /// <param name="response">The response that carried the document.</param>
@@ -37,6 +47,16 @@ internal static class DocumentLifetime
     private static TimeSpan Read(HttpResponseMessage response, DiscoveryOptions options)
     {
         var cacheControl = response.Headers.CacheControl;
+        var cacheControlIsMalformed =
+            cacheControl is null && response.Headers.Contains(CacheControlHeader);
+        var ageIsMalformed = response.Headers.Age is null && response.Headers.Contains(AgeHeader);
+
+        // A header that is present but doesn't parse reads as null, and must not read as a header that wasn't sent.
+        if (cacheControlIsMalformed || ageIsMalformed)
+        {
+            return options.MinimumLifetime;
+        }
+
         if (cacheControl is { NoCache: true } or { NoStore: true })
         {
             return options.MinimumLifetime;

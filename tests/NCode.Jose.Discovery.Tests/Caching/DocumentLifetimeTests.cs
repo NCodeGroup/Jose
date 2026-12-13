@@ -90,5 +90,43 @@ public class DocumentLifetimeTests
         Assert.Equal(TimeSpan.FromHours(1), result);
     }
 
+    [Theory]
+    [InlineData("max-age=abc")]
+    [InlineData("no-store, max-age=abc")]
+    [InlineData("max-age=-5")]
+    public void Compute_WhenTheCacheControlIsMalformed_ReturnsTheMinimumLifetime(string value)
+    {
+        using var response = CreateResponse();
+        response.Headers.TryAddWithoutValidation("Cache-Control", value);
+
+        var result = DocumentLifetime.Compute(response, new DiscoveryOptions());
+
+        Assert.Equal(TimeSpan.FromMinutes(5), result);
+    }
+
+    [Fact]
+    public void Compute_WhenTheAgeIsMalformed_ReturnsTheMinimumLifetime()
+    {
+        using var response = CreateResponse();
+        response.Headers.CacheControl = CacheControlHeaderValue.Parse("max-age=3600");
+        response.Headers.TryAddWithoutValidation("Age", "abc");
+
+        var result = DocumentLifetime.Compute(response, new DiscoveryOptions());
+
+        Assert.Equal(TimeSpan.FromMinutes(5), result);
+    }
+
+    [Fact]
+    public void Compute_WhenTheExpiresIsMalformed_ReturnsTheMinimumLifetime()
+    {
+        using var response = CreateResponse();
+        response.Headers.Date = new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+        response.Content.Headers.TryAddWithoutValidation("Expires", "0");
+
+        var result = DocumentLifetime.Compute(response, new DiscoveryOptions());
+
+        Assert.Equal(TimeSpan.FromMinutes(5), result);
+    }
+
     #endregion
 }

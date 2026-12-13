@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jwt.AspNetCore.Authentication;
+using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 
@@ -151,6 +152,67 @@ public class JwtAuthenticationHandlerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.AuthenticateAsync());
 
         Assert.False(failedRaised);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenIsRefused_LogsItsFailureCodeAndNotTheToken()
+    {
+        var logs = new ListLoggerProvider();
+        await using var host = await BearerTestHost.StartAsync(
+            _ => { },
+            logs,
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            host.Key,
+            "HS256",
+            BearerTestHost.Issuer,
+            TimeSpan.FromMinutes(-10),
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        var entry = Assert.Single(logs.Entries, candidate =>
+            candidate.EventId.Id == EventIds.BearerTokenRefused
+        );
+        Assert.Equal(2001, entry.EventId.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(
+            $"The Bearer scheme refused a bearer token: {JwtValidationFailureCodes.Expired}.",
+            entry.Message
+        );
+        Assert.NotNull(entry.Exception);
+        Assert.DoesNotContain(logs.Entries, candidate =>
+            candidate.Message.Contains(token)
+            || candidate.Exception?.ToString().Contains(token) == true
+        );
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheHeaderIsMalformed_LogsItWithoutTheHeader()
+    {
+        const string token = "a,b";
+        var logs = new ListLoggerProvider();
+        await using var host = await BearerTestHost.StartAsync(
+            _ => { },
+            logs,
+            CancellationToken.None
+        );
+
+        using var response = await host.GetWithAuthorizationAsync(
+            "/orders",
+            [$"Bearer {token}"],
+            CancellationToken.None
+        );
+
+        var entry = Assert.Single(logs.Entries, candidate =>
+            candidate.EventId.Id == EventIds.AuthorizationHeaderMalformed
+        );
+        Assert.Equal(2002, entry.EventId.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("The Bearer scheme refused a malformed Authorization header.", entry.Message);
+        Assert.DoesNotContain(logs.Entries, candidate => candidate.Message.Contains(token));
     }
 
     #endregion

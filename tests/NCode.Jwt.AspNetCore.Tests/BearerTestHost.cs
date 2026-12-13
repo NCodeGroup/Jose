@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -39,14 +41,21 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
 
     public SecretKey OtherKey { get; } = otherKey;
 
+    public static ValueTask<BearerTestHost> StartAsync(
+        Action<JwtAuthenticationOptions> configure,
+        CancellationToken cancellationToken
+    ) => StartAsync(configure, NullLoggerProvider.Instance, cancellationToken);
+
     public static async ValueTask<BearerTestHost> StartAsync(
         Action<JwtAuthenticationOptions> configure,
+        ILoggerProvider loggerProvider,
         CancellationToken cancellationToken
     )
     {
         SecretKey? key = null;
 
         var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.AddProvider(loggerProvider);
         builder.WebHost.UseTestServer();
 
         var jwt = builder.Services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();

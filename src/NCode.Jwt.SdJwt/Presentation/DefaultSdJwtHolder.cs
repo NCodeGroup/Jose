@@ -5,12 +5,14 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Jose.Time;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
+using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Secrets.Keys;
 
@@ -27,12 +29,18 @@ namespace NCode.Jwt.SdJwt.Presentation;
 /// <param name="digestAlgorithmCatalog">The registered hash algorithms.</param>
 /// <param name="timeProvider">The clock that stamps the Key Binding JWT's <c>iat</c> claim.</param>
 /// <param name="optionsAccessor">The accessor of the limits.</param>
+/// <param name="algorithmCollectionProvider">
+/// The provider of the registered algorithms, which tag each presentation's telemetry.
+/// </param>
+/// <param name="metrics">The <see cref="SdJwtMetrics"/> that record each presentation's duration and span.</param>
 // See ADR-1405.
 internal class DefaultSdJwtHolder(
     IJoseSerializer joseSerializer,
     ISdJwtDigestAlgorithmCatalog digestAlgorithmCatalog,
     TimeProvider timeProvider,
-    IOptions<SdJwtOptions> optionsAccessor
+    IOptions<SdJwtOptions> optionsAccessor,
+    IAlgorithmCollectionProvider algorithmCollectionProvider,
+    SdJwtMetrics metrics
 ) : ISdJwtHolder
 {
     private const int JwsPayloadSegment = 1;
@@ -41,6 +49,17 @@ internal class DefaultSdJwtHolder(
     private ISdJwtDigestAlgorithmCatalog DigestAlgorithmCatalog { get; } = digestAlgorithmCatalog;
     private TimeProvider TimeProvider { get; } = timeProvider;
     private SdJwtOptions Options { get; } = optionsAccessor.Value;
+
+    /// <summary>
+    /// Gets the provider of the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
+        algorithmCollectionProvider;
+
+    /// <summary>
+    /// Gets the metrics that record each presentation's duration and span.
+    /// </summary>
+    private SdJwtMetrics Metrics { get; } = metrics;
 
     /// <inheritdoc />
     public SelectiveDisclosureJwt Parse(string serialized) =>
@@ -55,7 +74,70 @@ internal class DefaultSdJwtHolder(
     }
 
     /// <inheritdoc />
-    public async ValueTask<string> CreatePresentationAsync(
+    public ValueTask<string> CreatePresentationAsync(
+        SdJwtPresentationOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        // One check, and no extra state machine when nothing listens (ADR-1639).
+        if (!Metrics.Present.IsEnabled)
+            return PresentSdJwtAsync(options, cancellationToken);
+
+        return PresentMeasuredAsync(options, cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates a presentation and records the presentation's duration and span. The span starts inside this
+    /// asynchronous method, so the caller's current activity is the same before and after the call.
+    /// </summary>
+    /// <param name="options">The options of the presentation.</param>
+    /// <param name="cancellationToken">The token to cancel the presentation.</param>
+    /// <returns>The presentation.</returns>
+    private async ValueTask<string> PresentMeasuredAsync(
+        SdJwtPresentationOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetAlgorithmTag(options);
+        var measurement = Metrics.Present.Start(algorithm);
+        string presentation;
+        try
+        {
+            presentation = await PresentSdJwtAsync(options, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = SdJwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return presentation;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the algorithm of a presentation's issuer-signed JWT: the <c>alg</c> of its header.
+    /// </summary>
+    /// <param name="options">The options of the presentation, or <see langword="null"/>, which the presentation
+    /// itself reports.</param>
+    /// <returns>The registered algorithm's code, or <see cref="SdJwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(SdJwtPresentationOptions? options)
+    {
+        var issuerSignedJwt = options?.SdJwt?.IssuerSignedJwt;
+        var algorithms = AlgorithmCollectionProvider.Collection;
+        return SdJwtMetrics.GetHeaderAlgorithmTag(JoseSerializer, algorithms, issuerSignedJwt);
+    }
+
+    /// <summary>
+    /// Creates a presentation: the issuer-signed JWT, the chosen disclosures and those that carry their digests, and a
+    /// Key Binding JWT when the options ask for one.
+    /// </summary>
+    /// <param name="options">The options of the presentation.</param>
+    /// <param name="cancellationToken">The token to cancel the presentation.</param>
+    /// <returns>The presentation.</returns>
+    private async ValueTask<string> PresentSdJwtAsync(
         SdJwtPresentationOptions options,
         CancellationToken cancellationToken
     )

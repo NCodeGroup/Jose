@@ -88,6 +88,7 @@ public partial class ApiMapTests
             ["NCode.Jose.DPoP.DPoPValidationFailureCodes"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.IDPoPNonceService"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.IDPoPRequestValidator"] = ValidateDPoPPage,
+            ["NCode.Jose.Discovery.DiscoveryTelemetry"] = TelemetryPage,
             ["NCode.Jose.Discovery.IProviderMetadataSource"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadata"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,

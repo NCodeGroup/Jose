@@ -20,8 +20,9 @@ The DPoP request validator makes the replay check itself, since a DPoP proof is 
 The profiles' specifications, read on 2026-12-13: OpenID Connect Core §9 says a client assertion MUST be used only
 once unless the parties negotiate reuse, and RFC 7523 §3 lets a server keep the used `jti` values; Back-Channel Logout
 §2.6 makes the check of a logout token's `jti` optional; RFC 8417 §2.2 lets a receiver track the `jti` of the SETs it
-received, and a SET, like an RFC 9701 introspection response, carries no `exp`. OpenID Connect Core §3.1.3.7 checks an
-ID token's `nonce` against the value the client sent, and leaves replay detection to the client.
+received, and it and RFC 9701 §5 advise a SET and an introspection response against carrying an `exp`. OpenID
+Connect Core §3.1.3.7 checks an ID token's `nonce` against the value the client sent, and leaves replay detection to
+the client.
 
 ## Decision
 
@@ -40,8 +41,9 @@ adds.**
 4. **The guides show it.** The client assertion guide adds `ValidateTokenReplay()`, since OpenID Connect Core §9 says
    an assertion is used once, and says that a host of several instances registers a shared `IReplayCache`; the logout
    token guide shows it as the optional check of §2.6.
-5. **Tokens without `exp`.** A SET or an introspection response carries no `exp`, so the replay requirement does not
-   apply to it; a receiver that tracks a SET's `jti` does so in a store of its own after the validation.
+5. **Tokens without `exp`.** A SET and an introspection response are advised against carrying an `exp` (RFC 8417
+   §2.2, RFC 9701 §5), so the replay requirement, which needs one, fits one only when its issuer sets one; a receiver
+   that tracks a SET's `jti` does so in a store of its own after the validation.
 
 ## Options considered
 

@@ -1,0 +1,293 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Net.Http.Headers;
+using System.Text.Json;
+using Microsoft.Extensions.Options;
+using NCode.Buffers;
+using NCode.Jose.Discovery.Caching;
+using NCode.Jose.Json;
+using Polly.Timeout;
+
+namespace NCode.Jose.Discovery.Transport;
+
+/// <summary>
+/// Fetches one remote document through the named <c>HttpClient</c> instances and checks the answer: its status, its
+/// content type, its size and that it is a JSON object. Every failure is a <see cref="DiscoveryException"/> that names
+/// the address without its query.
+/// </summary>
+internal class DocumentFetcher(
+    IHttpClientFactory httpClientFactory,
+    IOptions<DiscoveryOptions> options
+)
+{
+    private const int ReadChunkSize = 8192;
+
+    private static JsonDocumentOptions ParseOptions { get; } =
+        new() { AllowDuplicateProperties = false };
+
+    private IHttpClientFactory HttpClientFactory { get; } = httpClientFactory;
+    private IOptions<DiscoveryOptions> OptionsAccessor { get; } = options;
+
+    /// <summary>
+    /// Fetches a document, sending the entity tag of the caller's copy so the server can confirm it is still current.
+    /// </summary>
+    /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The parsed document with its bounded lifetime, or a not-modified answer.</returns>
+    /// <exception cref="DiscoveryException">The document could not be fetched or is not acceptable.</exception>
+    public virtual async ValueTask<FetchedDocument> FetchAsync(
+        DocumentRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var address = request.Address;
+        if (!DiscoveryAddress.TryParse(address.OriginalString, out _))
+        {
+            throw CreateFailure(
+                address,
+                "is not an absolute https address without user information or a fragment",
+                DiscoveryFailureCodes.AddressRefused
+            );
+        }
+
+        var settings = OptionsAccessor.Value;
+        var clientName = request.AllowPrivateNetwork
+            ? DiscoveryHttpClientNames.PrivateNetwork
+            : DiscoveryHttpClientNames.Default;
+        using var client = HttpClientFactory.CreateClient(clientName);
+
+        using var message = CreateMessage(request);
+        using var response = await SendAsync(client, message, address, cancellationToken);
+
+        var lifetime = DocumentLifetime.Compute(response, settings);
+        var status = (int)response.StatusCode;
+        if (status == 304 && request.ETag is not null)
+        {
+            return new FetchedDocument(true, default, lifetime, request.ETag);
+        }
+
+        if (status is >= 300 and <= 399 and not 304)
+        {
+            throw CreateFailure(
+                address,
+                $"answered {status}, a redirect that is never followed",
+                DiscoveryFailureCodes.RedirectRefused
+            );
+        }
+
+        if (status != 200)
+        {
+            throw CreateFailure(address, $"answered {status}", DiscoveryFailureCodes.FetchFailed);
+        }
+
+        var contentType = response.Content.Headers.ContentType;
+        if (!IsAccepted(contentType, request.MediaTypes))
+        {
+            throw CreateFailure(
+                address,
+                "answered a content type or a charset that is not accepted",
+                DiscoveryFailureCodes.ContentTypeRefused
+            );
+        }
+
+        var document = await ReadDocumentAsync(
+            response,
+            address,
+            settings.MaxResponseSizeBytes,
+            cancellationToken
+        );
+        var etag = response.Headers.ETag?.ToString();
+        return new FetchedDocument(false, document, lifetime, etag);
+    }
+
+    /// <summary>
+    /// Creates the <c>GET</c> request: one <c>Accept</c> per media type and <c>If-None-Match</c> for the held copy.
+    /// </summary>
+    private static HttpRequestMessage CreateMessage(DocumentRequest request)
+    {
+        var message = new HttpRequestMessage(HttpMethod.Get, request.Address);
+        foreach (var mediaType in request.MediaTypes)
+        {
+            var accept = new MediaTypeWithQualityHeaderValue(mediaType);
+            message.Headers.Accept.Add(accept);
+        }
+
+        if (request.ETag is not null)
+        {
+            message.Headers.TryAddWithoutValidation("If-None-Match", request.ETag);
+        }
+
+        return message;
+    }
+
+    /// <summary>
+    /// Sends the request and turns a transport failure into a <see cref="DiscoveryException"/>.
+    /// </summary>
+    private static async ValueTask<HttpResponseMessage> SendAsync(
+        HttpClient client,
+        HttpRequestMessage message,
+        Uri address,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await client.SendAsync(
+                message,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken
+            );
+        }
+        catch (HttpRequestException exception)
+            when (exception.InnerException is DiscoveryException refusal)
+        {
+            throw CreateFailure(
+                address,
+                "could not be reached, as its host resolves to no address a fetch may reach",
+                refusal.FailureCode,
+                exception
+            );
+        }
+        catch (HttpRequestException exception)
+        {
+            throw CreateFailure(
+                address,
+                "could not be fetched",
+                DiscoveryFailureCodes.FetchFailed,
+                exception
+            );
+        }
+        catch (TimeoutRejectedException exception)
+        {
+            var timeout = new TimeoutException(exception.Message, exception);
+            throw CreateFailure(
+                address,
+                "gave no answer within the timeouts",
+                DiscoveryFailureCodes.FetchFailed,
+                timeout
+            );
+        }
+    }
+
+    /// <summary>
+    /// Checks the media type and the charset of the answer against the accepted media types.
+    /// </summary>
+    private static bool IsAccepted(
+        MediaTypeHeaderValue? contentType,
+        IReadOnlyList<string> accepted
+    )
+    {
+        var mediaType = contentType?.MediaType;
+        if (contentType is null || mediaType is null)
+        {
+            return false;
+        }
+
+        var charSet = contentType.CharSet?.Trim('"');
+        if (
+            contentType.CharSet is not null
+            && !string.Equals(charSet, "utf-8", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
+        foreach (var candidate in accepted)
+        {
+            if (string.Equals(candidate, mediaType, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Reads the body up to the cap and parses it as a JSON object with no duplicate member.
+    /// </summary>
+    private static async ValueTask<JsonElement> ReadDocumentAsync(
+        HttpResponseMessage response,
+        Uri address,
+        int maxBytes,
+        CancellationToken cancellationToken
+    )
+    {
+        var contentLength = response.Content.Headers.ContentLength;
+        if (contentLength is { } declared && declared > maxBytes)
+        {
+            throw CreateTooLarge(address, maxBytes);
+        }
+
+        using var body = BufferFactory.CreatePooledBufferWriter(isSensitive: false, ReadChunkSize);
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+
+        var total = 0L;
+        while (true)
+        {
+            var memory = body.GetMemory(ReadChunkSize);
+            var read = await stream.ReadAsync(memory, cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            body.Advance(read);
+            total += read;
+            if (total > maxBytes)
+            {
+                throw CreateTooLarge(address, maxBytes);
+            }
+        }
+
+        JsonElement document;
+        try
+        {
+            document = JsonElement.Parse(body.AsReadOnlySequence, ParseOptions);
+        }
+        catch (JsonException exception)
+        {
+            throw CreateFailure(
+                address,
+                "is not valid JSON",
+                DiscoveryFailureCodes.DocumentInvalid,
+                exception
+            );
+        }
+
+        if (document.ValueKind != JsonValueKind.Object)
+        {
+            throw CreateFailure(
+                address,
+                "is not a JSON object",
+                DiscoveryFailureCodes.DocumentInvalid
+            );
+        }
+
+        return document;
+    }
+
+    private static DiscoveryException CreateTooLarge(Uri address, int maxBytes)
+    {
+        return CreateFailure(
+            address,
+            $"is larger than {maxBytes} bytes",
+            DiscoveryFailureCodes.ResponseTooLarge
+        );
+    }
+
+    private static DiscoveryException CreateFailure(
+        Uri address,
+        string reason,
+        string failureCode,
+        Exception? inner = null
+    )
+    {
+        var redacted = DiscoveryAddress.Redact(address);
+        var message = $"The document at {redacted} {reason}.";
+        return inner is null
+            ? new DiscoveryException(message) { FailureCode = failureCode }
+            : new DiscoveryException(message, inner) { FailureCode = failureCode };
+    }
+}

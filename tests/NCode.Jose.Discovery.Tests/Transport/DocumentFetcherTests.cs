@@ -1,0 +1,307 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using NCode.Buffers;
+using NCode.Jose.Discovery.Transport;
+using Polly.Timeout;
+
+namespace NCode.Jose.Discovery.Tests.Transport;
+
+/// <summary>
+/// Provides unit tests for the <see cref="DocumentFetcher"/> class and its request and answer types.
+/// </summary>
+public class DocumentFetcherTests : IDisposable
+{
+    private const string KeySetJson = """{"keys":[]}""";
+
+    private static Uri Address { get; } = new("https://issuer.example/jwks?tenant=1");
+
+    private DiscoveryOptions Settings { get; } = new();
+    private StubHttpMessageHandler DefaultStub { get; } = new();
+    private StubHttpMessageHandler PrivateStub { get; } = new();
+    private ServiceProvider Services { get; }
+    private DocumentFetcher Fetcher { get; }
+
+    public DocumentFetcherTests()
+    {
+        var services = new ServiceCollection();
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.Default)
+            .ConfigurePrimaryHttpMessageHandler(() => DefaultStub);
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.PrivateNetwork)
+            .ConfigurePrimaryHttpMessageHandler(() => PrivateStub);
+        Services = services.BuildServiceProvider();
+
+        var factory = Services.GetRequiredService<IHttpClientFactory>();
+        var optionsAccessor = new OptionsWrapper<DiscoveryOptions>(Settings);
+        Fetcher = new DocumentFetcher(factory, optionsAccessor);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Services.Dispose();
+        DefaultStub.Dispose();
+        PrivateStub.Dispose();
+    }
+
+    private static DocumentRequest CreateRequest(
+        string? etag = null,
+        bool allowPrivateNetwork = false
+    )
+    {
+        string[] mediaTypes = [DiscoveryMediaTypes.JwkSet, DiscoveryMediaTypes.Json];
+        return new DocumentRequest(Address, allowPrivateNetwork, mediaTypes, etag);
+    }
+
+    private static HttpResponseMessage CreateResponse(string body, string? contentType)
+    {
+        var content = new StringContent(body, SecureEncoding.UTF8);
+        content.Headers.ContentType = contentType is null
+            ? null
+            : MediaTypeHeaderValue.Parse(contentType);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    }
+
+    private static HttpResponseMessage CreateStatus(HttpStatusCode status)
+    {
+        return new HttpResponseMessage(status);
+    }
+
+    private async ValueTask<DiscoveryException> FetchFailureAsync(
+        DocumentRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        return await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchAsync(request, cancellationToken)
+        );
+    }
+
+    #region FetchAsync Tests
+
+    [Fact]
+    public async Task FetchAsync_WhenTheAnswerIsAKeySet_ReturnsTheDocumentItsLifetimeAndETag()
+    {
+        var response = StubHttpMessageHandler.Json(KeySetJson);
+        response.Headers.CacheControl = new CacheControlHeaderValue
+        {
+            MaxAge = TimeSpan.FromSeconds(7200),
+        };
+        response.Headers.ETag = new EntityTagHeaderValue("\"v1\"");
+        DefaultStub.Enqueue(response);
+
+        var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.False(fetched.NotModified);
+        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(TimeSpan.FromHours(2), fetched.Lifetime);
+        Assert.Equal("\"v1\"", fetched.ETag);
+        var sent = Assert.Single(DefaultStub.Requests);
+        Assert.Equal(HttpMethod.Get, sent.Method);
+        Assert.Equal(Address, sent.RequestUri);
+        Assert.Equal("application/jwk-set+json, application/json", sent.Headers.Accept.ToString());
+        Assert.Empty(sent.Headers.IfNoneMatch);
+        Assert.Empty(PrivateStub.Requests);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheServerConfirmsTheHeldCopy_ReturnsNotModifiedWithTheETag()
+    {
+        DefaultStub.Enqueue(CreateStatus(HttpStatusCode.NotModified));
+
+        var fetched = await Fetcher.FetchAsync(CreateRequest("\"v1\""), CancellationToken.None);
+
+        Assert.True(fetched.NotModified);
+        Assert.Equal("\"v1\"", fetched.ETag);
+        Assert.Equal(Settings.DefaultLifetime, fetched.Lifetime);
+        var sent = Assert.Single(DefaultStub.Requests);
+        Assert.Equal("\"v1\"", sent.Headers.IfNoneMatch.ToString());
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenThePrivateNetworkIsAllowed_UsesThePrivateNetworkClient()
+    {
+        PrivateStub.Enqueue(StubHttpMessageHandler.Json(KeySetJson));
+
+        var fetched = await Fetcher.FetchAsync(
+            CreateRequest(allowPrivateNetwork: true),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Single(PrivateStub.Requests);
+        Assert.Empty(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheAddressIsNotHttps_ThrowsAddressRefusedWithoutARequest()
+    {
+        var address = new Uri("http://issuer.example/jwks");
+        string[] mediaTypes = [DiscoveryMediaTypes.JwkSet];
+        var request = new DocumentRequest(address, false, mediaTypes, null);
+
+        var exception = await FetchFailureAsync(request, CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+        Assert.Equal(
+            "The document at http://issuer.example/jwks is not an absolute https address without user information or a fragment.",
+            exception.Message
+        );
+        Assert.Empty(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheHostIsRefused_ThrowsTheRefusalsCodeAroundIt()
+    {
+        var refusal = new DiscoveryException("refused")
+        {
+            FailureCode = DiscoveryFailureCodes.AddressRefused,
+        };
+        var failure = new HttpRequestException("connect failed", refusal);
+        DefaultStub.Enqueue((_, _) => Task.FromException<HttpResponseMessage>(failure));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks could not be reached, as its host resolves to no address a fetch may reach.",
+            exception.Message
+        );
+        Assert.Same(failure, exception.InnerException);
+        Assert.Same(refusal, failure.InnerException);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheRequestFails_ThrowsFetchFailedWithoutTheQuery()
+    {
+        var failure = new HttpRequestException("boom");
+        DefaultStub.Enqueue((_, _) => Task.FromException<HttpResponseMessage>(failure));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks could not be fetched.",
+            exception.Message
+        );
+        Assert.Same(failure, exception.InnerException);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheTimeoutsRejectTheRequest_ThrowsFetchFailedAroundATimeout()
+    {
+        var rejected = new TimeoutRejectedException("timed out");
+        DefaultStub.Enqueue((_, _) => Task.FromException<HttpResponseMessage>(rejected));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks gave no answer within the timeouts.",
+            exception.Message
+        );
+        var timeout = Assert.IsType<TimeoutException>(exception.InnerException);
+        Assert.Same(rejected, timeout.InnerException);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheAnswerIsARedirect_ThrowsRedirectRefused()
+    {
+        DefaultStub.Enqueue(CreateStatus(HttpStatusCode.Found));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.RedirectRefused, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.NotModified)]
+    public async Task FetchAsync_WhenTheStatusIsNotAnAnswer_ThrowsFetchFailed(HttpStatusCode status)
+    {
+        DefaultStub.Enqueue(CreateStatus(status));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(
+            $"The document at https://issuer.example/jwks answered {(int)status}.",
+            exception.Message
+        );
+    }
+
+    [Theory]
+    [InlineData("text/html")]
+    [InlineData("application/jwt")]
+    [InlineData("application/json; charset=iso-8859-1")]
+    [InlineData(null)]
+    public async Task FetchAsync_WhenTheContentTypeIsNotAccepted_ThrowsContentTypeRefused(
+        string? contentType
+    )
+    {
+        DefaultStub.Enqueue(CreateResponse(KeySetJson, contentType));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.ContentTypeRefused, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("application/json; charset=utf-8")]
+    [InlineData("Application/JWK-Set+JSON; charset=\"UTF-8\"")]
+    public async Task FetchAsync_WhenTheContentTypeIsAccepted_ReturnsTheDocument(string contentType)
+    {
+        DefaultStub.Enqueue(CreateResponse(KeySetJson, contentType));
+
+        var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheContentLengthPassesTheCap_ThrowsResponseTooLarge()
+    {
+        Settings.MaxResponseSizeBytes = 16;
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json("""{"keys":[],"padding":"0123456789"}"""));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.ResponseTooLarge, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheBodyPassesTheCapAgainstItsContentLength_ThrowsResponseTooLarge()
+    {
+        Settings.MaxResponseSizeBytes = 16;
+        var response = StubHttpMessageHandler.Json("""{"keys":[],"padding":"0123456789"}""");
+        response.Content.Headers.ContentLength = 4;
+        DefaultStub.Enqueue(response);
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.ResponseTooLarge, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("""{"keys":[],"keys":[]}""")]
+    public async Task FetchAsync_WhenTheBodyIsNotAJsonObject_ThrowsDocumentInvalid(string body)
+    {
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(body));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+    }
+
+    #endregion
+}

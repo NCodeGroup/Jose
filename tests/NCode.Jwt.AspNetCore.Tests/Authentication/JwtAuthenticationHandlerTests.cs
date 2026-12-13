@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
+using NCode.Jose.Discovery;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
@@ -880,6 +881,84 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         await AssertInvalidTokenAsync(response, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorityIsUnreachable_Answers503WithAProblemDetailsBody()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var key = host.CreateKey("key-1");
+        host.MakeUnreachable();
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"fetch_failed"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorityIsUnreachable_SendsNoChallenge()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var key = host.CreateKey("key-1");
+        host.MakeUnreachable();
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthoritysMetadataNamesAnotherIssuer_Answers503WithIssuerMismatch()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var key = host.CreateKey("key-1");
+        host.Publish(key);
+        host.ServeIssuer("https://issuer.example/");
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"issuer_mismatch"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorityIsUnreachable_OnChallengeSeesTheOutage()
+    {
+        string? error = "unset";
+        var statusCode = 0;
+        Exception? failure = null;
+        await using var host = await AuthorityTestHost.StartAsync(
+            options =>
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    error = context.Error;
+                    statusCode = context.StatusCode;
+                    failure = context.AuthenticateFailure;
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var key = host.CreateKey("key-1");
+        host.MakeUnreachable();
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Null(error);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, statusCode);
+        Assert.IsType<DiscoveryException>(failure?.InnerException);
     }
 
     #endregion

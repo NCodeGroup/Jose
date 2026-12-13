@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Net;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using NCode.Jose.DPoP;
+using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Logging;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
@@ -490,5 +494,262 @@ public class DPoPAuthenticationHandlerTests
         );
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenIsNotBound_RaisesOnAuthenticationFailedWithTheBindingMismatch()
+    {
+        string? failureCode = null;
+        var tokenIsValid = false;
+        string? proofFailureCode = null;
+        await using var host = await DPoPTestHost.StartAsync(
+            options =>
+                options.Events.OnAuthenticationFailed = (context, _) =>
+                {
+                    failureCode = context.FailureCode;
+                    tokenIsValid = context.ValidationResult?.IsValid == true;
+                    proofFailureCode = context.ProofValidationResult?.FailureCode;
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(null, CancellationToken.None);
+        var proof = await host.CreateProofAsync(
+            host.ProofCredentials,
+            HttpMethod.Get,
+            "/orders",
+            token,
+            null,
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            $"DPoP {token}",
+            [proof],
+            CancellationToken.None
+        );
+
+        AssertChallenge(response, InvalidToken);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, failureCode);
+        Assert.True(tokenIsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, proofFailureCode);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenOnTokenValidatedReplacesThePrincipal_AuthenticatesIt()
+    {
+        var proofIsValid = false;
+        await using var host = await DPoPTestHost.StartAsync(
+            options =>
+                options.Events.OnTokenValidated = (context, _) =>
+                {
+                    proofIsValid = context.ProofValidationResult.IsValid;
+                    context.Principal = new ClaimsPrincipal(
+                        new ClaimsIdentity([new Claim("sub", "bob")], "test")
+                    );
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/orders",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(proofIsValid);
+        Assert.Equal("bob", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
     #endregion
+
+    #region HandleChallengeAsync Tests
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenNoCredentials_ListsTheProofAlgorithms()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.ProofAlgorithms = ["ES256", "PS256"],
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            null,
+            [],
+            CancellationToken.None
+        );
+
+        AssertChallenge(response, "DPoP algs=\"ES256 PS256\"");
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenDPoPHasNoToken_AnswersInvalidRequest()
+    {
+        await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            "DPoP",
+            [],
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            ["DPoP error=\"invalid_request\", algs=\"ES256\""],
+            response.Headers.GetValues(WwwAuthenticate)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheReplayCacheCannotAnswer_Answers503WithItsCode()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            _ => { },
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/orders",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheNonceServiceCannotAnswer_Answers503WithItsCode()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.RequireNonce = true,
+            services => services.AddSingleton<IDPoPNonceService, ThrowingNonceService>(),
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/orders",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"nonce_service_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenANonceIsRequired_OnChallengeSeesTheNonce()
+    {
+        string? error = null;
+        var statusCode = 0;
+        string? nonce = null;
+        await using var host = await DPoPTestHost.StartAsync(
+            options =>
+            {
+                options.RequireNonce = true;
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    error = context.Error;
+                    statusCode = context.StatusCode;
+                    nonce = context.Nonce;
+                    return ValueTask.CompletedTask;
+                };
+            },
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/orders",
+            CancellationToken.None
+        );
+
+        Assert.Equal("use_dpop_nonce", error);
+        Assert.Equal(StatusCodes.Status401Unauthorized, statusCode);
+        Assert.NotNull(nonce);
+        Assert.Equal(nonce, Assert.Single(response.Headers.GetValues("DPoP-Nonce")));
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenOnChallengeHandlesTheResponse_WritesNothing()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options =>
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status418ImATeapot;
+                    context.HandleResponse();
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            null,
+            [],
+            CancellationToken.None
+        );
+
+        Assert.Equal(StatusCodes.Status418ImATeapot, (int)response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+    }
+
+    #endregion
+
+    #region HandleForbiddenAsync Tests
+
+    [Fact]
+    public async Task HandleForbiddenAsync_WhenTheUserLacksTheRole_Answers403WithoutAChallenge()
+    {
+        await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/admin",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+    }
+
+    #endregion
+
+    /// <summary>
+    /// A nonce service that cannot answer: every call throws, as an unreachable service does.
+    /// </summary>
+    private sealed class ThrowingNonceService : IDPoPNonceService
+    {
+        /// <inheritdoc />
+        public ValueTask<string> IssueNonceAsync(CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The nonce service is unreachable.");
+
+        /// <inheritdoc />
+        public ValueTask<DPoPNonceValidationResult> ValidateNonceAsync(
+            string? nonce,
+            CancellationToken cancellationToken
+        ) => throw new InvalidOperationException("The nonce service is unreachable.");
+    }
 }

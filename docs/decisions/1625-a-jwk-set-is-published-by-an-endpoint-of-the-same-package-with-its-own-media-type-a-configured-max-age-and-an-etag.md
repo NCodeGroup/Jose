@@ -51,10 +51,10 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
    [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
    decision 4.
 3. **Options.** `JsonWebKeySetEndpointOptions` has `KeyCollectionProvider`, an `ISecretKeyCollectionProvider`, or null
-   for the registered one, and `CacheMaxAge`, 1 hour by default; a `CacheMaxAge` below zero or above 1 day, the longest
-   a relying party of this product holds a set
+   for the registered one, and `CacheMaxAge`, 1 hour by default; a `CacheMaxAge` below zero or above 1 day, the default
+   `MaximumLifetime` of a relying party of this product
    ([ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
-   decision 1), throws `ArgumentOutOfRangeException` as the endpoint maps.
+   decisions 1 and 9), throws `ArgumentOutOfRangeException` as the endpoint maps.
 4. **The keys.** Each key of the provider's `Collection`, in its order, unless `IsExpired` holds at the
    `TimeProvider`'s time, exported by its projection's `ExportPublicKey`; a key whose type has no projection, or whose
    export is null, is left out. The set is a `JsonWebKeySet` written with `ToJsonString()`, built for each request.
@@ -83,12 +83,14 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
 ## Consequences
 
 - A relying party revalidates for a 304; a host publishes a key at least `CacheMaxAge` before it activates, and at
-  least ADR-1616's `MinimumLifetime` for a relying party of this product, so a relying party that caches the set sees
-  it in time.
+  least the default `MinimumLifetime` of a relying party of this product (ADR-1616 decisions 1 and 9), so a relying
+  party that caches the set sees it in time.
 - Smell: a private member or an expired key in the set, a `charset` parameter, or a CORS policy the package sets.
 
 ## References
 
+- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+  — registration proves every prerequisite through marker builders
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) — a
   JSON Web Key holds only public members
 - [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)

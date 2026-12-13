@@ -5,6 +5,7 @@ using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Cwt.Claims;
+using NCode.Cwt.Telemetry;
 
 namespace NCode.Cwt.Issuance;
 
@@ -17,7 +18,9 @@ namespace NCode.Cwt.Issuance;
 internal class DefaultCwtIssuer(
     ICoseSerializer serializer,
     ICoseKeyConverter keyConverter,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    ICoseAlgorithmCatalog algorithmCatalog,
+    CwtMetrics metrics
 ) : ICwtIssuer
 {
     // Major type 6 with a one-byte argument (RFC 8949 §3.1), which carries tag 61.
@@ -27,8 +30,80 @@ internal class DefaultCwtIssuer(
     private ICoseKeyConverter KeyConverter { get; } = keyConverter;
     private TimeProvider TimeProvider { get; } = timeProvider;
 
+    /// <summary>
+    /// Gets the registered COSE algorithms.
+    /// </summary>
+    private ICoseAlgorithmCatalog AlgorithmCatalog { get; } = algorithmCatalog;
+
+    /// <summary>
+    /// Gets the <see cref="CwtMetrics"/> that records each issuance's duration and span.
+    /// </summary>
+    private CwtMetrics Metrics { get; } = metrics;
+
     /// <inheritdoc />
-    public async ValueTask<byte[]> IssueAsync(
+    // One check, and no extra state machine when nothing listens (ADR-1639).
+    public ValueTask<byte[]> IssueAsync(
+        CwtIssuanceParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Issue.IsEnabled)
+            return IssueTokenAsync(parameters, cancellationToken);
+
+        return IssueMeasuredAsync(parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Issues a CWT and records the issuance's duration and span inside this asynchronous method, so the caller's
+    /// current activity is unchanged.
+    /// </summary>
+    /// <param name="parameters">The claims and the protection of the token.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The encoded token.</returns>
+    private async ValueTask<byte[]> IssueMeasuredAsync(
+        CwtIssuanceParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetAlgorithmTag(parameters);
+        var measurement = Metrics.Issue.Start(algorithm);
+        byte[] token;
+        try
+        {
+            token = await IssueTokenAsync(parameters, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return token;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the algorithm of a token's outermost layer: the content encryption algorithm of an
+    /// encrypted token, and otherwise its signature or message authentication code algorithm.
+    /// </summary>
+    /// <param name="parameters">The parameters, or <see langword="null"/>.</param>
+    /// <returns>The registered algorithm's name, or <see cref="CwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(CwtIssuanceParameters? parameters)
+    {
+        var algorithm = parameters?.EncryptionCredentials?.Algorithm
+            ?? parameters?.EncryptionRecipients?.ContentAlgorithm
+            ?? parameters?.Credentials?.Algorithm;
+        return CwtMetrics.GetAlgorithmTag(AlgorithmCatalog, algorithm?.Identifier);
+    }
+
+    /// <summary>
+    /// Issues a CWT.
+    /// </summary>
+    /// <param name="parameters">The claims and the protection of the token.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The encoded token.</returns>
+    private async ValueTask<byte[]> IssueTokenAsync(
         CwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )

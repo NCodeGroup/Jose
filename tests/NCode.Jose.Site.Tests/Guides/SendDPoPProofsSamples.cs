@@ -121,7 +121,7 @@ public class SendDPoPProofsSamples
         var server = new NonceServerHandler();
         await using var provider = CreateProvider(dpopKey, server);
         var httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-        var accessToken = "access-token-1";
+        const string accessToken = "access-token-1";
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteDPoPRequest

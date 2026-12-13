@@ -1,0 +1,68 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Buffers;
+using Microsoft.Extensions.Primitives;
+
+namespace NCode.Jwt.AspNetCore.Authentication;
+
+// RFC 6750 §2.1 and RFC 9110 §11.1; see ADR-1622 decision 5.
+/// <summary>
+/// Reads the bearer token of the <c>Authorization</c> header values of a request.
+/// </summary>
+internal static class BearerTokenReader
+{
+    /// <summary>
+    /// The name of the authentication scheme in the <c>Authorization</c> header.
+    /// </summary>
+    private const string Scheme = "Bearer";
+
+    /// <summary>
+    /// The characters of the <c>b64token</c> syntax, without its trailing <c>=</c> characters.
+    /// </summary>
+    private static SearchValues<char> TokenCharacters { get; } =
+        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~+/");
+
+    /// <summary>
+    /// Reads the bearer token of the <c>Authorization</c> header values of a request.
+    /// </summary>
+    /// <param name="authorization">The <c>Authorization</c> header values of the request.</param>
+    /// <param name="token">The token when the result is <see cref="BearerTokenStatus.Found"/>, otherwise empty.</param>
+    /// <returns>What the header holds for the <c>Bearer</c> scheme.</returns>
+    public static BearerTokenStatus Read(StringValues authorization, out string token)
+    {
+        token = string.Empty;
+
+        if (authorization.Count == 0)
+            return BearerTokenStatus.None;
+
+        if (authorization.Count > 1)
+            return BearerTokenStatus.Malformed;
+
+        var value = (authorization[0] ?? string.Empty).AsSpan();
+        if (!value.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase))
+            return BearerTokenStatus.None;
+
+        var rest = value[Scheme.Length..];
+        if (!rest.IsEmpty && rest[0] != ' ')
+            return BearerTokenStatus.None;
+
+        var credentials = rest.TrimStart(' ');
+        if (!IsToken(credentials))
+            return BearerTokenStatus.Malformed;
+
+        token = credentials.ToString();
+        return BearerTokenStatus.Found;
+    }
+
+    /// <summary>
+    /// Determines whether a value has the <c>b64token</c> syntax.
+    /// </summary>
+    /// <param name="value">The value to check.</param>
+    /// <returns><see langword="true"/> when the value has the <c>b64token</c> syntax.</returns>
+    private static bool IsToken(ReadOnlySpan<char> value)
+    {
+        var body = value.TrimEnd('=');
+        return body.Length > 0 && !body.ContainsAnyExcept(TokenCharacters);
+    }
+}

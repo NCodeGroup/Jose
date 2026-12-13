@@ -281,5 +281,25 @@ public class DefaultJwtValidatorTelemetryTests
         Assert.Equal("System.ArgumentException", tags["error.type"]);
     }
 
+    [Fact]
+    public async Task ValidateAsync_WhenNoMeterFactoryIsRegistered_StillStartsTheSpan()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        await using var provider = services.BuildServiceProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateTokenAsync(provider, key, CancellationToken.None);
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var parameters = CreateParameters(key);
+        using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
+
+        var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+        var span = spans.Single(spans.Parent, "ncode.jwt.validate");
+        Assert.Equal("HS256", span.GetTagItem("ncode.jose.algorithm"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
     #endregion
 }

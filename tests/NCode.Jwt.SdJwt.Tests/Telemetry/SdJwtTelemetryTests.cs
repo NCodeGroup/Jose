@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Presentation;
@@ -171,6 +172,21 @@ public class SdJwtTelemetryTests
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
         Assert.Equal("System.ArgumentException", tags["error.type"]);
+    }
+
+    [Fact]
+    public async Task IssueAsync_WhenNoMeterFactoryIsRegistered_StillStartsTheSpan()
+    {
+        await using var host = new SdJwtTestHost(configureServices: services =>
+            services.RemoveAll<IMeterFactory>()
+        );
+        using var spans = new SpanCapture(SdJwtTelemetry.ActivitySourceName);
+
+        await IssueAsync(host, CancellationToken.None);
+
+        var span = spans.Single(spans.Parent, "ncode.jwt.sd_jwt.issue");
+        Assert.Equal("ES256", span.GetTagItem("ncode.jose.algorithm"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
     }
 
     #endregion
@@ -364,17 +380,8 @@ public class SdJwtTelemetryTests
     [Fact]
     public async Task VerifyAsync_WhenTheCallersTokenIsCanceled_RecordsCanceled()
     {
-        var handler = new Mock<IJwtValidationHandler>();
-        handler
-            .Setup(mock =>
-                mock.HandleAsync(It.IsAny<JwtValidationContext>(), It.IsAny<CancellationToken>())
-            )
-            .Returns(
-                (JwtValidationContext _, CancellationToken token) =>
-                    ValueTask.FromException(new OperationCanceledException(token))
-            );
         await using var host = new SdJwtTestHost(configureServices: services =>
-            services.AddSingleton(handler.Object)
+            services.AddSingleton<IJwtValidationHandler, CancelingValidationHandler>()
         );
         var sdJwt = await IssueAsync(host, CancellationToken.None);
         var presentation = await PresentAsync(host, sdJwt, CancellationToken.None);
@@ -393,4 +400,22 @@ public class SdJwtTelemetryTests
     }
 
     #endregion
+
+    /// <summary>
+    /// A validation handler that throws an <see cref="OperationCanceledException"/> for the caller's token, as a handler
+    /// that observes a canceled token does.
+    /// </summary>
+    private sealed class CancelingValidationHandler : IJwtValidationHandler
+    {
+        /// <summary>
+        /// Throws an <see cref="OperationCanceledException"/> for the caller's token.
+        /// </summary>
+        /// <param name="context">The validation context.</param>
+        /// <param name="cancellationToken">The caller's token.</param>
+        /// <returns>A faulted task.</returns>
+        public ValueTask HandleAsync(
+            JwtValidationContext context,
+            CancellationToken cancellationToken
+        ) => ValueTask.FromException(new OperationCanceledException(cancellationToken));
+    }
 }

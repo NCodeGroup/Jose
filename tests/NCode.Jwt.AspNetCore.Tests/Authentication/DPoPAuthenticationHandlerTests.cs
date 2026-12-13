@@ -7,9 +7,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.DPoP;
 using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Logging;
+using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
@@ -564,6 +566,93 @@ public class DPoPAuthenticationHandlerTests
         Assert.Equal("bob", await response.Content.ReadAsStringAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenThePreviousNonceIsAccepted_AnswersWithTheCurrentNonce()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.RequireNonce = true,
+            CancellationToken.None
+        );
+        var time = (FakeTimeProvider)host.App.Services.GetRequiredService<TimeProvider>();
+        var jkt = await host.GetThumbprintAsync(host.ProofCredentials, CancellationToken.None);
+        var firstToken = await host.IssueAsync(jkt, CancellationToken.None);
+        var firstProof = await host.CreateProofAsync(
+            host.ProofCredentials,
+            HttpMethod.Get,
+            "/orders",
+            firstToken,
+            null,
+            CancellationToken.None
+        );
+        using var asked = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            $"DPoP {firstToken}",
+            [firstProof],
+            CancellationToken.None
+        );
+        var previous = Assert.Single(asked.Headers.GetValues("DPoP-Nonce"));
+        time.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+        var token = await host.IssueAsync(jkt, CancellationToken.None);
+        var proof = await host.CreateProofAsync(
+            host.ProofCredentials,
+            HttpMethod.Get,
+            "/orders",
+            token,
+            previous,
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            $"DPoP {token}",
+            [proof],
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var current = Assert.Single(response.Headers.GetValues("DPoP-Nonce"));
+        Assert.NotEqual(previous, current);
+        Assert.Equal(["no-store"], response.Headers.GetValues("Cache-Control"));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenSaveTokenIsSet_KeepsTheToken()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.SaveToken = true,
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/token",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(CancellationToken.None);
+        Assert.Equal(3, body.Split('.').Length);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenSaveTokenIsNotSet_KeepsNoToken()
+    {
+        await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/token",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("none", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
     #endregion
 
     #region HandleChallengeAsync Tests
@@ -713,6 +802,41 @@ public class DPoPAuthenticationHandlerTests
 
         Assert.Equal(StatusCodes.Status418ImATeapot, (int)response.StatusCode);
         Assert.False(response.Headers.Contains(WwwAuthenticate));
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheReplayCacheCannotAnswerForTheToken_Answers503WithItsCode()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            options => options.ValidationParameters.ValidateTokenReplay(),
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+        var jkt = await host.GetThumbprintAsync(host.ProofCredentials, CancellationToken.None);
+        var token = await host.IssueAsync(jkt, "token-1", CancellationToken.None);
+        var proof = await host.CreateProofAsync(
+            host.ProofCredentials,
+            HttpMethod.Get,
+            "/orders",
+            token,
+            null,
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            $"DPoP {token}",
+            [proof],
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
     }
 
     #endregion

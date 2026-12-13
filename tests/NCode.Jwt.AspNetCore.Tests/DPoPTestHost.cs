@@ -116,6 +116,14 @@ internal sealed class DPoPTestHost(
             [Authorize(AuthenticationSchemes = "Bearer,DPoP")]
             (ClaimsPrincipal user) => user.FindFirst("sub")?.Value
         );
+        app.MapGet("/token", [Authorize] async (HttpContext context) =>
+        {
+            var token = await context.GetTokenAsync(
+                DPoPAuthenticationDefaults.AuthenticationScheme,
+                "access_token"
+            );
+            return token ?? "none";
+        });
         app.MapGet("/result", async (HttpContext context) =>
         {
             var result = await context.AuthenticateAsync(
@@ -191,9 +199,22 @@ internal sealed class DPoPTestHost(
         return validated.JwkThumbprint;
     }
 
-    public async ValueTask<string> IssueAsync(
+    public ValueTask<string> IssueAsync(
         string? jkt,
         TimeSpan expiresIn,
+        CancellationToken cancellationToken
+    ) => IssueAsync(jkt, expiresIn, null, cancellationToken);
+
+    public ValueTask<string> IssueAsync(
+        string? jkt,
+        string jti,
+        CancellationToken cancellationToken
+    ) => IssueAsync(jkt, TimeSpan.FromMinutes(5), jti, cancellationToken);
+
+    private async ValueTask<string> IssueAsync(
+        string? jkt,
+        TimeSpan expiresIn,
+        string? jti,
         CancellationToken cancellationToken
     )
     {
@@ -207,14 +228,12 @@ internal sealed class DPoPTestHost(
         var expires = now + expiresIn;
         var issuedAt = expires < now ? expires.AddMinutes(-10) : now;
 
-        Dictionary<string, object>? extraPayloadClaims = null;
+        var extraPayloadClaims = new Dictionary<string, object>();
         if (jkt is not null)
-        {
-            extraPayloadClaims = new Dictionary<string, object>
-            {
-                ["cnf"] = JsonElement.Parse($$"""{"jkt":"{{jkt}}"}"""),
-            };
-        }
+            extraPayloadClaims["cnf"] = JsonElement.Parse($$"""{"jkt":"{{jkt}}"}""");
+
+        if (jti is not null)
+            extraPayloadClaims["jti"] = jti;
 
         var parameters = new JwtEncodingParameters
         {

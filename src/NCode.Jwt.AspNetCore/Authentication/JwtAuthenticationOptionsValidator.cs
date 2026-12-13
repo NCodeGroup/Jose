@@ -57,7 +57,7 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
     /// </summary>
     /// <param name="requirements">The requirements to search.</param>
     /// <returns><see langword="true"/> when one requires an expiration time.</returns>
-    private static bool HasLifetime(List<IJwtValidationRequirement> requirements)
+    private static bool HasLifetime(IReadOnlyList<IJwtValidationRequirement> requirements)
     {
         foreach (var requirement in requirements)
         {
@@ -75,7 +75,7 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
     /// <param name="claimName">The name of the payload claim.</param>
     /// <returns><see langword="true"/> when one requires a value of the payload claim.</returns>
     private static bool HasPayloadClaim(
-        List<IJwtValidationRequirement> requirements,
+        IReadOnlyList<IJwtValidationRequirement> requirements,
         string claimName
     )
     {

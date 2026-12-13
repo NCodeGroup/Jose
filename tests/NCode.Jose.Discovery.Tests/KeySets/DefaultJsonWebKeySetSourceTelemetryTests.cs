@@ -1,11 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose.Discovery.KeySets;
+using NCode.Jose.Discovery.Tests.Telemetry;
 
 namespace NCode.Jose.Discovery.Tests.KeySets;
 
@@ -27,12 +29,35 @@ public class DefaultJsonWebKeySetSourceTelemetryTests
     private const string Lookups = "ncode.jose.discovery.lookups";
 
     /// <summary>
+    /// The name of the fetch duration histogram, as ADR-1637 decision 1 gives it.
+    /// </summary>
+    private const string FetchDuration = "ncode.jose.discovery.fetch.duration";
+
+    /// <summary>
+    /// The name of the fetch span, the histogram's name without <c>.duration</c>.
+    /// </summary>
+    private const string FetchSpan = "ncode.jose.discovery.fetch";
+
+    /// <summary>
+    /// A key identifier whose text no measurement or span may hold.
+    /// </summary>
+    private const string KeyIdText = "kid-text-3b7a";
+
+    /// <summary>
     /// Collects the lookups that the host's meter factory counts.
     /// </summary>
     /// <param name="host">The host whose meter factory holds the meter.</param>
     /// <returns>The collector.</returns>
     private static MetricCollector<long> CreateLookupCollector(DiscoveryTestHost host) =>
         new(host.Services.GetRequiredService<IMeterFactory>(), MeterName, Lookups);
+
+    /// <summary>
+    /// Collects the fetch durations that the host's meter factory records.
+    /// </summary>
+    /// <param name="host">The host whose meter factory holds the meter.</param>
+    /// <returns>The collector.</returns>
+    private static MetricCollector<double> CreateFetchCollector(DiscoveryTestHost host) =>
+        new(host.Services.GetRequiredService<IMeterFactory>(), MeterName, FetchDuration);
 
     /// <summary>
     /// Queues a key set that holds one signing key with the given key identifier.
@@ -224,6 +249,158 @@ public class DefaultJsonWebKeySetSourceTelemetryTests
         );
 
         Assert.Empty(lookups.GetMeasurementSnapshot());
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFetchSucceeds_RecordsTheFetchDurationAndSpan()
+    {
+        await using var host = new DiscoveryTestHost();
+        using var fetches = CreateFetchCollector(host);
+        EnqueueKeySet(host, "key-1");
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+
+        await host.Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        var tags = Assert.Single(fetches.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, FetchSpan);
+        Assert.Equal("key_set", tags["ncode.jose.discovery.document"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.False(tags.ContainsKey("error.type"));
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("key_set", span.GetTagItem("ncode.jose.discovery.document"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFetchSucceeds_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new DiscoveryTestHost();
+        using var fetches = CreateFetchCollector(host);
+        EnqueueKeySet(host, "key-1");
+
+        await host.Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        var histogram = Assert.IsType<Histogram<double>>(fetches.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(14, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheCopyIsFresh_StartsNoSecondFetch()
+    {
+        await using var host = new DiscoveryTestHost();
+        using var fetches = CreateFetchCollector(host);
+        EnqueueKeySet(host, "key-1");
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+
+        await host.Source.GetKeysAsync("key-1", CancellationToken.None);
+        await host.Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Single(fetches.GetMeasurementSnapshot());
+        spans.Single(spans.Parent, FetchSpan);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFetchFails_RecordsTheFailureCode()
+    {
+        await using var host = new DiscoveryTestHost();
+        using var fetches = CreateFetchCollector(host);
+        EnqueueNotFound(host);
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await host.Source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+
+        var tags = Assert.Single(fetches.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, FetchSpan);
+        Assert.Equal("fetch_failed", exception.FailureCode);
+        Assert.Equal("fetch_failed", tags["error.type"]);
+        Assert.Equal("fetch_failed", span.GetTagItem("error.type"));
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFetchThrowsAnotherException_RecordsItsFullTypeName()
+    {
+        await using var host = new DiscoveryTestHost();
+        using var fetches = CreateFetchCollector(host);
+        host.Stub.Enqueue(
+            (_, _) =>
+                Task.FromException<HttpResponseMessage>(
+                    new InvalidOperationException("The handler failed.")
+                )
+        );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await host.Source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+
+        var tags = Assert.Single(fetches.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.InvalidOperationException", tags["error.type"]);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFetchFails_RecordsNoAddressKeyIdOrMessageText()
+    {
+        await using var host = new DiscoveryTestHost();
+        using var lookups = CreateLookupCollector(host);
+        using var fetches = CreateFetchCollector(host);
+        EnqueueNotFound(host);
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await host.Source.GetKeysAsync(KeyIdText, CancellationToken.None)
+        );
+
+        var span = spans.Single(spans.Parent, FetchSpan);
+        List<string> recorded = [span.OperationName, span.StatusDescription ?? ""];
+        recorded.AddRange(span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"));
+        var lookupTags = Assert.Single(lookups.GetMeasurementSnapshot()).Tags;
+        recorded.AddRange(lookupTags.Select(tag => $"{tag.Key}={tag.Value}"));
+        var fetchTags = Assert.Single(fetches.GetMeasurementSnapshot()).Tags;
+        recorded.AddRange(fetchTags.Select(tag => $"{tag.Key}={tag.Value}"));
+        string[] secrets = ["issuer.example", KeyIdText, exception.Message];
+        Assert.DoesNotContain(recorded, text => secrets.Any(secret => text.Contains(secret)));
+        Assert.Empty(span.Events);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheDocumentIsRequested_MakesTheFetchSpanCurrent()
+    {
+        await using var host = new DiscoveryTestHost();
+        var key = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, key);
+        Activity? requestActivity = null;
+        host.Stub.Enqueue(
+            (_, _) =>
+            {
+                requestActivity = Activity.Current;
+                return Task.FromResult(StubHttpMessageHandler.Json(keySet));
+            }
+        );
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+
+        await host.Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        var span = spans.Single(spans.Parent, FetchSpan);
+        Assert.Same(span, requestActivity);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenAwaited_LeavesTheCallersActivityCurrent()
+    {
+        await using var host = new DiscoveryTestHost();
+        EnqueueKeySet(host, "key-1");
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+        var callersActivity = Activity.Current;
+
+        await host.Source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
     }
 
     #endregion

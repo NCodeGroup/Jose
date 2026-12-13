@@ -61,28 +61,10 @@ public static class JwtValidationParametersDiscoveryExtensions
         }
         catch (DiscoveryException exception)
         {
-            throw new JwtValidationException(exception.Message, exception)
-            {
-                FailureCode = exception.FailureCode,
-            };
+            throw CreateFailure(exception);
         }
 
-        if (keyId is null)
-        {
-            return keys;
-        }
-
-        List<SecretKey>? named = null;
-        foreach (var key in keys)
-        {
-            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
-            {
-                named ??= [];
-                named.Add(key);
-            }
-        }
-
-        return named ?? (IEnumerable<SecretKey>)[];
+        return SelectNamed(keys, keyId);
     }
 
     /// <summary>
@@ -116,5 +98,47 @@ public static class JwtValidationParametersDiscoveryExtensions
         }
 
         return keyId;
+    }
+
+    /// <summary>
+    /// Keeps the keys whose <c>kid</c> is the one a token names.
+    /// </summary>
+    /// <param name="keys">The keys a source provided.</param>
+    /// <param name="keyId">The key identifier the token names, or <see langword="null"/> when it names none.</param>
+    /// <returns>The keys whose <c>kid</c> is the token's, or every key when the token names none.</returns>
+    private static IEnumerable<SecretKey> SelectNamed(
+        IReadOnlyCollection<SecretKey> keys,
+        string? keyId
+    )
+    {
+        if (keyId is null)
+        {
+            return keys;
+        }
+
+        List<SecretKey>? named = null;
+        foreach (var key in keys)
+        {
+            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
+            {
+                named ??= [];
+                named.Add(key);
+            }
+        }
+
+        return named ?? (IEnumerable<SecretKey>)[];
+    }
+
+    /// <summary>
+    /// Creates the validation failure that passes a discovery failure's code and message through.
+    /// </summary>
+    /// <param name="exception">The discovery failure.</param>
+    /// <returns>The <see cref="JwtValidationException"/> that carries the failure's code and message.</returns>
+    private static JwtValidationException CreateFailure(DiscoveryException exception)
+    {
+        return new JwtValidationException(exception.Message, exception)
+        {
+            FailureCode = exception.FailureCode,
+        };
     }
 }

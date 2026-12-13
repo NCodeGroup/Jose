@@ -62,6 +62,8 @@ internal static class DiscoveryPipeline
     /// <summary>
     /// Decides whether an attempt's outcome is a transient failure worth another attempt.
     /// </summary>
+    /// <param name="outcome">The outcome of one attempt: its response or its exception.</param>
+    /// <returns><see langword="true"/> when the attempt timed out or answered 408, 429 or a 5xx status.</returns>
     private static bool ShouldRetry(Outcome<HttpResponseMessage> outcome)
     {
         if (outcome.Exception is not null)

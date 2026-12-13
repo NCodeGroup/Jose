@@ -44,6 +44,9 @@ internal static class DocumentLifetime
     /// <summary>
     /// Reads the lifetime the response states, or the default lifetime when it states none.
     /// </summary>
+    /// <param name="response">The response whose headers state the lifetime.</param>
+    /// <param name="options">The discovery options that hold the default and the minimum lifetime.</param>
+    /// <returns>The lifetime before the bounds apply.</returns>
     private static TimeSpan Read(HttpResponseMessage response, DiscoveryOptions options)
     {
         var cacheControl = response.Headers.CacheControl;

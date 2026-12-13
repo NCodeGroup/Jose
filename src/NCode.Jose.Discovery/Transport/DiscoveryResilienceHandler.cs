@@ -12,6 +12,9 @@ namespace NCode.Jose.Discovery.Transport;
 internal class DiscoveryResilienceHandler(ResiliencePipeline<HttpResponseMessage> pipeline)
     : DelegatingHandler
 {
+    /// <summary>
+    /// Gets the resilience pipeline that every attempt and the whole call pass through.
+    /// </summary>
     private ResiliencePipeline<HttpResponseMessage> Pipeline { get; } = pipeline;
 
     /// <inheritdoc />
@@ -31,6 +34,9 @@ internal class DiscoveryResilienceHandler(ResiliencePipeline<HttpResponseMessage
     /// <summary>
     /// Sends one attempt of the request to the inner handler.
     /// </summary>
+    /// <param name="request">The request to send.</param>
+    /// <param name="cancellationToken">The token of the attempt, which its timeout also cancels.</param>
+    /// <returns>The inner handler's response to the attempt.</returns>
     private ValueTask<HttpResponseMessage> SendAttemptAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken

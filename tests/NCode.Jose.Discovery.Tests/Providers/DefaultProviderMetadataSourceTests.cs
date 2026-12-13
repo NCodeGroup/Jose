@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Discovery.KeySets;
+using NCode.Jose.Discovery.Logging;
 using NCode.Jose.Discovery.Providers;
 using NCode.Jose.Discovery.Transport;
 using NCode.Jose.JsonWebKeys;
@@ -236,27 +237,63 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         DefaultStub.Enqueue(CreateMetadata());
         EnqueueStatus(DefaultStub, HttpStatusCode.ServiceUnavailable);
         EnqueueStatus(DefaultStub, HttpStatusCode.ServiceUnavailable);
-        EnqueueStatus(DefaultStub, HttpStatusCode.ServiceUnavailable);
 
         var first = await Source.GetMetadataAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromHours(1));
         var afterOneHour = await Source.GetMetadataAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromMinutes(59));
         var afterOneHourFiftyNine = await Source.GetMetadataAsync(CancellationToken.None);
-        Time.Advance(TimeSpan.FromMinutes(1));
-        var exception = await GetMetadataFailureAsync(CancellationToken.None);
 
         Assert.Same(first, afterOneHour);
         Assert.Same(first, afterOneHourFiftyNine);
+        Assert.Equal(3, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetMetadataAsync_WhenTheRefreshFailsAfterTheStaleLifetime_ThrowsFetchFailed()
+    {
+        DefaultStub.Enqueue(CreateMetadata());
+        EnqueueStatus(DefaultStub, HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetMetadataAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(2));
+        var exception = await GetMetadataFailureAsync(CancellationToken.None);
+
         Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
-        Assert.Equal(4, DefaultStub.Requests.Count);
-        var records = SourceLogger.Collector.GetSnapshot();
-        Assert.Contains(records, record =>
-            record.Level == LogLevel.Warning && record.Id.Id == 1004
-        );
-        var last = records[^1];
-        Assert.Equal(LogLevel.Error, last.Level);
-        Assert.Equal(1005, last.Id.Id);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetMetadataAsync_WhenTheRefreshFailsWithinTheStaleLifetime_LogsOneWarning()
+    {
+        DefaultStub.Enqueue(CreateMetadata());
+        EnqueueStatus(DefaultStub, HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetMetadataAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromMinutes(119));
+        await Source.GetMetadataAsync(CancellationToken.None);
+        await Source.GetMetadataAsync(CancellationToken.None);
+
+        var record = Assert.Single(SourceLogger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Equal(EventIds.StaleMetadataServed, record.Id.Id);
+        Assert.Contains(DiscoveryFailureCodes.FetchFailed, record.Message);
+    }
+
+    [Fact]
+    public async Task GetMetadataAsync_WhenTheRefreshFailsAfterTheStaleLifetime_LogsOneError()
+    {
+        DefaultStub.Enqueue(CreateMetadata());
+        EnqueueStatus(DefaultStub, HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetMetadataAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(2));
+        await GetMetadataFailureAsync(CancellationToken.None);
+
+        var record = Assert.Single(SourceLogger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Error, record.Level);
+        Assert.Equal(EventIds.MetadataFetchFailed, record.Id.Id);
+        Assert.IsType<DiscoveryException>(record.Exception);
     }
 
     [Fact]

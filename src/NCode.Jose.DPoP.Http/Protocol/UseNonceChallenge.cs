@@ -3,6 +3,7 @@
 
 using System.Net;
 using System.Text.Json;
+using NCode.Buffers;
 
 namespace NCode.Jose.DPoP.Http.Protocol;
 
@@ -92,8 +93,10 @@ internal static class UseNonceChallenge
         }
 
         await content.LoadIntoBufferAsync(MaxErrorBodySize, cancellationToken);
-        var body = await content.ReadAsByteArrayAsync(cancellationToken);
-        return HasUseNonceError(body);
+
+        await using var body = BufferFactory.CreatePooledStream(isSensitive: false);
+        await content.CopyToAsync(body, cancellationToken);
+        return HasUseNonceError(body.WrittenSpan);
     }
 
     /// <summary>

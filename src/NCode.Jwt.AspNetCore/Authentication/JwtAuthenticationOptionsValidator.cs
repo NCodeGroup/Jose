@@ -16,40 +16,57 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, JwtAuthenticationOptions options)
     {
-        var parameters = options.ValidationParameters;
         var failures = new List<string>();
 
+        AddPolicyFailures("JWT", name, options.ValidationParameters, failures);
+
+        return failures.Count == 0
+            ? ValidateOptionsResult.Success
+            : ValidateOptionsResult.Fail(failures);
+    }
+
+    /// <summary>
+    /// Adds a failure for each part of the policy that the validation parameters of a scheme don't state: the
+    /// signature algorithms, a token lifetime that requires an expiration time, the issuer and the audience.
+    /// </summary>
+    /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
+    /// <param name="name">The name of the scheme that the failures name.</param>
+    /// <param name="parameters">The validation parameters to check.</param>
+    /// <param name="failures">The list that receives a failure for each part that the parameters don't state.</param>
+    public static void AddPolicyFailures(
+        string schemeKind,
+        string? name,
+        JwtValidationParameters parameters,
+        List<string> failures
+    )
+    {
         if (parameters.ValidSignatureAlgorithms is not { Count: > 0 })
         {
             failures.Add(
-                $"The JWT authentication scheme '{name}' states no signature algorithms: set ValidationParameters.ValidSignatureAlgorithms."
+                $"The {schemeKind} authentication scheme '{name}' states no signature algorithms: set ValidationParameters.ValidSignatureAlgorithms."
             );
         }
 
         if (!HasLifetime(parameters.Requirements))
         {
             failures.Add(
-                $"The JWT authentication scheme '{name}' states no token lifetime that requires an expiration time: call ValidationParameters.ValidateTokenLifeTime()."
+                $"The {schemeKind} authentication scheme '{name}' states no token lifetime that requires an expiration time: call ValidationParameters.ValidateTokenLifeTime()."
             );
         }
 
         if (!HasPayloadClaim(parameters.Requirements, JoseClaimNames.Payload.Iss))
         {
             failures.Add(
-                $"The JWT authentication scheme '{name}' states no issuer: call ValidationParameters.ValidateIssuer(...)."
+                $"The {schemeKind} authentication scheme '{name}' states no issuer: call ValidationParameters.ValidateIssuer(...)."
             );
         }
 
         if (!HasPayloadClaim(parameters.Requirements, JoseClaimNames.Payload.Aud))
         {
             failures.Add(
-                $"The JWT authentication scheme '{name}' states no audience: call ValidationParameters.ValidateAudience(...)."
+                $"The {schemeKind} authentication scheme '{name}' states no audience: call ValidationParameters.ValidateAudience(...)."
             );
         }
-
-        return failures.Count == 0
-            ? ValidateOptionsResult.Success
-            : ValidateOptionsResult.Fail(failures);
     }
 
     /// <summary>

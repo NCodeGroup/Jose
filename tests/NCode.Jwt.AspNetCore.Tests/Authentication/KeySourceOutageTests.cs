@@ -48,6 +48,40 @@ public class KeySourceOutageTests
 
     #endregion
 
+    #region IsOutage Tests
+
+    [Theory]
+    [InlineData("replay_cache_unavailable")]
+    [InlineData("nonce_service_unavailable")]
+    public void IsOutage_WhenTheCodeIsAStoreOutage_ReturnsTrue(string failureCode)
+    {
+        Assert.True(KeySourceOutage.IsOutage(failureCode, null));
+    }
+
+    [Fact]
+    public void IsOutage_WhenTheFailureIsADiscoveryException_ReturnsTrue()
+    {
+        var failure = new DiscoveryException("The key set can't be fetched.");
+
+        Assert.True(KeySourceOutage.IsOutage("fetch_failed", failure));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid_token")]
+    [InlineData("dpop_proof_replayed")]
+    [InlineData("Replay_Cache_Unavailable")]
+    public void IsOutage_WhenNeitherTheCodeNorTheExceptionIsAnOutage_ReturnsFalse(
+        string? failureCode
+    )
+    {
+        var failure = new InvalidOperationException("The token failed.");
+
+        Assert.False(KeySourceOutage.IsOutage(failureCode, failure));
+    }
+
+    #endregion
+
     #region WriteProblemAsync Tests
 
     [Fact]

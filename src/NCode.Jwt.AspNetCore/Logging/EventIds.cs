@@ -22,4 +22,19 @@ internal static class EventIds
     /// The event ID of an <c>Authorization</c> header that is not a well-formed bearer credential.
     /// </summary>
     public const int AuthorizationHeaderMalformed = Base + 2;
+
+    /// <summary>
+    /// The event ID of a DPoP-bound token that was presented as a bearer token.
+    /// </summary>
+    public const int BoundTokenPresentedAsBearer = Base + 3;
+
+    /// <summary>
+    /// The event ID of a DPoP-bound access token that the validator refused.
+    /// </summary>
+    public const int DPoPTokenRefused = Base + 4;
+
+    /// <summary>
+    /// The event ID of a DPoP proof that the validator refused.
+    /// </summary>
+    public const int DPoPProofRefused = Base + 5;
 }

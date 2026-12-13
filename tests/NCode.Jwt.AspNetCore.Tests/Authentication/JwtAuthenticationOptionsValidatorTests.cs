@@ -149,4 +149,26 @@ public class JwtAuthenticationOptionsValidatorTests
     }
 
     #endregion
+
+    #region AddPolicyFailures Tests
+
+    [Fact]
+    public void AddPolicyFailures_WhenNothingIsStated_NamesTheSchemeKindInEachFailure()
+    {
+        var failures = new List<string>();
+
+        JwtAuthenticationOptionsValidator.AddPolicyFailures(
+            "DPoP",
+            "Api",
+            new JwtValidationParameters(),
+            failures
+        );
+
+        Assert.Equal(4, failures.Count);
+        Assert.All(failures, failure =>
+            Assert.StartsWith("The DPoP authentication scheme 'Api' states no ", failure)
+        );
+    }
+
+    #endregion
 }

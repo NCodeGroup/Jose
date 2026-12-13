@@ -2183,6 +2183,110 @@
       "package": "NCode.Jose.DPoP.Http"
     },
     {
+      "id": "ncode-jwt-aspnetcore-dpopauthenticationdefaults",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPAuthenticationDefaults",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public static class DPoPAuthenticationDefaults"
+      ],
+      "summary": "Holds the default values of the DPoP authentication scheme.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpopauthenticationevents",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPAuthenticationEvents",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public class DPoPAuthenticationEvents"
+      ],
+      "summary": "Provides the events of the DPoP authentication scheme. There is one object per scheme, set as `Events` or through `EventsType`. A host type may derive from it, and each event does nothing until it is set.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpopauthenticationfailedcontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPAuthenticationFailedContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class DPoPAuthenticationFailedContext"
+      ],
+      "summary": "Provides the context of the `OnAuthenticationFailed` event, which runs once the validator refused the access token or the request validator refused its proof. The host reads the `FailureCode` and the results, and the authentication fails whatever the event does.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpopauthenticationoptions",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPAuthenticationOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class DPoPAuthenticationOptions"
+      ],
+      "summary": "Provides the options of the DPoP authentication scheme.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpopauthenticationregistration",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPAuthenticationRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public static class DPoPAuthenticationRegistration"
+      ],
+      "summary": "Provides extension methods for `AuthenticationBuilder` to register the DPoP authentication scheme.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpopchallengecontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPChallengeContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class DPoPChallengeContext"
+      ],
+      "summary": "Provides the context of the `OnChallenge` event, which runs before the scheme writes its challenge. The host may change the error, the status code and the nonce, or write the answer itself.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpopforbiddencontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPForbiddenContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class DPoPForbiddenContext"
+      ],
+      "summary": "Provides the context of the `OnForbidden` event, which runs before the scheme answers 403. The host may write the answer itself, such as with `error=\"insufficient_scope\"`.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
+      "id": "ncode-jwt-aspnetcore-dpoptokenvalidatedcontext",
+      "group": "ncode-jwt-aspnetcore",
+      "type": "DPoPTokenValidatedContext",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.AspNetCore;",
+        "public sealed class DPoPTokenValidatedContext"
+      ],
+      "summary": "Provides the context of the `OnTokenValidated` event, which runs once the access token and its proof are accepted and the principal is made. The host may replace the principal or fail the authentication.",
+      "page": "/guides/authenticate-dpop-bound-tokens/",
+      "package": "NCode.Jwt.AspNetCore"
+    },
+    {
       "id": "ncode-jwt-aspnetcore-jsonwebkeysetendpointoptions",
       "group": "ncode-jwt-aspnetcore",
       "type": "JsonWebKeySetEndpointOptions",

@@ -17,7 +17,7 @@ namespace NCode.Jose.Discovery.Tests.Transport;
 /// <summary>
 /// Provides unit tests for the <see cref="DocumentFetcher"/> class and its request and answer types.
 /// </summary>
-public class DocumentFetcherTests : IDisposable
+public class DocumentFetcherTests : IAsyncLifetime
 {
     private const string KeySetJson = """{"keys":[]}""";
 
@@ -47,9 +47,12 @@ public class DocumentFetcherTests : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync()
     {
-        Services.Dispose();
+        await Services.DisposeAsync();
         DefaultStub.Dispose();
         PrivateStub.Dispose();
     }
@@ -294,6 +297,40 @@ public class DocumentFetcherTests : IDisposable
     }
 
     [Theory]
+    [InlineData(16L)]
+    [InlineData(4L)]
+    public async Task FetchAsync_WhenTheBodyIsAsLongAsTheCap_ReturnsTheDocument(long declaredLength)
+    {
+        // A Content-Length of 16 states the body's length; 4 understates it, so only the streamed count can refuse it.
+        Settings.MaxResponseSizeBytes = 16;
+        var response = StubHttpMessageHandler.Json("""{"a":"12345678"}""");
+        response.Content.Headers.ContentLength = declaredLength;
+        DefaultStub.Enqueue(response);
+
+        var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+    }
+
+    [Theory]
+    [InlineData(17L)]
+    [InlineData(4L)]
+    public async Task FetchAsync_WhenTheBodyIsOneBytePastTheCap_ThrowsResponseTooLarge(
+        long declaredLength
+    )
+    {
+        // A Content-Length of 17 states the body's length; 4 understates it, so only the streamed count can refuse it.
+        Settings.MaxResponseSizeBytes = 16;
+        var response = StubHttpMessageHandler.Json("""{"a":"123456789"}""");
+        response.Content.Headers.ContentLength = declaredLength;
+        DefaultStub.Enqueue(response);
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.ResponseTooLarge, exception.FailureCode);
+    }
+
+    [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
     [InlineData("""{"keys":[],"keys":[]}""")]
@@ -337,6 +374,18 @@ public class DocumentFetcherTests : IDisposable
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await fetch);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheCallersTokenIsAlreadyCancelled_ThrowsOperationCanceled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(KeySetJson));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Fetcher.FetchAsync(CreateRequest(), cancellation.Token)
+        );
     }
 
     [Fact]

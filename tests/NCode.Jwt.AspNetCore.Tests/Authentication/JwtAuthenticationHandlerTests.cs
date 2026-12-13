@@ -961,6 +961,77 @@ public class JwtAuthenticationHandlerTests
         Assert.IsType<DiscoveryException>(failure?.InnerException);
     }
 
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorityIsUnreachableAndOnChallengeSetsAnotherStatus_WritesTheOrdinaryChallenge()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(
+            options =>
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    context.Error = "insufficient_scope";
+                    context.StatusCode = StatusCodes.Status403Forbidden;
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var key = host.CreateKey("key-1");
+        host.MakeUnreachable();
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(
+            ["Bearer error=\"insufficient_scope\""],
+            response.Headers.GetValues(WwwAuthenticate)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorityIsUnreachableAndOnChallengeSetsAnotherStatus_WritesNoProblemBody()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(
+            options =>
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    context.StatusCode = StatusCodes.Status403Forbidden;
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var key = host.CreateKey("key-1");
+        host.MakeUnreachable();
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorityIsUnreachableAndOnChallengeHandlesTheResponse_WritesNothing()
+    {
+        await using var host = await AuthorityTestHost.StartAsync(
+            options =>
+                options.Events.OnChallenge = (context, _) =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status418ImATeapot;
+                    context.HandleResponse();
+                    return ValueTask.CompletedTask;
+                },
+            CancellationToken.None
+        );
+        var key = host.CreateKey("key-1");
+        host.MakeUnreachable();
+        var token = await host.IssueAsync(key, CancellationToken.None);
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status418ImATeapot, (int)response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
     #endregion
 
     #region HandleForbiddenAsync Tests

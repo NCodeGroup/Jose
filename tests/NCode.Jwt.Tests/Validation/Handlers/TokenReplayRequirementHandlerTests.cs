@@ -3,6 +3,7 @@
 
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -12,6 +13,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Replay;
 using NCode.Jwt.Encoding;
+using NCode.PropertyBag;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -120,6 +122,32 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
                 It.IsAny<CancellationToken>()
             )
         );
+
+    private static async ValueTask<JwtValidationContext> HandleAsync(
+        IReplayCache replayCache,
+        string payloadJson,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+        var joseToken = provider.GetRequiredService<IJoseSerializer>().Parse(token);
+        var decodedJwt = new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), key);
+        var context = new JwtValidationContext(
+            key,
+            decodedJwt,
+            [new TokenReplayRequirement()],
+            new PropertyBagDictionary(),
+            provider,
+            new FakeTimeProvider(UtcNow)
+        );
+        var handler = new TokenReplayRequirementHandler(replayCache);
+
+        await handler.HandleAsync(context, cancellationToken);
+
+        return context;
+    }
 
     private sealed record TenantRequirement : IJwtValidationRequirement;
 
@@ -337,6 +365,47 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         );
 
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("""{"iss":"","jti":"token-1","exp":1781525100}""")]
+    [InlineData("""{"iss":5,"jti":"token-1","exp":1781525100}""")]
+    [InlineData("""{"iss":"https://issuer.example","jti":"","exp":1781525100}""")]
+    [InlineData("""{"iss":"https://issuer.example","jti":5,"exp":1781525100}""")]
+    public async Task HandleRequirementAsync_WhenTheIssOrJtiIsNotANonEmptyString_FailsWithInvalidClaim(
+        string payloadJson
+    )
+    {
+        var replayCache = MockRepository.Create<IReplayCache>();
+
+        var context = await HandleAsync(replayCache.Object, payloadJson, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheTokenHasNoExp_FailsWithInvalidLifetime()
+    {
+        const string payloadJson = """{"iss":"https://issuer.example","jti":"token-1"}""";
+        var replayCache = MockRepository.Create<IReplayCache>();
+
+        var context = await HandleAsync(replayCache.Object, payloadJson, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, context.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheCallerHasCancelled_ThrowsOperationCanceledException()
+    {
+        const string payloadJson =
+            """{"iss":"https://issuer.example","jti":"token-1","exp":1781525100}""";
+        var replayCache = MockRepository.Create<IReplayCache>();
+        using var cancellationSource = new CancellationTokenSource();
+        await cancellationSource.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await HandleAsync(replayCache.Object, payloadJson, cancellationSource.Token)
+        );
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.AspNetCore.Authentication;
+
 namespace NCode.Jwt.AspNetCore.Tests;
 
 public class DPoPAuthenticationOptionsTests
@@ -45,6 +47,43 @@ public class DPoPAuthenticationOptionsTests
         var options = new DPoPAuthenticationOptions();
 
         Assert.NotNull(options.ValidationParameters);
+    }
+
+    #endregion
+
+    #region Events Property Tests
+
+    [Fact]
+    public void Events_WhenCreated_IsADPoPAuthenticationEvents()
+    {
+        var options = new DPoPAuthenticationOptions();
+
+        Assert.IsType<DPoPAuthenticationEvents>(options.Events);
+    }
+
+    [Fact]
+    public void Events_WhenSet_IsTheBaseTypesEvents()
+    {
+        var options = new DPoPAuthenticationOptions();
+        var events = new DPoPAuthenticationEvents();
+
+        options.Events = events;
+
+        Assert.Same(events, ((AuthenticationSchemeOptions)options).Events);
+    }
+
+    [Fact]
+    public void Events_WhenTheBaseTypesEventsAreAnotherType_Throws()
+    {
+        var options = new DPoPAuthenticationOptions();
+        ((AuthenticationSchemeOptions)options).Events = new object();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => options.Events);
+
+        Assert.Equal(
+            "The events of a DPoP authentication scheme are a DPoPAuthenticationEvents.",
+            exception.Message
+        );
     }
 
     #endregion

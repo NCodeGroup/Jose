@@ -16,6 +16,31 @@ namespace NCode.Jwt.AspNetCore;
 public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
 {
     /// <summary>
+    /// The message of the exception that a reader of the events throws when they are not a
+    /// <see cref="DPoPAuthenticationEvents"/>.
+    /// </summary>
+    internal const string WrongEventsMessage =
+        "The events of a DPoP authentication scheme are a DPoPAuthenticationEvents.";
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DPoPAuthenticationOptions"/> class, whose events do nothing.
+    /// </summary>
+    public DPoPAuthenticationOptions() => Events = new DPoPAuthenticationEvents();
+
+    /// <summary>
+    /// Gets or sets the <see cref="DPoPAuthenticationEvents"/> the scheme raises.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The events were set, through the base type, to an object that is
+    /// not a <see cref="DPoPAuthenticationEvents"/>.</exception>
+    public new DPoPAuthenticationEvents Events
+    {
+        get =>
+            base.Events as DPoPAuthenticationEvents
+            ?? throw new InvalidOperationException(WrongEventsMessage);
+        set => base.Events = value;
+    }
+
+    /// <summary>
     /// Gets the parameters each access token is validated under. The host fails to start unless they state the
     /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time.
     /// </summary>

@@ -125,6 +125,7 @@ internal sealed class JwtAuthenticationHandler(
             && ConfirmationReader.ReadJwkThumbprint(decodedJwt.Payload) is not null
         )
         {
+            // No OnAuthenticationFailed, which reports a token the validator refused: the validator accepted this one.
             Logger.BoundTokenPresentedAsBearer(Scheme.Name);
             return AuthenticateResult.Fail("A DPoP-bound token was presented as a bearer token.");
         }

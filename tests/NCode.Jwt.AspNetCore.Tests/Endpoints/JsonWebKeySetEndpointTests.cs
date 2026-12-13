@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -179,6 +180,53 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
+    public void CreateKeySet_WhenTheCollectionIsOrdered_KeepsItsOrder()
+    {
+        using var services = CreateServices();
+        var first = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-1", ExpiresWhen = Now.AddDays(1) }
+        );
+        var second = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-2", ExpiresWhen = Now.AddDays(2) }
+        );
+        var endpoint = CreateEndpoint(services, [first, second], TimeSpan.FromHours(1));
+
+        var keyIds = GetKeyIds(endpoint);
+
+        Assert.Equal(["ec-2", "ec-1"], keyIds);
+    }
+
+    [Fact]
+    public void CreateKeySet_WhenAKeyTypeHasNoProjection_LeavesItOut()
+    {
+        using var services = CreateServices();
+        var ecKey = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-1" }
+        );
+        var rsaKey = JsonWebKeySetTestHost.CreateRsaKey(services, "rsa-1");
+        var catalog = new CatalogWithout(
+            services.GetRequiredService<IJsonWebKeyProjectionCatalog>(),
+            rsaKey.KeyType
+        );
+        var provider = services
+            .GetRequiredService<ISecretKeyCollectionProviderFactory>()
+            .CreateStatic([ecKey, rsaKey]);
+        var endpoint = new JsonWebKeySetEndpoint(
+            catalog,
+            provider,
+            new FakeTimeProvider(Now),
+            TimeSpan.FromHours(1)
+        );
+
+        var keyIds = GetKeyIds(endpoint);
+
+        Assert.Equal(["ec-1"], keyIds);
+    }
+
+    [Fact]
     public void CreateKeySet_WhenAKeyHasExpired_LeavesItOut()
     {
         using var services = CreateServices();
@@ -218,7 +266,7 @@ public class JsonWebKeySetEndpointTests
 
         var keyIds = GetKeyIds(endpoint);
 
-        Assert.Equal(["ec-1", "ec-2"], keyIds.Order());
+        Assert.Equal(["ec-1", "ec-2"], keyIds);
     }
 
     [Fact]
@@ -310,4 +358,32 @@ public class JsonWebKeySetEndpointTests
     }
 
     #endregion
+
+    /// <summary>
+    /// A projection catalog that has no projection for one key type and otherwise answers as another catalog does.
+    /// </summary>
+    private sealed class CatalogWithout(IJsonWebKeyProjectionCatalog inner, string missingKeyType)
+        : IJsonWebKeyProjectionCatalog
+    {
+        public IReadOnlyCollection<IJsonWebKeyProjection> Projections => inner.Projections;
+
+        public bool TryGet(
+            string keyType,
+            [NotNullWhen(true)] out IJsonWebKeyProjection? projection
+        )
+        {
+            if (keyType == missingKeyType)
+            {
+                projection = null;
+                return false;
+            }
+
+            return inner.TryGet(keyType, out projection);
+        }
+
+        public bool TryGetByJwkKeyType(
+            string jwkKeyType,
+            [NotNullWhen(true)] out IJsonWebKeyProjection? projection
+        ) => inner.TryGetByJwkKeyType(jwkKeyType, out projection);
+    }
 }

@@ -32,7 +32,8 @@ public static class JwtAuthenticationRegistration
         /// scheme.</param>
         /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
-        /// <paramref name="configureOptions"/> is <see langword="null"/>.</exception>
+        /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
+        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
         public AuthenticationBuilder AddJwtAuthentication(
             IServiceBuilder<JwtLibrary> jwtLibrary,
             Action<JwtAuthenticationOptions> configureOptions
@@ -55,7 +56,10 @@ public static class JwtAuthenticationRegistration
         /// scheme.</param>
         /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
-        /// <paramref name="configureOptions"/> is <see langword="null"/>.</exception>
+        /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
+        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentNullException"><paramref name="authenticationScheme"/> is
+        /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="authenticationScheme"/> is empty.</exception>
         public AuthenticationBuilder AddJwtAuthentication(
             IServiceBuilder<JwtLibrary> jwtLibrary,

@@ -11,7 +11,6 @@ using NCode.Jose.JsonWebKeys;
 using NCode.Jwt.AspNetCore.Endpoints;
 using NCode.Secrets;
 using NCode.Secrets.Collections;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.AspNetCore.Tests.Endpoints;
@@ -25,20 +24,6 @@ public class JsonWebKeySetEndpointTests
         var services = new ServiceCollection();
         services.AddSecretsLibrary().AddJoseLibrary();
         return services.BuildServiceProvider();
-    }
-
-    private static SecretKey CreateEccKey(IServiceProvider services, KeyMetadata metadata)
-    {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        return services.GetRequiredService<ISecretKeyFactory>().CreateEcc(metadata, ecdsa);
-    }
-
-    private static SecretKey CreateSymmetricKey(IServiceProvider services, string keyId)
-    {
-        var metadata = new KeyMetadata { KeyId = keyId };
-        return services
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(metadata, RandomNumberGenerator.GetBytes(32));
     }
 
     private static JsonWebKeySetEndpoint CreateEndpoint(
@@ -68,7 +53,7 @@ public class JsonWebKeySetEndpointTests
     )> InvokeAsync(string method, string? ifNoneMatch, CancellationToken cancellationToken)
     {
         using var services = CreateServices();
-        var key = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
+        var key = JsonWebKeySetTestHost.CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
         var endpoint = CreateEndpoint(services, [key], TimeSpan.FromHours(1));
         var entityTag = GetEntityTag(endpoint);
         var json = endpoint.CreateKeySet().ToJsonString();
@@ -124,7 +109,7 @@ public class JsonWebKeySetEndpointTests
     [Fact]
     public void ComputeEntityTag_WhenGivenABody_QuotesTheBase64UrlOfItsSha256()
     {
-        var body = SecureEncoding.UTF8.GetBytes("""{"keys":[]}""");
+        var body = """{"keys":[]}"""u8;
 
         var entityTag = JsonWebKeySetEndpoint.ComputeEntityTag(body);
 
@@ -141,8 +126,8 @@ public class JsonWebKeySetEndpointTests
     [Fact]
     public void ComputeEntityTag_WhenTheBodiesDiffer_Differs()
     {
-        var first = SecureEncoding.UTF8.GetBytes("""{"keys":[]}""");
-        var second = SecureEncoding.UTF8.GetBytes("""{"keys":[{}]}""");
+        var first = """{"keys":[]}"""u8;
+        var second = """{"keys":[{}]}"""u8;
 
         var firstTag = JsonWebKeySetEndpoint.ComputeEntityTag(first);
         var secondTag = JsonWebKeySetEndpoint.ComputeEntityTag(second);
@@ -158,8 +143,14 @@ public class JsonWebKeySetEndpointTests
     public void CreateKeySet_WhenTheKeysAreAsymmetric_ListsTheirPublicHalves()
     {
         using var services = CreateServices();
-        var first = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
-        var second = CreateEccKey(services, new KeyMetadata { KeyId = "ec-2" });
+        var first = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-1" }
+        );
+        var second = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-2" }
+        );
         var endpoint = CreateEndpoint(services, [first, second], TimeSpan.FromHours(1));
 
         var keySet = endpoint.CreateKeySet();
@@ -175,8 +166,11 @@ public class JsonWebKeySetEndpointTests
     public void CreateKeySet_WhenAKeyIsSymmetric_LeavesItOut()
     {
         using var services = CreateServices();
-        var ecKey = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
-        var octKey = CreateSymmetricKey(services, "oct-1");
+        var ecKey = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-1" }
+        );
+        var octKey = JsonWebKeySetTestHost.CreateSymmetricKey(services, "oct-1");
         var endpoint = CreateEndpoint(services, [ecKey, octKey], TimeSpan.FromHours(1));
 
         var keyIds = GetKeyIds(endpoint);
@@ -188,8 +182,11 @@ public class JsonWebKeySetEndpointTests
     public void CreateKeySet_WhenAKeyHasExpired_LeavesItOut()
     {
         using var services = CreateServices();
-        var current = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
-        var expired = CreateEccKey(
+        var current = JsonWebKeySetTestHost.CreateEccKey(
+            services,
+            new KeyMetadata { KeyId = "ec-1" }
+        );
+        var expired = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-2", ExpiresWhen = Now.AddSeconds(-1) }
         );
@@ -204,11 +201,11 @@ public class JsonWebKeySetEndpointTests
     public void CreateKeySet_WhenAKeyIsUpcomingOrRetired_ListsIt()
     {
         using var services = CreateServices();
-        var upcoming = CreateEccKey(
+        var upcoming = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1", ActivatesWhen = Now.AddDays(1) }
         );
-        var retired = CreateEccKey(
+        var retired = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata
             {

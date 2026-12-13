@@ -2950,6 +2950,19 @@
       "package": "NCode.Cose"
     },
     {
+      "id": "ncode-cose-cosetelemetry",
+      "group": "ncode-cose",
+      "type": "CoseTelemetry",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public static class CoseTelemetry"
+      ],
+      "summary": "Provides the names under which the COSE library records the metrics and traces of its signing, message authentication, encryption, verification and decryption, so a host can subscribe to them.",
+      "page": "/guides/collect-metrics-and-traces/",
+      "package": "NCode.Cose"
+    },
+    {
       "id": "ncode-cose-defaultregistration",
       "group": "ncode-cose",
       "type": "DefaultRegistration",
@@ -3130,6 +3143,19 @@
       "summary": "Resolves the keys that may verify a token from the headers of its authenticated message, such as its `kid`. The headers are not authenticated yet; the resolver chooses candidates and the verification decides.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
+    },
+    {
+      "id": "ncode-cwt-cwttelemetry",
+      "group": "ncode-cwt",
+      "type": "CwtTelemetry",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt;",
+        "public static class CwtTelemetry"
+      ],
+      "summary": "Provides the names under which the CWT library records the metrics and traces of its issuance and validation, so a host can subscribe to them.",
+      "page": "/guides/collect-metrics-and-traces/",
+      "package": "NCode.Cwt"
     },
     {
       "id": "ncode-cwt-defaultregistration",

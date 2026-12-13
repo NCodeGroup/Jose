@@ -1,1 +1,4 @@
 #nullable enable
+const NCode.Cose.CoseTelemetry.ActivitySourceName = "NCode.Cose" -> string!
+const NCode.Cose.CoseTelemetry.MeterName = "NCode.Cose" -> string!
+NCode.Cose.CoseTelemetry

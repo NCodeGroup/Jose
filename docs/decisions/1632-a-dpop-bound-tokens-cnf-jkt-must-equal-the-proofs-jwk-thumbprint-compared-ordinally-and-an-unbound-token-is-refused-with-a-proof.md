@@ -17,7 +17,7 @@ parameter `dpop_jkt` carries the same thumbprint, which the authorization server
 (`src/NCode.Jose.Abstractions/DPoP/DPoPProof.cs`), and `DefaultDPoPProofService` compares `ath` ordinally
 (`src/NCode.Jose/DPoP/DefaultDPoPProofService.cs`), both in `NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12.
 [Project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)
-compares secrets in constant time.
+decision 3 compares a secret, a MAC, a hash or a verifier in constant time.
 [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
 has the Bearer scheme of `NCode.Jwt.AspNetCore` validate through `IJwtValidator`.
 
@@ -30,8 +30,9 @@ has the Bearer scheme of `NCode.Jwt.AspNetCore` validate through `IJwtValidator`
 1. **What is compared.** `DPoPRequestValidationParameters.ExpectedJwkThumbprint` with `DPoPProof.JwkThumbprint`, both
    the base64url without padding of the RFC 7638 SHA-256 thumbprint, as exact strings with an ordinal comparison,
    without decoding or case folding.
-2. **Not in constant time.** Both values are hashes of a public key, and project-template ADR-0146's constant-time
-   comparison is for secrets.
+2. **Not in constant time.** Both values are the thumbprint of a public key, which the proof carries in its `jwk`
+   header and a token or an authorization request names in the clear, so neither is a secret or a verifier that
+   project-template ADR-0146 decision 3 compares in constant time.
 3. **Where the thumbprint comes from.** The caller reads it, from a validated JWT's payload as the `jkt` string member
    of its `cnf` object, from an introspection response as its top-level `cnf.jkt` (RFC 9449 §6.2), or at a token
    endpoint from the authorization request's `dpop_jkt` (§10). A `cnf` that is not an object, or a `jkt` that is not a

@@ -22,8 +22,8 @@ public static class JwtValidationParametersDiscoveryExtensions
         /// <summary>
         /// Sets <see cref="JwtValidationParameters.ResolveValidationKeysAsync"/> to resolve the keys that verify a
         /// token from the <paramref name="source"/>, which keeps the keys whose <c>kid</c> is the token's and, when the
-        /// token names none, every key. A source that cannot answer fails the validation with the source's failure
-        /// code.
+        /// token names none, every key. A token whose <c>kid</c> is not a non-empty string fails the validation, and a
+        /// source that cannot answer fails it with the source's failure code.
         /// </summary>
         /// <param name="source">The <see cref="IJsonWebKeySetSource"/> that provides the keys.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
@@ -72,31 +72,33 @@ public static class JwtValidationParametersDiscoveryExtensions
             return keys;
         }
 
-        var named = new List<SecretKey>();
+        List<SecretKey>? named = null;
         foreach (var key in keys)
         {
             if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
             {
+                named ??= [];
                 named.Add(key);
             }
         }
 
-        return named;
+        return named ?? (IEnumerable<SecretKey>)[];
     }
 
     /// <summary>
     /// Reads the <c>kid</c> of a token's header.
     /// </summary>
     /// <param name="token">The token to read.</param>
-    /// <returns>
-    /// The key identifier, or <see langword="null"/> when the header has none that is a non-empty string.
-    /// </returns>
+    /// <returns>The key identifier, or <see langword="null"/> when the header has no <c>kid</c>.</returns>
+    /// <exception cref="JwtValidationException">
+    /// The header is not a JSON object, or its <c>kid</c> is not a non-empty string.
+    /// </exception>
     private static string? ReadKeyId(JoseToken token)
     {
         var header = token.Header;
         if (header.ValueKind != JsonValueKind.Object)
         {
-            return null;
+            throw new JwtValidationException("The token's header is not a JSON object.");
         }
 
         if (!header.TryGetProperty(JoseClaimNames.Header.Kid, out var element))
@@ -104,12 +106,15 @@ public static class JwtValidationParametersDiscoveryExtensions
             return null;
         }
 
-        if (element.ValueKind != JsonValueKind.String)
+        // A kid that is present but malformed fails closed, never read as a token that names no key.
+        var keyId = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+        if (string.IsNullOrEmpty(keyId))
         {
-            return null;
+            throw new JwtValidationException(
+                "The token's 'kid' header parameter is not a non-empty string."
+            );
         }
 
-        var keyId = element.GetString();
-        return string.IsNullOrEmpty(keyId) ? null : keyId;
+        return keyId;
     }
 }

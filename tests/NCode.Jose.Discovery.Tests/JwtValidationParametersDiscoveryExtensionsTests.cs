@@ -176,24 +176,21 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.IsType<DiscoveryException>(exception.InnerException);
     }
 
-    [Theory]
-    [InlineData("""{"alg":"ES256"}""")]
-    [InlineData("""{"alg":"ES256","kid":""}""")]
-    public async Task UseJsonWebKeySetSource_WhenTheTokenNamesNoKeyId_AsksForNoKeyIdAndReturnsEveryKey(
-        string headerJson
-    )
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheTokenNamesNoKeyId_ReturnsEveryKey()
     {
         await using var host = new DiscoveryTestHost();
         var key1 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
         IReadOnlyCollection<SecretKey> served = [key1, key2];
         var source = Mocks.Create<IJsonWebKeySetSource>();
+        // The strict setup also pins that a token without a kid asks the source for no key id.
         source
             .Setup(x => x.GetKeysAsync(null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(served)
             .Verifiable();
 
-        var keys = await ResolveAsync(source.Object, headerJson, CancellationToken.None);
+        var keys = await ResolveAsync(source.Object, """{"alg":"ES256"}""", CancellationToken.None);
 
         Assert.Equal(["key-1", "key-2"], keys.Select(key => key.Metadata.KeyId));
     }

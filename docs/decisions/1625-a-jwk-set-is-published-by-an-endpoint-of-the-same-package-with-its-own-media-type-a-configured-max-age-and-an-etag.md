@@ -47,10 +47,14 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
    maps GET and HEAD through `MapMethods` with a `RequestDelegate` and returns its `IEndpointConventionBuilder`. The
    pattern has no default: the host's `jwks_uri` is its own. It resolves `IJsonWebKeyProjectionCatalog`, `TimeProvider`
    and, when no provider is set, `ISecretKeyCollectionProvider` as it maps, so a host without `AddJoseLibrary()` fails
-   at start.
+   at start; a mapping registers no service, so it has no `IServiceBuilder` to take as the witness of
+   [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+   decision 4.
 3. **Options.** `JsonWebKeySetEndpointOptions` has `KeyCollectionProvider`, an `ISecretKeyCollectionProvider`, or null
-   for the registered one, and `CacheMaxAge`, 1 hour by default; a `CacheMaxAge` below zero or above 1 day throws
-   `ArgumentOutOfRangeException` as the endpoint maps.
+   for the registered one, and `CacheMaxAge`, 1 hour by default; a `CacheMaxAge` below zero or above 1 day, the longest
+   a relying party of this product holds a set
+   ([ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
+   decision 1), throws `ArgumentOutOfRangeException` as the endpoint maps.
 4. **The keys.** Each key of the provider's `Collection`, in its order, unless `IsExpired` holds at the
    `TimeProvider`'s time, exported by its projection's `ExportPublicKey`; a key whose type has no projection, or whose
    export is null, is left out. The set is a `JsonWebKeySet` written with `ToJsonString()`, built for each request.
@@ -78,8 +82,9 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
 
 ## Consequences
 
-- A relying party revalidates for a 304; a host publishes a key at least `CacheMaxAge` before it activates, so a
-  relying party that caches the set sees it in time.
+- A relying party revalidates for a 304; a host publishes a key at least `CacheMaxAge` before it activates, and at
+  least ADR-1616's `MinimumLifetime` for a relying party of this product, so a relying party that caches the set sees
+  it in time.
 - Smell: a private member or an expired key in the set, a `charset` parameter, or a CORS policy the package sets.
 
 ## References
@@ -96,6 +101,11 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
   — the package
 - `src/NCode.Jose/JsonWebKeys/SymmetricJsonWebKeyProjection.cs`
 - `src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs` (`dotnet/aspnetcore` branch `release/10.0`, read
+  2026-12-12)
+- `src/NCode.Secrets.Abstractions/Collections/ISecretKeyCollectionProvider.cs`,
+  `src/NCode.Secrets.Abstractions/Collections/ISecretKeyCollectionProviderFactory.cs` and
+  `src/NCode.Secrets.Abstractions/Keys/KeyMetadataExtensions.cs` (`NCodeGroup/Secrets` branch `main`, read 2026-12-12)
+- `src/NCode.LiveCollections.Abstractions/ICollectionProvider.cs` (`NCodeGroup/LiveCollections` branch `main`, read
   2026-12-12)
 - RFC 7517 §8.5 (the `application/jwk-set+json` media type)
 - RFC 8414 §2 (`jwks_uri`)

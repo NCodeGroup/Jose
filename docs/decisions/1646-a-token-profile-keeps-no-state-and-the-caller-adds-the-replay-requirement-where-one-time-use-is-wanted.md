@@ -55,7 +55,8 @@ adds.**
   state belongs to the host, and each store is one more registration and one more way to fail.
 - **(c) A request validator per profile that adds the stateful checks, as DPoP has.** Rejected: a DPoP proof is made
   for one request, while a JWT access token is presented on every request until it expires, and these specifications
-  leave one-time use optional or to the deployment but for client assertions, where the caller's requirement meets it.
+  leave one-time use optional or to the deployment, except for client assertions, where the caller's replay
+  requirement meets it.
 - **(d) Stateless profiles, the caller's values as arguments and the caller's replay requirement.** Chosen.
 
 ## Consequences

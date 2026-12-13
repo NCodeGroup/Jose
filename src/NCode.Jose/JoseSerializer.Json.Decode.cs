@@ -72,6 +72,16 @@ partial class JoseSerializer
         throw new JoseException("The JOSE JSON serialization is neither a recognized JWS nor JWE.");
     }
 
+    /// <summary>
+    /// Computes the header of a JWS in the JSON serialization by merging the protected header and the unprotected
+    /// header of its first signature, or of the JWS itself when its <c>signatures</c> member is missing or is not an
+    /// array.
+    /// </summary>
+    /// <param name="root">The JWS in the JSON serialization.</param>
+    /// <returns>The merged header, in which a member of the unprotected header replaces a member of the same name in
+    /// the protected header.</returns>
+    /// <exception cref="JoseException">The first element of the <c>signatures</c> member is not a JSON
+    /// object.</exception>
     private static JsonElement ComputeJwsHeader(JsonElement root)
     {
         var signature = root;
@@ -83,6 +93,8 @@ partial class JoseSerializer
             signature = default;
             foreach (var element in signatures.EnumerateArray())
             {
+                ThrowIfSignatureIsNotObject(element);
+
                 signature = element;
                 break;
             }
@@ -190,6 +202,20 @@ partial class JoseSerializer
         }
     }
 
+    /// <summary>
+    /// Verifies a JWS in the JSON serialization over a detached payload with the first of its signatures that the key
+    /// verifies. A signature whose verification fails with a <see cref="JoseException"/>, a
+    /// <see cref="CryptographicException"/> or an <see cref="ArgumentException"/>, as one that is malformed or whose
+    /// algorithm doesn't fit the key does, is skipped for the next one; any other exception ends the verification.
+    /// </summary>
+    /// <param name="jsonJwt">The JWS in the JSON serialization.</param>
+    /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
+    /// <param name="detachedPayload">The payload that the JWS signs and doesn't carry.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="jsonJwt"/> is not a JWS.</exception>
+    /// <exception cref="JoseException">The JWS is malformed, such as when a signature that is not a JSON object comes
+    /// before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
+    /// key.</exception>
     private void VerifyJwsJson(
         JsonJwt jsonJwt,
         SecretKey secretKey,
@@ -204,6 +230,10 @@ partial class JoseSerializer
         List<Exception>? failures = null;
         foreach (var signature in GetJwsSignatures(jsonJwt.Root))
         {
+            // Outside the try, so a signature that is not a JSON object ends the verification as a malformed JWS
+            // instead of counting as a signature that the key doesn't verify.
+            ThrowIfSignatureIsNotObject(signature);
+
             var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
             var protectedHeader = DeserializeHeader(encodedProtected);
             var unprotectedHeader = signature.TryGetProperty(
@@ -230,7 +260,10 @@ partial class JoseSerializer
                     encodedSignature
                 );
             }
+            // A signature that is malformed or that the key doesn't verify is skipped; any other failure, such as an
+            // IOException from a signature algorithm, ends the verification, as in the compact path.
             catch (Exception exception)
+                when (exception is JoseException or CryptographicException or ArgumentException)
             {
                 (failures ??= []).Add(exception);
                 continue;
@@ -265,6 +298,20 @@ partial class JoseSerializer
         return signatures;
     }
 
+    /// <summary>
+    /// Refuses an element of a JWS's <c>signatures</c> member that is not a JSON object, before any of its members is
+    /// read.
+    /// </summary>
+    /// <param name="signature">The element of the <c>signatures</c> member to check.</param>
+    /// <exception cref="JoseException"><paramref name="signature"/> is not a JSON object.</exception>
+    private static void ThrowIfSignatureIsNotObject(JsonElement signature)
+    {
+        if (signature.ValueKind != JsonValueKind.Object)
+            throw new JoseException(
+                "Each element of the 'signatures' member must be a JSON object."
+            );
+    }
+
     private static JsonElement MergeHeaders(params JsonElement[] sources)
     {
         var merged = new JsonObject();
@@ -294,6 +341,19 @@ partial class JoseSerializer
         return value;
     }
 
+    /// <summary>
+    /// Verifies a JWS in the JSON serialization with the first of its signatures that the key verifies, and writes its
+    /// payload. A signature whose verification fails with a <see cref="JoseException"/>, a
+    /// <see cref="CryptographicException"/> or an <see cref="ArgumentException"/>, as one that is malformed or whose
+    /// algorithm doesn't fit the key does, is skipped for the next one; any other exception ends the decode.
+    /// </summary>
+    /// <param name="root">The JWS in the JSON serialization.</param>
+    /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
+    /// <param name="payloadWriter">The destination for the payload.</param>
+    /// <exception cref="JoseException">The JWS is malformed, such as when it carries no payload, or when a signature
+    /// that is not a JSON object comes before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
+    /// key.</exception>
     private void VerifyJsonJws(
         JsonElement root,
         SecretKey secretKey,
@@ -309,6 +369,10 @@ partial class JoseSerializer
         List<Exception>? failures = null;
         foreach (var signature in GetJwsSignatures(root))
         {
+            // Outside the try, so a signature that is not a JSON object ends the decode as a malformed JWS instead
+            // of counting as a signature that the key doesn't verify.
+            ThrowIfSignatureIsNotObject(signature);
+
             var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
             var protectedHeader = DeserializeHeader(encodedProtected);
 
@@ -333,7 +397,10 @@ partial class JoseSerializer
                     encodedSignature
                 );
             }
+            // A signature that is malformed or that the key doesn't verify is skipped; any other failure, such as an
+            // IOException from a signature algorithm, ends the decode, as in the compact path.
             catch (Exception exception)
+                when (exception is JoseException or CryptographicException or ArgumentException)
             {
                 (failures ??= []).Add(exception);
                 continue;

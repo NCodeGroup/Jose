@@ -12,8 +12,11 @@
     artifacts/ and writes SDK-less projects, and C# sources for them, that set the properties and items of each case
     and import the copy. A project without an SDK needs no restore, so the check builds nothing of the repository: each
     case runs one guard's target on one project and asserts the exit code and, for a refusal, the record the target's
-    message cites. It exits 0 when every case passes, as NCodeGroup/identity's build/tests/build-guards.tests.ps1 does
-    for its copies of these guards.
+    message cites, as NCodeGroup/identity's build/tests/build-guards.tests.ps1 does for its copies of these guards. It
+    prints FAILED with the first case that fails and exits 1, and exits 0 when every case passes, as
+    build/Test-AssertSampleKeys.ps1 does, so its exit code is its result both in a child pwsh and in the caller's
+    session, where build/gate.ps1 reads $LASTEXITCODE after it. build/gate.ps1 runs it after
+    build/Test-BuildGuardsExit.ps1, which tests offline that a failed case exits 1.
 #>
 [CmdletBinding()]
 param()
@@ -187,6 +190,12 @@ try {
     Assert-Passes 'the benchmark project declares namespaces under its name' $target 'benchmarks' @($notPackable, $benchmarkNamespace) 'NCode.Jose.EdDsa.Benchmarks'
     Assert-Passes 'the analyzer tests, whose sources hold other namespaces as test input, pass' $target 'tests' @($notPackable, $identityNamespace) 'NCode.Jose.Analyzers.Tests'
 }
+catch {
+    # The failed case is printed and the exit code is 1, so a caller that runs this script in its own session, as
+    # build/gate.ps1 does, reads the result from $LASTEXITCODE, as it does for its other checks.
+    Write-Host "FAILED: $_"
+    exit 1
+}
 finally {
     if (Test-Path -LiteralPath $fixtureRoot) {
         Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
@@ -194,3 +203,6 @@ finally {
 }
 
 Write-Host "Build guards: $testCount tests passed."
+# Each case runs dotnet msbuild, so without this exit the caller's $LASTEXITCODE would be the last case's, which a
+# refusal sets to 1.
+exit 0

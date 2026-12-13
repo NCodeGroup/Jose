@@ -53,9 +53,9 @@ body has a `title` of `Service Unavailable`, a `status` of 503 and a `code`, the
 source fails that way, decision 2 answers every failure.
 
 5. **Nothing else.** No answer carries `error_description`, `error_uri`, an exception message, a failure reason, a key
-   identifier or the token, and a 400 or 401 carries no `FailureCode`: its `error` is one of the three
-   codes of RFC 6750 §3.1, and the `code` of project-template ADR-0111 rides in a problem details body, which only the
-   503 has. The package adds no `realm` or `scope`; a host adds them in `OnChallenge`.
+   identifier or the token, and a 400 or 401 carries no `FailureCode`: its `error`, when it has one, is `invalid_token`
+   or `invalid_request` (RFC 6750 §3.1), and the `code` of project-template ADR-0111 rides in a problem details body,
+   which only the 503 has. The package adds no `realm` or `scope`; a host adds them in `OnChallenge`.
 6. **Forbidden.** 403 with no `WWW-Authenticate`, since the handler can't tell which scope a policy wanted; a host's
    `OnForbidden` can add `error="insufficient_scope"` and `scope`.
 7. **The events first.** `OnChallenge` sees the error it would send, `invalid_token`, `invalid_request` or none, the

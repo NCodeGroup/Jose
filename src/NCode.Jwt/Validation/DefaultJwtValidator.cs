@@ -8,6 +8,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
 using NCode.Jwt.Claims;
+using NCode.Jwt.Telemetry;
 using NCode.PropertyBag;
 using NCode.Secrets;
 using NCode.Secrets.Collections;
@@ -44,13 +45,18 @@ namespace NCode.Jwt.Validation;
 /// <see cref="SecretKey"/> instances.</param>
 /// <param name="handlers">The registered <see cref="IJwtValidationHandler"/> strategies.</param>
 /// <param name="claimsIdentityFactory">The <see cref="IClaimsIdentityFactory"/> that maps a payload to claims.</param>
+/// <param name="algorithmCollectionProvider">An <see cref="IAlgorithmCollectionProvider"/> that provides the registered
+/// algorithms, which tag each validation's telemetry.</param>
+/// <param name="metrics">The <see cref="JwtMetrics"/> that record each validation's duration and span.</param>
 internal sealed class DefaultJwtValidator(
     IServiceProvider serviceProvider,
     TimeProvider timeProvider,
     IJoseSerializer joseSerializer,
     ISecretKeyCollectionProvider secretKeyCollectionProvider,
     IEnumerable<IJwtValidationHandler> handlers,
-    IClaimsIdentityFactory claimsIdentityFactory
+    IClaimsIdentityFactory claimsIdentityFactory,
+    IAlgorithmCollectionProvider algorithmCollectionProvider,
+    JwtMetrics metrics
 ) : IJwtValidator
 {
     private ValueTask<ClaimsIdentity> DefaultCreateClaimsIdentity(
@@ -79,8 +85,79 @@ internal sealed class DefaultJwtValidator(
     private IReadOnlyCollection<IJwtValidationHandler> Handlers { get; } = OrderHandlers(handlers);
     private IClaimsIdentityFactory ClaimsIdentityFactory { get; } = claimsIdentityFactory;
 
+    /// <summary>
+    /// Gets the provider of the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
+        algorithmCollectionProvider;
+
+    /// <summary>
+    /// Gets the metrics that record each validation's duration and span.
+    /// </summary>
+    private JwtMetrics Metrics { get; } = metrics;
+
     /// <inheritdoc />
-    public async ValueTask<JwtValidationResult> ValidateAsync(
+    public ValueTask<JwtValidationResult> ValidateAsync(
+        string token,
+        JwtValidationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        // One check, and no extra state machine when nothing listens (ADR-1639).
+        if (!Metrics.Validate.IsEnabled)
+            return ValidateTokenAsync(token, parameters, cancellationToken);
+
+        return ValidateMeasuredAsync(token, parameters, cancellationToken);
+    }
+
+    // A result that carries an OperationCanceledException after the caller's token is canceled is canceled, and any
+    // other failed result is recorded by its failure code (ADR-1637 decision 4, ADR-1638 decision 3).
+    /// <summary>
+    /// Validates a JWT and records the validation's duration and span. The span starts inside this asynchronous
+    /// method, so the caller's current activity is the same before and after the call.
+    /// </summary>
+    /// <param name="token">The token to validate.</param>
+    /// <param name="parameters">The policy the token must satisfy.</param>
+    /// <param name="cancellationToken">The token to cancel the validation.</param>
+    /// <returns>The result of the validation.</returns>
+    private async ValueTask<JwtValidationResult> ValidateMeasuredAsync(
+        string token,
+        JwtValidationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithms = AlgorithmCollectionProvider.Collection;
+        var algorithm = JwtMetrics.GetHeaderAlgorithmTag(JoseSerializer, algorithms, token);
+        var measurement = Metrics.Validate.Start(algorithm);
+        JwtValidationResult result;
+        try
+        {
+            result = await ValidateTokenAsync(token, parameters, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            measurement.RecordException(exception, failureCode: null, cancellationToken);
+            throw;
+        }
+
+        if (result.IsValid)
+            measurement.RecordSuccess();
+        else
+            measurement.RecordException(result.Exception, result.FailureCode, cancellationToken);
+
+        return result;
+    }
+
+    /// <summary>
+    /// Validates a JWT: refuses a negative clock skew and a replay check without a required <c>exp</c>, decodes the
+    /// token and runs every handler, and reports any exception the decoding or a handler throws in the result.
+    /// </summary>
+    /// <param name="token">The token to validate.</param>
+    /// <param name="parameters">The policy the token must satisfy.</param>
+    /// <param name="cancellationToken">The token to cancel the validation.</param>
+    /// <returns>The result of the validation.</returns>
+    private async ValueTask<JwtValidationResult> ValidateTokenAsync(
         string token,
         JwtValidationParameters parameters,
         CancellationToken cancellationToken

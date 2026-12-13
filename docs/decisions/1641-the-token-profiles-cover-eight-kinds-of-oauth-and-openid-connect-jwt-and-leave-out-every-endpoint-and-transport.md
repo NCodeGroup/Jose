@@ -28,8 +28,8 @@ The specifications, read on 2026-12-13:
   incorporating errata set 1, whose §2.4 defines the logout token and §2.6 validates it.
 - RFC 9101 (JWT-secured authorization requests): the request object of §4 and its validation in §6, signed or signed
   and encrypted.
-- JWT Secured Authorization Response Mode for OAuth 2.0 (JARM), OpenID Final of 9 November 2022: the response JWT of
-  §2.1 and the client's processing in §2.4.
+- JWT Secured Authorization Response Mode for OAuth 2.0 (JARM) incorporating errata set 1, OpenID Final of 17 August
+  2025: the response JWT of §2.1 and the client's processing in §2.4.
 
 DPoP proofs have services of their own
 ([ADR-1580](1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md),
@@ -103,6 +103,6 @@ which they only validate, and leave every endpoint, transport, grant and protoco
 - RFC 9068, RFC 9701, RFC 7523, RFC 10070, RFC 8417, RFC 9493, RFC 9101, RFC 9126, RFC 8935 and RFC 8936
   (rfc-editor.org, read 2026-12-13)
 - OpenID Connect Core 1.0 incorporating errata set 2, OpenID Connect Back-Channel Logout 1.0 incorporating errata set
-  1, and JARM, OpenID Final of 9 November 2022 (openid.net, read 2026-12-13)
+  1, and JARM incorporating errata set 1, OpenID Final of 17 August 2025 (openid.net, read 2026-12-13)
 - OpenID Foundation, responsible disclosure notice on `private_key_jwt`, 2025-01-24 (CVE-2025-27370)
 - [#140](https://github.com/NCodeGroup/Jose/issues/140) (this decision)

@@ -36,7 +36,8 @@ Add the authentication and authorization middleware, and require a user on an en
 | --- | --- |
 | No `Authorization` header, or one of another scheme | No result, so another scheme can authenticate it; an endpoint that requires a user answers 401 with `WWW-Authenticate: Bearer` |
 | A token the validator refuses | 401 with `WWW-Authenticate: Bearer error="invalid_token"` |
-| A token whose keys can't be fetched, such as from an unreachable authority or one whose metadata names another issuer | 503 with an `application/problem+json` body whose `code` is the failure code, such as `fetch_failed`, and no `WWW-Authenticate` |
+| A DPoP-bound token, one whose `cnf` names a `jkt` | 401 with `WWW-Authenticate: Bearer error="invalid_token"`: the client sends it with its proof to the `DPoP` scheme, as [Authenticate DPoP-bound tokens](/guides/authenticate-dpop-bound-tokens/) shows |
+| A token whose keys can't be fetched, such as from an unreachable authority or one whose metadata names another issuer, or whose replay can't be checked because the replay cache can't answer | 503 with an `application/problem+json` body whose `code` is the failure code, such as `fetch_failed` or `replay_cache_unavailable`, and no `WWW-Authenticate` |
 | Two `Authorization` headers, a blank one, or `Bearer` without a valid token | 400 with `WWW-Authenticate: Bearer error="invalid_request"` |
 | A valid token whose user the endpoint's policy refuses | 403 |
 

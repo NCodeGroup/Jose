@@ -55,9 +55,22 @@ internal sealed class BearerTestHost(
         CancellationToken cancellationToken
     ) => StartAsync(configure, NullLoggerProvider.Instance, cancellationToken);
 
+    public static ValueTask<BearerTestHost> StartAsync(
+        Action<JwtAuthenticationOptions> configure,
+        Action<IServiceCollection> configureServices,
+        CancellationToken cancellationToken
+    ) => StartAsync(configure, NullLoggerProvider.Instance, configureServices, cancellationToken);
+
+    public static ValueTask<BearerTestHost> StartAsync(
+        Action<JwtAuthenticationOptions> configure,
+        ILoggerProvider loggerProvider,
+        CancellationToken cancellationToken
+    ) => StartAsync(configure, loggerProvider, static _ => { }, cancellationToken);
+
     public static async ValueTask<BearerTestHost> StartAsync(
         Action<JwtAuthenticationOptions> configure,
         ILoggerProvider loggerProvider,
+        Action<IServiceCollection> configureServices,
         CancellationToken cancellationToken
     )
     {
@@ -84,6 +97,7 @@ internal sealed class BearerTestHost(
                 configure(options);
             });
         builder.Services.AddAuthorization();
+        configureServices(builder.Services);
 
         var app = builder.Build();
 
@@ -148,11 +162,20 @@ internal sealed class BearerTestHost(
         return await client.SendAsync(request, cancellationToken);
     }
 
+    public ValueTask<string> IssueAsync(
+        SecretKey signingKey,
+        string algorithmCode,
+        string issuer,
+        TimeSpan expiresIn,
+        CancellationToken cancellationToken
+    ) => IssueAsync(signingKey, algorithmCode, issuer, expiresIn, null, cancellationToken);
+
     public async ValueTask<string> IssueAsync(
         SecretKey signingKey,
         string algorithmCode,
         string issuer,
         TimeSpan expiresIn,
+        IReadOnlyDictionary<string, object>? extraPayloadClaims,
         CancellationToken cancellationToken
     )
     {
@@ -173,6 +196,7 @@ internal sealed class BearerTestHost(
             NotBefore = issuedAt,
             Expires = expires,
             SubjectClaims = [new Claim("sub", "alice")],
+            ExtraPayloadClaims = extraPayloadClaims,
         };
 
         var encoder = App.Services.GetRequiredService<IJwtEncoder>();
@@ -181,6 +205,19 @@ internal sealed class BearerTestHost(
 
     public ValueTask<string> IssueAsync(CancellationToken cancellationToken) =>
         IssueAsync(Key, "HS256", Issuer, TimeSpan.FromMinutes(5), cancellationToken);
+
+    public ValueTask<string> IssueAsync(
+        IReadOnlyDictionary<string, object> extraPayloadClaims,
+        CancellationToken cancellationToken
+    ) =>
+        IssueAsync(
+            Key,
+            "HS256",
+            Issuer,
+            TimeSpan.FromMinutes(5),
+            extraPayloadClaims,
+            cancellationToken
+        );
 
     public async ValueTask DisposeAsync() => await App.DisposeAsync();
 }

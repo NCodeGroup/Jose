@@ -4,6 +4,7 @@
 using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -14,10 +15,10 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose.Discovery;
+using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
-using NCode.PropertyBag;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
@@ -263,6 +264,49 @@ public class JwtAuthenticationHandlerTests
             candidate.Id.Id == EventIds.AuthorizationHeaderMalformed
         );
         Assert.DoesNotContain(records, candidate => candidate.Message.Contains(token));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenIsDPoPBound_AnswersInvalidTokenAndLogsIt()
+    {
+        var logs = new FakeLoggerProvider();
+        await using var host = await BearerTestHost.StartAsync(
+            _ => { },
+            logs,
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            new Dictionary<string, object> { ["cnf"] = JsonElement.Parse("""{"jkt":"abc"}""") },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        await AssertInvalidTokenAsync(response, CancellationToken.None);
+        var records = logs.Collector.GetSnapshot();
+        var entry = Assert.Single(records, candidate =>
+            candidate.Id.Id == EventIds.BoundTokenPresentedAsBearer
+        );
+        Assert.Equal(2003, entry.Id.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(
+            "The Bearer scheme refused a DPoP-bound token presented as a bearer token.",
+            entry.Message
+        );
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheCnfNamesNoJkt_ReachesTheEndpoint()
+    {
+        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var token = await host.IssueAsync(
+            new Dictionary<string, object> { ["cnf"] = JsonElement.Parse("""{"jkt":42}""") },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
@@ -1032,6 +1076,29 @@ public class JwtAuthenticationHandlerTests
         Assert.Empty(await response.Content.ReadAsStringAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheReplayCacheCannotAnswer_Answers503WithItsCode()
+    {
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.ValidationParameters.ValidateTokenReplay(),
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            new Dictionary<string, object> { ["jti"] = "token-1" },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
     #endregion
 
     #region HandleForbiddenAsync Tests
@@ -1102,23 +1169,6 @@ public class JwtAuthenticationHandlerTests
             Raised.Add("AuthenticationFailed");
             FailureCode = context.ValidationResult.FailureCode;
             return base.AuthenticationFailedAsync(context, cancellationToken);
-        }
-    }
-
-    /// <summary>
-    /// A JWT validator that refuses every token with the exception it holds.
-    /// </summary>
-    private sealed class RefusingValidator(Exception exception) : IJwtValidator
-    {
-        public ValueTask<JwtValidationResult> ValidateAsync(
-            string token,
-            JwtValidationParameters parameters,
-            CancellationToken cancellationToken
-        )
-        {
-            var propertyBag = parameters.PropertyBag.CreateChild();
-            var result = JwtValidationResult.Fail(parameters, propertyBag, token, exception);
-            return ValueTask.FromResult(result);
         }
     }
 }

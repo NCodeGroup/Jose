@@ -45,6 +45,7 @@ public partial class ApiMapTests
     private const string DPoPPage = "/guides/send-dpop-proofs/";
     private const string ValidateDPoPPage = "/guides/validate-dpop-proofs/";
     private const string BearerPage = "/guides/authenticate-bearer-tokens/";
+    private const string DPoPSchemePage = "/guides/authenticate-dpop-bound-tokens/";
     private const string JwksPage = "/guides/publish-a-jwk-set/";
     private const string CosePage = "/guides/cose-and-cwt/";
     private const string TelemetryPage = "/guides/collect-metrics-and-traces/";
@@ -95,6 +96,14 @@ public partial class ApiMapTests
             ["NCode.Jose.JoseTelemetry"] = TelemetryPage,
             ["NCode.Jose.Replay.IReplayCache"] = JwtPage,
             ["NCode.Jose.Replay.MemoryReplayCacheOptions"] = JwtPage,
+            ["NCode.Jwt.AspNetCore.DPoPAuthenticationDefaults"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPAuthenticationEvents"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPAuthenticationOptions"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPChallengeContext"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPForbiddenContext"] = DPoPSchemePage,
+            ["NCode.Jwt.AspNetCore.DPoPTokenValidatedContext"] = DPoPSchemePage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions"] = JwksPage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions"] =
                 JwksPage,

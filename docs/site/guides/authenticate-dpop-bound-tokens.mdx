@@ -1,0 +1,37 @@
+---
+title: Authenticate DPoP-bound tokens
+description: Authenticate DPoP-bound access tokens in ASP.NET Core, validating the token, then its proof.
+---
+
+`NCode.Jwt.AspNetCore` adds the `DPoP` authentication scheme of RFC 9449 to ASP.NET Core. It validates the token of the `Authorization: DPoP` header with `IJwtValidator`, as [Authenticate bearer tokens](/guides/authenticate-bearer-tokens/) does, then the proof of the `DPoP` header with `IDPoPRequestValidator`, as [Validate DPoP proofs](/guides/validate-dpop-proofs/) describes: the proof's key must be the one the token's `cnf.jkt` names, its `ath` must hash the token, and it must not have been used before.
+
+## Register the scheme
+
+`AddDPoPAuthentication` takes the builder `AddJwtLibrary()` returns. The host refuses to start unless `ValidationParameters` states the signature algorithms, issuer, audience and a lifetime that requires an `exp`, and `ProofAlgorithms` the algorithms a proof may be signed with:
+
+```cs snippet=SiteDPoPServices
+```
+
+`ProofLifetime`, 5 minutes by default, bounds how far a proof's `iat` may lie from now and how long its replay entry is kept. Set `RequireNonce` to have every proof carry a nonce the server issued.
+
+To accept bearer and DPoP tokens, register both schemes, as above, and name both where an endpoint is authorized, such as `[Authorize(AuthenticationSchemes = "Bearer,DPoP")]`. The `Bearer` scheme refuses a token whose `cnf` names a `jkt`, so a DPoP-bound token never passes as a bearer token.
+
+## What a client gets back
+
+| Request | Answer |
+| --- | --- |
+| No `Authorization: DPoP` header | No result; an endpoint that requires a user answers 401 with `WWW-Authenticate: DPoP algs="ES256 PS256"` |
+| Two `Authorization` headers, a blank one, or `DPoP` without a token | 400 with `error="invalid_request"` |
+| A token the validator refuses, or one bound to no key or to another key than the proof's | 401 with `error="invalid_token"` |
+| No `DPoP` header, two of them, or a proof that is invalid or was used before | 401 with `error="invalid_dpop_proof"` |
+| A proof without the nonce `RequireNonce` asks for | 401 with `error="use_dpop_nonce"` and the nonce in `DPoP-Nonce` |
+| A replay cache, nonce service or key source that can't answer | 503 with an `application/problem+json` body whose `code` is the failure code, and no `WWW-Authenticate` |
+
+Every challenge lists `ProofAlgorithms` as `algs`. An answer with a nonce, a success too, sends it in one `DPoP-Nonce` header with `Cache-Control: no-store`. No answer says why a token or a proof failed: the failure code is logged, never the token or the proof. `OnTokenValidated`, `OnAuthenticationFailed`, `OnChallenge` and `OnForbidden` work as the `Bearer` scheme's do.
+
+## Pitfalls
+
+- `htu` is the request's scheme, host, path base and path. Behind a proxy, run `UseForwardedHeaders` with the proxy in `KnownProxies` before `UseAuthentication`, and set `AllowedHosts`, or a proof made for another host can pass.
+- The in-memory replay cache and nonce service serve one instance: behind several, register your own `IReplayCache` and `IDPoPNonceService` over shared state.
+- A browser reads `WWW-Authenticate` and `DPoP-Nonce` only when CORS exposes them in `Access-Control-Expose-Headers`.
+- An outage of the replay cache or the nonce service is answered with 503, never 401, so a client keeps its token and retries.

@@ -4,6 +4,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Jose.DPoP.Http.Handlers;
 using NCode.Jose.DPoP.Http.Nonces;
 
@@ -48,6 +49,27 @@ public class DPoPProofHandlerTests
             response.Headers.TryAddWithoutValidation("DPoP-Nonce", nonce);
         }
 
+        return response;
+    }
+
+    /// <summary>
+    /// Creates a <c>401</c> response that challenges with the DPoP scheme and the error, and supplies a nonce when given.
+    /// </summary>
+    private static HttpResponseMessage Challenge(string error, string? nonce)
+    {
+        var response = Answer(HttpStatusCode.Unauthorized, nonce);
+        response.Headers.TryAddWithoutValidation("WWW-Authenticate", $"DPoP error=\"{error}\"");
+        return response;
+    }
+
+    /// <summary>
+    /// Creates a <c>400</c> response whose JSON body holds the error, and supplies a nonce when given.
+    /// </summary>
+    private static HttpResponseMessage ErrorBody(string error, string? nonce)
+    {
+        var response = Answer(HttpStatusCode.BadRequest, nonce);
+        var json = $"{{\"error\":\"{error}\"}}";
+        response.Content = new StringContent(json, SecureEncoding.UTF8, "application/json");
         return response;
     }
 
@@ -203,6 +225,155 @@ public class DPoPProofHandlerTests
         );
         Assert.Equal("n-1", secondValidated.Nonce);
         Assert.Null(thirdValidated.Nonce);
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenAChallengeAsksForANewNonce_RetriesOnceWithIt()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var refused = Challenge("use_dpop_nonce", "n-1");
+        refused.Content = new StringContent("refused", SecureEncoding.UTF8);
+        using var accepted = Answer(HttpStatusCode.OK);
+        inner.Enqueue(refused);
+        inner.Enqueue(accepted);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri);
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.Same(accepted, response);
+        Assert.Equal(2, inner.Requests.Count);
+        var firstProof = Assert.Single(inner.Requests[0].Proofs);
+        var secondProof = Assert.Single(inner.Requests[1].Proofs);
+        var firstValidated = DPoPTestServices.ValidateProof(services, firstProof, "GET", OrdersUri);
+        var secondValidated = DPoPTestServices.ValidateProof(
+            services,
+            secondProof,
+            "GET",
+            OrdersUri
+        );
+        Assert.Null(firstValidated.Nonce);
+        Assert.Equal("n-1", secondValidated.Nonce);
+        Assert.NotEqual(firstValidated.Jti, secondValidated.Jti);
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await refused.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenAnErrorBodyAsksForANewNonce_RetriesOnceWithIt()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var refused = ErrorBody("use_dpop_nonce", "n-1");
+        using var accepted = Answer(HttpStatusCode.OK);
+        inner.Enqueue(refused);
+        inner.Enqueue(accepted);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var content = new FormUrlEncodedContent([new("grant_type", "client_credentials")]);
+        using var request = CreateRequest(HttpMethod.Post, "https://as.example/token", content);
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(2, inner.Requests.Count);
+        Assert.Equal("grant_type=client_credentials", inner.Requests[0].Body);
+        Assert.Equal("grant_type=client_credentials", inner.Requests[1].Body);
+        var secondProof = Assert.Single(inner.Requests[1].Proofs);
+        var secondValidated = DPoPTestServices.ValidateProof(
+            services,
+            secondProof,
+            "POST",
+            "https://as.example/token"
+        );
+        Assert.Equal("n-1", secondValidated.Nonce);
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTheRetryIsRefusedAgain_ReturnsItUnretried()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var first = Challenge("use_dpop_nonce", "n-1");
+        using var second = Challenge("use_dpop_nonce", "n-2");
+        inner.Enqueue(first);
+        inner.Enqueue(second);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri);
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.Same(second, response);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(2, inner.Requests.Count);
+        Assert.Equal("n-2", store.GetNonce(new DPoPNonceKey("orders", "https://api.example:443")));
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTheBodyIsStreamed_ReturnsTheRefusalUnretried()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var refused = Challenge("use_dpop_nonce", "n-1");
+        inner.Enqueue(refused);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var stream = new MemoryStream([1, 2, 3]);
+        using var content = new StreamContent(stream);
+        using var request = CreateRequest(HttpMethod.Post, OrdersUri, content);
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.Same(refused, response);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Single(inner.Requests);
+        Assert.Equal("n-1", store.GetNonce(new DPoPNonceKey("orders", "https://api.example:443")));
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTheNonceIsTheOneSent_ReturnsTheRefusalUnretried()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        store.SetNonce(new DPoPNonceKey("orders", "https://api.example:443"), "n-1");
+        using var inner = new FakeInnerHandler();
+        using var refused = Challenge("use_dpop_nonce", "n-1");
+        inner.Enqueue(refused);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri);
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.Same(refused, response);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Single(inner.Requests);
+    }
+
+    [Theory]
+    [InlineData("invalid_dpop_proof", "n-1")]
+    [InlineData("use_dpop_nonce", null)]
+    public async Task SendAsync_WhenTheRefusalAsksForNoNewNonce_ReturnsItUnretried(
+        string error,
+        string? nonce
+    )
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var refused = Challenge(error, nonce);
+        inner.Enqueue(refused);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri);
+
+        var response = await invoker.SendAsync(request, CancellationToken.None);
+
+        Assert.Same(refused, response);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Single(inner.Requests);
     }
 
     #endregion

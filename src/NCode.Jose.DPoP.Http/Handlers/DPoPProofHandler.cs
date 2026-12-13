@@ -60,12 +60,70 @@ internal class DPoPProofHandler(
 
         var response = await SendWithProofAsync(request, requestUri, sentNonce, cancellationToken);
 
-        if (DPoPNonceHeader.TryRead(response, out var nonce))
+        if (!DPoPNonceHeader.TryRead(response, out var nonce))
         {
-            NonceStore.SetNonce(key, nonce);
+            return response;
         }
 
-        return response;
+        NonceStore.SetNonce(key, nonce);
+
+        var isNewNonce = !string.Equals(nonce, sentNonce, StringComparison.Ordinal);
+        if (!isNewNonce || !CanSendAgain(request.Content))
+        {
+            return response;
+        }
+
+        var isUseNonce = await IsUseNonceAsync(response, cancellationToken);
+        if (!isUseNonce)
+        {
+            return response;
+        }
+
+        response.Dispose();
+
+        var retry = await SendWithProofAsync(request, requestUri, nonce, cancellationToken);
+
+        if (DPoPNonceHeader.TryRead(retry, out var nextNonce))
+        {
+            NonceStore.SetNonce(key, nextNonce);
+        }
+
+        return retry;
+    }
+
+    /// <summary>
+    /// Determines whether the request's body can be sent a second time.
+    /// </summary>
+    /// <param name="content">The body of the request, or <see langword="null"/> when it has none.</param>
+    /// <returns><see langword="true"/> when the body is held in memory; otherwise, <see langword="false"/>.</returns>
+    private static bool CanSendAgain(HttpContent? content) =>
+        content is null or ByteArrayContent or ReadOnlyMemoryContent;
+
+    /// <summary>
+    /// Determines whether a response refuses the request for want of a nonce, by its challenge or its error body.
+    /// </summary>
+    /// <param name="response">The response to read; it is disposed when reading its body fails.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns><see langword="true"/> when the response asks for a nonce; otherwise, <see langword="false"/>.</returns>
+    private static async ValueTask<bool> IsUseNonceAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
+    {
+        if (UseNonceChallenge.IsInChallenge(response))
+        {
+            return true;
+        }
+
+        try
+        {
+            return await UseNonceChallenge.IsInBodyAsync(response, cancellationToken);
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 
     /// <summary>

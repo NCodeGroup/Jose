@@ -38,8 +38,8 @@ The product's packages are named for the specifications they implement, each wit
 ## Decision
 
 **Each package that records names its meter and its activity source after itself, through a public `<Prefix>Telemetry`
-class; its instruments start with that name in lowercase, its spans are its histograms' names without `.duration`, and
-its attributes come from one product vocabulary.**
+class; its instruments start with that name in lowercase, with the words of an element such as `SdJwt` joined by `_`,
+its spans are its histograms' names without `.duration`, and its attributes come from one product vocabulary.**
 
 1. **Meter and source.** One row per package:
 
@@ -58,7 +58,8 @@ its attributes come from one product vocabulary.**
    NCode.Secrets' meter and source too; a host that wants one family adds that family's constant.
 3. **Instruments.** A duration histogram is `<prefix><operation>.duration`, the operation a lowercase verb such as
    `sign` or `validate`; a counter is `<prefix><plural noun>`, such as `ncode.jose.discovery.lookups`; the words of one
-   element are joined by `_`, as in `sd_jwt`.
+   element, one of the meter's name included, are joined by `_`, as in the `SdJwt` of `NCode.Jwt.SdJwt` and the `sd_jwt`
+   of `ncode.jwt.sd_jwt.`.
    [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)
    lists them.
 4. **Units.** A duration is a `Histogram<double>` in `s`; a counter is a `Counter<long>` whose unit is an annotation of

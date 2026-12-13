@@ -51,8 +51,9 @@ is ever an attribute, a span name, an event or a status description; every value
      decision 5 bounds them;
    - an issuer, a `jwks_uri` or any other address, or a source's name;
    - an exception's message or stack trace.
-2. **Bounded values.** Every attribute value is a constant of the product's code, the code of a registered algorithm, or
-   `_OTHER`, never a string built from input; the only numbers are durations and counts.
+2. **Bounded values.** Every attribute value is a constant of the product's code, the code of a registered algorithm, a
+   failure's code or an exception's full type name as decision 3 says, or `_OTHER`, never a string built from input; the
+   only numbers are durations and counts.
 3. **A failure is its code.** `error.type` is the failure's code where it carries one: `JwtValidationResult.FailureCode`
    (ADR-1564), `SdJwtException.FailureCode` or `SdJwtVerificationResult.FailureCode`, `CoseException.FailureCode`,
    `CwtValidationResult.FailureCode`, or `DiscoveryException.FailureCode`

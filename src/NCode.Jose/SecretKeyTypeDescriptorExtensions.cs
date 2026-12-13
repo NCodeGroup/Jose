@@ -14,8 +14,8 @@ namespace NCode.Jose;
 /// <c>SecretKeyTypeDescriptorExtensions</c>, which the package <c>NCode.Secrets.Abstractions</c> doesn't hold.
 /// </summary>
 // See ADR-1610 decision 1.
-// The other copies of this class are in the packages NCode.Cose and NCode.Jwt.SdJwt.
-// A change to one copy is made to all three.
+// The other copies of this class are in the packages NCode.Cose, NCode.Jwt.SdJwt and NCode.Jose.Discovery.
+// A change to one copy is made to all four.
 internal static class SecretKeyTypeDescriptorExtensions
 {
     extension(ISecretKeyTypeDescriptor descriptor)

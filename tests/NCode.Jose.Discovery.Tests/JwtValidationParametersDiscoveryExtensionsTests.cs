@@ -85,7 +85,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
     private Mock<IProviderMetadataSource> CreateMetadataSource(string issuer)
     {
         var source = Mocks.Create<IProviderMetadataSource>();
-        source.Setup(x => x.Issuer).Returns(issuer);
+        source.Setup(x => x.Issuer).Returns(issuer).Verifiable();
         return source;
     }
 
@@ -354,6 +354,20 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         );
 
         Assert.Equal("sources", exception.ParamName);
+    }
+
+    [Fact]
+    public void UseProviderMetadataSources_WhenASourceIsNull_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+        var source = CreateMetadataSource(Issuer);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.UseProviderMetadataSources(source.Object, null!)
+        );
+
+        Assert.Equal("sources", exception.ParamName);
+        Assert.Contains("is null", exception.Message);
     }
 
     [Fact]

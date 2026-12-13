@@ -375,6 +375,33 @@ public class JoseSerializerTelemetryTests
     }
 
     [Fact]
+    public async Task DecodeAsync_WhenTheTokenIsNullAndNothingListens_ReturnsAFaultedTask()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var key = CreateKey(provider, 1);
+        var payload = new ArrayBufferWriter<byte>();
+
+        var decoding = serializer.DecodeAsync(null!, key, payload, CancellationToken.None).AsTask();
+
+        await Assert.ThrowsAsync<NullReferenceException>(() => decoding);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenTheTokenIsNullAndASpanListens_ReturnsAFaultedTask()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var key = CreateKey(provider, 1);
+        var payload = new ArrayBufferWriter<byte>();
+        using var spans = new SpanCapture();
+
+        var decoding = serializer.DecodeAsync(null!, key, payload, CancellationToken.None).AsTask();
+
+        await Assert.ThrowsAsync<NullReferenceException>(() => decoding);
+    }
+
+    [Fact]
     public async Task DecodeAsync_WhenTheBufferOverloadIsAwaited_LeavesTheCallersActivityCurrent()
     {
         await using var provider = CreateProvider();

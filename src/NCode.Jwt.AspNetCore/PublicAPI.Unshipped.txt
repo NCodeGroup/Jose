@@ -1,5 +1,18 @@
 #nullable enable
+const NCode.Jwt.AspNetCore.DPoPAuthenticationDefaults.AuthenticationScheme = "DPoP" -> string!
 const NCode.Jwt.AspNetCore.JwtAuthenticationDefaults.AuthenticationScheme = "Bearer" -> string!
+NCode.Jwt.AspNetCore.DPoPAuthenticationDefaults
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.DPoPAuthenticationOptions() -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofAlgorithms.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofLifetime.get -> System.TimeSpan
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofLifetime.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.RequireNonce.get -> bool
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.RequireNonce.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.get -> bool
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions
 NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.get -> System.TimeSpan
 NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.set -> void

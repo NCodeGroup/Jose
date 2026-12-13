@@ -11,6 +11,7 @@
     <Project Path="src/NCode.Cwt.Abstractions/NCode.Cwt.Abstractions.csproj" />
     <Project Path="src/NCode.Cwt/NCode.Cwt.csproj" />
     <Project Path="src/NCode.Jose.Abstractions/NCode.Jose.Abstractions.csproj" />
+    <Project Path="src/NCode.Jose.Discovery.Abstractions/NCode.Jose.Discovery.Abstractions.csproj" />
     <Project Path="src/NCode.Jose.EdDsa/NCode.Jose.EdDsa.csproj" />
     <Project Path="src/NCode.Jose.Json/NCode.Jose.Json.csproj" />
     <Project Path="src/NCode.Jose.Secp256k1/NCode.Jose.Secp256k1.csproj" />

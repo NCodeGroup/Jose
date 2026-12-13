@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Buffers;
 using NCode.Jose.Discovery.Transport;
 using Polly.Timeout;
@@ -22,6 +23,7 @@ public class DocumentFetcherTests : IDisposable
     private static Uri Address { get; } = new("https://issuer.example/jwks?tenant=1");
 
     private DiscoveryOptions Settings { get; } = new();
+    private FakeTimeProvider Time { get; } = new();
     private StubHttpMessageHandler DefaultStub { get; } = new();
     private StubHttpMessageHandler PrivateStub { get; } = new();
     private ServiceProvider Services { get; }
@@ -40,7 +42,7 @@ public class DocumentFetcherTests : IDisposable
 
         var factory = Services.GetRequiredService<IHttpClientFactory>();
         var optionsAccessor = new OptionsWrapper<DiscoveryOptions>(Settings);
-        Fetcher = new DocumentFetcher(factory, optionsAccessor);
+        Fetcher = new DocumentFetcher(factory, optionsAccessor, Time);
     }
 
     /// <inheritdoc />
@@ -303,5 +305,111 @@ public class DocumentFetcherTests : IDisposable
         Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
     }
 
+    [Fact]
+    public async Task FetchAsync_WhenTheBodyStalls_ThrowsFetchFailedAfterTheTotalTimeout()
+    {
+        var started = new TaskCompletionSource();
+        DefaultStub.Enqueue(CreateStreamResponse(StallAsync(started)));
+
+        var fetch = Fetcher.FetchAsync(CreateRequest(), CancellationToken.None).AsTask();
+        await started.Task;
+        Time.Advance(Settings.TotalTimeout);
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () => await fetch);
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks gave no answer within the timeouts.",
+            exception.Message
+        );
+        Assert.IsType<TimeoutException>(exception.InnerException);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenTheCallerCancelsWhileTheBodyStalls_ThrowsOperationCanceled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var started = new TaskCompletionSource();
+        DefaultStub.Enqueue(CreateStreamResponse(StallAsync(started)));
+
+        var fetch = Fetcher.FetchAsync(CreateRequest(), cancellation.Token).AsTask();
+        await started.Task;
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await fetch);
+    }
+
+    [Fact]
+    public async Task FetchAsync_WhenReadingTheBodyFails_ThrowsFetchFailedAroundTheFailure()
+    {
+        var failure = new IOException("connection reset");
+        DefaultStub.Enqueue(CreateStreamResponse((_, _) => ValueTask.FromException<int>(failure)));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks could not be read.",
+            exception.Message
+        );
+        Assert.Same(failure, exception.InnerException);
+    }
+
     #endregion
+
+    private static HttpResponseMessage CreateStreamResponse(
+        Func<Memory<byte>, CancellationToken, ValueTask<int>> read
+    )
+    {
+        var content = new StreamContent(new ScriptedStream(read));
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse(DiscoveryMediaTypes.JwkSet);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    }
+
+    private static Func<Memory<byte>, CancellationToken, ValueTask<int>> StallAsync(
+        TaskCompletionSource started
+    )
+    {
+        return async (_, cancellationToken) =>
+        {
+            started.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return 0;
+        };
+    }
+
+    private sealed class ScriptedStream(Func<Memory<byte>, CancellationToken, ValueTask<int>> read)
+        : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override ValueTask<int> ReadAsync(
+            Memory<byte> buffer,
+            CancellationToken cancellationToken = default
+        )
+        {
+            return read(buffer, cancellationToken);
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) =>
+            throw new NotSupportedException();
+
+        public override void Flush() => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) =>
+            throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) =>
+            throw new NotSupportedException();
+    }
 }

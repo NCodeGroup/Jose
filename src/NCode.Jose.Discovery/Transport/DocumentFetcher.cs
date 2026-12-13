@@ -18,7 +18,8 @@ namespace NCode.Jose.Discovery.Transport;
 /// </summary>
 internal class DocumentFetcher(
     IHttpClientFactory httpClientFactory,
-    IOptions<DiscoveryOptions> options
+    IOptions<DiscoveryOptions> options,
+    TimeProvider timeProvider
 )
 {
     private const int ReadChunkSize = 8192;
@@ -28,6 +29,7 @@ internal class DocumentFetcher(
 
     private IHttpClientFactory HttpClientFactory { get; } = httpClientFactory;
     private IOptions<DiscoveryOptions> OptionsAccessor { get; } = options;
+    private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <summary>
     /// Fetches a document, sending the entity tag of the caller's copy so the server can confirm it is still current.
@@ -52,6 +54,39 @@ internal class DocumentFetcher(
         }
 
         var settings = OptionsAccessor.Value;
+        using var timeout = new CancellationTokenSource(settings.TotalTimeout, TimeProvider);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken,
+            timeout.Token
+        );
+
+        try
+        {
+            return await FetchCoreAsync(request, settings, linked.Token);
+        }
+        catch (OperationCanceledException exception)
+            when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            var timedOut = new TimeoutException(exception.Message, exception);
+            throw CreateFailure(
+                address,
+                "gave no answer within the timeouts",
+                DiscoveryFailureCodes.FetchFailed,
+                timedOut
+            );
+        }
+    }
+
+    /// <summary>
+    /// Sends the request and reads the answer under a token that also covers the total timeout.
+    /// </summary>
+    private async ValueTask<FetchedDocument> FetchCoreAsync(
+        DocumentRequest request,
+        DiscoveryOptions settings,
+        CancellationToken cancellationToken
+    )
+    {
+        var address = request.Address;
         var clientName = request.AllowPrivateNetwork
             ? DiscoveryHttpClientNames.PrivateNetwork
             : DiscoveryHttpClientNames.Default;
@@ -221,24 +256,38 @@ internal class DocumentFetcher(
         }
 
         using var body = BufferFactory.CreatePooledBufferWriter(isSensitive: false, ReadChunkSize);
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 
-        var total = 0L;
-        while (true)
+        try
         {
-            var memory = body.GetMemory(ReadChunkSize);
-            var read = await stream.ReadAsync(memory, cancellationToken);
-            if (read == 0)
-            {
-                break;
-            }
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 
-            body.Advance(read);
-            total += read;
-            if (total > maxBytes)
+            var total = 0L;
+            while (true)
             {
-                throw CreateTooLarge(address, maxBytes);
+                var memory = body.GetMemory(ReadChunkSize);
+                var read = await stream.ReadAsync(memory, cancellationToken);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                body.Advance(read);
+                total += read;
+                if (total > maxBytes)
+                {
+                    throw CreateTooLarge(address, maxBytes);
+                }
             }
+        }
+        catch (Exception exception)
+            when (exception is IOException or HttpRequestException or InvalidDataException)
+        {
+            throw CreateFailure(
+                address,
+                "could not be read",
+                DiscoveryFailureCodes.FetchFailed,
+                exception
+            );
         }
 
         JsonElement document;

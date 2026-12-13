@@ -58,7 +58,7 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     {
         var factory = Services.GetRequiredService<IHttpClientFactory>();
         var optionsAccessor = new OptionsWrapper<DiscoveryOptions>(Settings);
-        var fetcher = new DocumentFetcher(factory, optionsAccessor);
+        var fetcher = new DocumentFetcher(factory, optionsAccessor, Time);
 
         var projectionCatalog = Services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         var keyTypeCatalog = Services.GetRequiredService<ISecretKeyTypeCatalog>();

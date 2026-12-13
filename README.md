@@ -111,6 +111,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Send DPoP proofs](https://jose.ncode.io/guides/send-dpop-proofs/) on the requests an `HttpClient` sends, bound to a DPoP access token, and answer a server's nonce challenge once.
 
+### Validate DPoP proofs
+
+[Validate DPoP proofs](https://jose.ncode.io/guides/validate-dpop-proofs/) on a server in one call: the proof, the server's nonce, the key the access token is bound to, and replay.
+
 ### Keys
 
 [Keys, key types and remote keys](https://jose.ncode.io/guides/keys/): create and import keys, export a JWK, and hold keys in AWS KMS, Azure Key Vault or Google Cloud KMS.

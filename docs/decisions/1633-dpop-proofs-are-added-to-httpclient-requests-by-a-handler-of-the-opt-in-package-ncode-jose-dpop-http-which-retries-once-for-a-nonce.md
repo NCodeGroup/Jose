@@ -40,24 +40,35 @@ origin, and retries a request once when the server answers `use_dpop_nonce`, onl
    ([ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
    decisions 3 and 5), with no `.Abstractions` pair
    ([ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
-   decision 4). It references `NCode.Jose.Abstractions`, `NCode.Secrets.Abstractions`,
+   decision 4). It references `NCode.Jose.Abstractions`, `NCode.Secrets.Abstractions`, `NCode.Registration`,
    `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Http`, and no implementation
    package (ADR-1557 decision 2); the host registers `IDPoPProofService` with `AddJoseLibrary`.
 2. **The boundary.** `build/NCode.Jose.Boundary.targets` allows `Microsoft.Extensions.Http` for `NCode.Jose.DPoP.Http`
    too, through `Project` metadata
    ([ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
-   decision 6), in #132, which adds the project; no other package takes an HTTP package (ADR-1614 decision 7).
-3. **Registration.** `AddDPoPProofs` adds the handler with `AddHttpMessageHandler`, calls `signingCredentials` once for
-   each handler the factory builds, and returns the builder; the credentials' key is asymmetric (ADR-1580 decision 2):
+   decision 6), in #132, which adds the project; `NCode.Jwk`, `NCode.Jwt` and every `.Abstractions` package reference no
+   HTTP package (ADR-1614 decision 7).
+3. **Registration.** `AddDPoPProofs` extends `IHttpClientBuilder`, takes the JOSE library's
+   `IServiceBuilder<JoseLibrary>` as a required parameter, used only as a compile-time witness that `AddJoseLibrary`
+   ran, as
+   [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+   decision 4 asks of a registration whose receiver carries no marker, and returns its receiver. It adds the handler
+   with `AddHttpMessageHandler`, registers the nonce store of decision 5 with `TryAddSingleton`, and calls
+   `signingCredentials` once for each handler the factory builds; the credentials' key is asymmetric (ADR-1580
+   decision 2):
 
    ```csharp
-   AddDPoPProofs(this IHttpClientBuilder builder, Func<IServiceProvider, JoseSigningCredentials> signingCredentials)
+   IHttpClientBuilder AddDPoPProofs(
+       this IHttpClientBuilder builder,
+       IServiceBuilder<JoseLibrary> jose,
+       Func<IServiceProvider, JoseSigningCredentials> signingCredentials
+   )
    ```
 
 4. **The proof.** For each attempt the handler calls `IDPoPProofService.CreateProofAsync` with the request's method and
-   URI, the nonce held for its origin, and the access token when the `Authorization` header's scheme is `DPoP` in any
-   case (RFC 9449 §7.1), and sets the `DPoP` header, replacing any; each attempt has a fresh `jti` (§7.3). It never sets
-   `Authorization`.
+   URI, the nonce held for its origin, and the access token when the `Authorization` header's scheme is `DPoP` (RFC 9449
+   §7.1), in any case (RFC 9110 §11.1), and sets the `DPoP` header, replacing any; each attempt has a fresh `jti`
+   (RFC 9449 §7.3). It never sets `Authorization`.
 5. **The nonce.** A singleton the package registers keeps the last `DPoP-Nonce` per client name and origin, so the
    factory's handler rotation keeps it and one server's nonce never reaches another (§9). It takes the nonce from any
    response with exactly one `DPoP-Nonce` header whose value is `1*NQCHAR` (§8.1, §8.2), and ignores the header of a
@@ -75,7 +86,8 @@ origin, and retries a request once when the server answers `use_dpop_nonce`, onl
    proof nor an access token
    ([project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)).
 9. **Amends.** This record amends ADR-1614 decision 6: `Microsoft.Extensions.Http` is allowed for
-   `NCode.Jose.Discovery` and `NCode.Jose.DPoP.Http`.
+   `NCode.Jose.Discovery` and `NCode.Jose.DPoP.Http`. ADR-1614's other decisions hold, decision 7's list of packages
+   that reference no HTTP package among them.
 
 ## Options considered
 
@@ -100,6 +112,8 @@ origin, and retries a request once when the server answers `use_dpop_nonce`, onl
   — the product and its package names
 - [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
   — the allowed package check
+- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+  — registration through marker builders
 - [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
   — abstractions and implementation pairs
 - [ADR-1580](1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md)
@@ -110,6 +124,7 @@ origin, and retries a request once when the server answers `use_dpop_nonce`, onl
   — secrets
 - RFC 6454 (The Web Origin Concept) §4
 - RFC 6749 (OAuth 2.0) §5.2
+- RFC 9110 (HTTP Semantics) §11.1
 - RFC 9449 (DPoP) §7.1, §7.3, §8, §8.1, §8.2, §9
 - `build/NCode.Jose.Boundary.targets` (`NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12)
 - `dotnet/runtime` branch `release/10.0`, `src/libraries/System.Net.Http/src/System/Net/Http/HttpClient.cs` and

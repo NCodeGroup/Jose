@@ -142,6 +142,75 @@ internal partial class DefaultCoseSerializer
         return verified;
     }
 
+    /// <inheritdoc />
+    public byte[] EncodeMac0(
+        ReadOnlySpan<byte> content,
+        CoseCredentials credentials,
+        CoseEncodingOptions options
+    )
+    {
+        var recorder = Metrics.Mac;
+        if (!recorder.IsEnabled)
+            return EncodeMac0Message(content, credentials, options);
+
+        var algorithm = GetAlgorithmTag(credentials);
+        var measurement = recorder.Start(algorithm, CoseMetrics.Mac0MessageType);
+        byte[] message;
+        try
+        {
+            message = EncodeMac0Message(content, credentials, options);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return message;
+    }
+
+    /// <inheritdoc />
+    public byte[] EncodeMac(
+        ReadOnlySpan<byte> content,
+        CoseRecipients recipients,
+        CoseEncodingOptions options
+    )
+    {
+        var recorder = Metrics.Mac;
+        if (!recorder.IsEnabled)
+            return EncodeMacMessage(content, recipients, options);
+
+        var algorithm = GetAlgorithmTag(recipients);
+        var measurement = recorder.Start(algorithm, CoseMetrics.MacMessageType);
+        byte[] message;
+        try
+        {
+            message = EncodeMacMessage(content, recipients, options);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return message;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the content algorithm of recipients, or <see cref="CoseMetrics.Other"/>.
+    /// </summary>
+    /// <param name="recipients">The recipients, or <see langword="null"/>.</param>
+    /// <returns>The attribute value.</returns>
+    private string GetAlgorithmTag(CoseRecipients? recipients)
+    {
+        var identifier = recipients?.ContentAlgorithm.Identifier;
+        return CoseMetrics.GetAlgorithmTag(AlgorithmCatalog, identifier);
+    }
+
     /// <summary>
     /// Gets the attribute value for the algorithm of credentials, or <see cref="CoseMetrics.Other"/>.
     /// </summary>

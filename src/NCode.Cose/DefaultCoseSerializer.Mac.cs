@@ -16,8 +16,14 @@ namespace NCode.Cose;
 
 internal partial class DefaultCoseSerializer
 {
-    /// <inheritdoc />
-    public byte[] EncodeMac0(
+    /// <summary>
+    /// Authenticates content as a <c>COSE_Mac0</c> message with a key the recipient already knows.
+    /// </summary>
+    /// <param name="content">The content.</param>
+    /// <param name="credentials">The symmetric key and its message authentication code algorithm.</param>
+    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <returns>The encoded message.</returns>
+    private byte[] EncodeMac0Message(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
         CoseEncodingOptions options
@@ -61,8 +67,14 @@ internal partial class DefaultCoseSerializer
         );
     }
 
-    /// <inheritdoc />
-    public byte[] EncodeMac(
+    /// <summary>
+    /// Authenticates content as a <c>COSE_Mac</c> message whose key reaches the recipients directly or wrapped.
+    /// </summary>
+    /// <param name="content">The content.</param>
+    /// <param name="recipients">The message authentication code algorithm and the recipients.</param>
+    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <returns>The encoded message.</returns>
+    private byte[] EncodeMacMessage(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
         CoseEncodingOptions options

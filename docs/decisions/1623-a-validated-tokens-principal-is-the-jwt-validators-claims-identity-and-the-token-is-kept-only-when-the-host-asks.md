@@ -37,9 +37,12 @@ ticket keeps the token only when `SaveToken` is set; and five events let a host 
 3. **The token kept on request.** `JwtAuthenticationOptions.SaveToken`, `false` by default; when `true`, the ticket's
    properties keep the token as `access_token` through `StoreTokens`, for `GetTokenAsync`.
 4. **The events of `JwtAuthenticationEvents`.** A host sets `Events`, or sets `EventsType` to a type it registers as a
-   service.
-   - `OnMessageReceived` (`JwtMessageReceivedContext`) supplies the token or ends with a result
-     ([ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
+   service. They are the scheme's own hook object, one per scheme, not a strategy collection
+   ([ADR-1552](1552-behavior-is-a-service-or-a-strategy-collection-and-the-product-has-no-mediator-seam.md)
+   decision 2): the handler base reads one `Events`, and several contributors changing one principal or one answer are
+   a seam that ADR-1552 decision 3 starts with a record of its own.
+   - `OnMessageReceived` (`JwtMessageReceivedContext`) supplies the token or ends with no result or a failure, never a
+     success ([ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
      decision 7).
    - `OnTokenValidated` (`JwtTokenValidatedContext`) sees the principal and the `JwtValidationResult`, and may replace
      the principal or fail it.
@@ -60,7 +63,9 @@ ticket keeps the token only when `SaveToken` is set; and five events let a host 
 - **(c) A principal built by the handler.** Rejected: a second mapping beside `IClaimsIdentityFactory`.
 - **(d) An `OnAuthenticationFailed` that can succeed.** Rejected: a host's event would then pass a token the validator
   refused.
-- **(e) The validator's identity, the token kept on request, and five events.** Chosen.
+- **(e) Events as a strategy collection.** Rejected: the handler base reads one `Events`, and several contributors
+  to one principal or one answer need an order that no rule here gives (ADR-1552 decision 3).
+- **(f) The validator's identity, the token kept on request, and five events.** Chosen.
 
 ## Consequences
 
@@ -72,6 +77,8 @@ ticket keeps the token only when `SaveToken` is set; and five events let a host 
 
 - [ADR-1122](1122-jwt-claim-values-map-to-and-from-json-by-their-declared-type-alone.md) — JWT claim values map to and
   from JSON by their declared type alone
+- [ADR-1552](1552-behavior-is-a-service-or-a-strategy-collection-and-the-product-has-no-mediator-seam.md)
+  — behavior is a service or a strategy collection
 - [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
   — a fetched document is cached within fixed bounds
 - [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)

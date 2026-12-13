@@ -78,17 +78,29 @@ public class ProviderMetadataReaderTests
             "https://issuer.example/par",
             metadata.PushedAuthorizationRequestEndpoint?.OriginalString
         );
-        Assert.Equal(["openid", "profile"], metadata.ScopesSupported);
-        Assert.Equal(["code"], metadata.ResponseTypesSupported);
-        Assert.Equal(["query"], metadata.ResponseModesSupported);
-        Assert.Equal(["authorization_code", "refresh_token"], metadata.GrantTypesSupported);
-        Assert.Equal(["public"], metadata.SubjectTypesSupported);
-        Assert.Equal(["private_key_jwt"], metadata.TokenEndpointAuthMethodsSupported);
-        Assert.Equal(["ES256"], metadata.TokenEndpointAuthSigningAlgValuesSupported);
-        Assert.Equal(["RS256"], metadata.IdTokenSigningAlgValuesSupported);
-        Assert.Equal(["PS256"], metadata.RequestObjectSigningAlgValuesSupported);
-        Assert.Equal(["S256"], metadata.CodeChallengeMethodsSupported);
-        Assert.Equal(["ES384"], metadata.DPoPSigningAlgValuesSupported);
+        Assert.Equal<string>(["openid", "profile"], Assert.NotNull(metadata.ScopesSupported));
+        Assert.Equal<string>(["code"], Assert.NotNull(metadata.ResponseTypesSupported));
+        Assert.Equal<string>(["query"], Assert.NotNull(metadata.ResponseModesSupported));
+        Assert.Equal<string>(
+            ["authorization_code", "refresh_token"],
+            Assert.NotNull(metadata.GrantTypesSupported)
+        );
+        Assert.Equal<string>(["public"], Assert.NotNull(metadata.SubjectTypesSupported));
+        Assert.Equal<string>(
+            ["private_key_jwt"],
+            Assert.NotNull(metadata.TokenEndpointAuthMethodsSupported)
+        );
+        Assert.Equal<string>(
+            ["ES256"],
+            Assert.NotNull(metadata.TokenEndpointAuthSigningAlgValuesSupported)
+        );
+        Assert.Equal<string>(["RS256"], Assert.NotNull(metadata.IdTokenSigningAlgValuesSupported));
+        Assert.Equal<string>(
+            ["PS256"],
+            Assert.NotNull(metadata.RequestObjectSigningAlgValuesSupported)
+        );
+        Assert.Equal<string>(["S256"], Assert.NotNull(metadata.CodeChallengeMethodsSupported));
+        Assert.Equal<string>(["ES384"], Assert.NotNull(metadata.DPoPSigningAlgValuesSupported));
         Assert.True(metadata.Document.TryGetProperty("claims_supported", out var claims));
         Assert.Equal(JsonValueKind.Array, claims.ValueKind);
     }

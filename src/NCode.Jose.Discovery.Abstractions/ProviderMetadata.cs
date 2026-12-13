@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Text.Json;
 using JetBrains.Annotations;
 
@@ -73,59 +74,59 @@ public sealed class ProviderMetadata
     /// <summary>
     /// Gets the <c>scopes_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? ScopesSupported { get; init; }
+    public ImmutableArray<string>? ScopesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>response_types_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? ResponseTypesSupported { get; init; }
+    public ImmutableArray<string>? ResponseTypesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>response_modes_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? ResponseModesSupported { get; init; }
+    public ImmutableArray<string>? ResponseModesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>grant_types_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? GrantTypesSupported { get; init; }
+    public ImmutableArray<string>? GrantTypesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>subject_types_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? SubjectTypesSupported { get; init; }
+    public ImmutableArray<string>? SubjectTypesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>token_endpoint_auth_methods_supported</c> member, or <see langword="null"/> when the document omits
     /// it.
     /// </summary>
-    public IReadOnlyList<string>? TokenEndpointAuthMethodsSupported { get; init; }
+    public ImmutableArray<string>? TokenEndpointAuthMethodsSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>token_endpoint_auth_signing_alg_values_supported</c> member, or <see langword="null"/> when the
     /// document omits it.
     /// </summary>
-    public IReadOnlyList<string>? TokenEndpointAuthSigningAlgValuesSupported { get; init; }
+    public ImmutableArray<string>? TokenEndpointAuthSigningAlgValuesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>id_token_signing_alg_values_supported</c> member, or <see langword="null"/> when the document omits
     /// it.
     /// </summary>
-    public IReadOnlyList<string>? IdTokenSigningAlgValuesSupported { get; init; }
+    public ImmutableArray<string>? IdTokenSigningAlgValuesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>request_object_signing_alg_values_supported</c> member, or <see langword="null"/> when the document
     /// omits it.
     /// </summary>
-    public IReadOnlyList<string>? RequestObjectSigningAlgValuesSupported { get; init; }
+    public ImmutableArray<string>? RequestObjectSigningAlgValuesSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>code_challenge_methods_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? CodeChallengeMethodsSupported { get; init; }
+    public ImmutableArray<string>? CodeChallengeMethodsSupported { get; init; }
 
     /// <summary>
     /// Gets the <c>dpop_signing_alg_values_supported</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
-    public IReadOnlyList<string>? DPoPSigningAlgValuesSupported { get; init; }
+    public ImmutableArray<string>? DPoPSigningAlgValuesSupported { get; init; }
 }

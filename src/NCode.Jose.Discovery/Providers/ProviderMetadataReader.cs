@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.ObjectModel;
+using System.Collections.Immutable;
 using System.Text.Json;
 using NCode.Jose.Discovery.Transport;
 
@@ -163,7 +163,7 @@ internal static class ProviderMetadataReader
     /// <param name="address">The address the document was fetched from, for messages.</param>
     /// <returns>The member's strings, or <see langword="null"/> when the document omits it.</returns>
     /// <exception cref="DiscoveryException">The member is not an array, or has an element that is not a string.</exception>
-    private static ReadOnlyCollection<string>? ReadStrings(
+    private static ImmutableArray<string>? ReadStrings(
         JsonElement document,
         string name,
         Uri address
@@ -184,7 +184,7 @@ internal static class ProviderMetadataReader
         }
 
         var length = member.GetArrayLength();
-        var result = new List<string>(length);
+        var result = ImmutableArray.CreateBuilder<string>(length);
         foreach (var element in member.EnumerateArray())
         {
             if (element.ValueKind != JsonValueKind.String || element.GetString() is not { } text)
@@ -199,7 +199,7 @@ internal static class ProviderMetadataReader
             result.Add(text);
         }
 
-        return result.AsReadOnly();
+        return result.MoveToImmutable();
     }
 
     /// <summary>

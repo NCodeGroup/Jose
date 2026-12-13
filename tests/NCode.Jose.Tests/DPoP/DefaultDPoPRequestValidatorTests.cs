@@ -110,6 +110,28 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
             ExpectedJwkThumbprint = expectedJwkThumbprint,
         };
 
+    private async ValueTask<string> GetThumbprintAsync(
+        JoseSigningCredentials credentials,
+        CancellationToken cancellationToken
+    )
+    {
+        var proofJwt = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions(),
+            cancellationToken
+        );
+        Assert.True(
+            ProofService.TryValidateProof(
+                proofJwt,
+                CreateParameters().Proof,
+                out var result,
+                out var error
+            ),
+            error
+        );
+        return result.JwkThumbprint;
+    }
+
     #endregion
 
     #region ValidateAsync Tests
@@ -325,6 +347,182 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
                 cancellationToken
             )
         );
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheTokenIsBoundToTheProofsKey_Succeeds()
+    {
+        var validator = CreateValidator();
+        var credentials = CreateCredentials();
+        var thumbprint = await GetThumbprintAsync(credentials, CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions { AccessToken = "at-1" },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(accessToken: "at-1", expectedJwkThumbprint: thumbprint),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheTokenIsBoundToAnotherKey_FailsWithBindingMismatch()
+    {
+        var validator = CreateValidator();
+        var otherThumbprint = await GetThumbprintAsync(CreateCredentials(), CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { AccessToken = "at-1" },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(accessToken: "at-1", expectedJwkThumbprint: otherThumbprint),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheTokenIsBoundToNoKey_FailsWithBindingMismatch()
+    {
+        var validator = CreateValidator();
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { AccessToken = "at-1" },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(accessToken: "at-1", expectedJwkThumbprint: null),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheThumbprintDiffersInCase_FailsWithBindingMismatch()
+    {
+        var validator = CreateValidator();
+        var credentials = CreateCredentials();
+        var thumbprint = await GetThumbprintAsync(credentials, CancellationToken.None);
+        var upperThumbprint = thumbprint.ToUpperInvariant();
+        Assert.NotEqual(thumbprint, upperThumbprint);
+        var proofJwt = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(expectedJwkThumbprint: upperThumbprint),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenNoTokenAndTheThumbprintMatches_Succeeds()
+    {
+        var validator = CreateValidator();
+        var credentials = CreateCredentials();
+        var thumbprint = await GetThumbprintAsync(credentials, CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(expectedJwkThumbprint: thumbprint),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenNoTokenAndTheThumbprintDiffers_FailsWithBindingMismatch()
+    {
+        var validator = CreateValidator();
+        var otherThumbprint = await GetThumbprintAsync(CreateCredentials(), CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(expectedJwkThumbprint: otherThumbprint),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheAthDoesNotMatchTheToken_FailsWithInvalidDPoPProof()
+    {
+        var validator = CreateValidator();
+        var credentials = CreateCredentials();
+        var thumbprint = await GetThumbprintAsync(credentials, CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions { AccessToken = "at-1" },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(accessToken: "at-2", expectedJwkThumbprint: thumbprint),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.InvalidProof, result.FailureCode);
+        Assert.Contains("'ath'", result.FailureReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheBindingFailsAfterThePreviousNonce_ReturnsTheCurrentNonce()
+    {
+        var validator = CreateValidator();
+        var previous = await NonceService.IssueNonceAsync(CancellationToken.None);
+        TimeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { AccessToken = "at-1", Nonce = previous },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(accessToken: "at-1", requireNonce: true),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, result.FailureCode);
+        var current = await NonceService.IssueNonceAsync(CancellationToken.None);
+        Assert.NotEqual(previous, current);
+        Assert.Equal(current, result.Nonce);
     }
 
     #endregion

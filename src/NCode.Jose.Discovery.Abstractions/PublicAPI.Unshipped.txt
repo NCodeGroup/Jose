@@ -7,6 +7,8 @@ const NCode.Jose.Discovery.DiscoveryFailureCodes.IssuerMismatch = "issuer_mismat
 const NCode.Jose.Discovery.DiscoveryFailureCodes.PrivateKeyRefused = "private_key_refused" -> string!
 const NCode.Jose.Discovery.DiscoveryFailureCodes.RedirectRefused = "redirect_refused" -> string!
 const NCode.Jose.Discovery.DiscoveryFailureCodes.ResponseTooLarge = "response_too_large" -> string!
+const NCode.Jose.Discovery.ProviderMetadataKinds.OAuthAuthorizationServer = "oauth-authorization-server" -> string!
+const NCode.Jose.Discovery.ProviderMetadataKinds.OpenIdConfiguration = "openid-configuration" -> string!
 NCode.Jose.Discovery.DiscoveryException
 NCode.Jose.Discovery.DiscoveryException.DiscoveryException() -> void
 NCode.Jose.Discovery.DiscoveryException.DiscoveryException(string! message, System.Exception! inner) -> void
@@ -40,9 +42,70 @@ NCode.Jose.Discovery.DiscoveryOptions.TotalTimeout.get -> System.TimeSpan
 NCode.Jose.Discovery.DiscoveryOptions.TotalTimeout.set -> void
 NCode.Jose.Discovery.IJsonWebKeySetSource
 NCode.Jose.Discovery.IJsonWebKeySetSource.GetKeysAsync(string? keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>
+NCode.Jose.Discovery.IProviderMetadataSource
+NCode.Jose.Discovery.IProviderMetadataSource.GetKeysAsync(string? keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>
+NCode.Jose.Discovery.IProviderMetadataSource.GetMetadataAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.Discovery.ProviderMetadata!>
+NCode.Jose.Discovery.IProviderMetadataSource.Issuer.get -> string!
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.get -> string?
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.set -> void
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.get -> bool
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.set -> void
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.JsonWebKeySetSourceOptions() -> void
+NCode.Jose.Discovery.ProviderMetadata
+NCode.Jose.Discovery.ProviderMetadata.AuthorizationEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.AuthorizationEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.CodeChallengeMethodsSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.CodeChallengeMethodsSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.Document.get -> System.Text.Json.JsonElement
+NCode.Jose.Discovery.ProviderMetadata.Document.init -> void
+NCode.Jose.Discovery.ProviderMetadata.DPoPSigningAlgValuesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.DPoPSigningAlgValuesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.EndSessionEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.EndSessionEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.GrantTypesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.GrantTypesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.IdTokenSigningAlgValuesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.IdTokenSigningAlgValuesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.IntrospectionEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.IntrospectionEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.Issuer.get -> string!
+NCode.Jose.Discovery.ProviderMetadata.Issuer.init -> void
+NCode.Jose.Discovery.ProviderMetadata.JwksUri.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.JwksUri.init -> void
+NCode.Jose.Discovery.ProviderMetadata.ProviderMetadata() -> void
+NCode.Jose.Discovery.ProviderMetadata.PushedAuthorizationRequestEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.PushedAuthorizationRequestEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.RegistrationEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.RegistrationEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.RequestObjectSigningAlgValuesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.RequestObjectSigningAlgValuesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.ResponseModesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.ResponseModesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.ResponseTypesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.ResponseTypesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.RevocationEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.RevocationEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.ScopesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.ScopesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.SubjectTypesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.SubjectTypesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.TokenEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.TokenEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadata.TokenEndpointAuthMethodsSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.TokenEndpointAuthMethodsSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.TokenEndpointAuthSigningAlgValuesSupported.get -> System.Collections.Immutable.ImmutableArray<string!>?
+NCode.Jose.Discovery.ProviderMetadata.TokenEndpointAuthSigningAlgValuesSupported.init -> void
+NCode.Jose.Discovery.ProviderMetadata.UserInfoEndpoint.get -> System.Uri?
+NCode.Jose.Discovery.ProviderMetadata.UserInfoEndpoint.init -> void
+NCode.Jose.Discovery.ProviderMetadataKinds
+NCode.Jose.Discovery.ProviderMetadataSourceOptions
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowPrivateNetwork.get -> bool
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowPrivateNetwork.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Issuer.get -> string?
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Issuer.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Kind.get -> string!
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.Kind.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.get -> string?
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.ProviderMetadataSourceOptions() -> void

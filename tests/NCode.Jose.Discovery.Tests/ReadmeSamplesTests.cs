@@ -54,4 +54,30 @@ public class ReadmeSamplesTests
 
         Assert.NotNull(parameters.ResolveValidationKeysAsync);
     }
+
+    [Fact]
+    public async Task DiscoveryProviderSample_BindsTheIssuersSourceToTheValidationParameters()
+    {
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        jose.AddJwtLibrary();
+
+        // begin-snippet: DiscoveryProvider
+        jose.AddDiscoveryLibrary()
+            .AddProviderMetadataSource("issuer", options =>
+                options.Issuer = "https://issuer.example"
+            );
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+
+        // begin-snippet: DiscoveryProviderValidation
+        var source = provider.GetRequiredKeyedService<IProviderMetadataSource>("issuer");
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+            .UseProviderMetadataSources(source)
+            .ValidateIssuer(source.Issuer);
+        // end-snippet
+
+        Assert.NotNull(parameters.ResolveValidationKeysAsync);
+    }
 }

@@ -41,6 +41,7 @@ public partial class ApiMapTests
     private const string JwtPage = "/guides/issue-and-validate-a-jwt/";
     private const string SdJwtPage = "/guides/sd-jwt/";
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
+    private const string ProviderPage = "/guides/discover-a-provider/";
     private const string BearerPage = "/guides/authenticate-bearer-tokens/";
     private const string CosePage = "/guides/cose-and-cwt/";
     private const string ApiMapPage = "/reference/api-map/";
@@ -67,6 +68,17 @@ public partial class ApiMapTests
         new("NCode.Jose.Json", ApiMapPage),
         new("NCode.Jose.Time", ApiMapPage),
     ];
+
+    // Each type that a guide other than its package's explains, by its full name, with that guide's page.
+    private static Dictionary<string, string> TypePages { get; } =
+        new(StringComparer.Ordinal)
+        {
+            ["NCode.Jose.Discovery.IProviderMetadataSource"] = ProviderPage,
+            ["NCode.Jose.Discovery.ProviderMetadata"] = ProviderPage,
+            ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,
+            ["NCode.Jose.Discovery.ProviderMetadataSourceOptions"] = ProviderPage,
+            ["NCode.Jose.Discovery.ProviderMetadataSourceRegistration"] = ProviderPage,
+        };
 
     private static Dictionary<Type, string> Keywords { get; } =
         new()
@@ -165,6 +177,27 @@ public partial class ApiMapTests
             .. Packages.Select(package => package.Name).Order(StringComparer.Ordinal),
         ];
         Assert.Equal(packages, projects);
+    }
+
+    #endregion
+
+    #region TypePages Property Tests
+
+    [Fact]
+    public void TypePages_WhenComparedWithThePackages_NameOnlyTheirPublicTypes()
+    {
+        var exported = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var package in Packages)
+        {
+            var assembly = Assembly.Load(new AssemblyName(package.Name));
+            foreach (var type in assembly.GetExportedTypes())
+            {
+                if (type.FullName is { } fullName)
+                    exported.Add(fullName);
+            }
+        }
+
+        Assert.All(TypePages.Keys, name => Assert.Contains(name, exported));
     }
 
     #endregion
@@ -397,7 +430,7 @@ public partial class ApiMapTests
             Member: null,
             signatures,
             summary,
-            package.Page,
+            TypePages.GetValueOrDefault(fullName, package.Page),
             package.Name
         );
     }

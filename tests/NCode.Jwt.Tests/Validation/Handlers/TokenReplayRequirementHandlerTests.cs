@@ -234,5 +234,71 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheCacheThrows_FailsClosedWithReplayCacheUnavailable()
+    {
+        var cacheException = new InvalidOperationException("The store is down.");
+        var replayCache = MockRepository.Create<IReplayCache>();
+        SetupAnyAdd(replayCache).ThrowsAsync(cacheException).Verifiable();
+
+        var result = await IssueAndValidateAsync(replayCache.Object, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.ReplayCacheUnavailable, result.FailureCode);
+        Assert.Same(cacheException, result.Exception?.InnerException);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheCallerCancelsDuringTheCacheCall_ReportsNoCacheFailure()
+    {
+        using var cancellationSource = new CancellationTokenSource();
+        var replayCache = MockRepository.Create<IReplayCache>();
+        SetupAnyAdd(replayCache)
+            .Returns(() =>
+            {
+                cancellationSource.Cancel();
+                var canceled = new OperationCanceledException(cancellationSource.Token);
+                return ValueTask.FromException<bool>(canceled);
+            })
+            .Verifiable();
+
+        var result = await IssueAndValidateAsync(replayCache.Object, cancellationSource.Token);
+
+        Assert.IsType<OperationCanceledException>(result.Exception);
+        Assert.Equal(JwtValidationFailureCodes.InvalidToken, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheCacheCancelsOnItsOwn_FailsClosedWithReplayCacheUnavailable()
+    {
+        var replayCache = MockRepository.Create<IReplayCache>();
+        SetupAnyAdd(replayCache).ThrowsAsync(new OperationCanceledException()).Verifiable();
+
+        var result = await IssueAndValidateAsync(replayCache.Object, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.ReplayCacheUnavailable, result.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(null, Jti)]
+    [InlineData(Issuer, null)]
+    public async Task HandleRequirementAsync_WhenTheIssOrJtiIsMissing_FailsWithInvalidClaim(
+        string? issuer,
+        string? jti
+    )
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, issuer, jti, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            provider,
+            token,
+            CreatePolicy(key),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
+    }
+
     #endregion
 }

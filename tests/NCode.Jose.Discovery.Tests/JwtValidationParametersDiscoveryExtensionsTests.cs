@@ -220,6 +220,35 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.Equal(["key-2"], keys.Select(key => key.Metadata.KeyId));
     }
 
+    [Theory]
+    [InlineData("""{"alg":"ES256","kid":""}""")]
+    [InlineData("""{"alg":"ES256","kid":5}""")]
+    [InlineData("""{"alg":"ES256","kid":null}""")]
+    public async Task UseJsonWebKeySetSource_WhenTheKeyIdIsNotANonEmptyString_ThrowsInvalidToken(
+        string headerJson
+    )
+    {
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await ResolveAsync(source.Object, headerJson, CancellationToken.None)
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidToken, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseJsonWebKeySetSource_WhenTheHeaderIsNotAnObject_ThrowsInvalidToken()
+    {
+        var source = Mocks.Create<IJsonWebKeySetSource>();
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await ResolveAsync(source.Object, "[]", CancellationToken.None)
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidToken, exception.FailureCode);
+    }
+
     [Fact]
     public async Task UseJsonWebKeySetSource_WhenTheSourceFails_ThrowsAJwtValidationExceptionWithTheSameCode()
     {

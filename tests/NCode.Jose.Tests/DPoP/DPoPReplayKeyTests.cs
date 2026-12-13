@@ -27,7 +27,9 @@ public class DPoPReplayKeyTests
     {
         var key = DPoPReplayKey.Create(Thumbprint, Jti);
 
-        // The SHA-256 of 0x0000002B, the thumbprint's bytes, 0x00000010 and the jti's bytes, in base64url.
+        // "dpop:" and the base64url SHA-256 of the length-prefixed Thumbprint and Jti, from Python's hashlib:
+        // sha256(pack('>I', 43) + b'NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs'
+        //   + pack('>I', 16) + b'e1j3V_bKic8-LAEB').
         Assert.Equal("dpop:IG12KbflDRxz_2yXGxlLhbxPE3s9lXUKTR5-YejtAyQ", key);
     }
 

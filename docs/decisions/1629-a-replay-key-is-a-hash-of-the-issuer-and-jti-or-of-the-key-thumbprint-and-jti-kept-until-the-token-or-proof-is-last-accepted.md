@@ -13,7 +13,11 @@ JWK thumbprint, and `DPoPProof.JwkThumbprint` is its base64url SHA-256 form
 
 `TokenLifetimeRequirementHandler` refuses a token whose `exp` is more than the requirement's `ClockSkew` in the past
 (`src/NCode.Jwt/Validation/Handlers/TokenLifetimeRequirementHandler.cs`, `NCodeGroup/Jose` branch `main` at cf092a2,
-read 2026-12-12). `DefaultDPoPProofService` accepts a proof whose `iat` is within `Lifetime` of the time either way
+read 2026-12-12). It reads the time truncated to the whole second
+(`src/NCode.Jose.Time/TimeProviderExtensions.cs`, same branch and date;
+[ADR-1566](1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)),
+so a token whose `exp` plus the skew has passed by less than a second is still accepted.
+`DefaultDPoPProofService` accepts a proof whose `iat` is within `Lifetime` of the time either way
 (`src/NCode.Jose/DPoP/DefaultDPoPProofService.cs`, `NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12).
 [ADR-1587](1587-a-clock-skew-widens-a-time-bound-only-as-far-as-datetimeoffsets-range-and-never-wraps-or-throws.md)
 widens a time bound only as far as `DateTimeOffset`'s range;
@@ -29,7 +33,7 @@ requirement is a record a handler judges
 
 **A replay key is a purpose prefix and the base64url SHA-256 of a JWT's issuer and `jti`, or of a DPoP proof's JWK
 thumbprint and `jti`, and its entry is kept until the last instant the token or proof is accepted: `exp` plus the clock
-skew, or `iat` plus the proof's `Lifetime`.**
+skew and one second, or `iat` plus the proof's `Lifetime`.**
 
 1. **The key's shape.** The purpose, a colon, then the base64url without padding of the SHA-256 of the parts, each
    written as its UTF-8 byte length in a 4-byte big-endian unsigned integer followed by its UTF-8 bytes, so two
@@ -42,10 +46,11 @@ skew, or `iat` plus the proof's `Lifetime`.**
    key's; `IDPoPRequestValidator` adds the key
    ([ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)),
    and a held key is refused with `dpop_proof_replayed`.
-4. **A JWT's entry.** It expires at `exp` plus the largest `ClockSkew` of the parameters' `TokenLifetimeRequirement`s,
-   widened only as far as `DateTimeOffset`'s range
+4. **A JWT's entry.** It expires at `exp` plus the largest `ClockSkew` of the parameters' `TokenLifetimeRequirement`s
+   plus one second, widened only as far as `DateTimeOffset`'s range
    ([ADR-1587](1587-a-clock-skew-widens-a-time-bound-only-as-far-as-datetimeoffsets-range-and-never-wraps-or-throws.md)):
-   the last instant `TokenLifetimeRequirementHandler` accepts the token.
+   the handler reads the time in whole seconds, so the entry lasts at least until the last instant
+   `TokenLifetimeRequirementHandler` accepts the token.
 5. **A proof's entry.** It expires at `DPoPProof.IssuedAt` plus the `Lifetime` of the request's
    `DPoPProofValidationParameters`, widened the same way: the last instant `TryValidateProof` accepts the proof.
    `Lifetime` already allows for clock skew in both directions, so nothing more is added.
@@ -55,8 +60,10 @@ skew, or `iat` plus the proof's `Lifetime`.**
    through `IReplayCache.TryAddAsync`
    ([ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)).
    A token without a non-empty string `iss` or `jti` fails with `invalid_claim`; a token whose key the cache holds fails
-   with `token_replayed`, the value of a constant `TokenReplayed` that `JwtValidationFailureCodes` gains
-   ([ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)).
+   with `token_replayed`, the value of the constant `JwtValidationFailureCodes.TokenReplayed`, which extends the open
+   vocabulary of
+   [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)
+   decision 1 without amending it.
 7. **Last.** `DefaultJwtValidator` runs `TokenReplayRequirementHandler` after every other handler, and the handler adds
    the key only when nothing has failed and every requirement but its own has succeeded; otherwise it leaves its
    requirement pending, and the token fails as one with a pending requirement does. A token another check refuses takes
@@ -85,8 +92,8 @@ skew, or `iat` plus the proof's `Lifetime`.**
 ## Consequences
 
 - Validations that share one cache accept a token once between them.
-- Smell: a key that holds a raw `jti`, an entry kept past or short of the last accepted instant, or an entry added
-  before another requirement is judged.
+- Smell: a key that holds a raw `jti`, an entry that ends before the last accepted instant, or an entry added before
+  another requirement is judged.
 
 ## References
 
@@ -94,6 +101,8 @@ skew, or `iat` plus the proof's `Lifetime`.**
   — JWT validation by requirements and handlers
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) —
   machine-readable failure codes
+- [ADR-1566](1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)
+  — the whole-second time helpers
 - [ADR-1587](1587-a-clock-skew-widens-a-time-bound-only-as-far-as-datetimeoffsets-range-and-never-wraps-or-throws.md) —
   a clock skew never wraps or throws
 - [ADR-1588](1588-the-jwt-validator-refuses-a-negative-clock-skew-as-every-other-validator-in-the-product-does.md) — a
@@ -110,4 +119,5 @@ skew, or `iat` plus the proof's `Lifetime`.**
 - `src/NCode.Jwt/Validation/DefaultJwtValidator.cs` (`NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12)
 - `src/NCode.Jwt/Validation/Handlers/TokenLifetimeRequirementHandler.cs` (`NCodeGroup/Jose` branch `main` at cf092a2,
   read 2026-12-12)
+- `src/NCode.Jose.Time/TimeProviderExtensions.cs` (`NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12)
 - [#129](https://github.com/NCodeGroup/Jose/issues/129) (this decision)

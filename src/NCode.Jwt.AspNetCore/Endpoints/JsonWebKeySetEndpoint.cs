@@ -3,6 +3,8 @@
 
 using System.Globalization;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using NCode.Buffers;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
@@ -26,6 +28,11 @@ internal class JsonWebKeySetEndpoint(
     TimeSpan cacheMaxAge
 )
 {
+    /// <summary>
+    /// The media type of a JSON Web Key Set.
+    /// </summary>
+    public const string MediaType = "application/jwk-set+json";
+
     /// <summary>
     /// Gets the catalog of the JSON Web Key forms of the key types.
     /// </summary>
@@ -87,5 +94,63 @@ internal class JsonWebKeySetEndpoint(
         SHA256.HashData(body, hash);
         var encoded = BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
         return $"\"{encoded}\"";
+    }
+
+    /// <summary>
+    /// Answers a GET or HEAD for the set: an <c>If-None-Match</c> that holds the tag, compared weakly, or <c>*</c> gets
+    /// 304 with no body, any other request 200 with the set, whose body a HEAD doesn't get, and every answer carries
+    /// <c>ETag</c> and <c>Cache-Control</c>.
+    /// </summary>
+    /// <param name="context">The context of the request.</param>
+    /// <returns>A task that completes when the response is written.</returns>
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var json = CreateKeySet().ToJsonString();
+        var body = SecureEncoding.UTF8.GetBytes(json);
+        var entityTag = ComputeEntityTag(body);
+
+        var response = context.Response;
+        response.Headers.CacheControl = CacheControl;
+        response.Headers.ETag = entityTag;
+
+        var ifNoneMatch = context.Request.GetTypedHeaders().IfNoneMatch;
+        if (Matches(ifNoneMatch, entityTag))
+        {
+            response.StatusCode = StatusCodes.Status304NotModified;
+            return;
+        }
+
+        response.StatusCode = StatusCodes.Status200OK;
+        response.ContentType = MediaType;
+        response.ContentLength = body.Length;
+        if (HttpMethods.IsHead(context.Request.Method))
+        {
+            return;
+        }
+
+        await response.Body.WriteAsync(body, context.RequestAborted);
+    }
+
+    /// <summary>
+    /// Says when an <c>If-None-Match</c> header matches an entity tag, comparing weakly or by <c>*</c>.
+    /// </summary>
+    /// <param name="ifNoneMatch">The entity tags of the header, empty when it is absent or doesn't parse.</param>
+    /// <param name="entityTag">The entity tag of the response.</param>
+    /// <returns><see langword="true"/> when a candidate matches; otherwise, <see langword="false"/>.</returns>
+    private static bool Matches(IList<EntityTagHeaderValue> ifNoneMatch, string entityTag)
+    {
+        var current = new EntityTagHeaderValue(entityTag);
+        foreach (var candidate in ifNoneMatch)
+        {
+            if (
+                candidate.Equals(EntityTagHeaderValue.Any)
+                || candidate.Compare(current, useStrongComparison: false)
+            )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

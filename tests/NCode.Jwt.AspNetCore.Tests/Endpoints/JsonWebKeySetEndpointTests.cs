@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Buffers;
@@ -54,6 +55,43 @@ public class JsonWebKeySetEndpointTests
 
     private static string[] GetKeyIds(JsonWebKeySetEndpoint endpoint) =>
         [.. endpoint.CreateKeySet().Keys.Select(key => key.KeyId ?? string.Empty)];
+
+    private static string GetEntityTag(JsonWebKeySetEndpoint endpoint) =>
+        JsonWebKeySetEndpoint.ComputeEntityTag(
+            SecureEncoding.UTF8.GetBytes(endpoint.CreateKeySet().ToJsonString())
+        );
+
+    private static async ValueTask<(
+        HttpContext Context,
+        string EntityTag,
+        string Json
+    )> InvokeAsync(string method, string? ifNoneMatch, CancellationToken cancellationToken)
+    {
+        using var services = CreateServices();
+        var key = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
+        var endpoint = CreateEndpoint(services, [key], TimeSpan.FromHours(1));
+        var entityTag = GetEntityTag(endpoint);
+        var json = endpoint.CreateKeySet().ToJsonString();
+
+        var context = new DefaultHttpContext { RequestAborted = cancellationToken };
+        context.Request.Method = method;
+        if (ifNoneMatch is not null)
+        {
+            context.Request.Headers.IfNoneMatch = ifNoneMatch.Replace("{tag}", entityTag);
+        }
+
+        context.Response.Body = new MemoryStream();
+
+        await endpoint.InvokeAsync(context);
+
+        return (context, entityTag, json);
+    }
+
+    private static string ReadBody(HttpContext context)
+    {
+        var stream = (MemoryStream)context.Response.Body;
+        return SecureEncoding.UTF8.GetString(stream.ToArray());
+    }
 
     #region CacheControl Property Tests
 
@@ -195,6 +233,74 @@ public class JsonWebKeySetEndpointTests
         var json = endpoint.CreateKeySet().ToJsonString();
 
         Assert.Equal("""{"keys":[]}""", json);
+    }
+
+    #endregion
+
+    #region InvokeAsync Tests
+
+    [Fact]
+    public async Task InvokeAsync_WhenGet_WritesTheSetAsItsMediaType()
+    {
+        var (context, _, json) = await InvokeAsync("GET", null, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal("application/jwk-set+json", context.Response.ContentType);
+        Assert.Equal(json, ReadBody(context));
+        Assert.Equal(SecureEncoding.UTF8.GetByteCount(json), context.Response.ContentLength);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenGet_SendsTheCacheControlAndTheEntityTag()
+    {
+        var (context, entityTag, _) = await InvokeAsync("GET", null, CancellationToken.None);
+
+        Assert.Equal("max-age=3600", context.Response.Headers.CacheControl.ToString());
+        Assert.Equal(entityTag, context.Response.Headers.ETag.ToString());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenHead_SendsTheHeadersWithoutTheBody()
+    {
+        var (context, entityTag, _) = await InvokeAsync("HEAD", null, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal("application/jwk-set+json", context.Response.ContentType);
+        Assert.Equal(entityTag, context.Response.Headers.ETag.ToString());
+        Assert.Equal(string.Empty, ReadBody(context));
+    }
+
+    [Theory]
+    [InlineData("GET", "{tag}")]
+    [InlineData("GET", "W/{tag}")]
+    [InlineData("GET", "*")]
+    [InlineData("GET", "\"other\", {tag}")]
+    [InlineData("HEAD", "{tag}")]
+    public async Task InvokeAsync_WhenIfNoneMatchMatches_AnswersNotModified(
+        string method,
+        string ifNoneMatch
+    )
+    {
+        var (context, entityTag, _) = await InvokeAsync(
+            method,
+            ifNoneMatch,
+            CancellationToken.None
+        );
+
+        Assert.Equal(StatusCodes.Status304NotModified, context.Response.StatusCode);
+        Assert.Equal(entityTag, context.Response.Headers.ETag.ToString());
+        Assert.Equal("max-age=3600", context.Response.Headers.CacheControl.ToString());
+        Assert.Null(context.Response.ContentType);
+        Assert.Equal(string.Empty, ReadBody(context));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenIfNoneMatchHoldsAnotherTag_WritesTheSet()
+    {
+        var (context, _, json) = await InvokeAsync("GET", "\"other\"", CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal(json, ReadBody(context));
     }
 
     #endregion

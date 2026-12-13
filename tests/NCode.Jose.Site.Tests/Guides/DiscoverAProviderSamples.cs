@@ -153,7 +153,7 @@ public class DiscoverAProviderSamples
         );
         // end-snippet
 
-        Assert.Equal(new Uri("https://issuer.example/token"), tokenEndpoint);
+        Assert.Equal("https://issuer.example/token", tokenEndpoint?.OriginalString);
         Assert.True(listsClaims);
         Assert.Equal(2, claims.GetArrayLength());
     }

@@ -35,6 +35,9 @@ internal static class SdJwtRoundTrip
         CancellationToken cancellationToken
     )
     {
+        var issuer = services.GetRequiredService<ISdJwtIssuer>();
+        var holder = services.GetRequiredService<ISdJwtHolder>();
+        var verifier = services.GetRequiredService<ISdJwtVerifier>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         var projections = services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
@@ -52,20 +55,18 @@ internal static class SdJwtRoundTrip
         if (holderJwk is null)
             return false;
 
-        var sdJwt = await services
-            .GetRequiredService<ISdJwtIssuer>()
-            .IssueAsync(
-                new SdJwtIssuanceOptions
-                {
-                    SigningCredentials = new JoseSigningCredentials(issuerKey, es256),
-                    Claims = JsonElement.Parse(
-                        """{"iss":"https://issuer.example","given_name":"Alice","birthdate":"1990-04-01"}"""
-                    ),
-                    DisclosablePaths = ["/given_name", "/birthdate"],
-                    HolderKey = holderJwk,
-                },
-                cancellationToken
-            );
+        var sdJwt = await issuer.IssueAsync(
+            new SdJwtIssuanceOptions
+            {
+                SigningCredentials = new JoseSigningCredentials(issuerKey, es256),
+                Claims = JsonElement.Parse(
+                    """{"iss":"https://issuer.example","given_name":"Alice","birthdate":"1990-04-01"}"""
+                ),
+                DisclosablePaths = ["/given_name", "/birthdate"],
+                HolderKey = holderJwk,
+            },
+            cancellationToken
+        );
 
         var keyBinding = new SdJwtKeyBindingOptions
         {
@@ -73,40 +74,36 @@ internal static class SdJwtRoundTrip
             Audience = "https://verifier.example",
             Nonce = "n-0S6_WzA2Mj",
         };
-        var presentation = await services
-            .GetRequiredService<ISdJwtHolder>()
-            .CreatePresentationAsync(
-                new SdJwtPresentationOptions
-                {
-                    SdJwt = sdJwt,
-                    Disclosures = [.. sdJwt.Disclosures.Where(d => d.ClaimName == "birthdate")],
-                    KeyBinding = keyBinding,
-                },
-                cancellationToken
-            );
+        var presentation = await holder.CreatePresentationAsync(
+            new SdJwtPresentationOptions
+            {
+                SdJwt = sdJwt,
+                Disclosures = [.. sdJwt.Disclosures.Where(d => d.ClaimName == "birthdate")],
+                KeyBinding = keyBinding,
+            },
+            cancellationToken
+        );
 
-        var result = await services
-            .GetRequiredService<ISdJwtVerifier>()
-            .VerifyAsync(
-                presentation,
-                new SdJwtVerificationParameters
+        var result = await verifier.VerifyAsync(
+            presentation,
+            new SdJwtVerificationParameters
+            {
+                IssuerJwtParameters = new JwtValidationParameters
                 {
-                    IssuerJwtParameters = new JwtValidationParameters
-                    {
-                        ValidSignatureAlgorithms = ["ES256"],
-                    }
-                        .UseValidationKeys([issuerKey])
-                        .ValidateIssuer("https://issuer.example"),
-                    KeyBinding = new SdJwtKeyBindingRequirement
-                    {
-                        Audience = "https://verifier.example",
-                        Nonce = "n-0S6_WzA2Mj",
-                        ValidSignatureAlgorithms = ["ES256"],
-                        MaxAge = TimeSpan.FromMinutes(5),
-                    },
+                    ValidSignatureAlgorithms = ["ES256"],
+                }
+                    .UseValidationKeys([issuerKey])
+                    .ValidateIssuer("https://issuer.example"),
+                KeyBinding = new SdJwtKeyBindingRequirement
+                {
+                    Audience = "https://verifier.example",
+                    Nonce = "n-0S6_WzA2Mj",
+                    ValidSignatureAlgorithms = ["ES256"],
+                    MaxAge = TimeSpan.FromMinutes(5),
                 },
-                cancellationToken
-            );
+            },
+            cancellationToken
+        );
 
         return result.IsValid
             && result.Claims.GetProperty("birthdate").GetString() == "1990-04-01"

@@ -226,6 +226,27 @@ public class DefaultProviderMetadataSourceTelemetryTests
     }
 
     [Fact]
+    public async Task GetMetadataAsync_WhenTheFetchThrowsAnotherException_CountsAFailure()
+    {
+        await using var host = CreateHost();
+        using var lookups = CreateLookupCollector(host);
+        host.Stub.Enqueue(
+            (_, _) =>
+                Task.FromException<HttpResponseMessage>(
+                    new InvalidOperationException("The handler failed.")
+                )
+        );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await host.MetadataSource.GetMetadataAsync(CancellationToken.None)
+        );
+
+        var lookup = Assert.Single(lookups.GetMeasurementSnapshot());
+        Assert.Equal("provider_metadata", lookup.Tags["ncode.jose.discovery.document"]);
+        Assert.Equal("failure", lookup.Tags["ncode.jose.discovery.cache_result"]);
+    }
+
+    [Fact]
     public async Task GetMetadataAsync_WhenTheCallersTokenIsCanceled_CountsNoLookup()
     {
         await using var host = CreateHost();

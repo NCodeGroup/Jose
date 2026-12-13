@@ -35,6 +35,18 @@ services.AddSecretsLibrary().AddJoseLibrary();
 ```
 <!-- endSnippet -->
 
+## Trimming and Native AOT
+
+The package is trim and native AOT compatible, as are `NCode.Jose.Abstractions`, `NCode.Jose.Json`, `NCode.Jose.Time`
+and `NCode.Jwk`. `JoseSerializerOptions.JsonSerializerOptions` reads and writes the JSON types of JOSE headers and
+payloads, such as strings, numbers, `Dictionary<string, object>` and `JsonElement`, from source-generated metadata,
+never by reflection. For a payload type of your own, add a resolver that supplies it, such as your
+`JsonSerializerContext`:
+`services.Configure<JoseSerializerOptions>(options => options.JsonSerializerOptions.TypeInfoResolverChain.Add(MyJsonContext.Default))`,
+or pass options whose `TypeInfoResolver` supplies it; an application that doesn't trim may add a
+`DefaultJsonTypeInfoResolver`. Options without a `TypeInfoResolver` throw `InvalidOperationException`, and a type no
+resolver supplies `NotSupportedException`.
+
 ## Related Packages
 
 - `NCode.Jose.Abstractions` holds the contracts this package implements.
@@ -57,5 +69,8 @@ services.AddSecretsLibrary().AddJoseLibrary();
 - [ADR-1627](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
   the DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
   replace.
+- [ADR-1641](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1641-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md):
+  every shipping package is trim and AOT compatible unless its readme says otherwise, and JSON type information comes
+  from the options' resolver.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

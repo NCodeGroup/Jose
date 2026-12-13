@@ -56,6 +56,24 @@ public class JoseSerializerTelemetryTests
         }
     }
 
+    private sealed class CancelingPayloadWriter(CancellationToken cancellationToken)
+        : IBufferWriter<byte>
+    {
+        public void Advance(int count) { }
+
+        public Memory<byte> GetMemory(int sizeHint = 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new byte[Math.Max(sizeHint, 1)];
+        }
+
+        public Span<byte> GetSpan(int sizeHint = 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new byte[Math.Max(sizeHint, 1)];
+        }
+    }
+
     private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
@@ -119,6 +137,17 @@ public class JoseSerializerTelemetryTests
         Assert.Equal(ActivityKind.Internal, span.Kind);
         Assert.Equal("HS256", span.GetTagItem("ncode.jose.algorithm"));
         Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenAJwsIsSigned_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var provider = CreateProvider();
+        using var collector = CreateCollector(provider, "ncode.jose.sign.duration");
+        var signer = CreateSigner(provider, CreateKey(provider, 1));
+
+        await signer.EncodeAsync(Payload, CancellationToken.None);
+
         var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
         Assert.Equal("s", histogram.Unit);
         Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
@@ -158,6 +187,34 @@ public class JoseSerializerTelemetryTests
         var tags = SingleTags(collector);
         Assert.Equal("canceled", tags["ncode.jose.outcome"]);
         Assert.Equal("System.OperationCanceledException", tags["error.type"]);
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenTheSigningFails_RecordsTheExceptionType()
+    {
+        await using var provider = CreateProvider();
+        using var collector = CreateCollector(provider, "ncode.jose.sign.duration");
+        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        var signature = new JoseSignatureOptions(
+            new JoseSigningCredentials(CreateKey(provider, 1), hs256)
+        );
+        // The compact serialization takes exactly one signature, so two fail the signing.
+        var options = new JoseSigningOptions { Signatures = [signature, signature] };
+        var signer = provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
+        using var spans = new SpanCapture();
+
+        await Assert.ThrowsAsync<JoseException>(async () =>
+            await signer.EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        const string errorType = "NCode.Jose.Exceptions.JoseException";
+        var tags = SingleTags(collector);
+        var span = spans.Single("ncode.jose.sign");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(errorType, tags["error.type"]);
+        Assert.Equal(errorType, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
     }
 
     [Fact]
@@ -292,6 +349,29 @@ public class JoseSerializerTelemetryTests
         );
 
         Assert.Equal("_OTHER", SingleTags(collector)["ncode.jose.algorithm"]);
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenTheCallersTokenIsCanceled_RecordsCanceled()
+    {
+        await using var provider = CreateProvider();
+        var key = CreateKey(provider, 1);
+        var token = await CreateSigner(provider, key).EncodeAsync(Payload, CancellationToken.None);
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var parsedToken = serializer.Parse(token);
+        using var collector = CreateCollector(provider, "ncode.jose.verify.duration");
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        // A local key never observes the token, so the payload writer does, as a caller's own writer may.
+        var payload = new CancelingPayloadWriter(cancellation.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await serializer.DecodeAsync(parsedToken, key, payload, cancellation.Token)
+        );
+
+        var tags = SingleTags(collector);
+        Assert.Equal("canceled", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.OperationCanceledException", tags["error.type"]);
     }
 
     [Fact]

@@ -146,25 +146,43 @@ public class DPoPProofRegistrationTests
     }
 
     [Fact]
-    public void AddDPoPProofs_WhenAnArgumentIsNull_Throws()
+    public void AddDPoPProofs_WhenTheBuilderIsNull_Throws()
+    {
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ((IHttpClientBuilder)null!).AddDPoPProofs(jose, DPoPTestServices.CreateCredentials)
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDPoPProofs_WhenJoseIsNull_Throws()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddHttpClient("orders");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDPoPProofs(null!, DPoPTestServices.CreateCredentials)
+        );
+
+        Assert.Equal("jose", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDPoPProofs_WhenTheCredentialsAreNull_Throws()
     {
         var services = new ServiceCollection();
         var jose = services.AddSecretsLibrary().AddJoseLibrary();
         var builder = services.AddHttpClient("orders");
 
-        var noBuilder = Assert.Throws<ArgumentNullException>(() =>
-            ((IHttpClientBuilder)null!).AddDPoPProofs(jose, DPoPTestServices.CreateCredentials)
-        );
-        var noJose = Assert.Throws<ArgumentNullException>(() =>
-            builder.AddDPoPProofs(null!, DPoPTestServices.CreateCredentials)
-        );
-        var noCredentials = Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             builder.AddDPoPProofs(jose, null!)
         );
 
-        Assert.Equal("builder", noBuilder.ParamName);
-        Assert.Equal("jose", noJose.ParamName);
-        Assert.Equal("signingCredentials", noCredentials.ParamName);
+        Assert.Equal("signingCredentials", exception.ParamName);
     }
 
     #endregion

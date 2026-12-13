@@ -15,7 +15,8 @@ decision 2 revalidates a document that carried an `ETag` with `If-None-Match` an
 §15.4.5 a 304, which carries the `Cache-Control` and `ETag` a 200 would. RFC 9111 §5.2.2.1 defines `max-age`.
 
 Measured, as ADR-1616 records on 2026-12-12: Microsoft Entra ID sends its key set with `max-age=86400`, Google with
-`max-age=20669` and GitHub Actions with `max-age=3600`, and none of six providers' answers carries an `ETag`.
+`max-age=20669` and GitHub Actions with `max-age=3600`, and none of the six answers that ADR-1616 measures carries
+an `ETag`.
 
 A `JsonWebKey` holds public members only
 ([ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md)), and

@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using JetBrains.Annotations;
 using NCode.Buffers;
 
@@ -67,18 +68,46 @@ public sealed class ObjectJsonConverter(ObjectJsonConverterOptions options) : Js
             JsonTokenType.String => ReadString(ref reader),
             // Deserializing to the concrete container types (rather than object) routes through the built-in
             // dictionary/list converters, so this converter never re-enters itself with an unadvanced reader.
-            JsonTokenType.StartObject => JsonSerializer.Deserialize<Dictionary<string, object?>>(
-                ref reader,
-                options
-            ),
-            JsonTokenType.StartArray => JsonSerializer.Deserialize<List<object?>>(
-                ref reader,
-                options
-            ),
+            JsonTokenType.StartObject => ReadObject(ref reader, options),
+            JsonTokenType.StartArray => ReadArray(ref reader, options),
             _ => throw new JsonException(
                 $"Unexpected JSON token '{reader.TokenType}' when reading an object value."
             ),
         };
+
+    /// <summary>
+    /// Reads a JSON object as a <see cref="Dictionary{TKey,TValue}"/> through the metadata that the resolver of
+    /// <paramref name="options"/> supplies.
+    /// </summary>
+    /// <param name="reader">The reader, positioned on the object's start token.</param>
+    /// <param name="options">The read-only options whose resolver supplies the dictionary's metadata.</param>
+    /// <returns>The object's members.</returns>
+    private static Dictionary<string, object?>? ReadObject(
+        ref Utf8JsonReader reader,
+        JsonSerializerOptions options
+    )
+    {
+        var typeInfo =
+            (JsonTypeInfo<Dictionary<string, object?>>)
+                options.GetTypeInfo(typeof(Dictionary<string, object?>));
+        return JsonSerializer.Deserialize(ref reader, typeInfo);
+    }
+
+    /// <summary>
+    /// Reads a JSON array as a <see cref="List{T}"/> through the metadata that the resolver of
+    /// <paramref name="options"/> supplies.
+    /// </summary>
+    /// <param name="reader">The reader, positioned on the array's start token.</param>
+    /// <param name="options">The read-only options whose resolver supplies the list's metadata.</param>
+    /// <returns>The array's elements.</returns>
+    private static List<object?>? ReadArray(
+        ref Utf8JsonReader reader,
+        JsonSerializerOptions options
+    )
+    {
+        var typeInfo = (JsonTypeInfo<List<object?>>)options.GetTypeInfo(typeof(List<object?>));
+        return JsonSerializer.Deserialize(ref reader, typeInfo);
+    }
 
     private object ReadNumber(ref Utf8JsonReader reader)
     {
@@ -261,7 +290,9 @@ public sealed class ObjectJsonConverter(ObjectJsonConverterOptions options) : Js
             return;
         }
 
-        // Serializing by the concrete runtime type dispatches to that type's converter (built-in or custom).
-        JsonSerializer.Serialize(writer, value, type, options);
+        // Serializing by the concrete runtime type dispatches to that type's converter (built-in or custom), through
+        // the metadata that the resolver of the options supplies.
+        var typeInfo = options.GetTypeInfo(type);
+        JsonSerializer.Serialize(writer, value, typeInfo);
     }
 }

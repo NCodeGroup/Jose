@@ -207,6 +207,42 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         Assert.Equal("client", payload.GetProperty("azp").GetString());
     }
 
+    /// <summary>
+    /// Proves that two subject claims of one type are written as a JSON array that holds both values.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [Fact]
+    public async Task Encode_WhenTwoSubjectClaimsShareAType_EmitsAnArrayOfBoth()
+    {
+        var result = await EncodeAndValidateAsync(
+            [new Claim("role", "admin"), new Claim("role", "user")],
+            CancellationToken.None
+        );
+
+        var payload = Assert.IsType<DecodedJwt>(result.DecodedJwt).Payload;
+        Assert.Collection(
+            payload.GetProperty("role").EnumerateArray(),
+            role => Assert.Equal("admin", role.GetString()),
+            role => Assert.Equal("user", role.GetString())
+        );
+    }
+
+    /// <summary>
+    /// Proves that a subject claim of the type UInteger32 is written as a JSON number.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
+    [Fact]
+    public async Task Encode_WhenUInteger32Claim_EmitsANumber()
+    {
+        var result = await EncodeAndValidateAsync(
+            [new Claim("count", "4294967295", ClaimValueTypes.UInteger32)],
+            CancellationToken.None
+        );
+
+        var payload = Assert.IsType<DecodedJwt>(result.DecodedJwt).Payload;
+        Assert.Equal(uint.MaxValue, payload.GetProperty("count").GetUInt32());
+    }
+
     [Theory]
     [InlineData("2024-01-02T03:04:05", "2024-01-02T03:04:05+00:00")]
     [InlineData("2024-01-02T03:04:05Z", "2024-01-02T03:04:05+00:00")]

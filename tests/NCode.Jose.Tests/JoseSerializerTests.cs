@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Jose;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -20,7 +21,8 @@ namespace NCode.Jose.Tests;
 
 public class JoseSerializerTests : BaseTests
 {
-    private JsonSerializerOptions JsonSerializerOptions { get; } = new(JsonSerializerDefaults.Web);
+    private JsonSerializerOptions JsonSerializerOptions { get; } =
+        new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
     private ServiceProvider ServiceProvider { get; }
     private JoseSerializerOptions JoseSerializerOptions { get; } = new();
     private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; }

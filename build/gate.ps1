@@ -6,9 +6,10 @@
 .SYNOPSIS
     The project's gate: the offline test of the prelude build/env.ps1 (build/Test-Env.ps1), the build guards check
     (build/Test-BuildGuards.ps1, whose exit code on a failed case build/Test-BuildGuardsExit.ps1 tests offline), the
-    sample key check (build/Assert-SampleKeys.ps1, tested offline by build/Test-AssertSampleKeys.ps1) and the README
-    samples check (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1), then the Definition of
-    Done, build/dod.ps1, whose Test stage runs the site's samples and the API map test (ADR-1570).
+    sample key check (build/Assert-SampleKeys.ps1, tested offline by build/Test-AssertSampleKeys.ps1), the README
+    samples check (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1) and the offline test of
+    the native AOT smoke check, build/Test-AotSmoke.ps1, which CI runs (build/Test-AotSmokeExit.ps1), then the
+    Definition of Done, build/dod.ps1, whose Test stage runs the site's samples and the API map test (ADR-1570).
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     -Fast and -Filter are passed on to build/dod.ps1.
@@ -46,6 +47,11 @@ try {
     ./build/Test-AssertMarkdown.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     ./build/Assert-Markdown.ps1
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    # CI runs the native AOT smoke check, build/Test-AotSmoke.ps1, after the gate, on a runner with the native
+    # toolchain (ADR-1647). Its exits are tested offline here, against a fake publish and application, so a check an
+    # edit breaks fails here instead of passing or blocking every pull request.
+    ./build/Test-AotSmokeExit.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     $dod = @{}
     if ($Fast) { $dod.Fast = $true }

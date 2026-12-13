@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>NCode.Jose.Time</RootNamespace>
     <PackageTags>jwt;cwt;numericdate;timeprovider;dotnet</PackageTags>
     <Description>The whole-second precision of the JWT and CWT NumericDate: DateTime, DateTimeOffset and TimeProvider extensions.</Description>

@@ -198,5 +198,17 @@ public static class JwtValidationParametersExtensions
             };
             return parameters.AddRequirement(requirement);
         }
+
+        /// <summary>
+        /// Adds a <see cref="TokenReplayRequirement"/> that refuses a token presented before, keyed by its <c>iss</c> and
+        /// <c>jti</c>. The parameters must also hold a <see cref="TokenLifetimeRequirement"/> that requires <c>exp</c>,
+        /// such as the one <c>ValidateTokenLifeTime()</c> adds.
+        /// </summary>
+        /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        public JwtValidationParameters ValidateTokenReplay()
+        {
+            var requirement = new TokenReplayRequirement();
+            return parameters.AddRequirement(requirement);
+        }
     }
 }

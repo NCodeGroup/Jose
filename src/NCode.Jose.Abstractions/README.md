@@ -7,9 +7,9 @@
 The contracts of the NCode.Jose product's JOSE library: the algorithm model (`Algorithm`, `SignatureAlgorithm`,
 `KeyManagementAlgorithm`, `AuthenticatedEncryptionAlgorithm`, `CompressionAlgorithm`) and its `IAlgorithmCollection`,
 the signing, encryption and key-management credentials, `CompactJwt`, the JOSE serializer and encoder, DPoP proofs, a
-key's JSON Web Key form (`IJsonWebKeyProjection` and `IJsonWebKeyProjectionCatalog`) and the JOSE exceptions.
-`AlgorithmCodes.DigitalSignature` names the post-quantum ML-DSA signatures, `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
-(FIPS 204, RFC 9964), beside the classical ones.
+key's JSON Web Key form (`IJsonWebKeyProjection` and `IJsonWebKeyProjectionCatalog`), the replay cache (`IReplayCache`)
+and the JOSE exceptions. `AlgorithmCodes.DigitalSignature` names the post-quantum ML-DSA signatures, `ML-DSA-44`,
+`ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964), beside the classical ones.
 
 ## Registration
 

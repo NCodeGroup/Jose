@@ -36,8 +36,18 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `ValidateAudience(…)` | An `aud` the call names |
 | `ValidateTokenType(…)` | A `typ` the call names |
 | `ValidateTokenLifeTime()` | An `exp` in the future and any `nbf` in the past, within `ClockSkew`, five minutes by default |
+| `ValidateTokenReplay()` | An `iss` and a `jti` the validator hasn't accepted before, beside `ValidateTokenLifeTime()` |
 | `ValidateClaim(…)` | A claim with one of the values the call names |
 | `RequireAssertion(…)` | Whatever your delegate decides |
+
+## Refuse a replayed token
+
+`ValidateTokenReplay()` accepts a token once. After every other requirement has succeeded, the validator adds a hash of the token's `iss` and `jti` to the registered `IReplayCache` and keeps it until the token's `exp` plus the largest lifetime clock skew and one second, so a second presentation fails with `token_replayed`:
+
+```cs snippet=SiteJwtReplay
+```
+
+A token without a non-empty string `iss` and `jti` fails with `invalid_claim`, and a policy whose lifetime requirement doesn't require `exp` makes `ValidateAsync` throw `ArgumentException`. A cache that can't answer fails the token with `replay_cache_unavailable`.
 
 ## Read why it failed
 
@@ -70,3 +80,5 @@ Then add the requirement to a policy. A token is valid only when every requireme
 - The validator never accepts an unsigned token, nor a token in the JSON serialization, and no setting changes that.
 - An encrypted token needs `UseDecryptionKeys`: the validator never decrypts with a verification key.
 - `JwtEncodingParameters` dates are `DateTimeOffset`s, and the token carries them as whole seconds.
+- `AddJoseLibrary()` registers an in-memory `IReplayCache` that serves one instance and holds at most `MemoryReplayCacheOptions.MaxEntries` entries, 100,000 by default. Behind several instances, register your own `IReplayCache` over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`, or each instance accepts the token once.
+- Answer `replay_cache_unavailable` as an outage, with `503`, never as a bad token with `401`.

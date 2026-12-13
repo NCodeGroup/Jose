@@ -81,6 +81,8 @@ public partial class ApiMapTests
             ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceOptions"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceRegistration"] = ProviderPage,
+            ["NCode.Jose.Replay.IReplayCache"] = JwtPage,
+            ["NCode.Jose.Replay.MemoryReplayCacheOptions"] = JwtPage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions"] = JwksPage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions"] =
                 JwksPage,

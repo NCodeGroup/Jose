@@ -61,12 +61,17 @@ public static class DefaultRegistration
                 IJwtValidationHandler,
                 AssertionRequirementHandler
             >();
+            var tokenReplayHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                TokenReplayRequirementHandler
+            >();
             serviceCollection.TryAddEnumerable([
                 claimValueHandler,
                 tokenTypeHandler,
                 tokenLifetimeHandler,
                 certificateLifetimeHandler,
                 assertionHandler,
+                tokenReplayHandler,
             ]);
 
             return newBuilder;

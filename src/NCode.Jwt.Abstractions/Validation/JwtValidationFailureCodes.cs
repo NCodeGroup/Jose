@@ -87,4 +87,17 @@ public static class JwtValidationFailureCodes
     /// An assertion requirement returned <see langword="false"/>.
     /// </summary>
     public const string AssertionFailed = "assertion_failed";
+
+    /// <summary>
+    /// The replay cache already holds the token's <c>iss</c> and <c>jti</c>: the token was presented before.
+    /// </summary>
+    // See ADR-1629 decision 6.
+    public const string TokenReplayed = "token_replayed";
+
+    /// <summary>
+    /// The replay cache could not answer, so the token's replay was not checked and the validation failed closed. An
+    /// HTTP host answers it with <c>503 Service Unavailable</c>, never <c>401</c>.
+    /// </summary>
+    // See ADR-1630.
+    public const string ReplayCacheUnavailable = "replay_cache_unavailable";
 }

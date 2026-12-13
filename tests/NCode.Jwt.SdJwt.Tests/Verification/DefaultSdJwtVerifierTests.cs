@@ -5,11 +5,13 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Profiles;
+using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -175,7 +177,10 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
             Host.ServiceProvider.GetRequiredService<ISdJwtDigestAlgorithmCatalog>(),
             resolvers,
             Host.TimeProvider,
-            Host.ServiceProvider.GetRequiredService<IOptions<SdJwtOptions>>()
+            Host.ServiceProvider.GetRequiredService<IOptions<SdJwtOptions>>(),
+            Host.JoseSerializer,
+            Host.ServiceProvider.GetRequiredService<IAlgorithmCollectionProvider>(),
+            Host.ServiceProvider.GetRequiredService<SdJwtMetrics>()
         );
 
     /// <summary>

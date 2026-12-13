@@ -101,7 +101,7 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleAuthenticateAsync_WhenTheProofIsSentTwice_AcceptsItThenAnswersInvalidDPoPProof()
+    public async Task HandleAuthenticateAsync_WhenTheProofIsReplayed_AnswersInvalidDPoPProof()
     {
         await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
         var jkt = await host.GetThumbprintAsync(host.ProofCredentials, CancellationToken.None);
@@ -256,7 +256,33 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleAuthenticateAsync_WhenTheTokenExpired_AnswersInvalidTokenAndLogsIt()
+    public async Task HandleAuthenticateAsync_WhenTheTokenExpired_AnswersInvalidToken()
+    {
+        await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var jkt = await host.GetThumbprintAsync(host.ProofCredentials, CancellationToken.None);
+        var token = await host.IssueAsync(jkt, TimeSpan.FromMinutes(-10), CancellationToken.None);
+        var proof = await host.CreateProofAsync(
+            host.ProofCredentials,
+            HttpMethod.Get,
+            "/orders",
+            token,
+            null,
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            $"DPoP {token}",
+            [proof],
+            CancellationToken.None
+        );
+
+        AssertChallenge(response, InvalidToken);
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheTokenExpired_LogsItsFailureCode()
     {
         var logs = new FakeLoggerProvider();
         await using var host = await DPoPTestHost.StartAsync(
@@ -283,7 +309,6 @@ public class DPoPAuthenticationHandlerTests
             CancellationToken.None
         );
 
-        AssertChallenge(response, InvalidToken);
         var records = logs.Collector.GetSnapshot();
         var entry = Assert.Single(records, candidate =>
             candidate.Id.Id == EventIds.DPoPTokenRefused

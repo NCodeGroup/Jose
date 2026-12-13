@@ -14,11 +14,12 @@ The records express a `typ` allow-list (`TokenTypeRequirement`), a claim that ho
 (`ClaimValueRequirement`, with a `FailureCode` of its own), the lifetime rules (`TokenLifetimeRequirement`), a signing
 certificate's validity, replay (`TokenReplayRequirement`) and a delegate (`AssertionRequirement`). ADR-1154 rejects a
 validation built of closures, which are opaque to whoever reads the parameters, and an assertion that returns `false`
-fails with `assertion_failed` unless it names a code first.
+fails with `assertion_failed` unless it names a code first
+([ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)).
 
-`JwtEncodingParameters` has only `init` properties: `TokenType` (`JWT` by default), `EnsureTokenLifetime`, the
-credentials, `Issuer`, `Audience`, `IssuedAt`, `NotBefore`, `Expires`, `SubjectClaims` and the extra claims; the caller
-encodes it with `IJwtEncoder.EncodeAsync`.
+`JwtEncodingParameters` has only `init` properties: `TokenType` (`JWT` by default), `EnsureTokenLifetime`,
+`AddKeyIdHeader`, the credentials, `Issuer`, `Audience`, `IssuedAt`, `NotBefore`, `Expires`, `SubjectClaims` and the
+extra claims; the caller encodes it with `IJwtEncoder.EncodeAsync`.
 
 Some rules of the profiles of
 [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)
@@ -101,6 +102,8 @@ wherever one expresses a rule, and a rule none expresses gets a record and a han
 
 - [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
   — requirements and handlers
+- [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)
+  — the failure code of an assertion
 - [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
   — a stated algorithm policy
 - [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)

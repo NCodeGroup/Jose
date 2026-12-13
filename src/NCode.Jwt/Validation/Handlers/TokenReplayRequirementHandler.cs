@@ -22,11 +22,24 @@ namespace NCode.Jwt.Validation;
 internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
     : JwtValidationHandler<TokenReplayRequirement>
 {
+    /// <summary>
+    /// The purpose that starts a JWT's replay key, which keeps it apart from a DPoP proof's key in a shared cache.
+    /// </summary>
     private const string KeyPrefix = "jwt:";
+
+    /// <summary>
+    /// The size, in bytes, of the big-endian unsigned length written before each part of the key.
+    /// </summary>
     private const int LengthPrefixSize = 4;
 
+    /// <summary>
+    /// Gets the second added after the clock skew, since the lifetime handler reads the time in whole seconds.
+    /// </summary>
     private static TimeSpan OneSecond { get; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// Gets the <see cref="IReplayCache"/> that records the accepted tokens.
+    /// </summary>
     private IReplayCache ReplayCache { get; } = replayCache;
 
     /// <inheritdoc />
@@ -40,11 +53,7 @@ internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
 
         // Judged last: a token another check refuses, or leaves pending, takes no entry (ADR-1629 decision 7). A
         // requirement added twice is judged once, since equal records share one pending entry.
-        if (
-            context.HasFailed
-            || !context.PendingRequirements.Contains(requirement)
-            || context.PendingRequirements.Any(pending => pending is not TokenReplayRequirement)
-        )
+        if (context.HasFailed || !IsOnlyReplayPending(context, requirement))
             return;
 
         var payload = context.DecodedJwt.Payload;
@@ -101,6 +110,30 @@ internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
     }
 
     /// <summary>
+    /// Gets whether <paramref name="requirement"/> is pending and every other pending requirement is a
+    /// <see cref="TokenReplayRequirement"/>, so the token has passed every other check.
+    /// </summary>
+    /// <param name="context">The context whose pending requirements are read.</param>
+    /// <param name="requirement">The requirement being judged.</param>
+    /// <returns>Whether only replay requirements, <paramref name="requirement"/> among them, are pending.</returns>
+    private static bool IsOnlyReplayPending(
+        JwtValidationContext context,
+        TokenReplayRequirement requirement
+    )
+    {
+        var isPending = false;
+        foreach (var pending in context.PendingRequirements)
+        {
+            if (pending is not TokenReplayRequirement replay)
+                return false;
+
+            isPending |= replay.Equals(requirement);
+        }
+
+        return isPending;
+    }
+
+    /// <summary>
     /// Reads a payload claim that must be a non-empty JSON string.
     /// </summary>
     /// <param name="payload">The token's payload.</param>
@@ -124,9 +157,10 @@ internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
         return !string.IsNullOrEmpty(value);
     }
 
+    // See ADR-1629 decision 4.
     /// <summary>
     /// Gets the last instant the token is accepted: <c>exp</c> plus the largest lifetime clock skew and one second,
-    /// saturating at <see cref="DateTimeOffset.MaxValue"/> (ADR-1629 decision 4).
+    /// saturating at <see cref="DateTimeOffset.MaxValue"/>.
     /// </summary>
     /// <param name="context">The context, whose requirements give the clock skews.</param>
     /// <param name="expires">The token's <c>exp</c>.</param>
@@ -134,9 +168,9 @@ internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
     private static DateTimeOffset GetExpiresAt(JwtValidationContext context, DateTimeOffset expires)
     {
         var clockSkew = TimeSpan.Zero;
-        foreach (var lifetime in context.Requirements.OfType<TokenLifetimeRequirement>())
+        foreach (var requirement in context.Requirements)
         {
-            if (lifetime.ClockSkew > clockSkew)
+            if (requirement is TokenLifetimeRequirement lifetime && lifetime.ClockSkew > clockSkew)
                 clockSkew = lifetime.ClockSkew;
         }
 
@@ -144,8 +178,9 @@ internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
         return ClockSkewBounds.GetLatestEnd(skewedEnd, OneSecond);
     }
 
+    // See ADR-1629 decision 1.
     /// <summary>
-    /// Builds the replay key: <c>jwt:</c> and the base64url SHA-256 of the length-prefixed parts (ADR-1629 decision 1).
+    /// Builds the replay key: <c>jwt:</c> and the base64url SHA-256 of the length-prefixed parts.
     /// </summary>
     /// <param name="issuer">The token's <c>iss</c>.</param>
     /// <param name="jti">The token's <c>jti</c>.</param>

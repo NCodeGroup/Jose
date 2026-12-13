@@ -3,8 +3,16 @@
 
 using System.Net;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NCode.Buffers;
+using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.Validation;
+using NCode.PropertyBag;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
@@ -107,9 +115,61 @@ public class JwtAuthenticationHandlerTests
         Assert.Equal("none", await response.Content.ReadAsStringAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheRequestWasAborted_ThrowsInsteadOfRefusingTheToken()
+    {
+        var failedRaised = false;
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services
+            .AddOptions<JwtAuthenticationOptions>(JwtAuthenticationDefaults.AuthenticationScheme)
+            .Configure(options =>
+                options.Events.OnAuthenticationFailed = (_, _) =>
+                {
+                    failedRaised = true;
+                    return ValueTask.CompletedTask;
+                }
+            );
+        await using var provider = services.BuildServiceProvider();
+        var handler = new JwtAuthenticationHandler(
+            provider.GetRequiredService<IOptionsMonitor<JwtAuthenticationOptions>>(),
+            provider.GetRequiredService<ILoggerFactory>(),
+            UrlEncoder.Default,
+            new RefusingValidator(new OperationCanceledException())
+        );
+        var scheme = new AuthenticationScheme(
+            JwtAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(JwtAuthenticationHandler)
+        );
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+        var httpContext = new DefaultHttpContext { RequestAborted = aborted.Token };
+        httpContext.Request.Headers.Authorization = "Bearer a.b.c";
+        await handler.InitializeAsync(scheme, httpContext);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.AuthenticateAsync());
+
+        Assert.False(failedRaised);
+    }
+
     #endregion
 
     #region HandleChallengeAsync Tests
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenAnotherSchemeChallengedFirst_KeepsItsChallenge()
+    {
+        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await host.GetAsync("/challenges", null, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(
+            ["Basic realm=\"legacy\"", "Bearer"],
+            response.Headers.GetValues(WwwAuthenticate)
+        );
+    }
 
     [Fact]
     public async Task HandleChallengeAsync_WhenNoToken_AnswersBearerAlone()
@@ -417,4 +477,21 @@ public class JwtAuthenticationHandlerTests
     }
 
     #endregion
+
+    /// <summary>
+    /// A JWT validator that refuses every token with the exception it holds.
+    /// </summary>
+    private sealed class RefusingValidator(Exception exception) : IJwtValidator
+    {
+        public ValueTask<JwtValidationResult> ValidateAsync(
+            string token,
+            JwtValidationParameters parameters,
+            CancellationToken cancellationToken
+        )
+        {
+            var propertyBag = parameters.PropertyBag.CreateChild();
+            var result = JwtValidationResult.Fail(parameters, propertyBag, token, exception);
+            return ValueTask.FromResult(result);
+        }
+    }
 }

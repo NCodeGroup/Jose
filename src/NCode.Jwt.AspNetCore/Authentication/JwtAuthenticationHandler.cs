@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 using NCode.Jwt.AspNetCore.Logging;
 using NCode.Jwt.Validation;
 
@@ -106,6 +107,9 @@ internal sealed class JwtAuthenticationHandler(
         var result = await Validator.ValidateAsync(token, parameters, cancellationToken);
         if (!result.IsValid)
         {
+            // The validator reports a cancelled operation as a failed token, and a request the client aborted is no
+            // refused token: it is rethrown.
+            cancellationToken.ThrowIfCancellationRequested();
             Logger.BearerTokenRefused(Scheme.Name, result.FailureCode, result.Exception);
             var failed = new JwtAuthenticationFailedContext(Context, Scheme, Options, result);
             await Events.AuthenticationFailedAsync(failed, cancellationToken);
@@ -173,9 +177,10 @@ internal sealed class JwtAuthenticationHandler(
             return;
 
         Response.StatusCode = challenge.StatusCode;
-        Response.Headers.WWWAuthenticate = string.IsNullOrEmpty(challenge.Error)
+        var wwwAuthenticate = string.IsNullOrEmpty(challenge.Error)
             ? BearerScheme
             : $"{BearerScheme} error=\"{challenge.Error}\"";
+        Response.Headers.Append(HeaderNames.WWWAuthenticate, wwwAuthenticate);
     }
 
     /// <inheritdoc />

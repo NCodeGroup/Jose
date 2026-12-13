@@ -89,6 +89,11 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
         app.MapGet("/token", [Authorize] async (HttpContext context) =>
             await context.GetTokenAsync("access_token") ?? "none"
         );
+        app.MapGet("/challenges", async (HttpContext context) =>
+        {
+            context.Response.Headers.WWWAuthenticate = "Basic realm=\"legacy\"";
+            await context.ChallengeAsync(JwtAuthenticationDefaults.AuthenticationScheme);
+        });
 
         await app.StartAsync(cancellationToken);
 

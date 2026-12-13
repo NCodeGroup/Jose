@@ -103,6 +103,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.
 
+### Discover a provider
+
+[Discover a provider](https://jose.ncode.io/guides/discover-a-provider/): read an OAuth 2.0 or OpenID Connect provider's metadata from its issuer, and validate JWTs against the keys of the `jwks_uri` it names.
+
 ### Keys
 
 [Keys, key types and remote keys](https://jose.ncode.io/guides/keys/): create and import keys, export a JWK, and hold keys in AWS KMS, Azure Key Vault or Google Cloud KMS.

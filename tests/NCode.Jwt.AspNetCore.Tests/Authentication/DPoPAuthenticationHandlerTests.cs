@@ -697,6 +697,44 @@ public class DPoPAuthenticationHandlerTests
         Assert.False(failedRaised);
     }
 
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenTheRequestWasAbortedAndHasNoProof_ThrowsInsteadOfRefusingIt()
+    {
+        var failedRaised = false;
+        var services = new ServiceCollection();
+        services
+            .AddOptions<DPoPAuthenticationOptions>(DPoPAuthenticationDefaults.AuthenticationScheme)
+            .Configure(options =>
+                options.Events.OnAuthenticationFailed = (_, _) =>
+                {
+                    failedRaised = true;
+                    return ValueTask.CompletedTask;
+                }
+            );
+        await using var provider = services.BuildServiceProvider();
+        var handler = new DPoPAuthenticationHandler(
+            provider.GetRequiredService<IOptionsMonitor<DPoPAuthenticationOptions>>(),
+            NullLoggerFactory.Instance,
+            UrlEncoder.Default,
+            new RefusingValidator(new InvalidOperationException("The token is refused.")),
+            new UnreachableRequestValidator()
+        );
+        var scheme = new AuthenticationScheme(
+            DPoPAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(DPoPAuthenticationHandler)
+        );
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+        var httpContext = new DefaultHttpContext { RequestAborted = aborted.Token };
+        httpContext.Request.Headers.Authorization = "DPoP a.b.c";
+        await handler.InitializeAsync(scheme, httpContext);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.AuthenticateAsync());
+
+        Assert.False(failedRaised);
+    }
+
     #endregion
 
     #region HandleChallengeAsync Tests

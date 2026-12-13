@@ -21,6 +21,7 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
     private const string HttpUri = "https://rs.test/orders";
 
     private static DateTimeOffset StartTime { get; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static TimeSpan Lifetime { get; } = TimeSpan.FromSeconds(60);
 
     private FakeTimeProvider TimeProvider { get; } = new(StartTime);
     private ServiceProvider ServiceProvider { get; }
@@ -94,7 +95,8 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
     private static DPoPRequestValidationParameters CreateParameters(
         string? accessToken = null,
         bool requireNonce = false,
-        string? expectedJwkThumbprint = null
+        string? expectedJwkThumbprint = null,
+        TimeSpan? lifetime = null
     ) =>
         new()
         {
@@ -103,7 +105,7 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
                 HttpMethod = HttpMethod,
                 HttpUri = HttpUri,
                 AllowedAlgorithms = ["ES256"],
-                Lifetime = TimeSpan.FromSeconds(60),
+                Lifetime = lifetime ?? Lifetime,
                 AccessToken = accessToken,
             },
             RequireNonce = requireNonce,
@@ -523,6 +525,168 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
         var current = await NonceService.IssueNonceAsync(CancellationToken.None);
         Assert.NotEqual(previous, current);
         Assert.Equal(current, result.Nonce);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheProofIsUsedTwice_FailsTheSecondUseWithDPoPProofReplayed()
+    {
+        var validator = CreateValidator();
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var first = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(),
+            CancellationToken.None
+        );
+        var second = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(),
+            CancellationToken.None
+        );
+
+        Assert.True(first.IsValid);
+        Assert.False(second.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.ProofReplayed, second.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenAnotherCheckRefusesTheProof_RecordsNoReplayEntry()
+    {
+        var validator = CreateValidator();
+        var otherThumbprint = await GetThumbprintAsync(CreateCredentials(), CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var refused = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(expectedJwkThumbprint: otherThumbprint),
+            CancellationToken.None
+        );
+        var accepted = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(),
+            CancellationToken.None
+        );
+
+        Assert.False(refused.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.BindingMismatch, refused.FailureCode);
+        Assert.True(accepted.IsValid);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ValidateAsync_WhenTheProofIsAccepted_KeepsItsKeyUntilItsLastAcceptedInstant(
+        bool isMaxLifetime
+    )
+    {
+        string? capturedKey = null;
+        DateTimeOffset capturedExpiresAt = default;
+        var replayCache = CreateStrictMock<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<string, DateTimeOffset, CancellationToken>(
+                (key, expiresAt, _) =>
+                {
+                    capturedKey = key;
+                    capturedExpiresAt = expiresAt;
+                }
+            )
+            .ReturnsAsync(true)
+            .Verifiable();
+        var validator = CreateValidator(replayCache: replayCache.Object);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(lifetime: isMaxLifetime ? TimeSpan.MaxValue : Lifetime),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+        Assert.Equal(
+            DPoPReplayKey.Create(result.Proof.JwkThumbprint, result.Proof.Jti),
+            capturedKey
+        );
+        Assert.Equal(
+            isMaxLifetime ? DateTimeOffset.MaxValue : StartTime + Lifetime,
+            capturedExpiresAt
+        );
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheReplayCacheThrows_FailsWithReplayCacheUnavailable()
+    {
+        var exception = new InvalidOperationException("The replay cache is full.");
+        var replayCache = CreateStrictMock<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(exception)
+            .Verifiable();
+        var validator = CreateValidator(replayCache: replayCache.Object);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.ReplayCacheUnavailable, result.FailureCode);
+        Assert.Same(exception, result.Exception);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheReplayCacheIsCancelledByItsCaller_Throws()
+    {
+        using var cancellationTokenSource = new CancellationTokenSource();
+        await cancellationTokenSource.CancelAsync();
+        var cancellationToken = cancellationTokenSource.Token;
+        var replayCache = CreateStrictMock<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), cancellationToken)
+            )
+            .ThrowsAsync(new OperationCanceledException(cancellationToken))
+            .Verifiable();
+        var validator = CreateValidator(replayCache: replayCache.Object);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await validator.ValidateAsync(proofJwt, CreateParameters(), cancellationToken)
+        );
     }
 
     #endregion

@@ -34,6 +34,7 @@ public static class ProviderMetadataSourceRegistration
             Action<ProviderMetadataSourceOptions> configureOptions
         )
         {
+            ArgumentNullException.ThrowIfNull(builder);
             ArgumentException.ThrowIfNullOrEmpty(name);
             ArgumentNullException.ThrowIfNull(configureOptions);
 

@@ -19,7 +19,8 @@ namespace NCode.Jwt.Telemetry;
 // Each package keeps its own copy: a source file the packages shared would declare a namespace outside one of them,
 // which ADR-1538 decision 5 refuses, and InternalsVisibleTo between shipped packages would couple them.
 // AlgorithmAttribute to Other are NCode.Jose's JoseMetrics constants of the same names, one vocabulary for every
-// package (ADR-1636 decision 6): a change to one is made to all three.
+// package (ADR-1636 decision 6): a change to one is made to all three. DiscoveryMetrics in NCode.Jose.Discovery copies
+// OutcomeAttribute, ErrorTypeAttribute, Success, Failure and Other too: a change to one of them is made there as well.
 internal sealed class JwtMetrics
 {
     /// <summary>

@@ -52,8 +52,8 @@ an authority (#128) and authenticate DPoP-bound tokens (#133).
    ([ADR-1625](1625-a-jwk-set-is-published-by-an-endpoint-of-the-same-package-with-its-own-media-type-a-configured-max-age-and-an-etag.md)).
 3. **The framework reference.** `<FrameworkReference Include="Microsoft.AspNetCore.App" />`, which flows to every
    consumer, so an application that takes the package runs on the ASP.NET Core shared framework.
-4. **References.** Abstractions and foundation packages only, such as `NCode.Jwt.Abstractions`,
-   `NCode.Jose.Abstractions`, `NCode.Jwk`, `NCode.Secrets.Abstractions` and `NCode.Registration`, and
+4. **References.** Abstractions, foundation and allowed packages only, such as `NCode.Jwt.Abstractions`,
+   `NCode.Jose.Abstractions`, `NCode.Secrets.Abstractions`, `NCode.Jwk` and the allowed `NCode.Registration`, and
    `NCode.Jose.Discovery.Abstractions` when #128 needs `DiscoveryException` (ADR-1624); never an implementation, such as
    `NCode.Jwt` or `NCode.Jose.Discovery` (ADR-1557 decision 2). It takes no
    `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.IdentityModel.*` or `System.IdentityModel.Tokens.Jwt`.

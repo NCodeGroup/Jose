@@ -343,7 +343,10 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             keyBinding = keyBindingResult.KeyBinding;
         }
 
-        var claims = JsonSerializer.SerializeToElement(processed.Claims);
+        var claims = JsonSerializer.SerializeToElement(
+            processed.Claims,
+            SdJwtJsonSerializerContext.Default.JsonObject
+        );
         return SdJwtVerificationResult.Success(
             sdJwt,
             issuerJwt,

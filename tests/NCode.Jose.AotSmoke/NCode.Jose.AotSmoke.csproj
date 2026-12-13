@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The core packages' native AOT smoke application, which build/Test-AotSmoke.ps1 publishes and runs (ADR-1647).
+  <!-- The packages' native AOT smoke application, which build/Test-AotSmoke.ps1 publishes and runs (ADR-1647).
        Reflection-based JSON is off in a JIT run too, so dotnet run checks the same paths without the native toolchain. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -17,5 +17,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jose.Time\NCode.Jose.Time.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jose.EdDsa\NCode.Jose.EdDsa.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jose.Secp256k1\NCode.Jose.Secp256k1.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt.SdJwt\NCode.Jwt.SdJwt.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Cose\NCode.Cose.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Cwt\NCode.Cwt.csproj" />
   </ItemGroup>
 </Project>

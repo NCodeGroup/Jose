@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -105,7 +106,9 @@ public static class JwtValidationHandlerRegistration
         /// </summary>
         /// <typeparam name="THandler">The <see cref="IJwtValidationHandler"/> implementation to register.</typeparam>
         /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
-        public IServiceBuilder<JwtLibrary> AddJwtValidationHandler<THandler>()
+        public IServiceBuilder<JwtLibrary> AddJwtValidationHandler<
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler
+        >()
             where THandler : class, IJwtValidationHandler
         {
             var handler = ServiceDescriptor.Singleton<IJwtValidationHandler, THandler>();

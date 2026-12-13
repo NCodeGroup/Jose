@@ -6,6 +6,9 @@ NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.set -> void
 NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.JsonWebKeySetEndpointOptions() -> void
 NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.KeyCollectionProvider.get -> NCode.Secrets.Collections.ISecretKeyCollectionProvider?
 NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.KeyCollectionProvider.set -> void
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions.extension(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!)
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions.extension(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!).MapJsonWebKeySet(string! pattern, System.Action<NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions!>? configureOptions = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 NCode.Jwt.AspNetCore.JwtAuthenticationDefaults
 NCode.Jwt.AspNetCore.JwtAuthenticationEvents
 NCode.Jwt.AspNetCore.JwtAuthenticationEvents.JwtAuthenticationEvents() -> void
@@ -57,6 +60,7 @@ NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Token.set -> void
 NCode.Jwt.AspNetCore.JwtTokenValidatedContext
 NCode.Jwt.AspNetCore.JwtTokenValidatedContext.JwtTokenValidatedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult) -> void
 NCode.Jwt.AspNetCore.JwtTokenValidatedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult!
+static NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions.MapJsonWebKeySet(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, System.Action<NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions!>? configureOptions = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.AddJwtAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
 static NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.AddJwtAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
 virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.AuthenticationFailedAsync(NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask

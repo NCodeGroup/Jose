@@ -43,12 +43,12 @@ a `JwtValidationException`, and a stale answer is a success with a logged warnin
 
    | Constant | Value | Reported when |
    | --- | --- | --- |
-   | `FetchFailed` | `fetch_failed` | no answer within the timeouts and retries (a connection, name-resolution or TLS failure, or a timeout), or a final status other than 200, a 304 to a fetch that sent no `If-None-Match` included; the default |
-   | `AddressRefused` | `address_refused` | an address that isn't absolute `https`, or a host that resolves only to refused addresses |
+   | `FetchFailed` | `fetch_failed` | no answer within the timeouts and retries (a connection, name-resolution or TLS failure, or a timeout),    or a final status that is neither 200 nor a 304 to a fetch that sent `If-None-Match`; the default |
+   | `AddressRefused` | `address_refused` | an address that isn't absolute `https` or has user information or a fragment, or a host that resolves only to refused addresses |
    | `RedirectRefused` | `redirect_refused` | a 3xx answer other than a 304 |
    | `ResponseTooLarge` | `response_too_large` | a body past the cap |
    | `ContentTypeRefused` | `content_type_refused` | a type or `charset` not accepted |
-   | `DocumentInvalid` | `document_invalid` | a body that isn't a JSON object, a duplicate member, a set without `keys`, a mistyped metadata member, or no `jwks_uri` where keys are needed |
+   | `DocumentInvalid` | `document_invalid` | a body that isn't a JSON object, a duplicate member, a set whose `keys` is missing or isn't an array, a mistyped metadata member, a metadata document without `issuer`, or no `jwks_uri` where keys are needed |
    | `PrivateKeyRefused` | `private_key_refused` | a set carrying a private member |
    | `IssuerMismatch` | `issuer_mismatch` | a document whose `issuer` isn't the one requested |
 
@@ -61,7 +61,8 @@ a `JwtValidationException`, and a stale answer is a success with a logged warnin
    [ADR-1614](1614-remote-key-sets-and-provider-metadata-are-the-package-pair-ncode-jose-discovery-which-fetches-through-ihttpclientfactory.md)
    decision 4 binds catches a `DiscoveryException` and throws a `JwtValidationException` whose `FailureCode` is the
    discovery code unchanged and whose inner exception is the `DiscoveryException`; `JwtValidationFailureCodes` doesn't
-   list these codes (ADR-1564 decision 1). An `iss` no configured issuer matches is `invalid_issuer`
+   list these codes (ADR-1564 decision 1). A token without `iss`, or whose `iss` no configured issuer matches, is
+   `invalid_issuer`
    ([ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md)),
    and a `kid` still missing after a refresh is the validator's own `key_not_found`.
 6. **An outage is not a bad token.** Every `DiscoveryFailureCodes` value says the host couldn't get the provider's keys
@@ -91,7 +92,7 @@ a `JwtValidationException`, and a stale answer is a success with a logged warnin
 ## Consequences
 
 - A caller branches on `FailureCode`, logs the message, and answers an outage with 503.
-- A new failure kind adds a constant.
+- Another failure kind adds a constant.
 - Smell: code that matches a discovery message's text, a failure answered with an empty set, a message holding an IP
   address or a key member, or a discovery code mapped onto another.
 

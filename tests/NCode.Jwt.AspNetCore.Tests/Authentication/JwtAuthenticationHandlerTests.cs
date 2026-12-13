@@ -684,7 +684,7 @@ public class JwtAuthenticationHandlerTests
             options =>
                 options.Events.OnChallenge = (context, _) =>
                 {
-                    context.Response.StatusCode = 418;
+                    context.Response.StatusCode = StatusCodes.Status418ImATeapot;
                     context.HandleResponse();
                     return ValueTask.CompletedTask;
                 },
@@ -693,7 +693,7 @@ public class JwtAuthenticationHandlerTests
 
         using var response = await host.GetAsync("/orders", null, CancellationToken.None);
 
-        Assert.Equal((HttpStatusCode)418, response.StatusCode);
+        Assert.Equal(StatusCodes.Status418ImATeapot, (int)response.StatusCode);
         Assert.False(response.Headers.Contains(WwwAuthenticate));
     }
 
@@ -718,7 +718,7 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", "a.b.c", CancellationToken.None);
 
         Assert.Equal("invalid_token", error);
-        Assert.Equal(401, statusCode);
+        Assert.Equal(StatusCodes.Status401Unauthorized, statusCode);
         Assert.NotNull(failure);
     }
 
@@ -747,7 +747,7 @@ public class JwtAuthenticationHandlerTests
         );
 
         Assert.Equal("invalid_request", error);
-        Assert.Equal(400, statusCode);
+        Assert.Equal(StatusCodes.Status400BadRequest, statusCode);
         Assert.NotNull(failure);
     }
 
@@ -772,7 +772,7 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", null, CancellationToken.None);
 
         Assert.Null(error);
-        Assert.Equal(401, statusCode);
+        Assert.Equal(StatusCodes.Status401Unauthorized, statusCode);
         Assert.Null(failure);
     }
 
@@ -784,7 +784,7 @@ public class JwtAuthenticationHandlerTests
                 options.Events.OnChallenge = (context, _) =>
                 {
                     context.Error = "insufficient_scope";
-                    context.StatusCode = 403;
+                    context.StatusCode = StatusCodes.Status403Forbidden;
                     return ValueTask.CompletedTask;
                 },
             CancellationToken.None
@@ -822,7 +822,7 @@ public class JwtAuthenticationHandlerTests
             options =>
                 options.Events.OnForbidden = (context, _) =>
                 {
-                    context.Response.StatusCode = 403;
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     context.Response.Headers.WWWAuthenticate =
                         "Bearer error=\"insufficient_scope\"";
                     context.HandleResponse();

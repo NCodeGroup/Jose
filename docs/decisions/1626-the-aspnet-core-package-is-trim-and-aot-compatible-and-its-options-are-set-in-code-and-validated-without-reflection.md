@@ -38,8 +38,10 @@ delegates, which no configuration binder builds.
 endpoint is a `RequestDelegate`, its JSON is written without reflection, and its options are set in code, bound from
 no configuration and validated by a hand-written validator.**
 
-1. **The property.** The project sets `IsAotCompatible` to `true` in #126; a finding is fixed in code, never
-   suppressed, and no public member carries `RequiresUnreferencedCode` or `RequiresDynamicCode`.
+1. **The property.** `NCode.Jwt.AspNetCore`
+   ([ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md))
+   sets `IsAotCompatible` to `true` in #126; a finding is fixed in code, never suppressed, and no public member
+   carries `RequiresUnreferencedCode` or `RequiresDynamicCode`.
 2. **The endpoint.** `MapJsonWebKeySet` maps a `RequestDelegate`
    ([ADR-1625](1625-a-jwk-set-is-published-by-an-endpoint-of-the-same-package-with-its-own-media-type-a-configured-max-age-and-an-etag.md)),
    never a `Delegate` that the request delegate factory binds.
@@ -80,6 +82,8 @@ no configuration and validated by a hand-written validator.**
 
 ## References
 
+- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)
+  — the package
 - [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
   — the scheme and its options validation
 - [ADR-1624](1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md)

@@ -12,6 +12,8 @@ namespace NCode.Jwt.Telemetry;
 /// <param name="histogram">The duration histogram, or <see langword="null"/> when the host registers no meter
 /// factory.</param>
 /// <param name="spanName">The name of the span that each operation starts.</param>
+// The other copy of this class is SdJwtOperationRecorder in the package NCode.Jwt.SdJwt.
+// A change to one copy is made to both; JwtMetrics says why each package keeps its own.
 internal sealed class JwtOperationRecorder(Histogram<double>? histogram, string spanName)
 {
     /// <summary>

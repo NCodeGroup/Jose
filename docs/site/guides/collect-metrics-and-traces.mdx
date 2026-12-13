@@ -42,4 +42,4 @@ A JWT's algorithm is the `alg` of its outermost header, so an encrypted JWT's is
 - No token, claim, key identifier, key material or exception message is recorded: find which token failed in your own logs, through its trace.
 - A host that builds its own `ServiceCollection` without `AddMetrics()` records no metric, though its spans still start.
 - A string token that fails to parse records nothing in the JOSE library: no operation has started. A JWT validation of such a token is recorded, with the algorithm `_OTHER` and its failure code.
-- A JWT validation never throws for a bad token: it reports the failure in its result, so a failed validation shows in `error.type`, not as an exception in your logs.
+- A JWT validation reports a bad token in its result rather than throwing, so a failed validation shows in `error.type` as its failure code, not as an exception in your logs. Parameters it refuses throw instead, such as a negative clock skew or a replay check without a required `exp`, which throw an `ArgumentException`: then `error.type` holds the exception's full type name.

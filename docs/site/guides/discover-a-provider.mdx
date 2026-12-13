@@ -41,5 +41,5 @@ By default the address is the issuer followed by `/.well-known/openid-configurat
 
 - Configure the issuer exactly as the provider's tokens carry it: `https://issuer.example` and `https://issuer.example/` are two issuers.
 - A document that names a template issuer, such as Microsoft Entra ID's `common` one, fails the check: configure each tenant's issuer.
-- Every address a document names must be an `https` URL, or the whole document is refused with `address_refused`; `AllowPrivateNetwork` covers both the document and its `jwks_uri`.
+- The `jwks_uri` and the endpoints `ProviderMetadata` types must be absolute `https` URLs without user information or a fragment, or the whole document is refused with `address_refused`; other members aren't checked and stay readable through `Document`. `AllowPrivateNetwork` covers both the document and its `jwks_uri`.
 - A source proves only where the keys came from: state the issuer and the algorithms as for any JWT.

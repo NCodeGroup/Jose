@@ -339,9 +339,11 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
     {
         var parameters = new JwtValidationParameters();
 
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.UseProviderMetadataSources((IEnumerable<IProviderMetadataSource>)null!)
         );
+
+        Assert.Equal("sources", exception.ParamName);
     }
 
     [Fact]

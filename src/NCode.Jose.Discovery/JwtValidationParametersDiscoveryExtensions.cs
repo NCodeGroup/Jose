@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jwt;
@@ -86,8 +87,9 @@ public static class JwtValidationParametersDiscoveryExtensions
                 );
             }
 
+            var issuers = byIssuer.ToFrozenDictionary(StringComparer.Ordinal);
             parameters.ResolveValidationKeysAsync = (token, _, _, cancellationToken) =>
-                ResolveByIssuerAsync(byIssuer, token, cancellationToken);
+                ResolveByIssuerAsync(issuers, token, cancellationToken);
             return parameters;
         }
     }
@@ -166,7 +168,7 @@ public static class JwtValidationParametersDiscoveryExtensions
     /// The token names no configured issuer, or the source could not answer.
     /// </exception>
     private static async ValueTask<IEnumerable<SecretKey>> ResolveByIssuerAsync(
-        Dictionary<string, IProviderMetadataSource> sources,
+        FrozenDictionary<string, IProviderMetadataSource> sources,
         JoseToken token,
         CancellationToken cancellationToken
     )

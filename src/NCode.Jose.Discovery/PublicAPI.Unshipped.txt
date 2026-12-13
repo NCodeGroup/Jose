@@ -1,0 +1,4 @@
+#nullable enable
+const NCode.Jose.Discovery.DiscoveryHttpClientNames.Default = "NCode.Jose.Discovery" -> string!
+const NCode.Jose.Discovery.DiscoveryHttpClientNames.PrivateNetwork = "NCode.Jose.Discovery.PrivateNetwork" -> string!
+NCode.Jose.Discovery.DiscoveryHttpClientNames

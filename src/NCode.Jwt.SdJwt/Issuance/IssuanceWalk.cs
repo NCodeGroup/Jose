@@ -84,7 +84,7 @@ internal sealed class IssuanceWalk(
         var sd = new JsonArray();
         foreach (var digest in digests)
         {
-            var digestValue = JsonValue.Create(digest);
+            JsonNode digestValue = JsonValue.Create(digest);
             sd.Add(digestValue);
         }
 
@@ -165,6 +165,6 @@ internal sealed class IssuanceWalk(
 
     private static JsonElement ToElement(JsonNode? node) =>
         node is null
-            ? JsonSerializer.SerializeToElement<object?>(null)
-            : JsonSerializer.SerializeToElement(node);
+            ? JsonElement.Parse("null")
+            : JsonSerializer.SerializeToElement(node, SdJwtJsonSerializerContext.Default.JsonNode);
 }

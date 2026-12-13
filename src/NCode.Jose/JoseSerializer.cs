@@ -5,6 +5,7 @@ using System.Buffers;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Disposables;
@@ -313,7 +314,26 @@ internal partial class JoseSerializer(
             MaxDepth = options.MaxDepth,
         };
         var reader = new Utf8JsonReader(byteSequence, readerOptions);
-        return JsonSerializer.Deserialize<T>(ref reader, options);
+        var typeInfo = GetJsonTypeInfo<T>(options);
+        return JsonSerializer.Deserialize(ref reader, typeInfo);
+    }
+
+    /// <summary>
+    /// Gets the JSON metadata of <typeparamref name="T"/> that the resolver of <paramref name="options"/> supplies,
+    /// marking the options read-only first so that the metadata is cached.
+    /// </summary>
+    /// <param name="options">The options whose type information resolver supplies the metadata.</param>
+    /// <typeparam name="T">The type to serialize or deserialize.</typeparam>
+    /// <returns>The metadata of <typeparamref name="T"/>.</returns>
+    /// <exception cref="InvalidOperationException"><paramref name="options"/> has no type information
+    /// resolver.</exception>
+    /// <exception cref="NotSupportedException">The resolver of <paramref name="options"/> supplies no metadata for
+    /// <typeparamref name="T"/>.</exception>
+    // See ADR-1647.
+    internal static JsonTypeInfo<T> GetJsonTypeInfo<T>(JsonSerializerOptions options)
+    {
+        options.MakeReadOnly();
+        return (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
     }
 
     /// <summary>
@@ -429,13 +449,12 @@ internal partial class JoseSerializer(
 
         try
         {
+            var typeInfo = GetJsonTypeInfo<T>(
+                options ?? JoseSerializerOptions.JsonSerializerOptions
+            );
             using (var writer = new Utf8JsonWriter(buffer))
             {
-                JsonSerializer.Serialize(
-                    writer,
-                    value,
-                    options ?? JoseSerializerOptions.JsonSerializerOptions
-                );
+                JsonSerializer.Serialize(writer, value, typeInfo);
             }
 
             bytes = buffer.WrittenSpan;

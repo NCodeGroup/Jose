@@ -30,6 +30,7 @@
     <Project Path="tests/NCode.Cose.Tests/NCode.Cose.Tests.csproj" />
     <Project Path="tests/NCode.Cwt.Tests/NCode.Cwt.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Analyzers.Tests/NCode.Jose.Analyzers.Tests.csproj" />
+    <Project Path="tests/NCode.Jose.AotSmoke/NCode.Jose.AotSmoke.csproj" />
     <Project Path="tests/NCode.Jose.Discovery.Tests/NCode.Jose.Discovery.Tests.csproj" />
     <Project Path="tests/NCode.Jose.DPoP.Http.Tests/NCode.Jose.DPoP.Http.Tests.csproj" />
     <Project Path="tests/NCode.Jose.EdDsa.Tests/NCode.Jose.EdDsa.Tests.csproj" />

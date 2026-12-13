@@ -226,6 +226,9 @@ partial class JoseSerializer
             members as IReadOnlyDictionary<string, object>
             ?? members.ToDictionary(pair => pair.Key, pair => pair.Value);
 
-        JsonSerializer.Serialize(writer, dictionary, JoseSerializerOptions.JsonSerializerOptions);
+        var typeInfo = GetJsonTypeInfo<IReadOnlyDictionary<string, object>>(
+            JoseSerializerOptions.JsonSerializerOptions
+        );
+        JsonSerializer.Serialize(writer, dictionary, typeInfo);
     }
 }

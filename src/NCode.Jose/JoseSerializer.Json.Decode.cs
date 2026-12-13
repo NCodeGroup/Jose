@@ -328,7 +328,10 @@ partial class JoseSerializer
             }
         }
 
-        return JsonSerializer.SerializeToElement(merged);
+        return JsonSerializer.SerializeToElement(
+            merged,
+            JoseJsonSerializerContext.Default.JsonObject
+        );
     }
 
     private static string GetRequiredJsonString(JsonElement element, string name)

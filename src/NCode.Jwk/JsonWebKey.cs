@@ -334,10 +334,24 @@ public sealed class JsonWebKey
         return new JsonWebKey(element, keyTypeDescriptor: null, nameof(json));
     }
 
+    /// <summary>
+    /// Writes <paramref name="members"/> to a sensitive buffer and parses them as a detached <see cref="JsonElement"/>,
+    /// without the reflection-based serializer; the buffer is zeroed, since the members may still carry a private
+    /// member the constructor refuses.
+    /// </summary>
+    /// <param name="members">The JWK members as a JSON object.</param>
+    /// <returns>The members as a JSON element.</returns>
+    // See ADR-1647.
     private static JsonElement ToElement(JsonObject members)
     {
         ArgumentNullException.ThrowIfNull(members);
-        return members.Deserialize<JsonElement>();
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            members.WriteTo(writer);
+        }
+
+        return JsonElement.Parse(buffer.WrittenSpan);
     }
 
     /// <summary>

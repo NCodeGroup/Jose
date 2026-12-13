@@ -13,6 +13,25 @@ namespace NCode.Cose.Tests.Telemetry;
 /// </summary>
 public class CoseMetricsTests
 {
+    #region Start Tests
+
+    [Fact]
+    public void Start_WhenNoMeterFactoryIsGiven_StillStartsTheSpan()
+    {
+        var metrics = new CoseMetrics(meterFactory: null);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var measurement = metrics.Sign.Start("ES256", CoseMetrics.Sign1MessageType);
+        measurement.RecordSuccess();
+
+        var span = spans.Single(spans.Parent, "ncode.cose.sign");
+        Assert.Equal("ES256", span.GetTagItem("ncode.cose.algorithm"));
+        Assert.Equal("sign1", span.GetTagItem("ncode.cose.message_type"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
+    #endregion
+
     #region RecordException Tests
 
     [Fact]

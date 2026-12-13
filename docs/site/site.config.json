@@ -25,6 +25,7 @@
         { "slug": "guides/fetch-a-remote-key-set", "label": "Fetch a remote key set" },
         { "slug": "guides/discover-a-provider", "label": "Discover a provider" },
         { "slug": "guides/send-dpop-proofs", "label": "Send DPoP proofs" },
+        { "slug": "guides/validate-dpop-proofs", "label": "Validate DPoP proofs" },
         { "slug": "guides/keys", "label": "Keys" },
         { "slug": "guides/sd-jwt", "label": "SD-JWT" },
         { "slug": "guides/authenticate-bearer-tokens", "label": "Authenticate bearer tokens" },

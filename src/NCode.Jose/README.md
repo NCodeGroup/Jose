@@ -8,7 +8,8 @@ JSON Object Signing and Encryption (JOSE) of the NCode.Jose product, with post-q
 signing and JWE encryption in the compact serialization, with detached JWS payloads, over the family's secret keys, with
 the RFC 7518 algorithms and ML-DSA: ML-DSA, RSA, ECDSA and HMAC signatures; RSA-OAEP, AES key wrap, AES-GCM key wrap,
 direct, ECDH-ES and PBES2 key management; AES-CBC-HMAC and AES-GCM content encryption; and DEFLATE compression. It also
-creates and validates DPoP proofs, and registers a bounded in-memory replay cache.
+creates and validates DPoP proofs, validates the DPoP proof of a request a server receives with the nonce, binding and
+replay checks, and registers a bounded in-memory replay cache and DPoP nonce service.
 
 **Post-quantum signatures.** `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (FIPS 204, RFC 9964) sign and verify with an AKP
 key, an `AkpSecretKey`, over the .NET `MLDsa` type, with no extra package and no extra call. `ML-DSA-87` is the
@@ -53,5 +54,8 @@ services.AddSecretsLibrary().AddJoseLibrary();
   ML-DSA post-quantum signatures ship in the core libraries.
 - [ADR-1580](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md):
   DPoP proofs are created and validated by one JOSE service, and their stateful checks stay with the caller.
+- [ADR-1627](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
+  the DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
+  replace.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

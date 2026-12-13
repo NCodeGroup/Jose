@@ -436,8 +436,9 @@ internal class DefaultDPoPProofService(
             return false;
         }
 
-        var now = TimeProvider.GetUtcNow();
-        if (issuedAt > now + parameters.Lifetime || issuedAt < now - parameters.Lifetime)
+        // The proof's age is compared with the lifetime, so no lifetime overflows the time it would widen.
+        var age = TimeProvider.GetUtcNow() - issuedAt;
+        if (age.Duration() > parameters.Lifetime)
         {
             jti = null;
             error = "The DPoP proof 'iat' claim is outside the acceptable window.";

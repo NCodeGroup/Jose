@@ -636,6 +636,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-dpop-dpopnonceoptions",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPNonceOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPNonceOptions"
+      ],
+      "summary": "Provides the settings of the in-memory `IDPoPNonceService` that `AddJoseLibrary` registers.",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-dpopnoncevalidationresult",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPNonceValidationResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPNonceValidationResult"
+      ],
+      "summary": "Represents the answer of an `IDPoPNonceService` to a proof's `nonce` claim.",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-dpop-dpopproof",
       "group": "ncode-jose-abstractions",
       "type": "DPoPProof",
@@ -645,7 +671,7 @@
         "public sealed class DPoPProof"
       ],
       "summary": "Represents a DPoP proof whose structure, signature, HTTP binding, and freshness are valid (RFC 9449 §4.3).",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -671,7 +697,59 @@
         "public sealed class DPoPProofValidationParameters"
       ],
       "summary": "Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3).",
-      "page": "/guides/sign-and-verify-a-jws/",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-dpoprequestvalidationparameters",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPRequestValidationParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPRequestValidationParameters"
+      ],
+      "summary": "Contains the request, the policy and the state-dependent expectations a DPoP proof is validated against.",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-dpoprequestvalidationresult",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPRequestValidationResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPRequestValidationResult"
+      ],
+      "summary": "Represents the outcome of validating the DPoP proof of a request: the proof when every check passes, or the code and reason of the first check that failed.",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-dpopvalidationfailurecodes",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPValidationFailureCodes",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public static class DPoPValidationFailureCodes"
+      ],
+      "summary": "The known codes of a DPoP request validation failure. Carried on `FailureCode` so a caller can tell why a request failed without matching on the text of the failure reason.",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-idpopnonceservice",
+      "group": "ncode-jose-abstractions",
+      "type": "IDPoPNonceService",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public interface IDPoPNonceService"
+      ],
+      "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state.",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {
@@ -683,8 +761,21 @@
         "namespace NCode.Jose.DPoP;",
         "public interface IDPoPProofService"
       ],
-      "summary": "Creates and validates DPoP proofs (RFC 9449): compact `dpop+jwt` JWS tokens signed by an asymmetric key whose public half travels in the proof's own `jwk` header. Validation covers everything a single proof can prove on its own — structure, signature, HTTP binding, freshness, and access-token hash — and returns the proof's JWK thumbprint (`jkt`), `jti`, and `nonce`; the stateful replay and server-nonce checks belong to the caller, which owns the state they need.",
+      "summary": "Creates and validates DPoP proofs (RFC 9449): compact `dpop+jwt` JWS tokens signed by an asymmetric key whose public half travels in the proof's own `jwk` header. Validation covers everything a single proof can prove on its own — structure, signature, HTTP binding, freshness, and access-token hash — and returns the proof's JWK thumbprint (`jkt`), `jti`, and `nonce`. `IDPoPRequestValidator` adds the checks that need state: the server's nonce, the key the request is bound to, and replay.",
       "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-idpoprequestvalidator",
+      "group": "ncode-jose-abstractions",
+      "type": "IDPoPRequestValidator",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public interface IDPoPRequestValidator"
+      ],
+      "summary": "Validates the DPoP proof of a request with four checks in order: the proof's own checks, the server's nonce, the key the request is bound to, and replay.",
+      "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
     {

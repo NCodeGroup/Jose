@@ -43,6 +43,7 @@ public partial class ApiMapTests
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
     private const string DPoPPage = "/guides/send-dpop-proofs/";
+    private const string ValidateDPoPPage = "/guides/validate-dpop-proofs/";
     private const string BearerPage = "/guides/authenticate-bearer-tokens/";
     private const string JwksPage = "/guides/publish-a-jwk-set/";
     private const string CosePage = "/guides/cose-and-cwt/";
@@ -77,6 +78,15 @@ public partial class ApiMapTests
     private static Dictionary<string, string> TypePages { get; } =
         new(StringComparer.Ordinal)
         {
+            ["NCode.Jose.DPoP.DPoPNonceOptions"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPProofValidationParameters"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPRequestValidationParameters"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPRequestValidationResult"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPValidationFailureCodes"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.IDPoPNonceService"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.IDPoPRequestValidator"] = ValidateDPoPPage,
             ["NCode.Jose.Discovery.IProviderMetadataSource"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadata"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,

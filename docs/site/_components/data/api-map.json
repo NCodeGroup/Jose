@@ -636,6 +636,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-dpop-dpopnonceoptions",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPNonceOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPNonceOptions"
+      ],
+      "summary": "Provides the settings of the in-memory `IDPoPNonceService` that `AddJoseLibrary` registers.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-dpopnoncevalidationresult",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPNonceValidationResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPNonceValidationResult"
+      ],
+      "summary": "Represents the answer of an `IDPoPNonceService` to a proof's `nonce` claim.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-dpop-dpopproof",
       "group": "ncode-jose-abstractions",
       "type": "DPoPProof",
@@ -671,6 +697,19 @@
         "public sealed class DPoPProofValidationParameters"
       ],
       "summary": "Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3).",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-idpopnonceservice",
+      "group": "ncode-jose-abstractions",
+      "type": "IDPoPNonceService",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public interface IDPoPNonceService"
+      ],
+      "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

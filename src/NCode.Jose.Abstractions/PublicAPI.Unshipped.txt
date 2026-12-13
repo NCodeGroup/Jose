@@ -65,6 +65,16 @@ NCode.Jose.Credentials.JoseKeyManagementCredentials.Deconstruct(out NCode.Secret
 NCode.Jose.Credentials.JoseKeyManagementCredentials.JoseKeyManagementCredentials(NCode.Secrets.Keys.SecretKey! SecretKey, NCode.Jose.Algorithms.KeyManagementAlgorithm! KeyManagementAlgorithm) -> void
 NCode.Jose.Credentials.JoseSigningCredentials.Deconstruct(out NCode.Secrets.Keys.SecretKey! SecretKey, out NCode.Jose.Algorithms.SignatureAlgorithm! SignatureAlgorithm) -> void
 NCode.Jose.Credentials.JoseSigningCredentials.JoseSigningCredentials(NCode.Secrets.Keys.SecretKey! SecretKey, NCode.Jose.Algorithms.SignatureAlgorithm! SignatureAlgorithm) -> void
+NCode.Jose.DPoP.DPoPNonceOptions
+NCode.Jose.DPoP.DPoPNonceOptions.DPoPNonceOptions() -> void
+NCode.Jose.DPoP.DPoPNonceOptions.RotationPeriod.get -> System.TimeSpan
+NCode.Jose.DPoP.DPoPNonceOptions.RotationPeriod.set -> void
+NCode.Jose.DPoP.DPoPNonceValidationResult
+NCode.Jose.DPoP.DPoPNonceValidationResult.IsValid.get -> bool
+NCode.Jose.DPoP.DPoPNonceValidationResult.NextNonce.get -> string?
+NCode.Jose.DPoP.IDPoPNonceService
+NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
 NCode.Jose.Exceptions.JoseDecompressionException
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException() -> void
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException(string! message, System.Exception! inner) -> void
@@ -104,6 +114,8 @@ NCode.Jose.Replay.MemoryReplayCacheOptions
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.get -> int
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.set -> void
 NCode.Jose.Replay.MemoryReplayCacheOptions.MemoryReplayCacheOptions() -> void
+static NCode.Jose.DPoP.DPoPNonceValidationResult.Fail(string! nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
+static NCode.Jose.DPoP.DPoPNonceValidationResult.Success(string? nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element) -> bool
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryCreateJsonWebKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
 virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool

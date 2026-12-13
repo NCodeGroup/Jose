@@ -85,6 +85,7 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
         app.UseAuthorization();
 
         app.MapGet("/orders", [Authorize] (ClaimsPrincipal user) => user.FindFirst("sub")?.Value);
+        app.MapPost("/orders", [Authorize] (ClaimsPrincipal user) => user.FindFirst("sub")?.Value);
         app.MapGet("/admin", [Authorize(Roles = "admin")] () => "admin");
         app.MapGet("/result", async (HttpContext context) =>
         {

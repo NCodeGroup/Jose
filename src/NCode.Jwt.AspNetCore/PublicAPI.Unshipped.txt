@@ -1,5 +1,11 @@
 #nullable enable
 const NCode.Jwt.AspNetCore.JwtAuthenticationDefaults.AuthenticationScheme = "Bearer" -> string!
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.get -> System.TimeSpan
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.set -> void
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.JsonWebKeySetEndpointOptions() -> void
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.KeyCollectionProvider.get -> NCode.Secrets.Collections.ISecretKeyCollectionProvider?
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.KeyCollectionProvider.set -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationDefaults
 NCode.Jwt.AspNetCore.JwtAuthenticationEvents
 NCode.Jwt.AspNetCore.JwtAuthenticationEvents.JwtAuthenticationEvents() -> void

@@ -4,12 +4,14 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using NCode.Jose.Discovery;
+using NCode.Jose.DPoP;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1619 decision 6, ADR-1624 decision 4 and ADR-1626 decision 3.
+// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3 and ADR-1630 decision 6.
 /// <summary>
-/// Recognizes a failure that an outage of the key source caused, and writes the problem details body that answers it.
+/// Recognizes a failure that an outage of the key source, the replay cache or the nonce service caused, and writes the
+/// problem details body that answers it.
 /// </summary>
 internal static class KeySourceOutage
 {
@@ -36,6 +38,29 @@ internal static class KeySourceOutage
 
         return false;
     }
+
+    /// <summary>
+    /// Determines whether a failure code or an exception names an outage of the key source, the replay cache or the
+    /// nonce service.
+    /// </summary>
+    /// <param name="failureCode">The failure code of a validation, or <see langword="null"/>.</param>
+    /// <param name="failure">The exception of a validation, or <see langword="null"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when the exception is a <see cref="DiscoveryException"/> at any depth, or the code is
+    /// <c>replay_cache_unavailable</c> or <c>nonce_service_unavailable</c>.
+    /// </returns>
+    public static bool IsOutage(string? failureCode, Exception? failure) =>
+        IsCause(failure)
+        || string.Equals(
+            failureCode,
+            DPoPValidationFailureCodes.ReplayCacheUnavailable,
+            StringComparison.Ordinal
+        )
+        || string.Equals(
+            failureCode,
+            DPoPValidationFailureCodes.NonceServiceUnavailable,
+            StringComparison.Ordinal
+        );
 
     /// <summary>
     /// Writes the problem details body of an outage, whose <c>title</c> is <c>Service Unavailable</c>, whose

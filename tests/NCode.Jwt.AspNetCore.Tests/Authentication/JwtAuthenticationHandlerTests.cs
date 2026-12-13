@@ -562,7 +562,11 @@ public class JwtAuthenticationHandlerTests
     [Fact]
     public async Task HandleChallengeAsync_WhenTheSignatureIsWrong_AnswersInvalidToken()
     {
-        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var events = new RecordingEvents();
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.Events = events,
+            CancellationToken.None
+        );
         var token = await host.IssueAsync(
             host.OtherKey,
             "HS256",
@@ -574,12 +578,17 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         await AssertInvalidTokenAsync(response, CancellationToken.None);
+        Assert.Equal(JwtValidationFailureCodes.InvalidSignature, events.FailureCode);
     }
 
     [Fact]
     public async Task HandleChallengeAsync_WhenTheAlgorithmIsNotAllowed_AnswersInvalidToken()
     {
-        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var events = new RecordingEvents();
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.Events = events,
+            CancellationToken.None
+        );
         var token = await host.IssueAsync(
             host.Key,
             "HS512",
@@ -591,12 +600,17 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         await AssertInvalidTokenAsync(response, CancellationToken.None);
+        Assert.Equal(JwtValidationFailureCodes.AlgorithmNotPermitted, events.FailureCode);
     }
 
     [Fact]
     public async Task HandleChallengeAsync_WhenTheIssuerIsWrong_AnswersInvalidToken()
     {
-        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var events = new RecordingEvents();
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.Events = events,
+            CancellationToken.None
+        );
         var token = await host.IssueAsync(
             host.Key,
             "HS256",
@@ -608,17 +622,23 @@ public class JwtAuthenticationHandlerTests
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         await AssertInvalidTokenAsync(response, CancellationToken.None);
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, events.FailureCode);
     }
 
     [Fact]
     public async Task HandleChallengeAsync_WhenTheTokenIsUnsigned_AnswersInvalidToken()
     {
-        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+        var events = new RecordingEvents();
+        await using var host = await BearerTestHost.StartAsync(
+            options => options.Events = events,
+            CancellationToken.None
+        );
         var token = CreateUnsignedToken();
 
         using var response = await host.GetAsync("/orders", token, CancellationToken.None);
 
         await AssertInvalidTokenAsync(response, CancellationToken.None);
+        Assert.Equal(JwtValidationFailureCodes.AlgorithmNotPermitted, events.FailureCode);
     }
 
     [Fact]
@@ -825,11 +845,13 @@ public class JwtAuthenticationHandlerTests
     #endregion
 
     /// <summary>
-    /// Events that record which of their overridden methods ran.
+    /// Events that record which of their overridden methods ran, and the failure code of a refused token.
     /// </summary>
     private sealed class RecordingEvents : JwtAuthenticationEvents
     {
         public List<string> Raised { get; } = [];
+
+        public string? FailureCode { get; private set; }
 
         public override ValueTask TokenValidatedAsync(
             JwtTokenValidatedContext context,
@@ -846,6 +868,7 @@ public class JwtAuthenticationHandlerTests
         )
         {
             Raised.Add("AuthenticationFailed");
+            FailureCode = context.ValidationResult.FailureCode;
             return base.AuthenticationFailedAsync(context, cancellationToken);
         }
     }

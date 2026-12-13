@@ -1,6 +1,6 @@
 # 1549. The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of its own
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1621)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

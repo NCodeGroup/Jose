@@ -1,6 +1,6 @@
 # 1557. Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1621)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

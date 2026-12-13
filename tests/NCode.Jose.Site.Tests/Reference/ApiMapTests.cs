@@ -46,6 +46,7 @@ public partial class ApiMapTests
     private const string BearerPage = "/guides/authenticate-bearer-tokens/";
     private const string JwksPage = "/guides/publish-a-jwk-set/";
     private const string CosePage = "/guides/cose-and-cwt/";
+    private const string TelemetryPage = "/guides/collect-metrics-and-traces/";
     private const string ApiMapPage = "/reference/api-map/";
 
     // Each package with the page whose guide explains its types; the shared packages
@@ -81,6 +82,7 @@ public partial class ApiMapTests
             ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceOptions"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceRegistration"] = ProviderPage,
+            ["NCode.Jose.JoseTelemetry"] = TelemetryPage,
             ["NCode.Jose.Replay.IReplayCache"] = JwtPage,
             ["NCode.Jose.Replay.MemoryReplayCacheOptions"] = JwtPage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions"] = JwksPage,

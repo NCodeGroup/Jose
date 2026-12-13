@@ -1091,6 +1091,19 @@
       "package": "NCode.Jose"
     },
     {
+      "id": "ncode-jose-josetelemetry",
+      "group": "ncode-jose",
+      "type": "JoseTelemetry",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public static class JoseTelemetry"
+      ],
+      "summary": "Provides the names under which the JOSE library records the metrics and traces of its signing, verification, encryption and decryption, so a host can subscribe to them.",
+      "page": "/guides/collect-metrics-and-traces/",
+      "package": "NCode.Jose"
+    },
+    {
       "id": "ncode-jose-eddsa-defaultregistration",
       "group": "ncode-jose-eddsa",
       "type": "DefaultRegistration",

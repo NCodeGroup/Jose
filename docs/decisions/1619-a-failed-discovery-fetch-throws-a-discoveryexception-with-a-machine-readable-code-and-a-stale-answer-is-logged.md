@@ -43,7 +43,7 @@ a `JwtValidationException`, and a stale answer is a success with a logged warnin
 
    | Constant | Value | Reported when |
    | --- | --- | --- |
-   | `FetchFailed` | `fetch_failed` | no answer within the timeouts and retries (a connection, name-resolution or TLS failure, or a timeout),    or a final status that is neither 200 nor a 304 to a fetch that sent `If-None-Match`; the default |
+   | `FetchFailed` | `fetch_failed` | no answer within the timeouts and retries (a connection, name-resolution or TLS failure, or a timeout), or a final status that is neither 200, nor a 3xx answer other than a 304, nor a 304 to a fetch that sent `If-None-Match`; the default |
    | `AddressRefused` | `address_refused` | an address that isn't absolute `https` or has user information or a fragment, or a host that resolves only to refused addresses |
    | `RedirectRefused` | `redirect_refused` | a 3xx answer other than a 304 |
    | `ResponseTooLarge` | `response_too_large` | a body past the cap |

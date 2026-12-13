@@ -1,0 +1,58 @@
+---
+title: Validate DPoP proofs
+description: Validate the DPoP proof that comes with a request in one call, which checks the proof, the server's nonce, the key the access token is bound to and that the proof wasn't used before.
+---
+
+`IDPoPRequestValidator` validates the DPoP proof (RFC 9449) a request carries in its `DPoP` header. `AddJoseLibrary()` registers it with an in-memory nonce service and replay cache, so a server makes every check with one call and answers a failure by its code.
+
+## Validate a proof
+
+`DPoPRequestValidationParameters` holds the request the proof must match, the algorithms and the age you accept, and the key the request is bound to. Here `accessToken` is the token of the request's `Authorization: DPoP` header, and `jkt` is the `jkt` member of that token's `cnf` claim, read once you have validated the token:
+
+```cs snippet=SiteDPoPValidate
+```
+
+The validator makes these checks in this order and stops at the first that fails:
+
+| Check | Fails with |
+| --- | --- |
+| The proof itself: its `typ`, `alg`, `jwk` and signature, its `htm` and `htu`, an `iat` within `Lifetime` of now either way, and an `ath` that hashes the access token | `invalid_dpop_proof` |
+| When `RequireNonce` is set, a `nonce` the server issued | `use_dpop_nonce` |
+| A key whose thumbprint is `ExpectedJwkThumbprint`, which a proof with an access token must have | `dpop_binding_mismatch` |
+| A key and `jti` not accepted before | `dpop_proof_replayed` |
+
+Only a proof that passes every other check is recorded as used. The replay cache keeps a hash of its key's thumbprint and its `jti` until its `iat` plus `Lifetime`, the last instant it is accepted. The validator sees one proof, so count the request's `DPoP` headers yourself and refuse a request with more than one.
+
+## Bind the proof to the access token
+
+Pass the thumbprint the request is bound to as `ExpectedJwkThumbprint`: the `jkt` string member of a JWT access token's `cnf` object, the `cnf.jkt` of an introspection response, or, at a token endpoint, the authorization request's `dpop_jkt`. A `cnf` that isn't an object, or a `jkt` that isn't a string, binds nothing: pass `null`. The thumbprints are compared as exact strings.
+
+## Ask for a nonce
+
+Set `RequireNonce` and every proof must carry a nonce the server issued. A proof without one, or with one the server doesn't know, fails with `use_dpop_nonce`, and the result's `Nonce` is the nonce to send:
+
+```cs snippet=SiteDPoPNonce
+```
+
+Send `result.Nonce` whenever it is set, in one `DPoP-Nonce` header with `Cache-Control: no-store`, also with a valid result: after the nonce rotates, a client gets the new one before its old one stops working. The in-memory nonce service makes a random nonce of 22 characters, replaces it once it is older than `DPoPNonceOptions.RotationPeriod`, five minutes by default, and accepts the nonce it replaced until that one is twice as old.
+
+## Answer a failure
+
+`FailureCode` names the failure, and `FailureReason` says why, for an `error_description`; neither holds the proof or the token. A protected resource answers:
+
+| `FailureCode` | Answer |
+| --- | --- |
+| `invalid_dpop_proof` or `dpop_proof_replayed` | 401 with `WWW-Authenticate: DPoP error="invalid_dpop_proof"` |
+| `use_dpop_nonce` | 401 with `WWW-Authenticate: DPoP error="use_dpop_nonce"` and the nonce in `DPoP-Nonce` |
+| `dpop_binding_mismatch` | 401 with `WWW-Authenticate: DPoP error="invalid_token"` |
+| `replay_cache_unavailable` or `nonce_service_unavailable` | 503 with a problem details body whose `code` is the failure code, and no `WWW-Authenticate` |
+
+An authorization server answers `use_dpop_nonce` with 400, the error `use_dpop_nonce` and the nonce in `DPoP-Nonce`.
+
+## Pitfalls
+
+- The in-memory replay cache and nonce service serve one instance. Behind several instances, register your own `IReplayCache` over a shared store with an atomic add-if-absent, and your own `IDPoPNonceService` over shared state, or each instance accepts a proof once and refuses the nonces the others issued.
+- While `RequireNonce` is `false`, the proof's `nonce` isn't checked: once you have sent a client a nonce, require it.
+- The validator doesn't read the access token: validate it first and pass its `cnf.jkt`. A proof with an access token and no `ExpectedJwkThumbprint` always fails.
+- `Lifetime` bounds the proof's `iat` both ways and how long its replay entry is kept: a longer one accepts older proofs and fills the cache faster.
+- Answer `replay_cache_unavailable` and `nonce_service_unavailable` as an outage, with 503, never as a bad proof with 401.

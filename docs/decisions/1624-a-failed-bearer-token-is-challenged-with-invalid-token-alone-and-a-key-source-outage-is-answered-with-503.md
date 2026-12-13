@@ -1,6 +1,6 @@
 # 1624. A failed bearer token is challenged with invalid_token alone, and a key source outage is answered with 503
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1630)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

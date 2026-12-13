@@ -1,10 +1,24 @@
 #nullable enable
 const NCode.Jwt.AspNetCore.JwtAuthenticationDefaults.AuthenticationScheme = "Bearer" -> string!
 NCode.Jwt.AspNetCore.JwtAuthenticationDefaults
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.JwtAuthenticationEvents() -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnAuthenticationFailed.get -> System.Func<NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnAuthenticationFailed.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnChallenge.get -> System.Func<NCode.Jwt.AspNetCore.JwtChallengeContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnChallenge.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnForbidden.get -> System.Func<NCode.Jwt.AspNetCore.JwtForbiddenContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnForbidden.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnMessageReceived.get -> System.Func<NCode.Jwt.AspNetCore.JwtMessageReceivedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnMessageReceived.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnTokenValidated.get -> System.Func<NCode.Jwt.AspNetCore.JwtTokenValidatedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnTokenValidated.set -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext
 NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext.JwtAuthenticationFailedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult) -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult!
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.Events.get -> NCode.Jwt.AspNetCore.JwtAuthenticationEvents!
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.Events.set -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.JwtAuthenticationOptions() -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.get -> bool
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.set -> void
@@ -33,3 +47,8 @@ NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Token.set -> void
 NCode.Jwt.AspNetCore.JwtTokenValidatedContext
 NCode.Jwt.AspNetCore.JwtTokenValidatedContext.JwtTokenValidatedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult) -> void
 NCode.Jwt.AspNetCore.JwtTokenValidatedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult!
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.AuthenticationFailedAsync(NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.ChallengeAsync(NCode.Jwt.AspNetCore.JwtChallengeContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.ForbiddenAsync(NCode.Jwt.AspNetCore.JwtForbiddenContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.MessageReceivedAsync(NCode.Jwt.AspNetCore.JwtMessageReceivedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.TokenValidatedAsync(NCode.Jwt.AspNetCore.JwtTokenValidatedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask

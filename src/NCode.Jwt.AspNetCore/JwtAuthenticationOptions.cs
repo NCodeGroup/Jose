@@ -14,6 +14,26 @@ namespace NCode.Jwt.AspNetCore;
 public sealed class JwtAuthenticationOptions : AuthenticationSchemeOptions
 {
     /// <summary>
+    /// Initializes a new instance of the <see cref="JwtAuthenticationOptions"/> class, whose events do nothing.
+    /// </summary>
+    public JwtAuthenticationOptions() => Events = new JwtAuthenticationEvents();
+
+    /// <summary>
+    /// Gets or sets the <see cref="JwtAuthenticationEvents"/> the scheme raises.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The events were set, through the base type, to an object that is
+    /// not a <see cref="JwtAuthenticationEvents"/>.</exception>
+    public new JwtAuthenticationEvents Events
+    {
+        get =>
+            base.Events as JwtAuthenticationEvents
+            ?? throw new InvalidOperationException(
+                "The events of a JWT authentication scheme are a JwtAuthenticationEvents."
+            );
+        set => base.Events = value;
+    }
+
+    /// <summary>
     /// Gets the parameters each bearer token is validated under. The host fails to start unless they state the
     /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time.
     /// </summary>

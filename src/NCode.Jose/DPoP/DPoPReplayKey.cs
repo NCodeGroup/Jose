@@ -42,7 +42,9 @@ internal static class DPoPReplayKey
         return KeyPrefix + encoded;
     }
 
-    // See ADR-1629 decision 5.
+    // See ADR-1629 decision 5. The sum saturates as ADR-1587 says, with the same guard as ExpiryTime.Add in
+    // NCode.Jose.Discovery and ClockSkewBounds.GetLatestEnd in NCode.Jwt: each package keeps its own copy, since
+    // ADR-1557 lets no implementation package reference another.
     /// <summary>
     /// Gets the instant the proof's entry expires, saturating at <see cref="DateTimeOffset.MaxValue"/>.
     /// </summary>

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.DPoP.Http.Handlers;
 using NCode.Jose.DPoP.Http.Nonces;
+using NCode.Jose.DPoP.Http.Protocol;
 
 namespace NCode.Jose.DPoP.Http.Tests.Handlers;
 
@@ -311,6 +312,30 @@ public class DPoPProofHandlerTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal(2, inner.Requests.Count);
         Assert.Equal("n-2", store.GetNonce(new DPoPNonceKey("orders", "https://api.example:443")));
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenAnUnsizedErrorBodyIsOverTheLimit_ThrowsAndDisposesTheResponse()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var content = new UnsizedContent(new byte[UseNonceChallenge.MaxErrorBodySize + 1]);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var refused = Answer(HttpStatusCode.BadRequest, "n-1");
+        refused.Content = content;
+        inner.Enqueue(refused);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, OrdersUri);
+
+        await Assert.ThrowsAsync<HttpRequestException>(async () =>
+            await invoker.SendAsync(request, CancellationToken.None)
+        );
+
+        Assert.Single(inner.Requests);
+        await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await refused.Content.ReadAsStringAsync(CancellationToken.None)
+        );
     }
 
     [Fact]

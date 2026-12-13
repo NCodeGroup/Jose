@@ -32,6 +32,19 @@ public class ReplayCacheRegistrationTests
     }
 
     [Fact]
+    public async Task AddJoseLibrary_WhenTheCacheIsResolvedInTwoScopes_ResolvesOneInstance()
+    {
+        await using var provider = CreateServiceCollection().BuildServiceProvider();
+        await using var firstScope = provider.CreateAsyncScope();
+        await using var secondScope = provider.CreateAsyncScope();
+
+        var first = firstScope.ServiceProvider.GetRequiredService<IReplayCache>();
+        var second = secondScope.ServiceProvider.GetRequiredService<IReplayCache>();
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
     public async Task AddJoseLibrary_WhenTheHostRegistersACacheFirst_KeepsTheHostsCache()
     {
         var hostCache = new MemoryReplayCache(

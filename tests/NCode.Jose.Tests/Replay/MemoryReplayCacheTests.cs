@@ -94,9 +94,22 @@ public class MemoryReplayCacheTests
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await cache.TryAddAsync("jwt:second", expiresAt, CancellationToken.None)
         );
+    }
 
+    [Fact]
+    public async Task TryAddAsync_WhenTheCacheIsFullOfUnexpiredEntries_KeepsTheHeldEntry()
+    {
+        var cache = CreateCache(maxEntries: 1);
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        Assert.True(await cache.TryAddAsync("jwt:first", expiresAt, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await cache.TryAddAsync("jwt:second", expiresAt, CancellationToken.None)
+        );
         TimeProvider.Advance(TimeSpan.FromMinutes(1));
-        Assert.False(await cache.TryAddAsync("jwt:first", expiresAt, CancellationToken.None));
+
+        var added = await cache.TryAddAsync("jwt:first", expiresAt, CancellationToken.None);
+
+        Assert.False(added);
     }
 
     [Fact]
@@ -174,17 +187,36 @@ public class MemoryReplayCacheTests
     {
         var cache = CreateCache();
         var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
-
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var adds = Enumerable
             .Range(0, 1000)
             .Select(_ =>
                 Task.Run(async () =>
-                    await cache.TryAddAsync(Key, expiresAt, CancellationToken.None)
-                )
-            );
+                {
+                    await gate.Task;
+                    return await cache.TryAddAsync(Key, expiresAt, CancellationToken.None);
+                })
+            )
+            .ToArray();
+        Assert.DoesNotContain(adds, add => add.IsCompleted);
+
+        gate.SetResult();
         var results = await Task.WhenAll(adds);
 
         Assert.Single(results, added => added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenTheCallerHasCancelled_ThrowsOperationCanceledException()
+    {
+        var cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        using var cancellationSource = new CancellationTokenSource();
+        await cancellationSource.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await cache.TryAddAsync(Key, expiresAt, cancellationSource.Token)
+        );
     }
 
     [Fact]

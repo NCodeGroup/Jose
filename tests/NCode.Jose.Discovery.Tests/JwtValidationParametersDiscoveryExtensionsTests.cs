@@ -53,6 +53,16 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         CancellationToken cancellationToken
     )
     {
+        return await EncodeAsync(host, signingKey, Issuer, cancellationToken);
+    }
+
+    private static async ValueTask<string> EncodeAsync(
+        DiscoveryTestHost host,
+        SecretKey signingKey,
+        string issuer,
+        CancellationToken cancellationToken
+    )
+    {
         var provider = host.Services.GetRequiredService<IAlgorithmCollectionProvider>();
         Assert.True(provider.Collection.TryGetSignatureAlgorithm("ES256", out var es256));
 
@@ -62,7 +72,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
             new JwtEncodingParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),
-                Issuer = Issuer,
+                Issuer = issuer,
                 IssuedAt = now,
                 NotBefore = now,
                 Expires = now.AddMinutes(5),
@@ -70,6 +80,54 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
             },
             cancellationToken
         );
+    }
+
+    private Mock<IProviderMetadataSource> CreateMetadataSource(string issuer)
+    {
+        var source = Mocks.Create<IProviderMetadataSource>();
+        source.Setup(x => x.Issuer).Returns(issuer);
+        return source;
+    }
+
+    private static DiscoveryTestHost CreateProviderHost()
+    {
+        return new DiscoveryTestHost(configureMetadataSource: options => options.Issuer = Issuer);
+    }
+
+    private static HttpResponseMessage CreateMetadata(string issuer)
+    {
+        return StubHttpMessageHandler.Json(
+            $$"""{"issuer":"{{issuer}}","jwks_uri":"https://keys.example/jwks"}""",
+            "application/json"
+        );
+    }
+
+    private async ValueTask<IEnumerable<SecretKey>> ResolveByIssuerAsync(
+        IEnumerable<IProviderMetadataSource> sources,
+        JoseToken token,
+        CancellationToken cancellationToken
+    )
+    {
+        var parameters = new JwtValidationParameters().UseProviderMetadataSources(sources);
+        var resolve = parameters.ResolveValidationKeysAsync;
+        Assert.NotNull(resolve);
+
+        var propertyBag = Mocks.Create<IPropertyBag>().Object;
+        var secretKeyCollectionProvider = Mocks.Create<ISecretKeyCollectionProvider>().Object;
+        return await resolve(token, propertyBag, secretKeyCollectionProvider, cancellationToken);
+    }
+
+    private static async ValueTask<JwtValidationResult> ValidateByIssuerAsync(
+        DiscoveryTestHost host,
+        string token,
+        CancellationToken cancellationToken
+    )
+    {
+        var validator = host.Services.GetRequiredService<IJwtValidator>();
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+            .UseProviderMetadataSources(host.MetadataSource)
+            .ValidateIssuer(Issuer);
+        return await validator.ValidateAsync(token, parameters, cancellationToken);
     }
 
     private static async ValueTask<JwtValidationResult> ValidateAsync(
@@ -270,6 +328,143 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
         Assert.Equal("The set is down.", exception.Message);
         Assert.Same(failure, exception.InnerException);
+    }
+
+    #endregion
+
+    #region UseProviderMetadataSources Tests
+
+    [Fact]
+    public void UseProviderMetadataSources_WhenTheSourcesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            parameters.UseProviderMetadataSources((IEnumerable<IProviderMetadataSource>)null!)
+        );
+    }
+
+    [Fact]
+    public void UseProviderMetadataSources_WhenNoSourceIsGiven_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.UseProviderMetadataSources()
+        );
+
+        Assert.Equal("sources", exception.ParamName);
+    }
+
+    [Fact]
+    public void UseProviderMetadataSources_WhenTwoSourcesNameOneIssuer_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+        var first = CreateMetadataSource(Issuer);
+        var second = CreateMetadataSource(Issuer);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.UseProviderMetadataSources(first.Object, second.Object)
+        );
+
+        Assert.Equal("sources", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheTokenIsFromAConfiguredIssuer_ValidatesAgainstTheKeysOfItsJwksUri()
+    {
+        await using var host = CreateProviderHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
+        host.Stub.Enqueue(CreateMetadata(Issuer));
+        host.Stub.Enqueue(StubHttpMessageHandler.Json(keySet));
+        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+
+        var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+        var requests = host.Stub.Requests;
+        Assert.Equal(2, requests.Count);
+        Assert.Equal(
+            "https://issuer.example/.well-known/openid-configuration",
+            requests[0].RequestUri?.ToString()
+        );
+        Assert.Equal("https://keys.example/jwks", requests[1].RequestUri?.ToString());
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheTokenIsFromAnUnconfiguredIssuer_FailsWithInvalidIssuerWithoutARequest()
+    {
+        await using var host = CreateProviderHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var token = await EncodeAsync(
+            host,
+            signingKey,
+            "https://other.example",
+            CancellationToken.None
+        );
+
+        var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+        Assert.Empty(host.Stub.Requests);
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheDocumentNamesAnotherIssuer_FailsWithIssuerMismatch()
+    {
+        await using var host = CreateProviderHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        host.Stub.Enqueue(CreateMetadata("https://issuer.example/"));
+        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+
+        var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DiscoveryFailureCodes.IssuerMismatch, result.FailureCode);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        Assert.IsType<DiscoveryException>(exception.InnerException);
+        Assert.Single(host.Stub.Requests);
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheTokenHasNoIssuer_ThrowsInvalidIssuer()
+    {
+        var source = CreateMetadataSource(Issuer);
+        var token = new HeaderToken("""{"alg":"ES256"}""");
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await ResolveByIssuerAsync([source.Object], token, CancellationToken.None)
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTwoIssuersAreConfigured_AsksOnlyTheSourceOfTheTokensIssuer()
+    {
+        const string secondIssuer = "https://second.example";
+        await using var host = new DiscoveryTestHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        IReadOnlyCollection<SecretKey> served = [signingKey];
+        var first = CreateMetadataSource(Issuer);
+        var second = CreateMetadataSource(secondIssuer);
+        second
+            .Setup(x => x.GetKeysAsync("key-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(served)
+            .Verifiable();
+        var encoded = await EncodeAsync(host, signingKey, secondIssuer, CancellationToken.None);
+        var serializer = host.Services.GetRequiredService<IJoseSerializer>();
+        var token = serializer.Parse(encoded);
+
+        var keys = await ResolveByIssuerAsync(
+            [first.Object, second.Object],
+            token,
+            CancellationToken.None
+        );
+
+        Assert.Same(signingKey, Assert.Single(keys));
     }
 
     #endregion

@@ -5,6 +5,8 @@ using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jwt;
+using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -15,8 +17,8 @@ namespace NCode.Jose.Benchmarks;
 #pragma warning disable NCJ0002, NCJ0003
 
 /// <summary>
-/// Measures the public JOSE operations with no telemetry listener: an <c>HS256</c> JWS signing and its verification,
-/// and a <c>dir</c> and <c>A256GCM</c> JWE encryption and its decryption.
+/// Measures the public JOSE and JWT operations with no telemetry listener: an <c>HS256</c> JWS signing and its
+/// verification, a <c>dir</c> and <c>A256GCM</c> JWE encryption and its decryption, and an <c>HS256</c> JWT validation.
 /// </summary>
 [MemoryDiagnoser]
 public class TelemetryBenchmarks
@@ -32,10 +34,11 @@ public class TelemetryBenchmarks
     public TelemetryBenchmarks()
     {
         var services = new ServiceCollection();
-        services.AddSecretsLibrary().AddJoseLibrary();
+        services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         var provider = services.BuildServiceProvider();
 
         Serializer = provider.GetRequiredService<IJoseSerializer>();
+        Validator = provider.GetRequiredService<IJwtValidator>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         if (
@@ -51,6 +54,10 @@ public class TelemetryBenchmarks
         HmacKey = keyFactory.CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
         random.NextBytes(keyBytes);
         ContentKey = keyFactory.CreateSymmetric(new KeyMetadata { KeyId = "dir-1" }, keyBytes);
+        ValidationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }.UseValidationKeys([HmacKey]);
 
         SigningEncoder = Serializer.CreateEncoder(
             new JoseSigningOptions(new JoseSigningCredentials(HmacKey, hs256))
@@ -64,6 +71,16 @@ public class TelemetryBenchmarks
     /// Gets the serializer that verifies and decrypts the tokens.
     /// </summary>
     private IJoseSerializer Serializer { get; }
+
+    /// <summary>
+    /// Gets the validator that validates the <c>HS256</c> JWS as a JWT.
+    /// </summary>
+    private IJwtValidator Validator { get; }
+
+    /// <summary>
+    /// Gets the policy that accepts the <c>HS256</c> JWS as a JWT signed by <see cref="HmacKey"/>.
+    /// </summary>
+    private JwtValidationParameters ValidationParameters { get; }
 
     /// <summary>
     /// Gets the key that signs and verifies the <c>HS256</c> JWS.
@@ -104,6 +121,17 @@ public class TelemetryBenchmarks
     {
         Jws = await SigningEncoder.EncodeAsync(Payload, CancellationToken.None);
         Jwe = await EncryptionEncoder.EncodeAsync(Payload, CancellationToken.None);
+
+        var result = await Validator.ValidateAsync(
+            Jws,
+            ValidationParameters,
+            CancellationToken.None
+        );
+        if (!result.IsValid)
+            throw new InvalidOperationException(
+                "The HS256 JWS is not a valid JWT.",
+                result.Exception
+            );
     }
 
     /// <summary>
@@ -121,6 +149,14 @@ public class TelemetryBenchmarks
     [Benchmark]
     public ValueTask<string> VerifyHs256() =>
         Serializer.DecodeAsync(Jws, HmacKey, CancellationToken.None);
+
+    /// <summary>
+    /// Validates the <c>HS256</c> JWS as a JWT.
+    /// </summary>
+    /// <returns>A task whose result is the validation's result.</returns>
+    [Benchmark]
+    public ValueTask<JwtValidationResult> ValidateHs256Jwt() =>
+        Validator.ValidateAsync(Jws, ValidationParameters, CancellationToken.None);
 
     /// <summary>
     /// Encrypts the payload as a <c>dir</c> and <c>A256GCM</c> JWE.

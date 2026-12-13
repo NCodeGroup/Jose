@@ -1,12 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose;
 using NCode.Jwt.Claims;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Registration;
 
@@ -33,6 +35,13 @@ public static class DefaultRegistration
             var serviceCollection = builder.ServiceCollection;
 
             var newBuilder = builder.NewBuilder<JwtLibrary>();
+
+            // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
+            serviceCollection.TryAddSingleton(static serviceProvider =>
+            {
+                var meterFactory = serviceProvider.GetService<IMeterFactory>();
+                return new JwtMetrics(meterFactory);
+            });
 
             serviceCollection.TryAddSingleton<IJwtEncoder, DefaultJwtEncoder>();
             serviceCollection.TryAddSingleton<

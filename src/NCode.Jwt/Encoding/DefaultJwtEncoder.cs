@@ -5,10 +5,12 @@ using System.Security.Claims;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Json;
 using NCode.Jose.Time;
 using NCode.Jwt.Claims;
+using NCode.Jwt.Telemetry;
 
 namespace NCode.Jwt.Encoding;
 
@@ -19,18 +21,96 @@ namespace NCode.Jwt.Encoding;
 /// <param name="timeProvider">A <see cref="TimeProvider"/> that can be used to get the current time.</param>
 /// <param name="joseSerializer">An <see cref="IJoseSerializer"/> instance that provides the core <c>JOSE</c>
 /// implementation.</param>
+/// <param name="algorithmCollectionProvider">An <see cref="IAlgorithmCollectionProvider"/> that provides the registered
+/// algorithms, which tag each encoding's telemetry.</param>
+/// <param name="metrics">The <see cref="JwtMetrics"/> that record each encoding's duration and span.</param>
 internal sealed class DefaultJwtEncoder(
     IOptions<JwtEncoderOptions> optionsAccessor,
     TimeProvider timeProvider,
-    IJoseSerializer joseSerializer
+    IJoseSerializer joseSerializer,
+    IAlgorithmCollectionProvider algorithmCollectionProvider,
+    JwtMetrics metrics
 ) : IJwtEncoder
 {
     private JwtEncoderOptions Options { get; } = optionsAccessor.Value;
     private TimeProvider TimeProvider { get; } = timeProvider;
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
 
+    /// <summary>
+    /// Gets the provider of the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
+        algorithmCollectionProvider;
+
+    /// <summary>
+    /// Gets the metrics that record each encoding's duration and span.
+    /// </summary>
+    private JwtMetrics Metrics { get; } = metrics;
+
     /// <inheritdoc />
-    public async ValueTask<string> EncodeAsync(
+    public ValueTask<string> EncodeAsync(
+        JwtEncodingParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        // One check, and no extra state machine when nothing listens (ADR-1639).
+        if (!Metrics.Encode.IsEnabled)
+            return EncodeTokenAsync(parameters, cancellationToken);
+
+        return EncodeMeasuredAsync(parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Encodes a JWT and records the encoding's duration and span. The span starts inside this asynchronous method, so
+    /// the caller's current activity is the same before and after the call.
+    /// </summary>
+    /// <param name="parameters">The parameters of the encoding.</param>
+    /// <param name="cancellationToken">The token to cancel the encoding.</param>
+    /// <returns>The encoded token.</returns>
+    private async ValueTask<string> EncodeMeasuredAsync(
+        JwtEncodingParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetAlgorithmTag(parameters);
+        var measurement = Metrics.Encode.Start(algorithm);
+        string token;
+        try
+        {
+            token = await EncodeTokenAsync(parameters, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            measurement.RecordException(exception, failureCode: null, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return token;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the algorithm of an encoding's outermost header: the key management algorithm of an
+    /// encrypted token, and otherwise the signature algorithm.
+    /// </summary>
+    /// <param name="parameters">The parameters of the encoding, or <see langword="null"/>, which the encoding itself
+    /// reports.</param>
+    /// <returns>The registered algorithm's code, or <see cref="JwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(JwtEncodingParameters? parameters)
+    {
+        var code = parameters?.EncryptionCredentials?.KeyManagementAlgorithm.Code
+            ?? parameters?.SigningCredentials?.SignatureAlgorithm.Code;
+        var algorithms = AlgorithmCollectionProvider.Collection;
+        return JwtMetrics.GetAlgorithmTag(algorithms, code);
+    }
+
+    /// <summary>
+    /// Encodes a JWT: signs its payload, encrypts it, or signs it and encloses the signed token in an encrypted one.
+    /// </summary>
+    /// <param name="parameters">The parameters of the encoding.</param>
+    /// <param name="cancellationToken">The token to cancel the encoding.</param>
+    /// <returns>The encoded token.</returns>
+    private async ValueTask<string> EncodeTokenAsync(
         JwtEncodingParameters parameters,
         CancellationToken cancellationToken
     )

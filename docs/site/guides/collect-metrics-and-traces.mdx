@@ -1,9 +1,9 @@
 ---
 title: Collect metrics and traces
-description: See how long the JOSE library signs, verifies, encrypts and decrypts, with which algorithms, and why an operation failed.
+description: See how long the JOSE, JWT and SD-JWT libraries sign, verify, encrypt, decrypt, encode, validate, issue and present, with which algorithms, and why an operation failed.
 ---
 
-`NCode.Jose` records each JWS signing and verification and each JWE encryption and decryption as a duration histogram and a span, through `System.Diagnostics`. The meter and the activity source are both named `NCode.Jose`: `JoseTelemetry.MeterName` and `JoseTelemetry.ActivitySourceName`. With no listener, an operation makes one check and allocates nothing for them.
+`NCode.Jose` records each JWS signing and verification and each JWE encryption and decryption as a duration histogram and a span, through `System.Diagnostics`. The meter and the activity source are both named `NCode.Jose`: `JoseTelemetry.MeterName` and `JoseTelemetry.ActivitySourceName`. `NCode.Jwt` records each JWT encoding and validation, and `NCode.Jwt.SdJwt` each SD-JWT issuance, presentation and verification, the same way, under a meter and an activity source named after each package: `JwtTelemetry.MeterName` and `JwtTelemetry.ActivitySourceName`, and `SdJwtTelemetry.MeterName` and `SdJwtTelemetry.ActivitySourceName`. With no listener, an operation makes one check and allocates nothing for them.
 
 ## Register the meter factory
 
@@ -14,7 +14,7 @@ The meter comes from the host's `IMeterFactory`, which `Host.CreateApplicationBu
 
 ## Collect the metrics
 
-OpenTelemetry takes them with `AddMeter("NCode.*")` and `AddSource("NCode.*")`, or with `AddMeter(JoseTelemetry.MeterName)` and `AddSource(JoseTelemetry.ActivitySourceName)` for this library alone, and `dotnet-counters monitor --counters NCode.Jose` shows them. In the process, a `MeterListener` reads them:
+OpenTelemetry takes them with `AddMeter("NCode.*")` and `AddSource("NCode.*")`, or with `AddMeter(JoseTelemetry.MeterName)` and `AddSource(JoseTelemetry.ActivitySourceName)` for the JOSE library alone, as `JwtTelemetry` and `SdJwtTelemetry` do for theirs, and `dotnet-counters monitor --counters NCode.Jose,NCode.Jwt,NCode.Jwt.SdJwt` shows them. In the process, a `MeterListener` reads them:
 
 ```cs snippet=SiteTelemetryListen
 ```
@@ -27,11 +27,19 @@ OpenTelemetry takes them with `AddMeter("NCode.*")` and `AddSource("NCode.*")`, 
 | `ncode.jose.verify.duration` | `VerifyJws`, and a `DecodeAsync` or `DeserializeAsync` of a JWS | `ncode.jose.algorithm` |
 | `ncode.jose.encrypt.duration` | An encoder's JWE encryption | `ncode.jose.algorithm`, `ncode.jose.encryption_algorithm` |
 | `ncode.jose.decrypt.duration` | A `DecodeAsync` or `DeserializeAsync` of a JWE | `ncode.jose.algorithm`, `ncode.jose.encryption_algorithm` |
+| `ncode.jwt.encode.duration` | `IJwtEncoder.EncodeAsync` | `ncode.jose.algorithm` |
+| `ncode.jwt.validate.duration` | `IJwtValidator.ValidateAsync` | `ncode.jose.algorithm` |
+| `ncode.jwt.sd_jwt.issue.duration` | `ISdJwtIssuer.IssueAsync` | `ncode.jose.algorithm` |
+| `ncode.jwt.sd_jwt.present.duration` | `ISdJwtHolder.CreatePresentationAsync` | `ncode.jose.algorithm` |
+| `ncode.jwt.sd_jwt.verify.duration` | `ISdJwtVerifier.VerifyAsync` | `ncode.jose.algorithm` |
 
 Each histogram's span has its name without `.duration`, the kind `Internal` and the same attributes. The algorithms are the `alg` and `enc` of the outermost header, or of the first signature or recipient written, when the algorithm collection registers them, and `_OTHER` otherwise. `ncode.jose.outcome` is `success`, `failure`, or `canceled` when the caller's token was canceled; any outcome but `success` adds `error.type`, the exception's full type name, such as `NCode.Jose.Exceptions.JoseIntegrityException`, and sets the span's status to `Error`.
+
+A JWT's algorithm is the `alg` of its outermost header, so an encrypted JWT's is its key management algorithm, and an SD-JWT's is the `alg` of its issuer-signed JWT. A failure with a code records the code as `error.type` instead of the type name: a failed JWT validation its `JwtValidationResult.FailureCode`, such as `invalid_signature`, and an SD-JWT operation its `SdJwtException.FailureCode` or `SdJwtVerificationResult.FailureCode`, such as `key_binding_required`. A JWT validation whose result carries an `OperationCanceledException` after your token is canceled records `canceled`. A JWT validation's span holds the JOSE verification's span, and an SD-JWT verification's span holds the JWT validations of its issuer-signed JWT and Key Binding JWT.
 
 ## Pitfalls
 
 - No token, claim, key identifier, key material or exception message is recorded: find which token failed in your own logs, through its trace.
 - A host that builds its own `ServiceCollection` without `AddMetrics()` records no metric, though its spans still start.
-- A string token that fails to parse records nothing: no operation has started.
+- A string token that fails to parse records nothing in the JOSE library: no operation has started. A JWT validation of such a token is recorded, with the algorithm `_OTHER` and its failure code.
+- A JWT validation reports a bad token in its result rather than throwing, so a failed validation shows in `error.type` as its failure code, not as an exception in your logs. Parameters it refuses throw instead, such as a negative clock skew or a replay check without a required `exp`, which throw an `ArgumentException`: then `error.type` holds the exception's full type name.

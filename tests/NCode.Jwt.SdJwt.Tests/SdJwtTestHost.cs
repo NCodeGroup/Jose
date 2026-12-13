@@ -63,6 +63,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
+        serviceCollection.AddMetrics();
         serviceCollection.AddSingleton<TimeProvider>(TimeProvider);
         var jwt = serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         if (configureOptions is null)

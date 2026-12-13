@@ -7,10 +7,12 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
+using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
 
@@ -38,6 +40,12 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     /// consulted in registration order.</param>
     /// <param name="timeProvider">The clock the Key Binding JWT's freshness is judged by.</param>
     /// <param name="optionsAccessor">The accessor of the limits.</param>
+    /// <param name="joseSerializer">The JOSE serializer that reads the presentation's issuer-signed JWT header for its
+    /// telemetry.</param>
+    /// <param name="algorithmCollectionProvider">
+    /// The provider of the registered algorithms, which tag each verification's telemetry.
+    /// </param>
+    /// <param name="metrics">The <see cref="SdJwtMetrics"/> that record each verification's duration and span.</param>
     /// <exception cref="InvalidOperationException">A resolver is <c>null</c>, names an empty or whitespace member, or
     /// names the member of another resolver.</exception>
     public DefaultSdJwtVerifier(
@@ -45,7 +53,10 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
         ISdJwtDigestAlgorithmCatalog digestAlgorithmCatalog,
         IEnumerable<IConfirmationKeyResolver> confirmationKeyResolvers,
         TimeProvider timeProvider,
-        IOptions<SdJwtOptions> optionsAccessor
+        IOptions<SdJwtOptions> optionsAccessor,
+        IJoseSerializer joseSerializer,
+        IAlgorithmCollectionProvider algorithmCollectionProvider,
+        SdJwtMetrics metrics
     )
     {
         ArgumentNullException.ThrowIfNull(confirmationKeyResolvers);
@@ -55,6 +66,9 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
         ConfirmationKeyResolvers = ValidateResolvers(confirmationKeyResolvers);
         TimeProvider = timeProvider;
         Options = optionsAccessor.Value;
+        JoseSerializer = joseSerializer;
+        AlgorithmCollectionProvider = algorithmCollectionProvider;
+        Metrics = metrics;
     }
 
     private IJwtValidator JwtValidator { get; }
@@ -62,6 +76,21 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     private IConfirmationKeyResolver[] ConfirmationKeyResolvers { get; }
     private TimeProvider TimeProvider { get; }
     private SdJwtOptions Options { get; }
+
+    /// <summary>
+    /// Gets the JOSE serializer that reads the presentation's issuer-signed JWT header for its telemetry.
+    /// </summary>
+    private IJoseSerializer JoseSerializer { get; }
+
+    /// <summary>
+    /// Gets the provider of the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; }
+
+    /// <summary>
+    /// Gets the metrics that record each verification's duration and span.
+    /// </summary>
+    private SdJwtMetrics Metrics { get; }
 
     private static IConfirmationKeyResolver[] ValidateResolvers(
         IEnumerable<IConfirmationKeyResolver> confirmationKeyResolvers
@@ -93,7 +122,70 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     }
 
     /// <inheritdoc />
-    public async ValueTask<SdJwtVerificationResult> VerifyAsync(
+    public ValueTask<SdJwtVerificationResult> VerifyAsync(
+        string presentation,
+        SdJwtVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        // One check, and no extra state machine when nothing listens (ADR-1639).
+        if (!Metrics.Verify.IsEnabled)
+            return VerifyPresentationAsync(presentation, parameters, cancellationToken);
+
+        return VerifyMeasuredAsync(presentation, parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Verifies a presentation and records the verification's duration and span. The span starts inside this
+    /// asynchronous method, so the caller's current activity is the same before and after the call.
+    /// </summary>
+    /// <param name="presentation">The presentation to verify.</param>
+    /// <param name="parameters">The parameters of the verification.</param>
+    /// <param name="cancellationToken">The token to cancel the verification.</param>
+    /// <returns>The verification's result.</returns>
+    private async ValueTask<SdJwtVerificationResult> VerifyMeasuredAsync(
+        string presentation,
+        SdJwtVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithms = AlgorithmCollectionProvider.Collection;
+        var algorithm = SdJwtMetrics.GetPresentationAlgorithmTag(
+            JoseSerializer,
+            algorithms,
+            presentation
+        );
+        var measurement = Metrics.Verify.Start(algorithm);
+        SdJwtVerificationResult result;
+        try
+        {
+            result = await VerifyPresentationAsync(presentation, parameters, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = SdJwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        if (result.FailureCode is { } resultCode)
+            measurement.RecordFailure(resultCode);
+        else
+            measurement.RecordSuccess();
+
+        return result;
+    }
+
+    /// <summary>
+    /// Verifies a presentation: checks the parameters, then validates the issuer-signed JWT, resolves the disclosures
+    /// and checks the Key Binding JWT, and reports a rejected presentation by its failure code in the result.
+    /// </summary>
+    /// <param name="presentation">The presentation to verify.</param>
+    /// <param name="parameters">The parameters of the verification.</param>
+    /// <param name="cancellationToken">The token to cancel the verification.</param>
+    /// <returns>The verification's result.</returns>
+    private async ValueTask<SdJwtVerificationResult> VerifyPresentationAsync(
         string presentation,
         SdJwtVerificationParameters parameters,
         CancellationToken cancellationToken

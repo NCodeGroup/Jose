@@ -200,7 +200,7 @@ public class IssueAndValidateAJwtSamples
         var validator = provider.GetRequiredService<IJwtValidator>();
         var (key, credentials) = CreateSigning(provider);
         Claim[] claims = [new Claim("sub", "alice"), new Claim("jti", "b7f3c2e1")];
-        var issuer = "https://issuer.example";
+        const string issuer = "https://issuer.example";
         var token = await IssueAsync(
             provider,
             credentials,

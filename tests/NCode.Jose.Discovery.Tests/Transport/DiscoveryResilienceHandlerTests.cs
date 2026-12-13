@@ -97,6 +97,57 @@ public class DiscoveryResilienceHandlerTests
     }
 
     [Fact]
+    public async Task SendAsync_WhenAnAttemptOutlastsItsTimeoutAndRetriesRemain_RetriesAndReturnsTheNextAnswer()
+    {
+        var options = new DiscoveryOptions { RetryDelay = TimeSpan.Zero };
+        var timeProvider = new FakeTimeProvider();
+        using var stub = new StubHttpMessageHandler();
+        stub.Enqueue(
+            async (_, token) =>
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            }
+        );
+        stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NoContent));
+        using var client = CreateClient(options, timeProvider, stub);
+
+        var request = client.GetAsync(Address, CancellationToken.None);
+        timeProvider.Advance(options.AttemptTimeout);
+        using var response = await request;
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(2, stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTheTotalTimeoutPasses_ThrowsTimeoutRejectedWithoutRetrying()
+    {
+        var options = new DiscoveryOptions
+        {
+            AttemptTimeout = TimeSpan.FromSeconds(30),
+            TotalTimeout = TimeSpan.FromSeconds(5),
+            RetryDelay = TimeSpan.Zero,
+        };
+        var timeProvider = new FakeTimeProvider();
+        using var stub = new StubHttpMessageHandler();
+        stub.Enqueue(
+            async (_, token) =>
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            }
+        );
+        using var client = CreateClient(options, timeProvider, stub);
+
+        var request = client.GetAsync(Address, CancellationToken.None);
+        timeProvider.Advance(options.TotalTimeout);
+
+        await Assert.ThrowsAsync<TimeoutRejectedException>(async () => await request);
+        Assert.Single(stub.Requests);
+    }
+
+    [Fact]
     public async Task SendAsync_WhenAnAttemptOutlastsItsTimeout_ThrowsTimeoutRejected()
     {
         var options = new DiscoveryOptions

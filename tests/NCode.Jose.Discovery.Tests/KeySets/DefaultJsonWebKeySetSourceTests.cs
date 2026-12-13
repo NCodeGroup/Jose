@@ -4,7 +4,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Discovery.KeySets;
@@ -25,6 +27,7 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
     private DiscoveryOptions Settings { get; } = new();
     private FakeTimeProvider Time { get; } =
         new(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+    private FakeLogger<DefaultJsonWebKeySetSource> SourceLogger { get; } = new();
     private StubHttpMessageHandler DefaultStub { get; } = new();
     private StubHttpMessageHandler PrivateStub { get; } = new();
     private ServiceProvider Services { get; }
@@ -75,7 +78,7 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
             reader,
             optionsAccessor,
             Time,
-            NullLogger<DefaultJsonWebKeySetSource>.Instance
+            SourceLogger
         );
     }
 
@@ -353,6 +356,76 @@ public class DefaultJsonWebKeySetSourceTests : IDisposable
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
         Assert.Empty(DefaultStub.Requests);
         Assert.Empty(PrivateStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshFailsWithinTheStaleLifetime_LogsOneWarningWithoutTheQuery()
+    {
+        var source = CreateSource("https://issuer.example/jwks?tenant=1");
+        EnqueueKeySet("key-1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromMinutes(119));
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+
+        var record = Assert.Single(SourceLogger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Equal(1002, record.Id.Id);
+        Assert.Contains("https://issuer.example/jwks", record.Message);
+        Assert.Contains(DiscoveryFailureCodes.FetchFailed, record.Message);
+        Assert.DoesNotContain("tenant", record.Message);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheFirstFetchFails_LogsOneErrorWithoutTheQuery()
+    {
+        var source = CreateSource("https://issuer.example/jwks?tenant=1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+        await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+
+        var record = Assert.Single(SourceLogger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Error, record.Level);
+        Assert.Equal(1003, record.Id.Id);
+        Assert.IsType<DiscoveryException>(record.Exception);
+        Assert.DoesNotContain("tenant", record.Message);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshForAnUnknownKeyIdFailsWhileTheCopyIsFresh_AnswersWithTheCopy()
+    {
+        EnqueueKeySet("key-1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(30));
+        var keys = await Source.GetKeysAsync("key-2", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+        var record = Assert.Single(SourceLogger.Collector.GetSnapshot());
+        Assert.Equal(1002, record.Id.Id);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheStaleLifetimeIsZeroAndTheRefreshFails_ThrowsOnceTheCopyExpires()
+    {
+        Settings.StaleLifetime = TimeSpan.Zero;
+        EnqueueKeySet("key-1");
+        EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+
+        await Source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var exception = await GetKeysFailureAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
     }
 
     #endregion

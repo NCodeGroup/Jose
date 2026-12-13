@@ -3,7 +3,8 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
@@ -19,6 +20,7 @@ public class JsonWebKeySetReaderTests : IDisposable
     private static Uri Address { get; } = new("https://issuer.example/jwks?tenant=1");
 
     private ServiceProvider Services { get; }
+    private FakeLogger<JsonWebKeySetReader> ReaderLogger { get; } = new();
     private JsonWebKeySetReader Reader { get; }
 
     public JsonWebKeySetReaderTests()
@@ -30,7 +32,7 @@ public class JsonWebKeySetReaderTests : IDisposable
 
         var projectionCatalog = Services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         var keyTypeCatalog = Services.GetRequiredService<ISecretKeyTypeCatalog>();
-        var logger = NullLogger<JsonWebKeySetReader>.Instance;
+        var logger = ReaderLogger;
         Reader = new JsonWebKeySetReader(projectionCatalog, keyTypeCatalog, logger);
     }
 
@@ -126,6 +128,25 @@ public class JsonWebKeySetReaderTests : IDisposable
 
         var key = Assert.Single(keys);
         Assert.Equal("key-1", key.KeyId);
+    }
+
+    [Fact]
+    public void Read_WhenAKeyCannotBeImported_LogsItAtDebugWithItsKeyIdAndTypeAndWithoutTheQuery()
+    {
+        const string broken = """{"kty":"EC","kid":"broken","crv":"P-256","x":"AQ","y":"AQ"},""";
+        var json = InsertMembers(CreateOneKeySet("key-1"), broken);
+        var document = JsonElement.Parse(json);
+
+        Reader.Read(document, Address);
+
+        var record = Assert.Single(ReaderLogger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Debug, record.Level);
+        Assert.Equal(1001, record.Id.Id);
+        Assert.Contains("broken", record.Message);
+        Assert.Contains("EC", record.Message);
+        Assert.Contains("https://issuer.example/jwks", record.Message);
+        Assert.DoesNotContain("tenant", record.Message);
+        Assert.NotNull(record.Exception);
     }
 
     #endregion

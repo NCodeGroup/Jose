@@ -98,7 +98,8 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
             keySetSourceFactory,
             optionsAccessor,
             Time,
-            SourceLogger
+            SourceLogger,
+            metrics
         );
     }
 

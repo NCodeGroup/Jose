@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.Caching;
 using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.Discovery.Logging;
+using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Secrets.Keys;
 
@@ -23,14 +24,16 @@ namespace NCode.Jose.Discovery.Providers;
 /// <param name="options">The discovery options that hold the cooldown and the stale lifetime.</param>
 /// <param name="timeProvider">The clock that decides when the copy expires.</param>
 /// <param name="logger">The logger of the source.</param>
-// See ADR-1616, ADR-1618 and ADR-1619.
+/// <param name="metrics">The metrics that count each lookup and record each fetch's duration and span.</param>
+// See ADR-1616, ADR-1618 and ADR-1619, and ADR-1637 decisions 1, 6 and 7 for the telemetry.
 internal class DefaultProviderMetadataSource(
     ProviderMetadataSourceOptions sourceOptions,
     DocumentFetcher fetcher,
     JsonWebKeySetSourceFactory keySetSourceFactory,
     IOptions<DiscoveryOptions> options,
     TimeProvider timeProvider,
-    ILogger<DefaultProviderMetadataSource> logger
+    ILogger<DefaultProviderMetadataSource> logger,
+    DiscoveryMetrics metrics
 ) : IProviderMetadataSource
 {
     /// <summary>
@@ -78,6 +81,11 @@ internal class DefaultProviderMetadataSource(
     private ILogger<DefaultProviderMetadataSource> Logger { get; } = logger;
 
     /// <summary>
+    /// Gets the metrics that count each lookup and record each fetch's duration and span.
+    /// </summary>
+    private DiscoveryMetrics Metrics { get; } = metrics;
+
+    /// <summary>
     /// Gets the lock that guards the cached copy, the last failure, the shared fetch and the key set source.
     /// </summary>
     private Lock Gate { get; } = new();
@@ -102,7 +110,7 @@ internal class DefaultProviderMetadataSource(
     /// <summary>
     /// Gets or sets the fetch in flight that the waiting callers share, or <see langword="null"/> when none is.
     /// </summary>
-    private Lazy<Task<ProviderMetadata>>? Fetch { get; set; }
+    private Lazy<Task<LookupAnswer<ProviderMetadata>>>? Fetch { get; set; }
 
     /// <summary>
     /// Gets or sets the key set source of the <c>jwks_uri</c> the current metadata names, or <see langword="null"/>
@@ -115,15 +123,29 @@ internal class DefaultProviderMetadataSource(
     /// </summary>
     private string? KeySetAddress { get; set; }
 
+    // Each answer is counted by how the cache gave it; a lookup its caller's token cancels is not counted, since no
+    // document failed to answer it (ADR-1637 decision 7).
     /// <inheritdoc />
     public virtual async ValueTask<ProviderMetadata> GetMetadataAsync(
         CancellationToken cancellationToken
     )
     {
-        var address = RequireAddress();
+        Uri address;
+        try
+        {
+            address = RequireAddress();
+        }
+        catch (DiscoveryException)
+        {
+            Metrics.RecordLookup(
+                DiscoveryMetrics.ProviderMetadataDocument,
+                DiscoveryMetrics.Failure
+            );
+            throw;
+        }
 
         var settings = OptionsAccessor.Value;
-        Lazy<Task<ProviderMetadata>> fetch;
+        Lazy<Task<LookupAnswer<ProviderMetadata>>> fetch;
         lock (Gate)
         {
             var now = TimeProvider.GetUtcNow();
@@ -132,6 +154,10 @@ internal class DefaultProviderMetadataSource(
 
             if (current is not null && now < current.ExpiresAt)
             {
+                Metrics.RecordLookup(
+                    DiscoveryMetrics.ProviderMetadataDocument,
+                    DiscoveryMetrics.Hit
+                );
                 return current.Metadata;
             }
 
@@ -139,22 +165,45 @@ internal class DefaultProviderMetadataSource(
             {
                 if (current is not null && now < current.StaleUntil(settings.StaleLifetime))
                 {
+                    Metrics.RecordLookup(
+                        DiscoveryMetrics.ProviderMetadataDocument,
+                        DiscoveryMetrics.Stale
+                    );
                     return current.Metadata;
                 }
 
+                Metrics.RecordLookup(
+                    DiscoveryMetrics.ProviderMetadataDocument,
+                    DiscoveryMetrics.Failure
+                );
                 throw new DiscoveryException(failure.Message, failure)
                 {
                     FailureCode = failure.FailureCode,
                 };
             }
 
-            fetch = Fetch ??= new Lazy<Task<ProviderMetadata>>(() =>
+            fetch = Fetch ??= new Lazy<Task<LookupAnswer<ProviderMetadata>>>(() =>
                 FetchAndStoreAsync(address, CancellationToken.None).AsTask()
             );
         }
 
         var task = fetch.Value;
-        return await task.WaitAsync(cancellationToken);
+        LookupAnswer<ProviderMetadata> answer;
+        try
+        {
+            answer = await task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            Metrics.RecordLookup(
+                DiscoveryMetrics.ProviderMetadataDocument,
+                DiscoveryMetrics.Failure
+            );
+            throw;
+        }
+
+        Metrics.RecordLookup(DiscoveryMetrics.ProviderMetadataDocument, answer.CacheResult);
+        return answer.Value;
     }
 
     /// <inheritdoc />
@@ -250,17 +299,25 @@ internal class DefaultProviderMetadataSource(
     }
 
     /// <summary>
-    /// Fetches the document, stores the copy it yields and returns its metadata, or answers a failed fetch. The fetch is
-    /// shared by every waiting caller, so its token is never a caller's: one caller's cancellation cannot cancel it.
+    /// Fetches the document, stores the copy it yields and returns its metadata, or answers a failed fetch, and records
+    /// the fetch's duration and span. The fetch is shared by every waiting caller, so its token is never a caller's:
+    /// one caller's cancellation cannot cancel it.
     /// </summary>
     /// <param name="address">The address of the metadata document.</param>
     /// <param name="cancellationToken">The token of the shared fetch, which no caller holds.</param>
-    /// <returns>The metadata of the fetched copy, or of the last good copy that answers for a failed fetch.</returns>
-    private async ValueTask<ProviderMetadata> FetchAndStoreAsync(
+    /// <returns>The metadata of the fetched copy, or of the last good copy that answers for a failed fetch, with the
+    /// cache result each waiting lookup counts.</returns>
+    // The span starts inside this asynchronous method, so the caller's current activity is the same before and after
+    // the call, and the span is current while the document is requested (ADR-1637 decision 6). One check, and no span
+    // or clock when nothing listens (ADR-1639).
+    private async ValueTask<LookupAnswer<ProviderMetadata>> FetchAndStoreAsync(
         Uri address,
         CancellationToken cancellationToken
     )
     {
+        var measurement = Metrics.IsFetchEnabled
+            ? Metrics.StartFetch(DiscoveryMetrics.ProviderMetadataDocument)
+            : default;
         try
         {
             CachedMetadata? held;
@@ -297,13 +354,19 @@ internal class DefaultProviderMetadataSource(
                 LastFetchEnd = now;
             }
 
-            return next.Metadata;
+            measurement.RecordSuccess();
+            var cacheResult = held is null ? DiscoveryMetrics.Miss : DiscoveryMetrics.Refresh;
+            return new LookupAnswer<ProviderMetadata>(next.Metadata, cacheResult);
         }
-        catch (DiscoveryException exception)
+        catch (Exception exception)
         {
-            if (TryAnswerFailedFetch(exception, address, out var stale))
+            measurement.RecordFailure(exception);
+            if (
+                exception is DiscoveryException failure
+                && TryAnswerFailedFetch(failure, address, out var stale)
+            )
             {
-                return stale;
+                return new LookupAnswer<ProviderMetadata>(stale, DiscoveryMetrics.Stale);
             }
 
             throw;

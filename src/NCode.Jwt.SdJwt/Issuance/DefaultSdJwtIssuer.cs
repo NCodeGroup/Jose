@@ -5,11 +5,13 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
+using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -34,6 +36,10 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// </param>
 /// <param name="randomSource">The source of salts and decoy positions.</param>
 /// <param name="optionsAccessor">The accessor of the limits.</param>
+/// <param name="algorithmCollectionProvider">
+/// The provider of the registered algorithms, which tag each issuance's telemetry.
+/// </param>
+/// <param name="metrics">The <see cref="SdJwtMetrics"/> that record each issuance's duration and span.</param>
 // See ADR-1405.
 internal class DefaultSdJwtIssuer(
     IJoseSerializer joseSerializer,
@@ -41,7 +47,9 @@ internal class DefaultSdJwtIssuer(
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
     IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
     ISdJwtRandomSource randomSource,
-    IOptions<SdJwtOptions> optionsAccessor
+    IOptions<SdJwtOptions> optionsAccessor,
+    IAlgorithmCollectionProvider algorithmCollectionProvider,
+    SdJwtMetrics metrics
 ) : ISdJwtIssuer
 {
     private const string RootPath = "";
@@ -54,8 +62,82 @@ internal class DefaultSdJwtIssuer(
     private ISdJwtRandomSource RandomSource { get; } = randomSource;
     private SdJwtOptions Options { get; } = optionsAccessor.Value;
 
+    /// <summary>
+    /// Gets the provider of the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
+        algorithmCollectionProvider;
+
+    /// <summary>
+    /// Gets the metrics that record each issuance's duration and span.
+    /// </summary>
+    private SdJwtMetrics Metrics { get; } = metrics;
+
     /// <inheritdoc />
-    public async ValueTask<SelectiveDisclosureJwt> IssueAsync(
+    public ValueTask<SelectiveDisclosureJwt> IssueAsync(
+        SdJwtIssuanceOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        // One check, and no extra state machine when nothing listens (ADR-1639).
+        if (!Metrics.Issue.IsEnabled)
+            return IssueSdJwtAsync(options, cancellationToken);
+
+        return IssueMeasuredAsync(options, cancellationToken);
+    }
+
+    /// <summary>
+    /// Issues an SD-JWT and records the issuance's duration and span. The span starts inside this asynchronous method,
+    /// so the caller's current activity is the same before and after the call.
+    /// </summary>
+    /// <param name="options">The options of the issuance.</param>
+    /// <param name="cancellationToken">The token to cancel the issuance.</param>
+    /// <returns>The issued SD-JWT.</returns>
+    private async ValueTask<SelectiveDisclosureJwt> IssueMeasuredAsync(
+        SdJwtIssuanceOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetAlgorithmTag(options);
+        var measurement = Metrics.Issue.Start(algorithm);
+        SelectiveDisclosureJwt sdJwt;
+        try
+        {
+            sdJwt = await IssueSdJwtAsync(options, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = SdJwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return sdJwt;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the algorithm of an issuance's issuer-signed JWT: the signing credentials'
+    /// signature algorithm.
+    /// </summary>
+    /// <param name="options">The options of the issuance, or <see langword="null"/>, which the issuance itself
+    /// reports.</param>
+    /// <returns>The registered algorithm's code, or <see cref="SdJwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(SdJwtIssuanceOptions? options)
+    {
+        var code = options?.SigningCredentials?.SignatureAlgorithm.Code;
+        var algorithms = AlgorithmCollectionProvider.Collection;
+        return SdJwtMetrics.GetAlgorithmTag(algorithms, code);
+    }
+
+    /// <summary>
+    /// Issues an SD-JWT: makes each disclosable claim a disclosure, binds the holder key and signs the issuer-signed
+    /// JWT.
+    /// </summary>
+    /// <param name="options">The options of the issuance.</param>
+    /// <param name="cancellationToken">The token to cancel the issuance.</param>
+    /// <returns>The issued SD-JWT.</returns>
+    private async ValueTask<SelectiveDisclosureJwt> IssueSdJwtAsync(
         SdJwtIssuanceOptions options,
         CancellationToken cancellationToken
     )

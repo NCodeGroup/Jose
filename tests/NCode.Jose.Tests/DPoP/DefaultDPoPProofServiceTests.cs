@@ -415,6 +415,26 @@ public class DefaultDPoPProofServiceTests : BaseTests
         AssertRejected(proof, CreateParameters(), "'iat'");
     }
 
+    [Theory]
+    [InlineData(-60)]
+    [InlineData(60)]
+    public void TryValidateProof_WhenAtTheEdgeOfTheLifetime_Succeeds(int offsetSeconds)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var header = new Dictionary<string, object>
+        {
+            ["typ"] = "dpop+jwt",
+            ["alg"] = "ES256",
+            ["jwk"] = CreateEcJwk(ecdsa, includePrivate: false),
+        };
+        var payload = CreatePayload(issuedAt: StartTime.AddSeconds(-offsetSeconds));
+
+        var proof = BuildEs256Proof(ecdsa, header, payload);
+
+        var valid = ProofService.TryValidateProof(proof, CreateParameters(), out _, out var error);
+        Assert.True(valid, error);
+    }
+
     [Fact]
     public async Task TryValidateProof_WhenLifetimeIsTimeSpanMaxValue_Succeeds()
     {

@@ -34,6 +34,10 @@ One row per instrument; an empty table means NCode.Jose defines none.
 
 | Name | Type | Unit | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
+| `ncode.jose.sign.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | `ncode.jose.algorithm`: the registered `alg` code, or `_OTHER`; `ncode.jose.outcome`: `success`, `failure` or `canceled`; `error.type`: the exception's full type name, unless the outcome is `success` | `NCode.Jose` |
+| `ncode.jose.verify.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jose.sign.duration` | `NCode.Jose` |
+| `ncode.jose.encrypt.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jose.sign.duration`, and `ncode.jose.encryption_algorithm`: the registered `enc` code, or `_OTHER` | `NCode.Jose` |
+| `ncode.jose.decrypt.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.jose.encrypt.duration` | `NCode.Jose` |
 
 ## Activity Sources and Spans
 
@@ -41,3 +45,7 @@ One row per span; an empty table means NCode.Jose starts none.
 
 | Activity source | Span | Mirrors histogram | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
+| `NCode.Jose` | `ncode.jose.sign` | `ncode.jose.sign.duration` | The histogram's; kind `Internal`; status `Error`, with no description, unless the outcome is `success` | `NCode.Jose` |
+| `NCode.Jose` | `ncode.jose.verify` | `ncode.jose.verify.duration` | As `ncode.jose.sign` | `NCode.Jose` |
+| `NCode.Jose` | `ncode.jose.encrypt` | `ncode.jose.encrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
+| `NCode.Jose` | `ncode.jose.decrypt` | `ncode.jose.decrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |

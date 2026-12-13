@@ -11,6 +11,7 @@ using NCode.Disposables;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Exceptions;
+using NCode.Jose.Telemetry;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
 using JoseException = NCode.Jose.Exceptions.JoseException;
@@ -36,7 +37,8 @@ public class JoseSerializerTests : BaseTests
             ServiceProvider.GetRequiredService<IAlgorithmCollectionProvider>();
         MockJoseSerializer = CreatePartialMock<JoseSerializer>(
             Options.Create(JoseSerializerOptions),
-            AlgorithmCollectionProvider
+            AlgorithmCollectionProvider,
+            new JoseMetrics(meterFactory: null)
         );
         JoseSerializer = MockJoseSerializer.Object;
     }

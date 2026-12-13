@@ -10,6 +10,7 @@ using NCode.Buffers;
 using NCode.Disposables;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Exceptions;
+using NCode.Jose.Telemetry;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose;
@@ -20,9 +21,11 @@ namespace NCode.Jose;
 /// <param name="optionsAccessor">An accessor that provides <see cref="JoseSerializerOptions"/>.</param>
 /// <param name="algorithmCollectionProvider">An <see cref="IAlgorithmCollectionProvider"/> that provides a collection
 /// of <see cref="Algorithm"/> instances.</param>
+/// <param name="metrics">The <see cref="JoseMetrics"/> that records each operation's duration and span.</param>
 internal partial class JoseSerializer(
     IOptions<JoseSerializerOptions> optionsAccessor,
-    IAlgorithmCollectionProvider algorithmCollectionProvider
+    IAlgorithmCollectionProvider algorithmCollectionProvider,
+    JoseMetrics metrics
 ) : IJoseSerializer
 {
     private const int JwsSegmentCount = 3;
@@ -124,6 +127,11 @@ internal partial class JoseSerializer(
 
     private IAlgorithmCollection AlgorithmCollection => AlgorithmCollectionProvider.Collection;
 
+    /// <summary>
+    /// Gets the <see cref="JoseMetrics"/> that records each operation's duration and span.
+    /// </summary>
+    private JoseMetrics Metrics { get; } = metrics;
+
     private TAlgorithm AssertEnabled<TAlgorithm>(TAlgorithm algorithm)
         where TAlgorithm : Algorithm
     {
@@ -166,8 +174,15 @@ internal partial class JoseSerializer(
         return JsonElement.Parse(utf8Json);
     }
 
-    /// <inheritdoc />
-    public async ValueTask DecodeAsync(
+    /// <summary>
+    /// Decodes a token, verifying a JWS or decrypting a JWE, and writes its payload to a buffer.
+    /// </summary>
+    /// <param name="token">The token to verify or decrypt.</param>
+    /// <param name="secretKey">The key that verifies or decrypts the token.</param>
+    /// <param name="payload">The buffer that receives the payload.</param>
+    /// <param name="cancellationToken">The token to cancel the decoding.</param>
+    /// <returns>A task that completes when the payload is written.</returns>
+    private async ValueTask DecodeTokenAsync(
         JoseToken token,
         SecretKey secretKey,
         IBufferWriter<byte> payload,
@@ -301,8 +316,17 @@ internal partial class JoseSerializer(
         return JsonSerializer.Deserialize<T>(ref reader, options);
     }
 
-    /// <inheritdoc />
-    public void VerifyJws(JoseToken token, SecretKey secretKey, ReadOnlySpan<byte> detachedPayload)
+    /// <summary>
+    /// Verifies the signature of a JWS token against a detached payload.
+    /// </summary>
+    /// <param name="token">The token to verify.</param>
+    /// <param name="secretKey">The key that verifies the signature.</param>
+    /// <param name="detachedPayload">The detached payload the signature covers.</param>
+    private void VerifyJwsToken(
+        JoseToken token,
+        SecretKey secretKey,
+        ReadOnlySpan<byte> detachedPayload
+    )
     {
         switch (token)
         {

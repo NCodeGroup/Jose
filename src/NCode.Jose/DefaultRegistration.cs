@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -11,6 +12,7 @@ using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jose.Replay;
+using NCode.Jose.Telemetry;
 using NCode.LiveCollections;
 using NCode.Registration;
 using NCode.Secrets;
@@ -109,6 +111,13 @@ public static class DefaultRegistration
                 JoseSerializerOptionsValidator
             >();
             serviceCollection.TryAddEnumerable(serializerOptionsValidator);
+
+            // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
+            serviceCollection.TryAddSingleton(static serviceProvider =>
+            {
+                var meterFactory = serviceProvider.GetService<IMeterFactory>();
+                return new JoseMetrics(meterFactory);
+            });
 
             serviceCollection.TryAddSingleton<IJoseSerializer, JoseSerializer>();
             serviceCollection.TryAddSingleton(TimeProvider.System);

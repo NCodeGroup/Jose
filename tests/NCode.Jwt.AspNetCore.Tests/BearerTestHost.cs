@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -26,8 +27,12 @@ namespace NCode.Jwt.AspNetCore.Tests;
 /// <summary>
 /// The host the authentication tests run against: the JWT bearer scheme on a TestHost server with a few endpoints.
 /// </summary>
-internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKey otherKey)
-    : IAsyncDisposable
+internal sealed class BearerTestHost(
+    WebApplication app,
+    SecretKey key,
+    SecretKey otherKey,
+    FakeTimeProvider time
+) : IAsyncDisposable
 {
     public const string Issuer = "https://issuer.example";
 
@@ -35,11 +40,15 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
 
     public const string KeyId = "hmac-1";
 
+    public static DateTimeOffset StartTime { get; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     public WebApplication App { get; } = app;
 
     public SecretKey Key { get; } = key;
 
     public SecretKey OtherKey { get; } = otherKey;
+
+    public FakeTimeProvider Time { get; } = time;
 
     public static ValueTask<BearerTestHost> StartAsync(
         Action<JwtAuthenticationOptions> configure,
@@ -55,6 +64,8 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
         SecretKey? key = null;
 
         var builder = WebApplication.CreateSlimBuilder();
+        var time = new FakeTimeProvider(StartTime);
+        builder.Services.AddSingleton<TimeProvider>(time);
         builder.Logging.AddProvider(loggerProvider);
         builder.WebHost.UseTestServer();
 
@@ -107,7 +118,7 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
 
         await app.StartAsync(cancellationToken);
 
-        return new BearerTestHost(app, key, otherKey);
+        return new BearerTestHost(app, key, otherKey, time);
     }
 
     public async ValueTask<HttpResponseMessage> GetAsync(
@@ -149,7 +160,7 @@ internal sealed class BearerTestHost(WebApplication app, SecretKey key, SecretKe
         if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
             throw new InvalidOperationException($"{algorithmCode} is not registered.");
 
-        var now = TimeProvider.System.GetUtcNow();
+        var now = Time.GetUtcNow();
         var expires = now + expiresIn;
         var issuedAt = expires < now ? expires.AddMinutes(-10) : now;
 

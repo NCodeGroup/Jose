@@ -1,3 +1,8 @@
 #nullable enable
 const NCode.Jwt.AspNetCore.JwtAuthenticationDefaults.AuthenticationScheme = "Bearer" -> string!
 NCode.Jwt.AspNetCore.JwtAuthenticationDefaults
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.JwtAuthenticationOptions() -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.get -> bool
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!

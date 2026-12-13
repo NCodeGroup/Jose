@@ -1,6 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Globalization;
+using System.Security.Cryptography;
+using NCode.Buffers;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets.Collections;
@@ -15,10 +18,12 @@ namespace NCode.Jwt.AspNetCore.Endpoints;
 /// <param name="projectionCatalog">The catalog of the JSON Web Key forms of the key types.</param>
 /// <param name="keyCollectionProvider">The provider whose keys the endpoint publishes.</param>
 /// <param name="timeProvider">The provider of the time at which a key's expiry is judged.</param>
+/// <param name="cacheMaxAge">How long a client may cache the set.</param>
 internal class JsonWebKeySetEndpoint(
     IJsonWebKeyProjectionCatalog projectionCatalog,
     ISecretKeyCollectionProvider keyCollectionProvider,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    TimeSpan cacheMaxAge
 )
 {
     /// <summary>
@@ -35,6 +40,14 @@ internal class JsonWebKeySetEndpoint(
     /// Gets the provider of the time at which a key's expiry is judged.
     /// </summary>
     private TimeProvider TimeProvider { get; } = timeProvider;
+
+    /// <summary>
+    /// Gets the value of the <c>Cache-Control</c> header, <c>max-age=</c> and the whole seconds of the cache's maximum
+    /// age.
+    /// </summary>
+    public string CacheControl { get; } =
+        "max-age="
+        + (cacheMaxAge.Ticks / TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Creates the set of the public halves of the provider's keys, in the collection's order, leaving out a key that
@@ -61,5 +74,18 @@ internal class JsonWebKeySetEndpoint(
         }
 
         return new JsonWebKeySet(keys);
+    }
+
+    /// <summary>
+    /// Computes the strong entity tag of a body, the base64url of its SHA-256 in double quotes.
+    /// </summary>
+    /// <param name="body">The bytes of the response body.</param>
+    /// <returns>The entity tag, with its double quotes.</returns>
+    public static string ComputeEntityTag(ReadOnlySpan<byte> body)
+    {
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(body, hash);
+        var encoded = BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
+        return $"\"{encoded}\"";
     }
 }

@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwt.AspNetCore.Endpoints;
@@ -41,17 +42,77 @@ public class JsonWebKeySetEndpointTests
 
     private static JsonWebKeySetEndpoint CreateEndpoint(
         IServiceProvider services,
-        IEnumerable<SecretKey> keys
+        IEnumerable<SecretKey> keys,
+        TimeSpan cacheMaxAge
     )
     {
         var catalog = services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         var factory = services.GetRequiredService<ISecretKeyCollectionProviderFactory>();
         var provider = factory.CreateStatic(keys);
-        return new JsonWebKeySetEndpoint(catalog, provider, new FakeTimeProvider(Now));
+        return new JsonWebKeySetEndpoint(catalog, provider, new FakeTimeProvider(Now), cacheMaxAge);
     }
 
     private static string[] GetKeyIds(JsonWebKeySetEndpoint endpoint) =>
         [.. endpoint.CreateKeySet().Keys.Select(key => key.KeyId ?? string.Empty)];
+
+    #region CacheControl Property Tests
+
+    [Fact]
+    public void CacheControl_WhenTheMaxAgeIsOneHour_IsMaxAge3600()
+    {
+        using var services = CreateServices();
+        var endpoint = CreateEndpoint(services, [], TimeSpan.FromHours(1));
+
+        var cacheControl = endpoint.CacheControl;
+
+        Assert.Equal("max-age=3600", cacheControl);
+    }
+
+    [Fact]
+    public void CacheControl_WhenTheMaxAgeHasAFraction_SendsItsWholeSeconds()
+    {
+        using var services = CreateServices();
+        var endpoint = CreateEndpoint(services, [], TimeSpan.FromMilliseconds(90_900));
+
+        var cacheControl = endpoint.CacheControl;
+
+        Assert.Equal("max-age=90", cacheControl);
+    }
+
+    #endregion
+
+    #region ComputeEntityTag Tests
+
+    [Fact]
+    public void ComputeEntityTag_WhenGivenABody_QuotesTheBase64UrlOfItsSha256()
+    {
+        var body = SecureEncoding.UTF8.GetBytes("""{"keys":[]}""");
+
+        var entityTag = JsonWebKeySetEndpoint.ComputeEntityTag(body);
+
+        var expected =
+            "\""
+            + BinaryTextEncoding.EncodeToString(
+                SHA256.HashData(body),
+                BinaryTextFormat.Base64UrlStrict
+            )
+            + "\"";
+        Assert.Equal(expected, entityTag);
+    }
+
+    [Fact]
+    public void ComputeEntityTag_WhenTheBodiesDiffer_Differs()
+    {
+        var first = SecureEncoding.UTF8.GetBytes("""{"keys":[]}""");
+        var second = SecureEncoding.UTF8.GetBytes("""{"keys":[{}]}""");
+
+        var firstTag = JsonWebKeySetEndpoint.ComputeEntityTag(first);
+        var secondTag = JsonWebKeySetEndpoint.ComputeEntityTag(second);
+
+        Assert.NotEqual(firstTag, secondTag);
+    }
+
+    #endregion
 
     #region CreateKeySet Tests
 
@@ -61,7 +122,7 @@ public class JsonWebKeySetEndpointTests
         using var services = CreateServices();
         var first = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
         var second = CreateEccKey(services, new KeyMetadata { KeyId = "ec-2" });
-        var endpoint = CreateEndpoint(services, [first, second]);
+        var endpoint = CreateEndpoint(services, [first, second], TimeSpan.FromHours(1));
 
         var keySet = endpoint.CreateKeySet();
 
@@ -78,7 +139,7 @@ public class JsonWebKeySetEndpointTests
         using var services = CreateServices();
         var ecKey = CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
         var octKey = CreateSymmetricKey(services, "oct-1");
-        var endpoint = CreateEndpoint(services, [ecKey, octKey]);
+        var endpoint = CreateEndpoint(services, [ecKey, octKey], TimeSpan.FromHours(1));
 
         var keyIds = GetKeyIds(endpoint);
 
@@ -94,7 +155,7 @@ public class JsonWebKeySetEndpointTests
             services,
             new KeyMetadata { KeyId = "ec-2", ExpiresWhen = Now.AddSeconds(-1) }
         );
-        var endpoint = CreateEndpoint(services, [current, expired]);
+        var endpoint = CreateEndpoint(services, [current, expired], TimeSpan.FromHours(1));
 
         var keyIds = GetKeyIds(endpoint);
 
@@ -118,7 +179,7 @@ public class JsonWebKeySetEndpointTests
                 ExpiresWhen = Now.AddDays(1),
             }
         );
-        var endpoint = CreateEndpoint(services, [upcoming, retired]);
+        var endpoint = CreateEndpoint(services, [upcoming, retired], TimeSpan.FromHours(1));
 
         var keyIds = GetKeyIds(endpoint);
 
@@ -129,7 +190,7 @@ public class JsonWebKeySetEndpointTests
     public void CreateKeySet_WhenThereAreNoKeys_IsEmpty()
     {
         using var services = CreateServices();
-        var endpoint = CreateEndpoint(services, []);
+        var endpoint = CreateEndpoint(services, [], TimeSpan.FromHours(1));
 
         var json = endpoint.CreateKeySet().ToJsonString();
 

@@ -353,7 +353,7 @@ internal sealed class DPoPAuthenticationHandler(
             return;
 
         Response.Headers[NonceHeaderName] = nonce;
-        Response.Headers.CacheControl = "no-store";
+        Response.Headers.CacheControl = CacheControlHeaderValue.NoStoreString;
     }
 
     /// <inheritdoc />

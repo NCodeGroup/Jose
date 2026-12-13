@@ -25,7 +25,8 @@ internal sealed class JoseOperationRecorder(Histogram<double>? histogram, string
     private string SpanName { get; } = spanName;
 
     /// <summary>
-    /// Gets a value that indicates whether a listener wants a measurement or a span of this kind of operation.
+    /// Gets a value indicating whether the histogram of this kind of operation is enabled, or any listener is
+    /// attached to the activity source that every kind of operation shares.
     /// </summary>
     public bool IsEnabled =>
         Histogram is { Enabled: true } || JoseMetrics.ActivitySource.HasListeners();

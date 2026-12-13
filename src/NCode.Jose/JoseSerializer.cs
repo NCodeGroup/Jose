@@ -177,6 +177,11 @@ internal partial class JoseSerializer(
     /// <summary>
     /// Decodes a token, verifying a JWS or decrypting a JWE, and writes its payload to a buffer.
     /// </summary>
+    /// <param name="token">The token to verify or decrypt.</param>
+    /// <param name="secretKey">The key that verifies or decrypts the token.</param>
+    /// <param name="payload">The buffer that receives the payload.</param>
+    /// <param name="cancellationToken">The token to cancel the decoding.</param>
+    /// <returns>A task that completes when the payload is written.</returns>
     private async ValueTask DecodeTokenAsync(
         JoseToken token,
         SecretKey secretKey,
@@ -314,6 +319,9 @@ internal partial class JoseSerializer(
     /// <summary>
     /// Verifies the signature of a JWS token against a detached payload.
     /// </summary>
+    /// <param name="token">The token to verify.</param>
+    /// <param name="secretKey">The key that verifies the signature.</param>
+    /// <param name="detachedPayload">The detached payload the signature covers.</param>
     private void VerifyJwsToken(
         JoseToken token,
         SecretKey secretKey,

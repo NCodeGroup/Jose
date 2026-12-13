@@ -31,6 +31,11 @@ partial class JoseSerializer
     /// Decodes a token and records the operation's duration and span. The span starts inside this asynchronous
     /// method, so the caller's current activity is the same before and after the call.
     /// </summary>
+    /// <param name="token">The token to verify or decrypt.</param>
+    /// <param name="secretKey">The key that verifies or decrypts the token.</param>
+    /// <param name="payload">The buffer that receives the payload.</param>
+    /// <param name="cancellationToken">The token to cancel the decoding.</param>
+    /// <returns>A task that completes when the payload is written.</returns>
     private async ValueTask DecodeMeasuredAsync(
         JoseToken token,
         SecretKey secretKey,
@@ -50,7 +55,8 @@ partial class JoseSerializer
         var measurement = recorder.Start(algorithm, encryptionAlgorithm);
         try
         {
-            await DecodeTokenAsync(token, secretKey, payload, cancellationToken);
+            await DecodeTokenAsync(token, secretKey, payload, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -113,6 +119,11 @@ partial class JoseSerializer
     /// Signs a payload as a JWS token and records the signing's duration and span. The span starts inside this
     /// asynchronous method, so the caller's current activity is the same before and after the call.
     /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to sign.</param>
+    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the signing.</param>
+    /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJwsMeasuredAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
@@ -126,7 +137,8 @@ partial class JoseSerializer
         var measurement = Metrics.Sign.Start(algorithm, encryptionAlgorithm: null);
         try
         {
-            await EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken);
+            await EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -163,6 +175,11 @@ partial class JoseSerializer
     /// Encrypts a payload as a JWE token and records the encryption's duration and span. The span starts inside this
     /// asynchronous method, so the caller's current activity is the same before and after the call.
     /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to encrypt.</param>
+    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the encryption.</param>
+    /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJweMeasuredAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
@@ -178,7 +195,8 @@ partial class JoseSerializer
         var measurement = Metrics.Encrypt.Start(algorithm, encryptionAlgorithm);
         try
         {
-            await EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken);
+            await EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
         {

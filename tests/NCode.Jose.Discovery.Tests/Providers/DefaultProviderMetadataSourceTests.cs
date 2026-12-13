@@ -317,6 +317,41 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetMetadataAsync_WhenOneOverlappingCallerIsCancelled_TheOtherStillGetsTheMetadata()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+        using var cancellation = new CancellationTokenSource();
+
+        var cancelled = Source.GetMetadataAsync(cancellation.Token).AsTask();
+        var waiting = Source.GetMetadataAsync(CancellationToken.None).AsTask();
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        gate.SetResult(CreateMetadata());
+        var metadata = await waiting;
+
+        Assert.Equal(Issuer, metadata.Issuer);
+        Assert.Single(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetMetadataAsync_WhenTheCallersTokenIsAlreadyCancelled_ThrowsOperationCanceled()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Source.GetMetadataAsync(cancellation.Token)
+        );
+    }
+
+    [Fact]
     public async Task GetMetadataAsync_WhenThePrivateNetworkIsAllowed_RequestsThroughItsClient()
     {
         var source = CreateSource(sourceOptions => sourceOptions.AllowPrivateNetwork = true);
@@ -374,6 +409,21 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
         Assert.Empty(DefaultStub.Requests);
         Assert.Empty(PrivateStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheCallersTokenIsAlreadyCancelled_ThrowsOperationCanceled()
+    {
+        var gate = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        DefaultStub.Enqueue((_, _) => gate.Task);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Source.GetKeysAsync("key-1", cancellation.Token)
+        );
     }
 
     [Fact]

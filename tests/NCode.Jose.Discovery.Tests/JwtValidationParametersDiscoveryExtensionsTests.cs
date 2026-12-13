@@ -481,6 +481,29 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.Same(signingKey, Assert.Single(keys));
     }
 
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheCallersTokenIsCancelled_ThrowsOperationCanceled()
+    {
+        await using var host = new DiscoveryTestHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var source = CreateMetadataSource(Issuer);
+        source
+            .Setup(x => x.GetKeysAsync("key-1", cancellation.Token))
+            .ThrowsAsync(new OperationCanceledException(cancellation.Token))
+            .Verifiable();
+        var encoded = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var serializer = host.Services.GetRequiredService<IJoseSerializer>();
+        var token = serializer.Parse(encoded);
+
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await ResolveByIssuerAsync([source.Object], token, cancellation.Token)
+        );
+
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+    }
+
     #endregion
 
     private sealed class HeaderToken(string headerJson) : JoseToken

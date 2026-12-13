@@ -32,6 +32,9 @@ audience; RFC 9068 §4 has a resource server check `iss`, `aud`, `exp` and the a
 [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
 decision 4 proves a second prerequisite with that library's `IServiceBuilder<…>` as a required parameter.
 
+The scheme lives in `NCode.Jwt.AspNetCore`, the opt-in package of
+[ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md).
+
 ## Decision
 
 **`AddJwtAuthentication` registers the scheme `Bearer` of `NCode.Jwt.AspNetCore`, whose options carry the
@@ -73,7 +76,8 @@ host's `OnMessageReceived`.**
    from a URL that a log or a `Referer` keeps.
 7. **The hook.** `OnMessageReceived` runs before the header is read; a host that must take a token elsewhere, such as
    from a WebSocket's query string on a path of its own, sets the context's `Token`, and the header is then not read. It
-   can also end the authentication with a result.
+   can also end the authentication with no result or a failure, never a success, so no request is authenticated
+   without `IJwtValidator`.
 
 ## Options considered
 
@@ -100,6 +104,8 @@ host's `OnMessageReceived`.**
   — JWTs are validated under the caller's stated policy
 - [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
   — registration proves every prerequisite through marker builders
+- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)
+  — the package
 - [ADR-1623](1623-a-validated-tokens-principal-is-the-jwt-validators-claims-identity-and-the-token-is-kept-only-when-the-host-asks.md)
   — the result and the events
 - [ADR-1624](1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md)

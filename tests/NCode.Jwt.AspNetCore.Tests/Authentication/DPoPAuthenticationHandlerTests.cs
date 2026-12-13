@@ -514,29 +514,37 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
-    public async Task HandleAuthenticateAsync_WhenBesideTheBearerScheme_EachAuthenticatesItsOwnToken()
+    public async Task HandleAuthenticateAsync_WhenBesideTheBearerScheme_LetsTheBearerSchemeAuthenticateABearerToken()
     {
         await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
         var unbound = await host.IssueAsync(null, CancellationToken.None);
 
-        using var bearer = await host.SendAsync(
+        using var response = await host.SendAsync(
             HttpMethod.Get,
             "/both",
             $"Bearer {unbound}",
             [],
             CancellationToken.None
         );
-        using var dpop = await SendBoundAsync(
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("alice", await response.Content.ReadAsStringAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HandleAuthenticateAsync_WhenBesideTheBearerScheme_AuthenticatesADPoPBoundToken()
+    {
+        await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await SendBoundAsync(
             host,
             HttpMethod.Get,
             "/both",
             CancellationToken.None
         );
 
-        Assert.Equal(HttpStatusCode.OK, bearer.StatusCode);
-        Assert.Equal("alice", await bearer.Content.ReadAsStringAsync(CancellationToken.None));
-        Assert.Equal(HttpStatusCode.OK, dpop.StatusCode);
-        Assert.Equal("alice", await dpop.Content.ReadAsStringAsync(CancellationToken.None));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("alice", await response.Content.ReadAsStringAsync(CancellationToken.None));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -27,8 +28,19 @@ internal class JsonWebKeySetReader(
     ILogger<JsonWebKeySetReader> logger
 )
 {
+    /// <summary>
+    /// Gets the catalog that recognizes and reads the key members of a JWK.
+    /// </summary>
     private IJsonWebKeyProjectionCatalog ProjectionCatalog { get; } = projectionCatalog;
+
+    /// <summary>
+    /// Gets the catalog of the key types that can import a public key.
+    /// </summary>
     private ISecretKeyTypeCatalog KeyTypeCatalog { get; } = keyTypeCatalog;
+
+    /// <summary>
+    /// Gets the logger of the reader.
+    /// </summary>
     private ILogger<JsonWebKeySetReader> Logger { get; } = logger;
 
     /// <summary>
@@ -36,7 +48,7 @@ internal class JsonWebKeySetReader(
     /// </summary>
     /// <param name="document">The parsed JWK Set document.</param>
     /// <param name="address">The address the document was fetched from, for messages.</param>
-    /// <returns>The public keys the set holds, in document order.</returns>
+    /// <returns>The public keys the set holds, in document order, in a collection no caller can change.</returns>
     /// <exception cref="DiscoveryException">
     /// The document has no <c>keys</c> array, or a key carries private key material.
     /// </exception>
@@ -73,7 +85,8 @@ internal class JsonWebKeySetReader(
             position++;
         }
 
-        var result = new List<SecretKey>();
+        var length = keys.GetArrayLength();
+        var result = ImmutableArray.CreateBuilder<SecretKey>(length);
         foreach (var element in keys.EnumerateArray())
         {
             if (element.ValueKind != JsonValueKind.Object)
@@ -88,12 +101,15 @@ internal class JsonWebKeySetReader(
             }
         }
 
-        return result;
+        return result.DrainToImmutable();
     }
 
     /// <summary>
     /// Imports one key as a public key, or returns <c>null</c> after logging when it cannot be imported.
     /// </summary>
+    /// <param name="element">The key, a JSON object of the set's <c>keys</c> array.</param>
+    /// <param name="address">The address the document was fetched from, for messages.</param>
+    /// <returns>The public key, or <see langword="null"/> when the key cannot be imported.</returns>
     private SecretKey? TryImport(JsonElement element, Uri address)
     {
         var keyId = ReadString(element, JsonWebKeyParameterNames.KeyId);
@@ -138,6 +154,9 @@ internal class JsonWebKeySetReader(
     /// <summary>
     /// Reads a member that is a string, or <c>null</c> when it is missing or another kind.
     /// </summary>
+    /// <param name="element">The JSON object that holds the member.</param>
+    /// <param name="name">The name of the member.</param>
+    /// <returns>The member's string, or <see langword="null"/> when it is missing or not a string.</returns>
     private static string? ReadString(JsonElement element, string name)
     {
         if (

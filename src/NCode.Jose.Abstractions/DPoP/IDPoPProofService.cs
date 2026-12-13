@@ -10,8 +10,8 @@ namespace NCode.Jose.DPoP;
 /// Creates and validates DPoP proofs (RFC 9449): compact <c>dpop+jwt</c> JWS tokens signed by an asymmetric key whose
 /// public half travels in the proof's own <c>jwk</c> header. Validation covers everything a single proof can prove on
 /// its own — structure, signature, HTTP binding, freshness, and access-token hash — and returns the proof's JWK
-/// thumbprint (<c>jkt</c>), <c>jti</c>, and <c>nonce</c>; the stateful replay and server-nonce checks belong to the
-/// caller, which owns the state they need.
+/// thumbprint (<c>jkt</c>), <c>jti</c>, and <c>nonce</c>. <see cref="IDPoPRequestValidator"/> adds the checks that
+/// need state: the server's nonce, the key the request is bound to, and replay.
 /// </summary>
 [PublicAPI]
 public interface IDPoPProofService

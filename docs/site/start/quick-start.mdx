@@ -32,6 +32,7 @@ The validator accepts the token only when every requirement you add holds: `HS25
 - [Fetch a remote key set](/guides/fetch-a-remote-key-set/) validates JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.
 - [Discover a provider](/guides/discover-a-provider/) reads an OAuth 2.0 or OpenID Connect provider's metadata from its issuer and validates JWTs against the keys of the `jwks_uri` it names.
 - [Send DPoP proofs](/guides/send-dpop-proofs/) adds a DPoP proof to each request an `HttpClient` sends, with the opt-in `NCode.Jose.DPoP.Http` package.
+- [Validate DPoP proofs](/guides/validate-dpop-proofs/) validates the DPoP proof a request carries, with the server's nonce, the key the access token is bound to, and replay.
 - [Keys](/guides/keys/) creates and imports keys, exports a JWK and holds keys in a key management service.
 - [SD-JWT](/guides/sd-jwt/) and [COSE and CWT](/guides/cose-and-cwt/) cover the opt-in packages.
 - [Authenticate bearer tokens](/guides/authenticate-bearer-tokens/) authenticates `Authorization: Bearer` JWTs in ASP.NET Core with the opt-in `NCode.Jwt.AspNetCore` package.

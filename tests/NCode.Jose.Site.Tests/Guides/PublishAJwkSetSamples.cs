@@ -194,7 +194,10 @@ public class PublishAJwkSetSamples
         await using var provider = services.BuildServiceProvider();
         var source = provider.GetRequiredKeyedService<IJsonWebKeySetSource>("issuer");
 
-        Assert.NotNull(source);
+        var keys = await source.GetKeysAsync("key-1", CancellationToken.None);
+
+        var key = Assert.Single(keys);
+        Assert.Equal("key-1", key.Metadata.KeyId);
     }
 
     [Fact]

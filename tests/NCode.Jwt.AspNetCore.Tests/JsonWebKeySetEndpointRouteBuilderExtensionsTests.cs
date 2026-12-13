@@ -55,17 +55,23 @@ public class JsonWebKeySetEndpointRouteBuilderExtensionsTests
     }
 
     [Theory]
-    [InlineData(0L)]
-    [InlineData(TimeSpan.TicksPerDay)]
-    public async Task MapJsonWebKeySet_WhenTheCacheMaxAgeIsWithinItsBounds_MapsTheEndpoint(
-        long ticks
+    [InlineData(0L, "max-age=0")]
+    [InlineData(TimeSpan.TicksPerDay, "max-age=86400")]
+    public async Task MapJsonWebKeySet_WhenTheCacheMaxAgeIsWithinItsBounds_SendsIt(
+        long ticks,
+        string expected
     )
     {
-        await using var app = BuildApp();
+        await using var host = await JsonWebKeySetTestHost.StartAsync(
+            CreateOneKey,
+            options => options.CacheMaxAge = TimeSpan.FromTicks(ticks),
+            CancellationToken.None
+        );
 
-        app.MapJsonWebKeySet(Pattern, options => options.CacheMaxAge = TimeSpan.FromTicks(ticks));
+        using var response = await host.SendAsync(HttpMethod.Get, null, CancellationToken.None);
 
-        Assert.NotNull(FindEndpoint(app));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, response.Headers.CacheControl?.ToString());
     }
 
     [Fact]

@@ -120,4 +120,5 @@ default timeout.
   — identity's guarded client
 - `src/NCode.Jwt.Abstractions/Validation/JwtValidationDelegates.cs`, `src/NCode.Jose/DPoP/DefaultDPoPProofService.cs`,
   `build/NCode.Jose.Boundary.targets`
+- The nuget.org package page of `Microsoft.Extensions.Http`
 - [#122](https://github.com/NCodeGroup/Jose/issues/122) (this decision)

@@ -31,7 +31,7 @@ timeout; `AttemptTimeout` 10 s, `TotalTimeout` 30 s, `MaxRetryAttempts` 2, `Retr
 ([identity ADR-1315](https://github.com/NCodeGroup/identity/blob/v0.13.1/docs/decisions/1315-calls-to-caller-supplied-urls-share-one-guarded-bounded-client-and-one-single-flight-helper.md)
 and
 [identity ADR-1385](https://github.com/NCodeGroup/identity/blob/v0.13.1/docs/decisions/1385-no-shipping-package-replaces-its-consumers-logging-generator-or-carries-microsoft-extensions-http-resilience.md)).
-Polly.Core 8.9.1 has no dependency on .NET 8 or later (nuget.org, read 2026-12-12).
+Polly.Core 8.9.1 has no package dependency for a target of .NET 8 or later (nuget.org, read 2026-12-12).
 
 Measured on 2026-12-12: of six providers' documents the largest was Microsoft Entra ID's `common` key set, 14 496
 bytes; the Entra ID, Google and GitHub Actions metadata documents were 1 217 to 1 728 bytes; each answered
@@ -138,6 +138,8 @@ the host starts.**
   — identity's guarded client
 - [identity ADR-1385](https://github.com/NCodeGroup/identity/blob/v0.13.1/docs/decisions/1385-no-shipping-package-replaces-its-consumers-logging-generator-or-carries-microsoft-extensions-http-resilience.md)
   — identity's Polly.Core pipeline
+- dotnet/runtime `release/10.0` `HttpConnectionPool.cs`, the AWS EC2 user guide and the nuget.org package page of
+  `Polly.Core`
 - RFC 7517 §8.5 and §9.1, RFC 8259 §8.1, RFC 8414 §2, §3, §3.2 and §6.2, OpenID Connect Discovery 1.0 §3, §4.2, §7.1
   and §7.2, FIPS 204
 - [#122](https://github.com/NCodeGroup/Jose/issues/122) (this decision)

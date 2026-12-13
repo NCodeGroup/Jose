@@ -200,6 +200,92 @@ internal partial class DefaultCoseSerializer
         return message;
     }
 
+    /// <inheritdoc />
+    public byte[] EncodeEncrypt0(
+        ReadOnlySpan<byte> content,
+        CoseCredentials credentials,
+        CoseEncodingOptions options
+    )
+    {
+        var recorder = Metrics.Encrypt;
+        if (!recorder.IsEnabled)
+            return EncodeEncrypt0Message(content, credentials, options);
+
+        var algorithm = GetAlgorithmTag(credentials);
+        var measurement = recorder.Start(algorithm, CoseMetrics.Encrypt0MessageType);
+        byte[] message;
+        try
+        {
+            message = EncodeEncrypt0Message(content, credentials, options);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return message;
+    }
+
+    /// <inheritdoc />
+    public byte[] EncodeEncrypt(
+        ReadOnlySpan<byte> content,
+        CoseRecipients recipients,
+        CoseEncodingOptions options
+    )
+    {
+        var recorder = Metrics.Encrypt;
+        if (!recorder.IsEnabled)
+            return EncodeEncryptMessage(content, recipients, options);
+
+        var algorithm = GetAlgorithmTag(recipients);
+        var measurement = recorder.Start(algorithm, CoseMetrics.EncryptMessageType);
+        byte[] message;
+        try
+        {
+            message = EncodeEncryptMessage(content, recipients, options);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return message;
+    }
+
+    /// <inheritdoc />
+    public CoseVerifiedMessage Decrypt(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters
+    )
+    {
+        var recorder = Metrics.Decrypt;
+        if (!recorder.IsEnabled)
+            return DecryptMessage(message, parameters);
+
+        var (algorithm, messageType) = GetMessageTags(message, parameters);
+        var measurement = recorder.Start(algorithm, messageType);
+        CoseVerifiedMessage decrypted;
+        try
+        {
+            decrypted = DecryptMessage(message, parameters);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return decrypted;
+    }
+
     /// <summary>
     /// Gets the attribute value for the content algorithm of recipients, or <see cref="CoseMetrics.Other"/>.
     /// </summary>
@@ -242,6 +328,21 @@ internal partial class DefaultCoseSerializer
     private (string Algorithm, string MessageType) GetMessageTags(
         ReadOnlyMemory<byte> message,
         CoseVerificationParameters? parameters
+    )
+    {
+        var untaggedMessageType = parameters?.UntaggedMessageType;
+        return ReadMessageTags(message, untaggedMessageType);
+    }
+
+    /// <summary>
+    /// Gets the attribute values of a message to decrypt, as <see cref="ReadMessageTags"/> reads them.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts, or <see langword="null"/>.</param>
+    /// <returns>The algorithm and message type attribute values.</returns>
+    private (string Algorithm, string MessageType) GetMessageTags(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters? parameters
     )
     {
         var untaggedMessageType = parameters?.UntaggedMessageType;

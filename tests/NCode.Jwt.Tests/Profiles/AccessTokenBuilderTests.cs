@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -192,6 +193,70 @@ public sealed class AccessTokenBuilderTests
         );
 
         Assert.Equal("issuer", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                Subject,
+                "",
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+
+        Assert.Equal("clientId", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheTokenIdIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                Subject,
+                ClientId,
+                "",
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+
+        Assert.Equal("tokenId", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+        var audience = new StringValues([Audience, ""]);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                audience,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+
+        Assert.Equal("audience", exception.ParamName);
     }
 
     #endregion

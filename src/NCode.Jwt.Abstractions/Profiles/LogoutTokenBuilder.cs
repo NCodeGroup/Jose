@@ -142,7 +142,7 @@ public sealed class LogoutTokenBuilder
     {
         ThrowIfNoSubjectOrSession();
 
-        var expires = GetExpires();
+        var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "token");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
         var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
@@ -194,23 +194,5 @@ public sealed class LogoutTokenBuilder
 
         if (SessionId is { Length: 0 })
             throw new InvalidOperationException("The session identifier is empty.");
-    }
-
-    /// <summary>
-    /// Computes the time the token expires.
-    /// </summary>
-    /// <returns>The <see cref="IssuedAt"/> time plus the <see cref="Lifetime"/>.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="Lifetime"/> is not positive or runs past the largest time.
-    /// </exception>
-    private DateTimeOffset GetExpires()
-    {
-        if (Lifetime <= TimeSpan.Zero)
-            throw new InvalidOperationException("The lifetime is not positive.");
-
-        if (Lifetime > DateTimeOffset.MaxValue - IssuedAt)
-            throw new InvalidOperationException("The token would expire past the largest time.");
-
-        return IssuedAt + Lifetime;
     }
 }

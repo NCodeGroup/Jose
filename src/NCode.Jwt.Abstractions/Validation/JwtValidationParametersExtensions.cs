@@ -27,10 +27,15 @@ public static class JwtValidationParametersExtensions
         /// <param name="secretKeys">The collection of <see cref="SecretKey"/> instances to use for JSON Web Token (JWT)
         /// validation.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="secretKeys"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
+        /// key.</exception>
         public JwtValidationParameters UseValidationKeys(IEnumerable<SecretKey> secretKeys)
         {
-            parameters.ValidationKeys =
-                secretKeys as IReadOnlyCollection<SecretKey> ?? [.. secretKeys];
+            ArgumentNullException.ThrowIfNull(parameters);
+
+            parameters.ValidationKeys = ToKeyCollection(secretKeys);
             return parameters;
         }
 
@@ -40,10 +45,15 @@ public static class JwtValidationParametersExtensions
         /// <param name="secretKeys">The collection of <see cref="SecretKey"/> instances that decrypt the enclosing JWE
         /// of a Nested JSON Web Token (JWT).</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="secretKeys"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
+        /// key.</exception>
         public JwtValidationParameters UseDecryptionKeys(IEnumerable<SecretKey> secretKeys)
         {
-            parameters.DecryptionKeys =
-                secretKeys as IReadOnlyCollection<SecretKey> ?? [.. secretKeys];
+            ArgumentNullException.ThrowIfNull(parameters);
+
+            parameters.DecryptionKeys = ToKeyCollection(secretKeys);
             return parameters;
         }
 
@@ -52,8 +62,13 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="requirement">The <see cref="IJwtValidationRequirement"/> to add.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="requirement"/> is <see langword="null"/>.</exception>
         public JwtValidationParameters AddRequirement(IJwtValidationRequirement requirement)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(requirement);
+
             parameters.Requirements.Add(requirement);
             return parameters;
         }
@@ -65,10 +80,15 @@ public static class JwtValidationParametersExtensions
         /// <param name="assertion">The delegate that returns <c>true</c> when the token satisfies the
         /// requirement.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="assertion"/> is <see langword="null"/>.</exception>
         public JwtValidationParameters RequireAssertion(
             Func<JwtValidationContext, CancellationToken, ValueTask<bool>> assertion
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(assertion);
+
             var requirement = new AssertionRequirement(assertion);
             return parameters.AddRequirement(requirement);
         }
@@ -260,5 +280,27 @@ public static class JwtValidationParametersExtensions
             var requirement = new TokenStatusRequirement(resolver, statusListTokenParameters);
             return parameters.AddRequirement(requirement);
         }
+    }
+
+    /// <summary>
+    /// Returns <paramref name="secretKeys"/> as a read-only collection, copying it when it isn't one, once it is known
+    /// to hold no <see langword="null"/> key.
+    /// </summary>
+    /// <param name="secretKeys">The keys a builder was given.</param>
+    /// <returns>The keys as a read-only collection.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKeys"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
+    /// key.</exception>
+    // See ADR-1671 decision 2.
+    private static IReadOnlyCollection<SecretKey> ToKeyCollection(IEnumerable<SecretKey> secretKeys)
+    {
+        ArgumentNullException.ThrowIfNull(secretKeys);
+
+        IReadOnlyCollection<SecretKey> keys =
+            secretKeys as IReadOnlyCollection<SecretKey> ?? [.. secretKeys];
+        if (keys.Any(static key => key is null))
+            throw new ArgumentException("A secret key is null.", nameof(secretKeys));
+
+        return keys;
     }
 }

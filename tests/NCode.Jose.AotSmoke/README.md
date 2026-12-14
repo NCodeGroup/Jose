@@ -6,10 +6,11 @@
 
 The native AOT smoke application of NCode.Jose's packages
 ([ADR-1647](../../docs/decisions/1647-every-shipping-package-is-trim-and-aot-compatible-unless-its-readme-says-otherwise-and-json-type-information-comes-from-the-options-resolver.md)):
-it round-trips a JWS, a JWE, a JWK Set, a JWT, an SD-JWT presentation, a COSE_Sign1 through a COSE_Key and a CWT with
-reflection-based JSON off, with the EdDSA and secp256k1 packages registered. Nothing packs it. CI runs
-`build/Test-AotSmoke.ps1`, which publishes it with `PublishAot`, every warning an error, and checks its exit code and
-output; run it where the native toolchain is installed:
+it round-trips a JWS, a JWE, a JWK Set, a JWT, a JWT access token and a JWT introspection response under their token
+profiles, an SD-JWT presentation, a COSE_Sign1 through a COSE_Key and a CWT with reflection-based JSON off, with the
+EdDSA and secp256k1 packages registered. Nothing packs it. CI runs `build/Test-AotSmoke.ps1`, which publishes it with
+`PublishAot`, every warning an error, and checks its exit code and output; run it where the native toolchain is
+installed:
 
 ```shell
 ./build/Test-AotSmoke.ps1

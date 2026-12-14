@@ -1325,6 +1325,71 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-accesstokenbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "AccessTokenBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class AccessTokenBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a JWT access token (`RFC 9068` §2): a `typ` of `at+jwt`, the required claims, and the optional claims that are set.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-accesstokenclaimextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "AccessTokenClaimExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class AccessTokenClaimExtensions"
+      ],
+      "summary": "Provides the readers of a validated JWT access token's (`RFC 9068`) values for `DecodedJwt`.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-accesstokenprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "AccessTokenProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class AccessTokenProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the JWT access token profile (`RFC 9068`) for `JwtValidationParameters`.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-introspectionresponsebuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "IntrospectionResponseBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class IntrospectionResponseBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a JWT introspection response (`RFC 9701` §5): a `typ` of `token-introspection+jwt` with the `iss`, `aud`, `iat` and `token_introspection` claims and no `exp` or `nbf`, so that it can't pass for an access token.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-introspectionresponseprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "IntrospectionResponseProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class IntrospectionResponseProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the JWT introspection response profile (`RFC 9701`) for `JwtValidationParameters`.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-unverifiedjwt",
       "group": "ncode-jwt-abstractions",
       "type": "UnverifiedJwt",
@@ -1529,6 +1594,19 @@
         "public sealed class JwtValidationResult"
       ],
       "summary": "Contains the result after a JSON Web Token (JWT) has been validated.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-requiredclaimrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "RequiredClaimRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record RequiredClaimRequirement"
+      ],
+      "summary": "A requirement that asserts a claim is present in the JSON Web Token (JWT) payload, whatever its value. A claim that is absent, `null` or an empty string fails with `MissingRequiredClaim`, and, when `ValueKind` is set, a claim of another JSON kind fails with `InvalidClaim`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

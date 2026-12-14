@@ -54,6 +54,10 @@ const NCode.Jose.DPoP.DPoPValidationFailureCodes.NonceServiceUnavailable = "nonc
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.ProofReplayed = "dpop_proof_replayed" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.ReplayCacheUnavailable = "replay_cache_unavailable" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.UseNonce = "use_dpop_nonce" -> string!
+const NCode.Jose.JoseClaimNames.Payload.Entitlements = "entitlements" -> string!
+const NCode.Jose.JoseClaimNames.Payload.Groups = "groups" -> string!
+const NCode.Jose.JoseClaimNames.Payload.Roles = "roles" -> string!
+const NCode.Jose.JoseClaimNames.Payload.TokenIntrospection = "token_introspection" -> string!
 NCode.Jose.Algorithms.AlgorithmKeyType.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Curve.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 NCode.Jose.Algorithms.IEcdhKeyAgreement.Agree(NCode.Secrets.Keys.SecretKey! recipientKey, NCode.Secrets.Keys.SecretKey! ephemeralPublicKey, System.Span<byte> sharedSecret) -> void

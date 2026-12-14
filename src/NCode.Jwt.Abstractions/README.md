@@ -5,9 +5,12 @@
 <!-- /template:package-header -->
 
 The contracts of the NCode.Jose product's JWT library: `IJwtEncoder` and `JwtEncodingParameters`, `IJwtValidator` with
-`JwtValidationParameters`, its requirements (`TokenLifetimeRequirement`, `TokenTypeRequirement`, `ClaimValueRequirement`
-and others) and `IJwtValidationHandler`, the decoded token (`DecodedJwt`, `UnverifiedJwt`), the validation result and
-failure codes, and the `JwtLibrary` marker.
+`JwtValidationParameters`, its requirements (`TokenLifetimeRequirement`, `TokenTypeRequirement`,
+`ClaimValueRequirement`, `RequiredClaimRequirement` and others) and `IJwtValidationHandler`, the decoded token
+(`DecodedJwt`, `UnverifiedJwt`), the validation result and failure codes, and the `JwtLibrary` marker. The token
+profiles of `NCode.Jwt.Profiles` issue and validate a JWT access token (RFC 9068) with `AccessTokenBuilder` and
+`ValidateAccessToken`, whose `GetScopes()` reads its scopes, and a JWT introspection response (RFC 9701) with
+`IntrospectionResponseBuilder` and `ValidateIntrospectionResponse`.
 
 ## Registration
 
@@ -24,5 +27,7 @@ implementations. `UseValidationKeys`, `UseDecryptionKeys` and `AddRequirement` b
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
   JWTs are validated only as signed tokens by requirements and handlers under the caller's stated policy.
+- [ADR-1643](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md):
+  a token profile is one validation extension method and one encoding builder.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

@@ -1,0 +1,254 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using JetBrains.Annotations;
+using Microsoft.Extensions.Primitives;
+using NCode.Jose;
+using NCode.Jose.Credentials;
+using NCode.Jwt.Encoding;
+
+namespace NCode.Jwt.Profiles;
+
+/// <summary>
+/// Builds the <see cref="JwtEncodingParameters"/> of a JWT access token (<c>RFC 9068</c> §2): a <c>typ</c> of
+/// <c>at+jwt</c>, the required claims, and the optional claims that are set.
+/// </summary>
+// See ADR-1643 decision 6.
+[PublicAPI]
+public sealed class AccessTokenBuilder
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AccessTokenBuilder"/> class with the credentials and the seven
+    /// claims that <c>RFC 9068</c> §2.2 requires.
+    /// </summary>
+    /// <param name="signingCredentials">The credentials that sign the token.</param>
+    /// <param name="issuer">The value of the <c>iss</c> claim, the authorization server that issues the token.</param>
+    /// <param name="audience">The value of the <c>aud</c> claim, the identifiers of the resource server.</param>
+    /// <param name="subject">The value of the <c>sub</c> claim, the resource owner the token acts for.</param>
+    /// <param name="clientId">The value of the <c>client_id</c> claim, the client the token is issued to.</param>
+    /// <param name="tokenId">The value of the <c>jti</c> claim, the unique identifier of the token.</param>
+    /// <param name="issuedAt">The value of the <c>iat</c> claim, when the token is issued.</param>
+    /// <param name="expires">The value of the <c>exp</c> claim, when the token expires.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="signingCredentials"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="issuer"/>, <paramref name="subject"/>, <paramref name="clientId"/> or
+    /// <paramref name="tokenId"/> is <see langword="null"/> or empty, <paramref name="audience"/> is empty or holds an
+    /// empty audience, or <paramref name="expires"/> is not after <paramref name="issuedAt"/>.
+    /// </exception>
+    public AccessTokenBuilder(
+        JoseSigningCredentials signingCredentials,
+        string issuer,
+        StringValues audience,
+        string subject,
+        string clientId,
+        string tokenId,
+        DateTimeOffset issuedAt,
+        DateTimeOffset expires
+    )
+    {
+        ArgumentNullException.ThrowIfNull(signingCredentials);
+        ArgumentException.ThrowIfNullOrEmpty(issuer);
+        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audience);
+        ArgumentException.ThrowIfNullOrEmpty(subject);
+        ArgumentException.ThrowIfNullOrEmpty(clientId);
+        ArgumentException.ThrowIfNullOrEmpty(tokenId);
+
+        if (expires <= issuedAt)
+            throw new ArgumentException(
+                "The token must expire after it is issued.",
+                nameof(expires)
+            );
+
+        SigningCredentials = signingCredentials;
+        Issuer = issuer;
+        Audience = audience;
+        Subject = subject;
+        ClientId = clientId;
+        TokenId = tokenId;
+        IssuedAt = issuedAt;
+        Expires = expires;
+    }
+
+    /// <summary>
+    /// Gets the credentials that sign the token.
+    /// </summary>
+    public JoseSigningCredentials SigningCredentials { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>iss</c> claim.
+    /// </summary>
+    public string Issuer { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>aud</c> claim.
+    /// </summary>
+    public StringValues Audience { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>sub</c> claim.
+    /// </summary>
+    public string Subject { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>client_id</c> claim.
+    /// </summary>
+    public string ClientId { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>jti</c> claim.
+    /// </summary>
+    public string TokenId { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>iat</c> claim.
+    /// </summary>
+    public DateTimeOffset IssuedAt { get; }
+
+    /// <summary>
+    /// Gets the value of the <c>exp</c> claim.
+    /// </summary>
+    public DateTimeOffset Expires { get; }
+
+    /// <summary>
+    /// Gets the credentials that encrypt the token, which makes it a nested JWT, or <see langword="null"/> (the
+    /// default) to leave it signed only.
+    /// </summary>
+    public JoseEncryptionCredentials? EncryptionCredentials { get; init; }
+
+    /// <summary>
+    /// Gets the scopes of the <c>scope</c> claim (<c>RFC 8693</c> §4.2), written separated by spaces, or
+    /// <see langword="null"/> (the default) for no <c>scope</c> claim.
+    /// </summary>
+    public IReadOnlyCollection<string>? Scopes { get; init; }
+
+    /// <summary>
+    /// Gets the value of the <c>auth_time</c> claim, when the resource owner authenticated, or
+    /// <see langword="null"/> (the default) for no <c>auth_time</c> claim.
+    /// </summary>
+    public DateTimeOffset? AuthenticationTime { get; init; }
+
+    /// <summary>
+    /// Gets the value of the <c>acr</c> claim, the authentication context class reference, or
+    /// <see langword="null"/> (the default) for no <c>acr</c> claim.
+    /// </summary>
+    public string? AuthenticationContextClass { get; init; }
+
+    /// <summary>
+    /// Gets the values of the <c>amr</c> claim, the authentication methods references, or <see langword="null"/> (the
+    /// default) for no <c>amr</c> claim.
+    /// </summary>
+    public IReadOnlyCollection<string>? AuthenticationMethods { get; init; }
+
+    /// <summary>
+    /// Gets the values of the <c>roles</c> claim, or <see langword="null"/> (the default) for no <c>roles</c> claim.
+    /// </summary>
+    public IReadOnlyCollection<string>? Roles { get; init; }
+
+    /// <summary>
+    /// Gets the values of the <c>groups</c> claim, or <see langword="null"/> (the default) for no <c>groups</c>
+    /// claim.
+    /// </summary>
+    public IReadOnlyCollection<string>? Groups { get; init; }
+
+    /// <summary>
+    /// Gets the values of the <c>entitlements</c> claim, or <see langword="null"/> (the default) for no
+    /// <c>entitlements</c> claim.
+    /// </summary>
+    public IReadOnlyCollection<string>? Entitlements { get; init; }
+
+    /// <summary>
+    /// Gets other claims to write, such as <c>cnf</c>. A claim that this builder writes takes the builder's value.
+    /// </summary>
+    public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
+
+    /// <summary>
+    /// Builds the <see cref="JwtEncodingParameters"/> of the access token.
+    /// </summary>
+    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="Scopes"/> holds an empty scope or one with a space.
+    /// </exception>
+    public JwtEncodingParameters Build()
+    {
+        var claims = ExtraPayloadClaims is null
+            ? new Dictionary<string, object>(StringComparer.Ordinal)
+            : new Dictionary<string, object>(ExtraPayloadClaims, StringComparer.Ordinal);
+
+        AddOptionalClaims(claims);
+
+        claims[JoseClaimNames.Payload.Sub] = Subject;
+        claims[JoseClaimNames.Payload.ClientId] = ClientId;
+        claims[JoseClaimNames.Payload.Jti] = TokenId;
+
+        return new JwtEncodingParameters
+        {
+            TokenType = JoseTokenTypes.AccessTokenJwt,
+            SigningCredentials = SigningCredentials,
+            EncryptionCredentials = EncryptionCredentials,
+            Issuer = Issuer,
+            Audience = Audience,
+            IssuedAt = IssuedAt,
+            Expires = Expires,
+            ExtraPayloadClaims = claims,
+        };
+    }
+
+    /// <summary>
+    /// Writes the optional claims that are set into <paramref name="claims"/>.
+    /// </summary>
+    /// <param name="claims">The payload claims to write into.</param>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="Scopes"/> holds an empty scope or one with a space.
+    /// </exception>
+    private void AddOptionalClaims(Dictionary<string, object> claims)
+    {
+        if (Scopes is { Count: > 0 })
+            claims[JoseClaimNames.Payload.Scope] = JoinScopes(Scopes);
+
+        if (AuthenticationTime is { } authenticationTime)
+            claims[JoseClaimNames.Payload.AuthTime] = authenticationTime.ToUnixTimeSeconds();
+
+        if (!string.IsNullOrEmpty(AuthenticationContextClass))
+            claims[JoseClaimNames.Payload.Acr] = AuthenticationContextClass;
+
+        AddValues(claims, JoseClaimNames.Payload.Amr, AuthenticationMethods);
+        AddValues(claims, JoseClaimNames.Payload.Roles, Roles);
+        AddValues(claims, JoseClaimNames.Payload.Groups, Groups);
+        AddValues(claims, JoseClaimNames.Payload.Entitlements, Entitlements);
+    }
+
+    /// <summary>
+    /// Joins <paramref name="scopes"/> with spaces, as the <c>scope</c> claim does.
+    /// </summary>
+    /// <param name="scopes">The scopes to join.</param>
+    /// <returns>The scopes separated by spaces.</returns>
+    /// <exception cref="InvalidOperationException">A scope is empty or holds a space.</exception>
+    private static string JoinScopes(IReadOnlyCollection<string> scopes)
+    {
+        foreach (var scope in scopes)
+        {
+            if (string.IsNullOrEmpty(scope) || scope.Contains(' ', StringComparison.Ordinal))
+                throw new InvalidOperationException("A scope is empty or holds a space.");
+        }
+
+        return string.Join(' ', scopes);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="values"/> as a JSON array into <paramref name="claims"/> when it holds a value.
+    /// </summary>
+    /// <param name="claims">The payload claims to write into.</param>
+    /// <param name="claimName">The name of the claim to write.</param>
+    /// <param name="values">The values of the claim, or <see langword="null"/>.</param>
+    private static void AddValues(
+        Dictionary<string, object> claims,
+        string claimName,
+        IReadOnlyCollection<string>? values
+    )
+    {
+        if (values is { Count: > 0 })
+            claims[claimName] = (string[])[.. values];
+    }
+}

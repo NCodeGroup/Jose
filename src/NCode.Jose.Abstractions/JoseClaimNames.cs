@@ -330,6 +330,12 @@ public static class JoseClaimNames
         public const string EmailVerified = "email_verified";
 
         /// <summary>
+        /// Contains a constant with the value: <c>entitlements</c> which represents the entitlements of the resource
+        /// owner that an access token carries. https://datatracker.ietf.org/doc/html/rfc9068#section-2.2.3.1
+        /// </summary>
+        public const string Entitlements = "entitlements";
+
+        /// <summary>
         /// Contains a constant with the value: <c>events</c> https://datatracker.ietf.org/doc/html/rfc8417#section-2.2
         /// </summary>
         public const string Events = "events";
@@ -356,6 +362,12 @@ public static class JoseClaimNames
         /// https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims
         /// </summary>
         public const string GivenName = "given_name";
+
+        /// <summary>
+        /// Contains a constant with the value: <c>groups</c> which represents the groups of the resource owner that an
+        /// access token carries. https://datatracker.ietf.org/doc/html/rfc9068#section-2.2.3.1
+        /// </summary>
+        public const string Groups = "groups";
 
         /// <summary>
         /// Contains a constant with the value: <c>htm</c> https://datatracker.ietf.org/doc/html/rfc9449#section-4.2
@@ -466,6 +478,12 @@ public static class JoseClaimNames
         public const string Role = "role";
 
         /// <summary>
+        /// Contains a constant with the value: <c>roles</c> which represents the roles of the resource owner that an
+        /// access token carries. https://datatracker.ietf.org/doc/html/rfc9068#section-2.2.3.1
+        /// </summary>
+        public const string Roles = "roles";
+
+        /// <summary>
         /// Contains a constant with the value: <c>s_hash</c>
         /// https://openid.net/specs/openid-financial-api-part-2-1_0.html#id-token-as-detached-signature
         /// </summary>
@@ -523,6 +541,13 @@ public static class JoseClaimNames
         /// Contains a constant with the value: <c>tid</c> which represents the unique identifier for the tenant.
         /// </summary>
         public const string Tid = "tid";
+
+        /// <summary>
+        /// Contains a constant with the value: <c>token_introspection</c> which represents the token introspection
+        /// response that a JWT introspection response carries.
+        /// https://datatracker.ietf.org/doc/html/rfc9701#section-5
+        /// </summary>
+        public const string TokenIntrospection = "token_introspection";
 
         /// <summary>
         /// Contains a constant with the value: <c>updated_at</c>

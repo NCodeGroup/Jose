@@ -35,8 +35,8 @@ public sealed class NestedCallArgumentAnalyzer : DiagnosticAnalyzer
     private const string ConditionalMetadataName = "System.Diagnostics.ConditionalAttribute";
 
     /// <summary>
-    /// The descriptor of the diagnostic that reports a call, an <see langword="await" /> or an object creation nested
-    /// in another call's arguments.
+    /// Gets the descriptor of the diagnostic that reports a call, an <see langword="await" /> or an object creation
+    /// nested in another call's arguments.
     /// </summary>
     private static DiagnosticDescriptor Rule { get; } =
         new(

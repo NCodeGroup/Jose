@@ -28,7 +28,7 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
     private const string AsyncDisposableMetadataName = "System.IAsyncDisposable";
 
     /// <summary>
-    /// The descriptor of the diagnostic that reports a synchronous disposal of an asynchronously disposable value.
+    /// Gets the descriptor of the diagnostic that reports a synchronous disposal of an asynchronously disposable value.
     /// </summary>
     private static DiagnosticDescriptor Rule { get; } =
         new(

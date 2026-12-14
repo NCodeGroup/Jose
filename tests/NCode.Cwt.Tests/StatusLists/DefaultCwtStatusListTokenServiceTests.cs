@@ -181,9 +181,11 @@ public class DefaultCwtStatusListTokenServiceTests
             TimeSpan.FromSeconds(seconds)
         );
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
             await GetService(host).IssueAsync(parameters, CancellationToken.None)
         );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

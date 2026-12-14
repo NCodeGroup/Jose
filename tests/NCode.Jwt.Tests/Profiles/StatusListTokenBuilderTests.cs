@@ -135,12 +135,14 @@ public sealed class StatusListTokenBuilderTests
         var list = CreateList();
         var timeToLive = TimeSpan.FromSeconds(seconds);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             new StatusListTokenBuilder(credentials, Issuer, Uri, list, UtcNow, Expires)
             {
                 TimeToLive = timeToLive,
             }
         );
+
+        Assert.Equal("value", exception.ParamName);
     }
 
     #endregion

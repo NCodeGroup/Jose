@@ -117,7 +117,7 @@ public sealed class StatusListTokenBuilder
         {
             if (value is { } timeToLive)
             {
-                if (timeToLive <= TimeSpan.Zero || timeToLive.Ticks % TimeSpan.TicksPerSecond != 0)
+                if (!StatusListToken.IsValidTimeToLive(timeToLive))
                     throw new ArgumentOutOfRangeException(
                         nameof(value),
                         value,

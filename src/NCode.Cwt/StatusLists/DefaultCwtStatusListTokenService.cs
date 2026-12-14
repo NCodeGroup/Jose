@@ -52,7 +52,7 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
 
         if (
             parameters.TimeToLive is { } timeToLive
-            && (timeToLive <= TimeSpan.Zero || timeToLive.Ticks % TimeSpan.TicksPerSecond != 0)
+            && !StatusListToken.IsValidTimeToLive(timeToLive)
         )
         {
             throw new ArgumentOutOfRangeException(
@@ -218,8 +218,10 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
         if (!claims.Claims.TryGetValue(CwtClaimKeys.TimeToLive, out var ttl))
             return null;
 
-        var maxSeconds = (long)TimeSpan.MaxValue.TotalSeconds;
-        if (!ttl.TryGetInt64(out var seconds) || seconds <= 0 || seconds > maxSeconds)
+        if (
+            !ttl.TryGetInt64(out var seconds)
+            || !StatusListToken.TryGetTimeToLive(seconds, out var timeToLive)
+        )
         {
             throw new StatusListException("The 'ttl' claim of the status list token is not valid.")
             {
@@ -227,7 +229,7 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
             };
         }
 
-        return TimeSpan.FromSeconds(seconds);
+        return timeToLive;
     }
 
     /// <summary>

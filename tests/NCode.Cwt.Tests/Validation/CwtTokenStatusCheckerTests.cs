@@ -371,5 +371,29 @@ public sealed class CwtTokenStatusCheckerTests : IDisposable
         Assert.Equal(CwtValidationFailureCodes.StatusListTooLarge, exception.FailureCode);
     }
 
+    [Fact]
+    public async Task CheckAsync_WhenTheIndexIsPastTheList_FailsWithAFixedReason()
+    {
+        await using var host = new CwtTestHost();
+        var listToken = await StatusListTestTokens.IssueListAsync(
+            host,
+            1,
+            [TokenStatuses.Valid],
+            CancellationToken.None
+        );
+        var check = new CwtTokenStatusCheck(
+            CreateAnsweringResolver(listToken),
+            StatusListTestTokens.ListParameters(host)
+        );
+
+        var result = await CheckAsync(host, ReferencingClaims(8), check, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            "The token's status index is past the end of its status list.",
+            result.FailureReason
+        );
+    }
+
     #endregion
 }

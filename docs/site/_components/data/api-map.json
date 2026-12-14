@@ -558,6 +558,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-certificates-x509anchoredchain",
+      "group": "ncode-jose-abstractions",
+      "type": "X509AnchoredChain",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Certificates;",
+        "public static class X509AnchoredChain"
+      ],
+      "summary": "Builds the chain of an end-entity certificate that a sender supplied, such as in a JOSE `x5c` or a COSE `x5chain` header parameter, to the trust anchors of the caller's `X509ChainPolicy` alone. Every build works on a copy of the policy, never downloads a certificate, and checks no revocation until the chain has built to an anchor, so no certificate the sender supplied makes the build fetch an address the anchors don't vouch for.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-compactjwt",
       "group": "ncode-jose-abstractions",
       "type": "CompactJwt",

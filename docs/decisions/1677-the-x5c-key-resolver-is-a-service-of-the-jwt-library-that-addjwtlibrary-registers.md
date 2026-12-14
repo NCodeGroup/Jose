@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
-- **Amends:** 1652
+- **Amends:** 1652, 1664
 
 ## Context
 
@@ -19,9 +19,8 @@ moves to the `NCode.Jwt` pair.
 builds the chain through `X509AnchoredChain` of `NCode.Jose.Abstractions`, which both JWT packages reference.
 
 Nothing in the mechanism is SD-JWT's: the resolver reads a JWS header, builds a chain and records the certificate's
-names for the JWT validator. While it lives in `NCode.Jwt.SdJwt`, a host that validates a plain JWT signed under an
-`x5c` chain, such as a client assertion or a request object, references the selective-disclosure package and calls
-`AddSdJwt` for it.
+names for the JWT validator, and a host that validates a plain JWT signed under an `x5c` chain, such as a client
+assertion or a request object, has no use for the selective-disclosure package or its `AddSdJwt`.
 [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
 places the contracts and fluent builders of JWT validation in `NCode.Jwt.Abstractions` and the key resolver among the
 implementations of `NCode.Jwt`.
@@ -32,9 +31,12 @@ implementations of `NCode.Jwt`.
 `NCode.Jwt.Validation`, and their default, `DefaultX509ChainKeyResolver`, is an internal service of `NCode.Jwt` that
 `AddJwtLibrary` registers, so any JWT takes its key from `x5c` without `NCode.Jwt.SdJwt`.**
 
-1. **Amends ADR-1652 decision 3.** The resolver is `NCode.Jwt`'s, not `NCode.Jwt.SdJwt`'s, and reads the header,
-   builds the chain and answers the key as that decision says, for any JWT. The SD-JWT verifier takes it through the
-   issuer-signed JWT's parameters, as it takes any key resolution, and `AddSdJwt` registers no resolver of its own.
+1. **Amends ADR-1652 decision 3 and ADR-1664's consequences.** The resolver is `NCode.Jwt`'s, not
+   `NCode.Jwt.SdJwt`'s, and reads the header, builds the chain and answers the key as ADR-1652 decision 3 says, for
+   any JWT. ADR-1664's consequences leave to a record of its own whether the resolver and `UseX509CertificateChain`
+   stay in `NCode.Jwt.SdJwt`; this record places them in the `NCode.Jwt` pair. The SD-JWT verifier takes the resolver
+   through the issuer-signed JWT's parameters, as it takes any key resolution, and `AddSdJwt` registers no resolver of
+   its own.
 2. **The contracts.** `IX509ChainKeyResolver` and `X509ChainKeyResolverExtensions` sit beside `X509ChainIssuer` and
    `X509ChainIssuerRequirement` in `NCode.Jwt.Validation`, so one namespace holds the mechanism's contract, its record
    and its requirement. `UseX509CertificateChain` is a fluent builder of the parameters, which ADR-1154 places in the
@@ -73,7 +75,7 @@ implementations of `NCode.Jwt`.
 - [ADR-1664](1664-a-jwt-whose-key-comes-from-an-x5c-chain-has-its-iss-bound-to-the-certificate-by-a-requirement-of-the-jwt-validator.md)
   and
   [ADR-1668](1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md)
-  — the binding of `iss` and the build of the chain
+  — the binding of `iss`, whose consequences this record amends, and the build of the chain
 - [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
   — where the contracts and implementations of JWT validation live
 - `src/NCode.Jwt.Abstractions/Validation/IX509ChainKeyResolver.cs` and

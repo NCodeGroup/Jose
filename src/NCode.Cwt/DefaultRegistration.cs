@@ -1,10 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Cose;
 using NCode.Cwt.Issuance;
+using NCode.Cwt.Telemetry;
 using NCode.Cwt.Validation;
 using NCode.Registration;
 
@@ -30,6 +33,13 @@ public static class DefaultRegistration
         {
             var serviceCollection = builder.ServiceCollection;
             var newBuilder = builder.NewBuilder<CwtLibrary>();
+
+            // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
+            serviceCollection.TryAddSingleton(static serviceProvider =>
+            {
+                var meterFactory = serviceProvider.GetService<IMeterFactory>();
+                return new CwtMetrics(meterFactory);
+            });
 
             serviceCollection.TryAddSingleton<ICwtIssuer, DefaultCwtIssuer>();
             serviceCollection.TryAddSingleton<ICwtValidator, DefaultCwtValidator>();

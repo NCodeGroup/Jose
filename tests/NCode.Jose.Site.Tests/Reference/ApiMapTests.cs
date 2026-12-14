@@ -79,6 +79,8 @@ public partial class ApiMapTests
     private static Dictionary<string, string> TypePages { get; } =
         new(StringComparer.Ordinal)
         {
+            ["NCode.Cose.CoseTelemetry"] = TelemetryPage,
+            ["NCode.Cwt.CwtTelemetry"] = TelemetryPage,
             ["NCode.Jose.DPoP.DPoPNonceOptions"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,

@@ -3,7 +3,9 @@
 
 using System.Formats.Cbor;
 using NCode.Cose;
+using NCode.Cose.Algorithms;
 using NCode.Cwt.Claims;
+using NCode.Cwt.Telemetry;
 using NCode.Jose.Time;
 using NCode.Secrets.Keys;
 
@@ -15,14 +17,111 @@ namespace NCode.Cwt.Validation;
 /// claims, which are read from verified content alone.
 /// </summary>
 // See ADR-1410.
-internal class DefaultCwtValidator(ICoseSerializer serializer, TimeProvider timeProvider)
-    : ICwtValidator
+internal class DefaultCwtValidator(
+    ICoseSerializer serializer,
+    TimeProvider timeProvider,
+    ICoseAlgorithmCatalog algorithmCatalog,
+    CwtMetrics metrics
+) : ICwtValidator
 {
     private ICoseSerializer Serializer { get; } = serializer;
     private TimeProvider TimeProvider { get; } = timeProvider;
 
+    /// <summary>
+    /// Gets the registered COSE algorithms.
+    /// </summary>
+    private ICoseAlgorithmCatalog AlgorithmCatalog { get; } = algorithmCatalog;
+
+    /// <summary>
+    /// Gets the <see cref="CwtMetrics"/> that records each validation's duration and span.
+    /// </summary>
+    private CwtMetrics Metrics { get; } = metrics;
+
     /// <inheritdoc />
-    public async ValueTask<CwtValidationResult> ValidateAsync(
+    // One check, and no extra state machine when nothing listens (ADR-1639).
+    public ValueTask<CwtValidationResult> ValidateAsync(
+        ReadOnlyMemory<byte> token,
+        CwtValidationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Validate.IsEnabled)
+            return ValidateTokenAsync(token, parameters, cancellationToken);
+
+        return ValidateMeasuredAsync(token, parameters, cancellationToken);
+    }
+
+    // A rejected token is recorded by its result's failure code (ADR-1637 decision 4, ADR-1638 decision 3).
+    /// <summary>
+    /// Validates a token and records the validation's duration and span inside this asynchronous method, so the
+    /// caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The result of the validation.</returns>
+    private async ValueTask<CwtValidationResult> ValidateMeasuredAsync(
+        ReadOnlyMemory<byte> token,
+        CwtValidationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetAlgorithmTag(token, parameters);
+        var measurement = Metrics.Validate.Start(algorithm);
+        CwtValidationResult result;
+        try
+        {
+            result = await ValidateTokenAsync(token, parameters, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        if (result.IsValid)
+            measurement.RecordSuccess();
+        else
+            measurement.RecordFailure(result.FailureCode);
+
+        return result;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the algorithm of a token's outermost layer, or <see cref="CwtMetrics.Other"/>.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The parameters, or <see langword="null"/>.</param>
+    /// <returns>The registered algorithm's name, or <see cref="CwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(ReadOnlyMemory<byte> token, CwtValidationParameters? parameters)
+    {
+        var untaggedMessageType = parameters?.UntaggedMessageType;
+        CoseMessageInfo info;
+        try
+        {
+            var message = RemoveCwtTag(token);
+            info = Serializer.Inspect(message, untaggedMessageType);
+        }
+        catch (Exception)
+        {
+            // A token that doesn't parse names no algorithm; the validation reports why.
+            return CwtMetrics.Other;
+        }
+
+        return CwtMetrics.GetHeaderAlgorithmTag(AlgorithmCatalog, info.ProtectedHeaders);
+    }
+
+    /// <summary>
+    /// Validates a token: checks the parameters, then reads the token in the fixed order this class gives, and reports
+    /// a rejected token by its failure code in the result.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The result of the validation.</returns>
+    private async ValueTask<CwtValidationResult> ValidateTokenAsync(
         ReadOnlyMemory<byte> token,
         CwtValidationParameters parameters,
         CancellationToken cancellationToken

@@ -7,6 +7,7 @@ using NCode.Cose.Cbor;
 using NCode.Cose.Messages;
 using NCode.Cose.Options;
 using NCode.Cose.Randomness;
+using NCode.Cose.Telemetry;
 using NCode.Secrets.KeyMaterial;
 
 namespace NCode.Cose;
@@ -20,7 +21,8 @@ internal partial class DefaultCoseSerializer(
     ISecretKeyFactory secretKeyFactory,
     ICoseRandomSource randomSource,
     IOptions<CoseOptions> options,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    CoseMetrics metrics
 ) : ICoseSerializer
 {
     private ICoseAlgorithmCatalog AlgorithmCatalog { get; } = algorithmCatalog;
@@ -32,6 +34,11 @@ internal partial class DefaultCoseSerializer(
     private CoseOptions Options { get; } = options.Value;
 
     private TimeProvider TimeProvider { get; } = timeProvider;
+
+    /// <summary>
+    /// Gets the <see cref="CoseMetrics"/> that records each operation's duration and span.
+    /// </summary>
+    private CoseMetrics Metrics { get; } = metrics;
 
     /// <inheritdoc />
     public CoseMessageInfo Inspect(

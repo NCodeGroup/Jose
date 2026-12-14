@@ -12,9 +12,9 @@ namespace NCode.Jose.Discovery.Telemetry;
 /// </summary>
 // See ADR-1635 to ADR-1638.
 // OutcomeAttribute, ErrorTypeAttribute, Success, Failure and Other are NCode.Jose's JoseMetrics constants of the same
-// names, which JwtMetrics in NCode.Jwt and SdJwtMetrics in NCode.Jwt.SdJwt copy too, one vocabulary for every package
-// (ADR-1636 decision 6): a change to one is made to all four. This package keeps its own copy for the reason JwtMetrics
-// gives.
+// names, which JwtMetrics in NCode.Jwt, SdJwtMetrics in NCode.Jwt.SdJwt, CoseMetrics in NCode.Cose and CwtMetrics in
+// NCode.Cwt copy too, one vocabulary for every package (ADR-1636 decision 6): a change to one is made to all six. This
+// package keeps its own copy for the reason JwtMetrics gives.
 internal sealed class DiscoveryMetrics
 {
     /// <summary>

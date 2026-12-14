@@ -14,8 +14,15 @@ namespace NCode.Cose;
 
 internal partial class DefaultCoseSerializer
 {
-    /// <inheritdoc />
-    public async ValueTask<byte[]> EncodeSign1Async(
+    /// <summary>
+    /// Signs content as a <c>COSE_Sign1</c> message.
+    /// </summary>
+    /// <param name="content">The content.</param>
+    /// <param name="credentials">The signing key and its signature algorithm.</param>
+    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The encoded message.</returns>
+    private async ValueTask<byte[]> EncodeSign1MessageAsync(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
         CoseEncodingOptions options,
@@ -56,8 +63,15 @@ internal partial class DefaultCoseSerializer
         );
     }
 
-    /// <inheritdoc />
-    public async ValueTask<byte[]> EncodeSignAsync(
+    /// <summary>
+    /// Signs content as a <c>COSE_Sign</c> message with one signature per signer.
+    /// </summary>
+    /// <param name="content">The content.</param>
+    /// <param name="signers">The signers; at least one.</param>
+    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The encoded message.</returns>
+    private async ValueTask<byte[]> EncodeSignMessageAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
         CoseEncodingOptions options,
@@ -127,8 +141,14 @@ internal partial class DefaultCoseSerializer
         );
     }
 
-    /// <inheritdoc />
-    public CoseVerifiedMessage Verify(
+    /// <summary>
+    /// Verifies a signed or authenticated message and returns its content. The algorithm must be one the caller permits
+    /// and must be protected, and the signature or authentication code must verify with one of the caller's keys.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <returns>The verified message.</returns>
+    private CoseVerifiedMessage VerifyMessage(
         ReadOnlyMemory<byte> message,
         CoseVerificationParameters parameters
     )

@@ -170,7 +170,10 @@ public sealed class LogoutTokenProfileExtensionsTests
         );
 
         var requirement = Assert.Single(parameters.Requirements.OfType<TokenTypeRequirement>());
-        Assert.Equal([JoseTokenTypes.LogoutJwt, JoseTokenTypes.Jwt], requirement.ValidTokenTypes);
+        Assert.True(
+            requirement.ValidTokenTypes.SetEquals([JoseTokenTypes.LogoutJwt, JoseTokenTypes.Jwt]),
+            "The requirement accepts other types than the logout type and JWT."
+        );
         Assert.False(requirement.RequireTokenType);
     }
 

@@ -177,9 +177,12 @@ public sealed class ClientAssertionProfileExtensionsTests
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
 
         var requirement = Assert.Single(parameters.Requirements.OfType<TokenTypeRequirement>());
-        Assert.Equal(
-            [JoseTokenTypes.ClientAuthenticationJwt, JoseTokenTypes.Jwt],
-            requirement.ValidTokenTypes
+        Assert.True(
+            requirement.ValidTokenTypes.SetEquals([
+                JoseTokenTypes.ClientAuthenticationJwt,
+                JoseTokenTypes.Jwt,
+            ]),
+            "The requirement accepts other types than the client authentication type and JWT."
         );
         Assert.False(requirement.RequireTokenType);
     }

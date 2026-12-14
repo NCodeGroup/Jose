@@ -15,6 +15,10 @@
 *REMOVED*NCode.Jwt.Validation.JwtValidationParameters.ValidationKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>?
 *REMOVED*NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseDecryptionKeys(System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseValidationKeys(System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
+*REMOVED*NCode.Jwt.Validation.TokenTypeRequirement.Deconstruct(out System.Collections.Generic.IReadOnlyCollection<string!>! ValidTokenTypes) -> void
+*REMOVED*NCode.Jwt.Validation.TokenTypeRequirement.TokenTypeRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! ValidTokenTypes) -> void
+*REMOVED*NCode.Jwt.Validation.TokenTypeRequirement.ValidTokenTypes.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+*REMOVED*NCode.Jwt.Validation.TokenTypeRequirement.ValidTokenTypes.init -> void
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseDecryptionKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseValidationKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Jose.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>!>
@@ -316,6 +320,8 @@ NCode.Jwt.Validation.TokenStatusRequirement.StatusListTokenParameters.get -> NCo
 NCode.Jwt.Validation.TokenStatusRequirement.TokenStatusRequirement(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> void
 NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.get -> bool
 NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.init -> void
+NCode.Jwt.Validation.TokenTypeRequirement.TokenTypeRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! validTokenTypes) -> void
+NCode.Jwt.Validation.TokenTypeRequirement.ValidTokenTypes.get -> System.Collections.Frozen.FrozenSet<string!>!
 NCode.Jwt.Validation.TrustedAudienceRequirement
 NCode.Jwt.Validation.TrustedAudienceRequirement.<Clone>$() -> NCode.Jwt.Validation.TrustedAudienceRequirement!
 NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(NCode.Jwt.Validation.TrustedAudienceRequirement? other) -> bool

@@ -1,6 +1,6 @@
 # 1651. A token's status is read through a resolver the caller supplies, and a status list counts only when its token verifies and its sub equals the URI
 
-- **Status:** Accepted (amended by 1661)
+- **Status:** Accepted (amended by 1662)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 

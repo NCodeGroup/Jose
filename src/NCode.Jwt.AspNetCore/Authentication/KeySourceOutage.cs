@@ -9,7 +9,7 @@ using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3, ADR-1630 decision 6 and ADR-1661.
+// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3, ADR-1630 decision 6 and ADR-1662.
 /// <summary>
 /// Recognizes a failure that an outage of the key source, the replay cache, the nonce service or a status list caused,
 /// and writes the problem details body that answers it.

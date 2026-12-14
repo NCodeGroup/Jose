@@ -58,22 +58,30 @@ public class CachedStatusListTokenTests
     #region Create Tests
 
     [Fact]
-    public void Create_WhenTheTokenStatesATtl_ExpiresAfterItAndKeepsTheETag()
+    public void Create_WhenTheTokenStatesATtl_ExpiresAfterIt()
     {
-        var cached = Create(
-            $$"""{"exp":{{Exp(TimeSpan.FromDays(1))}},"ttl":300}""",
-            etag: "\"v1\""
-        );
+        var cached = Create($$"""{"exp":{{Exp(TimeSpan.FromDays(1))}},"ttl":300}""");
 
         Assert.Equal(Now.AddMinutes(5), cached.ExpiresAt);
         Assert.Equal(cached.ExpiresAt, cached.StaleUntil);
+    }
+
+    [Fact]
+    public void Create_WhenTheAnswerHasAnETag_KeepsIt()
+    {
+        var cached = Create("""{"ttl":300}""", etag: "\"v1\"");
+
         Assert.Equal("\"v1\"", cached.ETag);
     }
 
     [Theory]
     [InlineData(10, 60)]
+    [InlineData(59, 60)]
+    [InlineData(60, 60)]
+    [InlineData(3600, 3600)]
+    [InlineData(3601, 3600)]
     [InlineData(7200, 3600)]
-    public void Create_WhenTheTtlIsOutsideTheBounds_HoldsItBetweenThem(
+    public void Create_WhenTheTtlIsAtOrPastABound_HoldsItBetweenThem(
         int ttlSeconds,
         int expectedSeconds
     )

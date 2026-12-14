@@ -614,6 +614,41 @@ public class CoseSerializerTelemetryTests : IDisposable
     }
 
     [Fact]
+    public async Task Verify_WhenTheCertificateChainIsUntrusted_RecordsItsFailureCode()
+    {
+        using var certificates = new CoseTestCertificates();
+        await using var host = new CoseTestHost();
+        var key = certificates.CreateSigningKey(host.KeyFactory, certificates.Leaf);
+        var message = await host.Serializer.EncodeSign1Async(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.Es256),
+            new CoseEncodingOptions { CertificateHeaders = CoseCertificateHeaders.ProtectedChain },
+            CancellationToken.None
+        );
+        var policy = certificates.CreatePolicy();
+        policy.CustomTrustStore.Clear();
+        policy.CustomTrustStore.Add(certificates.SelfIssuedLeaf);
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [],
+            CertificateChainPolicy = policy,
+        };
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Verify(message, parameters)
+        );
+
+        Assert.Equal(CoseFailureCodes.UntrustedCertificate, exception.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify");
+        Assert.Equal("untrusted_certificate", tags["error.type"]);
+        Assert.Equal("untrusted_certificate", span.GetTagItem("error.type"));
+    }
+
+    [Fact]
     public async Task Verify_WhenTheSignatureFails_RecordsNoMessageKeyOrExceptionText()
     {
         await using var host = new CoseTestHost();

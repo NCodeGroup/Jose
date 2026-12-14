@@ -1,9 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Text.Json;
-using NCode.Jose.Json;
-
 namespace NCode.Jwt.Validation;
 
 /// <summary>
@@ -15,15 +12,6 @@ namespace NCode.Jwt.Validation;
 internal class AnyRequiredClaimRequirementHandler
     : JwtValidationHandler<AnyRequiredClaimRequirement>
 {
-    /// <summary>
-    /// Determines whether a claim's value is <c>null</c>, undefined or an empty string.
-    /// </summary>
-    /// <param name="claim">The claim's value.</param>
-    /// <returns><see langword="true"/> when the claim is null or empty; otherwise, <see langword="false"/>.</returns>
-    private static bool IsNullOrEmpty(JsonElement claim) =>
-        claim.IsNullOrUndefined()
-        || (claim.ValueKind == JsonValueKind.String && claim.ValueEquals(string.Empty));
-
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(
         JwtValidationContext context,
@@ -40,7 +28,7 @@ internal class AnyRequiredClaimRequirementHandler
             if (!payload.TryGetProperty(claimName, out var claim))
                 continue;
 
-            if (IsNullOrEmpty(claim))
+            if (ClaimValues.IsNullOrEmpty(claim))
             {
                 context.Fail(
                     JwtValidationFailureCodes.InvalidClaim,

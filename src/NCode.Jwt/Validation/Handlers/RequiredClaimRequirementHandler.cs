@@ -1,9 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Text.Json;
-using NCode.Jose.Json;
-
 namespace NCode.Jwt.Validation;
 
 /// <summary>
@@ -24,7 +21,10 @@ internal sealed class RequiredClaimRequirementHandler
         cancellationToken.ThrowIfCancellationRequested();
 
         var payload = context.DecodedJwt.Payload;
-        if (!payload.TryGetProperty(requirement.ClaimName, out var claim) || IsMissing(claim))
+        if (
+            !payload.TryGetProperty(requirement.ClaimName, out var claim)
+            || ClaimValues.IsNullOrEmpty(claim)
+        )
         {
             context.Fail(
                 JwtValidationFailureCodes.MissingRequiredClaim,
@@ -45,13 +45,4 @@ internal sealed class RequiredClaimRequirementHandler
         context.Succeed(requirement);
         return ValueTask.CompletedTask;
     }
-
-    /// <summary>
-    /// Determines whether a claim's value counts as missing: <c>null</c>, undefined or an empty string.
-    /// </summary>
-    /// <param name="claim">The claim's value.</param>
-    /// <returns><see langword="true"/> when the claim counts as missing; otherwise, <see langword="false"/>.</returns>
-    private static bool IsMissing(JsonElement claim) =>
-        claim.IsNullOrUndefined()
-        || (claim.ValueKind == JsonValueKind.String && claim.ValueEquals(string.Empty));
 }

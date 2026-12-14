@@ -1,11 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Formats.Cbor;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Claims;
 using NCode.Cwt.Telemetry;
+using NCode.Cwt.Tokens;
 using NCode.Jose.Time;
 using NCode.Secrets.Keys;
 
@@ -101,7 +101,7 @@ internal class DefaultCwtValidator(
         CoseMessageInfo info;
         try
         {
-            var message = RemoveCwtTag(token);
+            var message = CwtTagging.RemoveTag(token);
             info = Serializer.Inspect(message, untaggedMessageType);
         }
         catch (Exception)
@@ -147,7 +147,7 @@ internal class DefaultCwtValidator(
         CancellationToken cancellationToken
     )
     {
-        var message = RemoveCwtTag(token);
+        var message = CwtTagging.RemoveTag(token);
         var info = Serializer.Inspect(message, parameters.UntaggedMessageType);
 
         CoseVerifiedMessage? decryption = null;
@@ -346,33 +346,6 @@ internal class DefaultCwtValidator(
                 "When decryption keys are given, at least one valid content encryption algorithm must be named.",
                 nameof(parameters)
             );
-    }
-
-    private static ReadOnlyMemory<byte> RemoveCwtTag(ReadOnlyMemory<byte> token)
-    {
-        try
-        {
-            var reader = new CborReader(token, CborConformanceMode.Strict);
-            if (
-                reader.PeekState() == CborReaderState.Tag
-                && (ulong)reader.PeekTag() == CwtConstants.Tag
-            )
-            {
-                reader.ReadTag();
-                return token[^reader.BytesRemaining..];
-            }
-
-            return token;
-        }
-        catch (Exception exception)
-            when (exception is CborContentException or InvalidOperationException)
-        {
-            throw new CoseException(
-                CoseFailureCodes.InvalidMessage,
-                "The token is not a well-formed CBOR data item.",
-                exception
-            );
-        }
     }
 
     private static async ValueTask<IReadOnlyCollection<SecretKey>> ResolveKeysAsync(

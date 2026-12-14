@@ -6,6 +6,7 @@ using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Cwt.Claims;
 using NCode.Cwt.Telemetry;
+using NCode.Cwt.Tokens;
 
 namespace NCode.Cwt.Issuance;
 
@@ -23,9 +24,6 @@ internal class DefaultCwtIssuer(
     CwtMetrics metrics
 ) : ICwtIssuer
 {
-    // Major type 6 with a one-byte argument (RFC 8949 §3.1), which carries tag 61.
-    private const byte CborTagWithOneByteArgument = 0xD8;
-
     private ICoseSerializer Serializer { get; } = serializer;
     private ICoseKeyConverter KeyConverter { get; } = keyConverter;
     private TimeProvider TimeProvider { get; } = timeProvider;
@@ -148,9 +146,7 @@ internal class DefaultCwtIssuer(
             token = Serializer.EncodeEncrypt(authenticated, recipients, encryptionOptions);
         }
 
-        return parameters.WriteCwtTag
-            ? [CborTagWithOneByteArgument, (byte)CwtConstants.Tag, .. token]
-            : token;
+        return parameters.WriteCwtTag ? CwtTagging.AddTag(token) : token;
     }
 
     private static void Validate(CwtIssuanceParameters parameters)

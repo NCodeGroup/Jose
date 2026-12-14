@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Formats.Cbor;
+using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cwt.Issuance;
 using NCode.Cwt.Validation;
@@ -63,7 +64,8 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
         }
 
         var encodedStatusList = EncodeStatusList(parameters.StatusList);
-        var additionalClaims = new Dictionary<CoseLabel, CoseValue>
+        var claimCount = parameters.TimeToLive is null ? 1 : 2;
+        var additionalClaims = new Dictionary<CoseLabel, CoseValue>(claimCount)
         {
             [CwtClaimKeys.StatusList] = CoseValue.FromEncodedValue(encodedStatusList),
         };
@@ -195,13 +197,14 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
     /// <returns>The encoded map.</returns>
     private static byte[] EncodeStatusList(TokenStatusList statusList)
     {
-        var compressed = statusList.Compress();
+        using var compressed = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        statusList.Compress(compressed);
         var writer = new CborWriter(CborConformanceMode.Strict);
         writer.WriteStartMap(2);
         writer.WriteTextString(StatusListMemberNames.Bits);
         writer.WriteUInt32((uint)statusList.Bits);
         writer.WriteTextString(StatusListMemberNames.Lst);
-        writer.WriteByteString(compressed);
+        writer.WriteByteString(compressed.WrittenSpan);
         writer.WriteEndMap();
         return writer.Encode();
     }

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using NCode.Buffers;
 using NCode.Jose.StatusLists;
 
@@ -8,6 +9,13 @@ namespace NCode.Jose.Tests.StatusLists;
 
 public class TokenStatusListTests
 {
+    private static byte[] Compress(TokenStatusList list)
+    {
+        var writer = BufferFactory.CreateArrayBufferWriter();
+        list.Compress(writer);
+        return writer.WrittenSpan.ToArray();
+    }
+
     #region Constructor Tests
 
     [Theory]
@@ -243,10 +251,43 @@ public class TokenStatusListTests
     {
         var list = new TokenStatusList(1, 16);
 
-        var compressed = list.Compress();
+        var compressed = Compress(list);
 
         Assert.Equal(0x78, compressed[0]);
         Assert.Equal(0xDA, compressed[1]);
+    }
+
+    [Fact]
+    public void Compress_WhenTheDestinationHoldsBytes_AppendsAfterThem()
+    {
+        var list = new TokenStatusList(1, 16);
+        list.SetStatus(3, TokenStatuses.Invalid);
+        var writer = BufferFactory.CreateArrayBufferWriter();
+        byte[] prefix = [0xAA];
+        writer.Write(prefix);
+
+        list.Compress(writer);
+
+        var written = writer.WrittenSpan.ToArray();
+        Assert.Equal(0xAA, written[0]);
+        Assert.Equal(0x78, written[1]);
+        Assert.Equal(0xDA, written[2]);
+        var actual = TokenStatusList.Decompress(
+            1,
+            written.AsSpan(1),
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+        Assert.Equal(TokenStatuses.Invalid, actual.GetStatus(3));
+    }
+
+    [Fact]
+    public void Compress_WhenTheDestinationIsNull_ThrowsArgumentNullException()
+    {
+        var list = new TokenStatusList(1, 16);
+
+        var exception = Assert.Throws<ArgumentNullException>(() => list.Compress(null!));
+
+        Assert.Equal("destination", exception.ParamName);
     }
 
     #endregion
@@ -266,7 +307,7 @@ public class TokenStatusListTests
             list.SetStatus(index, (byte)(index * 31 % 256));
         }
 
-        var compressed = list.Compress();
+        var compressed = Compress(list);
         var actual = TokenStatusList.Decompress(
             8,
             compressed,
@@ -339,7 +380,7 @@ public class TokenStatusListTests
             list.SetStatus(index, (byte)(index % modulus));
         }
 
-        var compressed = list.Compress();
+        var compressed = Compress(list);
         var actual = TokenStatusList.Decompress(
             bits,
             compressed,
@@ -396,7 +437,7 @@ public class TokenStatusListTests
     public void Decompress_WhenTheListExceedsTheDefaultLimit_ThrowsStatusListTooLarge()
     {
         const int sixteenMebibytes = 16 * 1024 * 1024;
-        var compressed = new TokenStatusList(8, sixteenMebibytes).Compress();
+        var compressed = Compress(new TokenStatusList(8, sixteenMebibytes));
 
         var exception = Assert.Throws<StatusListException>(() =>
             TokenStatusList.Decompress(
@@ -413,7 +454,7 @@ public class TokenStatusListTests
     public void Decompress_WhenTheListIsExactlyTheLimit_ReadsIt()
     {
         const int size = 4096;
-        var compressed = new TokenStatusList(8, size).Compress();
+        var compressed = Compress(new TokenStatusList(8, size));
 
         var list = TokenStatusList.Decompress(8, compressed, size);
 
@@ -424,7 +465,7 @@ public class TokenStatusListTests
     public void Decompress_WhenTheListExceedsTheLimitByOne_ThrowsStatusListTooLarge()
     {
         const int size = 4096;
-        var compressed = new TokenStatusList(8, size).Compress();
+        var compressed = Compress(new TokenStatusList(8, size));
 
         var exception = Assert.Throws<StatusListException>(() =>
             TokenStatusList.Decompress(8, compressed, size - 1)

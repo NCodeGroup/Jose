@@ -191,7 +191,7 @@ NCode.Jose.StatusLists.TokenStatuses
 NCode.Jose.StatusLists.TokenStatusList
 NCode.Jose.StatusLists.TokenStatusList.Add(byte status) -> long
 NCode.Jose.StatusLists.TokenStatusList.Bits.get -> int
-NCode.Jose.StatusLists.TokenStatusList.Compress() -> byte[]!
+NCode.Jose.StatusLists.TokenStatusList.Compress(System.Buffers.IBufferWriter<byte>! destination) -> void
 NCode.Jose.StatusLists.TokenStatusList.Count.get -> long
 NCode.Jose.StatusLists.TokenStatusList.GetStatus(long index) -> byte
 NCode.Jose.StatusLists.TokenStatusList.SetStatus(long index, byte status) -> void

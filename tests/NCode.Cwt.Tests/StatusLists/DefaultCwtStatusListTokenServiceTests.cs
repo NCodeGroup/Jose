@@ -3,6 +3,7 @@
 
 using System.Formats.Cbor;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Issuance;
@@ -58,6 +59,13 @@ public class DefaultCwtStatusListTokenServiceTests
         }
 
         return list;
+    }
+
+    private static byte[] Compress(TokenStatusList list)
+    {
+        var writer = BufferFactory.CreateArrayBufferWriter();
+        list.Compress(writer);
+        return writer.WrittenSpan.ToArray();
     }
 
     #region IssueAsync Tests
@@ -243,7 +251,7 @@ public class DefaultCwtStatusListTokenServiceTests
 
     private static Dictionary<CoseLabel, CoseValue> CreateValidClaims()
     {
-        var compressed = CreateOneBitExample().Compress();
+        var compressed = Compress(CreateOneBitExample());
         var encoded = EncodeStatusList(1, compressed);
         return new Dictionary<CoseLabel, CoseValue>
         {
@@ -372,7 +380,7 @@ public class DefaultCwtStatusListTokenServiceTests
     public async Task ReadAsync_WhenBitsIsNotSupported_FailsWithInvalidStatusList()
     {
         await using var host = new CwtTestHost();
-        var compressed = CreateOneBitExample().Compress();
+        var compressed = Compress(CreateOneBitExample());
         var claims = new Dictionary<CoseLabel, CoseValue>
         {
             [CwtClaimKeys.StatusList] = CoseValue.FromEncodedValue(EncodeStatusList(3, compressed)),

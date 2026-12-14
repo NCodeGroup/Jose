@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Buffers.Binary;
 using System.IO.Compression;
 using JetBrains.Annotations;
@@ -205,20 +206,26 @@ public sealed class TokenStatusList
 
     /// <summary>
     /// Compresses the list as a zlib stream (RFC 1950) of DEFLATE (RFC 1951) at the smallest size, the form of the
-    /// <c>lst</c> member of draft-ietf-oauth-status-list-21 §4.1.
+    /// <c>lst</c> member of draft-ietf-oauth-status-list-21 §4.1, and appends it to <paramref name="destination"/>.
+    /// The stream holds the first <c>ceil(Count * Bits / 8)</c> bytes of the list.
     /// </summary>
-    /// <returns>The compressed bytes of the first <c>ceil(Count * Bits / 8)</c> bytes of the list.</returns>
+    /// <param name="destination">The writer that receives the compressed bytes.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="destination"/> is <see langword="null"/>.</exception>
     // See ADR-1650 decision 2.
-    public byte[] Compress()
+    public void Compress(IBufferWriter<byte> destination)
     {
+        ArgumentNullException.ThrowIfNull(destination);
+
         var byteCount = GetByteCount(Count, Bits);
-        using var output = new MemoryStream();
+
+        // A status list holds no secret, so its scratch stream isn't sensitive.
+        using var output = BufferFactory.CreatePooledStream(isSensitive: false);
         using (var zlib = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
         {
             zlib.Write(Bytes, 0, byteCount);
         }
 
-        return output.ToArray();
+        destination.Write(output.WrittenSpan);
     }
 
     /// <summary>

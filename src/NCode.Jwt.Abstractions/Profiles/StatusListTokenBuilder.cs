@@ -58,7 +58,9 @@ public sealed class StatusListTokenBuilder
                 nameof(expires)
             );
 
-        var compressed = statusList.Compress();
+        // A status list holds no secret, so its scratch writer isn't sensitive.
+        using var compressedWriter = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        statusList.Compress(compressedWriter);
 
         SigningCredentials = signingCredentials;
         Issuer = issuer;
@@ -66,7 +68,7 @@ public sealed class StatusListTokenBuilder
         IssuedAt = issuedAt;
         Expires = expires;
         Bits = statusList.Bits;
-        CompressedStatusList = compressed;
+        CompressedStatusList = compressedWriter.WrittenSpan.ToArray();
     }
 
     /// <summary>
@@ -140,12 +142,13 @@ public sealed class StatusListTokenBuilder
             CompressedStatusList.Span,
             BinaryTextFormat.Base64UrlStrict
         );
-        var statusList = new Dictionary<string, object>(StringComparer.Ordinal)
+        var statusList = new Dictionary<string, object>(2, StringComparer.Ordinal)
         {
             [StatusListMemberNames.Bits] = Bits,
             [StatusListMemberNames.Lst] = lst,
         };
-        var claims = new Dictionary<string, object>(StringComparer.Ordinal)
+        var claimCount = TimeToLive is null ? 2 : 3;
+        var claims = new Dictionary<string, object>(claimCount, StringComparer.Ordinal)
         {
             [JoseClaimNames.Payload.Sub] = Uri,
             [JoseClaimNames.Payload.StatusList] = statusList,

@@ -108,7 +108,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         )
         {
             var lst = BinaryTextEncoding.EncodeToString(
-                CreateList().Compress(),
+                Compress(CreateList()),
                 BinaryTextFormat.Base64UrlStrict
             );
             var claims = new Dictionary<string, object>(StringComparer.Ordinal)
@@ -135,6 +135,13 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
                 .GetRequiredService<IJwtEncoder>()
                 .EncodeAsync(parameters, cancellationToken);
         }
+    }
+
+    private static byte[] Compress(TokenStatusList list)
+    {
+        var writer = BufferFactory.CreateArrayBufferWriter();
+        list.Compress(writer);
+        return writer.WrittenSpan.ToArray();
     }
 
     private static TokenStatusList CreateList()
@@ -166,7 +173,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     private static JsonObject CreatePayload()
     {
         var lst = BinaryTextEncoding.EncodeToString(
-            CreateList().Compress(),
+            Compress(CreateList()),
             BinaryTextFormat.Base64UrlStrict
         );
         return new JsonObject

@@ -47,6 +47,8 @@ public interface ICwtStatusListTokenService
     /// <param name="maxDecompressedSizeBytes">The most bytes the list may hold after decompression; at least 1.</param>
     /// <param name="cancellationToken">A token that cancels the read.</param>
     /// <returns>The status list token that was read.</returns>
+    /// <remarks>The method reads <paramref name="token"/> only until the returned task completes and keeps no
+    /// reference to it, so a caller may return a pooled buffer then.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="parameters"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDecompressedSizeBytes"/> is less than 1.
     /// </exception>

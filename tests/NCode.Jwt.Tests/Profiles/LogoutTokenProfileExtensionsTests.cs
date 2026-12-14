@@ -5,7 +5,6 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -61,18 +60,12 @@ public sealed class LogoutTokenProfileExtensionsTests
         CancellationToken cancellationToken
     )
     {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                out var algorithm
-            )
-        );
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var encodingParameters = new JwtEncodingParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
-            SigningCredentials = new JoseSigningCredentials(key, algorithm),
+            SigningCredentials = credentials,
             ExtraPayloadClaims = claims,
         };
 

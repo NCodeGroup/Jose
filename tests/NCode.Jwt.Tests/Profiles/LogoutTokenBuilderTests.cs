@@ -1,15 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -396,17 +393,8 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenSignedAndValidated_IsValidAndReadsBackTheClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        var credentials = ProfileTestKeys.CreateSigningCredentials(
-            provider,
-            key,
-            AlgorithmCodes.DigitalSignature.HmacSha256
-        );
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",

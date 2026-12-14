@@ -1,15 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -73,24 +69,13 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(64)
-            );
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                out var algorithm
-            )
-        );
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var encodingParameters = new JwtEncodingParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
-            SigningCredentials = new JoseSigningCredentials(key, algorithm),
+            SigningCredentials = credentials,
             ExtraPayloadClaims = claims,
         };
         var token = await provider

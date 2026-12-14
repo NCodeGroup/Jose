@@ -3,7 +3,6 @@
 
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
@@ -11,8 +10,6 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -665,17 +662,8 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenEncodedAndValidated_IsValidAndReadsBackTheClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        var credentials = ProfileTestKeys.CreateSigningCredentials(
-            provider,
-            key,
-            AlgorithmCodes.DigitalSignature.HmacSha256
-        );
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var timeOfEvent = UtcNow.AddMinutes(-5);
         var builder = new SecurityEventTokenBuilder(
             credentials,

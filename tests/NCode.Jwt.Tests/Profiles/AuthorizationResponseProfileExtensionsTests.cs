@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
 
@@ -73,13 +72,16 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     {
         await using var provider = ValidationContexts.CreateProvider();
         var key = ProfileTestKeys.CreateSigningKey(provider);
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
+            provider,
+            key,
+            signatureAlgorithm
+        );
         var encodingParameters = new JwtEncodingParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
-            SigningCredentials = new JoseSigningCredentials(key, algorithm),
+            SigningCredentials = credentials,
             ExtraPayloadClaims = claims,
         };
         var token = await provider

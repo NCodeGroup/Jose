@@ -18,7 +18,7 @@ public sealed record TokenTypeRequirement : IJwtValidationRequirement
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="TokenTypeRequirement"/> record with the allowable media types,
-    /// which it copies once into <see cref="ValidTokenTypes"/>.
+    /// which it reads once into a copy that it checks and keeps as <see cref="ValidTokenTypes"/>.
     /// </summary>
     /// <param name="validTokenTypes">The allowable values for the <c>typ</c> header.</param>
     /// <exception cref="ArgumentNullException"><paramref name="validTokenTypes"/> is <see langword="null"/>.</exception>
@@ -28,18 +28,20 @@ public sealed record TokenTypeRequirement : IJwtValidationRequirement
     {
         ArgumentNullException.ThrowIfNull(validTokenTypes);
 
-        // See ADR-1671 decision 3.
-        if (validTokenTypes.Count == 0)
+        // See ADR-1671 decision 3: one read of the caller's collection is checked and kept, so a collection that
+        // changes between two reads can't leave the requirement empty or holding a null or empty value.
+        string[] tokenTypes = [.. validTokenTypes];
+        if (tokenTypes.Length == 0)
         {
             throw new ArgumentException("No token type is given.", nameof(validTokenTypes));
         }
 
-        if (validTokenTypes.Any(string.IsNullOrEmpty))
+        if (tokenTypes.Any(string.IsNullOrEmpty))
         {
             throw new ArgumentException("A token type is null or empty.", nameof(validTokenTypes));
         }
 
-        ValidTokenTypes = validTokenTypes.ToFrozenSet(TokenTypeComparer.Instance);
+        ValidTokenTypes = tokenTypes.ToFrozenSet(TokenTypeComparer.Instance);
     }
 
     /// <summary>

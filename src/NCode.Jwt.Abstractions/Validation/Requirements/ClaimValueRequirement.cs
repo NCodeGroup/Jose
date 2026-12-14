@@ -17,7 +17,7 @@ public sealed record ClaimValueRequirement : IJwtValidationRequirement
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="ClaimValueRequirement"/> record with the claim to check and its
-    /// allowable values, which it copies once into <see cref="ValidValues"/>.
+    /// allowable values, which it reads once into a copy that it checks and keeps as <see cref="ValidValues"/>.
     /// </summary>
     /// <param name="claimName">The name of the claim to validate.</param>
     /// <param name="usePayload"><see langword="true"/> to check the payload claims; <see langword="false"/> to check
@@ -39,13 +39,15 @@ public sealed record ClaimValueRequirement : IJwtValidationRequirement
         ArgumentException.ThrowIfNullOrEmpty(claimName);
         ArgumentNullException.ThrowIfNull(validValues);
 
-        // See ADR-1671 decision 3.
-        if (validValues.Count == 0)
+        // See ADR-1671 decision 3: one read of the caller's collection is checked and kept, so a collection that
+        // changes between two reads can't leave the requirement empty or holding a null value.
+        string[] values = [.. validValues];
+        if (values.Length == 0)
         {
             throw new ArgumentException("No valid value is given.", nameof(validValues));
         }
 
-        if (validValues.Any(static value => value is null))
+        if (values.Any(static value => value is null))
         {
             throw new ArgumentException("A valid value is null.", nameof(validValues));
         }
@@ -53,7 +55,7 @@ public sealed record ClaimValueRequirement : IJwtValidationRequirement
         ClaimName = claimName;
         UsePayload = usePayload;
         AllowCollection = allowCollection;
-        ValidValues = validValues.ToFrozenSet(StringComparer.Ordinal);
+        ValidValues = values.ToFrozenSet(StringComparer.Ordinal);
     }
 
     /// <summary>

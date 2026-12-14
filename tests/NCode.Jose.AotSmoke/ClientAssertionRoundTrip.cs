@@ -15,8 +15,9 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Creates a <c>private_key_jwt</c> client assertion signed with ES256 and validates it under the client assertion
-/// profile with the replay requirement, twice (ADR-1647).
+/// profile with the replay requirement, twice.
 /// </summary>
+// See ADR-1647.
 internal static class ClientAssertionRoundTrip
 {
     /// <summary>

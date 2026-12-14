@@ -1,0 +1,180 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Jose;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jwt.Encoding;
+using NCode.Jwt.Validation;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+
+namespace NCode.Jwt.Profiles;
+
+// See ADR-1641, ADR-1643 and ADR-1644.
+public sealed class IntrospectionResponseProfileExtensionsTests
+{
+    private const string Issuer = "https://issuer.example";
+    private const string Audience = "https://api.example";
+
+    private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private static ServiceProvider CreateProvider()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        return serviceCollection.BuildServiceProvider();
+    }
+
+    private static (SecretKey Key, JoseSigningCredentials Credentials) CreateSigning(
+        ServiceProvider provider
+    )
+    {
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
+        var key = provider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
+        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        return (key, new JoseSigningCredentials(key, hs256));
+    }
+
+    private static Dictionary<string, object> CreateClaims() =>
+        new(StringComparer.Ordinal)
+        {
+            ["token_introspection"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["active"] = true,
+                ["scope"] = "orders.read",
+            },
+        };
+
+    private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        string tokenType,
+        IReadOnlyDictionary<string, object> claims,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var provider = CreateProvider();
+        var (key, credentials) = CreateSigning(provider);
+        var encodingParameters = new JwtEncodingParameters
+        {
+            TokenType = tokenType,
+            EnsureTokenLifetime = false,
+            SigningCredentials = credentials,
+            Issuer = Issuer,
+            Audience = Audience,
+            IssuedAt = UtcNow,
+            ExtraPayloadClaims = claims,
+        };
+        var token = await provider
+            .GetRequiredService<IJwtEncoder>()
+            .EncodeAsync(encodingParameters, cancellationToken);
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateIntrospectionResponse(Issuer, Audience);
+
+        return await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(token, validationParameters, cancellationToken);
+    }
+
+    #region ValidateIntrospectionResponse Tests
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenCalled_RequiresTheIntrospectionType()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        parameters.ValidateIntrospectionResponse(Issuer, Audience);
+
+        var requirement = Assert.Single(parameters.Requirements.OfType<TokenTypeRequirement>());
+        Assert.Equal([JoseTokenTypes.TokenIntrospectionJwt], requirement.ValidTokenTypes);
+    }
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIntrospectionResponse("", Audience)
+        );
+    }
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenNoSignatureAlgorithmIsStated_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIntrospectionResponse(Issuer, Audience)
+        );
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheResponseHasNoExp_IsValid()
+    {
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheTypeIsTheAccessTokenType_FailsWithInvalidTokenType()
+    {
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.AccessTokenJwt,
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheIntrospectionClaimIsMissing_FailsWithMissingRequiredClaim()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal) { ["active"] = true };
+
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.MissingRequiredClaim, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheIntrospectionClaimIsAString_FailsWithInvalidClaim()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["token_introspection"] = "active",
+        };
+
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
+    }
+
+    #endregion
+}

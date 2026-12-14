@@ -734,5 +734,49 @@ public class DefaultCwtIssuerTests
         );
     }
 
+    [Fact]
+    public async Task Encrypt_Recipients_EnclosesTheTaggedMessageInAnEncrypt()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+
+        var encrypted = host.Issuer.Encrypt(
+            token,
+            new CwtEncryptionParameters
+            {
+                Recipients = new CoseRecipients(
+                    CoseAlgorithms.A128Gcm,
+                    [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.A128Kw))]
+                ),
+            }
+        );
+
+        Assert.Equal(CoseMessageType.Encrypt, host.Serializer.Inspect(encrypted, null).MessageType);
+        var decrypted = host.Serializer.Decrypt(
+            encrypted,
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.A128Kw],
+                Keys = [key],
+            }
+        );
+        Assert.Equal(token, decrypted.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task Encrypt_NullParameters_ThrowsArgumentNullException()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            host.Issuer.Encrypt(token, null!)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     #endregion
 }

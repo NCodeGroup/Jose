@@ -2,16 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.Collections;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Tests.Verification;
 
-// See ADR-1652 decisions 3 and 5.
+// See ADR-1652 decisions 3 and 5 and ADR-1664.
 public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
 {
     /// <summary>
@@ -20,13 +23,72 @@ public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
     private static X509ChainIssuer Issuer { get; } =
         new("CN=Test Issuer", [SdJwtTestCertificates.IssuerUri]);
 
+    private SdJwtTestHost Host { get; } = new();
+
     private SdJwtTestCertificates Certificates { get; } = new();
 
     /// <inheritdoc />
-    protected override ValueTask DisposeAsyncCore()
+    protected override async ValueTask DisposeAsyncCore()
     {
         Certificates.Dispose();
-        return base.DisposeAsyncCore();
+        await Host.DisposeAsync();
+        await base.DisposeAsyncCore();
+    }
+
+    /// <summary>
+    /// Signs a JWT that isn't an SD-JWT with the end-entity certificate's key, carrying the end-entity and intermediate
+    /// certificates in <c>x5c</c>.
+    /// </summary>
+    /// <param name="payloadJson">The JWT claims set as JSON.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The compact JWT.</returns>
+    private ValueTask<string> SignWithChainAsync(
+        string payloadJson,
+        CancellationToken cancellationToken
+    )
+    {
+        var factory = Host.ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var signingKey = Certificates.CreateSigningKey(factory, Certificates.Leaf);
+        string[] chain =
+        [
+            BinaryTextEncoding.EncodeToString(Certificates.Leaf.RawData, BinaryTextFormat.Base64),
+            BinaryTextEncoding.EncodeToString(
+                Certificates.Intermediate.RawData,
+                BinaryTextFormat.Base64
+            ),
+        ];
+        var signature = new JoseSignatureOptions(Host.CreateCredentials(signingKey))
+        {
+            TokenType = JoseTokenTypes.Jwt,
+            ProtectedHeaders = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Header.X5c] = chain,
+            },
+        };
+        var encoder = Host.JoseSerializer.CreateEncoder(new JoseSigningOptions(signature));
+        return encoder.EncodeAsync(payloadJson, cancellationToken);
+    }
+
+    /// <summary>
+    /// Validates a JWT with the JWT validator, under parameters that take its key from its <c>x5c</c> chain, which
+    /// must build to the root.
+    /// </summary>
+    /// <param name="jwt">The compact JWT.</param>
+    /// <param name="resolver">The resolver that builds the chain.</param>
+    /// <param name="cancellationToken">A token to cancel the validation.</param>
+    /// <returns>The result of the validation.</returns>
+    private ValueTask<JwtValidationResult> ValidateAsync(
+        string jwt,
+        IX509ChainKeyResolver resolver,
+        CancellationToken cancellationToken
+    )
+    {
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
+        }.UseX509CertificateChain(resolver, [Certificates.Root]);
+        var validator = Host.ServiceProvider.GetRequiredService<IJwtValidator>();
+        return validator.ValidateAsync(jwt, parameters, cancellationToken);
     }
 
     /// <summary>
@@ -196,37 +258,97 @@ public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
     }
 
     [Fact]
-    public async Task UseX509CertificateChain_ResolverThatRecordsNoCertificate_ThrowsInvalidCertificate()
+    public async Task UseX509CertificateChain_ResolverThatRecordsNoCertificate_FailsWithInvalidCertificate()
     {
+        var jwt = await SignWithChainAsync(
+            $$"""{"iss":"{{SdJwtTestCertificates.IssuerUri}}"}""",
+            CancellationToken.None
+        );
+        var factory = Host.ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var key = factory.Create(new KeyMetadata(), Certificates.Leaf);
         var resolver = CreateStrictMock<IX509ChainKeyResolver>();
-        var token = CreateStrictMock<JoseToken>().Object;
-        var propertyBag = new PropertyBagDictionary();
-        var keyProvider = CreateStrictMock<ISecretKeyCollectionProvider>().Object;
-        List<SecretKey> keys = [];
         resolver
             .Setup(x =>
                 x.ResolveAsync(
-                    token,
+                    It.IsAny<JoseToken>(),
                     It.IsAny<IReadOnlyList<X509Certificate2>>(),
                     X509RevocationMode.NoCheck,
-                    propertyBag,
-                    CancellationToken.None
+                    It.IsAny<IPropertyBag>(),
+                    It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(new ValueTask<IEnumerable<SecretKey>>(keys))
+            .Returns(new ValueTask<IEnumerable<SecretKey>>([key]))
             .Verifiable();
+
+        var result = await ValidateAsync(jwt, resolver.Object, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidCertificate, result.FailureCode);
+    }
+
+    [Fact]
+    public void UseX509CertificateChain_WhenCalled_AddsTheIssuerRequirement()
+    {
+        var resolver = CreateStrictMock<IX509ChainKeyResolver>();
+
         var parameters = new JwtValidationParameters().UseX509CertificateChain(
             resolver.Object,
             [Certificates.Root]
         );
-        var resolve = parameters.ResolveValidationKeysAsync;
-        Assert.NotNull(resolve);
 
-        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
-            await resolve(token, propertyBag, keyProvider, CancellationToken.None)
+        Assert.Single(parameters.Requirements.OfType<X509ChainIssuerRequirement>());
+    }
+
+    [Fact]
+    public void UseX509CertificateChain_CalledTwice_AddsTheIssuerRequirementOnce()
+    {
+        var resolver = CreateStrictMock<IX509ChainKeyResolver>();
+
+        var parameters = new JwtValidationParameters()
+            .UseX509CertificateChain(resolver.Object, [Certificates.Root])
+            .UseX509CertificateChain(resolver.Object, [Certificates.Root]);
+
+        Assert.Single(parameters.Requirements.OfType<X509ChainIssuerRequirement>());
+    }
+
+    [Fact]
+    public async Task UseX509CertificateChain_JwtWhoseIssIsAUriNameOfTheCertificate_IsValid()
+    {
+        var jwt = await SignWithChainAsync(
+            $$"""{"iss":"{{SdJwtTestCertificates.IssuerUri}}"}""",
+            CancellationToken.None
         );
+        var resolver = Host.ServiceProvider.GetRequiredService<IX509ChainKeyResolver>();
 
-        Assert.Equal(JwtValidationFailureCodes.InvalidCertificate, exception.FailureCode);
+        var result = await ValidateAsync(jwt, resolver, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task UseX509CertificateChain_JwtWhoseIssIsNotAUriNameOfTheCertificate_FailsWithInvalidIssuer()
+    {
+        var jwt = await SignWithChainAsync(
+            """{"iss":"https://other.example/vc"}""",
+            CancellationToken.None
+        );
+        var resolver = Host.ServiceProvider.GetRequiredService<IX509ChainKeyResolver>();
+
+        var result = await ValidateAsync(jwt, resolver, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseX509CertificateChain_JwtWithoutIss_IsValid()
+    {
+        var jwt = await SignWithChainAsync("""{"sub":"alice"}""", CancellationToken.None);
+        var resolver = Host.ServiceProvider.GetRequiredService<IX509ChainKeyResolver>();
+
+        var result = await ValidateAsync(jwt, resolver, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
     }
 
     [Fact]

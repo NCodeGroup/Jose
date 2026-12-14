@@ -98,16 +98,25 @@ public class TokenHashTests : BaseTests
     }
 
     [Fact]
-    public void Verify_WhenBufferSupplied_ReturnsTrueForMatchAndFalseForDifference()
+    public void Verify_WhenBufferSupplied_ReturnsTrueForTheMatchingHash()
     {
         const string value = "access-token";
         Span<byte> hashBuffer = stackalloc byte[Sha256SizeBytes];
 
-        var matches = TokenHash.Verify(Sha256, value, ExpectedHash(value), hashBuffer);
-        var differs = TokenHash.Verify(Sha256, value, ExpectedHash("other"), hashBuffer);
+        var result = TokenHash.Verify(Sha256, value, ExpectedHash(value), hashBuffer);
 
-        Assert.True(matches);
-        Assert.False(differs);
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void Verify_WhenBufferSupplied_ReturnsFalseForTheHashOfAnotherValue()
+    {
+        const string value = "access-token";
+        Span<byte> hashBuffer = stackalloc byte[Sha256SizeBytes];
+
+        var result = TokenHash.Verify(Sha256, value, ExpectedHash("other"), hashBuffer);
+
+        Assert.False(result);
     }
 
     [Fact]
@@ -143,6 +152,107 @@ public class TokenHashTests : BaseTests
         var result = TokenHash.Verify(Sha256, value, tokenHash, hashBuffer);
 
         Assert.False(result);
+    }
+
+    // The encoded hash of a 384-byte hash is 256 characters, the last length the stack of Verify holds, and that of a
+    // 386-byte hash is 258, the first its buffer is rented for: no length between them is a base64url length. This
+    // test pins those lengths, which the two Verify tests below rely on.
+    [Theory]
+    [InlineData(384, 256)]
+    [InlineData(386, 258)]
+    public void Compute_WhenTheHashIsAtOrPastTheStackLimitOfVerify_ReturnsTheEncodedLength(
+        int hashSizeBytes,
+        int encodedLength
+    )
+    {
+        var hashBuffer = new byte[hashSizeBytes];
+
+        var tokenHash = TokenHash.Compute(RepeatedSha256, "access-token", hashBuffer);
+
+        Assert.Equal(encodedLength, tokenHash.Length);
+    }
+
+    [Theory]
+    [InlineData(384)]
+    [InlineData(386)]
+    public void Verify_WhenTheEncodedHashIsAtOrPastTheStackLimit_ReturnsTrueForTheMatchingHash(
+        int hashSizeBytes
+    )
+    {
+        const string value = "access-token";
+        var hashBuffer = new byte[hashSizeBytes];
+        var tokenHash = TokenHash.Compute(RepeatedSha256, value, hashBuffer);
+
+        var result = TokenHash.Verify(RepeatedSha256, value, tokenHash, hashBuffer);
+
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData(384)]
+    [InlineData(386)]
+    public void Verify_WhenTheEncodedHashIsAtOrPastTheStackLimit_ReturnsFalseForAHashThatDiffersInItsLastCharacter(
+        int hashSizeBytes
+    )
+    {
+        const string value = "access-token";
+        var hashBuffer = new byte[hashSizeBytes];
+        var tokenHash = TokenHash.Compute(RepeatedSha256, value, hashBuffer);
+        var lastDiffers = tokenHash[..^1] + (tokenHash[^1] == 'A' ? 'B' : 'A');
+
+        var result = TokenHash.Verify(RepeatedSha256, value, lastDiffers, hashBuffer);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void Verify_WhenHashFunctionIsNull_Throws()
+    {
+        var hashBuffer = new byte[Sha256SizeBytes];
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            TokenHash.Verify(null!, "access-token", "token-hash", hashBuffer.AsSpan())
+        );
+
+        Assert.Equal("hashFunction", exception.ParamName);
+    }
+
+    [Fact]
+    public void Compute_WhenHashFunctionIsNull_Throws()
+    {
+        var hashBuffer = new byte[Sha256SizeBytes];
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            TokenHash.Compute(null!, "access-token", hashBuffer.AsSpan())
+        );
+
+        Assert.Equal("hashFunction", exception.ParamName);
+    }
+
+    /// <summary>
+    /// A hash function of any output size, for a hash buffer larger than any registered algorithm's: it fills the
+    /// destination with the SHA-256 hash of the source, repeated.
+    /// </summary>
+    /// <param name="source">The bytes to hash.</param>
+    /// <param name="destination">The buffer that receives the hash, of any length.</param>
+    /// <param name="bytesWritten">The number of bytes written, the length of <paramref name="destination"/>.</param>
+    /// <returns><see langword="true"/>, always.</returns>
+    private static bool RepeatedSha256(
+        ReadOnlySpan<byte> source,
+        Span<byte> destination,
+        out int bytesWritten
+    )
+    {
+        Span<byte> digest = stackalloc byte[Sha256SizeBytes];
+        SHA256.HashData(source, digest);
+        for (var offset = 0; offset < destination.Length; offset += Sha256SizeBytes)
+        {
+            var count = Math.Min(Sha256SizeBytes, destination.Length - offset);
+            digest[..count].CopyTo(destination[offset..]);
+        }
+
+        bytesWritten = destination.Length;
+        return true;
     }
 
     private static bool FailingHash(

@@ -118,25 +118,13 @@ internal sealed class TokenHashRequirementHandler(
         string tokenHash
     )
     {
-        IDisposable? lease = null;
-        try
-        {
-            scoped Span<byte> hashBuffer;
-            if (hashSizeBytes <= StackAllocLimit)
-            {
-                hashBuffer = stackalloc byte[StackAllocLimit];
-            }
-            else
-            {
-                lease = BufferFactory.Rent(hashSizeBytes, isSensitive: false, out hashBuffer);
-            }
+        Span<byte> rented = default;
+        using var lease =
+            hashSizeBytes <= StackAllocLimit
+                ? null
+                : BufferFactory.Rent(hashSizeBytes, isSensitive: false, out rented);
+        Span<byte> hashBuffer = lease is null ? stackalloc byte[hashSizeBytes] : rented;
 
-            var hash = hashBuffer[..hashSizeBytes];
-            return TokenHash.Verify(hashFunction, value, tokenHash, hash);
-        }
-        finally
-        {
-            lease?.Dispose();
-        }
+        return TokenHash.Verify(hashFunction, value, tokenHash, hashBuffer);
     }
 }

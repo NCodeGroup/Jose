@@ -1,4 +1,4 @@
-# 1662. A status list outage is answered with 503 by the Bearer and DPoP schemes
+# 1663. A status list outage is answered with 503 by the Bearer and DPoP schemes
 
 - **Status:** Accepted
 - **Date:** 2026-12-14

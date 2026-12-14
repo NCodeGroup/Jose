@@ -12,6 +12,9 @@ public sealed class CoseCertificateChainTests : IDisposable
 {
     private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
 
+    private static CoseEncodingOptions ChainOptions { get; } =
+        new() { CertificateHeaders = CoseCertificateHeaders.ProtectedChain };
+
     private CoseTestCertificates Certificates { get; } = new();
 
     public void Dispose() => Certificates.Dispose();
@@ -216,6 +219,88 @@ public sealed class CoseCertificateChainTests : IDisposable
                     CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
                 },
                 CancellationToken.None
+            )
+        );
+    }
+
+    #endregion
+
+    #region EncodeMac0 Tests
+
+    [Fact]
+    public async Task EncodeMac0_WhenCertificateHeadersAreAsked_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac0(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+                ChainOptions
+            )
+        );
+    }
+
+    #endregion
+
+    #region EncodeMac Tests
+
+    [Fact]
+    public async Task EncodeMac_WhenCertificateHeadersAreAsked_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac(
+                Content,
+                new CoseRecipients(
+                    CoseAlgorithms.HmacSha256,
+                    [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
+                ),
+                ChainOptions
+            )
+        );
+    }
+
+    #endregion
+
+    #region EncodeEncrypt0 Tests
+
+    [Fact]
+    public async Task EncodeEncrypt0_WhenCertificateHeadersAreAsked_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt0(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+                ChainOptions
+            )
+        );
+    }
+
+    #endregion
+
+    #region EncodeEncrypt Tests
+
+    [Fact]
+    public async Task EncodeEncrypt_WhenCertificateHeadersAreAsked_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt(
+                Content,
+                new CoseRecipients(
+                    CoseAlgorithms.A128Gcm,
+                    [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
+                ),
+                ChainOptions
             )
         );
     }

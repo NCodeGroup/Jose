@@ -16,6 +16,20 @@ public class DPoPProofLifetimeTests
     /// </summary>
     private const string ParamName = "request";
 
+    /// <summary>
+    /// Creates the proof validation parameters of a token request, with the given lifetime.
+    /// </summary>
+    /// <param name="lifetime">The lifetime the parameters carry.</param>
+    /// <returns>The proof validation parameters.</returns>
+    private static DPoPProofValidationParameters CreateParameters(TimeSpan lifetime) =>
+        new()
+        {
+            HttpMethod = "POST",
+            HttpUri = "https://op.test/token",
+            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            Lifetime = lifetime,
+        };
+
     #region ThrowIfNegative Tests
 
     [Fact]
@@ -44,18 +58,4 @@ public class DPoPProofLifetimeTests
     }
 
     #endregion
-
-    /// <summary>
-    /// Creates the proof validation parameters of a token request, with the given lifetime.
-    /// </summary>
-    /// <param name="lifetime">The lifetime the parameters carry.</param>
-    /// <returns>The proof validation parameters.</returns>
-    private static DPoPProofValidationParameters CreateParameters(TimeSpan lifetime) =>
-        new()
-        {
-            HttpMethod = "POST",
-            HttpUri = "https://op.test/token",
-            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
-            Lifetime = lifetime,
-        };
 }

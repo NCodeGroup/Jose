@@ -149,6 +149,203 @@ internal class DefaultCwtIssuer(
         return parameters.WriteCwtTag ? CwtTagging.AddTag(token) : token;
     }
 
+    /// <inheritdoc />
+    // See ADR-1670.
+    public ValueTask<byte[]> CountersignAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Countersign.IsEnabled)
+            return CountersignTokenAsync(token, parameters, cancellationToken);
+
+        return CountersignMeasuredAsync(token, parameters, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    // See ADR-1670.
+    public ValueTask<byte[]> CountersignStandaloneAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Countersign.IsEnabled)
+            return CountersignStandaloneTokenAsync(token, parameters, cancellationToken);
+
+        return CountersignStandaloneMeasuredAsync(token, parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Countersigns a CWT and records the countersigning's duration and span inside this asynchronous method, so the
+    /// caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded token with the countersignature added.</returns>
+    private async ValueTask<byte[]> CountersignMeasuredAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetCountersignerAlgorithmTag(parameters);
+        var measurement = Metrics.Countersign.Start(algorithm);
+        byte[] countersigned;
+        try
+        {
+            countersigned = await CountersignTokenAsync(token, parameters, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return countersigned;
+    }
+
+    /// <summary>
+    /// Creates a standalone countersignature of a CWT and records the countersigning's duration and span inside this
+    /// asynchronous method, so the caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    private async ValueTask<byte[]> CountersignStandaloneMeasuredAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithm = GetCountersignerAlgorithmTag(parameters);
+        var measurement = Metrics.Countersign.Start(algorithm);
+        byte[] countersignature;
+        try
+        {
+            countersignature = await CountersignStandaloneTokenAsync(
+                    token,
+                    parameters,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return countersignature;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the algorithm of a countersigner, or <see cref="CwtMetrics.Other"/>.
+    /// </summary>
+    /// <param name="parameters">The parameters, or <see langword="null"/>.</param>
+    /// <returns>The registered algorithm's name, or <see cref="CwtMetrics.Other"/>.</returns>
+    private string GetCountersignerAlgorithmTag(CwtCountersigningParameters? parameters)
+    {
+        var algorithm = parameters?.Countersigner?.Credentials.Algorithm;
+        return CwtMetrics.GetAlgorithmTag(AlgorithmCatalog, algorithm?.Identifier);
+    }
+
+    /// <summary>
+    /// Countersigns the body of a token's message, keeping the CWT tag when the token carries it.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded token with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The token is encrypted, or the countersigner or the token is refused.
+    /// </exception>
+    /// <exception cref="CoseException">The token is malformed.</exception>
+    private async ValueTask<byte[]> CountersignTokenAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var (message, options) = ReadCountersignedMessage(token, parameters);
+        var countersigned = await Serializer
+            .CountersignAsync(message, parameters.Countersigner, options, cancellationToken)
+            .ConfigureAwait(false);
+
+        // The message is shorter than the token only when the token carries the CWT tag.
+        return message.Length == token.Length ? countersigned : CwtTagging.AddTag(countersigned);
+    }
+
+    /// <summary>
+    /// Creates a standalone countersignature of the body of a token's message.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    /// <exception cref="ArgumentException">The token is encrypted, or the countersigner or the token is refused.
+    /// </exception>
+    /// <exception cref="CoseException">The token is malformed.</exception>
+    private async ValueTask<byte[]> CountersignStandaloneTokenAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var (message, options) = ReadCountersignedMessage(token, parameters);
+        return await Serializer
+            .CountersignStandaloneAsync(
+                message,
+                parameters.Countersigner,
+                options,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reads the COSE message of a token that is to be countersigned and builds the options of its countersigning.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <returns>The COSE message and the options of its countersigning.</returns>
+    /// <exception cref="ArgumentException">The token is encrypted.</exception>
+    /// <exception cref="CoseException">The token is malformed.</exception>
+    private (
+        ReadOnlyMemory<byte> Message,
+        CoseCountersigningOptions Options
+    ) ReadCountersignedMessage(ReadOnlyMemory<byte> token, CwtCountersigningParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        ArgumentNullException.ThrowIfNull(parameters.Countersigner);
+
+        var message = CwtTagging.RemoveTag(token);
+        var info = Serializer.Inspect(message, parameters.UntaggedMessageType);
+
+        // An encrypted token's countersignature would attest its ciphertext, not its claims; see ADR-1670 decision 4.
+        if (info.MessageType is not (CoseMessageType.Sign1 or CoseMessageType.Mac0))
+        {
+            throw new ArgumentException(
+                "Only a token whose message is a COSE_Sign1 or a COSE_Mac0, not an encrypted one, is countersigned.",
+                nameof(token)
+            );
+        }
+
+        var options = new CoseCountersigningOptions
+        {
+            ExternalAad = parameters.ExternalAad,
+            UntaggedMessageType = parameters.UntaggedMessageType,
+        };
+        return (message, options);
+    }
+
     private static void Validate(CwtIssuanceParameters parameters)
     {
         if (

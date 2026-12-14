@@ -37,6 +37,55 @@ public class DefaultCwtIssuerTests
             }
         );
 
+    /// <summary>
+    /// Creates the parameters of a token that an ES256 key signs and that carries the CWT tag.
+    /// </summary>
+    private static CwtIssuanceParameters TaggedParameters(CwtTestHost host) =>
+        new()
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            WriteCwtTag = true,
+        };
+
+    /// <summary>
+    /// Creates the parameters of a token that an ES256 key signs and an <c>A128GCM</c> key encrypts.
+    /// </summary>
+    private static CwtIssuanceParameters EncryptedParameters(CwtTestHost host) =>
+        new()
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            EncryptionCredentials = new CoseCredentials(host.Aes("enc"), CoseAlgorithms.A128Gcm),
+        };
+
+    /// <summary>
+    /// Creates the parameters that countersign a token with the notary's ES256 key.
+    /// </summary>
+    private static CwtCountersigningParameters Countersigning(
+        CwtTestHost host,
+        CoseMessageType? untaggedMessageType = null
+    ) =>
+        new()
+        {
+            Countersigner = new CoseSigner(
+                new CoseCredentials(host.EcPrivateKey("notary"), CoseAlgorithms.Es256)
+            ),
+            UntaggedMessageType = untaggedMessageType,
+        };
+
+    /// <summary>
+    /// Creates the parameters that verify a countersignature of the notary's ES256 key.
+    /// </summary>
+    private static CoseCountersignatureParameters NotaryParameters(
+        CwtTestHost host,
+        CoseMessageType? untaggedMessageType = null
+    ) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [host.EcPublicKey("notary")],
+            UntaggedMessageType = untaggedMessageType,
+        };
+
     #region Issue Tests
 
     [Fact]
@@ -320,6 +369,159 @@ public class DefaultCwtIssuerTests
         await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Issuer.IssueAsync(parameters, CancellationToken.None)
         );
+    }
+
+    #endregion
+
+    #region CountersignAsync Tests
+
+    [Fact]
+    public async Task CountersignAsync_SignedToken_AddsAVerifiedCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+
+        var countersigned = await host.Issuer.CountersignAsync(
+            token,
+            Countersigning(host),
+            CancellationToken.None
+        );
+
+        var results = host.Serializer.VerifyCountersignatures(
+            countersigned,
+            NotaryParameters(host)
+        );
+        var result = Assert.Single(results);
+        Assert.True(result.IsVerified, result.FailureCode);
+        Assert.Equal(CoseCountersignatureTarget.Message, result.Target);
+        Assert.Equal(
+            CwtTestHost.Hex(CwtTestHost.ClaimsA1),
+            VerifyEc(host, countersigned).Content.ToArray()
+        );
+    }
+
+    [Fact]
+    public async Task CountersignAsync_TokenUnderTheCwtTag_KeepsTheTag()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(TaggedParameters(host), CancellationToken.None);
+
+        var countersigned = await host.Issuer.CountersignAsync(
+            token,
+            Countersigning(host),
+            CancellationToken.None
+        );
+
+        Assert.Equal(0xD8, countersigned[0]);
+        Assert.Equal(0x3D, countersigned[1]);
+        var results = host.Serializer.VerifyCountersignatures(
+            countersigned.AsMemory(2),
+            NotaryParameters(host)
+        );
+        Assert.True(Assert.Single(results).IsVerified);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_MacedToken_AddsAVerifiedCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = ExampleParameters(
+            host,
+            new CoseCredentials(host.Hmac(), CoseAlgorithms.HmacSha256)
+        );
+        var token = await host.Issuer.IssueAsync(parameters, CancellationToken.None);
+
+        var countersigned = await host.Issuer.CountersignAsync(
+            token,
+            Countersigning(host),
+            CancellationToken.None
+        );
+
+        var results = host.Serializer.VerifyCountersignatures(
+            countersigned,
+            NotaryParameters(host)
+        );
+        Assert.True(Assert.Single(results).IsVerified);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_UntaggedMessageOfTheNamedType_AddsAVerifiedCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Serializer.EncodeSign1Async(
+            CwtTestHost.Hex(CwtTestHost.ClaimsA1),
+            new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            new CoseEncodingOptions { OmitTag = true },
+            CancellationToken.None
+        );
+
+        var countersigned = await host.Issuer.CountersignAsync(
+            token,
+            Countersigning(host, CoseMessageType.Sign1),
+            CancellationToken.None
+        );
+
+        var results = host.Serializer.VerifyCountersignatures(
+            countersigned,
+            NotaryParameters(host, CoseMessageType.Sign1)
+        );
+        Assert.True(Assert.Single(results).IsVerified);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_EncryptedToken_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(EncryptedParameters(host), CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.CountersignAsync(token, Countersigning(host), CancellationToken.None)
+        );
+
+        Assert.Equal("token", exception.ParamName);
+    }
+
+    #endregion
+
+    #region CountersignStandaloneAsync Tests
+
+    [Fact]
+    public async Task CountersignStandaloneAsync_TokenUnderTheCwtTag_VerifiesAgainstItsMessage()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(TaggedParameters(host), CancellationToken.None);
+
+        var countersignature = await host.Issuer.CountersignStandaloneAsync(
+            token,
+            Countersigning(host),
+            CancellationToken.None
+        );
+
+        Assert.Equal(0xD3, countersignature[0]);
+        var result = host.Serializer.VerifyStandaloneCountersignature(
+            token.AsMemory(2),
+            countersignature,
+            CoseCountersignatureTarget.Message,
+            NotaryParameters(host)
+        );
+        Assert.True(result.IsVerified, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task CountersignStandaloneAsync_EncryptedToken_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(EncryptedParameters(host), CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.CountersignStandaloneAsync(
+                token,
+                Countersigning(host),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("token", exception.ParamName);
     }
 
     #endregion

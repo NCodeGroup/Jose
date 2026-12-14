@@ -10,9 +10,19 @@ const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusList = "invali
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidSubject = "invalid_subject" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+NCode.Cwt.Issuance.CwtCountersigningParameters
+NCode.Cwt.Issuance.CwtCountersigningParameters.Countersigner.get -> NCode.Cose.CoseSigner!
+NCode.Cwt.Issuance.CwtCountersigningParameters.Countersigner.init -> void
+NCode.Cwt.Issuance.CwtCountersigningParameters.CwtCountersigningParameters() -> void
+NCode.Cwt.Issuance.CwtCountersigningParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
+NCode.Cwt.Issuance.CwtCountersigningParameters.ExternalAad.init -> void
+NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
+NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.ConfirmationKey.get -> NCode.Secrets.Keys.SecretKey?
+NCode.Cwt.Issuance.ICwtIssuer.CountersignAsync(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cwt.Issuance.ICwtIssuer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.get -> NCode.Cose.CoseCredentials!
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.init -> void

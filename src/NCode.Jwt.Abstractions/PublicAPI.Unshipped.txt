@@ -93,12 +93,22 @@ NCode.Jwt.Validation.TokenReplayRequirement.Equals(NCode.Jwt.Validation.TokenRep
 NCode.Jwt.Validation.TokenReplayRequirement.TokenReplayRequirement() -> void
 NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.get -> bool
 NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.init -> void
+NCode.Jwt.Validation.TrustedAudienceRequirement
+NCode.Jwt.Validation.TrustedAudienceRequirement.<Clone>$() -> NCode.Jwt.Validation.TrustedAudienceRequirement!
+NCode.Jwt.Validation.TrustedAudienceRequirement.Deconstruct(out System.Collections.Generic.IReadOnlyCollection<string!>! TrustedAudiences) -> void
+NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(NCode.Jwt.Validation.TrustedAudienceRequirement? other) -> bool
+NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudienceRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! TrustedAudiences) -> void
+NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.init -> void
 override NCode.Jwt.Validation.RequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.RequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.RequiredClaimRequirement.ToString() -> string!
 override NCode.Jwt.Validation.TokenReplayRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.TokenReplayRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.TokenReplayRequirement.ToString() -> string!
+override NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.TrustedAudienceRequirement.GetHashCode() -> int
+override NCode.Jwt.Validation.TrustedAudienceRequirement.ToString() -> string!
 static NCode.Jwt.Profiles.AccessTokenClaimExtensions.GetScopes(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Profiles.AccessTokenProfileExtensions.ValidateAccessToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.ValidateIntrospectionResponse(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
@@ -109,4 +119,6 @@ static NCode.Jwt.Validation.RequiredClaimRequirement.operator !=(NCode.Jwt.Valid
 static NCode.Jwt.Validation.RequiredClaimRequirement.operator ==(NCode.Jwt.Validation.RequiredClaimRequirement? left, NCode.Jwt.Validation.RequiredClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.TokenReplayRequirement.operator !=(NCode.Jwt.Validation.TokenReplayRequirement? left, NCode.Jwt.Validation.TokenReplayRequirement? right) -> bool
 static NCode.Jwt.Validation.TokenReplayRequirement.operator ==(NCode.Jwt.Validation.TokenReplayRequirement? left, NCode.Jwt.Validation.TokenReplayRequirement? right) -> bool
+static NCode.Jwt.Validation.TrustedAudienceRequirement.operator !=(NCode.Jwt.Validation.TrustedAudienceRequirement? left, NCode.Jwt.Validation.TrustedAudienceRequirement? right) -> bool
+static NCode.Jwt.Validation.TrustedAudienceRequirement.operator ==(NCode.Jwt.Validation.TrustedAudienceRequirement? left, NCode.Jwt.Validation.TrustedAudienceRequirement? right) -> bool
 virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!>

@@ -166,5 +166,34 @@ public class StatusListCacheHintsTests
         Assert.False(read);
     }
 
+    [Fact]
+    public void TryRead_WhenTheCwtHasBytesAfterTheMessage_ReadsNothing()
+    {
+        var message = StatusListTestTokens.Cwt(WriteClaims, 61, 18);
+        byte[] token = [.. message, 0x00];
+
+        var read = StatusListCacheHints.TryRead(token, StatusListToken.CwtMediaType, out _);
+
+        Assert.False(read);
+    }
+
+    [Fact]
+    public void TryRead_WhenTheCwtClaimsRepeatAKey_ReadsNothing()
+    {
+        var token = StatusListTestTokens.Cwt(static writer =>
+        {
+            writer.WriteStartMap(2);
+            writer.WriteInt64(4);
+            writer.WriteInt64(1900000000);
+            writer.WriteInt64(4);
+            writer.WriteInt64(1900000001);
+            writer.WriteEndMap();
+        });
+
+        var read = StatusListCacheHints.TryRead(token, StatusListToken.CwtMediaType, out _);
+
+        Assert.False(read);
+    }
+
     #endregion
 }

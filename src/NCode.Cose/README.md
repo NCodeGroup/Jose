@@ -10,9 +10,10 @@ and secret keys, and public `COSE_Key` and `COSE_KeySet` conversion. Its signatu
 (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) with `AKP` keys, wherever the platform supports ML-DSA.
 
 A signer carries its key's X.509 certificate chain in the `x5chain` header parameter (RFC 9360), and a verifier that
-sets an `X509ChainPolicy` builds that chain to its own trust anchors and verifies with the certificate's key; an
-untrusted chain, a certificate outside its validity, a key that doesn't suit the algorithm and an `x5t` that doesn't
-match each fail with a code of their own, and `x5u` is never fetched.
+sets an `X509ChainPolicy` builds that chain to its own trust anchors, without downloading a certificate and checking
+revocation only once the chain has built, and verifies with the certificate's key; an untrusted chain, a certificate
+outside its validity, a key that doesn't suit the algorithm and an `x5t` that doesn't match each fail with a code of
+their own, and `x5u` is never fetched.
 
 ## Registration
 

@@ -79,6 +79,22 @@ public static class DefaultRegistration
                 IJwtValidationHandler,
                 RequiredClaimRequirementHandler
             >();
+            var trustedAudienceHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                TrustedAudienceRequirementHandler
+            >();
+            var authorizedPartyHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                AuthorizedPartyRequirementHandler
+            >();
+            var authenticationTimeHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                AuthenticationTimeRequirementHandler
+            >();
+            var tokenHashHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                TokenHashRequirementHandler
+            >();
             serviceCollection.TryAddEnumerable([
                 claimValueHandler,
                 tokenTypeHandler,
@@ -87,6 +103,10 @@ public static class DefaultRegistration
                 assertionHandler,
                 tokenReplayHandler,
                 requiredClaimHandler,
+                trustedAudienceHandler,
+                authorizedPartyHandler,
+                authenticationTimeHandler,
+                tokenHashHandler,
             ]);
 
             return newBuilder;

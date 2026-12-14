@@ -6,6 +6,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.Telemetry;
+using NCode.Jose.Discovery.Transport;
 using NCode.Secrets;
 
 namespace NCode.Jose.Discovery.Tests;
@@ -88,6 +89,29 @@ public class DefaultRegistrationTests
 
         var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
             await host.Source.GetKeysAsync(null, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task AddDiscoveryLibrary_WhenTheStatusListClientMeetsLoopback_RefusesTheAddress()
+    {
+        await using var host = new DiscoveryTestHost(useStub: false);
+        var fetcher = host.Services.GetRequiredService<DocumentFetcher>();
+        string[] mediaTypes = ["application/statuslist+jwt"];
+        var request = new DocumentRequest(
+            new Uri("https://127.0.0.1/statuslists/1"),
+            false,
+            mediaTypes,
+            null
+        )
+        {
+            ClientName = DiscoveryHttpClientNames.StatusList,
+        };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await fetcher.FetchContentAsync(request, CancellationToken.None)
         );
 
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);

@@ -30,4 +30,14 @@ public class DiscoveryHttpClientNamesTests
     }
 
     #endregion
+
+    #region StatusList Tests
+
+    [Fact]
+    public void StatusList_WhenRead_IsThePackageNameWithItsSuffix()
+    {
+        Assert.Equal("NCode.Jose.Discovery.StatusList", DiscoveryHttpClientNames.StatusList);
+    }
+
+    #endregion
 }

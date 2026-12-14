@@ -1,6 +1,7 @@
 #nullable enable
 const NCode.Jose.Discovery.DiscoveryHttpClientNames.Default = "NCode.Jose.Discovery" -> string!
 const NCode.Jose.Discovery.DiscoveryHttpClientNames.PrivateNetwork = "NCode.Jose.Discovery.PrivateNetwork" -> string!
+const NCode.Jose.Discovery.DiscoveryHttpClientNames.StatusList = "NCode.Jose.Discovery.StatusList" -> string!
 const NCode.Jose.Discovery.DiscoveryTelemetry.ActivitySourceName = "NCode.Jose.Discovery" -> string!
 const NCode.Jose.Discovery.DiscoveryTelemetry.MeterName = "NCode.Jose.Discovery" -> string!
 NCode.Jose.Discovery.DefaultRegistration

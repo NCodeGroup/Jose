@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -95,9 +96,11 @@ public sealed class IntrospectionResponseBuilderTests
             ["scope"] = "orders.read",
         };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, response)
         );
+
+        Assert.Equal("tokenIntrospection", exception.ParamName);
     }
 
     [Fact]
@@ -110,9 +113,91 @@ public sealed class IntrospectionResponseBuilderTests
             ["scope"] = "orders.read",
         };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, response)
         );
+
+        Assert.Equal("tokenIntrospection", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheActiveMemberIsNotABoolean_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+        var response = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["active"] = "true",
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, response)
+        );
+
+        Assert.Equal("tokenIntrospection", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheResponseIsNull_ThrowsArgumentNullException()
+    {
+        var credentials = CreateCredentials();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, null!)
+        );
+
+        Assert.Equal("tokenIntrospection", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheSigningCredentialsAreNull_ThrowsArgumentNullException()
+    {
+        var response = CreateResponse();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new IntrospectionResponseBuilder(null!, Issuer, Audience, UtcNow, response)
+        );
+
+        Assert.Equal("signingCredentials", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+        var response = CreateResponse();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new IntrospectionResponseBuilder(credentials, "", Audience, UtcNow, response)
+        );
+
+        Assert.Equal("issuer", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+        var response = CreateResponse();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new IntrospectionResponseBuilder(credentials, Issuer, default, UtcNow, response)
+        );
+
+        Assert.Equal("audience", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+        var response = CreateResponse();
+        var audience = new StringValues([Audience, ""]);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new IntrospectionResponseBuilder(credentials, Issuer, audience, UtcNow, response)
+        );
+
+        Assert.Equal("audience", exception.ParamName);
     }
 
     #endregion

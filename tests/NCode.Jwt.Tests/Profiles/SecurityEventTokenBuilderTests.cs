@@ -9,7 +9,6 @@ using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -39,40 +38,6 @@ public sealed class SecurityEventTokenBuilderTests
         {
             [EventType] = new Dictionary<string, object> { ["reason"] = "hijacking" },
         };
-
-    /// <summary>
-    /// Creates <c>HS256</c> credentials over a key of 32 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory and the algorithms, which the test owns.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider)
-    {
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        return CreateCredentials(provider, key, AlgorithmCodes.DigitalSignature.HmacSha256);
-    }
-
-    /// <summary>
-    /// Creates credentials that sign with a key and a signature algorithm.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to sign with.</param>
-    /// <param name="signatureAlgorithm">The code of the signature algorithm.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(
-        ServiceProvider provider,
-        SecretKey key,
-        string signatureAlgorithm
-    )
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
-        return new JoseSigningCredentials(key, algorithm);
-    }
 
     /// <summary>
     /// A subject identifier whose lookup finds a <c>format</c> member that its enumeration, which a copy reads, doesn't
@@ -137,7 +102,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new SecurityEventTokenBuilder(credentials, "", Audience, UtcNow, CreateEvents())
@@ -150,7 +115,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new SecurityEventTokenBuilder(
@@ -169,7 +134,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenTheEventsAreNull_ThrowsArgumentNullException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new SecurityEventTokenBuilder(credentials, Issuer, Audience, UtcNow, null!)
@@ -182,7 +147,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenNoEventIsGiven_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new SecurityEventTokenBuilder(
@@ -201,7 +166,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenAnEventTypeIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var events = new Dictionary<string, IReadOnlyDictionary<string, object>>
         {
             [""] = new Dictionary<string, object>(),
@@ -218,7 +183,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenAnEventIsNull_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var events = new Dictionary<string, IReadOnlyDictionary<string, object>>
         {
             [EventType] = null!,
@@ -235,7 +200,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Constructor_WhenTheEventsChangeAfterConstruction_KeepsTheEventsGiven()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var members = new Dictionary<string, object> { ["reason"] = "hijacking" };
         var events = new Dictionary<string, IReadOnlyDictionary<string, object>>
         {
@@ -259,7 +224,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheSecurityEventType()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -277,7 +242,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheIssuer()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -295,7 +260,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheAudience()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -313,7 +278,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheIssueTime()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -331,7 +296,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenNoExpirationIsSet_WritesNoLifetimeClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -351,7 +316,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenCalled_WritesTheEvents()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -374,7 +339,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenNoTokenIdIsSet_WritesSixteenRandomBytes()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -395,7 +360,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheTokenIdIsSet_WritesIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -417,7 +382,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheTokenIdIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -438,7 +403,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheOptionalClaimsAreSet_WritesThem()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var timeOfEvent = UtcNow.AddMinutes(-5);
         var builder = new SecurityEventTokenBuilder(
             credentials,
@@ -474,7 +439,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheSubjectIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -495,7 +460,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheTransactionIdentifierIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -516,7 +481,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheSubjectIdentifierHasNoFormat_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -544,7 +509,7 @@ public sealed class SecurityEventTokenBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -572,7 +537,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheCopiedSubjectIdentifierHasNoFormat_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var subjectIdentifier = new FormatOnlyOnLookupSubjectIdentifier();
         var builder = new SecurityEventTokenBuilder(
             credentials,
@@ -598,7 +563,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheTokenExpiresWhenItIsIssued_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -619,7 +584,7 @@ public sealed class SecurityEventTokenBuilderTests
     public async Task Build_WhenTheTokenExpiresAfterItIsIssued_WritesTheExpiration()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -653,7 +618,7 @@ public sealed class SecurityEventTokenBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -678,7 +643,7 @@ public sealed class SecurityEventTokenBuilderTests
     {
         const string claimName = "https://idp.example.com/tenant";
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -706,7 +671,7 @@ public sealed class SecurityEventTokenBuilderTests
                 new KeyMetadata { KeyId = "hmac-1" },
                 RandomNumberGenerator.GetBytes(32)
             );
-        var credentials = CreateCredentials(
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             key,
             AlgorithmCodes.DigitalSignature.HmacSha256

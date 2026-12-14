@@ -13,6 +13,7 @@ using NCode.Cwt.StatusLists;
 using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Discovery;
 using NCode.Jose.StatusLists;
 using NCode.Jwt;
 using NCode.Jwt.Encoding;
@@ -319,6 +320,45 @@ public class TokenStatusListsSamples
         // end-snippet
 
         Assert.True(refusedAsSuspended);
+    }
+
+    [Fact]
+    public async Task SiteStatusListHttpResolverSample_Runs()
+    {
+        await using var keyProvider = CreateProvider();
+        var (key, _) = CreateSigning(keyProvider);
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateStatusListToken("https://issuer.example");
+        var services = new ServiceCollection();
+
+        // begin-snippet: SiteStatusListHttpResolver
+        services
+            .AddSecretsLibrary()
+            .AddJoseLibrary()
+            .AddDiscoveryLibrary()
+            .AddStatusListTokenResolver(options =>
+                options.MaximumLifetime = TimeSpan.FromMinutes(15)
+            );
+        await using var provider = services.BuildServiceProvider();
+
+        var resolver = provider.GetRequiredService<IStatusListTokenResolver>();
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateIssuer("https://issuer.example")
+            .ValidateTokenStatus(resolver, listParameters);
+        // end-snippet
+
+        var requirement = Assert.Single(
+            parameters.Requirements.OfType<TokenStatusRequirement>()
+        );
+        Assert.Same(resolver, requirement.Resolver);
     }
 
     [Fact]

@@ -5,7 +5,7 @@ description: Publish the revocation and suspension status of tokens in a Token S
 
 A Token Status List (draft-ietf-oauth-status-list-21) holds the status of many tokens in one compact list: each token names an index in the list, and the issuer sets the status at that index to `VALID`, `INVALID` or `SUSPENDED` as the token is revoked or suspended. The issuer publishes the list as a signed JWT or CWT, a status list token, and a verifier fetches it and reads the status of the token it holds.
 
-The parts live in four namespaces. `NCode.Jose.StatusLists` holds the list itself, `TokenStatusList` and `TokenStatuses`, the reference a token carries, `StatusListReference`, the result of a read, `StatusListToken`, the resolver contract, `IStatusListTokenResolver`, and the `StatusListException` that a read throws. `NCode.Jwt.Profiles` builds and reads the JWT form, `StatusListTokenBuilder` and `IJwtStatusListTokenReader`, and `NCode.Jwt.Validation` has the requirement that checks a token's status, `TokenStatusRequirement`. `NCode.Cwt.StatusLists` issues and reads the CWT form, and `CwtTokenStatusCheck`, in `NCode.Cwt.Validation`, checks a CWT's status. `AddJwtLibrary()` and `AddCwtLibrary()` register what they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
+The parts live in four namespaces. `NCode.Jose.StatusLists` holds the list itself, `TokenStatusList` and `TokenStatuses`, the reference a token carries, `StatusListReference`, the result of a read, `StatusListToken`, the resolver contract, `IStatusListTokenResolver`, and the `StatusListException` that a read throws. `NCode.Jwt.Profiles` builds and reads the JWT form, `StatusListTokenBuilder` and `IJwtStatusListTokenReader`, and `NCode.Jwt.Validation` has the requirement that checks a token's status, `TokenStatusRequirement`. `NCode.Cwt.StatusLists` issues and reads the CWT form, and `CwtTokenStatusCheck`, in `NCode.Cwt.Validation`, checks a CWT's status. `AddJwtLibrary()` and `AddCwtLibrary()` register what they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows, and `AddStatusListTokenResolver()`, in `NCode.Jose.Discovery`, registers a resolver that fetches lists over HTTP.
 
 ## Build a status list
 
@@ -36,11 +36,20 @@ A list counts only when its token verifies. `ValidateStatusListToken` adds the r
 
 `ValidateTokenStatus` adds a `TokenStatusRequirement` to the parameters of the token you verify. The token carries its reference in a `status` claim, `{ "status_list": { "idx": 1, "uri": "…" } }`. The requirement reads the reference, asks your `IStatusListTokenResolver` for the list token at the `uri`, reads it under the parameters you pass for list tokens, and accepts the token only when its status is `VALID`. To accept others, construct a `TokenStatusRequirement` with `AcceptedStatuses` and add it with `AddRequirement`, and set `MaxDecompressedSizeBytes` to change the limit.
 
-You write the resolver; the product ships none, so you choose the transport. It returns the bytes of the token as received, never empty, or it throws. An HTTP resolver sends a GET with an `Accept` header naming the media type it is given, `application/statuslist+jwt` or `application/statuslist+cwt`, and keeps a cache bounded by the `ttl` of the token and by its `exp`.
+The resolver returns the bytes of the token as received, never empty, or it throws. `NCode.Jose.Discovery` ships one that fetches over HTTP, as [Fetch status lists over HTTP](#fetch-status-lists-over-http) shows; a resolver of your own asks for the media type it is given, `application/statuslist+jwt` or `application/statuslist+cwt`.
 
 The check runs after every other rule: a token that fails its own signature, lifetime or claims fetches no list, and a revoked token takes no entry from `ValidateTokenReplay()`. A token without a `status.status_list` reference fails the requirement, so add it only where you require a status. An SD-JWT checks its status the same way: add `ValidateTokenStatus` to `IssuerJwtParameters`, and the verifier passes the failure code of the issuer-signed JWT through.
 
 ```cs snippet=SiteTokenStatusCheck
+```
+
+## Fetch status lists over HTTP
+
+`AddStatusListTokenResolver()` registers an `IStatusListTokenResolver` that sends a GET with an `Accept` header naming the media type it is given through the `NCode.Jose.Discovery.StatusList` client, under the timeouts of `DiscoveryOptions`. It reaches only public `https` addresses, follows at most `MaxRedirects` redirects, 3 by default, each to an address it checks again, and reads at most 2 MiB.
+
+It keeps each list token for its `ttl`, else until its `exp`, between `MinimumLifetime`, 1 minute, and `MaximumLifetime`, 1 hour, never past its `exp`, and revalidates it with `If-None-Match`. Callers asking for one list share one fetch, and a failed fetch is answered again for `RefreshCooldown`, 30 seconds. Once a token is no longer fresh, a failed refresh fails the check with `status_list_unavailable`, unless `StaleLifetime` lets the last good token answer, never past its `exp`. Each check still verifies the list token it gets:
+
+```cs snippet=SiteStatusListHttpResolver
 ```
 
 ## The CWT form
@@ -81,5 +90,6 @@ A refused token or an unreadable list reports one of these codes, as `JwtValidat
 - Apply `ValidateStatusListToken` to the parameters of the list token, not to those of the token you check: the reader and `TokenStatusRequirement` refuse parameters without it, and a `TokenStatusRequirement` on the list token's own parameters is refused too.
 - A list token without an `iss` is refused, since keys resolve by issuer, and one without an `exp` is refused unless you turn `RequireExpirationTime` off in the lifetime callback of `ValidateStatusListToken`.
 - `status_list_unavailable` is an outage, like `replay_cache_unavailable`: the status wasn't checked, and the token fails closed. A host can answer it differently from a revoked token; the `Bearer` and `DPoP` schemes of `NCode.Jwt.AspNetCore` answer it with 503 and a problem details body whose `code` is `status_list_unavailable`.
-- The product ships no HTTP resolver. Check the address a `uri` names before you fetch it, since an attacker who gets a token signed can choose where your resolver goes.
+- An attacker who gets a token signed chooses the `uri` it names, so a resolver of your own checks the address before it fetches it. The HTTP resolver reaches only public `https` addresses: a host whose lists live on its own network replaces the primary handler of the `NCode.Jose.Discovery.StatusList` client, and then owns its transport policy.
+- The HTTP resolver keeps a list token until its `ttl` ends, at most `MaximumLifetime`, so a revocation reaches your checks no sooner. Lower `MaximumLifetime` where that delay matters.
 - The `ttl` claim is only a hint for your cache: a read returns it and never shortens or lengthens the token's validity.

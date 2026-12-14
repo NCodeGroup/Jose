@@ -3834,6 +3834,19 @@
       "package": "NCode.Cwt.Abstractions"
     },
     {
+      "id": "ncode-cwt-validation-cwttokenstatuscheck",
+      "group": "ncode-cwt-abstractions",
+      "type": "CwtTokenStatusCheck",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.Validation;",
+        "public sealed class CwtTokenStatusCheck"
+      ],
+      "summary": "States how the CWT validator checks a token's status in a Token Status List (draft-ietf-oauth-status-list-21): it reads the `status_list` reference of the token's `status` claim, gets the status list token from the `Resolver` the caller supplies, reads it as a CWT under `StatusListTokenParameters`, so that it counts only when it verifies and its `sub` equals the reference's `uri`, and accepts the token only when its status is in `AcceptedStatuses`, `Valid` alone by default. The check runs after every other rule of the validation, so a token that fails its own rules fetches no list, and a token without a reference fails it.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
       "id": "ncode-cwt-validation-cwtvalidationfailurecodes",
       "group": "ncode-cwt-abstractions",
       "type": "CwtValidationFailureCodes",

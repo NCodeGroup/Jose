@@ -92,6 +92,7 @@ public partial class ApiMapTests
             ["NCode.Cwt.CwtTelemetry"] = TelemetryPage,
             ["NCode.Cwt.StatusLists.CwtStatusListTokenParameters"] = StatusListsPage,
             ["NCode.Cwt.StatusLists.ICwtStatusListTokenService"] = StatusListsPage,
+            ["NCode.Cwt.Validation.CwtTokenStatusCheck"] = StatusListsPage,
             ["NCode.Jose.DPoP.DPoPNonceOptions"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,

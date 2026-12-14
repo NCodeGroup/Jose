@@ -32,23 +32,22 @@ public sealed class JwtValidationFailureCodesTests
 
     #endregion
 
-    #region RequestObjectCode Tests
+    #region TokenProfileCode Tests
 
+    // See ADR-1644 decision 2.
     [Theory]
-    [InlineData(JwtValidationFailureCodes.InvalidClientId, "invalid_client_id")]
-    public void RequestObjectCode_WhenRead_IsItsWireValue(string code, string expected)
-    {
-        Assert.Equal(expected, code);
-    }
-
-    #endregion
-
-    #region SecurityEventCode Tests
-
-    [Theory]
+    [InlineData(JwtValidationFailureCodes.MissingRequiredClaim, "missing_required_claim")]
     [InlineData(JwtValidationFailureCodes.ProhibitedClaim, "prohibited_claim")]
+    [InlineData(JwtValidationFailureCodes.InvalidSubject, "invalid_subject")]
+    [InlineData(JwtValidationFailureCodes.InvalidClientId, "invalid_client_id")]
+    [InlineData(JwtValidationFailureCodes.InvalidAuthorizedParty, "invalid_authorized_party")]
+    [InlineData(JwtValidationFailureCodes.InvalidNonce, "invalid_nonce")]
+    [InlineData(JwtValidationFailureCodes.InvalidAuthTime, "invalid_auth_time")]
+    [InlineData(JwtValidationFailureCodes.InvalidAcr, "invalid_acr")]
+    [InlineData(JwtValidationFailureCodes.InvalidAccessTokenHash, "invalid_at_hash")]
+    [InlineData(JwtValidationFailureCodes.InvalidCodeHash, "invalid_c_hash")]
     [InlineData(JwtValidationFailureCodes.InvalidEvents, "invalid_events")]
-    public void SecurityEventCode_WhenRead_IsItsWireValue(string code, string expected)
+    public void TokenProfileCode_WhenRead_IsTheCodeTheDecisionNames(string code, string expected)
     {
         Assert.Equal(expected, code);
     }

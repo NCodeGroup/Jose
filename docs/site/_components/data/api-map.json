@@ -2599,6 +2599,32 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
+      "id": "ncode-cose-cosecertificatechainpolicy",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCertificateChainPolicy",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public static class CoseCertificateChainPolicy"
+      ],
+      "summary": "Holds the rule that an `X509ChainPolicy` which builds the chain of an `x5chain` header parameter obeys, so that every `ICoseSerializer`, and every validator that hands such a policy to one, applies the same rule: the policy trusts only the anchors it names and keeps the checks of the chain.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecertificateheaders",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCertificateHeaders",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public enum CoseCertificateHeaders"
+      ],
+      "summary": "Names the X.509 certificate header parameters (RFC 9360) that a signer writes from its key's certificate and the certificates of its issuers.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
       "id": "ncode-cose-cosecredentials",
       "group": "ncode-cose-abstractions",
       "type": "CoseCredentials",

@@ -127,6 +127,7 @@ internal class DefaultCwtIssuer(
                     [CoseHeaderLabels.Type] = CoseValue.FromTextString(tokenType),
                 }
                 : new Dictionary<CoseLabel, CoseValue>(),
+            CertificateHeaders = parameters.CertificateHeaders,
         };
         var authenticated =
             parameters.Credentials.Algorithm.Kind == CoseAlgorithmKind.Signature

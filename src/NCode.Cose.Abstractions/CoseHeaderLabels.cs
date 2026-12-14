@@ -63,9 +63,9 @@ public static class CoseHeaderLabels
     public const long X509Chain = 33;
 
     /// <summary>
-    /// The <c>x5t</c> parameter, the SHA-256 thumbprint of an X.509 certificate (RFC 9360).
+    /// The <c>x5t</c> parameter, a hash algorithm identifier and the hash of an X.509 certificate (RFC 9360).
     /// </summary>
-    public const long X509ThumbprintSha256 = 34;
+    public const long X509Thumbprint = 34;
 
     /// <summary>
     /// The <c>x5u</c> parameter, a URI that refers to an X.509 certificate (RFC 9360).

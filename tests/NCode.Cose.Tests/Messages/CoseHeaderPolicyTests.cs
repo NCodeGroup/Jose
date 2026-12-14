@@ -76,6 +76,35 @@ public class CoseHeaderPolicyTests
         CoseHeaderPolicy.ValidateRead(protectedHeaders, Empty);
     }
 
+    [Theory]
+    [InlineData(33, "01")]
+    [InlineData(33, "80")]
+    [InlineData(33, "814101")]
+    [InlineData(34, "4101")]
+    [InlineData(34, "822001")]
+    [InlineData(35, "4101")]
+    public void ValidateRead_X509ParameterOfTheWrongShape_ThrowsInvalidHeader(int label, string hex)
+    {
+        var protectedHeaders = Map((label, Value(hex)));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => CoseHeaderPolicy.ValidateRead(protectedHeaders, Empty))
+        );
+    }
+
+    [Theory]
+    [InlineData(33, "4101")]
+    [InlineData(33, "8241014102")]
+    [InlineData(34, "82204101")]
+    [InlineData(35, "6161")]
+    public void ValidateRead_X509ParameterOfAnAllowedShape_IsAccepted(int label, string hex)
+    {
+        var unprotectedHeaders = Map((label, Value(hex)));
+
+        CoseHeaderPolicy.ValidateRead(Empty, unprotectedHeaders);
+    }
+
     [Fact]
     public void ValidateRead_CritListingATextLabel_IsAccepted()
     {

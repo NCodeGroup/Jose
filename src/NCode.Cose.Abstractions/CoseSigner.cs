@@ -30,4 +30,10 @@ public sealed class CoseSigner(CoseCredentials credentials)
     /// </summary>
     public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders { get; init; } =
         FrozenDictionary<CoseLabel, CoseValue>.Empty;
+
+    /// <summary>
+    /// Gets the X.509 certificate header parameters that the signature carries from the signer's key's certificate and
+    /// issuers.
+    /// </summary>
+    public CoseCertificateHeaders CertificateHeaders { get; init; }
 }

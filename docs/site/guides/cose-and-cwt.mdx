@@ -21,6 +21,15 @@ CBOR Object Signing and Encryption (COSE, RFC 9052 and RFC 9053) is JOSE for CBO
 
 `EncodeSignAsync` makes a `COSE_Sign` with several signers. `CoseEncodingOptions` adds protected and unprotected headers, external additional data, and detached content.
 
+## Carry X.509 certificates
+
+A `COSE_Sign1` message, or a `COSE_Sign` signer, carries its key's certificate and its issuers' certificates in the `x5chain` header parameter (RFC 9360) when you set `CertificateHeaders` on `CoseEncodingOptions` or on `CoseSigner`: `ProtectedChain` puts the chain in the protected header bucket, `UnprotectedChain` puts it in the unprotected one under a protected SHA-256 `x5t`, and `Thumbprint` writes the `x5t` alone. The key must carry its certificate, as the key `ISecretKeyFactory.Create` makes from a certificate collection does. `Verify` with a `CertificateChainPolicy` builds the chain to the trust anchors in the policy's `CustomTrustStore`, and verifies with the certificate's key:
+
+```cs snippet=SiteCoseX509Sign1
+```
+
+A chain that doesn't build fails with `untrusted_certificate`, a certificate outside its validity with `invalid_certificate`, a key that doesn't suit the algorithm with `certificate_key_mismatch`, and an `x5t` that doesn't match with `certificate_thumbprint_mismatch`. `CwtIssuanceParameters.CertificateHeaders` and `CwtValidationParameters.CertificateChainPolicy` do the same for a CWT. An `x5u` header parameter is read and never fetched.
+
 ## MAC a message
 
 A `COSE_Mac0` authenticates content with a shared key. `Verify` reads it too:
@@ -55,3 +64,5 @@ A `COSE_Mac0` authenticates content with a shared key. `Verify` reads it too:
 - A failed result has no claims: `result.Claims` is `null` unless `IsValid` is `true`.
 - `RequireExpirationTime` is on by default, and `MaxLifetime` caps how long a token may live.
 - COSE identifies algorithms by numbers, such as `-7` for `ES256`; use the constants of `CoseAlgorithmIdentifiers` rather than literal numbers.
+- `CertificateChainPolicy` trusts only its own `CustomTrustStore`: its `TrustMode` must be `CustomRootTrust`, the store must hold an anchor, and its `VerificationFlags` must not contain `AllowUnknownCertificateAuthority`, `IgnoreInvalidBasicConstraints`, `IgnoreNotTimeValid` or `IgnoreInvalidPolicy`; any other policy makes `Verify` throw an `ArgumentException` before it reads the message. `CoseCertificateChainPolicy.ThrowIfUnsafe` states this rule for any `ICoseSerializer`. The chain builds without downloading a certificate, so the message's `x5chain` or the policy's `ExtraStore` must hold every intermediate, and its revocation is checked as the policy's `RevocationMode` says only once it has built to an anchor: a new `X509ChainPolicy` checks revocation online, within its `UrlRetrievalTimeout`, and fetches only the revocation addresses of certificates your anchors vouch for.
+- With a `CertificateChainPolicy`, a layer that carries `x5chain` verifies only with its certificate's key, never one of `Keys`, and an unprotected `x5chain` needs a protected `x5t`.

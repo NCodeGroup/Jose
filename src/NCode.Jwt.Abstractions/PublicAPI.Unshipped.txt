@@ -111,6 +111,25 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.LogoutTokenBuilder
+NCode.Jwt.Profiles.LogoutTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.LogoutTokenBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.LogoutTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.LogoutTokenBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.LogoutTokenBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.LogoutTokenBuilder.ExtraPayloadClaims.init -> void
+NCode.Jwt.Profiles.LogoutTokenBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.LogoutTokenBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.LogoutTokenBuilder.Lifetime.get -> System.TimeSpan
+NCode.Jwt.Profiles.LogoutTokenBuilder.Lifetime.init -> void
+NCode.Jwt.Profiles.LogoutTokenBuilder.LogoutTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! clientId, System.DateTimeOffset issuedAt) -> void
+NCode.Jwt.Profiles.LogoutTokenBuilder.SessionId.get -> string?
+NCode.Jwt.Profiles.LogoutTokenBuilder.SessionId.init -> void
+NCode.Jwt.Profiles.LogoutTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.LogoutTokenBuilder.Subject.get -> string?
+NCode.Jwt.Profiles.LogoutTokenBuilder.Subject.init -> void
+NCode.Jwt.Profiles.LogoutTokenBuilder.TokenId.get -> string?
+NCode.Jwt.Profiles.LogoutTokenBuilder.TokenId.init -> void
 NCode.Jwt.Profiles.LogoutTokenClaimExtensions
 NCode.Jwt.Profiles.LogoutTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!)
 NCode.Jwt.Profiles.LogoutTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetSessionId() -> string?

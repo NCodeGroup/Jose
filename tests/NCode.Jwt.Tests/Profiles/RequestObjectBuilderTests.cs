@@ -196,6 +196,31 @@ public sealed class RequestObjectBuilderTests
         Assert.Equal(paramName, exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, ServerIssuer, "clientId")]
+    [InlineData(ClientId, null, "authorizationServerIssuer")]
+    public async Task Constructor_WhenTheClientIdOrServerIssuerIsNull_ThrowsArgumentNullException(
+        string? clientId,
+        string? authorizationServerIssuer,
+        string paramName
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new RequestObjectBuilder(
+                credentials,
+                clientId!,
+                authorizationServerIssuer!,
+                UtcNow,
+                CreateRequestParameters()
+            )
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public async Task Constructor_WhenTheRequestParametersAreNull_ThrowsArgumentNullException()
     {

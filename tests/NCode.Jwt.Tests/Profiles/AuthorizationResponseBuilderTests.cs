@@ -193,6 +193,31 @@ public sealed class AuthorizationResponseBuilderTests
         Assert.Equal(paramName, exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, ClientId, "issuer")]
+    [InlineData(Issuer, null, "clientId")]
+    public async Task Constructor_WhenTheIssuerOrClientIdIsNull_ThrowsArgumentNullException(
+        string? issuer,
+        string? clientId,
+        string paramName
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new AuthorizationResponseBuilder(
+                credentials,
+                issuer!,
+                clientId!,
+                UtcNow,
+                CreateResponseParameters()
+            )
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public async Task Constructor_WhenTheResponseParametersAreNull_ThrowsArgumentNullException()
     {

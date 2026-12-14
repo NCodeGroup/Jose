@@ -2,20 +2,31 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.Options;
+using NCode.Jose.Algorithms;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1626 decision 5 and ADR-1640 decision 2.
+// See ADR-1626 decision 5, ADR-1640 decision 2 and ADR-1661 decision 3.
 /// <summary>
 /// Refuses the options of a DPoP authentication scheme whose validation parameters, proof algorithms or proof
-/// lifetime state too little or too much.
+/// lifetime state too little or too much, or whose proof algorithms name one that no proof can be signed with.
 /// </summary>
-internal class DPoPAuthenticationOptionsValidator : IValidateOptions<DPoPAuthenticationOptions>
+/// <param name="algorithmCollectionProvider">The provider of the registered algorithms, which each proof algorithm must
+/// name an asymmetric signature algorithm of.</param>
+internal class DPoPAuthenticationOptionsValidator(
+    IAlgorithmCollectionProvider algorithmCollectionProvider
+) : IValidateOptions<DPoPAuthenticationOptions>
 {
     /// <summary>
     /// The longest lifetime of a proof that a scheme accepts.
     /// </summary>
     private static TimeSpan MaxProofLifetime { get; } = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Gets the provider of the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
+        algorithmCollectionProvider;
 
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, DPoPAuthenticationOptions options)
@@ -42,6 +53,10 @@ internal class DPoPAuthenticationOptionsValidator : IValidateOptions<DPoPAuthent
                 $"The DPoP authentication scheme '{name}' states a proof algorithm that is empty or holds a space, a control character, a quotation mark or a backslash: set ProofAlgorithms to JWS alg values."
             );
         }
+        else
+        {
+            AddUnsupportedAlgorithmFailures(name, proofAlgorithms, failures);
+        }
 
         var lifetime = options.ProofLifetime;
         if (lifetime <= TimeSpan.Zero || lifetime > MaxProofLifetime)
@@ -54,6 +69,32 @@ internal class DPoPAuthenticationOptionsValidator : IValidateOptions<DPoPAuthent
         return failures.Count == 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(failures);
+    }
+
+    /// <summary>
+    /// Adds a failure for each proof algorithm that is not a registered signature algorithm that accepts only
+    /// asymmetric keys, since the proof service refuses every proof signed with it.
+    /// </summary>
+    /// <param name="name">The name of the scheme that the failures name.</param>
+    /// <param name="proofAlgorithms">The proof algorithms, each fit for a quoted <c>algs</c> parameter.</param>
+    /// <param name="failures">The list that receives a failure for each algorithm that no proof can be signed
+    /// with.</param>
+    private void AddUnsupportedAlgorithmFailures(
+        string? name,
+        IReadOnlyCollection<string> proofAlgorithms,
+        List<string> failures
+    )
+    {
+        var algorithms = AlgorithmCollectionProvider.Collection;
+        foreach (var algorithm in proofAlgorithms)
+        {
+            if (algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm, out _))
+                continue;
+
+            failures.Add(
+                $"The DPoP authentication scheme '{name}' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to algorithms a proof can be signed with, such as ES256."
+            );
+        }
     }
 
     /// <summary>

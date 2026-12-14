@@ -11,9 +11,10 @@ namespace NCode.Cwt.Validation;
 /// <summary>
 /// States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a
 /// countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with
-/// one of the countersigners' keys. Nothing is inferred from the token.
+/// one of the countersigners' keys. Nothing is inferred from the token. Each collection is copied when it is set and
+/// refuses <see langword="null"/>.
 /// </summary>
-// See ADR-1670 decision 5.
+// See ADR-1670 decision 5 and ADR-1680 decision 6.
 [PublicAPI]
 public sealed class CwtCountersignaturePolicy
 {
@@ -21,18 +22,42 @@ public sealed class CwtCountersignaturePolicy
     /// Gets the identifiers of the signature algorithms the validator permits for a countersignature. The list must
     /// not be empty.
     /// </summary>
-    public required IReadOnlyCollection<int> ValidAlgorithms { get; init; }
+    public required IReadOnlyCollection<int> ValidAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = [.. value];
+        }
+    }
 
     /// <summary>
     /// Gets the keys of the countersigners that the validator trusts.
     /// </summary>
-    public required IReadOnlyCollection<SecretKey> Keys { get; init; }
+    public required IReadOnlyCollection<SecretKey> Keys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = [.. value];
+        }
+    }
 
     /// <summary>
     /// Gets the standalone countersignatures of the token that the caller holds apart from it, each a
     /// <c>COSE_Countersignature</c> under CBOR tag 19.
     /// </summary>
-    public IReadOnlyList<ReadOnlyMemory<byte>> StandaloneCountersignatures { get; init; } = [];
+    public IReadOnlyList<ReadOnlyMemory<byte>> StandaloneCountersignatures
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = [.. value];
+        }
+    } = [];
 
     /// <inheritdoc cref="CoseCountersignatureParameters.AbbreviatedAlgorithm"/>
     public int? AbbreviatedAlgorithm { get; init; }

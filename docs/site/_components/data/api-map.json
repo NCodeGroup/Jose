@@ -3920,7 +3920,7 @@
         "namespace NCode.Cwt.Validation;",
         "public sealed class CwtCountersignaturePolicy"
       ],
-      "summary": "States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with one of the countersigners' keys. Nothing is inferred from the token.",
+      "summary": "States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with one of the countersigners' keys. Nothing is inferred from the token. Each collection is copied when it is set and refuses `null`.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
     },

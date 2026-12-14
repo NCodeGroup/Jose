@@ -106,8 +106,10 @@ public sealed class TokenStatusRequirementTests : IDisposable
 
         source.Add(TokenStatuses.Invalid);
 
-        Assert.Equal(2, requirement.AcceptedStatuses.Count);
-        Assert.DoesNotContain(TokenStatuses.Invalid, requirement.AcceptedStatuses);
+        Assert.Equal<byte>(
+            [TokenStatuses.Valid, TokenStatuses.Suspended],
+            requirement.AcceptedStatuses.Order()
+        );
     }
 
     [Fact]
@@ -126,6 +128,17 @@ public sealed class TokenStatusRequirementTests : IDisposable
     #endregion
 
     #region MaxDecompressedSizeBytes Property Tests
+
+    [Fact]
+    public void MaxDecompressedSizeBytes_WhenOne_KeepsIt()
+    {
+        var requirement = new TokenStatusRequirement(CreateResolver(), CreateListParameters())
+        {
+            MaxDecompressedSizeBytes = 1,
+        };
+
+        Assert.Equal(1, requirement.MaxDecompressedSizeBytes);
+    }
 
     [Fact]
     public void MaxDecompressedSizeBytes_WhenLessThanOne_ThrowsArgumentOutOfRangeException()

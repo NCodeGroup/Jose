@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Jose;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.Profiles;
@@ -25,7 +26,7 @@ public sealed class LogoutTokenClaimExtensionsTests
         return ValidationContexts
             .Create(
                 provider,
-                new ProhibitedClaimRequirement("nonce"),
+                new ProhibitedClaimRequirement(JoseClaimNames.Payload.Nonce),
                 """{"alg":"HS256"}""",
                 payloadJson
             )

@@ -609,6 +609,44 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task HandleChallengeAsync_WhenAnotherSchemeAnswered503_WritesNothing()
+    {
+        var challengeRaised = false;
+        var services = new ServiceCollection();
+        services
+            .AddOptions<JwtAuthenticationOptions>(JwtAuthenticationDefaults.AuthenticationScheme)
+            .Configure(options =>
+                options.Events.OnChallenge = (_, _) =>
+                {
+                    challengeRaised = true;
+                    return ValueTask.CompletedTask;
+                }
+            );
+        await using var provider = services.BuildServiceProvider();
+        var handler = new JwtAuthenticationHandler(
+            provider.GetRequiredService<IOptionsMonitor<JwtAuthenticationOptions>>(),
+            NullLoggerFactory.Instance,
+            UrlEncoder.Default,
+            new RefusingValidator(new InvalidOperationException("The token is refused."))
+        );
+        var scheme = new AuthenticationScheme(
+            JwtAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(JwtAuthenticationHandler)
+        );
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers.Authorization = "Bearer a.b.c";
+        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await handler.InitializeAsync(scheme, httpContext);
+
+        await handler.ChallengeAsync(null);
+
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, httpContext.Response.StatusCode);
+        Assert.False(httpContext.Response.Headers.ContainsKey(WwwAuthenticate));
+        Assert.False(challengeRaised);
+    }
+
+    [Fact]
     public async Task HandleChallengeAsync_WhenNoToken_AnswersBearerAlone()
     {
         await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);

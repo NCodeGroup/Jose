@@ -627,4 +627,76 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     }
 
     #endregion
+
+    #region TryGetAsymmetricSignatureAlgorithm Tests
+
+    [Theory]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha256)]
+    [InlineData(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256)]
+    [InlineData(AlgorithmCodes.DigitalSignature.MlDsa44)]
+    public void TryGetAsymmetricSignatureAlgorithm_WhenItAcceptsOnlyAsymmetricKeys_ReturnsIt(
+        string code
+    )
+    {
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(code, out var algorithm);
+
+        Assert.True(found);
+        Assert.NotNull(algorithm);
+        Assert.Equal(code, algorithm.Code);
+    }
+
+    [Theory]
+    [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
+    public void TryGetAsymmetricSignatureAlgorithm_WhenItIsAMac_ReturnsFalse(string code)
+    {
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out _));
+
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(code, out var algorithm);
+
+        Assert.False(found);
+        Assert.Null(algorithm);
+    }
+
+    [Theory]
+    [InlineData(AlgorithmCodes.DigitalSignature.None)]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSecp256k1Sha256)]
+    [InlineData(AlgorithmCodes.KeyManagement.RsaOaep)]
+    public void TryGetAsymmetricSignatureAlgorithm_WhenNoSignatureAlgorithmHasTheCode_ReturnsFalse(
+        string code
+    )
+    {
+        Assert.False(AlgorithmCollection.TryGetSignatureAlgorithm(code, out _));
+
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(code, out var algorithm);
+
+        Assert.False(found);
+        Assert.Null(algorithm);
+    }
+
+    [Fact]
+    public void TryGetAsymmetricSignatureAlgorithm_WhenTheCodeIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(null!, out _)
+        );
+
+        Assert.Equal("code", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryGetAsymmetricSignatureAlgorithm_WhenTheCollectionIsNull_Throws()
+    {
+        IAlgorithmCollection collection = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            collection.TryGetAsymmetricSignatureAlgorithm(
+                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                out _
+            )
+        );
+
+        Assert.Equal("collection", exception.ParamName);
+    }
+
+    #endregion
 }

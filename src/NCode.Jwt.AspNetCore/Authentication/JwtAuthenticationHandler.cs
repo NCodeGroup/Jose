@@ -173,6 +173,11 @@ internal sealed class JwtAuthenticationHandler(
     /// <inheritdoc />
     protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
     {
+        // Another scheme of the request already answered an outage with 503, which carries no challenge. See ADR-1661
+        // decision 4.
+        if (KeySourceOutage.IsAnswered(Response))
+            return;
+
         var authenticateResult = await HandleAuthenticateOnceSafeAsync();
         var failure = authenticateResult.Failure;
         var challenge = new JwtChallengeContext(Context, Scheme, Options, properties)

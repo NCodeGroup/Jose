@@ -80,6 +80,7 @@ const NCode.Jose.StatusLists.TokenStatuses.Invalid = 1 -> byte
 const NCode.Jose.StatusLists.TokenStatuses.Suspended = 2 -> byte
 const NCode.Jose.StatusLists.TokenStatuses.Valid = 0 -> byte
 const NCode.Jose.StatusLists.TokenStatusList.DefaultMaxDecompressedSizeBytes = 1048576 -> int
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetAsymmetricSignatureAlgorithm(string! code, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
 NCode.Jose.Algorithms.AlgorithmKeyType.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Curve.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 NCode.Jose.Algorithms.IEcdhKeyAgreement.Agree(NCode.Secrets.Keys.SecretKey! recipientKey, NCode.Secrets.Keys.SecretKey! ephemeralPublicKey, System.Span<byte> sharedSecret) -> void
@@ -202,6 +203,7 @@ NCode.Jose.StatusLists.TokenStatusList.GetStatus(long index) -> byte
 NCode.Jose.StatusLists.TokenStatusList.SetStatus(long index, byte status) -> void
 NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits, long count) -> void
 NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits) -> void
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetAsymmetricSignatureAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! code, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Fail(string! nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Success(string? nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, string! failureReason, string? nonce, System.Exception! exception) -> NCode.Jose.DPoP.DPoPRequestValidationResult!

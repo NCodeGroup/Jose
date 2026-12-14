@@ -46,7 +46,8 @@ public static class DPoPAuthenticationRegistration
         /// <summary>
         /// Adds the DPoP authentication scheme under the specified name. The host fails to start when the options of
         /// the scheme state no signature algorithms, no token lifetime that requires an expiration time, no issuer, no
-        /// audience or no proof algorithms.
+        /// audience or no proof algorithms, or a proof algorithm that is not a registered asymmetric signature
+        /// algorithm.
         /// </summary>
         /// <param name="jwtLibrary">The builder that <c>AddJwtLibrary()</c> returned, which proves the JWT validator and
         /// the DPoP request validator are registered.</param>
@@ -114,7 +115,8 @@ public static class DPoPAuthenticationRegistration
         /// Adds the DPoP authentication scheme under the specified name, with an action that also receives the
         /// application's services, such as the provider metadata source of the authority whose keys verify each token.
         /// The host fails to start when the options of the scheme state no signature algorithms, no token lifetime
-        /// that requires an expiration time, no issuer, no audience or no proof algorithms.
+        /// that requires an expiration time, no issuer, no audience or no proof algorithms, or a proof algorithm that
+        /// is not a registered asymmetric signature algorithm.
         /// </summary>
         /// <param name="jwtLibrary">The builder that <c>AddJwtLibrary()</c> returned, which proves the JWT validator and
         /// the DPoP request validator are registered.</param>

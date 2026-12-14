@@ -28,7 +28,7 @@ public sealed record ClaimValueRequirement : IJwtValidationRequirement
     /// <exception cref="ArgumentNullException"><paramref name="claimName"/> or <paramref name="validValues"/> is
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="claimName"/> is empty, or <paramref name="validValues"/>
-    /// holds a <see langword="null"/> value.</exception>
+    /// is empty or holds a <see langword="null"/> value.</exception>
     public ClaimValueRequirement(
         string claimName,
         bool usePayload,
@@ -38,6 +38,12 @@ public sealed record ClaimValueRequirement : IJwtValidationRequirement
     {
         ArgumentException.ThrowIfNullOrEmpty(claimName);
         ArgumentNullException.ThrowIfNull(validValues);
+
+        // See ADR-1671 decision 3.
+        if (validValues.Count == 0)
+        {
+            throw new ArgumentException("No valid value is given.", nameof(validValues));
+        }
 
         if (validValues.Any(static value => value is null))
         {

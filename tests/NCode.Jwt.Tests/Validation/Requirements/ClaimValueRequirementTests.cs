@@ -46,6 +46,22 @@ public sealed class ClaimValueRequirementTests
     }
 
     [Fact]
+    public void Constructor_WhenTheValidValuesAreEmpty_ThrowsArgumentException()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new ClaimValueRequirement(
+                JoseClaimNames.Payload.Sub,
+                usePayload: true,
+                allowCollection: false,
+                []
+            )
+        );
+
+        Assert.Equal("validValues", exception.ParamName);
+        Assert.StartsWith("No valid value is given.", exception.Message);
+    }
+
+    [Fact]
     public void Constructor_WhenAValidValueIsNull_ThrowsArgumentException()
     {
         var exception = Assert.Throws<ArgumentException>(() =>

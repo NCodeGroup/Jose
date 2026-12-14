@@ -107,7 +107,9 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
         CancellationToken cancellationToken
     )
     {
-        var bytesWritten = await remoteKey.SignAsync(Code, inputData, signature, cancellationToken);
+        var bytesWritten = await remoteKey
+            .SignAsync(Code, inputData, signature, cancellationToken)
+            .ConfigureAwait(false);
 
         if (!IsRemoteSignatureValid(secretKey, inputData, signature, bytesWritten))
             throw new JoseException(

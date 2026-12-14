@@ -40,17 +40,14 @@ partial class JoseSerializer
         switch (signingOptions.Format)
         {
             case JoseSerializationFormat.Compact:
-                await EncodeCompactJwsAsync(
-                    tokenWriter,
-                    payload,
-                    signingOptions,
-                    cancellationToken
-                );
+                await EncodeCompactJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             case JoseSerializationFormat.Flattened:
             case JoseSerializationFormat.General:
-                await EncodeJsonJwsAsync(tokenWriter, payload, signingOptions, cancellationToken);
+                await EncodeJsonJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             default:
@@ -118,11 +115,12 @@ partial class JoseSerializer
         );
 
         var encodedSignature = await SignJwsAsync(
-            secretKey,
-            signatureAlgorithm,
-            signingInput,
-            cancellationToken
-        );
+                secretKey,
+                signatureAlgorithm,
+                signingInput,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         WriteCompactSegment(encodedSignature, tokenWriter, addDot: false);
     }
@@ -290,12 +288,9 @@ partial class JoseSerializer
             out Memory<byte> signatureBytes
         );
 
-        var signatureBytesWritten = await signatureAlgorithm.SignAsync(
-            secretKey,
-            signingInput,
-            signatureBytes,
-            cancellationToken
-        );
+        var signatureBytesWritten = await signatureAlgorithm
+            .SignAsync(secretKey, signingInput, signatureBytes, cancellationToken)
+            .ConfigureAwait(false);
         Debug.Assert(signatureBytesWritten == signatureByteCount);
 
         return BinaryTextEncoding.EncodeToString(

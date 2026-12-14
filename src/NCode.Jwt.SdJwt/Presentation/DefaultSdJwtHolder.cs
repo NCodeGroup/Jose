@@ -205,12 +205,8 @@ internal class DefaultSdJwtHolder(
             return presentation;
 
         return presentation
-            + await CreateKeyBindingJwtAsync(
-                keyBinding,
-                algorithm,
-                presentation,
-                cancellationToken
-            );
+            + await CreateKeyBindingJwtAsync(keyBinding, algorithm, presentation, cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private async ValueTask<string> CreateKeyBindingJwtAsync(
@@ -236,7 +232,7 @@ internal class DefaultSdJwtHolder(
         };
         var signingOptions = new JoseSigningOptions(signature);
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
-        return await encoder.EncodeAsync(payload, cancellationToken);
+        return await encoder.EncodeAsync(payload, cancellationToken).ConfigureAwait(false);
     }
 
     private (SdJwtDigestAlgorithm Algorithm, ProcessedSdJwtPayload Processed) Resolve(

@@ -58,7 +58,8 @@ internal class DPoPProofHandler(
         var key = DPoPNonceKey.Create(ClientName, requestUri);
         var sentNonce = NonceStore.GetNonce(key);
 
-        var response = await SendWithProofAsync(request, requestUri, sentNonce, cancellationToken);
+        var response = await SendWithProofAsync(request, requestUri, sentNonce, cancellationToken)
+            .ConfigureAwait(false);
 
         if (!DPoPNonceHeader.TryRead(response, out var nonce))
         {
@@ -73,7 +74,7 @@ internal class DPoPProofHandler(
             return response;
         }
 
-        var isUseNonce = await IsUseNonceAsync(response, cancellationToken);
+        var isUseNonce = await IsUseNonceAsync(response, cancellationToken).ConfigureAwait(false);
         if (!isUseNonce)
         {
             return response;
@@ -81,7 +82,8 @@ internal class DPoPProofHandler(
 
         response.Dispose();
 
-        var retry = await SendWithProofAsync(request, requestUri, nonce, cancellationToken);
+        var retry = await SendWithProofAsync(request, requestUri, nonce, cancellationToken)
+            .ConfigureAwait(false);
 
         if (DPoPNonceHeader.TryRead(retry, out var nextNonce))
         {
@@ -117,7 +119,9 @@ internal class DPoPProofHandler(
 
         try
         {
-            return await UseNonceChallenge.IsInBodyAsync(response, cancellationToken);
+            return await UseNonceChallenge
+                .IsInBodyAsync(response, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch
         {
@@ -153,12 +157,14 @@ internal class DPoPProofHandler(
             Nonce = nonce,
         };
 
-        var proof = await ProofService.CreateProofAsync(options, cancellationToken);
+        var proof = await ProofService
+            .CreateProofAsync(options, cancellationToken)
+            .ConfigureAwait(false);
 
         request.Headers.Remove(DPoPHttpNames.ProofHeader);
         request.Headers.TryAddWithoutValidation(DPoPHttpNames.ProofHeader, proof);
 
-        return await base.SendAsync(request, cancellationToken);
+        return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

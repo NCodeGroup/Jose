@@ -84,7 +84,9 @@ internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
         bool added;
         try
         {
-            added = await ReplayCache.TryAddAsync(key, expiresAt, cancellationToken);
+            added = await ReplayCache
+                .TryAddAsync(key, expiresAt, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
             when (exception is not OperationCanceledException

@@ -41,13 +41,9 @@ partial class JoseSerializer
         int bytesWritten;
         try
         {
-            bytesWritten = await keyManagementAlgorithm.UnwrapKeyAsync(
-                secretKey,
-                header,
-                encryptedKey,
-                contentKey,
-                cancellationToken
-            );
+            bytesWritten = await keyManagementAlgorithm
+                .UnwrapKeyAsync(secretKey, header, encryptedKey, contentKey, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
             when (exception is CryptographicException or JoseException or ArgumentException)

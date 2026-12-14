@@ -63,7 +63,9 @@ internal class DefaultDPoPRequestValidator(
             DPoPNonceValidationResult nonceResult;
             try
             {
-                nonceResult = await NonceService.ValidateNonceAsync(proof.Nonce, cancellationToken);
+                nonceResult = await NonceService
+                    .ValidateNonceAsync(proof.Nonce, cancellationToken)
+                    .ConfigureAwait(false);
             }
             catch (Exception exception)
                 when (exception is not OperationCanceledException
@@ -101,7 +103,9 @@ internal class DefaultDPoPRequestValidator(
         bool added;
         try
         {
-            added = await ReplayCache.TryAddAsync(key, expiresAt, cancellationToken);
+            added = await ReplayCache
+                .TryAddAsync(key, expiresAt, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
             when (exception is not OperationCanceledException

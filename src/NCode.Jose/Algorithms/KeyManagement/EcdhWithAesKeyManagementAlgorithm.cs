@@ -187,7 +187,8 @@ internal class EcdhWithAesKeyManagementAlgorithm(
             out Memory<byte> kek
         );
 
-        await ReceiveAndDeriveRemoteKeyAsync(secretKey, remoteKey, header, kek, cancellationToken);
+        await ReceiveAndDeriveRemoteKeyAsync(secretKey, remoteKey, header, kek, cancellationToken)
+            .ConfigureAwait(false);
 
         return UnwrapWithKek(kek.Span, encryptedContentKey.Span, contentKey.Span);
     }

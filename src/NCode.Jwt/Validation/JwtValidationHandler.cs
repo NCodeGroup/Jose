@@ -25,7 +25,8 @@ public abstract class JwtValidationHandler<TRequirement> : IJwtValidationHandler
     {
         foreach (var requirement in context.Requirements.OfType<TRequirement>())
         {
-            await HandleRequirementAsync(context, requirement, cancellationToken);
+            await HandleRequirementAsync(context, requirement, cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 

@@ -61,11 +61,12 @@ partial class JoseSerializer
         foreach (var signature in signatures)
         {
             var signedSignature = await SignJwsSignatureAsync(
-                signature,
-                encodedPayload,
-                encodePayload,
-                cancellationToken
-            );
+                    signature,
+                    encodedPayload,
+                    encodePayload,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
             signed.Add(signedSignature);
         }
 
@@ -188,11 +189,12 @@ partial class JoseSerializer
         );
 
         var encodedSignature = await SignJwsAsync(
-            secretKey,
-            signatureAlgorithm,
-            signingInput,
-            cancellationToken
-        );
+                secretKey,
+                signatureAlgorithm,
+                signingInput,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return (encodedHeader, encodedSignature);
     }

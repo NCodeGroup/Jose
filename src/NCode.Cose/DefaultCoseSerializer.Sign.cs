@@ -31,10 +31,14 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(options);
 
-        var (algorithm, binding) = GetSigningAlgorithm(credentials);
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var (algorithm, binding) = GetSigningAlgorithm(credentials, nameof(credentials));
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
+            nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
             credentials.SecretKey,
             credentials.Algorithm.Identifier
         );
@@ -53,11 +57,12 @@ internal partial class DefaultCoseSerializer
             content.Span
         );
         var signature = await SignAsync(
-            algorithm,
-            credentials.SecretKey,
-            structure,
-            cancellationToken
-        );
+                algorithm,
+                credentials.SecretKey,
+                structure,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var carriedContent = CarriedContent(content.Span, options);
         return CoseMessageWriter.Sign1(
@@ -100,12 +105,12 @@ internal partial class DefaultCoseSerializer
                 nameof(signers)
             );
 
-        var (bodyProtectedHeaders, bodyUnprotectedHeaders) = BuildHeaders(
+        var bodyHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            null,
-            null
+            nameof(options)
         );
+        var (bodyProtectedHeaders, bodyUnprotectedHeaders) = BuildHeaders(bodyHeaders, null, null);
         var bodyProtected = CborMapWriter.EncodeProtected(bodyProtectedHeaders);
 
         var entries = new List<CoseLayerEntry>(signers.Count);
@@ -114,10 +119,14 @@ internal partial class DefaultCoseSerializer
             ArgumentNullException.ThrowIfNull(signer);
 
             var credentials = signer.Credentials;
-            var (algorithm, _) = GetSigningAlgorithm(credentials);
-            var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(signers));
+            var signerHeaders = new CoseHeaderArgument(
                 signer.ProtectedHeaders,
                 signer.UnprotectedHeaders,
+                nameof(signers)
+            );
+            var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+                signerHeaders,
                 credentials.SecretKey,
                 credentials.Algorithm.Identifier
             );
@@ -136,11 +145,12 @@ internal partial class DefaultCoseSerializer
                 content.Span
             );
             var signature = await SignAsync(
-                algorithm,
-                credentials.SecretKey,
-                structure,
-                cancellationToken
-            );
+                    algorithm,
+                    credentials.SecretKey,
+                    structure,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
             var entry = new CoseLayerEntry(signatureProtected, unprotectedHeaders, signature);
             entries.Add(entry);
         }
@@ -349,8 +359,17 @@ internal partial class DefaultCoseSerializer
         return content.ToArray();
     }
 
+    /// <summary>
+    /// Finds the registered COSE signature algorithm of signing credentials and checks that their key suits it.
+    /// </summary>
+    /// <param name="credentials">The signing key and its signature algorithm.</param>
+    /// <param name="parameterName">The name of the caller's argument that carries <paramref name="credentials"/>.</param>
+    /// <returns>The signature algorithm and its binding.</returns>
+    /// <exception cref="ArgumentException">The algorithm is not a registered COSE signature algorithm, or the key does
+    /// not suit it.</exception>
     private (SignatureAlgorithm Algorithm, CoseAlgorithmBinding Binding) GetSigningAlgorithm(
-        CoseCredentials credentials
+        CoseCredentials credentials,
+        string parameterName
     )
     {
         if (
@@ -360,13 +379,13 @@ internal partial class DefaultCoseSerializer
         )
             throw new ArgumentException(
                 "The algorithm is not a registered COSE signature algorithm.",
-                nameof(credentials)
+                parameterName
             );
 
         if (!algorithm.IsKeyCompatible(credentials.SecretKey))
             throw new ArgumentException(
                 "The key does not suit the signature algorithm.",
-                nameof(credentials)
+                parameterName
             );
 
         return (algorithm, binding);
@@ -380,25 +399,35 @@ internal partial class DefaultCoseSerializer
     )
     {
         var buffer = new byte[algorithm.GetSignatureSizeBytes(key.KeySizeBits)];
-        var written = await algorithm.SignAsync(key, structure, buffer, cancellationToken);
+        var written = await algorithm
+            .SignAsync(key, structure, buffer, cancellationToken)
+            .ConfigureAwait(false);
 
         return buffer.AsSpan(0, written).ToArray();
     }
 
+    /// <summary>
+    /// Checks the header parameters a caller supplies for a layer and copies them into the buckets to write, with the
+    /// algorithm in the protected bucket and the key's identifier in the unprotected one unless the caller set it.
+    /// </summary>
+    /// <param name="callerHeaders">The header parameters the caller supplies for the layer, with the name of the
+    /// argument that carries them.</param>
+    /// <param name="key">The key whose identifier the layer names, or <c>null</c>.</param>
+    /// <param name="algorithm">The identifier of the layer's algorithm, or <c>null</c>.</param>
+    /// <returns>The protected and unprotected buckets to write.</returns>
+    /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">A header parameter is owned by the library or invalid.</exception>
     private (
         Dictionary<CoseLabel, CoseValue> Protected,
         Dictionary<CoseLabel, CoseValue> Unprotected
-    ) BuildHeaders(
-        IReadOnlyDictionary<CoseLabel, CoseValue> callerProtected,
-        IReadOnlyDictionary<CoseLabel, CoseValue> callerUnprotected,
-        SecretKey? key,
-        int? algorithm
-    )
+    ) BuildHeaders(CoseHeaderArgument callerHeaders, SecretKey? key, int? algorithm)
     {
-        CoseHeaderPolicy.ValidateWrite(callerProtected, callerUnprotected, Options.MaxNestingDepth);
+        CoseHeaderPolicy.ValidateWrite(callerHeaders, Options.MaxNestingDepth);
 
-        var protectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerProtected);
-        var unprotectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerUnprotected);
+        var protectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerHeaders.ProtectedHeaders);
+        var unprotectedHeaders = new Dictionary<CoseLabel, CoseValue>(
+            callerHeaders.UnprotectedHeaders
+        );
         if (algorithm is { } identifier)
             protectedHeaders[CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(identifier);
 

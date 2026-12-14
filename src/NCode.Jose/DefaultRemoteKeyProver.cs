@@ -53,14 +53,16 @@ internal sealed class DefaultRemoteKeyProver(
         // algorithm names, so the key's type selects its proof. See ADR-1604 decision 7 in NCodeGroup/Secrets.
         if (secretKey is MlKemSecretKey mlKemKey)
         {
-            await ProveEncapsulationAsync(mlKemKey, remoteKey, reference, cancellationToken);
+            await ProveEncapsulationAsync(mlKemKey, remoteKey, reference, cancellationToken)
+                .ConfigureAwait(false);
             return;
         }
 
         // No registered signature algorithm verifies an SLH-DSA signature, so the proof verifies it itself.
         if (secretKey is SlhDsaSecretKey slhDsaKey)
         {
-            await ProveSlhDsaAsync(slhDsaKey, remoteKey, reference, cancellationToken);
+            await ProveSlhDsaAsync(slhDsaKey, remoteKey, reference, cancellationToken)
+                .ConfigureAwait(false);
             return;
         }
 
@@ -86,21 +88,18 @@ internal sealed class DefaultRemoteKeyProver(
         switch (keyedAlgorithm)
         {
             case SignatureAlgorithm signatureAlgorithm:
-                await ProveSigningAsync(
-                    secretKey,
-                    signatureAlgorithm,
-                    reference,
-                    cancellationToken
-                );
+                await ProveSigningAsync(secretKey, signatureAlgorithm, reference, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             case KeyManagementAlgorithm keyManagementAlgorithm:
                 await ProveDecryptionAsync(
-                    secretKey,
-                    keyManagementAlgorithm,
-                    reference,
-                    cancellationToken
-                );
+                        secretKey,
+                        keyManagementAlgorithm,
+                        reference,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
                 break;
 
             default:
@@ -133,7 +132,9 @@ internal sealed class DefaultRemoteKeyProver(
 
         try
         {
-            await signatureAlgorithm.SignAsync(key, challenge, signature, cancellationToken);
+            await signatureAlgorithm
+                .SignAsync(key, challenge, signature, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is JoseException or CryptographicException)
         {
@@ -185,12 +186,14 @@ internal sealed class DefaultRemoteKeyProver(
         int bytesWritten;
         try
         {
-            bytesWritten = await remoteKey.SignAsync(
-                remoteKey.Binding.Algorithm.Algorithm,
-                challenge,
-                signature,
-                cancellationToken
-            );
+            bytesWritten = await remoteKey
+                .SignAsync(
+                    remoteKey.Binding.Algorithm.Algorithm,
+                    challenge,
+                    signature,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is JoseException or CryptographicException)
         {
@@ -244,11 +247,14 @@ internal sealed class DefaultRemoteKeyProver(
             var encryptionOptions = new JoseEncryptionOptions(encryptionCredentials);
             var token = await JoseSerializer
                 .CreateEncoder(encryptionOptions)
-                .EncodeAsync((ReadOnlyMemory<byte>)challenge, cancellationToken);
+                .EncodeAsync((ReadOnlyMemory<byte>)challenge, cancellationToken)
+                .ConfigureAwait(false);
 
             using var payload = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
             var parsedToken = JoseSerializer.Parse(token);
-            await JoseSerializer.DecodeAsync(parsedToken, key, payload, cancellationToken);
+            await JoseSerializer
+                .DecodeAsync(parsedToken, key, payload, cancellationToken)
+                .ConfigureAwait(false);
 
             if (!IsChallenge(payload.WrittenSpan, challenge.Span))
             {
@@ -305,12 +311,14 @@ internal sealed class DefaultRemoteKeyProver(
         int bytesWritten;
         try
         {
-            bytesWritten = await remoteKey.DecapsulateAsync(
-                remoteKey.Binding.Algorithm.Algorithm,
-                ciphertext,
-                actualSecret,
-                cancellationToken
-            );
+            bytesWritten = await remoteKey
+                .DecapsulateAsync(
+                    remoteKey.Binding.Algorithm.Algorithm,
+                    ciphertext,
+                    actualSecret,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is JoseException or CryptographicException)
         {

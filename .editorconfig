@@ -75,3 +75,12 @@ dotnet_diagnostic.NCJ0006.severity = none
 
 [benchmarks/**/*.cs]
 dotnet_diagnostic.NCJ0006.severity = none
+
+# CA2007: every await in the packages under src/ takes ConfigureAwait(false), since any application, a context-bound
+# one included, consumes them; tests and benchmarks await as application code does (ADR-1662).
+[src/**/*.cs]
+dotnet_diagnostic.CA2007.severity = error
+
+# NCode.Jwt.AspNetCore runs only under ASP.NET Core, which installs no SynchronizationContext (ADR-1662).
+[src/NCode.Jwt.AspNetCore/**.cs]
+dotnet_diagnostic.CA2007.severity = none

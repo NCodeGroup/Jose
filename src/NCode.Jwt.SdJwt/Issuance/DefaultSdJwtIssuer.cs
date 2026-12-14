@@ -219,7 +219,9 @@ internal class DefaultSdJwtIssuer(
         };
         var signingOptions = new JoseSigningOptions(signature);
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
-        var issuerSignedJwt = await encoder.EncodeAsync<JsonNode>(claims, cancellationToken);
+        var issuerSignedJwt = await encoder
+            .EncodeAsync<JsonNode>(claims, cancellationToken)
+            .ConfigureAwait(false);
 
         return new SelectiveDisclosureJwt(issuerSignedJwt, walk.Disclosures, keyBindingJwt: null);
     }

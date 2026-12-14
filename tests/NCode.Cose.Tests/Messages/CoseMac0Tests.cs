@@ -76,13 +76,15 @@ public class CoseMac0Tests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("credentials", exception.ParamName);
     }
 
     [Fact]
@@ -91,13 +93,15 @@ public class CoseMac0Tests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("credentials", exception.ParamName);
     }
 
     [Fact]
@@ -111,13 +115,39 @@ public class CoseMac0Tests
             CoseTestKeys.EcP256D
         );
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("credentials", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeMac0_CallerAlgorithmHeader_ThrowsNamingOptions()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
+        var options = new CoseEncodingOptions
+        {
+            ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(5),
+            },
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac0(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+                options
+            )
+        );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

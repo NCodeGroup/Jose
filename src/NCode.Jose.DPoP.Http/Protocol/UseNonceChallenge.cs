@@ -92,10 +92,13 @@ internal static class UseNonceChallenge
             return false;
         }
 
-        await content.LoadIntoBufferAsync(MaxErrorBodySize, cancellationToken);
+        await content
+            .LoadIntoBufferAsync(MaxErrorBodySize, cancellationToken)
+            .ConfigureAwait(false);
 
-        await using var body = BufferFactory.CreatePooledStream(isSensitive: false);
-        await content.CopyToAsync(body, cancellationToken);
+        var body = BufferFactory.CreatePooledStream(isSensitive: false);
+        await using var bodyDisposal = body.ConfigureAwait(false);
+        await content.CopyToAsync(body, cancellationToken).ConfigureAwait(false);
         return HasUseNonceError(body.WrittenSpan);
     }
 

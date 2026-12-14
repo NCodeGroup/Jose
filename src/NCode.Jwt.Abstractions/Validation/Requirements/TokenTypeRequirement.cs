@@ -15,4 +15,13 @@ namespace NCode.Jwt.Validation;
 /// <param name="ValidTokenTypes">The collection of allowable values for the <c>typ</c> header.</param>
 [PublicAPI]
 public sealed record TokenTypeRequirement(IReadOnlyCollection<string> ValidTokenTypes)
-    : IJwtValidationRequirement;
+    : IJwtValidationRequirement
+{
+    /// <summary>
+    /// Gets a value indicating whether the token must carry a <c>typ</c> header. The default is <see langword="true"/>.
+    /// When it is <see langword="false"/>, a token without <c>typ</c> satisfies the requirement, and a token with one
+    /// must still match <see cref="ValidTokenTypes"/>.
+    /// </summary>
+    // See ADR-1645 decision 2.
+    public bool RequireTokenType { get; init; } = true;
+}

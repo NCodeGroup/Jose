@@ -1,0 +1,81 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Buffers;
+using NCode.Jose;
+using NCode.PropertyBag;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+
+namespace NCode.Jwt.Validation;
+
+/// <summary>
+/// Creates the services and the <see cref="JwtValidationContext"/> a handler test judges, from a JWS header and
+/// payload the test gives.
+/// </summary>
+internal static class ValidationContexts
+{
+    /// <summary>
+    /// Gets the instant the fake clock of <see cref="CreateProvider"/> reports.
+    /// </summary>
+    public static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// Creates a service provider with logging, a fake <see cref="TimeProvider"/> fixed at <see cref="UtcNow"/> and
+    /// the secrets, JOSE and JWT libraries.
+    /// </summary>
+    /// <returns>The service provider; the caller disposes it.</returns>
+    public static ServiceProvider CreateProvider()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        return serviceCollection.BuildServiceProvider();
+    }
+
+    /// <summary>
+    /// Creates a validation context for a token with the given JWS header and payload. The token's signature is not
+    /// verified, so the header may name any <c>alg</c>.
+    /// </summary>
+    /// <param name="provider">The service provider from <see cref="CreateProvider"/>.</param>
+    /// <param name="requirement">The requirement the context holds.</param>
+    /// <param name="headerJson">The JWS protected header as JSON.</param>
+    /// <param name="payloadJson">The JWT claims set as JSON.</param>
+    /// <returns>The validation context.</returns>
+    public static JwtValidationContext Create(
+        ServiceProvider provider,
+        IJwtValidationRequirement requirement,
+        string headerJson,
+        string payloadJson
+    )
+    {
+        var key = provider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateSymmetric(
+                new KeyMetadata { KeyId = "hmac-1" },
+                RandomNumberGenerator.GetBytes(32)
+            );
+        var encodedHeader = BinaryTextEncoding.EncodeToString(
+            SecureEncoding.UTF8.GetBytes(headerJson),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var joseToken = provider
+            .GetRequiredService<IJoseSerializer>()
+            .Parse($"{encodedHeader}.e30.c2ln");
+        var decodedJwt = new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), key);
+        return new JwtValidationContext(
+            key,
+            decodedJwt,
+            [requirement],
+            new PropertyBagDictionary(),
+            provider,
+            provider.GetRequiredService<TimeProvider>()
+        );
+    }
+}

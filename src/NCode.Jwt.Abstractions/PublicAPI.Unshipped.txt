@@ -91,6 +91,8 @@ NCode.Jwt.Validation.TokenReplayRequirement
 NCode.Jwt.Validation.TokenReplayRequirement.<Clone>$() -> NCode.Jwt.Validation.TokenReplayRequirement!
 NCode.Jwt.Validation.TokenReplayRequirement.Equals(NCode.Jwt.Validation.TokenReplayRequirement? other) -> bool
 NCode.Jwt.Validation.TokenReplayRequirement.TokenReplayRequirement() -> void
+NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.get -> bool
+NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.init -> void
 override NCode.Jwt.Validation.RequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.RequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.RequiredClaimRequirement.ToString() -> string!

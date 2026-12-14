@@ -210,5 +210,69 @@ public sealed class CoseCertificateResolverTests : IDisposable
         Assert.True(policy.VerificationTimeIgnored);
     }
 
+    [Fact]
+    public async Task Resolve_WhenTheThumbprintNamesAnotherCertificate_ThrowsCertificateThumbprintMismatch()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map(
+                (CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf, Certificates.Intermediate)),
+                (CoseHeaderLabels.X509ThumbprintSha256, Thumbprint(Certificates.RsaLeaf))
+            )
+        );
+
+        var code = FailureCode(host, layer, Certificates.CreatePolicy());
+
+        Assert.Equal(CoseFailureCodes.CertificateThumbprintMismatch, code);
+    }
+
+    [Fact]
+    public async Task Resolve_WhenAnUnprotectedThumbprintNamesAnotherCertificate_ThrowsCertificateThumbprintMismatch()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf, Certificates.Intermediate))),
+            Map((CoseHeaderLabels.X509ThumbprintSha256, Thumbprint(Certificates.RsaLeaf)))
+        );
+
+        var code = FailureCode(host, layer, Certificates.CreatePolicy());
+
+        Assert.Equal(CoseFailureCodes.CertificateThumbprintMismatch, code);
+    }
+
+    [Fact]
+    public async Task Resolve_WhenTheLeafHasExpired_ThrowsInvalidCertificate()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map(
+                (
+                    CoseHeaderLabels.X509Chain,
+                    Chain(Certificates.ExpiredLeaf, Certificates.Intermediate)
+                )
+            )
+        );
+
+        var code = FailureCode(host, layer, Certificates.CreatePolicy());
+
+        Assert.Equal(CoseFailureCodes.InvalidCertificate, code);
+    }
+
+    [Fact]
+    public async Task Resolve_WhenThePolicyNamesALaterTime_ThrowsInvalidCertificate()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf, Certificates.Intermediate)))
+        );
+        var policy = Certificates.CreatePolicy();
+        policy.VerificationTime = CoseTestHost.StartTime.AddDays(5).UtcDateTime;
+        policy.VerificationTimeIgnored = false;
+
+        var code = FailureCode(host, layer, policy);
+
+        Assert.Equal(CoseFailureCodes.InvalidCertificate, code);
+    }
+
     #endregion
 }

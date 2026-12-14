@@ -28,8 +28,10 @@ internal static class CoseCertificateResolver
     /// <returns>The key of the end-entity certificate, or <c>null</c> when the layer carries no
     /// <c>x5chain</c>.</returns>
     /// <exception cref="CoseException">The <c>x5chain</c> is unprotected and no protected <c>x5t</c> names its
-    /// end-entity certificate, a certificate is not DER, the end-entity certificate's key cannot be read or does not
-    /// suit the algorithm, or the chain does not build to a trust anchor.</exception>
+    /// end-entity certificate, a certificate is not DER, the <c>x5t</c> does not identify the end-entity certificate
+    /// (<see cref="CoseFailureCodes.CertificateThumbprintMismatch"/>), the end-entity certificate is outside its
+    /// validity period (<see cref="CoseFailureCodes.InvalidCertificate"/>), its key cannot be read or does not suit
+    /// the algorithm, or the chain does not build to a trust anchor.</exception>
     public static SecretKey? Resolve(
         ParsedCoseLayer layer,
         CoseAlgorithmBinding binding,
@@ -71,6 +73,8 @@ internal static class CoseCertificateResolver
             }
 
             var leaf = certificates[0];
+            EnsureThumbprint(layer, leaf);
+            EnsureValidity(leaf, verificationTime);
             var key = CreateKey(leaf, binding, keyFactory);
             BuildChain(certificates, policy, verificationTime);
             return key;
@@ -100,6 +104,52 @@ internal static class CoseCertificateResolver
                 CoseFailureCodes.InvalidHeader,
                 "A certificate of the x5chain parameter is not a DER certificate.",
                 exception
+            );
+        }
+    }
+
+    /// <summary>
+    /// Checks the <c>x5t</c> header parameter of the layer, when it has one, against the end-entity certificate.
+    /// </summary>
+    /// <param name="layer">The layer.</param>
+    /// <param name="leaf">The end-entity certificate.</param>
+    /// <exception cref="CoseException">The <c>x5t</c> does not identify the end-entity certificate.</exception>
+    private static void EnsureThumbprint(ParsedCoseLayer layer, X509Certificate2 leaf)
+    {
+        if (
+            !layer.Protected.TryGetValue(CoseHeaderLabels.X509ThumbprintSha256, out var thumbprint)
+            && !layer.Unprotected.TryGetValue(CoseHeaderLabels.X509ThumbprintSha256, out thumbprint)
+        )
+            return;
+
+        var der = leaf.RawDataMemory;
+        if (!CoseX509Headers.MatchesThumbprint(thumbprint, der.Span))
+        {
+            throw new CoseException(
+                CoseFailureCodes.CertificateThumbprintMismatch,
+                "The x5t parameter does not identify the end-entity certificate."
+            );
+        }
+    }
+
+    /// <summary>
+    /// Checks that the verification time is within the validity period of the end-entity certificate, with no clock
+    /// skew.
+    /// </summary>
+    /// <param name="leaf">The end-entity certificate.</param>
+    /// <param name="verificationTime">The time to check at.</param>
+    /// <exception cref="CoseException">The end-entity certificate is outside its validity period.</exception>
+    private static void EnsureValidity(X509Certificate2 leaf, DateTimeOffset verificationTime)
+    {
+        var time = verificationTime.UtcDateTime;
+        // X509Certificate2 reports its validity in local time.
+        var notBefore = leaf.NotBefore.ToUniversalTime();
+        var notAfter = leaf.NotAfter.ToUniversalTime();
+        if (time < notBefore || time > notAfter)
+        {
+            throw new CoseException(
+                CoseFailureCodes.InvalidCertificate,
+                "The end-entity certificate is outside its validity period."
             );
         }
     }

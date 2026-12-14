@@ -233,9 +233,11 @@ public class CoseHeaderPolicyTests
     {
         var protectedHeaders = Map((label, CoseValue.FromByteString([0])));
 
-        Assert.Throws<ArgumentException>(() =>
-            CoseHeaderPolicy.ValidateWrite(protectedHeaders, Empty, 32)
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CoseHeaderPolicy.ValidateWrite(protectedHeaders, Empty, 32, "options")
         );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     [Theory]
@@ -245,9 +247,11 @@ public class CoseHeaderPolicyTests
     {
         var unprotectedHeaders = Map((label, Value("4101")));
 
-        Assert.Throws<ArgumentException>(() =>
-            CoseHeaderPolicy.ValidateWrite(Empty, unprotectedHeaders, 32)
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CoseHeaderPolicy.ValidateWrite(Empty, unprotectedHeaders, 32, "options")
         );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     [Fact]
@@ -257,11 +261,12 @@ public class CoseHeaderPolicyTests
         var unprotectedHeaders = Map((CoseHeaderLabels.KeyId, CoseValue.FromByteString([1])));
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            CoseHeaderPolicy.ValidateWrite(protectedHeaders, unprotectedHeaders, 32)
+            CoseHeaderPolicy.ValidateWrite(protectedHeaders, unprotectedHeaders, 32, "options")
         );
 
         var inner = Assert.IsType<CoseException>(exception.InnerException);
         Assert.Equal(CoseFailureCodes.InvalidHeader, inner.FailureCode);
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

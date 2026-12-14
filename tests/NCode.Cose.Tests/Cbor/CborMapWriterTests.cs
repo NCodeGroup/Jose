@@ -64,13 +64,17 @@ public class CborMapWriterTests
             BinaryTextEncoding.DecodeToArray("9F01FF", BinaryTextFormat.HexUpper)
         );
 
-        Assert.Throws<ArgumentException>(() => CborMapWriter.ValidateValue(value, 32));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CborMapWriter.ValidateValue(value, 32, "map")
+        );
+
+        Assert.Equal("map", exception.ParamName);
     }
 
     [Fact]
     public void ValidateValue_DefiniteLength_Passes()
     {
-        CborMapWriter.ValidateValue(CoseValue.FromLabels([1, "a"]), 32);
+        CborMapWriter.ValidateValue(CoseValue.FromLabels([1, "a"]), 32, "map");
     }
 
     #endregion

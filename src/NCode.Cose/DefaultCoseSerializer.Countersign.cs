@@ -35,7 +35,7 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(options);
 
-        var (algorithm, _) = GetSigningAlgorithm(credentials);
+        var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(credentials));
         var (parsed, chain) = ReadCountersignTarget(message, options);
         var layer = chain[^1];
         if (layer.Unprotected.ContainsKey(CoseHeaderLabels.Countersignature0))
@@ -92,12 +92,13 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
 
         var credentials = countersigner.Credentials;
-        var (algorithm, _) = GetSigningAlgorithm(credentials);
+        var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(countersigner));
         var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
             countersigner.ProtectedHeaders,
             countersigner.UnprotectedHeaders,
             credentials.SecretKey,
-            credentials.Algorithm.Identifier
+            credentials.Algorithm.Identifier,
+            nameof(countersigner)
         );
         AddCertificateHeaders(
             protectedHeaders,

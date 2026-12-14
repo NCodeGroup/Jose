@@ -70,10 +70,14 @@ internal static class CborMapWriter
     /// <summary>
     /// Checks a value a caller supplies: definite lengths and nesting within the limit.
     /// </summary>
+    /// <param name="value">The value to check.</param>
+    /// <param name="maxDepth">The deepest nesting the value may hold.</param>
+    /// <param name="parameterName">The name of the caller's argument that carries <paramref name="value"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">The value is refused.</exception>
-    public static void ValidateValue(CoseValue value, int maxDepth)
+    public static void ValidateValue(CoseValue value, int maxDepth, string parameterName)
     {
-        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(value, parameterName);
 
         try
         {
@@ -83,7 +87,7 @@ internal static class CborMapWriter
         {
             throw new ArgumentException(
                 "A header value is not a definite-length CBOR item within the nesting limit.",
-                nameof(value),
+                parameterName,
                 exception
             );
         }

@@ -107,15 +107,21 @@ internal static class CoseHeaderPolicy
     /// <c>Partial IV</c> and the countersignature parameters, every value is a bounded definite-length item, and the
     /// buckets obey the rules of a received message.
     /// </summary>
+    /// <param name="protectedHeaders">The protected header parameters the caller supplies.</param>
+    /// <param name="unprotectedHeaders">The unprotected header parameters the caller supplies.</param>
+    /// <param name="maxNestingDepth">The deepest nesting a header value may hold, the bucket included.</param>
+    /// <param name="parameterName">The name of the caller's argument that carries the header parameters.</param>
+    /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A parameter is owned by the library or invalid.</exception>
     public static void ValidateWrite(
         IReadOnlyDictionary<CoseLabel, CoseValue> protectedHeaders,
         IReadOnlyDictionary<CoseLabel, CoseValue> unprotectedHeaders,
-        int maxNestingDepth
+        int maxNestingDepth,
+        string parameterName
     )
     {
-        ArgumentNullException.ThrowIfNull(protectedHeaders);
-        ArgumentNullException.ThrowIfNull(unprotectedHeaders);
+        ArgumentNullException.ThrowIfNull(protectedHeaders, parameterName);
+        ArgumentNullException.ThrowIfNull(unprotectedHeaders, parameterName);
 
         foreach (var bucket in new[] { protectedHeaders, unprotectedHeaders })
         {
@@ -132,10 +138,10 @@ internal static class CoseHeaderPolicy
                 )
                     throw new ArgumentException(
                         "The alg, IV, Partial IV and countersignature header parameters are set by the library.",
-                        nameof(protectedHeaders)
+                        parameterName
                     );
 
-                CborMapWriter.ValidateValue(value, maxNestingDepth - 1);
+                CborMapWriter.ValidateValue(value, maxNestingDepth - 1, parameterName);
             }
         }
 
@@ -147,7 +153,7 @@ internal static class CoseHeaderPolicy
         {
             throw new ArgumentException(
                 "The header parameters do not satisfy the rules for COSE header buckets.",
-                nameof(protectedHeaders),
+                parameterName,
                 exception
             );
         }

@@ -20,7 +20,11 @@ public class DefaultCwtStatusListTokenServiceTests
     private const string Uri = "https://issuer.example/statuslists/1";
 
     // draft-ietf-oauth-status-list-21 §4.3: the CBOR status_list map of the 1-bit example of §4.1.
-    private const string OneBitStatusListCbor = "A2646269747301636C73744A78DADBB918000217015D";
+    private const string OneBitStatusListDraftCbor = "A2646269747301636C73744A78DADBB918000217015D";
+
+    // The same map in the core deterministic encoding of RFC 8949 §4.2.1: lst before bits.
+    private const string OneBitStatusListDeterministicCbor =
+        "A2636C73744A78DADBB918000217015D646269747301";
 
     private static CwtStatusListTokenParameters CreateParameters(
         CwtTestHost host,
@@ -71,7 +75,7 @@ public class DefaultCwtStatusListTokenServiceTests
     #region IssueAsync Tests
 
     [Fact]
-    public async Task IssueAsync_WhenGivenTheOneBitExample_WritesTheDraftsStatusListClaimAndTheType()
+    public async Task IssueAsync_WhenGivenTheOneBitExample_WritesTheDeterministicStatusListClaimAndTheType()
     {
         await using var host = new CwtTestHost();
         var parameters = CreateParameters(host, CreateOneBitExample());
@@ -90,7 +94,7 @@ public class DefaultCwtStatusListTokenServiceTests
             }
         );
         var claims = host.Serializer.DecodeMap(verified.Content);
-        var expected = CwtTestHost.Hex(OneBitStatusListCbor);
+        var expected = CwtTestHost.Hex(OneBitStatusListDeterministicCbor);
         Assert.Equal(expected, claims[CwtClaimKeys.StatusList].EncodedValue.ToArray());
     }
 
@@ -266,6 +270,40 @@ public class DefaultCwtStatusListTokenServiceTests
     {
         var parameters = CreateParameters(host, CreateOneBitExample());
         return await GetService(host).IssueAsync(parameters, cancellationToken);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheStatusListIsInTheDraftsExampleOrder_ReadsIt()
+    {
+        await using var host = new CwtTestHost();
+        var claims = new Dictionary<CoseLabel, CoseValue>
+        {
+            [CwtClaimKeys.StatusList] = CoseValue.FromEncodedValue(
+                CwtTestHost.Hex(OneBitStatusListDraftCbor)
+            ),
+        };
+        var token = await IssueCustomAsync(
+            host,
+            StatusListToken.CwtMediaType,
+            claims,
+            CancellationToken.None
+        );
+
+        var statusListToken = await GetService(host)
+            .ReadAsync(
+                token,
+                Uri,
+                CreateReadParameters(host),
+                TokenStatusList.DefaultMaxDecompressedSizeBytes,
+                CancellationToken.None
+            );
+
+        var expected = CreateOneBitExample();
+        Assert.Equal(16, statusListToken.StatusList.Count);
+        for (var index = 0; index < expected.Count; index++)
+        {
+            Assert.Equal(expected.GetStatus(index), statusListToken.StatusList.GetStatus(index));
+        }
     }
 
     [Fact]

@@ -190,8 +190,8 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
     }
 
     /// <summary>
-    /// Encodes the <c>status_list</c> claim: a map of the <c>bits</c> and the compressed <c>lst</c>, in the order of
-    /// the example of draft-ietf-oauth-status-list-21 §4.3.
+    /// Encodes the <c>status_list</c> claim: a map of the compressed <c>lst</c> and the <c>bits</c>, its keys in the
+    /// order of the core deterministic encoding.
     /// </summary>
     /// <param name="statusList">The status list, which is compressed here.</param>
     /// <returns>The encoded map.</returns>
@@ -201,10 +201,13 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
         statusList.Compress(compressed);
         var writer = new CborWriter(CborConformanceMode.Strict);
         writer.WriteStartMap(2);
-        writer.WriteTextString(StatusListMemberNames.Bits);
-        writer.WriteUInt32((uint)statusList.Bits);
+
+        // See ADR-1409 decision 3: RFC 8949 §4.2.1 orders the keys by their encoded bytes, so "lst" (0x63...) comes
+        // before "bits" (0x64...); draft 21 §4.3's example writes bits first and requires no order.
         writer.WriteTextString(StatusListMemberNames.Lst);
         writer.WriteByteString(compressed.WrittenSpan);
+        writer.WriteTextString(StatusListMemberNames.Bits);
+        writer.WriteUInt32((uint)statusList.Bits);
         writer.WriteEndMap();
         return writer.Encode();
     }

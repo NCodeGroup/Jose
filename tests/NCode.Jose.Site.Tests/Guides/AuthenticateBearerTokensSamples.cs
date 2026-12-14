@@ -20,6 +20,7 @@ using NCode.Jose.JsonWebKeys;
 using NCode.Jwt;
 using NCode.Jwt.AspNetCore;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -163,6 +164,43 @@ public class AuthenticateBearerTokensSamples
             .GetSchemeAsync(JwtAuthenticationDefaults.AuthenticationScheme);
 
         Assert.NotNull(scheme);
+    }
+
+    [Fact]
+    public async Task SiteBearerAccessTokenSample_Runs()
+    {
+        var issuerKeys = new List<SecretKey>();
+        var builder = WebApplication.CreateSlimBuilder();
+        var jwt = builder.Services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+
+        // begin-snippet: SiteBearerAccessToken
+        builder
+            .Services.AddAuthentication(JwtAuthenticationDefaults.AuthenticationScheme)
+            .AddJwtAuthentication(jwt, options =>
+            {
+                options.ValidationParameters.ValidSignatureAlgorithms =
+                [
+                    "RS256",
+                    "ES256",
+                ];
+                options
+                    .ValidationParameters.UseValidationKeys(issuerKeys)
+                    .ValidateAccessToken("https://issuer.example", "https://api.example");
+            });
+        // end-snippet
+        builder.Services.AddAuthorization();
+
+        await using var app = builder.Build();
+
+        app.Services.GetRequiredService<IStartupValidator>().Validate();
+        var parameters = app
+            .Services.GetRequiredService<IOptionsMonitor<JwtAuthenticationOptions>>()
+            .Get(JwtAuthenticationDefaults.AuthenticationScheme)
+            .ValidationParameters;
+
+        Assert.Contains(parameters.Requirements, requirement =>
+            requirement is TokenTypeRequirement
+        );
     }
 
     [Fact]

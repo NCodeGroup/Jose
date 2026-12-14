@@ -14,6 +14,13 @@ description: Authenticate Authorization Bearer JWTs in ASP.NET Core with the JWT
 
 The host refuses to start when the policy states no signature algorithms, issuer, audience or token lifetime that requires an `exp`, or holds a negative clock skew, in `ClockSkew` or in a lifetime or authentication time requirement.
 
+## Accept access tokens only
+
+A resource server that accepts JWT access tokens (RFC 9068) states its policy with `ValidateAccessToken`, the access token profile of [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/), instead of the requirements one by one: it requires the `at+jwt` type, the issuer, an audience, a lifetime with an `iat`, and the `sub`, `client_id` and `jti` claims, so an ID token or another JWT the issuer signs is refused. The host's start check counts it as a stated policy:
+
+```cs snippet=SiteBearerAccessToken
+```
+
 ## Trust an authority
 
 To validate tokens against the keys of an OAuth 2.0 or OpenID Connect provider, with no key of your own, register a provider metadata source for its issuer, as [Discover a provider](/guides/discover-a-provider/) shows, and bind it with the `AddJwtAuthentication` overload whose action also receives the application's services:

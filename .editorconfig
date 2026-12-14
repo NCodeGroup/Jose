@@ -84,7 +84,3 @@ dotnet_diagnostic.CA2007.severity = error
 # NCode.Jwt.AspNetCore runs only under ASP.NET Core, which installs no SynchronizationContext (ADR-1662).
 [src/NCode.Jwt.AspNetCore/**.cs]
 dotnet_diagnostic.CA2007.severity = none
-
-# CA2007 stays off for the packages listed here until the plan for #179 configures their awaits, one step each.
-[src/NCode.Cose/**.cs]
-dotnet_diagnostic.CA2007.severity = none

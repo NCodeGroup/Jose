@@ -54,11 +54,12 @@ internal partial class DefaultCoseSerializer
             content.Span
         );
         var signature = await SignAsync(
-            algorithm,
-            credentials.SecretKey,
-            structure,
-            cancellationToken
-        );
+                algorithm,
+                credentials.SecretKey,
+                structure,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var carriedContent = CarriedContent(content.Span, options);
         return CoseMessageWriter.Sign1(
@@ -139,11 +140,12 @@ internal partial class DefaultCoseSerializer
                 content.Span
             );
             var signature = await SignAsync(
-                algorithm,
-                credentials.SecretKey,
-                structure,
-                cancellationToken
-            );
+                    algorithm,
+                    credentials.SecretKey,
+                    structure,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
             var entry = new CoseLayerEntry(signatureProtected, unprotectedHeaders, signature);
             entries.Add(entry);
         }
@@ -392,7 +394,9 @@ internal partial class DefaultCoseSerializer
     )
     {
         var buffer = new byte[algorithm.GetSignatureSizeBytes(key.KeySizeBits)];
-        var written = await algorithm.SignAsync(key, structure, buffer, cancellationToken);
+        var written = await algorithm
+            .SignAsync(key, structure, buffer, cancellationToken)
+            .ConfigureAwait(false);
 
         return buffer.AsSpan(0, written).ToArray();
     }

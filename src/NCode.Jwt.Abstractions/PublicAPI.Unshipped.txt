@@ -52,6 +52,16 @@ NCode.Jwt.Profiles.AccessTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).G
 NCode.Jwt.Profiles.AccessTokenProfileExtensions
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAccessToken(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.IntrospectionResponseBuilder
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.IntrospectionResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! tokenIntrospection) -> void
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>!
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!

@@ -47,9 +47,9 @@ internal readonly record struct CwtOperationMeasurement
     public void RecordFailure(string failureCode) => Record(CwtMetrics.Failure, failureCode);
 
     /// <summary>
-    /// Records an operation that an exception ended, whether thrown or carried by its result: canceled with the
-    /// exception's full type name when it is an <see cref="OperationCanceledException"/> after the caller's token is
-    /// canceled, and otherwise failed with the failure's code, or the exception's full type name when it has none.
+    /// Records an operation that a thrown exception ended: canceled with the exception's full type name when it is an
+    /// <see cref="OperationCanceledException"/> after the caller's token is canceled, and otherwise failed with the
+    /// failure's code, or the exception's full type name when it has none.
     /// </summary>
     /// <param name="exception">The <see cref="Exception"/> that ended the operation.</param>
     /// <param name="failureCode">The machine-readable code of the failure, or <see langword="null"/> when it has

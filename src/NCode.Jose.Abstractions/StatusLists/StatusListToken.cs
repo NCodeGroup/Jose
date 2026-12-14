@@ -49,8 +49,9 @@ public sealed class StatusListToken
 
     /// <summary>
     /// Gets the time to live of the token: its <c>ttl</c> claim, or <see langword="null"/> when it has none. It is a
-    /// hint of how long a verifier may cache the token and is never enforced (ADR-1650 decision 7).
+    /// hint of how long a verifier may cache the token and is never enforced.
     /// </summary>
+    // See ADR-1650 decision 7.
     public TimeSpan? TimeToLive { get; init; }
 
     /// <summary>

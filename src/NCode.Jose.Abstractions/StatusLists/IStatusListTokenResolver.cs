@@ -6,9 +6,10 @@ using JetBrains.Annotations;
 namespace NCode.Jose.StatusLists;
 
 /// <summary>
-/// Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names
-/// (ADR-1651 decisions 1 and 2). The caller supplies it: the product ships no HTTP resolver.
+/// Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names.
+/// The caller supplies it: the product ships no HTTP resolver.
 /// </summary>
+// See ADR-1651 decisions 1 and 2.
 [PublicAPI]
 public interface IStatusListTokenResolver
 {

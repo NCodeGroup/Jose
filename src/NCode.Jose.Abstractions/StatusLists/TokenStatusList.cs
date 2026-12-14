@@ -11,8 +11,9 @@ namespace NCode.Jose.StatusLists;
 /// <summary>
 /// Represents a Token Status List (draft-ietf-oauth-status-list-21 §4.1): the statuses of referenced tokens, each of
 /// 1, 2, 4 or 8 bits, packed into bytes, where the status at index <c>i</c> occupies bits <c>i * Bits</c> up to
-/// <c>(i + 1) * Bits</c> from the least significant bit of the first byte (ADR-1650 decision 1).
+/// <c>(i + 1) * Bits</c> from the least significant bit of the first byte.
 /// </summary>
+// See ADR-1650 decision 1.
 [PublicAPI]
 public sealed class TokenStatusList
 {
@@ -204,9 +205,10 @@ public sealed class TokenStatusList
 
     /// <summary>
     /// Compresses the list as a zlib stream (RFC 1950) of DEFLATE (RFC 1951) at the smallest size, the form of the
-    /// <c>lst</c> member of draft-ietf-oauth-status-list-21 §4.1 (ADR-1650 decision 2).
+    /// <c>lst</c> member of draft-ietf-oauth-status-list-21 §4.1.
     /// </summary>
     /// <returns>The compressed bytes of the first <c>ceil(Count * Bits / 8)</c> bytes of the list.</returns>
+    // See ADR-1650 decision 2.
     public byte[] Compress()
     {
         var byteCount = GetByteCount(Count, Bits);
@@ -220,7 +222,7 @@ public sealed class TokenStatusList
     }
 
     /// <summary>
-    /// Decompresses a status list from a zlib stream (RFC 1950) and holds it to a limit (ADR-1650 decisions 2 and 3).
+    /// Decompresses a status list from a zlib stream (RFC 1950) and holds it to a limit.
     /// It never keeps a byte past the limit, and it checks the stream's Adler-32 against the input's last 4 bytes, which
     /// refuses a truncated stream and trailing bytes that the zlib reader accepts.
     /// </summary>
@@ -235,6 +237,7 @@ public sealed class TokenStatusList
     /// <paramref name="bits"/> is not 1, 2, 4 or 8 or the stream is malformed, and
     /// <see cref="StatusListFailureCodes.StatusListTooLarge"/> when it holds more bytes than
     /// <paramref name="maxDecompressedSizeBytes"/>.</exception>
+    // See ADR-1650 decisions 2 and 3.
     public static TokenStatusList Decompress(
         int bits,
         ReadOnlySpan<byte> compressed,

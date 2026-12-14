@@ -6,8 +6,9 @@ using JetBrains.Annotations;
 namespace NCode.Jose.StatusLists;
 
 /// <summary>
-/// Provides the failure codes of a status list that cannot be read (ADR-1650).
+/// Provides the failure codes of a status list that cannot be read.
 /// </summary>
+// See ADR-1650.
 [PublicAPI]
 public static class StatusListFailureCodes
 {

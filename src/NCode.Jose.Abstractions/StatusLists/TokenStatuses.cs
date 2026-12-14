@@ -7,8 +7,9 @@ namespace NCode.Jose.StatusLists;
 
 /// <summary>
 /// Provides the status values that draft-ietf-oauth-status-list-21 §7.1 registers. Any other value reaches the caller
-/// as it is (ADR-1650 decision 5).
+/// as it is.
 /// </summary>
+// See ADR-1650 decision 5.
 [PublicAPI]
 public static class TokenStatuses
 {

@@ -44,14 +44,15 @@ internal partial class DefaultCoseSerializer
                 nameof(options)
             );
 
-        var fields = GetCountersignedFields(parsed, options.Target, layer, options.DetachedContent);
-        var structure = CoseStructures.Countersignature(
-            true,
-            fields.BodyProtected.Span,
-            default,
-            options.ExternalAad.Span,
-            fields.Payload.Span,
-            fields.OtherField
+        var countered = GetCountersignedLayer(
+            parsed,
+            options.Target,
+            layer,
+            options.DetachedContent
+        );
+        var structure = CoseStructures.AbbreviatedCountersignature(
+            countered,
+            options.ExternalAad.Span
         );
         var signature = await SignAsync(
                 algorithm,
@@ -109,14 +110,16 @@ internal partial class DefaultCoseSerializer
 
         var (parsed, chain) = ReadCountersignTarget(message, options);
         var layer = chain[^1];
-        var fields = GetCountersignedFields(parsed, options.Target, layer, options.DetachedContent);
+        var countered = GetCountersignedLayer(
+            parsed,
+            options.Target,
+            layer,
+            options.DetachedContent
+        );
         var structure = CoseStructures.Countersignature(
-            false,
-            fields.BodyProtected.Span,
+            countered,
             signProtected,
-            options.ExternalAad.Span,
-            fields.Payload.Span,
-            fields.OtherField
+            options.ExternalAad.Span
         );
         var signature = await SignAsync(
                 algorithm,
@@ -153,7 +156,7 @@ internal partial class DefaultCoseSerializer
     /// last.</returns>
     /// <exception cref="ArgumentException">The message is at the maximum, or lacks the target.</exception>
     /// <exception cref="CoseException">The message is malformed.</exception>
-    private (ParsedCoseMessage Parsed, List<ParsedCoseLayer> Chain) ReadCountersignTarget(
+    private (ParsedCoseMessage Parsed, IReadOnlyList<ParsedCoseLayer> Chain) ReadCountersignTarget(
         ReadOnlyMemory<byte> message,
         CoseCountersigningOptions options
     )
@@ -211,7 +214,7 @@ internal partial class DefaultCoseSerializer
     private byte[] WriteCountersigned(
         ParsedCoseMessage parsed,
         CoseCountersignatureTarget target,
-        List<ParsedCoseLayer> chain,
+        IReadOnlyList<ParsedCoseLayer> chain,
         IReadOnlyDictionary<CoseLabel, CoseValue> unprotected
     )
     {
@@ -294,47 +297,34 @@ internal partial class DefaultCoseSerializer
                 "The message carries more countersignatures than the configured maximum."
             );
 
-        var results = new List<CoseCountersignatureResult>(count);
-        VerifyCountersignedLayer(
-            parsed,
-            CoseCountersignatureTarget.Message,
-            parsed.Body,
-            parameters,
-            abbreviatedBinding,
-            results
-        );
+        var verification = new CoseCountersignatureVerification
+        {
+            Parsed = parsed,
+            Parameters = parameters,
+            AbbreviatedBinding = abbreviatedBinding,
+            Results = new List<CoseCountersignatureResult>(count),
+        };
+        VerifyCountersignedLayer(verification, CoseCountersignatureTarget.Message, parsed.Body);
         for (var index = 0; index < parsed.Signatures.Count; index++)
         {
             var target = CoseCountersignatureTarget.Signature(index);
-            VerifyCountersignedLayer(
-                parsed,
-                target,
-                parsed.Signatures[index],
-                parameters,
-                abbreviatedBinding,
-                results
-            );
+            VerifyCountersignedLayer(verification, target, parsed.Signatures[index]);
         }
 
-        return results;
+        return verification.Results;
     }
 
     /// <summary>
-    /// Verifies the countersignatures of one layer, and then those of each of its full countersignatures.
+    /// Verifies the countersignatures of one layer, and then those of each of its full countersignatures, adding each
+    /// result to the verification's.
     /// </summary>
-    /// <param name="parsed">The parsed message.</param>
+    /// <param name="verification">The verification the results belong to.</param>
     /// <param name="target">The layer.</param>
     /// <param name="layer">The parsed layer.</param>
-    /// <param name="parameters">What the verifier accepts of the countersignatures.</param>
-    /// <param name="abbreviatedBinding">The algorithm of an abbreviated countersignature, or <c>null</c>.</param>
-    /// <param name="results">The results so far, to which each countersignature adds its own.</param>
     private void VerifyCountersignedLayer(
-        ParsedCoseMessage parsed,
+        CoseCountersignatureVerification verification,
         CoseCountersignatureTarget target,
-        ParsedCoseLayer layer,
-        CoseCountersignatureParameters parameters,
-        CoseAlgorithmBinding? abbreviatedBinding,
-        List<CoseCountersignatureResult> results
+        ParsedCoseLayer layer
     )
     {
         var full = CoseCountersignatures.ReadFull(layer.Unprotected, Options);
@@ -342,60 +332,47 @@ internal partial class DefaultCoseSerializer
         if (full.Count == 0 && abbreviated is null)
             return;
 
-        var fields = GetCountersignedFields(parsed, target, layer, parameters.DetachedContent);
+        var countered = GetCountersignedLayer(
+            verification.Parsed,
+            target,
+            layer,
+            verification.Parameters.DetachedContent
+        );
         for (var index = 0; index < full.Count; index++)
         {
             var countersignature = full[index];
             var result = VerifyFullCountersignature(
-                target,
+                verification,
+                countered,
                 index,
-                countersignature,
-                fields,
-                parameters
+                countersignature
             );
-            results.Add(result);
+            verification.Results.Add(result);
 
             var nested = target.Countersignature(index);
-            VerifyCountersignedLayer(
-                parsed,
-                nested,
-                countersignature,
-                parameters,
-                abbreviatedBinding,
-                results
-            );
+            VerifyCountersignedLayer(verification, nested, countersignature);
         }
 
         if (abbreviated is { } signature)
         {
-            var result = VerifyAbbreviatedCountersignature(
-                target,
-                signature,
-                fields,
-                parameters,
-                abbreviatedBinding
-            );
-            results.Add(result);
+            var result = VerifyAbbreviatedCountersignature(verification, countered, signature);
+            verification.Results.Add(result);
         }
     }
 
     /// <summary>
-    /// Gets what a countersignature of a layer covers besides its own protected bucket and the external data
+    /// Gets a layer as its countersignatures cover it besides their own protected bucket and the external data
     /// (RFC 9338 §3.3).
     /// </summary>
     /// <param name="parsed">The parsed message.</param>
     /// <param name="target">The layer.</param>
     /// <param name="layer">The parsed layer.</param>
     /// <param name="detachedContent">The detached content the caller supplied, or <c>null</c>.</param>
-    /// <returns>The layer's protected bucket, its payload and, for a message body that has one, the signature or the
-    /// authentication code.</returns>
+    /// <returns>The layer's name, its protected bucket, its payload and, for a message body that has one, the signature
+    /// or the authentication code.</returns>
     /// <exception cref="CoseException">The content of the message body is detached and missing, or supplied twice.
     /// </exception>
-    private static (
-        ReadOnlyMemory<byte> BodyProtected,
-        ReadOnlyMemory<byte> Payload,
-        ReadOnlyMemory<byte>? OtherField
-    ) GetCountersignedFields(
+    private static CoseCountersignedLayer GetCountersignedLayer(
         ParsedCoseMessage parsed,
         CoseCountersignatureTarget target,
         ParsedCoseLayer layer,
@@ -403,41 +380,43 @@ internal partial class DefaultCoseSerializer
     )
     {
         if (target.SignatureIndex is not null || !target.CountersignatureIndexes.IsEmpty)
-            return (layer.EffectiveProtected, layer.Third, null);
+            return new CoseCountersignedLayer(target, layer.EffectiveProtected, layer.Third, null);
 
         var payload = ResolveContent(parsed, detachedContent);
+        var bodyProtected = parsed.Body.EffectiveProtected;
         switch (parsed.MessageType)
         {
             case CoseMessageType.Sign1:
             case CoseMessageType.Mac0:
             case CoseMessageType.Mac:
-                return (parsed.Body.EffectiveProtected, payload, parsed.Authenticator);
+                return new CoseCountersignedLayer(
+                    target,
+                    bodyProtected,
+                    payload,
+                    parsed.Authenticator
+                );
             default:
-                return (parsed.Body.EffectiveProtected, payload, null);
+                return new CoseCountersignedLayer(target, bodyProtected, payload, null);
         }
     }
 
     /// <summary>
     /// Verifies one full countersignature.
     /// </summary>
-    /// <param name="target">The layer it counters.</param>
+    /// <param name="verification">The verification, which gives what the verifier accepts.</param>
+    /// <param name="countered">The layer it counters.</param>
     /// <param name="index">Its position in the layer's countersignature parameter.</param>
     /// <param name="countersignature">The parsed countersignature.</param>
-    /// <param name="fields">What the layer contributes to the structure.</param>
-    /// <param name="parameters">What the verifier accepts of the countersignatures.</param>
     /// <returns>The result.</returns>
     private CoseCountersignatureResult VerifyFullCountersignature(
-        CoseCountersignatureTarget target,
+        CoseCountersignatureVerification verification,
+        CoseCountersignedLayer countered,
         int index,
-        ParsedCoseLayer countersignature,
-        (
-            ReadOnlyMemory<byte> BodyProtected,
-            ReadOnlyMemory<byte> Payload,
-            ReadOnlyMemory<byte>? OtherField
-        ) fields,
-        CoseCountersignatureParameters parameters
+        ParsedCoseLayer countersignature
     )
     {
+        var parameters = verification.Parameters;
+        var target = countered.Target;
         var headers = new CoseLayerHeaders
         {
             ProtectedHeaders = countersignature.Protected,
@@ -458,12 +437,9 @@ internal partial class DefaultCoseSerializer
             );
 
             var structure = CoseStructures.Countersignature(
-                false,
-                fields.BodyProtected.Span,
+                countered,
                 countersignature.EffectiveProtected.Span,
-                parameters.ExternalAad.Span,
-                fields.Payload.Span,
-                fields.OtherField
+                parameters.ExternalAad.Span
             );
             var candidates = SelectSignatureKeys(
                 countersignature,
@@ -498,36 +474,27 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Verifies the abbreviated countersignature of a layer.
     /// </summary>
-    /// <param name="target">The layer it counters.</param>
+    /// <param name="verification">The verification, which gives what the verifier accepts and the algorithm it names
+    /// for an abbreviated countersignature.</param>
+    /// <param name="countered">The layer it counters.</param>
     /// <param name="signature">The signature.</param>
-    /// <param name="fields">What the layer contributes to the structure.</param>
-    /// <param name="parameters">What the verifier accepts of the countersignatures.</param>
-    /// <param name="binding">The algorithm the caller names for an abbreviated countersignature, or <c>null</c>.</param>
     /// <returns>The result.</returns>
     private CoseCountersignatureResult VerifyAbbreviatedCountersignature(
-        CoseCountersignatureTarget target,
-        ReadOnlyMemory<byte> signature,
-        (
-            ReadOnlyMemory<byte> BodyProtected,
-            ReadOnlyMemory<byte> Payload,
-            ReadOnlyMemory<byte>? OtherField
-        ) fields,
-        CoseCountersignatureParameters parameters,
-        CoseAlgorithmBinding? binding
+        CoseCountersignatureVerification verification,
+        CoseCountersignedLayer countered,
+        ReadOnlyMemory<byte> signature
     )
     {
-        if (binding is null)
+        var target = countered.Target;
+        if (verification.AbbreviatedBinding is not { } binding)
             return Failed(target, 0, null, CoseFailureCodes.AlgorithmNotPermitted);
 
+        var parameters = verification.Parameters;
         try
         {
-            var structure = CoseStructures.Countersignature(
-                true,
-                fields.BodyProtected.Span,
-                default,
-                parameters.ExternalAad.Span,
-                fields.Payload.Span,
-                fields.OtherField
+            var structure = CoseStructures.AbbreviatedCountersignature(
+                countered,
+                parameters.ExternalAad.Span
             );
             var layer = new ParsedCoseLayer
             {

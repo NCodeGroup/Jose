@@ -31,19 +31,23 @@ public class CoseStructuresTests
     private static string ToHex(byte[] bytes) =>
         BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.HexUpper);
 
+    /// <summary>
+    /// Creates the message body as countersignatures cover it, from its protected bucket, its payload and its tag.
+    /// </summary>
+    private static CoseCountersignedLayer Countered(
+        ReadOnlyMemory<byte> bodyProtected,
+        ReadOnlyMemory<byte> payload,
+        ReadOnlyMemory<byte>? otherField
+    ) => new(CoseCountersignatureTarget.Message, bodyProtected, payload, otherField);
+
     #region Countersignature Tests
 
     [Fact]
-    public void Countersignature_FullOverASignature_IsTheWorkingGroupStructure()
+    public void Countersignature_OverASignature_IsTheWorkingGroupStructure()
     {
-        var structure = CoseStructures.Countersignature(
-            false,
-            Hex("A10127"),
-            Hex("A10127"),
-            [],
-            Hex(Signature),
-            null
-        );
+        var countered = Countered(Hex("A10127"), Hex(Signature), null);
+
+        var structure = CoseStructures.Countersignature(countered, Hex("A10127"), []);
 
         Assert.Equal(
             "8570436F756E7465725369676E617475726543A1012743A1012740584077F3EACD11852C4BF9CB1D72FABE6B26FBA1D76092B2B5B7EC83B83557652264E69690DBC1172DDC0BF88411C0D25A507FDB247A20C40D5E245FABD3FC9EC106",
@@ -52,18 +56,11 @@ public class CoseStructuresTests
     }
 
     [Fact]
-    public void Countersignature_FullWithATag_AddsTheOtherFields()
+    public void Countersignature_WithATag_AddsTheOtherFields()
     {
-        var tag = new ReadOnlyMemory<byte>(Hex(Tag));
+        var countered = Countered(Hex("A10105"), Hex(CoseTestKeys.Content), Hex(Tag));
 
-        var structure = CoseStructures.Countersignature(
-            false,
-            Hex("A10105"),
-            Hex("A10127"),
-            [],
-            Hex(CoseTestKeys.Content),
-            tag
-        );
+        var structure = CoseStructures.Countersignature(countered, Hex("A10127"), []);
 
         Assert.Equal(
             "8672436F756E7465725369676E6174757265563243A1010543A101274054546869732069732074686520636F6E74656E742E815820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58",
@@ -71,19 +68,17 @@ public class CoseStructuresTests
         );
     }
 
+    #endregion
+
+    #region AbbreviatedCountersignature Tests
+
     [Fact]
-    public void Countersignature_Abbreviated_OmitsTheSignerBucket()
+    public void AbbreviatedCountersignature_OverCiphertext_OmitsTheSignerBucket()
     {
         var ciphertext = CoseTestCbor.ReadContent(Hex(CoseVectors.V11Encrypt0));
+        var countered = Countered(Hex("A10101"), ciphertext, null);
 
-        var structure = CoseStructures.Countersignature(
-            true,
-            Hex("A10101"),
-            [],
-            [],
-            ciphertext,
-            null
-        );
+        var structure = CoseStructures.AbbreviatedCountersignature(countered, []);
 
         Assert.Equal(
             "8471436F756E7465725369676E61747572653043A1010140582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250A",
@@ -92,18 +87,11 @@ public class CoseStructuresTests
     }
 
     [Fact]
-    public void Countersignature_AbbreviatedWithATag_UsesTheV2Context()
+    public void AbbreviatedCountersignature_WithATag_UsesTheV2Context()
     {
-        var tag = new ReadOnlyMemory<byte>(Hex(Tag));
+        var countered = Countered(Hex("A10105"), Hex(CoseTestKeys.Content), Hex(Tag));
 
-        var structure = CoseStructures.Countersignature(
-            true,
-            Hex("A10105"),
-            [],
-            [],
-            Hex(CoseTestKeys.Content),
-            tag
-        );
+        var structure = CoseStructures.AbbreviatedCountersignature(countered, []);
 
         Assert.Equal(
             "8573436F756E7465725369676E617475726530563243A101054054546869732069732074686520636F6E74656E742E815820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58",

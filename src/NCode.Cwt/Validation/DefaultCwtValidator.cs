@@ -6,6 +6,7 @@ using NCode.Cose.Algorithms;
 using NCode.Cwt.Claims;
 using NCode.Cwt.Telemetry;
 using NCode.Cwt.Tokens;
+using NCode.Jose.Certificates;
 using NCode.Jose.Time;
 using NCode.Secrets.Keys;
 
@@ -330,10 +331,10 @@ internal class DefaultCwtValidator(
     /// <exception cref="ArgumentException">
     /// No valid algorithm or issuer is named, or a valid issuer is empty; no validation keys, callback that resolves
     /// them or certificate chain policy is given; the certificate chain policy breaks the rule of
-    /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>; the clock skew is negative; the maximum lifetime is not
-    /// positive; valid audiences are given and none is named; decryption keys are given with no valid content
-    /// encryption algorithm; or the parameters of the token status check, or their countersignature policy, break one
-    /// of these rules.
+    /// <see cref="X509AnchoredChain.ThrowIfUnsafe"/>; the clock skew is negative; the maximum lifetime is not positive;
+    /// valid audiences are given and none is named; decryption keys are given with no valid content encryption
+    /// algorithm; or the parameters of the token status check, or their countersignature policy, break one of these
+    /// rules.
     /// </exception>
     private void CheckParameters(CwtValidationParameters parameters)
     {
@@ -372,10 +373,7 @@ internal class DefaultCwtValidator(
                 nameof(parameters)
             );
 
-        CoseCertificateChainPolicy.ThrowIfUnsafe(
-            parameters.CertificateChainPolicy,
-            nameof(parameters)
-        );
+        X509AnchoredChain.ThrowIfUnsafe(parameters.CertificateChainPolicy, nameof(parameters));
 
         if (parameters.ClockSkew < TimeSpan.Zero)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
@@ -421,7 +419,7 @@ internal class DefaultCwtValidator(
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The policy names no valid algorithm, names an abbreviated algorithm that is
     /// not a registered COSE signature algorithm, or has a certificate chain policy that breaks the rule of
-    /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>.</exception>
+    /// <see cref="X509AnchoredChain.ThrowIfUnsafe"/>.</exception>
     // See ADR-1670 decision 5.
     private CwtCountersignaturePolicy? ReadCountersignaturePolicy(
         CwtValidationParameters parameters
@@ -449,7 +447,7 @@ internal class DefaultCwtValidator(
                 nameof(parameters)
             );
 
-        CoseCertificateChainPolicy.ThrowIfUnsafe(policy.CertificateChainPolicy, nameof(parameters));
+        X509AnchoredChain.ThrowIfUnsafe(policy.CertificateChainPolicy, nameof(parameters));
         return policy;
     }
 

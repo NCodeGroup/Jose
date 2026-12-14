@@ -27,7 +27,8 @@ public interface IX509ChainKeyResolver
     /// <c>iss</c> to them, and fails a token whose resolution records none.
     /// </summary>
     /// <param name="token">The token whose header names the chain.</param>
-    /// <param name="trustAnchors">The certificates the chain must build to; the caller owns and disposes them.</param>
+    /// <param name="trustAnchors">The certificates the chain must build to, at least one; the caller owns and disposes
+    /// them.</param>
     /// <param name="revocationMode">How the chain's revocation is checked once it has built to an anchor with no
     /// revocation check: <see cref="X509RevocationMode.NoCheck"/> reads no revocation data,
     /// <see cref="X509RevocationMode.Offline"/> only what the platform has cached, and
@@ -39,6 +40,7 @@ public interface IX509ChainKeyResolver
     /// <returns>The key of the end-entity certificate alone.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="token"/>, <paramref name="trustAnchors"/> or
     /// <paramref name="propertyBag"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="trustAnchors"/> is empty.</exception>
     /// <exception cref="JwtValidationException">The header carries no <c>x5c</c>
     /// (<see cref="JwtValidationFailureCodes.KeyNotFound"/>), or the <c>x5c</c> is malformed, a certificate or its key
     /// cannot be read, or the chain does not build to a trust anchor

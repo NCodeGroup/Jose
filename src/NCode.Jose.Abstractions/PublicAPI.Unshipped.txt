@@ -87,6 +87,7 @@ NCode.Jose.Algorithms.IEcdhKeyAgreement.Agree(NCode.Secrets.Keys.SecretKey! reci
 NCode.Jose.Algorithms.IEcdhKeyAgreement.AgreeWithEphemeralKey(NCode.Secrets.Keys.SecretKey! recipientKey, System.Buffers.IBufferWriter<byte>! ephemeralPublicKeyWriter, System.Span<byte> sharedSecret) -> void
 NCode.Jose.Algorithms.IEcdhKeyAgreement.GetSharedSecretSizeBytes(NCode.Secrets.Keys.SecretKey! secretKey) -> int
 NCode.Jose.Algorithms.KeyAlgorithmDeclaration.Key.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Jose.Certificates.X509AnchoredChain
 NCode.Jose.Credentials.ICredentialSelector.TryGetEncryptionCredentials(NCode.Jose.Algorithms.IAlgorithmCollection! candidateAlgorithms, System.Collections.Generic.IEnumerable<string!>! preferredKeyManagementAlgorithms, System.Collections.Generic.IEnumerable<string!>! preferredAuthenticatedEncryptionAlgorithms, System.Collections.Generic.IEnumerable<string!>! preferredCompressionAlgorithms, System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! candidateKeys, out NCode.Jose.Credentials.JoseEncryptionCredentials! credentials) -> bool
 NCode.Jose.Credentials.ICredentialSelector.TryGetSigningCredentials(NCode.Jose.Algorithms.IAlgorithmCollection! candidateAlgorithms, System.Collections.Generic.IEnumerable<string!>! preferredSignatureAlgorithms, System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! candidateKeys, out NCode.Jose.Credentials.JoseSigningCredentials! credentials) -> bool
 NCode.Jose.Credentials.JoseCredentials.Deconstruct(out NCode.Secrets.Keys.SecretKey! SecretKey) -> void
@@ -204,6 +205,8 @@ NCode.Jose.StatusLists.TokenStatusList.SetStatus(long index, byte status) -> voi
 NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits, long count) -> void
 NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits) -> void
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetAsymmetricSignatureAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! code, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
+static NCode.Jose.Certificates.X509AnchoredChain.ThrowIfUnsafe(System.Security.Cryptography.X509Certificates.X509ChainPolicy? policy, string! paramName) -> void
+static NCode.Jose.Certificates.X509AnchoredChain.TryBuild(System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2!>! certificates, System.Security.Cryptography.X509Certificates.X509ChainPolicy! policy, System.DateTimeOffset verificationTime, System.Threading.CancellationToken cancellationToken) -> bool
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Fail(string! nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Success(string? nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, string! failureReason, string? nonce, System.Exception! exception) -> NCode.Jose.DPoP.DPoPRequestValidationResult!

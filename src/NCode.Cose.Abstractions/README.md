@@ -5,11 +5,11 @@
 <!-- /template:package-header -->
 
 The contracts of CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053) for NCode.Jose: the labels and values of
-COSE maps, the algorithm, key type and curve vocabularies as registered data, the signer, recipient,
-verification and countersignature parameters, the rule a certificate chain policy obeys (`CoseCertificateChainPolicy`),
-the `COSE_Key` converter, the `ICoseSerializer` and the `CoseLibrary` marker. `CoseAlgorithms` and
-`CoseKeyTypeDescriptors` describe the post-quantum ML-DSA signatures, `ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`
-(FIPS 204, RFC 9964), and their `AKP` key type.
+COSE maps, the algorithm, key type and curve vocabularies as registered data, the signer, recipient, verification and
+countersignature parameters, the `COSE_Key` converter, the `ICoseSerializer` and the `CoseLibrary` marker.
+`CoseAlgorithms` and `CoseKeyTypeDescriptors` describe the post-quantum ML-DSA signatures, `ML-DSA-44`, `ML-DSA-65`
+and `ML-DSA-87` (FIPS 204, RFC 9964), and their `AKP` key type. The rule a certificate chain policy obeys is
+`X509AnchoredChain.ThrowIfUnsafe` of `NCode.Jose.Abstractions`.
 
 ## Registration
 

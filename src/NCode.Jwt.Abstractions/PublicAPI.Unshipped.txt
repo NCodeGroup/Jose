@@ -58,6 +58,10 @@ NCode.Jwt.Profiles.AccessTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).G
 NCode.Jwt.Profiles.AccessTokenProfileExtensions
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAccessToken(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.IdTokenProfileExtensions
+NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
+NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIdToken(string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateIdTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIdToken(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
@@ -71,6 +75,24 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.ValidateIdTokenOptions
+NCode.Jwt.Profiles.ValidateIdTokenOptions.AcceptedAcrValues.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.ValidateIdTokenOptions.AcceptedAcrValues.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.AccessToken.get -> string?
+NCode.Jwt.Profiles.ValidateIdTokenOptions.AccessToken.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.AuthorizationCode.get -> string?
+NCode.Jwt.Profiles.ValidateIdTokenOptions.AuthorizationCode.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.MaxAge.get -> System.TimeSpan?
+NCode.Jwt.Profiles.ValidateIdTokenOptions.MaxAge.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.Nonce.get -> string?
+NCode.Jwt.Profiles.ValidateIdTokenOptions.Nonce.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.RequireAccessTokenHash.get -> bool
+NCode.Jwt.Profiles.ValidateIdTokenOptions.RequireAccessTokenHash.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.RequireCodeHash.get -> bool
+NCode.Jwt.Profiles.ValidateIdTokenOptions.RequireCodeHash.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.TrustedAudiences.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.ValidateIdTokenOptions.TrustedAudiences.set -> void
+NCode.Jwt.Profiles.ValidateIdTokenOptions.ValidateIdTokenOptions() -> void
 NCode.Jwt.Validation.AuthenticationTimeRequirement
 NCode.Jwt.Validation.AuthenticationTimeRequirement.<Clone>$() -> NCode.Jwt.Validation.AuthenticationTimeRequirement!
 NCode.Jwt.Validation.AuthenticationTimeRequirement.AuthenticationTimeRequirement(System.TimeSpan MaxAge, System.TimeSpan ClockSkew) -> void
@@ -149,6 +171,8 @@ override NCode.Jwt.Validation.TrustedAudienceRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.TrustedAudienceRequirement.ToString() -> string!
 static NCode.Jwt.Profiles.AccessTokenClaimExtensions.GetScopes(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Profiles.AccessTokenProfileExtensions.ValidateAccessToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Profiles.IdTokenProfileExtensions.ValidateIdToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateIdTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Profiles.IdTokenProfileExtensions.ValidateIdToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.ValidateIntrospectionResponse(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.AuthenticationTimeRequirement.operator !=(NCode.Jwt.Validation.AuthenticationTimeRequirement? left, NCode.Jwt.Validation.AuthenticationTimeRequirement? right) -> bool
 static NCode.Jwt.Validation.AuthenticationTimeRequirement.operator ==(NCode.Jwt.Validation.AuthenticationTimeRequirement? left, NCode.Jwt.Validation.AuthenticationTimeRequirement? right) -> bool

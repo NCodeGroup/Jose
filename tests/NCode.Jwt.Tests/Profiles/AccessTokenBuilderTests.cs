@@ -1,0 +1,299 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Jose;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jwt.Encoding;
+using NCode.Jwt.Validation;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+
+namespace NCode.Jwt.Profiles;
+
+// See ADR-1643 decision 6.
+public sealed class AccessTokenBuilderTests
+{
+    private const string Issuer = "https://issuer.example";
+    private const string Audience = "https://api.example";
+    private const string Subject = "alice";
+    private const string ClientId = "s6BhdRkqt3";
+    private const string TokenId = "dbe39bf3a3ba4238";
+
+    private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private static ServiceProvider CreateProvider()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        return serviceCollection.BuildServiceProvider();
+    }
+
+    private static (SecretKey Key, JoseSigningCredentials Credentials) CreateSigning(
+        ServiceProvider provider
+    )
+    {
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
+        var key = provider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
+        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        return (key, new JoseSigningCredentials(key, hs256));
+    }
+
+    private static JoseSigningCredentials CreateCredentials()
+    {
+        using var provider = CreateProvider();
+        return CreateSigning(provider).Credentials;
+    }
+
+    private static AccessTokenBuilder CreateBuilder(JoseSigningCredentials credentials) =>
+        new(
+            credentials,
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        );
+
+    private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        Func<JoseSigningCredentials, AccessTokenBuilder> createBuilder,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var provider = CreateProvider();
+        var (key, credentials) = CreateSigning(provider);
+        var token = await provider
+            .GetRequiredService<IJwtEncoder>()
+            .EncodeAsync(createBuilder(credentials).Build(), cancellationToken);
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateAccessToken(Issuer, Audience);
+
+        return await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(token, validationParameters, cancellationToken);
+    }
+
+    #region Constructor Tests
+
+    [Fact]
+    public void Constructor_WhenTheSubjectIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+
+        Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                "",
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+    }
+
+    [Fact]
+    public void Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+
+        Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                default,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+    }
+
+    [Fact]
+    public void Constructor_WhenTheTokenExpiresWhenItIsIssued_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+
+        Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow
+            )
+        );
+    }
+
+    #endregion
+
+    #region Build Tests
+
+    [Fact]
+    public void Build_WhenCalled_SetsTheAccessTokenType()
+    {
+        var parameters = CreateBuilder(CreateCredentials()).Build();
+
+        Assert.Equal(JoseTokenTypes.AccessTokenJwt, parameters.TokenType);
+    }
+
+    [Fact]
+    public void Build_WhenCalled_SetsTheRequiredClaims()
+    {
+        var parameters = CreateBuilder(CreateCredentials()).Build();
+
+        Assert.Equal(Issuer, parameters.Issuer);
+        Assert.Equal(Audience, parameters.Audience.ToString());
+        Assert.Equal(UtcNow, parameters.IssuedAt);
+        Assert.Equal(UtcNow.AddMinutes(5), parameters.Expires);
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal(Subject, parameters.ExtraPayloadClaims["sub"]);
+        Assert.Equal(ClientId, parameters.ExtraPayloadClaims["client_id"]);
+        Assert.Equal(TokenId, parameters.ExtraPayloadClaims["jti"]);
+    }
+
+    [Fact]
+    public void Build_WhenScopesAreSet_JoinsThemWithSpaces()
+    {
+        var builder = new AccessTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            Scopes = ["openid", "orders.read"],
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal("openid orders.read", parameters.ExtraPayloadClaims["scope"]);
+    }
+
+    [Fact]
+    public void Build_WhenAScopeHoldsASpace_ThrowsInvalidOperationException()
+    {
+        var builder = new AccessTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            Scopes = ["orders.read orders.write"],
+        };
+
+        Assert.Throws<InvalidOperationException>(() => builder.Build());
+    }
+
+    [Fact]
+    public void Build_WhenAnExtraClaimIsTheSubject_KeepsTheBuildersSubject()
+    {
+        var builder = new AccessTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { ["sub"] = "mallory" },
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal(Subject, parameters.ExtraPayloadClaims["sub"]);
+    }
+
+    [Fact]
+    public async Task Build_WhenTheTokenIsEncoded_ValidatesUnderTheAccessTokenProfile()
+    {
+        var result = await IssueAndValidateAsync(
+            credentials => new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+            {
+                Scopes = ["openid", "orders.read"],
+                AuthenticationTime = UtcNow.AddMinutes(-1),
+                AuthenticationContextClass = "urn:mace:incommon:iap:silver",
+                AuthenticationMethods = ["pwd", "otp"],
+                Groups = ["admins"],
+                Entitlements = ["orders"],
+            },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task Build_WhenRolesAreSet_WritesThemAsAJsonArray()
+    {
+        var result = await IssueAndValidateAsync(
+            credentials => new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+            {
+                Roles = ["reader", "writer"],
+            },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+        Assert.True(result.DecodedJwt.Payload.TryGetProperty("roles", out var roles));
+        Assert.Equal(JsonValueKind.Array, roles.ValueKind);
+        Assert.Equal(["reader", "writer"], roles.EnumerateArray().Select(x => x.GetString()));
+    }
+
+    #endregion
+}

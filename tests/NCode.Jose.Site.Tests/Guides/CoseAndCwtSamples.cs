@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt;
@@ -17,6 +18,9 @@ namespace NCode.Jose.Site.Guides;
 
 public class CoseAndCwtSamples
 {
+    private static DateTimeOffset StartTime { get; } =
+        new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
@@ -82,12 +86,17 @@ public class CoseAndCwtSamples
     [Fact]
     public async Task SiteCoseX509Sign1Sample_Runs()
     {
-        await using var provider = CreateProvider();
+        // A fixed clock, so the certificates' validity doesn't depend on the day the test runs.
+        var time = new FakeTimeProvider(StartTime);
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(time);
+        services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
+        await using var provider = services.BuildServiceProvider();
         var serializer = provider.GetRequiredService<ICoseSerializer>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var cancellationToken = CancellationToken.None;
 
-        var now = DateTimeOffset.UtcNow;
+        var now = time.GetUtcNow();
 
         using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var rootRequest = new CertificateRequest(

@@ -175,7 +175,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             CoseTestKeys.EcP256D
         );
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
@@ -186,6 +186,9 @@ public sealed class CoseCertificateChainTests : IDisposable
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("a signing key that carries its certificate", exception.Message);
     }
 
     [Fact]
@@ -202,13 +205,19 @@ public sealed class CoseCertificateChainTests : IDisposable
             },
         };
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
                 options,
                 CancellationToken.None
             )
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains(
+            "The library writes the x5chain and x5t header parameters",
+            exception.Message
         );
     }
 
@@ -250,7 +259,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
         var signer = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [signer],
@@ -261,6 +270,9 @@ public sealed class CoseCertificateChainTests : IDisposable
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
     #endregion
@@ -273,13 +285,16 @@ public sealed class CoseCertificateChainTests : IDisposable
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
                 ChainOptions
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
     #endregion
@@ -292,7 +307,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac(
                 Content,
                 new CoseRecipients(
@@ -302,6 +317,9 @@ public sealed class CoseCertificateChainTests : IDisposable
                 ChainOptions
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
     #endregion
@@ -314,13 +332,16 @@ public sealed class CoseCertificateChainTests : IDisposable
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeEncrypt0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.A128Gcm),
                 ChainOptions
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
     #endregion
@@ -333,7 +354,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeEncrypt(
                 Content,
                 new CoseRecipients(
@@ -343,6 +364,9 @@ public sealed class CoseCertificateChainTests : IDisposable
                 ChainOptions
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
     #endregion
@@ -445,9 +469,12 @@ public sealed class CoseCertificateChainTests : IDisposable
         var policy = new X509ChainPolicy();
         policy.CustomTrustStore.Add(Certificates.Root);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.Verify(new byte[] { 0xA0 }, Trusting(policy))
         );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The certificate chain policy", exception.Message);
     }
 
     [Fact]
@@ -456,9 +483,12 @@ public sealed class CoseCertificateChainTests : IDisposable
         await using var host = new CoseTestHost();
         var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.Verify(new byte[] { 0xA0 }, Trusting(policy))
         );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The certificate chain policy", exception.Message);
     }
 
     [Theory]

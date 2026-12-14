@@ -1242,12 +1242,29 @@ public class DefaultCwtValidatorTests
     public async Task ValidateAsync_PolicyThatTrustsTheSystemStore_ThrowsArgumentException()
     {
         await using var host = new CwtTestHost();
-        var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.System };
+        using var authority = new TestAuthority();
+        var policy = Anchoring(authority.Root);
+        policy.TrustMode = X509ChainTrustMode.System;
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
         );
 
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The certificate chain policy", exception.Message);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PolicyWhoseStoreHoldsNoAnchor_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
         Assert.StartsWith("The certificate chain policy", exception.Message);
     }
 
@@ -1269,6 +1286,7 @@ public class DefaultCwtValidatorTests
             await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
         );
 
+        Assert.Equal("parameters", exception.ParamName);
         Assert.StartsWith("The certificate chain policy", exception.Message);
     }
 

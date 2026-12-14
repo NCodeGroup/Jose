@@ -375,23 +375,11 @@ public sealed class SecurityEventTokenBuilderTests
         Assert.Throws<InvalidOperationException>(() => builder.Build());
     }
 
-    [Theory]
-    [InlineData("email", false, false)]
-    [InlineData("", true, false)]
-    [InlineData("", false, true)]
-    public async Task Build_WhenTheSubjectIdentifierHasNoFormat_ThrowsInvalidOperationException(
-        string value,
-        bool emptyFormat,
-        bool numericFormat
-    )
+    [Fact]
+    public async Task Build_WhenTheSubjectIdentifierHasNoFormat_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);
-        var members = new Dictionary<string, object> { ["email"] = "alice@example.com" };
-        if (emptyFormat)
-            members["format"] = value;
-        if (numericFormat)
-            members["format"] = 1;
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
@@ -400,10 +388,47 @@ public sealed class SecurityEventTokenBuilderTests
             CreateEvents()
         )
         {
-            SubjectIdentifier = members,
+            SubjectIdentifier = new Dictionary<string, object> { ["email"] = "alice@example.com" },
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The subject identifier has no non-empty string 'format' member.",
+            exception.Message
+        );
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(1)]
+    public async Task Build_WhenTheSubjectIdentifierFormatIsNotANonEmptyString_ThrowsInvalidOperationException(
+        object format
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        )
+        {
+            SubjectIdentifier = new Dictionary<string, object>
+            {
+                ["email"] = "alice@example.com",
+                ["format"] = format,
+            },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The subject identifier has no non-empty string 'format' member.",
+            exception.Message
+        );
     }
 
     [Fact]

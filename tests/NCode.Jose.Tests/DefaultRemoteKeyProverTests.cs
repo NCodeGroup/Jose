@@ -273,6 +273,18 @@ public class DefaultRemoteKeyProverTests : BaseTests
             )
             .Verifiable(Times.Once());
 
+    private void SetupDecapsulateReturns(Func<ValueTask<int>> result) =>
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.Is<RemoteDecapsulationRequest>(r => r.KeyId == RemoteKeyId),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(result)
+            .Verifiable(Times.Once());
+
     private void SetupDecrypt(RSA decrypter) =>
         Provider
             .Setup(x =>
@@ -383,6 +395,49 @@ public class DefaultRemoteKeyProverTests : BaseTests
         );
 
         Assert.Contains("does not decapsulate with the private half", exception.Message);
+    }
+
+    [PlatformFact("ML-KEM")]
+    public async Task ProveAsync_WhenTheServiceRefusesTheCiphertext_ThrowsRefused()
+    {
+        using var held = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        SetupDecapsulateReturns(() =>
+            ValueTask.FromException<int>(new CryptographicException("invalid ciphertext"))
+        );
+        var remoteKey = CreateRemoteMlKemKey(ExportMlKemPublicKey(held));
+
+        var exception = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+
+        Assert.Contains("does not decapsulate with the private half", exception.Message);
+    }
+
+    [PlatformFact("ML-KEM")]
+    public async Task ProveAsync_WhenTheServiceFailsToDecapsulate_PropagatesItsException()
+    {
+        using var held = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        SetupDecapsulateReturns(() => ValueTask.FromException<int>(new IOException("unreachable")));
+        var remoteKey = CreateRemoteMlKemKey(ExportMlKemPublicKey(held));
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+    }
+
+    [PlatformFact("ML-KEM", requiresSupport: false)]
+    public async Task ProveAsync_WhenThePlatformLacksMlKem_ThrowsPlatformNotSupported()
+    {
+        var remoteKey = CreateRemoteMlKemKey(
+            CreateSubjectPublicKeyInfo(
+                "2.16.840.1.101.3.4.4.2",
+                MLKemAlgorithm.MLKem768.EncapsulationKeySizeInBytes
+            )
+        );
+
+        await Assert.ThrowsAsync<PlatformNotSupportedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
     }
 
     [Fact]

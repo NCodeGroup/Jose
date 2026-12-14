@@ -18,7 +18,7 @@ namespace NCode.Cwt.StatusLists;
 /// <param name="issuer">The <see cref="ICwtIssuer"/> that issues the token.</param>
 /// <param name="validator">The <see cref="ICwtValidator"/> that validates the token.</param>
 // See ADR-1648 decision 4, ADR-1650 and ADR-1651.
-internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtValidator validator)
+internal class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtValidator validator)
     : ICwtStatusListTokenService
 {
     /// <summary>

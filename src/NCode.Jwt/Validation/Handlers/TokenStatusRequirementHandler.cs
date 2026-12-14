@@ -19,6 +19,12 @@ namespace NCode.Jwt.Validation;
 /// and acts only when nothing has failed and every pending requirement is a status or a replay one, so a token that
 /// fails its own rules fetches no list and a revoked token takes no replay entry.
 /// </summary>
+/// <remarks>
+/// Whatever stops the status list token from being read is reported with the one failure code
+/// <see cref="JwtValidationFailureCodes.StatusListRejected"/>. The read's own code, such as an expired or oversized
+/// list or a bad signature, is the <see cref="StatusListException.FailureCode"/> of the
+/// <see cref="Exception.InnerException"/> of the <see cref="JwtValidationException"/> that carries it.
+/// </remarks>
 // See ADR-1651 decisions 3, 4 and 6.
 internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<TokenStatusRequirement>
 {

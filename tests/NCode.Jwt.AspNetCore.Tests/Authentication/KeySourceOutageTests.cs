@@ -116,7 +116,7 @@ public class KeySourceOutageTests
     public async Task WriteProblemAsync_WhenAnotherSchemeChallenged_RemovesItsChallenge()
     {
         var context = new DefaultHttpContext();
-        using var body = new MemoryStream();
+        await using var body = new MemoryStream();
         context.Response.Body = body;
         context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer");
 
@@ -133,7 +133,7 @@ public class KeySourceOutageTests
     public async Task WriteProblemAsync_WhenCalled_WritesTheTitleStatusAndCode()
     {
         var context = new DefaultHttpContext();
-        using var body = new MemoryStream();
+        await using var body = new MemoryStream();
         context.Response.Body = body;
 
         await KeySourceOutage.WriteProblemAsync(
@@ -152,7 +152,7 @@ public class KeySourceOutageTests
     public async Task WriteProblemAsync_WhenCalled_SetsTheProblemDetailsMediaType()
     {
         var context = new DefaultHttpContext();
-        using var body = new MemoryStream();
+        await using var body = new MemoryStream();
         context.Response.Body = body;
 
         await KeySourceOutage.WriteProblemAsync(

@@ -100,8 +100,8 @@ public static class SecurityEventTokenProfileExtensions
     }
 
     /// <summary>
-    /// Creates the <see cref="ValidateSecurityEventTokenOptions"/>, applies <paramref name="configureOptions"/> and
-    /// checks the result.
+    /// Creates the <see cref="ValidateSecurityEventTokenOptions"/>, applies <paramref name="configureOptions"/>,
+    /// replaces each collection it sets with a copy and checks the result.
     /// </summary>
     /// <param name="configureOptions">The action that sets the optional values of the validation.</param>
     /// <returns>The configured options.</returns>
@@ -115,6 +115,11 @@ public static class SecurityEventTokenProfileExtensions
 
         var options = new ValidateSecurityEventTokenOptions();
         configureOptions(options);
+
+        // The required event types are read once, into the copy that the check below sees and the requirement is
+        // built from, so a collection that changes between two reads can't reach the requirement unchecked.
+        if (options.RequiredEventTypes is { } givenEventTypes)
+            options.RequiredEventTypes = [.. givenEventTypes];
 
         if (options.RequiredEventTypes is { } eventTypes && eventTypes.Any(string.IsNullOrEmpty))
             throw new ArgumentException(

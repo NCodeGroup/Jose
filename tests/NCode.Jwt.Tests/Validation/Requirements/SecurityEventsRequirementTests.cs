@@ -32,6 +32,17 @@ public sealed class SecurityEventsRequirementTests
         Assert.Equal("requiredEventTypes", exception.ParamName);
     }
 
+    [Fact]
+    public void Constructor_WhenTheEventTypesEmptyAfterOneRead_KeepsTheTypesOfThatRead()
+    {
+        const string eventType = "urn:example:event:a";
+        var eventTypes = new EmptiedAfterOneReadCollection(eventType);
+
+        var requirement = new SecurityEventsRequirement(eventTypes);
+
+        Assert.Equal([eventType], requirement.RequiredEventTypes);
+    }
+
     #endregion
 
     #region RequiredEventTypes Property Tests

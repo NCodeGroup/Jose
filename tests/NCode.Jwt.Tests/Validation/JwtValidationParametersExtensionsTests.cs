@@ -155,6 +155,200 @@ public sealed class JwtValidationParametersExtensionsTests
 
     #endregion
 
+    #region ValidateClaim Tests
+
+    [Fact]
+    public void ValidateClaim_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateClaim("sub", usePayload: true, allowCollection: false, ["24400320"])
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateClaim_WhenTheValidValuesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters();
+        IEnumerable<string> validValues = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateClaim("sub", usePayload: true, allowCollection: false, validValues)
+        );
+
+        Assert.Equal("validValues", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateClaim_WhenTheValidValuesAreEmpty_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateClaim("sub", usePayload: true, allowCollection: false, [])
+        );
+
+        Assert.Equal("validValues", exception.ParamName);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    #endregion
+
+    #region ValidateIssuer Tests
+
+    [Fact]
+    public void ValidateIssuer_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIssuer("https://issuer.example")
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIssuer_WhenTheIssuersAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters();
+        IEnumerable<string> validIssuers = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIssuer(validIssuers)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ValidateIssuer_WhenAnIssuerIsNullOrEmpty_ThrowsArgumentException(string? issuer)
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIssuer("https://issuer.example", issuer!)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    [Fact]
+    public void ValidateIssuer_WhenNoIssuerIsGiven_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() => parameters.ValidateIssuer());
+
+        Assert.Equal("validIssuers", exception.ParamName);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    #endregion
+
+    #region ValidateAudience Tests
+
+    [Fact]
+    public void ValidateAudience_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAudience("https://api.example")
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateAudience_WhenTheAudiencesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters();
+        IEnumerable<string> validAudiences = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAudience(validAudiences)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ValidateAudience_WhenAnAudienceIsNullOrEmpty_ThrowsArgumentException(
+        string? audience
+    )
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateAudience("https://api.example", audience!)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    [Fact]
+    public void ValidateAudience_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() => parameters.ValidateAudience());
+
+        Assert.Equal("validAudiences", exception.ParamName);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    #endregion
+
+    #region ValidateTokenType Tests
+
+    [Fact]
+    public void ValidateTokenType_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateTokenType("at+jwt")
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateTokenType_WhenTheTokenTypesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters();
+        IEnumerable<string> validTokenTypes = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateTokenType(validTokenTypes)
+        );
+
+        Assert.Equal("validTokenTypes", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateTokenType_WhenNoTokenTypeIsGiven_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() => parameters.ValidateTokenType());
+
+        Assert.Equal("validTokenTypes", exception.ParamName);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    #endregion
+
     #region ValidateTokenLifeTime Tests
 
     [Fact]

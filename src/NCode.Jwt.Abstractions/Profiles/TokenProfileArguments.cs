@@ -7,9 +7,10 @@ using NCode.Jwt.Validation;
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Checks the arguments that every token profile's validation method and builder take.
+/// Checks the arguments that every token profile's validation method and builder take, and the issuers and audiences
+/// that <c>ValidateIssuer</c> and <c>ValidateAudience</c> take.
 /// </summary>
-// See ADR-1643 decision 2.
+// See ADR-1643 decision 2 and ADR-1671 decision 2.
 internal static class TokenProfileArguments
 {
     /// <summary>

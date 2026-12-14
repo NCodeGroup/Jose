@@ -4,6 +4,7 @@
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
+using NCode.Jwt.Profiles;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
@@ -106,6 +107,10 @@ public static class JwtValidationParametersExtensions
         /// must be a single value.</param>
         /// <param name="validValues">The collection of allowable values for the claim.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance,
+        /// <paramref name="claimName"/> or <paramref name="validValues"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="claimName"/> is empty, or
+        /// <paramref name="validValues"/> is empty or holds a <see langword="null"/> value.</exception>
         public JwtValidationParameters ValidateClaim(
             string claimName,
             bool usePayload,
@@ -113,6 +118,9 @@ public static class JwtValidationParametersExtensions
             IEnumerable<string> validValues
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(validValues);
+
             var requirement = new ClaimValueRequirement(
                 claimName,
                 usePayload,
@@ -129,13 +137,20 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="validIssuers">The collection of allowable values for the <c>iss</c> claim.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="validIssuers"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="validIssuers"/> is empty or holds a
+        /// <see langword="null"/> or empty issuer.</exception>
         public JwtValidationParameters ValidateIssuer(params IEnumerable<string> validIssuers)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            var issuers = TokenProfileArguments.GetIssuers(validIssuers);
+
             var requirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Iss,
                 usePayload: true,
                 allowCollection: false,
-                validIssuers as IReadOnlyCollection<string> ?? [.. validIssuers]
+                issuers
             )
             {
                 FailureCode = JwtValidationFailureCodes.InvalidIssuer,
@@ -150,13 +165,20 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="validAudiences">The collection of allowable values for the <c>aud</c> claim.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="validAudiences"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="validAudiences"/> is empty or holds a
+        /// <see langword="null"/> or empty audience.</exception>
         public JwtValidationParameters ValidateAudience(params IEnumerable<string> validAudiences)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            var audiences = TokenProfileArguments.GetAudiences(validAudiences);
+
             var requirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Aud,
                 usePayload: true,
                 allowCollection: true,
-                validAudiences as IReadOnlyCollection<string> ?? [.. validAudiences]
+                audiences
             )
             {
                 FailureCode = JwtValidationFailureCodes.InvalidAudience,
@@ -170,8 +192,15 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="validTokenTypes">The collection of allowable values for the <c>typ</c> header.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="validTokenTypes"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="validTokenTypes"/> is empty or holds a
+        /// <see langword="null"/> or empty value.</exception>
         public JwtValidationParameters ValidateTokenType(params IEnumerable<string> validTokenTypes)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(validTokenTypes);
+
             var requirement = new TokenTypeRequirement(
                 validTokenTypes as IReadOnlyCollection<string> ?? [.. validTokenTypes]
             );

@@ -194,6 +194,22 @@ public sealed class StatusListTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateStatusListToken_WhenTheIssuersAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
+        IEnumerable<string> validIssuers = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(validIssuers)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateStatusListToken_WhenTheCallbackIsNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters

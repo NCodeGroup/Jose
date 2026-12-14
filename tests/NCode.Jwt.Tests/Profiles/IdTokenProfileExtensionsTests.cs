@@ -186,6 +186,25 @@ public sealed class IdTokenProfileExtensionsTests
         Assert.Equal("parameters", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("issuer")]
+    [InlineData("clientId")]
+    public void ValidateIdToken_WhenAnArgumentIsNull_ThrowsArgumentNullException(string paramName)
+    {
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
+        var issuer = paramName == "issuer" ? null! : Issuer;
+        var clientId = paramName == "clientId" ? null! : ClientId;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(issuer, clientId)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public void ValidateIdToken_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
     {

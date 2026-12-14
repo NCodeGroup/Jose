@@ -27,6 +27,10 @@ public static class StatusListTokenProfileExtensions
         /// </summary>
         /// <param name="validIssuers">The issuers, any of which the <c>iss</c> claim may name.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The <see cref="JwtValidationParameters"/> instance or <paramref name="validIssuers"/> is
+        /// <see langword="null"/>.
+        /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="validIssuers"/> is empty or holds an empty issuer, or
         /// <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.
@@ -56,7 +60,8 @@ public static class StatusListTokenProfileExtensions
         /// <param name="validIssuers">The issuers, any of which the <c>iss</c> claim may name.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">
-        /// <paramref name="configureLifetime"/> is <see langword="null"/>.
+        /// The <see cref="JwtValidationParameters"/> instance, <paramref name="configureLifetime"/> or
+        /// <paramref name="validIssuers"/> is <see langword="null"/>.
         /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="validIssuers"/> is empty or holds an empty issuer, or

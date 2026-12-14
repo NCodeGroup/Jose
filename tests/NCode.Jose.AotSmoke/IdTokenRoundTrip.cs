@@ -13,8 +13,9 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Issues an ID token with an <c>at_hash</c> and a <c>c_hash</c>, signed with HS256, and validates it under the ID
-/// token profile (ADR-1647).
+/// token profile.
 /// </summary>
+// See ADR-1647.
 internal static class IdTokenRoundTrip
 {
     /// <summary>

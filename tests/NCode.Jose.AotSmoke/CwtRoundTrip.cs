@@ -13,9 +13,9 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Issues a CWT as a COSE_Sign1 signed with ES256 and validates it under an issuer, audience and lifetime policy
-/// (ADR-1647).
+/// Issues a CWT as a COSE_Sign1 signed with ES256 and validates it under an issuer, audience and lifetime policy.
 /// </summary>
+// See ADR-1647.
 internal static class CwtRoundTrip
 {
     /// <summary>

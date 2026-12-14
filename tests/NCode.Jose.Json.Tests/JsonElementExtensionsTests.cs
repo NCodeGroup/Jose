@@ -655,4 +655,75 @@ public class JsonElementExtensionsTests
     }
 
     #endregion
+
+    #region TryGetWholeInt64 Tests
+
+    [Theory]
+    [InlineData("60", 60)]
+    [InlineData("60.0", 60)]
+    [InlineData("6e1", 60)]
+    [InlineData("-60.0", -60)]
+    [InlineData("4294967296.0", 4294967296)]
+    [InlineData("9223372036854775807", long.MaxValue)]
+    [InlineData("9223372036854775807.0", long.MaxValue)]
+    [InlineData("-9223372036854775808.0", long.MinValue)]
+    public void TryGetWholeInt64_WhenWholeNumber_ReturnsValue(string json, long expected)
+    {
+        var jsonElement = JsonElement.Parse(json);
+
+        var exists = jsonElement.TryGetWholeInt64(out var value);
+
+        Assert.True(exists);
+        Assert.Equal(expected, value);
+    }
+
+    [Theory]
+    [InlineData("60.5")]
+    [InlineData("60.0000000000000001")]
+    [InlineData("9223372036854775808")]
+    [InlineData("9223372036854775808.0")]
+    [InlineData("-9223372036854775809.0")]
+    [InlineData("1e30")]
+    [InlineData("\"60\"")]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("{}")]
+    public void TryGetWholeInt64_WhenNotAWholeInt64_ReturnsFalse(string json)
+    {
+        var jsonElement = JsonElement.Parse(json);
+
+        var exists = jsonElement.TryGetWholeInt64(out _);
+
+        Assert.False(exists);
+    }
+
+    #endregion
+
+    #region TryGetPropertyWholeInt64 Tests
+
+    [Fact]
+    public void TryGetPropertyWholeInt64_WhenPresent_ReturnsValue()
+    {
+        var jsonElement = JsonElement.Parse("""{"idx":60.0}""");
+
+        var exists = jsonElement.TryGetPropertyWholeInt64("idx", out var value);
+
+        Assert.True(exists);
+        Assert.Equal(60, value);
+    }
+
+    [Theory]
+    [InlineData("""{}""")]
+    [InlineData("""{"idx":60.5}""")]
+    [InlineData("""{"idx":"60"}""")]
+    public void TryGetPropertyWholeInt64_WhenMissingOrInvalid_ReturnsFalse(string json)
+    {
+        var jsonElement = JsonElement.Parse(json);
+
+        var exists = jsonElement.TryGetPropertyWholeInt64("idx", out _);
+
+        Assert.False(exists);
+    }
+
+    #endregion
 }

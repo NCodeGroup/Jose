@@ -51,7 +51,7 @@ try {
         "AOT smoke: FAILED: the application exited $exitCode."
         exit 1
     }
-    $expected = @('jws: ok', 'jwe: ok', 'jwk set: ok', 'jwt: ok', 'jwt profiles: ok', 'sd-jwt: ok', 'cose: ok', 'cwt: ok', 'AOT smoke: PASSED')
+    $expected = @('jws: ok', 'jwe: ok', 'jwk set: ok', 'jwt: ok', 'jwt profiles: ok', 'sd-jwt: ok', 'cose: ok', 'cwt: ok', 'status lists: ok', 'AOT smoke: PASSED')
     if (($lines -join "`n") -cne ($expected -join "`n")) {
         "AOT smoke: FAILED: the application printed other lines than $($expected -join ', ')."
         exit 1

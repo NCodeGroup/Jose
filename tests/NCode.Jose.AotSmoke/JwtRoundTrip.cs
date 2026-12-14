@@ -14,8 +14,9 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Issues a JWT signed with HS256 and validates it under an issuer, audience, type and lifetime policy (ADR-1647).
+/// Issues a JWT signed with HS256 and validates it under an issuer, audience, type and lifetime policy.
 /// </summary>
+// See ADR-1647.
 internal static class JwtRoundTrip
 {
     /// <summary>

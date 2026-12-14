@@ -13,6 +13,10 @@ profiles of `NCode.Jwt.Profiles` issue and validate a JWT access token (RFC 9068
 `IntrospectionResponseBuilder` and `ValidateIntrospectionResponse`, and `ValidateIdToken` validates an OpenID Connect
 ID token (OpenID Connect Core 1.0 §3.1.3.7).
 
+For the Token Status List, `StatusListTokenBuilder` and `ValidateStatusListToken` issue and validate a status list token
+in JWT form and `IJwtStatusListTokenReader` reads its list, and `ValidateTokenStatus` adds `TokenStatusRequirement`,
+which refuses a token whose status in its list isn't accepted.
+
 ## Registration
 
 The package holds contracts only and registers nothing: `AddJwtLibrary()` from `NCode.Jwt` registers their

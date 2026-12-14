@@ -407,6 +407,64 @@ public static class JsonElements
         }
 
         /// <summary>
+        /// Attempts to read the JSON property with the specified name as a whole number within the range of a
+        /// <see cref="long"/>. See <see cref="TryGetWholeInt64"/>.
+        /// </summary>
+        /// <param name="propertyName">The name of the JSON property to read.</param>
+        /// <param name="value">When this method returns <see langword="true"/>, contains the whole number.</param>
+        /// <returns>
+        /// <see langword="true"/> if the property exists and is a whole number within the range of a
+        /// <see cref="long"/>; otherwise, <see langword="false"/>.
+        /// </returns>
+        // See ADR-1563 decisions 3 and 6.
+        public bool TryGetPropertyWholeInt64(string propertyName, out long value)
+        {
+            if (!jsonElement.TryGetProperty(propertyName, out var property))
+            {
+                value = default;
+                return false;
+            }
+
+            return property.TryGetWholeInt64(out value);
+        }
+
+        /// <summary>
+        /// Attempts to read this JSON value as a whole number within the range of a <see cref="long"/>. JSON has one
+        /// number type, so a whole value written <c>60</c>, <c>60.0</c> or <c>6e1</c> reads as 60. A non-zero fraction
+        /// (<c>60.5</c>), a value outside the <see cref="long"/> range, a JSON string and any other value kind return
+        /// <see langword="false"/> rather than throwing. Use it for a whole number a remote party sends that may exceed
+        /// an <see cref="int"/>, such as an index into a list.
+        /// </summary>
+        /// <param name="value">When this method returns <see langword="true"/>, contains the whole number.</param>
+        /// <returns>
+        /// <see langword="true"/> if this value is a whole number within the range of a <see cref="long"/>; otherwise,
+        /// <see langword="false"/>.
+        /// </returns>
+        // See ADR-1563 decisions 3 and 6.
+        public bool TryGetWholeInt64(out long value)
+        {
+            if (jsonElement.ValueKind == JsonValueKind.Number)
+            {
+                if (jsonElement.TryGetInt64(out value))
+                    return true;
+
+                if (
+                    jsonElement.TryGetDecimal(out var number)
+                    && decimal.Truncate(number) == number
+                    && number >= long.MinValue
+                    && number <= long.MaxValue
+                )
+                {
+                    value = (long)number;
+                    return true;
+                }
+            }
+
+            value = default;
+            return false;
+        }
+
+        /// <summary>
         /// Attempts to convert this JSON value to <typeparamref name="T"/>.
         /// </summary>
         /// <param name="value">When this method returns, contains the converted value if the conversion

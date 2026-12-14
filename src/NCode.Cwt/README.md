@@ -9,6 +9,9 @@ optionally inside `COSE_Encrypt0` or `COSE_Encrypt`, and fail-closed validation 
 lifetime and token type. A token's claims are read only after its COSE layer verifies. A `COSE_Sign1` token signs with
 post-quantum ML-DSA (FIPS 204, RFC 9964) as with a classical algorithm, wherever the platform supports ML-DSA.
 
+`AddCwtLibrary()` also registers `ICwtStatusListTokenService`, which issues and reads a Token Status List's token in CWT
+form, typed `application/statuslist+cwt`.
+
 ## Registration
 
 `builder.AddCwtLibrary()` extends the `IServiceBuilder<CoseLibrary>` that `AddCoseLibrary()` returns, registers

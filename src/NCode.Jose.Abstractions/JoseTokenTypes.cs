@@ -70,6 +70,12 @@ public static class JoseTokenTypes
     public const string SdJwtVc = "dc+sd-jwt";
 
     /// <summary>
+    /// Specifies that the content is a <c>Token Status List</c> in JWT form (<c>statuslist+jwt</c>).
+    /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
+    /// </summary>
+    public const string StatusListJwt = "statuslist+jwt";
+
+    /// <summary>
     /// Normalizes a <c>typ</c> JOSE header value for media-type comparison per <c>RFC 7515</c> §4.1.9: a value that
     /// omits a <c>'/'</c> is treated as if the <c>application/</c> prefix were prepended. The result is not lower-cased
     /// because media-type matching is performed case-insensitively by <see cref="AreSame"/>.

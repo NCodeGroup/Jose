@@ -253,6 +253,46 @@ public sealed class X509AnchoredChainTests : IDisposable
     }
 
     [Fact]
+    public void TryBuild_WhenTheCertificatesAreNull_ThrowsArgumentNullException()
+    {
+        var policy = CreatePolicy(Root);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            X509AnchoredChain.TryBuild(null!, policy, StartTime, CancellationToken.None)
+        );
+
+        Assert.Equal("certificates", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryBuild_WhenThePolicyIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            X509AnchoredChain.TryBuild(
+                [Leaf, Intermediate],
+                null!,
+                StartTime,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("policy", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryBuild_WhenACertificateIsNull_ThrowsArgumentException()
+    {
+        var policy = CreatePolicy(Root);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            X509AnchoredChain.TryBuild([Leaf, null!], policy, StartTime, CancellationToken.None)
+        );
+
+        Assert.Equal("certificates", exception.ParamName);
+        Assert.StartsWith("A certificate is null.", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TryBuild_WhenTheTokenIsCanceled_ThrowsOperationCanceledException()
     {
         var policy = CreatePolicy(Root);

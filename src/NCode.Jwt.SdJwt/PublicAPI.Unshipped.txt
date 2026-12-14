@@ -1,6 +1,7 @@
 #nullable enable
 *REMOVED*NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.Secrets.Keys.SecretKey?>
 *REMOVED*NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
+*REMOVED*static NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Success(NCode.Jwt.SdJwt.SelectiveDisclosureJwt! sdJwt, NCode.Jwt.DecodedJwt! issuerJwt, System.Text.Json.JsonElement claims, System.Collections.Generic.IEnumerable<NCode.Jwt.SdJwt.DisclosedClaim!>! disclosures, NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding? keyBinding) -> NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!
 const NCode.Jwt.SdJwt.SdJwtTelemetry.ActivitySourceName = "NCode.Jwt.SdJwt" -> string!
 const NCode.Jwt.SdJwt.SdJwtTelemetry.MeterName = "NCode.Jwt.SdJwt" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidCredentialType = "invalid_credential_type" -> string!
@@ -9,3 +10,9 @@ const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.VctIntegrityMis
 NCode.Jwt.SdJwt.SdJwtTelemetry
 NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.Keys.SecretKey?>
 NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.TypeMetadataDocument.get -> System.ReadOnlyMemory<byte>?
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.TypeMetadataDocument.init -> void
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.CredentialType.get -> string?
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.CredentialTypeAliases.get -> System.Collections.Immutable.ImmutableArray<string!>
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.IssuerCertificateSubject.get -> string?
+static NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Success(NCode.Jwt.SdJwt.SelectiveDisclosureJwt! sdJwt, NCode.Jwt.DecodedJwt! issuerJwt, System.Text.Json.JsonElement claims, System.Collections.Generic.IEnumerable<NCode.Jwt.SdJwt.DisclosedClaim!>! disclosures, NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding? keyBinding, string? credentialType, System.Collections.Generic.IEnumerable<string!>! credentialTypeAliases, string? issuerCertificateSubject) -> NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!

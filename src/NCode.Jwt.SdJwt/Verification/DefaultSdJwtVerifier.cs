@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -12,6 +13,7 @@ using NCode.Jose.Json;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
+using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -322,6 +324,24 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             }
         }
 
+        // The types and the integrity of the type are read from the issuer-signed payload, where an SD-JWT VC profile
+        // keeps them, before any disclosure is resolved. See ADR-1653 decisions 2 to 4.
+        string? credentialType = null;
+        ImmutableArray<string> credentialTypeAliases = [];
+        if (SdJwtVcClaims.IsCredentialProfile(profile))
+        {
+            var typeFailure = CheckCredentialType(
+                payload,
+                parameters,
+                out var type,
+                out credentialTypeAliases
+            );
+            if (typeFailure is not null)
+                return typeFailure;
+
+            credentialType = type;
+        }
+
         var algorithm = DigestAlgorithmCatalog.Resolve(payload);
         var processor = new SdJwtPayloadProcessor(algorithm, Options.MaxNestingDepth, profile);
         var processed = processor.Process(payload, sdJwt.Disclosures);
@@ -352,8 +372,55 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             issuerJwt,
             claims,
             processed.Disclosed,
-            keyBinding
+            keyBinding,
+            credentialType,
+            credentialTypeAliases,
+            issuerCertificateSubject: null
         );
+    }
+
+    /// <summary>
+    /// Checks the claims that type an SD-JWT VC: its <c>aka_vcts</c> and, against the Type Metadata document the caller
+    /// supplied, its <c>vct#integrity</c>.
+    /// </summary>
+    /// <param name="payload">The issuer-signed payload, whose <c>vct</c> the profile has required.</param>
+    /// <param name="parameters">What the verifier accepts, which may carry the Type Metadata document.</param>
+    /// <param name="credentialType">The credential's <c>vct</c>.</param>
+    /// <param name="credentialTypeAliases">The credential's <c>aka_vcts</c>; empty when it has none or the claim is
+    /// refused.</param>
+    /// <returns>The failed result, or <c>null</c> when the claims pass.</returns>
+    private static SdJwtVerificationResult? CheckCredentialType(
+        JsonElement payload,
+        SdJwtVerificationParameters parameters,
+        out string credentialType,
+        out ImmutableArray<string> credentialTypeAliases
+    )
+    {
+        credentialType = payload.GetProperty(JoseClaimNames.Payload.Vct).GetString()
+            ?? string.Empty;
+        if (!SdJwtVcClaims.TryReadAliases(payload, credentialType, out credentialTypeAliases))
+            return SdJwtVerificationResult.Fail(
+                SdJwtVerificationFailureCodes.InvalidCredentialType,
+                "The 'aka_vcts' claim must be a non-empty array of non-empty strings without the 'vct' value."
+            );
+
+        if (!SdJwtVcClaims.TryReadIntegrity(payload, out var integrity))
+            return SdJwtVerificationResult.Fail(
+                SdJwtVerificationFailureCodes.InvalidVctIntegrity,
+                "The 'vct#integrity' claim must be a string of one or more hash expressions."
+            );
+
+        if (
+            integrity is not null
+            && parameters.TypeMetadataDocument is { } document
+            && !VctIntegrity.Matches(integrity, document.Span)
+        )
+            return SdJwtVerificationResult.Fail(
+                SdJwtVerificationFailureCodes.VctIntegrityMismatch,
+                "The Type Metadata document doesn't match the 'vct#integrity' claim."
+            );
+
+        return null;
     }
 
     // The JWT validator catches every exception that reading the token throws, cancellation included, and a decode

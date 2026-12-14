@@ -32,4 +32,13 @@ public sealed class SdJwtVerificationParameters
     /// <c>null</c> for a plain SD-JWT.
     /// </summary>
     public SdJwtProfile? Profile { get; init; }
+
+    /// <summary>
+    /// Gets the octets of the Type Metadata document of the credential's <c>vct</c> as the caller retrieved them, or
+    /// <c>null</c> when the caller has none. Under a profile that requires <c>vct</c>, a credential that carries
+    /// <c>vct#integrity</c> is refused unless the octets match it. The document is never parsed, and it is ignored
+    /// when the credential carries no <c>vct#integrity</c>.
+    /// </summary>
+    // See ADR-1653 decision 4.
+    public ReadOnlyMemory<byte>? TypeMetadataDocument { get; init; }
 }

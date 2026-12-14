@@ -133,6 +133,7 @@ public class CoseHeaderPolicyTests
     [InlineData(11, "80")]
     [InlineData(11, "83404040")]
     [InlineData(11, "8183404040")]
+    [InlineData(11, "D38340A040")]
     [InlineData(12, "01")]
     public void ValidateRead_CountersignatureOfTheWrongShape_ThrowsInvalidHeader(
         int label,

@@ -111,6 +111,14 @@ public sealed class CwtValidationParameters
     public ReadOnlyMemory<byte> ExternalAad { get; init; }
 
     /// <summary>
+    /// Gets the countersignatures the token must carry, or <c>null</c> to check none. With a policy, a token is refused
+    /// with <c>invalid_countersignature</c> unless a countersignature of the body of its authenticated message verifies
+    /// with one of the policy's keys.
+    /// </summary>
+    // See ADR-1670 decision 5.
+    public CwtCountersignaturePolicy? Countersignatures { get; init; }
+
+    /// <summary>
     /// Gets the type of the message when it carries no tag, or <c>null</c> to refuse an untagged message.
     /// </summary>
     public CoseMessageType? UntaggedMessageType { get; init; }

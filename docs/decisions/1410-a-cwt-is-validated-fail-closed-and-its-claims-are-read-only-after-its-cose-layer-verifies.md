@@ -1,6 +1,6 @@
 # 1410. A CWT is validated fail-closed, and its claims are read only after its COSE layer verifies
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1670)
 - **Date:** 2026-11-04
 - **Deciders:** NCode Group
 

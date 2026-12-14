@@ -18,7 +18,8 @@ their own, and `x5u` is never fetched.
 A second party countersigns a message's body, a `COSE_Sign` signature or another countersignature with RFC 9338's
 version 2 countersignatures, full or abbreviated, without changing the message, and a verifier checks each
 countersignature against the layer it sits in and learns which failed; `CoseOptions.MaxCountersignatures` bounds how
-many a message may carry.
+many a message may carry. A full countersignature also travels alone, in the standalone form under CBOR tag 19, which a
+verifier checks against the layer it names and a holder attaches to the message.
 
 ## Registration
 
@@ -43,5 +44,8 @@ returns `IServiceBuilder<CoseLibrary>`. `AddCoseAlgorithm(…)` on that builder 
 - [ADR-1655](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1655-a-cose-countersignature-is-rfc-9338s-version-2-written-into-an-encoded-message-and-verified-one-by-one-against-the-layer-it-counters.md):
   a COSE countersignature is RFC 9338's version 2, written into an encoded message and verified one by one against
   the layer it counters.
+- [ADR-1670](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1670-a-standalone-cose-countersignature-carries-tag-19-and-a-cwt-is-countersigned-and-its-countersignatures-required-through-ncode-cwt.md):
+  a standalone COSE countersignature carries tag 19, and a CWT is countersigned and its countersignatures required
+  through NCode.Cwt.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

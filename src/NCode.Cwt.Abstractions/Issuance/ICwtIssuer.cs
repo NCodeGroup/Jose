@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using JetBrains.Annotations;
+using NCode.Cose;
 
 namespace NCode.Cwt.Issuance;
 
@@ -23,6 +24,44 @@ public interface ICwtIssuer
     /// own, or an expiration time that is not after the start of the token.</exception>
     ValueTask<byte[]> IssueAsync(
         CwtIssuanceParameters parameters,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Adds a full version 2 countersignature (RFC 9338) to the body of a token's <c>COSE_Sign1</c> or <c>COSE_Mac0</c>
+    /// message, and returns the token with only that body's unprotected header bucket changed, under the CWT tag when
+    /// the token carries it. It verifies nothing of the token.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded token with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The token is encrypted, or <see cref="ICoseSerializer.CountersignAsync"/>
+    /// refuses the countersigner or the token.</exception>
+    /// <exception cref="CoseException">The token is malformed.</exception>
+    // See ADR-1670.
+    ValueTask<byte[]> CountersignAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Creates a full version 2 countersignature (RFC 9338) of the body of a token's <c>COSE_Sign1</c> or
+    /// <c>COSE_Mac0</c> message and returns it alone, as a standalone <c>COSE_Countersignature</c> under CBOR tag 19,
+    /// leaving the token as it is. It verifies nothing of the token.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    /// <exception cref="ArgumentException">The token is encrypted, or
+    /// <see cref="ICoseSerializer.CountersignStandaloneAsync"/> refuses the countersigner or the token.</exception>
+    /// <exception cref="CoseException">The token is malformed.</exception>
+    // See ADR-1670.
+    ValueTask<byte[]> CountersignStandaloneAsync(
+        ReadOnlyMemory<byte> token,
+        CwtCountersigningParameters parameters,
         CancellationToken cancellationToken
     );
 }

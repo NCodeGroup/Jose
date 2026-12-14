@@ -159,6 +159,6 @@ internal static class CoseX509Headers
             _ => null,
         };
 
-        return actual is not null && expected.Span.SequenceEqual(actual);
+        return actual is not null && CryptographicOperations.FixedTimeEquals(expected.Span, actual);
     }
 }

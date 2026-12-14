@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using JetBrains.Annotations;
+using NCode.Jose.StatusLists;
 
 namespace NCode.Cwt.Validation;
 
@@ -66,20 +67,23 @@ public static class CwtValidationFailureCodes
     public const string InvalidSubject = "invalid_subject";
 
     /// <summary>
-    /// The status list, or the token that holds it, is malformed.
+    /// The status list, or the token that holds it, is malformed. It is the value of
+    /// <see cref="StatusListFailureCodes.InvalidStatusList"/>.
     /// </summary>
     // See ADR-1650.
-    public const string InvalidStatusList = "invalid_status_list";
+    public const string InvalidStatusList = StatusListFailureCodes.InvalidStatusList;
 
     /// <summary>
-    /// The status list decompresses to more bytes than the limit allows.
+    /// The status list decompresses to more bytes than the limit allows. It is the value of
+    /// <see cref="StatusListFailureCodes.StatusListTooLarge"/>.
     /// </summary>
     // See ADR-1650.
-    public const string StatusListTooLarge = "status_list_too_large";
+    public const string StatusListTooLarge = StatusListFailureCodes.StatusListTooLarge;
 
     /// <summary>
-    /// The index of the token's status is past the end of its status list.
+    /// The index of the token's status is past the end of its status list. It is the value of
+    /// <see cref="StatusListFailureCodes.StatusIndexOutOfRange"/>.
     /// </summary>
     // See ADR-1650.
-    public const string StatusIndexOutOfRange = "status_index_out_of_range";
+    public const string StatusIndexOutOfRange = StatusListFailureCodes.StatusIndexOutOfRange;
 }

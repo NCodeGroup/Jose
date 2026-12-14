@@ -42,4 +42,6 @@ NCode.Cwt.Validation.CwtValidationParameters.CertificateChainPolicy.get -> Syste
 NCode.Cwt.Validation.CwtValidationParameters.CertificateChainPolicy.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.DecryptionKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
 NCode.Cwt.Validation.CwtValidationParameters.ValidationKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
+NCode.Cwt.Validation.CwtValidationResult.Exception.get -> System.Exception?
+static NCode.Cwt.Validation.CwtValidationResult.Fail(string! failureCode, string! failureReason, System.Exception! exception) -> NCode.Cwt.Validation.CwtValidationResult!
 virtual NCode.Cwt.Validation.ResolveCwtValidationKeysAsync.Invoke(NCode.Cose.CoseMessageInfo! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>

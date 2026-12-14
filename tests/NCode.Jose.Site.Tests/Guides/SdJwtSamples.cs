@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -28,11 +29,29 @@ namespace NCode.Jose.Site.Guides;
 
 public class SdJwtSamples
 {
+    /// <summary>
+    /// The claims of the SD-JWT VC the samples issue.
+    /// </summary>
+    private const string CredentialClaims = """
+        {
+          "iss": "https://issuer.example",
+          "vct": "https://credentials.example/identity",
+          "given_name": "Alice"
+        }
+        """;
+
+    /// <summary>
+    /// Gets the fixed time the samples run at, so the certificates' validity doesn't depend on the day the test runs.
+    /// </summary>
+    private static DateTimeOffset StartTime { get; } =
+        new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private sealed class Parties : IAsyncDisposable
     {
         public Parties()
         {
             var services = new ServiceCollection();
+            services.AddSingleton<TimeProvider>(new FakeTimeProvider(StartTime));
             services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary().AddSdJwt();
             Provider = services.BuildServiceProvider();
 
@@ -85,6 +104,31 @@ public class SdJwtSamples
         }
     }
 
+    /// <summary>
+    /// Answers every request with JWT VC Issuer Metadata whose <c>jwks</c> is the given key set.
+    /// </summary>
+    /// <param name="keySet">The JWK Set document the metadata holds.</param>
+    private sealed class IssuerMetadataHandler(string keySet) : HttpMessageHandler
+    {
+        /// <inheritdoc />
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            var content = new StringContent(
+                $$"""{"issuer":"https://issuer.example","jwks":{{keySet}}}""",
+                SecureEncoding.UTF8
+            );
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = content,
+            };
+            return Task.FromResult(response);
+        }
+    }
+
     private static ValueTask<SelectiveDisclosureJwt> IssueAsync(
         Parties parties,
         CancellationToken cancellationToken
@@ -110,6 +154,104 @@ public class SdJwtSamples
                 },
                 cancellationToken
             );
+
+    /// <summary>
+    /// Issues an SD-JWT VC under the profile, with <c>given_name</c> disclosable.
+    /// </summary>
+    /// <param name="parties">The issuer and the holder.</param>
+    /// <param name="claims">The JSON claims of the credential.</param>
+    /// <param name="cancellationToken">A token to cancel the issuance.</param>
+    /// <returns>The issued SD-JWT VC.</returns>
+    private static ValueTask<SelectiveDisclosureJwt> IssueCredentialAsync(
+        Parties parties,
+        string claims,
+        CancellationToken cancellationToken
+    ) =>
+        parties
+            .Provider.GetRequiredService<ISdJwtIssuer>()
+            .IssueAsync(
+                new SdJwtIssuanceOptions
+                {
+                    SigningCredentials = parties.IssuerCredentials,
+                    Claims = JsonElement.Parse(claims),
+                    DisclosablePaths = ["/given_name"],
+                    Profile = SdJwtProfiles.SdJwtVc,
+                },
+                cancellationToken
+            );
+
+    /// <summary>
+    /// Creates services that read the issuer's JWT VC Issuer Metadata, which holds the issuer's key inline.
+    /// </summary>
+    /// <param name="parties">The issuer and the holder.</param>
+    /// <returns>The service provider.</returns>
+    private static ServiceProvider CreateMetadataProvider(Parties parties)
+    {
+        var projections =
+            parties.Provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        if (!projections.TryGet(parties.IssuerKey.KeyType, out var projection))
+            Assert.Fail($"No JSON Web Key form for {parties.IssuerKey.KeyType}.");
+        var publicKey = projection.ExportPublicKey(parties.IssuerKey);
+        Assert.NotNull(publicKey);
+        var keySet = $$"""{"keys":[{{publicKey.ToJsonString()}}]}""";
+
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        jose.AddJwtLibrary().AddSdJwt();
+        jose.AddDiscoveryLibrary()
+            .AddProviderMetadataSource("issuer", options =>
+            {
+                options.Issuer = "https://issuer.example";
+                options.Kind = ProviderMetadataKinds.JwtVcIssuer;
+            });
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.Default)
+            .ConfigurePrimaryHttpMessageHandler(() => new IssuerMetadataHandler(keySet));
+        return services.BuildServiceProvider();
+    }
+
+    /// <summary>
+    /// Creates a root and an issuer certificate it issues, both valid around the given time.
+    /// </summary>
+    /// <param name="now">The time the certificates are valid around.</param>
+    /// <returns>The root without its private key, and the issuer certificate with its private key.</returns>
+    private static (X509Certificate2 Root, X509Certificate2 Leaf) CreateCertificates(
+        DateTimeOffset now
+    )
+    {
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var rootRequest = new CertificateRequest(
+            "CN=Root",
+            rootKey,
+            HashAlgorithmName.SHA256
+        );
+        rootRequest.CertificateExtensions.Add(
+            new X509BasicConstraintsExtension(true, false, 0, true)
+        );
+        using var rootWithKey = rootRequest.CreateSelfSigned(
+            now.AddDays(-1),
+            now.AddDays(1)
+        );
+
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var leafRequest = new CertificateRequest(
+            "CN=Example Issuer",
+            leafKey,
+            HashAlgorithmName.SHA256
+        );
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddUri(new Uri("https://issuer.example/vc"));
+        leafRequest.CertificateExtensions.Add(names.Build());
+        using var issued = leafRequest.Create(
+            rootWithKey,
+            now.AddHours(-1),
+            now.AddHours(1),
+            [1, 2]
+        );
+        var leaf = issued.CopyWithPrivateKey(leafKey);
+        var root = X509CertificateLoader.LoadCertificate(rootWithKey.RawData);
+        return (root, leaf);
+    }
 
     [Fact]
     public async Task SiteSdJwtServicesSample_Runs()
@@ -264,114 +406,6 @@ public class SdJwtSamples
         Assert.False(hasName);
     }
 
-    private const string CredentialClaims = """
-        {
-          "iss": "https://issuer.example",
-          "vct": "https://credentials.example/identity",
-          "given_name": "Alice"
-        }
-        """;
-
-    private sealed class IssuerMetadataHandler(string keySet) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken
-        )
-        {
-            var content = new StringContent(
-                $$"""{"issuer":"https://issuer.example","jwks":{{keySet}}}""",
-                SecureEncoding.UTF8
-            );
-            content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-            var response = new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = content,
-            };
-            return Task.FromResult(response);
-        }
-    }
-
-    private static ValueTask<SelectiveDisclosureJwt> IssueCredentialAsync(
-        Parties parties,
-        string claims,
-        CancellationToken cancellationToken
-    ) =>
-        parties
-            .Provider.GetRequiredService<ISdJwtIssuer>()
-            .IssueAsync(
-                new SdJwtIssuanceOptions
-                {
-                    SigningCredentials = parties.IssuerCredentials,
-                    Claims = JsonElement.Parse(claims),
-                    DisclosablePaths = ["/given_name"],
-                    Profile = SdJwtProfiles.SdJwtVc,
-                },
-                cancellationToken
-            );
-
-    private static ServiceProvider CreateMetadataProvider(Parties parties)
-    {
-        var projections =
-            parties.Provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        if (!projections.TryGet(parties.IssuerKey.KeyType, out var projection))
-            Assert.Fail($"No JSON Web Key form for {parties.IssuerKey.KeyType}.");
-        var publicKey = projection.ExportPublicKey(parties.IssuerKey);
-        Assert.NotNull(publicKey);
-        var keySet = $$"""{"keys":[{{publicKey.ToJsonString()}}]}""";
-
-        var services = new ServiceCollection();
-        var jose = services.AddSecretsLibrary().AddJoseLibrary();
-        jose.AddJwtLibrary().AddSdJwt();
-        jose.AddDiscoveryLibrary()
-            .AddProviderMetadataSource("issuer", options =>
-            {
-                options.Issuer = "https://issuer.example";
-                options.Kind = ProviderMetadataKinds.JwtVcIssuer;
-            });
-        services
-            .AddHttpClient(DiscoveryHttpClientNames.Default)
-            .ConfigurePrimaryHttpMessageHandler(() => new IssuerMetadataHandler(keySet));
-        return services.BuildServiceProvider();
-    }
-
-    private static (X509Certificate2 Root, X509Certificate2 Leaf) CreateCertificates()
-    {
-        var now = DateTimeOffset.UtcNow;
-        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var rootRequest = new CertificateRequest(
-            "CN=Root",
-            rootKey,
-            HashAlgorithmName.SHA256
-        );
-        rootRequest.CertificateExtensions.Add(
-            new X509BasicConstraintsExtension(true, false, 0, true)
-        );
-        using var rootWithKey = rootRequest.CreateSelfSigned(
-            now.AddDays(-1),
-            now.AddDays(1)
-        );
-
-        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var leafRequest = new CertificateRequest(
-            "CN=Example Issuer",
-            leafKey,
-            HashAlgorithmName.SHA256
-        );
-        var names = new SubjectAlternativeNameBuilder();
-        names.AddUri(new Uri("https://issuer.example/vc"));
-        leafRequest.CertificateExtensions.Add(names.Build());
-        using var issued = leafRequest.Create(
-            rootWithKey,
-            now.AddHours(-1),
-            now.AddHours(1),
-            [1, 2]
-        );
-        var leaf = issued.CopyWithPrivateKey(leafKey);
-        var root = X509CertificateLoader.LoadCertificate(rootWithKey.RawData);
-        return (root, leaf);
-    }
-
     [Fact]
     public async Task SiteSdJwtVcIssueSample_Runs()
     {
@@ -481,7 +515,7 @@ public class SdJwtSamples
             .Collection;
         if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
             Assert.Fail("ES256 is not registered.");
-        var (root, leaf) = CreateCertificates();
+        var (root, leaf) = CreateCertificates(StartTime);
         using var trustAnchor = root;
         using var issuerCertificate = leaf;
         var cancellationToken = CancellationToken.None;
@@ -534,9 +568,8 @@ public class SdJwtSamples
         await using var parties = new Parties();
         var verifier = parties.Provider.GetRequiredService<ISdJwtVerifier>();
         var issuerKey = parties.IssuerKey;
-        var typeMetadata = SecureEncoding.UTF8.GetBytes(
-            """{"vct":"https://credentials.example/identity","name":"Identity"}"""
-        );
+        var typeMetadata =
+            """{"vct":"https://credentials.example/identity","name":"Identity"}"""u8.ToArray();
         var hash = SHA256.HashData(typeMetadata);
         var integrity =
             "sha256-" + BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64);

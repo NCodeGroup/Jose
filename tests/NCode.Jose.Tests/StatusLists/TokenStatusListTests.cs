@@ -257,6 +257,30 @@ public class TokenStatusListTests
     private const string TwoBitExampleHex = "78DA3BE9F2130003DF0207";
 
     [Fact]
+    public void Decompress_WhenTheListSpansSeveralChecksumBlocks_RoundTrips()
+    {
+        const int count = 20_000;
+        var list = new TokenStatusList(8, count);
+        for (var index = 0; index < count; index++)
+        {
+            list.SetStatus(index, (byte)(index * 31 % 256));
+        }
+
+        var compressed = list.Compress();
+        var actual = TokenStatusList.Decompress(
+            8,
+            compressed,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+
+        Assert.Equal(count, actual.Count);
+        for (var index = 0; index < count; index++)
+        {
+            Assert.Equal(list.GetStatus(index), actual.GetStatus(index));
+        }
+    }
+
+    [Fact]
     public void Decompress_WhenGivenTheOneBitExample_ReadsItsStatuses()
     {
         var compressed = BinaryTextEncoding.DecodeToArray(

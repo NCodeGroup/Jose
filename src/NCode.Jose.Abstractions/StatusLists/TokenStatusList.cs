@@ -4,6 +4,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using JetBrains.Annotations;
+using NCode.Buffers;
 
 namespace NCode.Jose.StatusLists;
 
@@ -268,23 +269,32 @@ public sealed class TokenStatusList
             };
         }
 
-        var compressedBytes = compressed.ToArray();
-        using var input = new MemoryStream(compressedBytes, writable: false);
+        // The input and the output are rented: only the list's own bytes are allocated, once, at their exact size.
+        using var input = BufferFactory.CreatePooledStream(
+            isSensitive: false,
+            initialCapacity: compressed.Length
+        );
+        input.Write(compressed);
+        input.Position = 0;
+
         using var zlib = new ZLibStream(input, CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        var chunk = new byte[chunkSize];
+        using var output = BufferFactory.CreateContiguousBufferWriter(
+            isSensitive: false,
+            initialCapacity: chunkSize
+        );
 
         try
         {
             while (true)
             {
-                var read = zlib.Read(chunk, 0, chunk.Length);
+                var chunk = output.GetSpan(chunkSize)[..chunkSize];
+                var read = zlib.Read(chunk);
                 if (read == 0)
                 {
                     break;
                 }
 
-                if (output.Length + read > maxDecompressedSizeBytes)
+                if (read > maxDecompressedSizeBytes - output.WrittenCount)
                 {
                     throw new StatusListException(
                         "The status list is larger than the limit allows."
@@ -294,7 +304,7 @@ public sealed class TokenStatusList
                     };
                 }
 
-                output.Write(chunk, 0, read);
+                output.Advance(read);
             }
         }
         catch (InvalidDataException exception)
@@ -308,10 +318,12 @@ public sealed class TokenStatusList
             };
         }
 
-        var bytes = output.ToArray();
-        var checksumBytes = compressedBytes.AsSpan(compressedBytes.Length - 4);
+        // ZLibStream accepts a truncated stream and trailing bytes, so the checksum is recomputed over the output and
+        // compared with the input's last 4 bytes, which refuses both.
+        var checksumBytes = compressed[^4..];
         var expectedChecksum = BinaryPrimitives.ReadUInt32BigEndian(checksumBytes);
-        var actualChecksum = ComputeAdler32(bytes);
+        var inflated = output.WrittenSpan;
+        var actualChecksum = ComputeAdler32(inflated);
         if (actualChecksum != expectedChecksum)
         {
             throw new StatusListException(
@@ -322,6 +334,7 @@ public sealed class TokenStatusList
             };
         }
 
+        var bytes = inflated.ToArray();
         return new TokenStatusList(bits, bytes);
     }
 
@@ -333,12 +346,24 @@ public sealed class TokenStatusList
     private static uint ComputeAdler32(ReadOnlySpan<byte> data)
     {
         const uint modulus = 65521;
+
+        // The most bytes summed before b can overflow 32 bits, zlib's NMAX: the modulo runs once per block.
+        const int maxBlockLength = 5552;
         uint a = 1;
         uint b = 0;
-        foreach (var value in data)
+        var remaining = data;
+        while (!remaining.IsEmpty)
         {
-            a = (a + value) % modulus;
-            b = (b + a) % modulus;
+            var blockLength = Math.Min(remaining.Length, maxBlockLength);
+            foreach (var value in remaining[..blockLength])
+            {
+                a += value;
+                b += a;
+            }
+
+            a %= modulus;
+            b %= modulus;
+            remaining = remaining[blockLength..];
         }
 
         return (b << 16) | a;

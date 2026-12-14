@@ -91,6 +91,9 @@ NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.Dec
 NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetResponseType() -> string?
 NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetState() -> string?
 NCode.Jwt.Profiles.AuthorizationParameterNames
+NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions
+NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
+NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAuthorizationResponse(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.ClientAssertionBuilder
 NCode.Jwt.Profiles.ClientAssertionBuilder.AuthorizationServerIssuer.get -> string!
 NCode.Jwt.Profiles.ClientAssertionBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
@@ -305,6 +308,7 @@ static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetErrorUri(this
 static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetRedirectUri(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
 static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetResponseType(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
 static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetState(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.ValidateAuthorizationResponse(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.ClientAssertionProfileExtensions.ValidateClientAssertion(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! clientId, string! authorizationServerIssuer, System.Action<NCode.Jwt.Profiles.ValidateClientAssertionOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.ClientAssertionProfileExtensions.ValidateClientAssertion(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.IdTokenProfileExtensions.ValidateIdToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateIdTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!

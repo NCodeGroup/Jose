@@ -96,6 +96,7 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
             sourceOptions,
             fetcher,
             keySetSourceFactory,
+            reader,
             optionsAccessor,
             Time,
             SourceLogger,
@@ -146,6 +147,11 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         ProviderMetadataKinds.OAuthAuthorizationServer,
         "https://issuer.example/tenant",
         "https://issuer.example/.well-known/oauth-authorization-server/tenant"
+    )]
+    [InlineData(
+        ProviderMetadataKinds.JwtVcIssuer,
+        "https://issuer.example/tenant",
+        "https://issuer.example/.well-known/jwt-vc-issuer/tenant"
     )]
     public async Task GetMetadataAsync_WhenTheIssuerHasAPath_RequestsTheAddressOfTheKind(
         string kind,
@@ -407,6 +413,31 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
     #endregion
 
     #region GetKeysAsync Tests
+
+    [Fact]
+    public async Task GetKeysAsync_WhenAJwtVcIssuerDocumentHoldsJwks_ReturnsItsKeysWithoutAnotherRequest()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        var key = DiscoveryTestKeys.CreateSigningKey(Services, "key-1");
+        var keySet = DiscoveryTestKeys.CreateKeySet(Services, key);
+        DefaultStub.Enqueue(
+            StubHttpMessageHandler.Json(
+                $$"""{"issuer":"{{Issuer}}","jwks":{{keySet}}}""",
+                "application/json"
+            )
+        );
+
+        var keys = await source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(found => found.KeyId));
+        var request = Assert.Single(DefaultStub.Requests);
+        Assert.Equal(
+            "https://issuer.example/.well-known/jwt-vc-issuer",
+            request.RequestUri?.OriginalString
+        );
+    }
 
     [Fact]
     public async Task GetKeysAsync_WhenTheMetadataNamesAJwksUri_ReturnsTheKeysOfThatSet()

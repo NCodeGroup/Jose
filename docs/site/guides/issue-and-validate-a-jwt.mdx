@@ -50,6 +50,8 @@ A JWT access token or a JWT introspection response takes its requirements in one
 
 An ID token takes its requirements in one call too, as [Validate ID tokens](/guides/validate-id-tokens/) shows.
 
+A client assertion is created with one builder and validated with one call, as [Authenticate clients with JWT assertions](/guides/authenticate-clients-with-jwt-assertions/) shows.
+
 ## Refuse a replayed token
 
 `ValidateTokenReplay()` accepts a token once. After every other requirement has succeeded, the validator adds a hash of the token's `iss` and `jti` to the registered `IReplayCache` and keeps it until the token's `exp` plus the largest lifetime clock skew and one second, so a second presentation fails with `token_replayed`:

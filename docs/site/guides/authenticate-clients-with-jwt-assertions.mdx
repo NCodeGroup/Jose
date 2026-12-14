@@ -1,0 +1,68 @@
+---
+title: Authenticate clients with JWT assertions
+description: Create a private_key_jwt or client_secret_jwt client assertion (RFC 7523, RFC 10070, OpenID Connect Core §9) and validate one at the authorization server, with one call each.
+---
+
+A client authenticates to an authorization server's token endpoint with a JWT client assertion instead of a password: `private_key_jwt` signs it with the client's private key, and `client_secret_jwt` with a key made from its client secret (OpenID Connect Core 1.0 §9). The client assertion profile, in `NCode.Jwt.Profiles`, has `ClientAssertionBuilder`, which creates an assertion, and `ValidateClientAssertion`, which adds the authorization server's checks of RFC 7523 §3, as RFC 10070 updates it, to `JwtValidationParameters`; `AddJwtLibrary()` registers every handler they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. The profile creates and validates assertions; sending the token request, registering clients and answering with an error are yours.
+
+## Create an assertion
+
+`ClientAssertionBuilder` takes the signing credentials, your client identifier, the authorization server's issuer identifier and the time. `Build()` returns the `JwtEncodingParameters` of an assertion typed `client-authentication+jwt`, with your client identifier as `iss` and `sub`, the issuer identifier as its only `aud`, a `jti` of 16 random bytes and an `exp` one minute after its `iat`; `Lifetime` sets another lifetime and `TokenId` another `jti`. Send it in the `client_assertion` parameter, beside `client_assertion_type`, whose value is `ClientAssertionTypes.JwtBearer`:
+
+```cs snippet=SiteClientAssertionCreate
+```
+
+The audience is the authorization server's issuer identifier, never its token endpoint's URL, as RFC 10070 requires to answer the audience injection disclosed as CVE-2025-27370.
+
+## Validate an assertion
+
+The server finds the client before it validates the assertion: from the `client_id` parameter when the request sends one, or from the assertion's `iss`, which `UnverifiedJwt.TryReadIssuer` reads without verifying it, only to look up the client's registered keys. `ValidateClientAssertion` takes the client identifier and your issuer identifier, and `ValidateTokenReplay()` lets each assertion be used once, as OpenID Connect Core §9 requires. State the signature algorithms first: the profile has no default.
+
+```cs snippet=SiteClientAssertionValidate
+```
+
+The assertion's `typ` is `client-authentication+jwt`, or absent or `JWT` unless you set `AllowUntypedToken` to `false`, since RFC 10070 advises a server against refusing an untyped assertion; its `iss` and `sub` are both the client identifier; its `aud` holds your issuer identifier and nothing else; it carries an `exp`, hasn't expired and lives no longer than `MaxLifetime`, ten minutes by default, from its `iat` or `nbf`; and it carries a string `jti`.
+
+## Refuse a replayed assertion
+
+`ValidateTokenReplay()` keeps a hash of the assertion's `iss` and `jti` in the registered `IReplayCache` until the assertion expires, so a second presentation fails with `token_replayed`. The profile doesn't add it: you add it after the profile's method.
+
+```cs snippet=SiteClientAssertionReplayed
+```
+
+`AddJoseLibrary()` registers an in-memory cache, which protects one instance: a server of several instances registers a shared `IReplayCache`, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
+
+## Use a client secret
+
+With `client_secret_jwt`, the client and the server make the same HMAC key from the client secret: `ISecretKeyFactory.CreateSymmetric` takes the secret's text and keys the HMAC with its UTF-8 bytes, as OpenID Connect Core §9 says. HS256 needs a key of at least 32 bytes, so a shorter secret fails to sign or verify:
+
+```cs snippet=SiteClientAssertionSecret
+```
+
+## A refused assertion
+
+An assertion whose `aud` is the token endpoint's URL fails with `invalid_audience`, as does one whose `aud` holds that URL beside your issuer identifier:
+
+```cs snippet=SiteClientAssertionRefused
+```
+
+| Failure code | The assertion |
+| --- | --- |
+| `invalid_token_type` | Has a `typ` other than `client-authentication+jwt` or `JWT`, or, with `AllowUntypedToken` set to `false`, none or `JWT` |
+| `invalid_issuer` | Has an `iss` other than the client identifier |
+| `invalid_subject` | Has no `sub`, or a `sub` other than the client identifier |
+| `invalid_audience` | Has no `aud` that holds your issuer identifier, or one that holds another value too |
+| `expired` | Has an `exp` in the past, beyond `ClockSkew` |
+| `invalid_lifetime` | Has no `exp`, or lives longer than `MaxLifetime` |
+| `missing_required_claim` | Has no `jti`, or one that is `null` or empty |
+| `invalid_claim` | Has a `jti` that isn't a JSON string |
+| `token_replayed` | Was presented before, when you add `ValidateTokenReplay()` |
+| `algorithm_not_permitted` | Is signed with an algorithm you don't list |
+
+## Pitfalls
+
+- Set `ValidSignatureAlgorithms` before you call `ValidateClientAssertion`: it throws `ArgumentException` when the list is `null` or empty, for an empty client identifier or issuer identifier, and for a `MaxLifetime` that isn't positive.
+- Verify with the keys of the client the assertion names, never with every client's: `UnverifiedJwt.TryReadIssuer` only finds the client, and the profile then checks that `iss` and `sub` are that client. When the request also sends `client_id`, refuse it unless it is the assertion's `iss`.
+- List only the algorithms the client registered: an asymmetric one, such as `ES256` or `PS256`, for `private_key_jwt`, and an HMAC one, such as `HS256`, for `client_secret_jwt`.
+- The profile reports a failure code, never a protocol's error: answer a refused assertion with `invalid_client` (RFC 6749 §5.2), and `replay_cache_unavailable` with 503.
+- Without `ValidateTokenReplay()`, an assertion is accepted again until its `exp`.

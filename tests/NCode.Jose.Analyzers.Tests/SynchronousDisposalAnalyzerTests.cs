@@ -206,6 +206,32 @@ public class SynchronousDisposalAnalyzerTests
     }
 
     /// <summary>
+    /// Verifies that a value of a type parameter whose constraints include <see cref="IAsyncDisposable" /> is reported.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_UsingStatementOfAnAsyncDisposableTypeParameter_ReportsExpression()
+    {
+        await AssertReportsAsync(
+            "        static void Close<T>(T value) where T : IDisposable, IAsyncDisposable { using (value) { } }",
+            ["value"],
+            CancellationToken.None
+        );
+    }
+
+    /// <summary>
+    /// Verifies that a call to Dispose() of a type parameter constrained to <see cref="Stream" /> is reported.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallOnAStreamTypeParameter_ReportsCall()
+    {
+        await AssertReportsAsync(
+            "        static void Close<T>(T value) where T : Stream { value.Dispose(); }",
+            ["value.Dispose()"],
+            CancellationToken.None
+        );
+    }
+
+    /// <summary>
     /// Verifies that an await using declaration is not reported.
     /// </summary>
     [Fact]

@@ -132,15 +132,7 @@ internal class DefaultJsonWebKeySetSource(
     /// <inheritdoc />
     protected override bool LacksKey(IReadOnlyCollection<SecretKey> value, string keyId)
     {
-        foreach (var key in value)
-        {
-            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return !KeyIdMatch.AnyMatch(value, keyId);
     }
 
     /// <inheritdoc />

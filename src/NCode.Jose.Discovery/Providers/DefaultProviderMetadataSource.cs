@@ -282,20 +282,7 @@ internal class DefaultProviderMetadataSource(
     /// <inheritdoc />
     protected override bool LacksKey(ProviderMetadata value, string keyId)
     {
-        if (value.Jwks is not { } jwks)
-        {
-            return false;
-        }
-
-        foreach (var key in jwks)
-        {
-            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return value.Jwks is { } jwks && !KeyIdMatch.AnyMatch(jwks, keyId);
     }
 
     /// <inheritdoc />

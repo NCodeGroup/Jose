@@ -4,6 +4,7 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using JetBrains.Annotations;
+using NCode.Jose.Discovery.KeySets;
 using NCode.Jwt;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -223,7 +224,7 @@ public static class JwtValidationParametersDiscoveryExtensions
         List<SecretKey>? named = null;
         foreach (var key in keys)
         {
-            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
+            if (KeyIdMatch.IsMatch(key, keyId))
             {
                 named ??= [];
                 named.Add(key);

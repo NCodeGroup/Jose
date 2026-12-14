@@ -31,4 +31,16 @@ public sealed class JwtValidationFailureCodesTests
     }
 
     #endregion
+
+    #region SecurityEventCode Tests
+
+    [Theory]
+    [InlineData(JwtValidationFailureCodes.ProhibitedClaim, "prohibited_claim")]
+    [InlineData(JwtValidationFailureCodes.InvalidEvents, "invalid_events")]
+    public void SecurityEventCode_WhenRead_IsItsWireValue(string code, string expected)
+    {
+        Assert.Equal(expected, code);
+    }
+
+    #endregion
 }

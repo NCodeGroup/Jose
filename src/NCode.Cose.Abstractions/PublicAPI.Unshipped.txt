@@ -13,6 +13,8 @@ const NCode.Cose.CoseFailureCodes.CertificateKeyMismatch = "certificate_key_mism
 const NCode.Cose.CoseFailureCodes.CertificateThumbprintMismatch = "certificate_thumbprint_mismatch" -> string!
 const NCode.Cose.CoseFailureCodes.InvalidCertificate = "invalid_certificate" -> string!
 const NCode.Cose.CoseFailureCodes.UntrustedCertificate = "untrusted_certificate" -> string!
+const NCode.Cose.CoseHeaderLabels.Countersignature = 11 -> long
+const NCode.Cose.CoseHeaderLabels.Countersignature0 = 12 -> long
 const NCode.Cose.CoseHeaderLabels.X509Thumbprint = 34 -> long
 NCode.Cose.CoseCertificateChainPolicy
 NCode.Cose.CoseCertificateHeaders
@@ -20,6 +22,11 @@ NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.ProtectedChain = 1 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.Thumbprint = 3 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.UnprotectedChain = 2 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCountersignatureTarget
+NCode.Cose.CoseCountersignatureTarget.Countersignature(int index) -> NCode.Cose.CoseCountersignatureTarget!
+NCode.Cose.CoseCountersignatureTarget.CountersignatureIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
+NCode.Cose.CoseCountersignatureTarget.Equals(NCode.Cose.CoseCountersignatureTarget? other) -> bool
+NCode.Cose.CoseCountersignatureTarget.SignatureIndex.get -> int?
 NCode.Cose.CoseCredentials.CoseCredentials(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
 NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
@@ -35,4 +42,9 @@ NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> enco
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!
 NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
+override NCode.Cose.CoseCountersignatureTarget.Equals(object? obj) -> bool
+override NCode.Cose.CoseCountersignatureTarget.GetHashCode() -> int
+override NCode.Cose.CoseCountersignatureTarget.ToString() -> string!
 static NCode.Cose.CoseCertificateChainPolicy.ThrowIfUnsafe(System.Security.Cryptography.X509Certificates.X509ChainPolicy? policy, string! paramName) -> void
+static NCode.Cose.CoseCountersignatureTarget.Message.get -> NCode.Cose.CoseCountersignatureTarget!
+static NCode.Cose.CoseCountersignatureTarget.Signature(int index) -> NCode.Cose.CoseCountersignatureTarget!

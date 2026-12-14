@@ -85,6 +85,7 @@ NCode.Cose.CoseVerificationParameters.CertificateChainPolicy.get -> System.Secur
 NCode.Cose.CoseVerificationParameters.CertificateChainPolicy.init -> void
 NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseVerifiedMessage.Key.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.ICoseSerializer.VerifyCountersignatures(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseCountersignatureParameters! parameters) -> System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!

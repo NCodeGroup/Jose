@@ -144,6 +144,23 @@ public interface ICoseSerializer
     CoseVerifiedMessage Decrypt(ReadOnlyMemory<byte> message, CoseDecryptionParameters parameters);
 
     /// <summary>
+    /// Verifies each version 2 countersignature (RFC 9338) of the body, of each signature and of each full
+    /// countersignature of a message of any type, and reports each as verified or failed. It verifies neither the
+    /// message nor its recipients' countersignatures.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts of the countersignatures.</param>
+    /// <returns>One result per countersignature, and none when the message carries none.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid.</exception>
+    /// <exception cref="CoseException">The message is malformed, exceeds a limit, or its detached content is missing or
+    /// supplied twice.</exception>
+    // See ADR-1655.
+    IReadOnlyList<CoseCountersignatureResult> VerifyCountersignatures(
+        ReadOnlyMemory<byte> message,
+        CoseCountersignatureParameters parameters
+    );
+
+    /// <summary>
     /// Decodes a CBOR map with integer and text labels, such as a CBOR Web Token claims set, under the size, depth and
     /// strictness rules of the library.
     /// </summary>

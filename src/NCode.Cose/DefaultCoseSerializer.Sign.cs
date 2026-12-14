@@ -442,14 +442,22 @@ internal partial class DefaultCoseSerializer
         CoseAlgorithmBinding binding,
         CoseVerificationParameters parameters,
         string use
+    ) => SelectKeys(layer, binding, parameters.Keys, use, parameters.ClockSkew);
+
+    private List<SecretKey> SelectKeys(
+        ParsedCoseLayer layer,
+        CoseAlgorithmBinding binding,
+        IEnumerable<SecretKey> keys,
+        string use,
+        TimeSpan clockSkew
     ) =>
         SelectKeys(
             layer,
             binding.JoseAlgorithm.Code,
             key => binding.JoseAlgorithm is not KeyedAlgorithm keyed || keyed.IsKeyCompatible(key),
-            parameters.Keys,
+            keys,
             use,
-            parameters.ClockSkew
+            clockSkew
         );
 
     private List<SecretKey> SelectKeys(

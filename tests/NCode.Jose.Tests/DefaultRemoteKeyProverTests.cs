@@ -43,6 +43,18 @@ public class DefaultRemoteKeyProverTests : BaseTests
             IsExternalMu = true,
         };
 
+    private static RemoteKeyEncapsulationAlgorithm MlKem768Row { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.AwsKms,
+            Algorithm = "ML-KEM-768",
+            SecretType = SecretKeyTypes.MlKem,
+            KeySizeBits = MLKemAlgorithm.MLKem768.EncapsulationKeySizeInBytes * 8,
+            Curve = "ML-KEM-768",
+            KeySpec = "ML_KEM_768",
+            KeyEncapsulationAlgorithm = "ML_KEM",
+        };
+
     private static RemoteSigningAlgorithm UnregisteredRow { get; } =
         new()
         {
@@ -145,6 +157,13 @@ public class DefaultRemoteKeyProverTests : BaseTests
             CreateBinding(MlDsa65Row)
         );
 
+    private SecretKey CreateRemoteMlKemKey(byte[] subjectPublicKeyInfo) =>
+        SecretKeyFactory.CreateMlKemRemote(
+            CreateMetadata(),
+            subjectPublicKeyInfo,
+            CreateBinding(MlKem768Row)
+        );
+
     // A SubjectPublicKeyInfo that names a post-quantum algorithm and holds a public key of zeros, for a key a
     // platform that lacks the algorithm can only read.
     private static byte[] CreateSubjectPublicKeyInfo(string algorithmOid, int publicKeySizeBytes)
@@ -167,6 +186,8 @@ public class DefaultRemoteKeyProverTests : BaseTests
     // (SYSLIB5006), but FIPS 203 to FIPS 205 and RFC 9881, RFC 9909 and RFC 9935 fix them.
 #pragma warning disable SYSLIB5006
     private static byte[] ExportMlDsaPublicKey(MLDsa key) => key.ExportSubjectPublicKeyInfo();
+
+    private static byte[] ExportMlKemPublicKey(MLKem key) => key.ExportSubjectPublicKeyInfo();
 
     // The row has the service sign the message representative μ, so the request carries μ.
     private void SetupSignMessageRepresentative(MLDsa signer) =>
@@ -224,6 +245,29 @@ public class DefaultRemoteKeyProverTests : BaseTests
                         DSASignatureFormat.Rfc3279DerSequence
                     );
                     bytes.CopyTo(destination);
+                    return ValueTask.FromResult(bytes.Length);
+                }
+            )
+            .Verifiable(Times.Once());
+
+    private void SetupDecapsulate(MLKem decapsulator) =>
+        Provider
+            .Setup(x =>
+                x.DecapsulateAsync(
+                    It.Is<RemoteDecapsulationRequest>(r => r.KeyId == RemoteKeyId),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (
+                    RemoteDecapsulationRequest request,
+                    Memory<byte> sharedSecret,
+                    CancellationToken _
+                ) =>
+                {
+                    var bytes = decapsulator.Decapsulate(request.Ciphertext.ToArray());
+                    bytes.CopyTo(sharedSecret);
                     return ValueTask.FromResult(bytes.Length);
                 }
             )
@@ -314,6 +358,31 @@ public class DefaultRemoteKeyProverTests : BaseTests
         await Assert.ThrowsAsync<PlatformNotSupportedException>(async () =>
             await Prover.ProveAsync(remoteKey, CancellationToken.None)
         );
+    }
+
+    [PlatformFact("ML-KEM")]
+    public async Task ProveAsync_WhenTheServiceDecapsulatesWithTheKey_Completes()
+    {
+        using var held = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        SetupDecapsulate(held);
+        var remoteKey = CreateRemoteMlKemKey(ExportMlKemPublicKey(held));
+
+        await Prover.ProveAsync(remoteKey, CancellationToken.None);
+    }
+
+    [PlatformFact("ML-KEM")]
+    public async Task ProveAsync_WhenTheServiceDecapsulatesWithAnotherKey_ThrowsRefused()
+    {
+        using var held = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        using var other = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        SetupDecapsulate(other);
+        var remoteKey = CreateRemoteMlKemKey(ExportMlKemPublicKey(held));
+
+        var exception = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+
+        Assert.Contains("does not decapsulate with the private half", exception.Message);
     }
 
     [Fact]

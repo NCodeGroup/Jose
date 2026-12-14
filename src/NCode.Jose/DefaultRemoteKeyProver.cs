@@ -45,6 +45,14 @@ internal sealed class DefaultRemoteKeyProver(
         var reference = remoteKey.Binding.Reference;
         var code = remoteKey.Binding.Algorithm.Algorithm;
 
+        // A key encapsulation row selects its proof by its kind, since its algorithm names a parameter set that no
+        // registered algorithm names. See ADR-1604 decision 7 in NCodeGroup/Secrets.
+        if (remoteKey.Binding.Algorithm is RemoteKeyEncapsulationAlgorithm)
+        {
+            await ProveEncapsulationAsync(secretKey, remoteKey, reference, cancellationToken);
+            return;
+        }
+
         // See ADR-1604 decision 8 in NCodeGroup/Secrets.
         if (secretKey is AkpSecretKey && !MLDsa.IsSupported)
         {
@@ -180,6 +188,77 @@ internal sealed class DefaultRemoteKeyProver(
             throw new RemoteKeyRefusedException(refusalMessage, exception);
         }
     }
+
+    /// <summary>
+    /// Proves an ML-KEM key: encapsulates a shared secret to the key's public half, has the service decapsulate the
+    /// ciphertext, and requires the same shared secret.
+    /// </summary>
+    // See ADR-1604 decisions 7 and 8 in NCodeGroup/Secrets.
+    private static async ValueTask ProveEncapsulationAsync(
+        SecretKey key,
+        IRemoteSecretKey remoteKey,
+        RemoteKeyReference reference,
+        CancellationToken cancellationToken
+    )
+    {
+        var refusalMessage = EncapsulationRefusalMessage(reference);
+        if (key is not MlKemSecretKey mlKemKey)
+        {
+            throw new RemoteKeyRefusedException(refusalMessage);
+        }
+
+        // Exporting the public half first throws PlatformNotSupportedException before the service is called.
+        using var publicKey = mlKemKey.ExportMLKem();
+        var sharedSecretSizeBytes = publicKey.Algorithm.SharedSecretSizeInBytes;
+
+        using var ciphertextLease = BufferFactory.Rent(
+            publicKey.Algorithm.CiphertextSizeInBytes,
+            isSensitive: false,
+            out Memory<byte> ciphertext
+        );
+        using var expectedLease = BufferFactory.Rent(
+            sharedSecretSizeBytes,
+            isSensitive: true,
+            out Memory<byte> expectedSecret
+        );
+        publicKey.Encapsulate(ciphertext.Span, expectedSecret.Span);
+
+        using var actualLease = BufferFactory.Rent(
+            sharedSecretSizeBytes,
+            isSensitive: true,
+            out Memory<byte> actualSecret
+        );
+
+        int bytesWritten;
+        try
+        {
+            bytesWritten = await remoteKey.DecapsulateAsync(
+                remoteKey.Binding.Algorithm.Algorithm,
+                ciphertext,
+                actualSecret,
+                cancellationToken
+            );
+        }
+        catch (Exception exception) when (exception is JoseException or CryptographicException)
+        {
+            throw new RemoteKeyRefusedException(refusalMessage, exception);
+        }
+
+        var isSameSecret = CryptographicOperations.FixedTimeEquals(
+            actualSecret.Span[..bytesWritten],
+            expectedSecret.Span
+        );
+        if (!isSameSecret)
+        {
+            throw new RemoteKeyRefusedException(refusalMessage);
+        }
+    }
+
+    /// <summary>
+    /// Gets the message of the refusal of an ML-KEM key that does not decapsulate what its public half encapsulates.
+    /// </summary>
+    private static string EncapsulationRefusalMessage(RemoteKeyReference reference) =>
+        $"The key '{reference.KeyId}' of the remote key provider '{reference.Provider}' does not decapsulate with the private half of the public key the service returned.";
 
     private static bool IsChallenge(ReadOnlySpan<byte> payload, ReadOnlySpan<byte> challenge) =>
         CryptographicOperations.FixedTimeEquals(payload, challenge);

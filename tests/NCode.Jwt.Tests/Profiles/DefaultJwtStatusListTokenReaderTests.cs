@@ -3,8 +3,10 @@
 
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -19,7 +21,7 @@ using NCode.Secrets.Keys;
 namespace NCode.Jwt.Profiles;
 
 // See ADR-1650 and ADR-1651 decision 3.
-public sealed class DefaultJwtStatusListTokenReaderTests
+public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
 {
     private const string Issuer = "https://issuer.example";
     private const string Uri = "https://issuer.example/statuslists/1";
@@ -89,6 +91,16 @@ public sealed class DefaultJwtStatusListTokenReaderTests
 
         public ValueTask DisposeAsync() => Provider.DisposeAsync();
 
+        public async ValueTask<(string Token, DecodedJwt DecodedJwt)> DecodeAsync(
+            string payloadJson,
+            CancellationToken cancellationToken
+        )
+        {
+            var token = await EncodeAsync(CreateList(), null, cancellationToken);
+            var joseToken = Provider.GetRequiredService<IJoseSerializer>().Parse(token);
+            return (token, new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), Key));
+        }
+
         public async ValueTask<string> EncodeClaimsAsync(
             object bits,
             object timeToLive,
@@ -151,7 +163,198 @@ public sealed class DefaultJwtStatusListTokenReaderTests
             )
         );
 
+    private static JsonObject CreatePayload()
+    {
+        var lst = BinaryTextEncoding.EncodeToString(
+            CreateList().Compress(),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        return new JsonObject
+        {
+            [JoseClaimNames.Payload.Iss] = Issuer,
+            [JoseClaimNames.Payload.Sub] = Uri,
+            [JoseClaimNames.Payload.Iat] = UtcNow.ToUnixTimeSeconds(),
+            [JoseClaimNames.Payload.Exp] = Expires.ToUnixTimeSeconds(),
+            [JoseClaimNames.Payload.Ttl] = 60,
+            [JoseClaimNames.Payload.StatusList] = new JsonObject
+            {
+                [StatusListMemberNames.Bits] = 2,
+                [StatusListMemberNames.Lst] = lst,
+            },
+        };
+    }
+
+    private static void Apply(JsonObject target, string name, string? json)
+    {
+        if (json is null)
+            target.Remove(name);
+        else
+            target[name] = JsonNode.Parse(json);
+    }
+
+    private static JsonObject GetStatusList(JsonObject payload) =>
+        Assert.IsType<JsonObject>(payload[JoseClaimNames.Payload.StatusList]);
+
+    private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
+
+    public void Dispose() => MockRepository.Verify();
+
+    private async ValueTask<StatusListToken> ReadHandMadeAsync(
+        JsonObject payload,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var fixture = new Fixture();
+        var (token, decodedJwt) = await fixture.DecodeAsync(
+            payload.ToJsonString(),
+            cancellationToken
+        );
+        var parameters = new JwtValidationParameters().AddRequirement(
+            new StatusListTokenRequirement()
+        );
+        var validator = MockRepository.Create<IJwtValidator>();
+        validator
+            .Setup(x => x.ValidateAsync(token, parameters, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                JwtValidationResult.Success(
+                    parameters,
+                    parameters.PropertyBag,
+                    decodedJwt,
+                    static (_, _, _, _, _, _) => throw new NotSupportedException()
+                )
+            )
+            .Verifiable();
+
+        return await new DefaultJwtStatusListTokenReader(validator.Object).ReadAsync(
+            token,
+            Uri,
+            parameters,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            cancellationToken
+        );
+    }
+
+    private async ValueTask<StatusListException> ReadHandMadeFailureAsync(
+        JsonObject payload,
+        CancellationToken cancellationToken
+    ) =>
+        await Assert.ThrowsAsync<StatusListException>(async () =>
+            await ReadHandMadeAsync(payload, cancellationToken)
+        );
+
     #region ReadAsync Tests
+
+    [Fact]
+    public async Task ReadAsync_WhenTheValidatedPayloadIsComplete_ReturnsItsClaims()
+    {
+        var payload = CreatePayload();
+
+        var statusListToken = await ReadHandMadeAsync(payload, CancellationToken.None);
+
+        Assert.Equal(Issuer, statusListToken.Issuer);
+        Assert.Equal(Uri, statusListToken.Subject);
+        Assert.Equal(UtcNow, statusListToken.IssuedAt);
+        Assert.Equal(Expires, statusListToken.ExpiresAt);
+        Assert.Equal(TimeSpan.FromSeconds(60), statusListToken.TimeToLive);
+        Assert.Equal(TokenStatuses.Invalid, statusListToken.StatusList.GetStatus(0));
+        Assert.Equal(TokenStatuses.Suspended, statusListToken.StatusList.GetStatus(3));
+        Assert.Equal(3, statusListToken.StatusList.GetStatus(11));
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheTokenHasNoIss_FailsWithMissingRequiredClaim()
+    {
+        var payload = CreatePayload();
+        payload.Remove(JoseClaimNames.Payload.Iss);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.MissingRequiredClaim, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheTokenHasNoIat_FailsWithInvalidLifetime()
+    {
+        var payload = CreatePayload();
+        payload.Remove(JoseClaimNames.Payload.Iat);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheTokenHasNoExp_ReturnsNoExpiration()
+    {
+        var payload = CreatePayload();
+        payload.Remove(JoseClaimNames.Payload.Exp);
+
+        var statusListToken = await ReadHandMadeAsync(payload, CancellationToken.None);
+
+        Assert.Null(statusListToken.ExpiresAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("\"x\"")]
+    [InlineData("5")]
+    [InlineData("[]")]
+    public async Task ReadAsync_WhenTheStatusListIsMissingOrNotAnObject_FailsWithMissingRequiredClaim(
+        string? json
+    )
+    {
+        var payload = CreatePayload();
+        Apply(payload, JoseClaimNames.Payload.StatusList, json);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.MissingRequiredClaim, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("3")]
+    [InlineData("\"1\"")]
+    [InlineData("1.5")]
+    public async Task ReadAsync_WhenBitsIsNotSupported_FailsWithInvalidStatusList(string? json)
+    {
+        var payload = CreatePayload();
+        Apply(GetStatusList(payload), StatusListMemberNames.Bits, json);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidStatusList, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("5")]
+    [InlineData("\"a+b\"")]
+    public async Task ReadAsync_WhenLstIsNotBase64Url_FailsWithInvalidStatusList(string? json)
+    {
+        var payload = CreatePayload();
+        Apply(GetStatusList(payload), StatusListMemberNames.Lst, json);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidStatusList, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("1.5")]
+    [InlineData("\"60\"")]
+    [InlineData("922337203686")]
+    public async Task ReadAsync_WhenTtlIsNotAPositiveWholeNumber_FailsWithInvalidClaim(string json)
+    {
+        var payload = CreatePayload();
+        Apply(payload, JoseClaimNames.Payload.Ttl, json);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, exception.FailureCode);
+    }
 
     [Theory]
     [InlineData("2.0", "6e1")]

@@ -44,9 +44,10 @@ set, the JWT validator refuses a negative `MaxAge` or a `MaxLifetime` of zero or
    `TokenTypeRequirement` "No token type is given." naming `validTokenTypes`, so a requirement built by hand is refused
    too; `ValidateClaim` and `ValidateTokenType` take parameters of the same names.
 4. **At start.** The options validator both schemes share adds, after ADR-1659 decision 2's failures, one for each
-   negative `MaxAge`, one for each `MaxLifetime` of zero or less, and one for each name in `ValidSignatureAlgorithms`,
-   `ValidKeyManagementAlgorithms`, `ValidContentEncryptionAlgorithms` or `ValidCompressionAlgorithms` that the
-   registered `IAlgorithmCollection` doesn't hold for that list's kind, `none` included (RFC 8725 §3.2). The `Bearer`
+   negative `MaxAge`, one for each `MaxLifetime` of zero or less, one for each null or empty name in
+   `ValidSignatureAlgorithms`, `ValidKeyManagementAlgorithms`, `ValidContentEncryptionAlgorithms` or
+   `ValidCompressionAlgorithms`, and one for each other name in them that the registered `IAlgorithmCollection` doesn't
+   hold for that list's kind, `none` included (RFC 8725 §3.2), listing the ones it holds for that kind. The `Bearer`
    scheme's validator takes `IAlgorithmCollectionProvider`, as the `DPoP` scheme's does
    ([ADR-1661](1661-a-dpop-proofs-htu-carries-no-userinfo-the-dpop-schemes-proof-algorithms-are-registered-asymmetric-ones-and-a-503-carries-no-challenge.md)
    decision 3); the provider reads no scheme's options.

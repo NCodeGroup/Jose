@@ -7,7 +7,10 @@ using JetBrains.Annotations;
 namespace NCode.Jwt.Validation;
 
 /// <summary>
-/// A requirement that asserts a claim exists in the JSON Web Token (JWT) with any value from <see cref="ValidValues"/>.
+/// A requirement that asserts a claim exists in the JSON Web Token (JWT) as a JSON string that is one of
+/// <see cref="ValidValues"/>, or, when <see cref="AllowCollection"/> is <see langword="true"/>, as an array of strings
+/// that holds one of them. A value of any other JSON kind, such as a number or a boolean, fails with
+/// <see cref="FailureCode"/> whatever its text.
 /// </summary>
 [PublicAPI]
 public sealed record ClaimValueRequirement : IJwtValidationRequirement

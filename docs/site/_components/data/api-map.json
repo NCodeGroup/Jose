@@ -1814,7 +1814,7 @@
         "namespace NCode.Jwt.Validation;",
         "public sealed record ClaimValueRequirement"
       ],
-      "summary": "A requirement that asserts a claim exists in the JSON Web Token (JWT) with any value from `ValidValues`.",
+      "summary": "A requirement that asserts a claim exists in the JSON Web Token (JWT) as a JSON string that is one of `ValidValues`, or, when `AllowCollection` is `true`, as an array of strings that holds one of them. A value of any other JSON kind, such as a number or a boolean, fails with `FailureCode` whatever its text.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

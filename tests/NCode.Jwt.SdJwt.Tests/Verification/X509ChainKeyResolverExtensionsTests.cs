@@ -14,6 +14,12 @@ namespace NCode.Jwt.SdJwt.Tests.Verification;
 // See ADR-1652 decisions 3 and 5.
 public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
 {
+    /// <summary>
+    /// Gets the end-entity certificate record a resolver leaves in the property bag.
+    /// </summary>
+    private static X509ChainIssuer Issuer { get; } =
+        new("CN=Test Issuer", [SdJwtTestCertificates.IssuerUri]);
+
     private SdJwtTestCertificates Certificates { get; } = new();
 
     /// <inheritdoc />
@@ -39,7 +45,7 @@ public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
     )
     {
         var token = CreateStrictMock<JoseToken>().Object;
-        var propertyBag = CreateStrictMock<IPropertyBag>().Object;
+        var propertyBag = new PropertyBagDictionary();
         var keyProvider = CreateStrictMock<ISecretKeyCollectionProvider>().Object;
         List<SecretKey> expected = [];
         resolver
@@ -54,6 +60,13 @@ public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
                     cancellationToken
                 )
             )
+            .Callback<
+                JoseToken,
+                IReadOnlyList<X509Certificate2>,
+                X509RevocationMode,
+                IPropertyBag,
+                CancellationToken
+            >((_, _, _, bag, _) => bag.SetValue(X509ChainIssuer.PropertyKey, Issuer))
             .Returns(new ValueTask<IEnumerable<SecretKey>>(expected))
             .Verifiable();
         var resolve = parameters.ResolveValidationKeysAsync;
@@ -180,6 +193,40 @@ public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
         );
 
         Assert.Equal("resolver", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task UseX509CertificateChain_ResolverThatRecordsNoCertificate_ThrowsInvalidCertificate()
+    {
+        var resolver = CreateStrictMock<IX509ChainKeyResolver>();
+        var token = CreateStrictMock<JoseToken>().Object;
+        var propertyBag = new PropertyBagDictionary();
+        var keyProvider = CreateStrictMock<ISecretKeyCollectionProvider>().Object;
+        List<SecretKey> keys = [];
+        resolver
+            .Setup(x =>
+                x.ResolveAsync(
+                    token,
+                    It.IsAny<IReadOnlyList<X509Certificate2>>(),
+                    X509RevocationMode.NoCheck,
+                    propertyBag,
+                    CancellationToken.None
+                )
+            )
+            .Returns(new ValueTask<IEnumerable<SecretKey>>(keys))
+            .Verifiable();
+        var parameters = new JwtValidationParameters().UseX509CertificateChain(
+            resolver.Object,
+            [Certificates.Root]
+        );
+        var resolve = parameters.ResolveValidationKeysAsync;
+        Assert.NotNull(resolve);
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await resolve(token, propertyBag, keyProvider, CancellationToken.None)
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidCertificate, exception.FailureCode);
     }
 
     [Fact]

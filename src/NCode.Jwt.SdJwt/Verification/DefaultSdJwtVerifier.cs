@@ -297,6 +297,8 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
                 "The issuer-signed JWT payload must be a JSON object."
             );
 
+        // Only UseX509CertificateChain records the certificate, and it refuses a resolution that records none; a key
+        // from another mechanism binds no certificate. See ADR-1652 decisions 4 and 5.
         string? issuerCertificateSubject = null;
         if (
             issuerResult.PropertyBag.TryGetValue(

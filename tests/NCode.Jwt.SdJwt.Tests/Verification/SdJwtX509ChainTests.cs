@@ -4,12 +4,15 @@
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Jose;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
+using NCode.PropertyBag;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Tests.Verification;
 
@@ -256,6 +259,50 @@ public sealed class SdJwtX509ChainTests : BaseTests
 
         Assert.False(result.IsValid);
         Assert.Equal(JwtValidationFailureCodes.KeyNotFound, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ResolverThatRecordsNoCertificate_FailsWithInvalidCertificate()
+    {
+        var presentation = await IssueAndPresentAsync(
+            Certificates.Leaf,
+            "https://other.example/vc",
+            true,
+            false,
+            CancellationToken.None
+        );
+        var factory = Host.ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var key = factory.Create(new KeyMetadata(), Certificates.Leaf);
+        var resolver = CreateStrictMock<IX509ChainKeyResolver>();
+        resolver
+            .Setup(x =>
+                x.ResolveAsync(
+                    It.IsAny<JoseToken>(),
+                    It.IsAny<IReadOnlyList<X509Certificate2>>(),
+                    X509RevocationMode.NoCheck,
+                    It.IsAny<IPropertyBag>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(new ValueTask<IEnumerable<SecretKey>>([key]))
+            .Verifiable();
+        var parameters = new SdJwtVerificationParameters
+        {
+            IssuerJwtParameters = new JwtValidationParameters
+            {
+                ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
+            }.UseX509CertificateChain(resolver.Object, [Certificates.Root]),
+            Profile = SdJwtProfiles.SdJwtVc,
+        };
+
+        var result = await Host.Verifier.VerifyAsync(
+            presentation,
+            parameters,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidCertificate, result.FailureCode);
     }
 
     #endregion

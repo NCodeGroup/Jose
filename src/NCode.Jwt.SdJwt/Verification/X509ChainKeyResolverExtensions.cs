@@ -4,7 +4,10 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
+using NCode.Jose;
 using NCode.Jwt.Validation;
+using NCode.PropertyBag;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Verification;
 
@@ -23,7 +26,8 @@ public static class X509ChainKeyResolverExtensions
         /// Sets <see cref="JwtValidationParameters.ResolveValidationKeysAsync"/> to resolve the key that verifies a
         /// token from its <c>x5c</c> header parameter, once the chain builds to one of the
         /// <paramref name="trustAnchors"/> and no revocation is checked. The parameters then use no other key: a token
-        /// without <c>x5c</c> fails with <c>key_not_found</c>. The anchors stay the caller's to dispose.
+        /// without <c>x5c</c> fails with <c>key_not_found</c>. A key whose resolution records no end-entity certificate
+        /// fails with <c>invalid_certificate</c>. The anchors stay the caller's to dispose.
         /// </summary>
         /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
         /// <param name="trustAnchors">The certificates the chain must build to.</param>
@@ -40,7 +44,8 @@ public static class X509ChainKeyResolverExtensions
         /// Sets <see cref="JwtValidationParameters.ResolveValidationKeysAsync"/> to resolve the key that verifies a
         /// token from its <c>x5c</c> header parameter, once the chain builds to one of the
         /// <paramref name="trustAnchors"/> and its revocation is checked as <paramref name="revocationMode"/> says. The
-        /// parameters then use no other key: a token without <c>x5c</c> fails with <c>key_not_found</c>. The anchors
+        /// parameters then use no other key: a token without <c>x5c</c> fails with <c>key_not_found</c>. A key whose
+        /// resolution records no end-entity certificate fails with <c>invalid_certificate</c>. The anchors
         /// stay the caller's to dispose.
         /// </summary>
         /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
@@ -78,7 +83,8 @@ public static class X509ChainKeyResolverExtensions
                 );
 
             parameters.ResolveValidationKeysAsync = (token, propertyBag, _, cancellationToken) =>
-                resolver.ResolveAsync(
+                ResolveAsync(
+                    resolver,
                     token,
                     anchors,
                     revocationMode,
@@ -87,5 +93,44 @@ public static class X509ChainKeyResolverExtensions
                 );
             return parameters;
         }
+    }
+
+    /// <summary>
+    /// Resolves the key of a token with the resolver, and refuses it when the resolution recorded no end-entity
+    /// certificate to bind the credential's <c>iss</c> claim to.
+    /// </summary>
+    /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
+    /// <param name="token">The token whose header names the chain.</param>
+    /// <param name="anchors">The certificates the chain must build to.</param>
+    /// <param name="revocationMode">How the chain's revocation is checked once it has built.</param>
+    /// <param name="propertyBag">The property bag of the validation, which receives the certificate's names.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The keys the resolver gave.</returns>
+    /// <exception cref="JwtValidationException">The resolver refused the token, or it recorded no end-entity
+    /// certificate (<see cref="JwtValidationFailureCodes.InvalidCertificate"/>).</exception>
+    private static async ValueTask<IEnumerable<SecretKey>> ResolveAsync(
+        IX509ChainKeyResolver resolver,
+        JoseToken token,
+        ImmutableArray<X509Certificate2> anchors,
+        X509RevocationMode revocationMode,
+        IPropertyBag propertyBag,
+        CancellationToken cancellationToken
+    )
+    {
+        var keys = await resolver
+            .ResolveAsync(token, anchors, revocationMode, propertyBag, cancellationToken)
+            .ConfigureAwait(false);
+
+        // The verifier binds the 'iss' claim to the record, so a resolution that records none fails closed rather
+        // than skip the binding. See ADR-1652 decision 4.
+        if (!propertyBag.TryGetValue(X509ChainIssuer.PropertyKey, out var issuer) || issuer is null)
+            throw new JwtValidationException(
+                "The x5c key resolver recorded no end-entity certificate to bind the 'iss' claim to."
+            )
+            {
+                FailureCode = JwtValidationFailureCodes.InvalidCertificate,
+            };
+
+        return keys;
     }
 }

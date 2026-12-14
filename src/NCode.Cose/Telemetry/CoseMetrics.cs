@@ -9,8 +9,8 @@ namespace NCode.Cose.Telemetry;
 
 /// <summary>
 /// Holds the activity source and the duration histograms of the COSE signing, message authentication, encryption,
-/// verification and decryption operations, the names of their attributes, and the reading of the algorithm, message
-/// type and failure code they are tagged with.
+/// verification, decryption, countersigning and countersignature verification operations, the names of their
+/// attributes, and the reading of the algorithm, message type and failure code they are tagged with.
 /// </summary>
 // See ADR-1635 to ADR-1638.
 // The other copy of this class is CwtMetrics in the package NCode.Cwt; this copy adds the message type.
@@ -143,6 +143,16 @@ internal sealed class CoseMetrics
         Encrypt = CreateRecorder(meter, "ncode.cose.encrypt", "The duration of a COSE encryption.");
         Verify = CreateRecorder(meter, "ncode.cose.verify", "The duration of a COSE verification.");
         Decrypt = CreateRecorder(meter, "ncode.cose.decrypt", "The duration of a COSE decryption.");
+        Countersign = CreateRecorder(
+            meter,
+            "ncode.cose.countersign",
+            "The duration of a COSE countersigning."
+        );
+        VerifyCountersignatures = CreateRecorder(
+            meter,
+            "ncode.cose.verify_countersignatures",
+            "The duration of a COSE countersignature verification."
+        );
     }
 
     /// <summary>
@@ -169,6 +179,16 @@ internal sealed class CoseMetrics
     /// Gets the recorder of the COSE decryptions.
     /// </summary>
     public CoseOperationRecorder Decrypt { get; }
+
+    /// <summary>
+    /// Gets the recorder of the COSE countersignings.
+    /// </summary>
+    public CoseOperationRecorder Countersign { get; }
+
+    /// <summary>
+    /// Gets the recorder of the COSE countersignature verifications.
+    /// </summary>
+    public CoseOperationRecorder VerifyCountersignatures { get; }
 
     /// <summary>
     /// Gets the machine-readable code of an exception: the code of a <see cref="CoseException"/>, or

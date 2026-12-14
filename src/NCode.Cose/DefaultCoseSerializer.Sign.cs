@@ -437,19 +437,44 @@ internal partial class DefaultCoseSerializer
             );
     }
 
+    /// <summary>
+    /// Selects the keys of the verification parameters that may serve a layer for a use.
+    /// </summary>
+    /// <param name="layer">The layer.</param>
+    /// <param name="binding">The layer's algorithm.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <param name="use">The use of the key.</param>
+    /// <returns>The candidate keys.</returns>
     private List<SecretKey> SelectKeys(
         ParsedCoseLayer layer,
         CoseAlgorithmBinding binding,
         CoseVerificationParameters parameters,
         string use
+    ) => SelectKeys(layer, binding, parameters.Keys, use, parameters.ClockSkew);
+
+    /// <summary>
+    /// Selects the keys, from the given ones, that may serve a layer for a use at the current time.
+    /// </summary>
+    /// <param name="layer">The layer.</param>
+    /// <param name="binding">The layer's algorithm.</param>
+    /// <param name="keys">The keys the verifier trusts.</param>
+    /// <param name="use">The use of the key.</param>
+    /// <param name="clockSkew">The tolerance for the expiry of a key.</param>
+    /// <returns>The candidate keys.</returns>
+    private List<SecretKey> SelectKeys(
+        ParsedCoseLayer layer,
+        CoseAlgorithmBinding binding,
+        IEnumerable<SecretKey> keys,
+        string use,
+        TimeSpan clockSkew
     ) =>
         SelectKeys(
             layer,
             binding.JoseAlgorithm.Code,
             key => binding.JoseAlgorithm is not KeyedAlgorithm keyed || keyed.IsKeyCompatible(key),
-            parameters.Keys,
+            keys,
             use,
-            parameters.ClockSkew
+            clockSkew
         );
 
     private List<SecretKey> SelectKeys(

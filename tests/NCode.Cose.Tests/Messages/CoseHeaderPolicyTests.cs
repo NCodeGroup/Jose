@@ -126,6 +126,56 @@ public class CoseHeaderPolicyTests
 
     #endregion
 
+    #region ValidateRead Countersignature Tests
+
+    [Theory]
+    [InlineData(11, "4101")]
+    [InlineData(11, "80")]
+    [InlineData(11, "83404040")]
+    [InlineData(11, "8183404040")]
+    [InlineData(12, "01")]
+    public void ValidateRead_CountersignatureOfTheWrongShape_ThrowsInvalidHeader(
+        int label,
+        string hex
+    )
+    {
+        var unprotectedHeaders = Map((label, Value(hex)));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => CoseHeaderPolicy.ValidateRead(Empty, unprotectedHeaders))
+        );
+    }
+
+    [Theory]
+    [InlineData(11, "8340A040")]
+    [InlineData(11, "828340A0408340A040")]
+    [InlineData(12, "4101")]
+    public void ValidateRead_CountersignatureOfAnAllowedShape_IsAccepted(int label, string hex)
+    {
+        var unprotectedHeaders = Map((label, Value(hex)));
+
+        CoseHeaderPolicy.ValidateRead(Empty, unprotectedHeaders);
+    }
+
+    [Theory]
+    [InlineData(11, "8340A040")]
+    [InlineData(12, "4101")]
+    public void ValidateRead_CountersignatureInTheProtectedBucket_ThrowsInvalidHeader(
+        int label,
+        string hex
+    )
+    {
+        var protectedHeaders = Map((label, Value(hex)));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => CoseHeaderPolicy.ValidateRead(protectedHeaders, Empty))
+        );
+    }
+
+    #endregion
+
     #region EnsureCriticalUnderstood Tests
 
     [Fact]
@@ -185,6 +235,18 @@ public class CoseHeaderPolicyTests
 
         Assert.Throws<ArgumentException>(() =>
             CoseHeaderPolicy.ValidateWrite(protectedHeaders, Empty, 32)
+        );
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(12)]
+    public void ValidateWrite_Countersignature_Throws(int label)
+    {
+        var unprotectedHeaders = Map((label, Value("4101")));
+
+        Assert.Throws<ArgumentException>(() =>
+            CoseHeaderPolicy.ValidateWrite(Empty, unprotectedHeaders, 32)
         );
     }
 

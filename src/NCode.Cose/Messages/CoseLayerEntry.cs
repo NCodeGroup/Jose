@@ -12,4 +12,17 @@ internal sealed record CoseLayerEntry(
     byte[] ProtectedBytes,
     IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders,
     byte[] Third
-);
+)
+{
+    /// <summary>
+    /// Creates an entry from a parsed layer, copying its protected bucket and third element.
+    /// </summary>
+    /// <param name="layer">The parsed layer.</param>
+    /// <returns>The entry.</returns>
+    public static CoseLayerEntry From(ParsedCoseLayer layer)
+    {
+        var protectedBytes = layer.ProtectedBytes.ToArray();
+        var third = layer.Third.ToArray();
+        return new CoseLayerEntry(protectedBytes, layer.Unprotected, third);
+    }
+}

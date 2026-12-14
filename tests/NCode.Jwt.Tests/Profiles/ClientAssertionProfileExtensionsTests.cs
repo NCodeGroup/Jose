@@ -289,6 +289,24 @@ public sealed class ClientAssertionProfileExtensionsTests
         Assert.Equal(paramName, exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, ServerIssuer, "clientId")]
+    [InlineData(ClientId, null, "authorizationServerIssuer")]
+    public void ValidateClientAssertion_WhenTheClientIdOrServerIssuerIsNull_ThrowsArgumentNullException(
+        string? clientId,
+        string? authorizationServerIssuer,
+        string paramName
+    )
+    {
+        var parameters = CreateParameters();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateClientAssertion(clientId!, authorizationServerIssuer!)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public void ValidateClientAssertion_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {

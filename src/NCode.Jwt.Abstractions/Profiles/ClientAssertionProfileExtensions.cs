@@ -28,6 +28,10 @@ public static class ClientAssertionProfileExtensions
         /// <param name="authorizationServerIssuer">The issuer identifier of the authorization server that validates
         /// the assertion, which the <c>aud</c> claim must hold alone.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The <see cref="JwtValidationParameters"/> instance, <paramref name="clientId"/> or
+        /// <paramref name="authorizationServerIssuer"/> is <see langword="null"/>.
+        /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="clientId"/> or <paramref name="authorizationServerIssuer"/> is empty, or
         /// <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.
@@ -61,6 +65,11 @@ public static class ClientAssertionProfileExtensions
         /// the assertion, which the <c>aud</c> claim must hold alone.</param>
         /// <param name="configureOptions">The action that sets the optional values of the validation.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The <see cref="JwtValidationParameters"/> instance, <paramref name="clientId"/>,
+        /// <paramref name="authorizationServerIssuer"/> or <paramref name="configureOptions"/> is
+        /// <see langword="null"/>.
+        /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="clientId"/> or <paramref name="authorizationServerIssuer"/> is empty, an option is
         /// invalid, or <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.

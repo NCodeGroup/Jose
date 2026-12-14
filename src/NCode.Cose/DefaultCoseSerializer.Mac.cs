@@ -33,7 +33,7 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
         EnsureNoCertificateHeaders(options);
 
-        var binding = GetMacBinding(credentials.Algorithm);
+        var binding = GetMacBinding(credentials.Algorithm, nameof(credentials));
         if (
             credentials.SecretKey is not SymmetricSecretKey
             || !((SignatureAlgorithm)binding.JoseAlgorithm).IsKeyCompatible(credentials.SecretKey)
@@ -43,9 +43,13 @@ internal partial class DefaultCoseSerializer
                 nameof(credentials)
             );
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
+            nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
             credentials.SecretKey,
             credentials.Algorithm.Identifier
         );
@@ -85,13 +89,17 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
         EnsureNoCertificateHeaders(options);
 
-        var binding = GetMacBinding(recipients.ContentAlgorithm);
+        var binding = GetMacBinding(recipients.ContentAlgorithm, nameof(recipients));
         var macAlgorithm = (SignatureAlgorithm)binding.JoseAlgorithm;
         var algorithms = GetRecipientAlgorithms(recipients);
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
+            nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
             null,
             recipients.ContentAlgorithm.Identifier
         );
@@ -108,7 +116,7 @@ internal partial class DefaultCoseSerializer
                     nameof(recipients)
                 );
 
-            entries = [NewRecipientEntry(recipients.Recipients[0], [])];
+            entries = [NewRecipientEntry(recipients.Recipients[0], [], nameof(recipients))];
         }
         else
         {
@@ -373,7 +381,15 @@ internal partial class DefaultCoseSerializer
         return eligible;
     }
 
-    private CoseAlgorithmBinding GetMacBinding(CoseAlgorithm algorithm)
+    /// <summary>
+    /// Finds the registered COSE message authentication code algorithm.
+    /// </summary>
+    /// <param name="algorithm">The algorithm.</param>
+    /// <param name="parameterName">The name of the caller's argument that carries <paramref name="algorithm"/>.</param>
+    /// <returns>The algorithm's binding.</returns>
+    /// <exception cref="ArgumentException">The algorithm is not a registered COSE message authentication code
+    /// algorithm.</exception>
+    private CoseAlgorithmBinding GetMacBinding(CoseAlgorithm algorithm, string parameterName)
     {
         if (
             !AlgorithmCatalog.TryGet(algorithm.Identifier, out var binding)
@@ -382,7 +398,7 @@ internal partial class DefaultCoseSerializer
         )
             throw new ArgumentException(
                 "The algorithm is not a registered COSE message authentication code algorithm.",
-                nameof(algorithm)
+                parameterName
             );
 
         return binding;
@@ -444,20 +460,34 @@ internal partial class DefaultCoseSerializer
             algorithms[index]
                 .WrapKey(recipient.Credentials.SecretKey, wrapHeaders, contentKey, writer);
             var wrapped = writer.WrittenSpan.ToArray();
-            var entry = NewRecipientEntry(recipient, wrapped);
+            var entry = NewRecipientEntry(recipient, wrapped, nameof(recipients));
             entries.Add(entry);
         }
 
         return entries;
     }
 
-    private CoseLayerEntry NewRecipientEntry(CoseRecipient recipient, byte[] ciphertext)
+    /// <summary>
+    /// Builds the layer of a recipient: its header parameters, with its algorithm and its key's identifier, and its
+    /// wrapped content key.
+    /// </summary>
+    /// <param name="recipient">The recipient.</param>
+    /// <param name="ciphertext">The wrapped content key, or no bytes for a direct recipient.</param>
+    /// <param name="parameterName">The name of the caller's argument that carries <paramref name="recipient"/>.</param>
+    /// <returns>The recipient's layer.</returns>
+    /// <exception cref="ArgumentException">A header parameter is owned by the library or invalid.</exception>
+    private CoseLayerEntry NewRecipientEntry(
+        CoseRecipient recipient,
+        byte[] ciphertext,
+        string parameterName
+    )
     {
-        CoseHeaderPolicy.ValidateWrite(
+        var recipientHeaders = new CoseHeaderArgument(
             FrozenDictionary<CoseLabel, CoseValue>.Empty,
             recipient.UnprotectedHeaders,
-            Options.MaxNestingDepth
+            parameterName
         );
+        CoseHeaderPolicy.ValidateWrite(recipientHeaders, Options.MaxNestingDepth);
 
         var unprotectedHeaders = new Dictionary<CoseLabel, CoseValue>(recipient.UnprotectedHeaders)
         {

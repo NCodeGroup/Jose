@@ -33,7 +33,7 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
         EnsureNoCertificateHeaders(options);
 
-        var (_, algorithm) = GetEncryptionBinding(credentials.Algorithm);
+        var (_, algorithm) = GetEncryptionBinding(credentials.Algorithm, nameof(credentials));
         if (
             credentials.SecretKey is not SymmetricSecretKey key
             || key.KeySizeBytes != algorithm.ContentKeySizeBytes
@@ -43,9 +43,13 @@ internal partial class DefaultCoseSerializer
                 nameof(credentials)
             );
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
+            nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
             key,
             credentials.Algorithm.Identifier
         );
@@ -95,12 +99,16 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
         EnsureNoCertificateHeaders(options);
 
-        var (_, algorithm) = GetEncryptionBinding(recipients.ContentAlgorithm);
+        var (_, algorithm) = GetEncryptionBinding(recipients.ContentAlgorithm, nameof(recipients));
         var algorithms = GetRecipientAlgorithms(recipients);
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
+            nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
             null,
             recipients.ContentAlgorithm.Identifier
         );
@@ -126,7 +134,7 @@ internal partial class DefaultCoseSerializer
 
             var directHeaders = new Dictionary<string, object>();
             algorithms[0].NewKey(direct, directHeaders, contentKey);
-            entries = [NewRecipientEntry(recipient, [])];
+            entries = [NewRecipientEntry(recipient, [], nameof(recipients))];
         }
         else
         {
@@ -390,10 +398,18 @@ internal partial class DefaultCoseSerializer
         );
     }
 
+    /// <summary>
+    /// Finds the registered COSE content encryption algorithm.
+    /// </summary>
+    /// <param name="algorithm">The algorithm.</param>
+    /// <param name="parameterName">The name of the caller's argument that carries <paramref name="algorithm"/>.</param>
+    /// <returns>The algorithm's binding and its authenticated encryption algorithm.</returns>
+    /// <exception cref="ArgumentException">The algorithm is not a registered COSE content encryption
+    /// algorithm.</exception>
     private (
         CoseAlgorithmBinding Binding,
         AuthenticatedEncryptionAlgorithm Algorithm
-    ) GetEncryptionBinding(CoseAlgorithm algorithm)
+    ) GetEncryptionBinding(CoseAlgorithm algorithm, string parameterName)
     {
         if (
             !AlgorithmCatalog.TryGet(algorithm.Identifier, out var binding)
@@ -402,7 +418,7 @@ internal partial class DefaultCoseSerializer
         )
             throw new ArgumentException(
                 "The algorithm is not a registered COSE content encryption algorithm.",
-                nameof(algorithm)
+                parameterName
             );
 
         return (binding, aead);

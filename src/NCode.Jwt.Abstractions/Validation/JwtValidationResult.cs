@@ -63,13 +63,14 @@ public sealed class JwtValidationResult
             DecodedJwt = decodedJwt,
             CreateClaimsIdentityAsync = async cancellationToken =>
                 await createClaimsIdentity(
-                    decodedJwt,
-                    propertyBag,
-                    authenticationType,
-                    nameClaimType,
-                    roleClaimType,
-                    cancellationToken
-                ),
+                        decodedJwt,
+                        propertyBag,
+                        authenticationType,
+                        nameClaimType,
+                        roleClaimType,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false),
         };
     }
 
@@ -148,6 +149,7 @@ public sealed class JwtValidationResult
     {
         if (!IsValid)
             throw new InvalidOperationException();
-        return ClaimsIdentityOrNull ??= await CreateClaimsIdentityAsync(cancellationToken);
+        return ClaimsIdentityOrNull ??= await CreateClaimsIdentityAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

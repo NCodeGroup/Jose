@@ -232,10 +232,13 @@ public class CoseHeaderPolicyTests
     public void ValidateWrite_IvOrPartialIv_Throws(int label)
     {
         var protectedHeaders = Map((label, CoseValue.FromByteString([0])));
+        var headers = new CoseHeaderArgument(protectedHeaders, Empty, "options");
 
-        Assert.Throws<ArgumentException>(() =>
-            CoseHeaderPolicy.ValidateWrite(protectedHeaders, Empty, 32)
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CoseHeaderPolicy.ValidateWrite(headers, 32)
         );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     [Theory]
@@ -244,10 +247,13 @@ public class CoseHeaderPolicyTests
     public void ValidateWrite_Countersignature_Throws(int label)
     {
         var unprotectedHeaders = Map((label, Value("4101")));
+        var headers = new CoseHeaderArgument(Empty, unprotectedHeaders, "options");
 
-        Assert.Throws<ArgumentException>(() =>
-            CoseHeaderPolicy.ValidateWrite(Empty, unprotectedHeaders, 32)
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CoseHeaderPolicy.ValidateWrite(headers, 32)
         );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     [Fact]
@@ -255,13 +261,15 @@ public class CoseHeaderPolicyTests
     {
         var protectedHeaders = Map((CoseHeaderLabels.KeyId, CoseValue.FromByteString([1])));
         var unprotectedHeaders = Map((CoseHeaderLabels.KeyId, CoseValue.FromByteString([1])));
+        var headers = new CoseHeaderArgument(protectedHeaders, unprotectedHeaders, "options");
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            CoseHeaderPolicy.ValidateWrite(protectedHeaders, unprotectedHeaders, 32)
+            CoseHeaderPolicy.ValidateWrite(headers, 32)
         );
 
         var inner = Assert.IsType<CoseException>(exception.InnerException);
         Assert.Equal(CoseFailureCodes.InvalidHeader, inner.FailureCode);
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

@@ -15,7 +15,7 @@ internal sealed class AssertionRequirementHandler : JwtValidationHandler<Asserti
         CancellationToken cancellationToken
     )
     {
-        if (await requirement.Assertion(context, cancellationToken))
+        if (await requirement.Assertion(context, cancellationToken).ConfigureAwait(false))
         {
             context.Succeed(requirement);
         }

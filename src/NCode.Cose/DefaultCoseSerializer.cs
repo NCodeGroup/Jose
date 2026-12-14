@@ -69,7 +69,7 @@ internal partial class DefaultCoseSerializer(
         ArgumentNullException.ThrowIfNull(map);
 
         foreach (var value in map.Values)
-            CborMapWriter.ValidateValue(value, Options.MaxNestingDepth - 1);
+            CborMapWriter.ValidateValue(value, Options.MaxNestingDepth - 1, nameof(map));
 
         return CborMapWriter.EncodeMap(map);
     }

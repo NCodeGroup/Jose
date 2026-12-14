@@ -131,7 +131,8 @@ internal sealed class DefaultJwtEncoder(
 
             encodedToken = await JoseSerializer
                 .CreateEncoder(signingOptions)
-                .EncodeAsync(valueToEncode, cancellationToken);
+                .EncodeAsync(valueToEncode, cancellationToken)
+                .ConfigureAwait(false);
 
             // the signed token becomes the content of the enclosing JWE, if any
             valueToEncode = encodedToken;
@@ -162,7 +163,8 @@ internal sealed class DefaultJwtEncoder(
 
             encodedToken = await JoseSerializer
                 .CreateEncoder(encryptingOptions)
-                .EncodeAsync(valueToEncode, cancellationToken);
+                .EncodeAsync(valueToEncode, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         if (encodedToken == null)

@@ -113,7 +113,7 @@ public static class JwtValidationParametersDiscoveryExtensions
         IReadOnlyCollection<SecretKey> keys;
         try
         {
-            keys = await source.GetKeysAsync(keyId, cancellationToken);
+            keys = await source.GetKeysAsync(keyId, cancellationToken).ConfigureAwait(false);
         }
         catch (DiscoveryException exception)
         {
@@ -194,7 +194,7 @@ public static class JwtValidationParametersDiscoveryExtensions
         IReadOnlyCollection<SecretKey> keys;
         try
         {
-            keys = await source.GetKeysAsync(keyId, cancellationToken);
+            keys = await source.GetKeysAsync(keyId, cancellationToken).ConfigureAwait(false);
         }
         catch (DiscoveryException exception)
         {

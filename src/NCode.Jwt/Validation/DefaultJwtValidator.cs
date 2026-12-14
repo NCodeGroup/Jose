@@ -175,20 +175,22 @@ internal sealed class DefaultJwtValidator(
             if (joseToken.ProtectionType == JoseProtectionTypes.Jwe)
             {
                 decodedJwt = await DecodeNestedAsync(
-                    joseToken,
-                    parameters,
-                    propertyBag,
-                    cancellationToken
-                );
+                        joseToken,
+                        parameters,
+                        propertyBag,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
             }
             else
             {
                 decodedJwt = await DecodeSignedAsync(
-                    joseToken,
-                    parameters,
-                    propertyBag,
-                    cancellationToken
-                );
+                        joseToken,
+                        parameters,
+                        propertyBag,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
             }
 
             var context = new JwtValidationContext(
@@ -202,7 +204,7 @@ internal sealed class DefaultJwtValidator(
 
             foreach (var handler in Handlers)
             {
-                await handler.HandleAsync(context, cancellationToken);
+                await handler.HandleAsync(context, cancellationToken).ConfigureAwait(false);
             }
 
             if (!context.HasSucceeded)
@@ -382,10 +384,11 @@ internal sealed class DefaultJwtValidator(
         );
         var narrowedDecryptionKeys = NarrowByKeyId(header, filteredDecryptionKeys);
         var (enclosedToken, decryptionKey) = await DecryptAsync(
-            encryptedToken,
-            narrowedDecryptionKeys,
-            cancellationToken
-        );
+                encryptedToken,
+                narrowedDecryptionKeys,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var signedToken = ParseCompact(enclosedToken);
         if (signedToken.ProtectionType != JoseProtectionTypes.Jws)
@@ -394,11 +397,12 @@ internal sealed class DefaultJwtValidator(
         }
 
         var decodedJwt = await DecodeSignedAsync(
-            signedToken,
-            parameters,
-            propertyBag,
-            cancellationToken
-        );
+                signedToken,
+                parameters,
+                propertyBag,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return new DecodedJwt(signedToken, decodedJwt.Payload, decodedJwt.SigningKey)
         {
@@ -442,11 +446,12 @@ internal sealed class DefaultJwtValidator(
         }
 
         var validationKeys = await ResolveValidationKeysAsync(
-            signedToken,
-            parameters,
-            propertyBag,
-            cancellationToken
-        );
+                signedToken,
+                parameters,
+                propertyBag,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         var filteredValidationKeys = FilterKeys(
             validationKeys,
@@ -455,10 +460,11 @@ internal sealed class DefaultJwtValidator(
             parameters.ClockSkew
         );
         var (payload, secretKey) = await DeserializePayloadAsync(
-            signedToken,
-            filteredValidationKeys,
-            cancellationToken
-        );
+                signedToken,
+                filteredValidationKeys,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return new DecodedJwt(signedToken, payload, secretKey);
     }
@@ -552,11 +558,12 @@ internal sealed class DefaultJwtValidator(
         if (parameters.ResolveValidationKeysAsync is { } resolve)
         {
             return await resolve(
-                joseToken,
-                propertyBag,
-                SecretKeyCollectionProvider,
-                cancellationToken
-            );
+                    joseToken,
+                    propertyBag,
+                    SecretKeyCollectionProvider,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
         }
 
         if (parameters.ValidationKeys is { } explicitKeys)
@@ -619,7 +626,8 @@ internal sealed class DefaultJwtValidator(
         {
             try
             {
-                var result = await decode(joseToken, attemptedKey, cancellationToken);
+                var result = await decode(joseToken, attemptedKey, cancellationToken)
+                    .ConfigureAwait(false);
 
                 return (result, attemptedKey);
             }

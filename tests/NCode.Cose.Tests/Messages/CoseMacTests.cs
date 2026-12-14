@@ -144,13 +144,15 @@ public class CoseMacTests
             )
         );
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac(
                 Content,
                 new CoseRecipients(CoseAlgorithms.HmacSha256, [direct, wrap]),
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("recipients", exception.ParamName);
     }
 
     [Fact]
@@ -193,7 +195,9 @@ public class CoseMacTests
     {
         await using var host = new CoseTestHost(options => options.MaxRecipients = 1);
 
-        Assert.Throws<ArgumentException>(() => EncodeTwoKeyWrapRecipients(host));
+        var exception = Assert.Throws<ArgumentException>(() => EncodeTwoKeyWrapRecipients(host));
+
+        Assert.Equal("recipients", exception.ParamName);
     }
 
     [Fact]
@@ -202,7 +206,7 @@ public class CoseMacTests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "short");
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac(
                 Content,
                 new CoseRecipients(
@@ -212,6 +216,8 @@ public class CoseMacTests
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("recipients", exception.ParamName);
     }
 
     [Fact]
@@ -220,7 +226,7 @@ public class CoseMacTests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeMac(
                 Content,
                 new CoseRecipients(
@@ -230,6 +236,67 @@ public class CoseMacTests
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("recipients", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeMac_ContentAlgorithmNotAMac_ThrowsNamingRecipients()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac(
+                Content,
+                Direct(host, CoseAlgorithms.Es256),
+                new CoseEncodingOptions()
+            )
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeMac_RecipientAlgorithmHeader_ThrowsNamingRecipients()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey, "k");
+        var recipient = new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))
+        {
+            UnprotectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(-6),
+            },
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac(
+                Content,
+                new CoseRecipients(CoseAlgorithms.HmacSha256, [recipient]),
+                new CoseEncodingOptions()
+            )
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeMac_CallerAlgorithmHeader_ThrowsNamingOptions()
+    {
+        await using var host = new CoseTestHost();
+        var options = new CoseEncodingOptions
+        {
+            ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(5),
+            },
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac(Content, Direct(host, CoseAlgorithms.HmacSha256), options)
+        );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

@@ -237,7 +237,7 @@ public class CoseSignTests
     {
         await using var host = new CoseTestHost();
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [],
@@ -245,6 +245,8 @@ public class CoseSignTests
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("signers", exception.ParamName);
     }
 
     [Fact]
@@ -257,7 +259,7 @@ public class CoseSignTests
         );
         var signer = new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256));
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [signer, signer],
@@ -265,6 +267,84 @@ public class CoseSignTests
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("signers", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeSign_SignerWithAMacAlgorithm_ThrowsNamingSigners()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
+        var signer = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.HmacSha256));
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSignAsync(
+                Content,
+                [signer],
+                new CoseEncodingOptions(),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("signers", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeSign_SignerAlgorithmHeader_ThrowsNamingSigners()
+    {
+        await using var host = new CoseTestHost();
+        var ecKey = host.KeyFactory.CreateEcc(
+            new KeyMetadata(),
+            ECDsa.Create(ECCurve.NamedCurves.nistP256)
+        );
+        var signer = new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256))
+        {
+            ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(-7),
+            },
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSignAsync(
+                Content,
+                [signer],
+                new CoseEncodingOptions(),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("signers", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeSign_BodyAlgorithmHeader_ThrowsNamingOptions()
+    {
+        await using var host = new CoseTestHost();
+        var ecKey = host.KeyFactory.CreateEcc(
+            new KeyMetadata(),
+            ECDsa.Create(ECCurve.NamedCurves.nistP256)
+        );
+        var signer = new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256));
+        var options = new CoseEncodingOptions
+        {
+            ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(-7),
+            },
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSignAsync(
+                Content,
+                [signer],
+                options,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

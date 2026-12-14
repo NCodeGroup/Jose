@@ -85,7 +85,7 @@ public class CoseEncryptTests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.EncodeEncrypt(
                 Content,
                 new CoseRecipients(
@@ -95,6 +95,8 @@ public class CoseEncryptTests
                 new CoseEncodingOptions()
             )
         );
+
+        Assert.Equal("recipients", exception.ParamName);
     }
 
     [Fact]
@@ -183,7 +185,9 @@ public class CoseEncryptTests
     {
         await using var host = new CoseTestHost(options => options.MaxRecipients = 1);
 
-        Assert.Throws<ArgumentException>(() => EncodeTwoRecipients(host));
+        var exception = Assert.Throws<ArgumentException>(() => EncodeTwoRecipients(host));
+
+        Assert.Equal("recipients", exception.ParamName);
     }
 
     [Fact]
@@ -226,6 +230,77 @@ public class CoseEncryptTests
             }
         );
         Assert.Equal(Content, decrypted.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task EncodeEncrypt_ContentAlgorithmNotAContentEncryption_ThrowsNamingRecipients()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt(
+                Content,
+                new CoseRecipients(
+                    CoseAlgorithms.HmacSha256,
+                    [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
+                ),
+                new CoseEncodingOptions()
+            )
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeEncrypt_RecipientAlgorithmHeader_ThrowsNamingRecipients()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "k");
+        var recipient = new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))
+        {
+            UnprotectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(-6),
+            },
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt(
+                Content,
+                new CoseRecipients(CoseAlgorithms.A128Gcm, [recipient]),
+                new CoseEncodingOptions()
+            )
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeEncrypt_CallerAlgorithmHeader_ThrowsNamingOptions()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "k");
+        var options = new CoseEncodingOptions
+        {
+            ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(1),
+            },
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt(
+                Content,
+                new CoseRecipients(
+                    CoseAlgorithms.A128Gcm,
+                    [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
+                ),
+                options
+            )
+        );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

@@ -12,19 +12,20 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Signs content as a COSE_Sign1 with ES256, writes the verification key as a COSE_Key and reads it back, and
-/// verifies the message with the key read (ADR-1647).
+/// Signs content as a COSE_Sign1 with ES256, writes the verification key as a COSE_Key and reads it back, verifies the
+/// message with the key read, and has a second key countersign the message and verifies that countersignature
+/// (ADR-1647, ADR-1655).
 /// </summary>
 internal static class CoseRoundTrip
 {
     /// <summary>
-    /// Signs and verifies the COSE message.
+    /// Signs, verifies and countersigns the COSE message.
     /// </summary>
     /// <param name="services">The services that hold the COSE serializer, the COSE_Key converter and the key
     /// factory.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
-    /// <returns><see langword="true"/> when the message verifies and its content is the signed one; otherwise,
-    /// <see langword="false"/>.</returns>
+    /// <returns><see langword="true"/> when the message verifies, its content is the signed one and its countersignature
+    /// verifies; otherwise, <see langword="false"/>.</returns>
     public static async ValueTask<bool> RunAsync(
         IServiceProvider services,
         CancellationToken cancellationToken
@@ -54,7 +55,29 @@ internal static class CoseRoundTrip
             }
         );
 
+        using var notaryEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var notaryKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-notary" }, notaryEcdsa);
+        var notaryPublicKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-notary" },
+            notaryEcdsa
+        );
+        var countersigned = await serializer.CountersignAsync(
+            message,
+            new CoseSigner(new CoseCredentials(notaryKey, CoseAlgorithms.Es256)),
+            new CoseCountersigningOptions(),
+            cancellationToken
+        );
+        var results = serializer.VerifyCountersignatures(
+            countersigned,
+            new CoseCountersignatureParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = [notaryPublicKey],
+            }
+        );
+
         return verified.MessageType == CoseMessageType.Sign1
-            && verified.Content.Span.SequenceEqual(content);
+            && verified.Content.Span.SequenceEqual(content)
+            && results is [{ IsVerified: true }];
     }
 }

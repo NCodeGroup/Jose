@@ -35,9 +35,12 @@ public sealed class SdJwtVerificationParameters
 
     /// <summary>
     /// Gets the octets of the Type Metadata document of the credential's <c>vct</c> as the caller retrieved them, or
-    /// <c>null</c> when the caller has none. Under a profile that requires <c>vct</c>, a credential that carries
-    /// <c>vct#integrity</c> is refused unless the octets match it. The document is never parsed, and it is ignored
-    /// when the credential carries no <c>vct#integrity</c>.
+    /// <c>null</c> when the caller has none. When the octets are given, a credential under a profile that requires
+    /// <c>vct</c> and that carries <c>vct#integrity</c> is refused unless they match it; when they are <c>null</c>, its
+    /// <c>vct#integrity</c> is checked for its form alone. The document is never parsed, and it is ignored when the
+    /// credential carries no <c>vct#integrity</c>. The verifier reads the octets during each call to
+    /// <see cref="ISdJwtVerifier.VerifyAsync"/> and keeps none of them, so they must stay unchanged until that call
+    /// completes.
     /// </summary>
     // See ADR-1653 decision 4.
     public ReadOnlyMemory<byte>? TypeMetadataDocument { get; init; }

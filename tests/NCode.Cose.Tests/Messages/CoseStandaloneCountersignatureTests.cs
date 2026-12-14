@@ -129,6 +129,24 @@ public class CoseStandaloneCountersignatureTests
         Assert.Equal("countersigner", exception.ParamName);
     }
 
+    [Fact]
+    public async Task CountersignStandaloneAsync_AtTheMaximum_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost(options => options.MaxCountersignatures = 1);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            CountersignStandaloneEd25519Async(
+                    host,
+                    CoseVectors.CountersignedMac0,
+                    new CoseCountersigningOptions(),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Equal("message", exception.ParamName);
+    }
+
     #endregion
 
     #region VerifyStandaloneCountersignature Tests
@@ -377,7 +395,7 @@ public class CoseStandaloneCountersignatureTests
     {
         await using var host = new CoseTestHost(options => options.MaxCountersignatures = 1);
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             Attach(
                 host,
                 CoseVectors.CountersignedMac0,
@@ -385,6 +403,8 @@ public class CoseStandaloneCountersignatureTests
                 CoseCountersignatureTarget.Message
             )
         );
+
+        Assert.Equal("message", exception.ParamName);
     }
 
     [Fact]

@@ -22,8 +22,9 @@ public interface IX509ChainKeyResolver
 {
     /// <summary>
     /// Resolves the key of a token from its <c>x5c</c> header parameter, and records the certificate's subject and URI
-    /// names in the property bag, for the verifier to bind the credential's <c>iss</c> to.
-    /// <c>UseX509CertificateChain</c> refuses the keys of a resolution that records none.
+    /// names in the property bag as an <see cref="X509ChainIssuer"/> under <see cref="X509ChainIssuer.PropertyKey"/>.
+    /// The <see cref="X509ChainIssuerRequirement"/> that <c>UseX509CertificateChain</c> adds binds the token's
+    /// <c>iss</c> to them, and fails a token whose resolution records none.
     /// </summary>
     /// <param name="token">The token whose header names the chain.</param>
     /// <param name="trustAnchors">The certificates the chain must build to; the caller owns and disposes them.</param>

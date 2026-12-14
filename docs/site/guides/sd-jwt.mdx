@@ -67,7 +67,7 @@ With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and s
 ```cs snippet=SiteSdJwtVcCertificateChain
 ```
 
-`UseX509CertificateChain` serves any `JwtValidationParameters`: it adds an `X509ChainIssuerRequirement`, so `IJwtValidator` binds the `iss` of every JWT whose key comes from `x5c`, an SD-JWT's or any other, and fails one whose `iss` isn't a URI name of the certificate with `invalid_issuer`. A resolver of your own records the certificate's names as an `X509ChainIssuer` under `X509ChainIssuer.PropertyKey`, or the token fails with `invalid_certificate`.
+`UseX509CertificateChain` serves any `JwtValidationParameters`: it adds an `X509ChainIssuerRequirement`, so `IJwtValidator` binds the `iss` of every JWT whose key comes from `x5c`, an SD-JWT's or any other, and fails one whose `iss` isn't a URI name of the certificate with `invalid_issuer`. A resolver of your own records the certificate's names as an `X509ChainIssuer` under `X509ChainIssuer.PropertyKey`, or the token fails with `invalid_certificate`, and builds the chain as the built-in one does with `X509AnchoredChain.TryBuild`.
 
 ## Check the credential's type
 

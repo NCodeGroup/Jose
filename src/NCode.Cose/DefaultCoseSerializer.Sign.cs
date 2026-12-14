@@ -7,6 +7,7 @@ using NCode.Cose.Cbor;
 using NCode.Cose.Keys;
 using NCode.Cose.Messages;
 using NCode.Jose.Algorithms;
+using NCode.Jose.Certificates;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cose;
@@ -190,10 +191,7 @@ internal partial class DefaultCoseSerializer
         if (parameters.ClockSkew < TimeSpan.Zero)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
 
-        CoseCertificateChainPolicy.ThrowIfUnsafe(
-            parameters.CertificateChainPolicy,
-            nameof(parameters)
-        );
+        X509AnchoredChain.ThrowIfUnsafe(parameters.CertificateChainPolicy, nameof(parameters));
 
         var parsed = CoseMessageReader.Read(message, parameters.UntaggedMessageType, Options);
         return parsed.MessageType switch

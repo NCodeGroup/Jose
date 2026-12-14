@@ -16,7 +16,6 @@ const NCode.Cose.CoseFailureCodes.UntrustedCertificate = "untrusted_certificate"
 const NCode.Cose.CoseHeaderLabels.Countersignature = 11 -> long
 const NCode.Cose.CoseHeaderLabels.Countersignature0 = 12 -> long
 const NCode.Cose.CoseHeaderLabels.X509Thumbprint = 34 -> long
-NCode.Cose.CoseCertificateChainPolicy
 NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.ProtectedChain = 1 -> NCode.Cose.CoseCertificateHeaders
@@ -95,6 +94,5 @@ NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.I
 override NCode.Cose.CoseCountersignatureTarget.Equals(object? obj) -> bool
 override NCode.Cose.CoseCountersignatureTarget.GetHashCode() -> int
 override NCode.Cose.CoseCountersignatureTarget.ToString() -> string!
-static NCode.Cose.CoseCertificateChainPolicy.ThrowIfUnsafe(System.Security.Cryptography.X509Certificates.X509ChainPolicy? policy, string! paramName) -> void
 static NCode.Cose.CoseCountersignatureTarget.Message.get -> NCode.Cose.CoseCountersignatureTarget!
 static NCode.Cose.CoseCountersignatureTarget.Signature(int index) -> NCode.Cose.CoseCountersignatureTarget!

@@ -17,21 +17,29 @@ public class TokenStatusListTests
     [InlineData(16)]
     public void Constructor_WhenBitsIsNotSupported_Throws(int bits)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TokenStatusList(bits));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new TokenStatusList(bits));
+
+        Assert.Equal("bits", exception.ParamName);
     }
 
     [Fact]
     public void Constructor_WhenCountIsNegative_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TokenStatusList(1, -1));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new TokenStatusList(1, -1)
+        );
+
+        Assert.Equal("count", exception.ParamName);
     }
 
     [Fact]
     public void Constructor_WhenCountNeedsMoreBytesThanAnArrayCanHold_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             new TokenStatusList(8, (long)Array.MaxLength + 1)
         );
+
+        Assert.Equal("count", exception.ParamName);
     }
 
     [Fact]
@@ -93,7 +101,9 @@ public class TokenStatusListTests
     {
         var list = new TokenStatusList(2);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(4));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(4));
+
+        Assert.Equal("status", exception.ParamName);
     }
 
     #endregion
@@ -152,7 +162,9 @@ public class TokenStatusListTests
     {
         var list = new TokenStatusList(1, 4);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => list.SetStatus(0, 2));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => list.SetStatus(0, 2));
+
+        Assert.Equal("status", exception.ParamName);
     }
 
     [Theory]
@@ -162,9 +174,11 @@ public class TokenStatusListTests
     {
         var list = new TokenStatusList(1, 4);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             list.SetStatus(index, TokenStatuses.Invalid)
         );
+
+        Assert.Equal("index", exception.ParamName);
     }
 
     #endregion
@@ -186,7 +200,9 @@ public class TokenStatusListTests
     {
         var list = new TokenStatusList(1, 4);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => list.GetStatus(-1));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => list.GetStatus(-1));
+
+        Assert.Equal("index", exception.ParamName);
     }
 
     #endregion
@@ -372,9 +388,11 @@ public class TokenStatusListTests
             BinaryTextFormat.HexUpper
         );
 
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             TokenStatusList.Decompress(1, compressed, 0)
         );
+
+        Assert.Equal("maxDecompressedSizeBytes", exception.ParamName);
     }
 
     #endregion

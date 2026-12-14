@@ -24,9 +24,11 @@ public class StatusListReferenceTests
     [Fact]
     public void Constructor_WhenIndexIsNegative_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             new StatusListReference(-1, "https://example.com/statuslists/1")
         );
+
+        Assert.Equal("index", exception.ParamName);
     }
 
     [Theory]
@@ -34,7 +36,9 @@ public class StatusListReferenceTests
     [InlineData("")]
     public void Constructor_WhenUriIsNullOrEmpty_Throws(string? uri)
     {
-        Assert.ThrowsAny<ArgumentException>(() => new StatusListReference(0, uri!));
+        var exception = Assert.ThrowsAny<ArgumentException>(() => new StatusListReference(0, uri!));
+
+        Assert.Equal("uri", exception.ParamName);
     }
 
     #endregion

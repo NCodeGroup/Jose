@@ -30,4 +30,9 @@ internal readonly record struct DocumentRequest(
     /// <see cref="DiscoveryOptions.MaxResponseSizeBytes"/>.
     /// </summary>
     public int? MaxResponseSizeBytes { get; init; }
+
+    /// <summary>
+    /// Gets the most redirects the fetch follows, each to an address it vets again; zero, the default, follows none.
+    /// </summary>
+    public int MaxRedirects { get; init; }
 }

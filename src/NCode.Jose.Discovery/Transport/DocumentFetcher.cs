@@ -133,7 +133,6 @@ internal class DocumentFetcher(
         CancellationToken cancellationToken
     )
     {
-        var address = request.Address;
         var clientName = request.ClientName
             ?? (
                 request.AllowPrivateNetwork
@@ -142,10 +141,43 @@ internal class DocumentFetcher(
             );
         using var client = HttpClientFactory.CreateClient(clientName);
 
-        using var message = CreateMessage(request);
-        using var response = await SendAsync(client, message, address, cancellationToken)
-            .ConfigureAwait(false);
+        var address = request.Address;
 
+        // See ADR-1676 decision 3: a fetch follows at most MaxRedirects redirects, each to an address it vets again.
+        for (var redirects = 0; ; redirects++)
+        {
+            using var message = CreateMessage(request, address);
+            using var response = await SendAsync(client, message, address, cancellationToken)
+                .ConfigureAwait(false);
+            var status = (int)response.StatusCode;
+            if (IsFollowedRedirect(status) && redirects < request.MaxRedirects)
+            {
+                address = ReadRedirectTarget(response, address, status);
+                continue;
+            }
+
+            return await ReadAnswerAsync(request, response, address, settings, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Checks the final answer of a fetch and reads its body.
+    /// </summary>
+    /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <param name="response">The answer that is not followed any further.</param>
+    /// <param name="address">The address that answered, for messages.</param>
+    /// <param name="settings">The discovery options that bound the fetch.</param>
+    /// <param name="cancellationToken">The token that covers the caller's cancellation and the total timeout.</param>
+    /// <returns>The body with its bounded lifetime, or a not-modified answer.</returns>
+    private static async ValueTask<FetchedContent> ReadAnswerAsync(
+        DocumentRequest request,
+        HttpResponseMessage response,
+        Uri address,
+        DiscoveryOptions settings,
+        CancellationToken cancellationToken
+    )
+    {
         var lifetime = DocumentLifetime.Compute(response, settings);
         var status = (int)response.StatusCode;
         if (status == 304 && request.ETag is not null)
@@ -155,11 +187,11 @@ internal class DocumentFetcher(
 
         if (status is >= 300 and <= 399 and not 304)
         {
-            throw CreateFailure(
-                address,
-                $"answered {status}, a redirect that is never followed",
-                DiscoveryFailureCodes.RedirectRefused
-            );
+            var refusal =
+                request.MaxRedirects == 0
+                    ? $"answered {status}, a redirect that is never followed"
+                    : $"answered {status}, a redirect that is not followed";
+            throw CreateFailure(address, refusal, DiscoveryFailureCodes.RedirectRefused);
         }
 
         if (status != 200)
@@ -188,10 +220,11 @@ internal class DocumentFetcher(
     /// Creates the <c>GET</c> request: one <c>Accept</c> per media type and <c>If-None-Match</c> for the held copy.
     /// </summary>
     /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <param name="address">The address to send the request to: the fetch's, or a redirect's target.</param>
     /// <returns>The request message, which the caller disposes.</returns>
-    private static HttpRequestMessage CreateMessage(DocumentRequest request)
+    private static HttpRequestMessage CreateMessage(DocumentRequest request, Uri address)
     {
-        var message = new HttpRequestMessage(HttpMethod.Get, request.Address);
+        var message = new HttpRequestMessage(HttpMethod.Get, address);
         foreach (var mediaType in request.MediaTypes)
         {
             var accept = new MediaTypeWithQualityHeaderValue(mediaType);
@@ -204,6 +237,40 @@ internal class DocumentFetcher(
         }
 
         return message;
+    }
+
+    /// <summary>
+    /// Determines whether a status is a redirect that a fetch may follow.
+    /// </summary>
+    /// <param name="status">The status code of the answer.</param>
+    /// <returns><see langword="true"/> for a 301, 302, 303, 307 or 308.</returns>
+    private static bool IsFollowedRedirect(int status) => status is 301 or 302 or 303 or 307 or 308;
+
+    /// <summary>
+    /// Reads the address a redirect names and vets it as a fetch address.
+    /// </summary>
+    /// <param name="response">The redirect answer.</param>
+    /// <param name="address">The address that answered, which resolves a relative location.</param>
+    /// <param name="status">The status code of the answer.</param>
+    /// <returns>The address to fetch next.</returns>
+    /// <exception cref="DiscoveryException">The location is missing or is no absolute https address without user
+    /// information or a fragment.</exception>
+    private static Uri ReadRedirectTarget(HttpResponseMessage response, Uri address, int status)
+    {
+        if (response.Headers.Location is { } location)
+        {
+            var resolved = location.IsAbsoluteUri ? location : new Uri(address, location);
+            if (DiscoveryAddress.TryParse(resolved.AbsoluteUri, out var target))
+            {
+                return target;
+            }
+        }
+
+        throw CreateFailure(
+            address,
+            $"answered {status}, a redirect to no absolute https address without user information or a fragment",
+            DiscoveryFailureCodes.RedirectRefused
+        );
     }
 
     /// <summary>

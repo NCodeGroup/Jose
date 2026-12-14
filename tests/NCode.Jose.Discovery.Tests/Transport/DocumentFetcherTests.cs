@@ -80,6 +80,17 @@ public class DocumentFetcherTests : IAsyncLifetime
         return new HttpResponseMessage(status);
     }
 
+    private static HttpResponseMessage CreateRedirect(HttpStatusCode status, string? location)
+    {
+        var response = new HttpResponseMessage(status);
+        if (location is not null)
+        {
+            response.Headers.Location = new Uri(location, UriKind.RelativeOrAbsolute);
+        }
+
+        return response;
+    }
+
     private async ValueTask<DiscoveryException> FetchFailureAsync(
         DocumentRequest request,
         CancellationToken cancellationToken
@@ -481,6 +492,67 @@ public class DocumentFetcherTests : IAsyncLifetime
         );
 
         Assert.Equal(DiscoveryFailureCodes.ResponseTooLarge, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenRedirectsAreAllowed_FollowsTheLocationToTheAnswer()
+    {
+        DefaultStub.Enqueue(CreateRedirect(HttpStatusCode.Found, "/lists/1"));
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(KeySetJson));
+        var request = CreateRequest() with { MaxRedirects = 1 };
+
+        var fetched = await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.False(fetched.NotModified);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+        var followed = DefaultStub.Requests[1];
+        Assert.Equal(new Uri("https://issuer.example/lists/1"), followed.RequestUri);
+        Assert.Equal(
+            "application/jwk-set+json, application/json",
+            followed.Headers.Accept.ToString()
+        );
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenRedirectsPassTheLimit_ThrowsRedirectRefused()
+    {
+        DefaultStub.Enqueue(
+            CreateRedirect(HttpStatusCode.TemporaryRedirect, "https://issuer.example/a")
+        );
+        DefaultStub.Enqueue(
+            CreateRedirect(HttpStatusCode.TemporaryRedirect, "https://issuer.example/b")
+        );
+        var request = CreateRequest() with { MaxRedirects = 1 };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchContentAsync(request, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.RedirectRefused, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/a answered 307, a redirect that is not followed.",
+            exception.Message
+        );
+    }
+
+    [Theory]
+    [InlineData("http://issuer.example/lists/1")]
+    [InlineData("https://user@issuer.example/lists/1")]
+    [InlineData("https://issuer.example/lists/1#part")]
+    [InlineData(null)]
+    public async Task FetchContentAsync_WhenTheRedirectNamesNoAcceptableAddress_ThrowsRedirectRefused(
+        string? location
+    )
+    {
+        DefaultStub.Enqueue(CreateRedirect(HttpStatusCode.MovedPermanently, location));
+        var request = CreateRequest() with { MaxRedirects = 3 };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchContentAsync(request, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.RedirectRefused, exception.FailureCode);
+        Assert.Single(DefaultStub.Requests);
     }
 
     #endregion

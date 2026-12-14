@@ -80,5 +80,37 @@ public class CwtValidationResultTests
         Assert.Equal("exception", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Fail_ExceptionWithoutCode_ThrowsArgumentException(string? failureCode)
+    {
+        var exception = Assert.ThrowsAny<ArgumentException>(() =>
+            CwtValidationResult.Fail(
+                failureCode!,
+                "The status was not checked.",
+                new InvalidOperationException()
+            )
+        );
+
+        Assert.Equal("failureCode", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Fail_ExceptionWithoutReason_ThrowsArgumentException(string? failureReason)
+    {
+        var exception = Assert.ThrowsAny<ArgumentException>(() =>
+            CwtValidationResult.Fail(
+                CwtValidationFailureCodes.StatusListUnavailable,
+                failureReason!,
+                new InvalidOperationException()
+            )
+        );
+
+        Assert.Equal("failureReason", exception.ParamName);
+    }
+
     #endregion
 }

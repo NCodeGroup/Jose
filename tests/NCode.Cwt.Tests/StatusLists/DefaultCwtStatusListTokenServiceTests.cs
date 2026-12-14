@@ -121,6 +121,34 @@ public class DefaultCwtStatusListTokenServiceTests
             cancellationToken
         );
 
+    /// <summary>
+    /// Signs a status list token whose claims are given whole, so a test can leave out a claim the issuer always
+    /// writes, such as <c>iat</c>.
+    /// </summary>
+    /// <param name="host">The test host whose private key signs the token.</param>
+    /// <param name="claims">Every claim of the token.</param>
+    /// <param name="cancellationToken">A token that cancels the signing.</param>
+    /// <returns>The encoded token.</returns>
+    private static ValueTask<byte[]> SignListClaimsAsync(
+        CwtTestHost host,
+        Dictionary<CoseLabel, CoseValue> claims,
+        CancellationToken cancellationToken
+    ) =>
+        host.Serializer.EncodeSign1Async(
+            host.Serializer.EncodeMap(claims),
+            new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            new CoseEncodingOptions
+            {
+                ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CoseHeaderLabels.Type] = CoseValue.FromTextString(
+                        StatusListToken.CwtMediaType
+                    ),
+                },
+            },
+            cancellationToken
+        );
+
     private static Dictionary<CoseLabel, CoseValue> CreateValidClaims()
     {
         var compressed = Compress(CreateOneBitExample());
@@ -415,6 +443,30 @@ public class DefaultCwtStatusListTokenServiceTests
     }
 
     [Fact]
+    public async Task ReadAsync_WhenThereIsNoIatClaim_FailsWithInvalidLifetime()
+    {
+        await using var host = new CwtTestHost();
+        var claims = CreateValidClaims();
+        claims[CwtClaimKeys.Issuer] = CoseValue.FromTextString(Issuer);
+        claims[CwtClaimKeys.Subject] = CoseValue.FromTextString(Uri);
+        claims[CwtClaimKeys.ExpirationTime] = CoseValue.FromInt64(
+            CwtTestHost.StartTime.AddDays(1).ToUnixTimeSeconds()
+        );
+        var token = await SignListClaimsAsync(host, claims, CancellationToken.None);
+
+        var exception = await ReadFailureAsync(
+            host,
+            token,
+            Uri,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            CancellationToken.None
+        );
+
+        Assert.Equal(CwtValidationFailureCodes.InvalidLifetime, exception.FailureCode);
+        Assert.Equal("The status list token has no 'iat' claim.", exception.Message);
+    }
+
+    [Fact]
     public async Task ReadAsync_WhenBitsIsNotSupported_FailsWithInvalidStatusList()
     {
         await using var host = new CwtTestHost();
@@ -523,6 +575,10 @@ public class DefaultCwtStatusListTokenServiceTests
         );
 
         Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "The TokenType of the parameters of a status list token must be 'application/statuslist+cwt'.",
+            exception.Message
+        );
     }
 
     [Fact]

@@ -122,4 +122,11 @@ public sealed class CwtValidationParameters
     /// policy obeys the rules of <see cref="CoseVerificationParameters.CertificateChainPolicy"/>.
     /// </summary>
     public X509ChainPolicy? CertificateChainPolicy { get; init; }
+
+    /// <summary>
+    /// Gets the check of the token's status in a Token Status List, which runs after every other rule, or <c>null</c>
+    /// to check no status. With a check, a token without a <c>status</c> claim that names its status list is refused.
+    /// </summary>
+    // See ADR-1666.
+    public CwtTokenStatusCheck? TokenStatusCheck { get; init; }
 }

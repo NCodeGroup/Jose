@@ -74,17 +74,6 @@ public sealed class SecurityEventTokenBuilder
     }
 
     /// <summary>
-    /// Determines whether a subject identifier holds a non-empty string <c>format</c> member (<c>RFC 9493</c> §3).
-    /// </summary>
-    /// <param name="subjectIdentifier">The members of the subject identifier.</param>
-    /// <returns><see langword="true"/> when the identifier names its format; otherwise, <see langword="false"/>.</returns>
-    private static bool HasFormat(IReadOnlyDictionary<string, object> subjectIdentifier) =>
-        subjectIdentifier.TryGetValue(
-            SecurityEventTokenClaimExtensions.SubjectIdentifierFormatMember,
-            out var format
-        ) && format is string { Length: > 0 };
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="SecurityEventTokenBuilder"/> class with the credentials and the
     /// claims that <c>RFC 8417</c> §2.2 requires, which it copies once.
     /// </summary>
@@ -260,7 +249,10 @@ public sealed class SecurityEventTokenBuilder
         if (TransactionId is { Length: 0 })
             throw new InvalidOperationException("The transaction identifier is empty.");
 
-        if (SubjectIdentifier is { } subjectIdentifier && !HasFormat(subjectIdentifier))
+        if (
+            SubjectIdentifier is { } subjectIdentifier
+            && !SubjectIdentifierFormat.IsPresent(subjectIdentifier)
+        )
             throw new InvalidOperationException(
                 "The subject identifier has no non-empty string 'format' member."
             );

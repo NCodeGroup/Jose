@@ -17,11 +17,6 @@ namespace NCode.Jwt.Profiles;
 [PublicAPI]
 public static class SecurityEventTokenClaimExtensions
 {
-    /// <summary>
-    /// The name of the member that a subject identifier holds its format in (<c>RFC 9493</c> §3).
-    /// </summary>
-    internal const string SubjectIdentifierFormatMember = "format";
-
     /// <param name="decodedJwt">The <see cref="DecodedJwt"/> instance.</param>
     extension(DecodedJwt decodedJwt)
     {
@@ -149,12 +144,7 @@ public static class SecurityEventTokenClaimExtensions
                 return null;
             }
 
-            if (
-                claim.ValueKind != JsonValueKind.Object
-                || !claim.TryGetProperty(SubjectIdentifierFormatMember, out var format)
-                || format.ValueKind != JsonValueKind.String
-                || format.ValueEquals(string.Empty)
-            )
+            if (!SubjectIdentifierFormat.IsPresent(claim))
             {
                 throw new InvalidOperationException(
                     "The 'sub_id' claim is not a JSON object with a non-empty string 'format' member."

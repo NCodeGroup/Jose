@@ -111,6 +111,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Authenticate clients with JWT assertions](https://jose.ncode.io/guides/authenticate-clients-with-jwt-assertions/): a `private_key_jwt` or `client_secret_jwt` client assertion created with one builder and validated at the authorization server with one call, under RFC 7523 as RFC 10070 updates it, and used once through the replay requirement.
 
+### Issue and validate security event tokens
+
+[Issue and validate security event tokens](https://jose.ncode.io/guides/issue-and-validate-security-event-tokens/): a security event token (RFC 8417, with RFC 9493's `sub_id`) or an OpenID Connect back-channel logout token issued with one builder and validated with one call, its events read by their type.
+
 ### Fetch a remote key set
 
 [Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.

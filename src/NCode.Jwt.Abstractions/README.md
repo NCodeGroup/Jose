@@ -15,6 +15,11 @@ token (OpenID Connect Core 1.0 §3.1.3.7). `ClientAssertionBuilder` and `Validat
 JWT client assertion (RFC 7523 as RFC 10070 updates it), which a client sends with the `client_assertion_type`
 `ClientAssertionTypes.JwtBearer`.
 
+For security events, `SecurityEventTokenBuilder` and `ValidateSecurityEventToken` issue and validate a security event
+token (RFC 8417, with RFC 9493's `sub_id`), whose events `TryGetSecurityEvent` reads by their type, and
+`LogoutTokenBuilder` and `ValidateLogoutToken` an OpenID Connect back-channel logout token, through
+`SecurityEventsRequirement`, `AnyRequiredClaimRequirement` and `ProhibitedClaimRequirement`.
+
 For the Token Status List, `StatusListTokenBuilder` and `ValidateStatusListToken` issue and validate a status list token
 in JWT form and `IJwtStatusListTokenReader` reads its list, and `ValidateTokenStatus` adds `TokenStatusRequirement`,
 which refuses a token whose status in its list isn't accepted.

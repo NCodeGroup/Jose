@@ -132,7 +132,8 @@ internal class DefaultCwtValidator(
 
         try
         {
-            return await ValidateCoreAsync(token, parameters, cancellationToken);
+            return await ValidateCoreAsync(token, parameters, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (CoseException exception)
         {
@@ -382,7 +383,7 @@ internal class DefaultCwtValidator(
     {
         var resolver = parameters.ResolveValidationKeysAsync
             ?? throw new InvalidOperationException("No validation key source is available.");
-        return await resolver(info, cancellationToken) ?? [];
+        return await resolver(info, cancellationToken).ConfigureAwait(false) ?? [];
     }
 
     private static CwtValidationResult? CheckAudience(

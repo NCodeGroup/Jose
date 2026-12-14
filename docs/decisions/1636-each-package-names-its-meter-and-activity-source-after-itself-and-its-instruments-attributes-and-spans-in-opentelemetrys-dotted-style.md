@@ -1,6 +1,6 @@
 # 1636. Each package names its meter and activity source after itself, and its instruments, attributes and spans in OpenTelemetry's dotted style
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1655)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 

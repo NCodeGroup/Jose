@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
-- **Amends:** 1409
+- **Amends:** 1409, 1636, 1637
 
 ## Context
 
@@ -50,9 +50,16 @@ countersignature of a message as verified with the caller's key or failed with a
    fails. A malformed message, too many countersignatures or missing detached content fails the whole call.
 7. **Limits.** `CoseOptions.MaxCountersignatures`, 16 by default, bounds every countersignature at every layer and
    depth: a message past it is `limit_exceeded` before any is verified, and writing one past it is refused.
-8. **Telemetry.** `ncode.cose.countersign` and `ncode.cose.verify_countersignatures` record each call
-   ([ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md));
-   a failed countersignature is in the result, not the outcome.
+8. **Telemetry.** Two rows join the table of
+   [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)
+   decision 1, each with its span: `ncode.cose.countersign.duration`, recorded around `CountersignAsync` and
+   `CountersignAbbreviatedAsync` with the countersigner's `ncode.cose.algorithm` and the message's
+   `ncode.cose.message_type`, and `ncode.cose.verify_countersignatures.duration`, recorded around
+   `VerifyCountersignatures` with the message's `ncode.cose.algorithm` and `ncode.cose.message_type`. A failed
+   countersignature is in the result, not the outcome. The second operation is a verb and its object joined by `_`,
+   as the words of one element are in
+   [ADR-1636](1636-each-package-names-its-meter-and-activity-source-after-itself-and-its-instruments-attributes-and-spans-in-opentelemetrys-dotted-style.md)
+   decision 3, since `verify` alone is `Verify`'s.
 
 ## Options considered
 
@@ -67,6 +74,9 @@ countersignature of a message as verified with the caller's key or failed with a
 ## Consequences
 
 - A notary countersigns any COSE message it receives, and a verifier checks each countersignature on its own.
+- RFC 9338 A.3.1 is refused as published, since its ECDH-ES recipient has a protected bucket (ADR-1409 decision 5);
+  its countersignature verifies once that recipient is one the reader accepts, which the countersignature doesn't
+  cover.
 - Smell: verifying label 7 or 9, a countersignature verified against a layer other than its own, or a rewrite that
   changes a protected bucket, content, signature, tag or ciphertext.
 

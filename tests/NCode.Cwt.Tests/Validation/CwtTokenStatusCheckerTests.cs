@@ -318,5 +318,58 @@ public sealed class CwtTokenStatusCheckerTests : IDisposable
         Assert.Equal(expectedCode, result?.FailureCode);
     }
 
+    [Theory]
+    [InlineData(
+        "A16B7374617475735F6C697374A3636964780063757269782468747470733A2F2F6973737565722E6578616D706C652F7374617475736C697374732F316365787401"
+    )]
+    [InlineData(
+        "A263657874016B7374617475735F6C697374A2636964780063757269782468747470733A2F2F6973737565722E6578616D706C652F7374617475736C697374732F31"
+    )]
+    public async Task CheckAsync_WhenTheReferenceHasAnotherMember_ReturnsNull(string statusClaimHex)
+    {
+        await using var host = new CwtTestHost();
+        var listToken = await StatusListTestTokens.IssueListAsync(
+            host,
+            1,
+            [TokenStatuses.Valid],
+            CancellationToken.None
+        );
+        var check = new CwtTokenStatusCheck(
+            CreateAnsweringResolver(listToken),
+            StatusListTestTokens.ListParameters(host)
+        );
+        var claims = Claims(CoseValue.FromEncodedValue(CwtTestHost.Hex(statusClaimHex)));
+
+        var result = await CheckAsync(host, claims, check, CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task CheckAsync_WhenTheListExceedsTheCheckLimit_FailsWithStatusListRejected()
+    {
+        await using var host = new CwtTestHost();
+        var listToken = await StatusListTestTokens.IssueListAsync(
+            host,
+            8,
+            [TokenStatuses.Valid, TokenStatuses.Valid],
+            CancellationToken.None
+        );
+        var check = new CwtTokenStatusCheck(
+            CreateAnsweringResolver(listToken),
+            StatusListTestTokens.ListParameters(host)
+        )
+        {
+            MaxDecompressedSizeBytes = 1,
+        };
+
+        var result = await CheckAsync(host, ReferencingClaims(0), check, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(CwtValidationFailureCodes.StatusListRejected, result.FailureCode);
+        var exception = Assert.IsType<StatusListException>(result.Exception);
+        Assert.Equal(CwtValidationFailureCodes.StatusListTooLarge, exception.FailureCode);
+    }
+
     #endregion
 }

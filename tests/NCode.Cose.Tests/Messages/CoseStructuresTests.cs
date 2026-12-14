@@ -1,0 +1,102 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using NCode.Buffers;
+using NCode.Cose.Messages;
+
+namespace NCode.Cose.Tests.Messages;
+
+public class CoseStructuresTests
+{
+    private const string Signature =
+        "77F3EACD11852C4BF9CB1D72FABE6B26FBA1D76092B2B5B7EC83B83557652264E69690DBC1172DDC0BF88411C0D25A507FDB247A20C40D5E245FABD3FC9EC106";
+
+    private const string Tag = "A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58";
+
+    private static byte[] Hex(string hex) => CoseTestKeys.Hex(hex);
+
+    private static string ToHex(byte[] bytes) =>
+        BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.HexUpper);
+
+    #region Countersignature Tests
+
+    [Fact]
+    public void Countersignature_FullOverASignature_IsTheWorkingGroupStructure()
+    {
+        var structure = CoseStructures.Countersignature(
+            false,
+            Hex("A10127"),
+            Hex("A10127"),
+            [],
+            Hex(Signature),
+            null
+        );
+
+        Assert.Equal(
+            "8570436F756E7465725369676E617475726543A1012743A1012740584077F3EACD11852C4BF9CB1D72FABE6B26FBA1D76092B2B5B7EC83B83557652264E69690DBC1172DDC0BF88411C0D25A507FDB247A20C40D5E245FABD3FC9EC106",
+            ToHex(structure)
+        );
+    }
+
+    [Fact]
+    public void Countersignature_FullWithATag_AddsTheOtherFields()
+    {
+        var tag = new ReadOnlyMemory<byte>(Hex(Tag));
+
+        var structure = CoseStructures.Countersignature(
+            false,
+            Hex("A10105"),
+            Hex("A10127"),
+            [],
+            Hex(CoseTestKeys.Content),
+            tag
+        );
+
+        Assert.Equal(
+            "8672436F756E7465725369676E6174757265563243A1010543A101274054546869732069732074686520636F6E74656E742E815820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58",
+            ToHex(structure)
+        );
+    }
+
+    [Fact]
+    public void Countersignature_Abbreviated_OmitsTheSignerBucket()
+    {
+        var ciphertext = CoseTestCbor.ReadContent(Hex(CoseVectors.V11Encrypt0));
+
+        var structure = CoseStructures.Countersignature(
+            true,
+            Hex("A10101"),
+            [],
+            [],
+            ciphertext,
+            null
+        );
+
+        Assert.Equal(
+            "8471436F756E7465725369676E61747572653043A1010140582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250A",
+            ToHex(structure)
+        );
+    }
+
+    [Fact]
+    public void Countersignature_AbbreviatedWithATag_UsesTheV2Context()
+    {
+        var tag = new ReadOnlyMemory<byte>(Hex(Tag));
+
+        var structure = CoseStructures.Countersignature(
+            true,
+            Hex("A10105"),
+            [],
+            [],
+            Hex(CoseTestKeys.Content),
+            tag
+        );
+
+        Assert.Equal(
+            "8573436F756E7465725369676E617475726530563243A101054054546869732069732074686520636F6E74656E742E815820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58",
+            ToHex(structure)
+        );
+    }
+
+    #endregion
+}

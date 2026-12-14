@@ -32,6 +32,10 @@ public static class IntrospectionResponseProfileExtensions
         /// <param name="validAudiences">The identifiers of the resource server, any of which the <c>aud</c> claim may
         /// hold.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The <see cref="JwtValidationParameters"/> instance, <paramref name="issuer"/> or
+        /// <paramref name="validAudiences"/> is <see langword="null"/>.
+        /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="issuer"/> is empty, <paramref name="validAudiences"/> is empty or holds an empty audience, or
         /// <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.

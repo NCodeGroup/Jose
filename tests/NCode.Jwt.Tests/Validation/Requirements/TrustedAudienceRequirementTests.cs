@@ -20,7 +20,7 @@ public sealed class TrustedAudienceRequirementTests
 
     #endregion
 
-    #region TrustedAudiences Tests
+    #region TrustedAudiences Property Tests
 
     [Fact]
     public void TrustedAudiences_WhenTheSourceChangesAfterConstruction_KeepsTheAudiencesGiven()

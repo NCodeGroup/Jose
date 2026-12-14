@@ -469,6 +469,42 @@ public class CoseCountersignatureVerifyTests
     }
 
     [Fact]
+    public async Task VerifyCountersignatures_AtTheMaximum_VerifiesEach()
+    {
+        await using var host = new CoseTestHost(options => options.MaxCountersignatures = 2);
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignedMac0Twice),
+            parameters
+        );
+
+        Assert.Equal(2, results.Count);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_NoValidAlgorithm_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [],
+            Keys = [Ed25519(host)],
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.VerifyCountersignatures(Hex(CoseVectors.CountersignedMac0), parameters)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "At least one valid algorithm must be named.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public async Task VerifyCountersignatures_AbbreviatedAlgorithmNotASignature_ThrowsArgumentException()
     {
         await using var host = new CoseTestHost();
@@ -479,8 +515,15 @@ public class CoseCountersignatureVerifyTests
             AbbreviatedAlgorithm = CoseAlgorithmIdentifiers.HmacSha256,
         };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.VerifyCountersignatures(Hex(CoseVectors.AbbreviatedMac0), parameters)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "The abbreviated algorithm is not a registered COSE signature algorithm.",
+            exception.Message,
+            StringComparison.Ordinal
         );
     }
 
@@ -495,8 +538,15 @@ public class CoseCountersignatureVerifyTests
             ClockSkew = TimeSpan.FromSeconds(-1),
         };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.VerifyCountersignatures(Hex(CoseVectors.CountersignedMac0), parameters)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "The clock skew must not be negative.",
+            exception.Message,
+            StringComparison.Ordinal
         );
     }
 

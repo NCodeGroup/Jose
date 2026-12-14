@@ -765,6 +765,31 @@ public class CoseSerializerTelemetryTests : IDisposable
     }
 
     [Fact]
+    public async Task CountersignAsync_WhenAMessageIsCountersigned_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.countersign.duration");
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+
+        await host.Serializer.CountersignAsync(
+            CoseTestKeys.Hex(CoseVectors.V7Mac0),
+            countersigner,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
     public async Task CountersignAsync_WhenTheTargetIsMissing_RecordsTheExceptionType()
     {
         await using var host = new CoseTestHost();
@@ -781,7 +806,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             Target = CoseCountersignatureTarget.Signature(0),
         };
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             host
                 .Serializer.CountersignAsync(
                     CoseTestKeys.Hex(CoseVectors.V7Mac0),
@@ -792,6 +817,7 @@ public class CoseSerializerTelemetryTests : IDisposable
                 .AsTask()
         );
 
+        Assert.Equal("options", exception.ParamName);
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
         Assert.Equal("System.ArgumentException", tags["error.type"]);
@@ -912,6 +938,28 @@ public class CoseSerializerTelemetryTests : IDisposable
         Assert.Equal("HMAC 256/256", tags["ncode.cose.algorithm"]);
         Assert.Equal("mac0", tags["ncode.cose.message_type"]);
         Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_WhenAMessageIsVerified_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.verify_countersignatures.duration");
+        var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [key],
+        };
+
+        host.Serializer.VerifyCountersignatures(
+            CoseTestKeys.Hex(CoseVectors.CountersignedMac0),
+            parameters
+        );
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
     }
 
     [Fact]

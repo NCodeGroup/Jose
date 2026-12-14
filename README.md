@@ -145,7 +145,7 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 ### Token status lists
 
-[Token status lists](https://jose.ncode.io/guides/token-status-lists/): publish the revocation and suspension status of tokens as a signed JWT or CWT status list token, and refuse a revoked or suspended JWT or SD-JWT through a resolver you supply.
+[Token status lists](https://jose.ncode.io/guides/token-status-lists/): publish the revocation and suspension status of tokens as a signed JWT or CWT status list token, and refuse a revoked or suspended JWT, SD-JWT or CWT through a resolver you supply.
 
 ### Authenticate bearer tokens
 

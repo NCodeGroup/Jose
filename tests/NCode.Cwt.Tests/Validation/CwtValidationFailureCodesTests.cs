@@ -43,6 +43,24 @@ public class CwtValidationFailureCodesTests
         JwtValidationFailureCodes.StatusIndexOutOfRange
     )]
     [InlineData(
+        CwtValidationFailureCodes.InvalidStatusReference,
+        JwtValidationFailureCodes.InvalidStatusReference
+    )]
+    [InlineData(
+        CwtValidationFailureCodes.StatusListUnavailable,
+        JwtValidationFailureCodes.StatusListUnavailable
+    )]
+    [InlineData(
+        CwtValidationFailureCodes.StatusListRejected,
+        JwtValidationFailureCodes.StatusListRejected
+    )]
+    [InlineData(CwtValidationFailureCodes.TokenRevoked, JwtValidationFailureCodes.TokenRevoked)]
+    [InlineData(CwtValidationFailureCodes.TokenSuspended, JwtValidationFailureCodes.TokenSuspended)]
+    [InlineData(
+        CwtValidationFailureCodes.TokenStatusRefused,
+        JwtValidationFailureCodes.TokenStatusRefused
+    )]
+    [InlineData(
         CoseFailureCodes.AlgorithmNotPermitted,
         JwtValidationFailureCodes.AlgorithmNotPermitted
     )]

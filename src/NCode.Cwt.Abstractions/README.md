@@ -9,7 +9,8 @@ issuer (`ICwtIssuer`) with its issuance parameters, the validator (`ICwtValidato
 parameters, result and failure codes, and the `CwtLibrary` marker.
 
 `ICwtStatusListTokenService` and `CwtStatusListTokenParameters`, in `NCode.Cwt.StatusLists`, issue and read a Token
-Status List's token in CWT form.
+Status List's token in CWT form, and `CwtTokenStatusCheck`, set as `CwtValidationParameters.TokenStatusCheck`, checks a
+token's own status in such a list.
 
 ## Registration
 

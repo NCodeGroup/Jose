@@ -10,7 +10,8 @@ lifetime and token type. A token's claims are read only after its COSE layer ver
 post-quantum ML-DSA (FIPS 204, RFC 9964) as with a classical algorithm, wherever the platform supports ML-DSA.
 
 `AddCwtLibrary()` also registers `ICwtStatusListTokenService`, which issues and reads a Token Status List's token in CWT
-form, typed `application/statuslist+cwt`.
+form, typed `application/statuslist+cwt`, and the validator checks a token's own status in such a list when its
+parameters set `TokenStatusCheck`.
 
 ## Registration
 

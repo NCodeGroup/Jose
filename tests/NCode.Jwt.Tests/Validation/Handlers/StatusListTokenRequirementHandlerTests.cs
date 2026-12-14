@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
@@ -88,6 +89,38 @@ public sealed class StatusListTokenRequirementHandlerTests
     }
 
     [Theory]
+    [InlineData("1.0")]
+    [InlineData("1e0")]
+    public async Task HandleRequirementAsync_WhenBitsIsAWholeNumberInAnotherForm_Succeeds(
+        string json
+    )
+    {
+        var claims = CreateClaims();
+        var statusList = CreateStatusList();
+        statusList["bits"] = JsonElement.Parse(json);
+        claims["status_list"] = statusList;
+
+        var result = await IssueAndValidateAsync(claims, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Theory]
+    [InlineData("60.0")]
+    [InlineData("6e1")]
+    public async Task HandleRequirementAsync_WhenTheTtlIsAWholeNumberInAnotherForm_Succeeds(
+        string json
+    )
+    {
+        var claims = CreateClaims();
+        claims["ttl"] = JsonElement.Parse(json);
+
+        var result = await IssueAndValidateAsync(claims, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Theory]
     [InlineData(3)]
     [InlineData("1")]
     [InlineData(null)]
@@ -133,6 +166,7 @@ public sealed class StatusListTokenRequirementHandlerTests
     [InlineData(0L)]
     [InlineData(-5L)]
     [InlineData(1.5)]
+    [InlineData(922337203686L)]
     [InlineData("60")]
     public async Task HandleRequirementAsync_WhenTtlIsNotAPositiveWholeNumber_FailsWithInvalidClaim(
         object ttl

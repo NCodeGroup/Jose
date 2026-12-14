@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -286,6 +287,34 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         var result = await ValidateIndexAsync(99, null, CancellationToken.None);
 
         Assert.Equal(JwtValidationFailureCodes.StatusIndexOutOfRange, result.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("1.0")]
+    [InlineData("1e0")]
+    public async Task HandleRequirementAsync_WhenTheIndexIsAWholeNumberInAnotherForm_ReadsItsStatus(
+        string json
+    )
+    {
+        await using var fixture = CreateFixture();
+        var listToken = await fixture.EncodeListTokenAsync(
+            CreateList(),
+            Uri,
+            CancellationToken.None
+        );
+        fixture.SetupAnswer(listToken);
+        var claims = WithReference(
+            new Dictionary<string, object> { ["idx"] = JsonElement.Parse(json), ["uri"] = Uri }
+        );
+        var token = await fixture.EncodeReferencedTokenAsync(claims, CancellationToken.None);
+
+        var result = await fixture.ValidateAsync(
+            token,
+            CreateStatusParameters(fixture),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.TokenRevoked, result.FailureCode);
     }
 
     public static TheoryData<Dictionary<string, object>> InvalidReferences =>

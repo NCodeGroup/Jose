@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
+using NCode.Jose;
+using NCode.Jose.Json;
 using NCode.Jose.StatusLists;
 using NCode.Jwt.Profiles;
 
@@ -20,11 +22,6 @@ namespace NCode.Jwt.Validation;
 // See ADR-1651 decisions 3, 4 and 6.
 internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<TokenStatusRequirement>
 {
-    /// <summary>
-    /// The name of the claim that holds a token's status reference (draft-ietf-oauth-status-list-21 §6.2).
-    /// </summary>
-    private const string StatusMemberName = "status";
-
     /// <inheritdoc />
     protected override async ValueTask HandleRequirementAsync(
         JwtValidationContext context,
@@ -92,6 +89,9 @@ internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<Token
         CancellationToken cancellationToken
     )
     {
+        // See ADR-1651 decisions 1, 6 and 7: a resolver answers or throws, and whatever it throws, other than for the
+        // caller's cancellation, fails the token closed as an outage. The exception stays the inner one, so a fault
+        // in the resolver is reported with its cause, never hidden.
         ReadOnlyMemory<byte> answer;
         try
         {
@@ -214,19 +214,14 @@ internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<Token
         uri = string.Empty;
 
         if (
-            !payload.TryGetProperty(StatusMemberName, out var status)
+            !payload.TryGetProperty(JoseClaimNames.Payload.Status, out var status)
             || status.ValueKind != JsonValueKind.Object
             || !status.TryGetProperty(StatusListMemberNames.StatusList, out var reference)
             || reference.ValueKind != JsonValueKind.Object
         )
             return false;
 
-        if (
-            !reference.TryGetProperty(StatusListMemberNames.Idx, out var idx)
-            || idx.ValueKind != JsonValueKind.Number
-            || !idx.TryGetInt64(out index)
-            || index < 0
-        )
+        if (!reference.TryGetPropertyWholeInt64(StatusListMemberNames.Idx, out index) || index < 0)
             return false;
 
         if (

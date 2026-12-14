@@ -21,6 +21,9 @@ public interface IStatusListTokenResolver
     /// <param name="cancellationToken">A token that cancels the resolution.</param>
     /// <returns>The bytes of the token as received, the compact serialization of a JWT or the binary CWT. It is never
     /// empty and never a substitute token: a resolver that cannot answer the token throws.</returns>
+    /// <remarks>A validation that checks a token's status treats any exception this method throws, other than an
+    /// <see cref="OperationCanceledException"/> for the caller's cancellation, as an outage: the token fails with
+    /// <c>status_list_unavailable</c>, and the exception is the failure's inner exception.</remarks>
     ValueTask<ReadOnlyMemory<byte>> ResolveAsync(
         string uri,
         string mediaType,

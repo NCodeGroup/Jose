@@ -1,6 +1,6 @@
 # 1627. The DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can replace
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1659)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 - **Amends:** 1580

@@ -14,12 +14,16 @@ namespace NCode.Jose;
 /// <summary>
 /// Provides the default implementation of <see cref="IRemoteKeyProver"/>. A signing key signs 32 random bytes through
 /// the key management service with <see cref="SignatureAlgorithm.SignAsync"/>, which verifies the service's signature
-/// with the key's public half. An encryption key decrypts 32 random bytes that are encrypted to the public half as a
-/// compact JWE (<c>A256GCM</c>). A signature or a decryption that does not prove the key is a
-/// <see cref="RemoteKeyRefusedException"/>; any other failure propagates.
+/// with the key's public half. An SLH-DSA key signs 32 random bytes through the service, and the signature is verified
+/// with the public half. An encryption key decrypts 32 random bytes that are encrypted to the public half as a
+/// compact JWE (<c>A256GCM</c>). An ML-KEM key decapsulates a ciphertext that is encapsulated to the public half and
+/// must give the same shared secret. A signature, a decryption or a decapsulation that does not prove the key is a
+/// <see cref="RemoteKeyRefusedException"/>; any other failure propagates, a platform that lacks the key's algorithm
+/// included.
 /// </summary>
 // See ADR-1575.
 // See ADR-1578 decision 3.
+// See ADR-1604 decisions 7 and 8 in NCodeGroup/Secrets.
 internal sealed class DefaultRemoteKeyProver(
     IJoseSerializer joseSerializer,
     IAlgorithmCollectionProvider algorithmCollectionProvider

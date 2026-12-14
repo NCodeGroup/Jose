@@ -267,14 +267,12 @@ internal static class CoseHeaderPolicy
             // RFC 9338 §2; see ADR-1655 decision 4.
             case CoseHeaderLabels.Countersignature:
                 if (!CoseCountersignatures.IsFullValue(value))
-                    throw Invalid(
-                        "The countersignature parameter is neither a COSE_Countersignature nor an array of them."
-                    );
+                    throw Invalid(CoseCountersignatures.InvalidFullValueMessage);
 
                 break;
             case CoseHeaderLabels.Countersignature0:
                 if (!value.TryGetByteString(out _))
-                    throw Invalid("The countersignature0 parameter is not a byte string.");
+                    throw Invalid(CoseCountersignatures.InvalidAbbreviatedValueMessage);
 
                 break;
             // RFC 9360 §2; see ADR-1654.

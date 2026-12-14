@@ -91,6 +91,22 @@ public class CoseCountersignaturesTests
         Assert.Equal(CoseFailureCodes.InvalidMessage, exception.FailureCode);
     }
 
+    [Fact]
+    public void ReadFull_ArrayWithAnElementNotAnArray_ThrowsInvalidHeader()
+    {
+        var unprotected = Unprotected(
+            CoseHeaderLabels.Countersignature,
+            "82" + OneCountersignature + "01"
+        );
+
+        var exception = Assert.Throws<CoseException>(() =>
+            CoseCountersignatures.ReadFull(unprotected, new CoseOptions())
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(CoseCountersignatures.InvalidFullValueMessage, exception.Message);
+    }
+
     #endregion
 
     #region WriteFull Tests
@@ -140,6 +156,19 @@ public class CoseCountersignaturesTests
 
         Assert.NotNull(signature);
         Assert.Equal([(byte)1], signature.Value.ToArray());
+    }
+
+    [Fact]
+    public void ReadAbbreviated_NotAByteString_ThrowsInvalidHeader()
+    {
+        var unprotected = Unprotected(CoseHeaderLabels.Countersignature0, "01");
+
+        var exception = Assert.Throws<CoseException>(() =>
+            CoseCountersignatures.ReadAbbreviated(unprotected)
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(CoseCountersignatures.InvalidAbbreviatedValueMessage, exception.Message);
     }
 
     #endregion

@@ -108,6 +108,90 @@ internal static class CoseCountersignatures
     }
 
     /// <summary>
+    /// Reads a standalone countersignature: one <c>COSE_Countersignature</c> under CBOR tag 19 (RFC 9338 §3.1).
+    /// </summary>
+    /// <param name="countersignature">The encoded standalone countersignature.</param>
+    /// <param name="options">The limits.</param>
+    /// <returns>The countersignature as a layer.</returns>
+    /// <exception cref="CoseException">The input is untagged, carries another tag, is not one
+    /// <c>COSE_Countersignature</c>, has bytes after it, exceeds a limit, or carries a countersignature of its
+    /// own.</exception>
+    // See ADR-1670 decision 1.
+    public static ParsedCoseLayer ReadStandalone(
+        ReadOnlyMemory<byte> countersignature,
+        CoseOptions options
+    )
+    {
+        CborGuard.CheckSize(countersignature, options);
+
+        ReadOnlyMemory<byte> encoded;
+        try
+        {
+            var reader = CborGuard.NewReader(countersignature);
+            if (reader.PeekState() != CborReaderState.Tag)
+            {
+                throw new CoseException(
+                    CoseFailureCodes.UntaggedMessage,
+                    "The standalone countersignature carries no COSE_Countersignature tag."
+                );
+            }
+
+            var tag = reader.ReadTag();
+            if ((ulong)tag != CoseTags.Countersignature)
+            {
+                throw new CoseException(
+                    CoseFailureCodes.UnsupportedMessageType,
+                    "The standalone countersignature carries a tag other than the COSE_Countersignature tag."
+                );
+            }
+
+            encoded = CborGuard.ReadValue(reader, options.MaxNestingDepth);
+            if (reader.BytesRemaining != 0)
+                throw CborGuard.Invalid("The input has bytes after the countersignature.");
+        }
+        catch (Exception exception) when (CborGuard.IsReaderException(exception))
+        {
+            throw CborGuard.Invalid("The standalone countersignature is malformed.", exception);
+        }
+
+        var value = CoseValue.FromEncodedValue(encoded);
+        if (!value.TryGetArray(out var parts) || !IsOne(parts))
+        {
+            throw CborGuard.Invalid(
+                "The standalone countersignature is not a COSE_Countersignature."
+            );
+        }
+
+        var layer = ReadOne(parts, options);
+        if (
+            layer.Unprotected.ContainsKey(CoseHeaderLabels.Countersignature)
+            || layer.Unprotected.ContainsKey(CoseHeaderLabels.Countersignature0)
+        )
+        {
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "A standalone countersignature carries a countersignature of its own."
+            );
+        }
+
+        return layer;
+    }
+
+    /// <summary>
+    /// Writes a standalone countersignature: one <c>COSE_Countersignature</c> under CBOR tag 19 (RFC 9338 §3.1).
+    /// </summary>
+    /// <param name="entry">The countersignature's protected bucket, unprotected bucket and signature.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    // See ADR-1670 decision 1.
+    public static byte[] WriteStandalone(CoseLayerEntry entry)
+    {
+        var writer = new CborWriter(CborConformanceMode.Strict);
+        writer.WriteTag((CborTag)CoseTags.Countersignature);
+        WriteOne(writer, entry);
+        return writer.Encode();
+    }
+
+    /// <summary>
     /// Counts the countersignatures of a message: each full and abbreviated one of the body, of each signature and of
     /// each countersignature. Recipients count nothing.
     /// </summary>

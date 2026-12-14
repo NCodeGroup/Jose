@@ -1,0 +1,47 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography.X509Certificates;
+using JetBrains.Annotations;
+using NCode.Cose;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cwt.Validation;
+
+/// <summary>
+/// States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a
+/// countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with
+/// one of the countersigners' keys. Nothing is inferred from the token.
+/// </summary>
+// See ADR-1670 decision 5.
+[PublicAPI]
+public sealed class CwtCountersignaturePolicy
+{
+    /// <summary>
+    /// Gets the identifiers of the signature algorithms the validator permits for a countersignature. The list must
+    /// not be empty.
+    /// </summary>
+    public required IReadOnlyCollection<int> ValidAlgorithms { get; init; }
+
+    /// <summary>
+    /// Gets the keys of the countersigners that the validator trusts.
+    /// </summary>
+    public required IReadOnlyCollection<SecretKey> Keys { get; init; }
+
+    /// <summary>
+    /// Gets the standalone countersignatures of the token that the caller holds apart from it, each a
+    /// <c>COSE_Countersignature</c> under CBOR tag 19.
+    /// </summary>
+    public IReadOnlyList<ReadOnlyMemory<byte>> StandaloneCountersignatures { get; init; } = [];
+
+    /// <inheritdoc cref="CoseCountersignatureParameters.AbbreviatedAlgorithm"/>
+    public int? AbbreviatedAlgorithm { get; init; }
+
+    /// <summary>
+    /// Gets the external additional authenticated data of the countersignatures.
+    /// </summary>
+    public ReadOnlyMemory<byte> ExternalAad { get; init; }
+
+    /// <inheritdoc cref="CoseVerificationParameters.CertificateChainPolicy"/>
+    public X509ChainPolicy? CertificateChainPolicy { get; init; }
+}

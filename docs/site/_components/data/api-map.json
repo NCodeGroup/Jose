@@ -3808,6 +3808,19 @@
       "package": "NCode.Cwt.Abstractions"
     },
     {
+      "id": "ncode-cwt-issuance-cwtcountersigningparameters",
+      "group": "ncode-cwt-abstractions",
+      "type": "CwtCountersigningParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.Issuance;",
+        "public sealed class CwtCountersigningParameters"
+      ],
+      "summary": "Describes a countersignature of a CBOR Web Token (CWT): its countersigner, and what it covers besides the token.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
       "id": "ncode-cwt-issuance-cwtissuanceparameters",
       "group": "ncode-cwt-abstractions",
       "type": "CwtIssuanceParameters",
@@ -3857,6 +3870,19 @@
       ],
       "summary": "Issues and reads CWT status list tokens (draft-ietf-oauth-status-list-21 §5.2) over `ICwtIssuer` and `ICwtValidator`. A read counts a list only when its token verifies and its `sub` equals the URI the referencing token names, within a size limit.",
       "page": "/guides/token-status-lists/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
+      "id": "ncode-cwt-validation-cwtcountersignaturepolicy",
+      "group": "ncode-cwt-abstractions",
+      "type": "CwtCountersignaturePolicy",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.Validation;",
+        "public sealed class CwtCountersignaturePolicy"
+      ],
+      "summary": "States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with one of the countersigners' keys. Nothing is inferred from the token.",
+      "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
     },
     {

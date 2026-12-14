@@ -1447,6 +1447,487 @@ public class DefaultCwtValidatorTests
     #endregion
 
     /// <summary>
+    /// Creates the parameters that countersign a token with an ES256 key.
+    /// </summary>
+    /// <param name="key">The countersigner's key.</param>
+    /// <returns>The parameters.</returns>
+    private static CwtCountersigningParameters Notarizing(SecretKey key) =>
+        new() { Countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256)) };
+
+    /// <summary>
+    /// Creates the parameters of <see cref="Parameters"/> that also require a countersignature of the notary's key.
+    /// </summary>
+    /// <param name="host">The test host whose public key is the notary's.</param>
+    /// <param name="standaloneCountersignatures">The standalone countersignatures of the token, or
+    /// <see langword="null"/> for none.</param>
+    /// <returns>The parameters.</returns>
+    private static CwtValidationParameters RequiringNotary(
+        CwtTestHost host,
+        IReadOnlyList<ReadOnlyMemory<byte>>? standaloneCountersignatures = null
+    ) => Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = [host.EcPublicKey("notary")],
+                StandaloneCountersignatures = standaloneCountersignatures ?? [],
+            },
+        });
+
+    /// <summary>
+    /// Issues a token and countersigns it with the notary's key.
+    /// </summary>
+    /// <param name="host">The test host.</param>
+    /// <param name="cancellationToken">A token that cancels the issuance.</param>
+    /// <returns>The encoded token.</returns>
+    private static async ValueTask<byte[]> IssueNotarizedAsync(
+        CwtTestHost host,
+        CancellationToken cancellationToken
+    )
+    {
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            cancellationToken
+        );
+        return await host.Issuer.CountersignAsync(
+            token,
+            Notarizing(host.EcPrivateKey("notary")),
+            cancellationToken
+        );
+    }
+
+    #region ValidateAsync Countersignature Tests
+
+    [Fact]
+    public async Task ValidateAsync_CountersignedByTheNotary_IsValidWithItsResult()
+    {
+        await using var host = new CwtTestHost();
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            RequiringNotary(host),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureCode);
+        var countersignature = Assert.Single(result.Countersignatures);
+        Assert.True(countersignature.IsVerified);
+        Assert.Equal(CoseCountersignatureTarget.Message, countersignature.Target);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_NotCountersigned_ReportsInvalidCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            RequiringNotary(host),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidCountersignature, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CountersignedByAnotherKey_ReportsInvalidCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var otherKey = host.KeyFactory.CreateEcc(new KeyMetadata { KeyId = "notary" }, ecdsa);
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+        var countersigned = await host.Issuer.CountersignAsync(
+            token,
+            Notarizing(otherKey),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            countersigned,
+            RequiringNotary(host),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidCountersignature, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_StandaloneCountersignature_IsValid()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+        var countersignature = await host.Issuer.CountersignStandaloneAsync(
+            token,
+            Notarizing(host.EcPrivateKey("notary")),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            RequiringNotary(host, [countersignature]),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.True(Assert.Single(result.Countersignatures).IsVerified);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_StandaloneCountersignatureOfAnotherToken_ReportsInvalidCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+        var otherToken = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime.AddMinutes(1)),
+            CancellationToken.None
+        );
+        var countersignature = await host.Issuer.CountersignStandaloneAsync(
+            otherToken,
+            Notarizing(host.EcPrivateKey("notary")),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            RequiringNotary(host, [countersignature]),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidCountersignature, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_FailingCountersignatureBesideOneThatVerifies_IsValidWithBothResults()
+    {
+        await using var host = new CwtTestHost();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var otherKey = host.KeyFactory.CreateEcc(new KeyMetadata { KeyId = "notary" }, ecdsa);
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+        var otherCountersignature = await host.Issuer.CountersignStandaloneAsync(
+            token,
+            Notarizing(otherKey),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            RequiringNotary(host, [otherCountersignature]),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.Equal(2, result.Countersignatures.Count);
+        Assert.True(result.Countersignatures[0].IsVerified);
+        Assert.False(result.Countersignatures[1].IsVerified);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_NotCountersignedAndMissingAClaim_ReportsInvalidCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+        var requiring = RequiringNotary(host);
+        var claimRequiring = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            RequiredClaims = [CwtClaimKeys.Scope],
+        };
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            RequiredClaims = [CwtClaimKeys.Scope],
+            Countersignatures = requiring.Countersignatures,
+        };
+        var withoutPolicy = await ValidateAsync(
+            host,
+            token,
+            claimRequiring,
+            CancellationToken.None
+        );
+        Assert.Equal(CwtValidationFailureCodes.MissingClaim, withoutPolicy.FailureCode);
+
+        var result = await ValidateAsync(host, token, parameters, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidCountersignature, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CountersignedWithoutAPolicy_IsValidWithNoResult()
+    {
+        await using var host = new CwtTestHost();
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+
+        var result = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.Empty(result.Countersignatures);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WithoutAPolicy_SharesTheEmptyCountersignatureList()
+    {
+        await using var host = new CwtTestHost();
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+
+        var first = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+        var second = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.True(first.IsValid, first.FailureCode);
+        Assert.Empty(first.Countersignatures);
+        Assert.Same(first.Countersignatures, second.Countersignatures);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_EncryptedCountersignedToken_ChecksTheEnclosedMessage()
+    {
+        await using var host = new CwtTestHost();
+        var notarized = await IssueNotarizedAsync(host, CancellationToken.None);
+        var encrypted = host.Serializer.EncodeEncrypt0(
+            notarized,
+            new CoseCredentials(host.Aes("enc"), CoseAlgorithms.A128Gcm),
+            new CoseEncodingOptions()
+        );
+        var requiring = RequiringNotary(host);
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            Countersignatures = requiring.Countersignatures,
+            DecryptionKeys = [host.Aes("enc")],
+            ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+        };
+
+        var result = await ValidateAsync(host, encrypted, parameters, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.True(Assert.Single(result.Countersignatures).IsVerified);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CountersignaturePolicyWithoutAlgorithms_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [],
+                Keys = [host.EcPublicKey("notary")],
+            },
+        });
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_AbbreviatedAlgorithmNotASignature_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = [host.EcPublicKey("notary")],
+                AbbreviatedAlgorithm = CoseAlgorithmIdentifiers.HmacSha256,
+            },
+        });
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_StatusListCountersignaturePolicyWithoutAlgorithms_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var resolver = new CountingStatusListTokenResolver([]);
+        var listParameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [StatusListTestTokens.ListIssuer],
+            ValidationKeys = [host.EcPublicKey()],
+            TokenType = StatusListToken.CwtMediaType,
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [],
+                Keys = [host.EcPublicKey("notary")],
+            },
+        };
+        var check = new CwtTokenStatusCheck(resolver, listParameters);
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(
+                host,
+                token,
+                StatusChecked(host, Issuer, check),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "At least one valid countersignature algorithm must be named",
+            exception.Message
+        );
+        Assert.Equal(0, resolver.Calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PolicyKeysClearedAfterTheCheck_VerifiesWithTheKeysItChecked()
+    {
+        await using var host = new CwtTestHost();
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+        List<SecretKey> notaryKeys = [host.EcPublicKey("notary")];
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [Issuer],
+            ValidAudiences = [Audience],
+            ResolveValidationKeysAsync = (_, _) =>
+            {
+                notaryKeys.Clear();
+                return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([host.EcPublicKey()]);
+            },
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = notaryKeys,
+            },
+        };
+
+        var result = await ValidateAsync(host, token, parameters, CancellationToken.None);
+
+        Assert.Empty(notaryKeys);
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.True(Assert.Single(result.Countersignatures).IsVerified);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CountersignedTokenWithAnAcceptedStatus_IsValidWithItsCountersignatures()
+    {
+        await using var host = new CwtTestHost();
+        var listToken = await StatusListTestTokens.IssueListAsync(
+            host,
+            1,
+            [TokenStatuses.Valid],
+            CancellationToken.None
+        );
+        var resolver = new CountingStatusListTokenResolver(listToken);
+        var statusCheck = new CwtTokenStatusCheck(
+            resolver,
+            StatusListTestTokens.ListParameters(host)
+        );
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+        var countersigned = await host.Issuer.CountersignAsync(
+            token,
+            Notarizing(host.EcPrivateKey("notary")),
+            CancellationToken.None
+        );
+        var requiring = RequiringNotary(host);
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            Countersignatures = requiring.Countersignatures,
+            TokenStatusCheck = statusCheck,
+        };
+
+        var result = await ValidateAsync(host, countersigned, parameters, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.True(Assert.Single(result.Countersignatures).IsVerified);
+        Assert.Equal(1, resolver.Calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_NotCountersignedTokenWithAStatusCheck_FetchesNoStatusList()
+    {
+        await using var host = new CwtTestHost();
+        var resolver = new CountingStatusListTokenResolver([]);
+        var statusCheck = new CwtTokenStatusCheck(
+            resolver,
+            StatusListTestTokens.ListParameters(host)
+        );
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+        var requiring = RequiringNotary(host);
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            Countersignatures = requiring.Countersignatures,
+            TokenStatusCheck = statusCheck,
+        };
+
+        var result = await ValidateAsync(host, token, parameters, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidCountersignature, result.FailureCode);
+        Assert.Equal(0, resolver.Calls);
+    }
+
+    #endregion
+
+    /// <summary>
     /// A resolver that answers one status list token and counts how often it is asked.
     /// </summary>
     /// <param name="token">The bytes to answer.</param>

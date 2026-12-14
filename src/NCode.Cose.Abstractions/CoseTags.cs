@@ -40,4 +40,11 @@ public static class CoseTags
     /// The tag of <c>COSE_Mac0</c>.
     /// </summary>
     public const ulong Mac0 = 17;
+
+    /// <summary>
+    /// The tag of a standalone <c>COSE_Countersignature</c> (RFC 9338 §3.1), which travels apart from the message it
+    /// counters and is no message itself.
+    /// </summary>
+    // See ADR-1670 decision 1.
+    public const ulong Countersignature = 19;
 }

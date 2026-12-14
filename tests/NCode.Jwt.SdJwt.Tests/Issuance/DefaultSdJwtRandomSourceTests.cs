@@ -21,6 +21,7 @@ public class DefaultSdJwtRandomSourceTests
     [Theory]
     [InlineData(16, 22)]
     [InlineData(32, 43)]
+    [InlineData(256, 342)]
     [InlineData(257, 343)]
     [InlineData(1024, 1366)]
     public void NextSalt_WithSaltSize_EncodesThatManyRandomBytes(int saltSizeBytes, int length)

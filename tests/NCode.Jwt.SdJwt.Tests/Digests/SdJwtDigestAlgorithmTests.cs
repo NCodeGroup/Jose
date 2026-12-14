@@ -33,6 +33,22 @@ public class SdJwtDigestAlgorithmTests
         Assert.Equal(expected, digest);
     }
 
+    [Theory]
+    [InlineData(256)]
+    [InlineData(257)]
+    public void ComputeDigest_WithValueAtOrJustPastTheStackLimit_HashesWholeValue(int length)
+    {
+        var value = new string('a', length);
+        var expected = BinaryTextEncoding.EncodeToString(
+            SHA256.HashData(SecureEncoding.ASCII.GetBytes(value)),
+            BinaryTextFormat.Base64UrlStrict
+        );
+
+        var digest = SdJwtDigestAlgorithms.Sha256.ComputeDigest(value);
+
+        Assert.Equal(expected, digest);
+    }
+
     [Fact]
     public void ComputeDigest_WhenValueIsNotAscii_Throws()
     {

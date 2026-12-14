@@ -516,7 +516,6 @@ internal class DefaultDPoPProofService(
         return BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }
 
-    // RFC 9449 §4.2 and §4.3, and RFC 9110 §4.2.4 and §7.1. See ADR-1661 decisions 1 and 2.
     /// <summary>
     /// Reads the target URI of an absolute HTTP or HTTPS URI: its scheme, host, port unless it is the scheme's default,
     /// and path, without its userinfo, query and fragment.
@@ -527,6 +526,7 @@ internal class DefaultDPoPProofService(
     /// empty one before an <c>@</c> included.</param>
     /// <returns><see langword="true"/> when the value is an absolute HTTP or HTTPS URI; otherwise,
     /// <see langword="false"/>.</returns>
+    // RFC 9449 §4.2 and §4.3, and RFC 9110 §4.2.4 and §7.1. See ADR-1661 decisions 1 and 2.
     private static bool TryGetTargetUri(
         string? value,
         [NotNullWhen(true)] out string? targetUri,

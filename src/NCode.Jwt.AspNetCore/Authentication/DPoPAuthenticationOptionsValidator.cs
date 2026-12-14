@@ -6,13 +6,13 @@ using NCode.Jose.Algorithms;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1626 decision 5, ADR-1640 decision 2 and ADR-1661 decision 3.
 /// <summary>
 /// Refuses the options of a DPoP authentication scheme whose validation parameters, proof algorithms or proof
 /// lifetime state too little or too much, or whose proof algorithms name one that no proof can be signed with.
 /// </summary>
 /// <param name="algorithmCollectionProvider">The provider of the registered algorithms, which each proof algorithm must
 /// name an asymmetric signature algorithm of.</param>
+// See ADR-1626 decision 5, ADR-1640 decision 2 and ADR-1661 decision 3.
 internal class DPoPAuthenticationOptionsValidator(
     IAlgorithmCollectionProvider algorithmCollectionProvider
 ) : IValidateOptions<DPoPAuthenticationOptions>

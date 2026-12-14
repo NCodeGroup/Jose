@@ -89,8 +89,8 @@ public static class ClientAssertionProfileExtensions
             var tokenType = CreateTokenTypeRequirement(options.AllowUntypedToken);
             var subject = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Sub,
-                UsePayload: true,
-                AllowCollection: false,
+                usePayload: true,
+                allowCollection: false,
                 [clientId]
             )
             {

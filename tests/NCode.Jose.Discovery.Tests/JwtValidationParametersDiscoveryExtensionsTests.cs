@@ -102,6 +102,33 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         );
     }
 
+    /// <summary>
+    /// Creates a host whose metadata source reads JWT VC Issuer Metadata of the issuer.
+    /// </summary>
+    /// <returns>The host.</returns>
+    private static DiscoveryTestHost CreateJwtVcIssuerHost()
+    {
+        return new DiscoveryTestHost(configureMetadataSource: options =>
+        {
+            options.Issuer = Issuer;
+            options.Kind = ProviderMetadataKinds.JwtVcIssuer;
+        });
+    }
+
+    /// <summary>
+    /// Creates a JWT VC Issuer Metadata response that holds the key set inline in <c>jwks</c>.
+    /// </summary>
+    /// <param name="issuer">The <c>issuer</c> the document names.</param>
+    /// <param name="keySet">The JWK Set document.</param>
+    /// <returns>The response.</returns>
+    private static HttpResponseMessage CreateJwtVcIssuerMetadata(string issuer, string keySet)
+    {
+        return StubHttpMessageHandler.Json(
+            $$"""{"issuer":"{{issuer}}","jwks":{{keySet}}}""",
+            "application/json"
+        );
+    }
+
     private async ValueTask<IEnumerable<SecretKey>> ResolveByIssuerAsync(
         IEnumerable<IProviderMetadataSource> sources,
         JoseToken token,
@@ -442,6 +469,56 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var exception = Assert.IsType<JwtValidationException>(result.Exception);
         Assert.IsType<DiscoveryException>(exception.InnerException);
         Assert.Single(host.Stub.Requests);
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheJwtVcIssuerMetadataHoldsTheKeys_ValidatesTheToken()
+    {
+        await using var host = CreateJwtVcIssuerHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
+        host.Stub.Enqueue(CreateJwtVcIssuerMetadata(Issuer, keySet));
+        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+
+        var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+        var request = Assert.Single(host.Stub.Requests);
+        Assert.Equal(
+            "https://issuer.example/.well-known/jwt-vc-issuer",
+            request.RequestUri?.OriginalString
+        );
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheJwtVcIssuerMetadataNamesAnotherIssuer_FailsWithIssuerMismatch()
+    {
+        await using var host = CreateJwtVcIssuerHost();
+        var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
+        host.Stub.Enqueue(CreateJwtVcIssuerMetadata("https://other.example", keySet));
+        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+
+        var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DiscoveryFailureCodes.IssuerMismatch, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task UseProviderMetadataSources_WhenTheJwtVcIssuerMetadataHoldsAnotherKey_FailsWithKeyNotFound()
+    {
+        await using var host = CreateJwtVcIssuerHost();
+        var key1 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
+        var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
+        var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, key2);
+        host.Stub.Enqueue(CreateJwtVcIssuerMetadata(Issuer, keySet));
+        var token = await EncodeAsync(host, key1, CancellationToken.None);
+
+        var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.KeyNotFound, result.FailureCode);
     }
 
     [Fact]

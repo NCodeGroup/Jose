@@ -113,8 +113,6 @@ internal class DefaultProviderMetadataSource(
     /// <inheritdoc />
     protected override TimeSpan StaleLifetime => OptionsAccessor.Value.StaleLifetime;
 
-    // Each answer is counted by how the cache gave it; a lookup its caller's token cancels is not counted, since no
-    // document failed to answer it (ADR-1637 decision 7).
     /// <inheritdoc />
     public virtual ValueTask<ProviderMetadata> GetMetadataAsync(
         CancellationToken cancellationToken

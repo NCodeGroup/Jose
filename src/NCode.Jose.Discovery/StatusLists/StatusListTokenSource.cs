@@ -74,8 +74,6 @@ internal class StatusListTokenSource(
     /// <inheritdoc />
     protected override TimeSpan StaleLifetime => OptionsAccessor.Value.StaleLifetime;
 
-    // Each answer is counted by how the cache gave it; a lookup its caller's token cancels is not counted, since no
-    // document failed to answer it (ADR-1637 decision 7).
     /// <summary>
     /// Gets the bytes of the status list token: the cached copy while it is fresh, otherwise the result of one shared
     /// fetch.

@@ -377,8 +377,24 @@ public sealed class AccessTokenBuilderTests
         Assert.DoesNotContain("roles", parameters.ExtraPayloadClaims);
     }
 
-    [Fact]
-    public void Build_WhenAnExtraClaimIsTheSubject_KeepsTheBuildersSubject()
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Aud)]
+    [InlineData(JoseClaimNames.Payload.Iat)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.ClientId)]
+    [InlineData(JoseClaimNames.Payload.Jti)]
+    [InlineData(JoseClaimNames.Payload.Scope)]
+    [InlineData(JoseClaimNames.Payload.AuthTime)]
+    [InlineData(JoseClaimNames.Payload.Acr)]
+    [InlineData(JoseClaimNames.Payload.Amr)]
+    [InlineData(JoseClaimNames.Payload.Roles)]
+    [InlineData(JoseClaimNames.Payload.Groups)]
+    [InlineData(JoseClaimNames.Payload.Entitlements)]
+    public void Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+        string claimName
+    )
     {
         var builder = new AccessTokenBuilder(
             CreateCredentials(),
@@ -391,13 +407,38 @@ public sealed class AccessTokenBuilderTests
             UtcNow.AddMinutes(5)
         )
         {
-            ExtraPayloadClaims = new Dictionary<string, object> { ["sub"] = "mallory" },
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public void Build_WhenAnExtraClaimIsAnother_WritesIt()
+    {
+        var builder = new AccessTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { ["cnf"] = "confirmation" },
         };
 
         var parameters = builder.Build();
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
-        Assert.Equal(Subject, parameters.ExtraPayloadClaims["sub"]);
+        Assert.Equal("confirmation", parameters.ExtraPayloadClaims["cnf"]);
     }
 
     [Fact]

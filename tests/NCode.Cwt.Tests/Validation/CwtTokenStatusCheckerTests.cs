@@ -1,10 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using Moq;
 using NCode.Cose;
 using NCode.Cwt.Validation;
 using NCode.Jose.StatusLists;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests.Validation;
 
@@ -264,22 +266,18 @@ public sealed class CwtTokenStatusCheckerTests : IDisposable
     }
 
     [Fact]
-    public async Task CheckAsync_WhenTheListIsSignedByAnotherKey_FailsWithStatusListRejectedAndTheReadsCode()
+    public async Task CheckAsync_WhenTheListIsSignedByAnotherKey_FailsWithStatusListRejected()
     {
         await using var host = new CwtTestHost();
+        using var otherKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var listToken = await StatusListTestTokens.IssueListAsync(
             host,
             1,
             [TokenStatuses.Valid],
             CancellationToken.None
         );
-        var listParameters = new CwtValidationParameters
-        {
-            ValidAlgorithms = StatusListTestTokens.ListParameters(host).ValidAlgorithms,
-            ValidIssuers = [StatusListTestTokens.ListIssuer],
-            ValidationKeys = [],
-            TokenType = StatusListToken.CwtMediaType,
-        };
+        var otherPublicKey = host.KeyFactory.CreateEccPublicKey(new KeyMetadata(), otherKey);
+        var listParameters = StatusListTestTokens.ListParameters([otherPublicKey]);
         var check = new CwtTokenStatusCheck(CreateAnsweringResolver(listToken), listParameters);
 
         var result = await CheckAsync(host, ReferencingClaims(0), check, CancellationToken.None);
@@ -287,7 +285,7 @@ public sealed class CwtTokenStatusCheckerTests : IDisposable
         Assert.NotNull(result);
         Assert.Equal(CwtValidationFailureCodes.StatusListRejected, result.FailureCode);
         var exception = Assert.IsType<StatusListException>(result.Exception);
-        Assert.Equal(CoseFailureCodes.KeyNotFound, exception.FailureCode);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
     }
 
     [Theory]

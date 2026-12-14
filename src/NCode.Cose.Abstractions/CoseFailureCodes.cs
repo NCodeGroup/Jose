@@ -88,4 +88,28 @@ public static class CoseFailureCodes
     /// The key type or the curve of a COSE_Key is not registered.
     /// </summary>
     public const string UnsupportedKeyType = "unsupported_key_type";
+
+    /// <summary>
+    /// The certificates of an <c>x5chain</c> header parameter do not build a chain to a trust anchor of the caller's
+    /// certificate chain policy.
+    /// </summary>
+    public const string UntrustedCertificate = "untrusted_certificate";
+
+    /// <summary>
+    /// The end-entity certificate of an <c>x5chain</c> header parameter is outside its validity period at the
+    /// verification time.
+    /// </summary>
+    public const string InvalidCertificate = "invalid_certificate";
+
+    /// <summary>
+    /// The key of the end-entity certificate of an <c>x5chain</c> header parameter cannot be read or does not suit the
+    /// algorithm of its layer.
+    /// </summary>
+    public const string CertificateKeyMismatch = "certificate_key_mismatch";
+
+    /// <summary>
+    /// The <c>x5t</c> header parameter is not the SHA-256, SHA-384 or SHA-512 hash of the end-entity certificate of the
+    /// <c>x5chain</c> header parameter.
+    /// </summary>
+    public const string CertificateThumbprintMismatch = "certificate_thumbprint_mismatch";
 }

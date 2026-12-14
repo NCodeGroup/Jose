@@ -8,6 +8,15 @@
 *REMOVED*NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Secrets.Keys.SecretKey!>!
 *REMOVED*NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> byte[]!
 *REMOVED*NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
+const NCode.Cose.CoseFailureCodes.CertificateKeyMismatch = "certificate_key_mismatch" -> string!
+const NCode.Cose.CoseFailureCodes.CertificateThumbprintMismatch = "certificate_thumbprint_mismatch" -> string!
+const NCode.Cose.CoseFailureCodes.InvalidCertificate = "invalid_certificate" -> string!
+const NCode.Cose.CoseFailureCodes.UntrustedCertificate = "untrusted_certificate" -> string!
+NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.ProtectedChain = 1 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.Thumbprint = 3 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.UnprotectedChain = 2 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCredentials.CoseCredentials(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
 NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!

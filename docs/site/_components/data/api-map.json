@@ -3847,6 +3847,19 @@
       "package": "NCode.Cwt.Abstractions"
     },
     {
+      "id": "ncode-cwt-issuance-cwtencryptionparameters",
+      "group": "ncode-cwt-abstractions",
+      "type": "CwtEncryptionParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.Issuance;",
+        "public sealed class CwtEncryptionParameters"
+      ],
+      "summary": "Describes how an issued CBOR Web Token (CWT) is encrypted: with credentials as a `COSE_Encrypt0` message, or with recipients as a `COSE_Encrypt` message. Exactly one of them is given.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
       "id": "ncode-cwt-issuance-cwtissuanceparameters",
       "group": "ncode-cwt-abstractions",
       "type": "CwtIssuanceParameters",

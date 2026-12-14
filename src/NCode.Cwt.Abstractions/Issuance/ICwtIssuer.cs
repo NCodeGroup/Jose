@@ -64,4 +64,20 @@ public interface ICwtIssuer
         CwtCountersigningParameters parameters,
         CancellationToken cancellationToken
     );
+
+    /// <summary>
+    /// Encrypts a token's tagged <c>COSE_Sign1</c>, <c>COSE_Sign</c>, <c>COSE_Mac0</c> or <c>COSE_Mac</c> message as a
+    /// <c>COSE_Encrypt0</c> or <c>COSE_Encrypt</c> message, and returns it under the CWT tag when the token carries it,
+    /// so a token countersigned after issuance is encrypted after its signatures. It verifies nothing of the token.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The credentials or the recipients that encrypt the token.</param>
+    /// <returns>The encoded encrypted token.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="parameters"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The token is encrypted, the parameters give neither or both of credentials
+    /// and recipients, or <see cref="ICoseSerializer.EncodeEncrypt0"/> or <see cref="ICoseSerializer.EncodeEncrypt"/>
+    /// refuses them.</exception>
+    /// <exception cref="CoseException">The token is malformed, or its message carries no COSE tag.</exception>
+    // See ADR-1680.
+    byte[] Encrypt(ReadOnlyMemory<byte> token, CwtEncryptionParameters parameters);
 }

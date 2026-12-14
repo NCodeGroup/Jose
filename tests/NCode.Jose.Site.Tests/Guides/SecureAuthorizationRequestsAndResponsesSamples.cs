@@ -19,6 +19,12 @@ public class SecureAuthorizationRequestsAndResponsesSamples
 {
     private const string ClientId = "s6BhdRkqt3";
     private const string ServerIssuer = "https://server.example.com";
+    private const string ClientKeyId = "client-key-1";
+    private const string ServerKeyId = "server-key-1";
+    private const string ResponseType = "code";
+    private const string RedirectUri = "https://client.example.org/cb";
+    private const string State = "af0ifjsldkj";
+    private const string AuthorizationCode = "SplxlOBeZQQYbYS6WxSbIA";
 
     /// <summary>
     /// Creates a service provider with the secrets, JOSE and JWT libraries.
@@ -106,11 +112,10 @@ public class SecureAuthorizationRequestsAndResponsesSamples
             TimeProvider.System.GetUtcNow(),
             new Dictionary<string, object>
             {
-                [AuthorizationParameterNames.ResponseType] = "code",
-                [AuthorizationParameterNames.RedirectUri] =
-                    "https://client.example.org/cb",
+                [AuthorizationParameterNames.ResponseType] = ResponseType,
+                [AuthorizationParameterNames.RedirectUri] = RedirectUri,
                 ["scope"] = "openid",
-                [AuthorizationParameterNames.State] = "af0ifjsldkj",
+                [AuthorizationParameterNames.State] = State,
                 ["nonce"] = "n-0S6_WzA2Mj",
             }
         );
@@ -139,8 +144,8 @@ public class SecureAuthorizationRequestsAndResponsesSamples
             TimeProvider.System.GetUtcNow(),
             new Dictionary<string, object>
             {
-                [AuthorizationParameterNames.Code] = "SplxlOBeZQQYbYS6WxSbIA",
-                [AuthorizationParameterNames.State] = "af0ifjsldkj",
+                [AuthorizationParameterNames.Code] = AuthorizationCode,
+                [AuthorizationParameterNames.State] = State,
             }
         );
         return provider
@@ -154,7 +159,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         await using var provider = CreateProvider();
         var encoder = provider.GetRequiredService<IJwtEncoder>();
         var es256 = GetEs256(provider);
-        var (clientKey, _) = CreateSigningKeys(provider, "client-key-1");
+        var (clientKey, _) = CreateSigningKeys(provider, ClientKeyId);
         var timeProvider = TimeProvider.System;
         var cancellationToken = CancellationToken.None;
 
@@ -191,7 +196,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
     {
         await using var provider = CreateProvider();
         var validator = provider.GetRequiredService<IJwtValidator>();
-        var (privateKey, publicKey) = CreateSigningKeys(provider, "client-key-1");
+        var (privateKey, publicKey) = CreateSigningKeys(provider, ClientKeyId);
         var query = new Dictionary<string, string>
         {
             ["client_id"] = ClientId,
@@ -235,9 +240,9 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         var state = requestObject.GetState();
         // end-snippet
 
-        Assert.Equal("code", responseType);
-        Assert.Equal("https://client.example.org/cb", redirectUri);
-        Assert.Equal("af0ifjsldkj", state);
+        Assert.Equal(ResponseType, responseType);
+        Assert.Equal(RedirectUri, redirectUri);
+        Assert.Equal(State, state);
     }
 
     [Fact]
@@ -254,7 +259,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
             !algorithms.TryGetAuthenticatedEncryptionAlgorithm("A256GCM", out var a256Gcm)
         )
             Assert.Fail("A256GCM is not registered.");
-        var (clientKey, clientPublicKey) = CreateSigningKeys(provider, "client-key-1");
+        var (clientKey, clientPublicKey) = CreateSigningKeys(provider, ClientKeyId);
         var serverKey = CreateEncryptionKey(provider);
         var timeProvider = TimeProvider.System;
         var cancellationToken = CancellationToken.None;
@@ -305,7 +310,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
     {
         await using var provider = CreateProvider();
         var validator = provider.GetRequiredService<IJwtValidator>();
-        var (privateKey, publicKey) = CreateSigningKeys(provider, "client-key-1");
+        var (privateKey, publicKey) = CreateSigningKeys(provider, ClientKeyId);
         var now = TimeProvider.System.GetUtcNow();
         var requestObjectForAnotherClient = await provider
             .GetRequiredService<IJwtEncoder>()
@@ -324,7 +329,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                     ExtraPayloadClaims = new Dictionary<string, object>
                     {
                         ["client_id"] = "other-client",
-                        [AuthorizationParameterNames.ResponseType] = "code",
+                        [AuthorizationParameterNames.ResponseType] = ResponseType,
                     },
                 },
                 CancellationToken.None
@@ -356,7 +361,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         await using var provider = CreateProvider();
         var encoder = provider.GetRequiredService<IJwtEncoder>();
         var es256 = GetEs256(provider);
-        var (serverKey, _) = CreateSigningKeys(provider, "server-key-1");
+        var (serverKey, _) = CreateSigningKeys(provider, ServerKeyId);
         var timeProvider = TimeProvider.System;
         var cancellationToken = CancellationToken.None;
 
@@ -391,14 +396,14 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         var validator = provider.GetRequiredService<IJwtValidator>();
         var (serverPrivateKey, serverPublicKey) = CreateSigningKeys(
             provider,
-            "server-key-1"
+            ServerKeyId
         );
         var response = await CreateResponseAsync(
             provider,
             serverPrivateKey,
             CancellationToken.None
         );
-        var sentState = "af0ifjsldkj";
+        const string sentState = State;
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteAuthorizationResponseValidate
@@ -428,6 +433,6 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         var code = decodedResponse.GetCode();
         // end-snippet
 
-        Assert.Equal("SplxlOBeZQQYbYS6WxSbIA", code);
+        Assert.Equal(AuthorizationCode, code);
     }
 }

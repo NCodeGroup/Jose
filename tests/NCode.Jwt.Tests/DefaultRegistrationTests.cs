@@ -15,7 +15,7 @@ public sealed class DefaultRegistrationTests
     #region AddJwtLibrary Tests
 
     /// <summary>
-    /// Verifies that the JWT library registers each ID token requirement's handler.
+    /// Verifies that the JWT library registers the handler of each requirement the token profiles add.
     /// </summary>
     /// <param name="handlerType">The handler type that must be registered.</param>
     [Theory]
@@ -25,6 +25,7 @@ public sealed class DefaultRegistrationTests
     [InlineData(typeof(TokenHashRequirementHandler))]
     [InlineData(typeof(StatusListTokenRequirementHandler))]
     [InlineData(typeof(TokenStatusRequirementHandler))]
+    [InlineData(typeof(ProhibitedClaimRequirementHandler))]
     public async Task AddJwtLibrary_WhenCalled_RegistersTheHandler(Type handlerType)
     {
         await using var provider = ValidationContexts.CreateProvider();

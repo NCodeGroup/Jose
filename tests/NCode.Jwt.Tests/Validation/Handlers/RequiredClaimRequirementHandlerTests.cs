@@ -71,7 +71,7 @@ public sealed class RequiredClaimRequirementHandlerTests
     {
         await using var provider = CreateProvider();
         var (key, credentials) = CreateSigning(provider);
-        var token = await IssueAsync(provider, credentials, [], CancellationToken.None);
+        var token = await IssueAsync(provider, credentials, [], cancellationToken);
         var joseToken = provider.GetRequiredService<IJoseSerializer>().Parse(token);
         var decodedJwt = new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), key);
         var context = new JwtValidationContext(

@@ -1,0 +1,54 @@
+---
+title: Validate ID tokens
+description: Validate an OpenID Connect ID token under OpenID Connect Core §3.1.3.7 with one call, its nonce, auth_time, acr, at_hash and c_hash included.
+---
+
+A relying party validates the ID token it receives from an OpenID provider with one call: `ValidateIdToken`, in `NCode.Jwt.Profiles`, adds the requirements of OpenID Connect Core 1.0 §3.1.3.7 to `JwtValidationParameters`, and `AddJwtLibrary()` registers every handler they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. The profile validates ID tokens; it doesn't issue them, fetch the provider's keys or call its endpoints.
+
+## Validate an ID token
+
+`ValidateIdToken` takes the provider's issuer identifier and your client identifier, and its options take what your authentication request sent, such as the `nonce` and the `max_age`. State the signature algorithms first: the profile has no default, and a token signed with another algorithm fails with `algorithm_not_permitted`:
+
+```cs snippet=SiteIdTokenValidate
+```
+
+The token carries no `typ` or `JWT`; its `iss` is the issuer; its `aud` holds your client identifier, and any other audience in it must be one you list in `TrustedAudiences`; an `azp`, when present, is your client identifier, and a token with several trusted audiences needs none, as errata set 2 allows; it has not expired and carries an `iat` and a string `sub`. With `Nonce` set, its `nonce` must be that value; with `MaxAge`, its `auth_time` must be no older, within `ClockSkew`; with `AcceptedAcrValues`, its `acr` must be one of them.
+
+## Check the token hashes
+
+An ID token issued beside an access token or an authorization code can carry `at_hash` and `c_hash`: the left half of the hash of the value, with the hash function of the token's `alg`, base64url-encoded. Give the access token and the code you received, and require the hash where your response type makes it required, such as `code id_token token`:
+
+```cs snippet=SiteIdTokenHashes
+```
+
+Without `RequireAccessTokenHash` or `RequireCodeHash`, a token without the claim passes, and one with it must match.
+
+## A token of another kind
+
+A token typed as another kind of JWT fails with `invalid_token_type`, so an access token, typed `at+jwt`, or a logout token, typed `logout+jwt`, is never taken for an ID token:
+
+```cs snippet=SiteIdTokenRefused
+```
+
+| Failure code | The token |
+| --- | --- |
+| `invalid_token_type` | Has a `typ` other than `JWT` |
+| `invalid_issuer` | Has an `iss` other than the issuer you name |
+| `invalid_audience` | Has no `aud` that holds your client identifier, or holds an audience you don't trust |
+| `invalid_authorized_party` | Has an `azp` other than your client identifier |
+| `expired` | Has an `exp` in the past, beyond `ClockSkew` |
+| `invalid_lifetime` | Has no `exp` or no `iat` |
+| `missing_required_claim` | Has no `sub`, or one that is `null` or empty |
+| `invalid_nonce` | Has no `nonce`, or another, when you set `Nonce` |
+| `invalid_auth_time` | Has no `auth_time`, a `null` one, or one older than `MaxAge` allows |
+| `invalid_acr` | Has no `acr`, or one you don't accept, when you set `AcceptedAcrValues` |
+| `invalid_at_hash` | Has an `at_hash` of another access token, or none when you require it |
+| `invalid_c_hash` | Has a `c_hash` of another code, or none when you require it |
+| `invalid_claim` | Has an `azp`, `at_hash` or `c_hash` that isn't a JSON string, `null` included, or an `auth_time` that isn't a NumericDate |
+| `algorithm_not_permitted` | Is signed with an algorithm you don't list |
+
+## Pitfalls
+
+- Set `ValidSignatureAlgorithms` before you call `ValidateIdToken`: it throws `ArgumentException` when the list is `null` or empty, and for an empty option value, a `null` or empty entry in `AcceptedAcrValues` or `TrustedAudiences`, a negative `MaxAge`, or a required hash without the value it covers.
+- A profile keeps no state. Keep the `nonce` you sent until the ID token arrives, then discard it, so a replayed ID token fails the `nonce` check.
+- The profile reports a failure code, never a protocol's error, and asks for no new authentication: when `auth_time` is too old, start a new authentication request.

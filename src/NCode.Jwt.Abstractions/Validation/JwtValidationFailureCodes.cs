@@ -107,4 +107,42 @@ public static class JwtValidationFailureCodes
     /// </summary>
     // See ADR-1644.
     public const string MissingRequiredClaim = "missing_required_claim";
+
+    /// <summary>
+    /// An ID token's <c>azp</c> claim is present and is not the client identifier.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidAuthorizedParty = "invalid_authorized_party";
+
+    /// <summary>
+    /// An ID token's <c>nonce</c> claim is missing or is not the value the caller sent.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidNonce = "invalid_nonce";
+
+    /// <summary>
+    /// An ID token's <c>auth_time</c> claim is missing, or older than the <c>max_age</c> the caller sent allows.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidAuthTime = "invalid_auth_time";
+
+    /// <summary>
+    /// An ID token's <c>acr</c> claim is missing or is not one the caller accepts.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidAcr = "invalid_acr";
+
+    /// <summary>
+    /// The <c>at_hash</c> claim does not match the access token the caller supplies, or is missing where the caller
+    /// requires it.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidAccessTokenHash = "invalid_at_hash";
+
+    /// <summary>
+    /// The <c>c_hash</c> claim does not match the authorization code the caller supplies, or is missing where the
+    /// caller requires it.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidCodeHash = "invalid_c_hash";
 }

@@ -39,9 +39,16 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `ValidateTokenReplay()` | An `iss` and a `jti` the validator hasn't accepted before, beside `ValidateTokenLifeTime()` |
 | `ValidateClaim(…)` | A claim with one of the values the call names |
 | `AddRequirement(new RequiredClaimRequirement(…))` | A payload claim that isn't absent, `null` or empty, else `missing_required_claim`, and of the JSON kind its `ValueKind` names, else `invalid_claim` |
+| `AddRequirement(new TokenTypeRequirement(…) { RequireTokenType = false })` | No `typ`, or a `typ` the requirement names, else `invalid_token_type` |
+| `AddRequirement(new TrustedAudienceRequirement(…))` | An `aud` whose every audience the requirement names, else `invalid_audience` |
+| `AddRequirement(new AuthorizedPartyRequirement(…))` | No `azp`, or the `azp` the requirement names, else `invalid_authorized_party` |
+| `AddRequirement(new AuthenticationTimeRequirement(…))` | An `auth_time` no older than the maximum age, within the clock skew, else `invalid_auth_time` |
+| `AddRequirement(new TokenHashRequirement(…))` | An `at_hash` or `c_hash` that is the hash of the value the requirement holds, else the requirement's code; with `RequireClaim = false`, a token without the claim passes |
 | `RequireAssertion(…)` | Whatever your delegate decides |
 
 A JWT access token or a JWT introspection response takes its requirements in one call, as [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/) shows.
+
+An ID token takes its requirements in one call too, as [Validate ID tokens](/guides/validate-id-tokens/) shows.
 
 ## Refuse a replayed token
 

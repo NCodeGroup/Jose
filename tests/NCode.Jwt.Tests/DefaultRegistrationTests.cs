@@ -1,0 +1,36 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Jwt.Validation;
+
+namespace NCode.Jwt;
+
+/// <summary>
+/// Tests <see cref="DefaultRegistration"/>.
+/// </summary>
+// See ADR-1642 decision 3.
+public sealed class DefaultRegistrationTests
+{
+    #region AddJwtLibrary Tests
+
+    /// <summary>
+    /// Verifies that the JWT library registers each ID token requirement's handler.
+    /// </summary>
+    /// <param name="handlerType">The handler type that must be registered.</param>
+    [Theory]
+    [InlineData(typeof(TrustedAudienceRequirementHandler))]
+    [InlineData(typeof(AuthorizedPartyRequirementHandler))]
+    [InlineData(typeof(AuthenticationTimeRequirementHandler))]
+    [InlineData(typeof(TokenHashRequirementHandler))]
+    public async Task AddJwtLibrary_WhenCalled_RegistersTheHandler(Type handlerType)
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+
+        var handlers = provider.GetServices<IJwtValidationHandler>();
+
+        Assert.Contains(handlers, handler => handler.GetType() == handlerType);
+    }
+
+    #endregion
+}

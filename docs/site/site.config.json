@@ -23,6 +23,7 @@
         { "slug": "guides/encrypt-and-decrypt-a-jwe", "label": "Encrypt and decrypt a JWE" },
         { "slug": "guides/issue-and-validate-a-jwt", "label": "Issue and validate a JWT" },
         { "slug": "guides/issue-and-validate-access-tokens", "label": "Issue and validate access tokens" },
+        { "slug": "guides/validate-id-tokens", "label": "Validate ID tokens" },
         { "slug": "guides/fetch-a-remote-key-set", "label": "Fetch a remote key set" },
         { "slug": "guides/discover-a-provider", "label": "Discover a provider" },
         { "slug": "guides/send-dpop-proofs", "label": "Send DPoP proofs" },

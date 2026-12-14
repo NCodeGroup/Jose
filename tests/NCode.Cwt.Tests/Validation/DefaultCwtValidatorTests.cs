@@ -1701,6 +1701,20 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    public async Task ValidateAsync_WithoutAPolicy_SharesTheEmptyCountersignatureList()
+    {
+        await using var host = new CwtTestHost();
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+
+        var first = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+        var second = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.True(first.IsValid, first.FailureCode);
+        Assert.Empty(first.Countersignatures);
+        Assert.Same(first.Countersignatures, second.Countersignatures);
+    }
+
+    [Fact]
     public async Task ValidateAsync_EncryptedCountersignedToken_ChecksTheEnclosedMessage()
     {
         await using var host = new CwtTestHost();

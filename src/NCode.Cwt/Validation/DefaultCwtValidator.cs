@@ -312,6 +312,10 @@ internal class DefaultCwtValidator(
                 return statusFailure;
         }
 
+        // With no policy, the result keeps its shared empty list and copies nothing.
+        if (countersignaturePolicy is null)
+            return CwtValidationResult.Success(claims, verified, decryption);
+
         return CwtValidationResult.Success(claims, verified, decryption, countersignatures);
     }
 

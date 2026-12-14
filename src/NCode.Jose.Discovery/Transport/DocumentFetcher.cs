@@ -82,7 +82,7 @@ internal class DocumentFetcher(
 
         try
         {
-            return await FetchCoreAsync(request, settings, linked.Token);
+            return await FetchCoreAsync(request, settings, linked.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException exception)
             when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
@@ -117,7 +117,8 @@ internal class DocumentFetcher(
         using var client = HttpClientFactory.CreateClient(clientName);
 
         using var message = CreateMessage(request);
-        using var response = await SendAsync(client, message, address, cancellationToken);
+        using var response = await SendAsync(client, message, address, cancellationToken)
+            .ConfigureAwait(false);
 
         var lifetime = DocumentLifetime.Compute(response, settings);
         var status = (int)response.StatusCode;
@@ -151,11 +152,12 @@ internal class DocumentFetcher(
         }
 
         var document = await ReadDocumentAsync(
-            response,
-            address,
-            settings.MaxResponseSizeBytes,
-            cancellationToken
-        );
+                response,
+                address,
+                settings.MaxResponseSizeBytes,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
         var etag = response.Headers.ETag?.ToString();
         return new FetchedDocument(false, document, lifetime, etag);
     }
@@ -199,11 +201,9 @@ internal class DocumentFetcher(
     {
         try
         {
-            return await client.SendAsync(
-                message,
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken
-            );
+            return await client
+                .SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (HttpRequestException exception)
             when (exception.InnerException is DiscoveryException refusal)
@@ -298,13 +298,16 @@ internal class DocumentFetcher(
 
         try
         {
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var stream = await response
+                .Content.ReadAsStreamAsync(cancellationToken)
+                .ConfigureAwait(false);
+            await using var streamDisposal = stream.ConfigureAwait(false);
 
             var total = 0L;
             while (true)
             {
                 var memory = body.GetMemory(ReadChunkSize);
-                var read = await stream.ReadAsync(memory, cancellationToken);
+                var read = await stream.ReadAsync(memory, cancellationToken).ConfigureAwait(false);
                 if (read == 0)
                 {
                     break;

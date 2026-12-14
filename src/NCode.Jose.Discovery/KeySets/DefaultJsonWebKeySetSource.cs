@@ -217,7 +217,9 @@ internal class DefaultJsonWebKeySetSource(
                 MediaTypes,
                 held?.ETag
             );
-            var fetched = await Fetcher.FetchAsync(request, cancellationToken);
+            var fetched = await Fetcher
+                .FetchAsync(request, cancellationToken)
+                .ConfigureAwait(false);
 
             var now = TimeProvider.GetUtcNow();
             var expiresAt = ExpiryTime.Add(now, fetched.Lifetime);

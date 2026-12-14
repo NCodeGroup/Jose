@@ -208,7 +208,8 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
 
         try
         {
-            return await VerifyCoreAsync(presentation, parameters, cancellationToken);
+            return await VerifyCoreAsync(presentation, parameters, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (SdJwtException exception)
         {
@@ -262,11 +263,9 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     {
         var sdJwt = SdJwtSerialization.Parse(presentation, Options.MaxDisclosureCount);
 
-        var issuerResult = await JwtValidator.ValidateAsync(
-            sdJwt.IssuerSignedJwt,
-            parameters.IssuerJwtParameters,
-            cancellationToken
-        );
+        var issuerResult = await JwtValidator
+            .ValidateAsync(sdJwt.IssuerSignedJwt, parameters.IssuerJwtParameters, cancellationToken)
+            .ConfigureAwait(false);
         if (!issuerResult.IsValid)
         {
             var issuerFailure = DescribeFailure(
@@ -362,13 +361,14 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
         if (parameters.KeyBinding is { } requirement)
         {
             var keyBindingResult = await VerifyKeyBindingAsync(
-                presentation,
-                sdJwt,
-                payload,
-                algorithm,
-                requirement,
-                cancellationToken
-            );
+                    presentation,
+                    sdJwt,
+                    payload,
+                    algorithm,
+                    requirement,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
             if (!keyBindingResult.IsValid)
                 return keyBindingResult.Failure;
 
@@ -466,7 +466,8 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
 
         // The holder key is read from the issuer-signed payload before any disclosure is resolved into it, so a
         // disclosure can never supply it (RFC 9901 §4.3).
-        var holderKey = await ResolveHolderKeyAsync(payload, cancellationToken);
+        var holderKey = await ResolveHolderKeyAsync(payload, cancellationToken)
+            .ConfigureAwait(false);
         if (holderKey is null)
             return KeyBindingOutcome.Fail(
                 SdJwtVerificationFailureCodes.HolderKeyNotFound,
@@ -482,11 +483,9 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             .ValidateTokenType(JoseTokenTypes.KeyBindingJwt)
             .ValidateAudience(requirement.Audience);
 
-        var result = await JwtValidator.ValidateAsync(
-            sdJwt.KeyBindingJwt,
-            keyBindingParameters,
-            cancellationToken
-        );
+        var result = await JwtValidator
+            .ValidateAsync(sdJwt.KeyBindingJwt, keyBindingParameters, cancellationToken)
+            .ConfigureAwait(false);
         if (!result.IsValid)
         {
             var keyBindingFailure = DescribeFailure(
@@ -589,7 +588,9 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             if (!confirmation.TryGetProperty(resolver.Member, out _))
                 continue;
 
-            var holderKey = await resolver.ResolveAsync(confirmation, cancellationToken);
+            var holderKey = await resolver
+                .ResolveAsync(confirmation, cancellationToken)
+                .ConfigureAwait(false);
             if (holderKey is not null)
                 return holderKey;
         }

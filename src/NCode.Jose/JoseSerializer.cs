@@ -193,11 +193,13 @@ internal partial class JoseSerializer(
         switch (token)
         {
             case CompactJwt compactJwt:
-                await DecodeCompactAsync(compactJwt, secretKey, payload, cancellationToken);
+                await DecodeCompactAsync(compactJwt, secretKey, payload, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             case JsonJwt jsonJwt:
-                await DecodeJsonAsync(jsonJwt, secretKey, payload, cancellationToken);
+                await DecodeJsonAsync(jsonJwt, secretKey, payload, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             default:
@@ -220,7 +222,8 @@ internal partial class JoseSerializer(
                 break;
 
             case JoseProtectionTypes.Jwe:
-                await DecryptJweAsync(compactJwt, secretKey, payload, cancellationToken);
+                await DecryptJweAsync(compactJwt, secretKey, payload, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             default:
@@ -236,7 +239,7 @@ internal partial class JoseSerializer(
     )
     {
         using var payloadBuffer = BufferFactory.CreatePooledBufferWriter(isSensitive: true);
-        await DecodeAsync(token, secretKey, payloadBuffer, cancellationToken);
+        await DecodeAsync(token, secretKey, payloadBuffer, cancellationToken).ConfigureAwait(false);
         return DecodeUtf8(payloadBuffer.AsReadOnlySequence);
     }
 
@@ -274,7 +277,7 @@ internal partial class JoseSerializer(
     )
     {
         using var payloadBuffer = BufferFactory.CreatePooledBufferWriter(isSensitive: true);
-        await DecodeAsync(token, secretKey, payloadBuffer, cancellationToken);
+        await DecodeAsync(token, secretKey, payloadBuffer, cancellationToken).ConfigureAwait(false);
         return Deserialize<T>(payloadBuffer.AsReadOnlySequence, jsonOptions);
     }
 

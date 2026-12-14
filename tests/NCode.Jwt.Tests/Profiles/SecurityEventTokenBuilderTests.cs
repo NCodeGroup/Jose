@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
@@ -70,6 +72,53 @@ public sealed class SecurityEventTokenBuilderTests
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
         return new JoseSigningCredentials(key, algorithm);
+    }
+
+    /// <summary>
+    /// A subject identifier whose lookup finds a <c>format</c> member that its enumeration, which a copy reads, doesn't
+    /// hold, so that a check of the caller's dictionary and a check of the copy disagree.
+    /// </summary>
+    private sealed class FormatOnlyOnLookupSubjectIdentifier : IReadOnlyDictionary<string, object>
+    {
+        /// <summary>
+        /// Gets the members that the enumeration yields: an email and no format.
+        /// </summary>
+        private Dictionary<string, object> Members { get; } =
+            new(StringComparer.Ordinal) { ["email"] = "alice@example.com" };
+
+        /// <inheritdoc />
+        public int Count => Members.Count;
+
+        /// <inheritdoc />
+        public IEnumerable<string> Keys => Members.Keys;
+
+        /// <inheritdoc />
+        public IEnumerable<object> Values => Members.Values;
+
+        /// <inheritdoc />
+        public object this[string key] =>
+            TryGetValue(key, out var value) ? value : throw new KeyNotFoundException(key);
+
+        /// <inheritdoc />
+        public bool ContainsKey(string key) => TryGetValue(key, out _);
+
+        /// <inheritdoc />
+        public bool TryGetValue(string key, [MaybeNullWhen(false)] out object value)
+        {
+            if (key == "format")
+            {
+                value = "email";
+                return true;
+            }
+
+            return Members.TryGetValue(key, out value);
+        }
+
+        /// <inheritdoc />
+        public IEnumerator<KeyValuePair<string, object>> GetEnumerator() => Members.GetEnumerator();
+
+        /// <inheritdoc />
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     #region Constructor Tests
@@ -422,6 +471,32 @@ public sealed class SecurityEventTokenBuilderTests
                 ["format"] = format,
             },
         };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The subject identifier has no non-empty string 'format' member.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenTheCopiedSubjectIdentifierHasNoFormat_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var subjectIdentifier = new FormatOnlyOnLookupSubjectIdentifier();
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        )
+        {
+            SubjectIdentifier = subjectIdentifier,
+        };
+        Assert.True(subjectIdentifier.ContainsKey("format"));
 
         var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
 

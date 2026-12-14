@@ -179,11 +179,11 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         var query = new Dictionary<string, string>
         {
             ["client_id"] = "s6BhdRkqt3",
-            ["request"] = requestObject,
+            [AuthorizationParameterNames.Request] = requestObject,
         };
         // end-snippet
 
-        Assert.Equal(3, query["request"].Split('.').Length);
+        Assert.Equal(3, query[AuthorizationParameterNames.Request].Split('.').Length);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         var query = new Dictionary<string, string>
         {
             ["client_id"] = ClientId,
-            ["request"] = await CreateRequestObjectAsync(
+            [AuthorizationParameterNames.Request] = await CreateRequestObjectAsync(
                 provider,
                 privateKey,
                 CancellationToken.None
@@ -220,7 +220,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
             .ValidateRequestObject(clientId, "https://server.example.com");
 
         var result = await validator.ValidateAsync(
-            query["request"],
+            query[AuthorizationParameterNames.Request],
             parameters,
             cancellationToken
         );
@@ -324,7 +324,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                     ExtraPayloadClaims = new Dictionary<string, object>
                     {
                         ["client_id"] = "other-client",
-                        ["response_type"] = "code",
+                        [AuthorizationParameterNames.ResponseType] = "code",
                     },
                 },
                 CancellationToken.None

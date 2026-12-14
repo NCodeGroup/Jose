@@ -315,6 +315,38 @@ public class CoseCountersignTests
         );
     }
 
+    [Fact]
+    public async Task CountersignAsync_UntaggedMessage_WritesTheMessageUntagged()
+    {
+        await using var host = new CoseTestHost();
+        var options = new CoseCountersigningOptions { UntaggedMessageType = CoseMessageType.Mac0 };
+
+        var countersigned = await CountersignEd25519Async(
+            host,
+            CoseVectors.V7Mac0[2..],
+            options,
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseVectors.CountersignedMac0[2..], ToHex(countersigned));
+    }
+
+    [Fact]
+    public async Task CountersignAsync_ExternalAad_ChangesTheCountersignature()
+    {
+        await using var host = new CoseTestHost();
+        var options = new CoseCountersigningOptions { ExternalAad = new byte[] { 1, 2 } };
+
+        var countersigned = await CountersignEd25519Async(
+            host,
+            CoseVectors.V7Mac0,
+            options,
+            CancellationToken.None
+        );
+
+        Assert.NotEqual(CoseVectors.CountersignedMac0, ToHex(countersigned));
+    }
+
     #endregion
 
     #region CountersignAbbreviatedAsync Tests

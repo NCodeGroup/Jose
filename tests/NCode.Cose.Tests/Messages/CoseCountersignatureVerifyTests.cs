@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Secrets.Keys;
 
@@ -73,6 +74,30 @@ public class CoseCountersignatureVerifyTests
         Assert.Equal(0, result.Index);
         Assert.NotNull(result.Algorithm);
         Assert.Equal(algorithm, result.Algorithm.Identifier);
+    }
+
+    /// <summary>
+    /// Countersigns <see cref="CoseVectors.V7Mac0"/> with ES256 and the chain of the test leaf's certificate in the
+    /// countersignature's protected header bucket.
+    /// </summary>
+    private static async ValueTask<byte[]> CountersignWithChainAsync(
+        CoseTestHost host,
+        CoseTestCertificates certificates,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = certificates.CreateSigningKey(host.KeyFactory, certificates.Leaf);
+        var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256))
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+        };
+
+        return await host.Serializer.CountersignAsync(
+            Hex(CoseVectors.V7Mac0),
+            countersigner,
+            new CoseCountersigningOptions(),
+            cancellationToken
+        );
     }
 
     #region VerifyCountersignatures Tests
@@ -410,6 +435,137 @@ public class CoseCountersignatureVerifyTests
         Assert.Throws<ArgumentException>(() =>
             host.Serializer.VerifyCountersignatures(Hex(CoseVectors.CountersignedMac0), parameters)
         );
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ExternalAadOfTheCountersigning_Verifies()
+    {
+        await using var host = new CoseTestHost();
+        var aad = new byte[] { 1, 2 };
+        var signer = new CoseSigner(new CoseCredentials(Ed25519(host), CoseAlgorithms.EdDsa));
+        var countersigned = await host.Serializer.CountersignAsync(
+            Hex(CoseVectors.V7Mac0),
+            signer,
+            new CoseCountersigningOptions { ExternalAad = aad },
+            CancellationToken.None
+        );
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            ExternalAad = aad,
+        };
+
+        var results = host.Serializer.VerifyCountersignatures(countersigned, parameters);
+
+        AssertVerifiedOnTheBody(results, CoseAlgorithmIdentifiers.EdDsa);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ExternalAadMissing_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var signer = new CoseSigner(new CoseCredentials(Ed25519(host), CoseAlgorithms.EdDsa));
+        var countersigned = await host.Serializer.CountersignAsync(
+            Hex(CoseVectors.V7Mac0),
+            signer,
+            new CoseCountersigningOptions { ExternalAad = new byte[] { 1, 2 } },
+            CancellationToken.None
+        );
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(countersigned, parameters);
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.InvalidSignature);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_UntaggedMessageOfItsType_Verifies()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            UntaggedMessageType = CoseMessageType.Mac0,
+        };
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignedMac0[2..]),
+            parameters
+        );
+
+        AssertVerifiedOnTheBody(results, CoseAlgorithmIdentifiers.EdDsa);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ChainOfTheCountersignerBuildsToTheAnchor_Verifies()
+    {
+        await using var host = new CoseTestHost();
+        using var certificates = new CoseTestCertificates();
+        var countersigned = await CountersignWithChainAsync(
+            host,
+            certificates,
+            CancellationToken.None
+        );
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [],
+            CertificateChainPolicy = certificates.CreatePolicy(),
+        };
+
+        var results = host.Serializer.VerifyCountersignatures(countersigned, parameters);
+
+        AssertVerifiedOnTheBody(results, CoseAlgorithmIdentifiers.Es256);
+        var key = Assert.IsAssignableFrom<AsymmetricSecretKey>(results[0].Key);
+        Assert.Equal(certificates.Leaf.RawData, key.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ChainOfTheCountersignerIsUntrusted_ReportsUntrustedCertificate()
+    {
+        await using var host = new CoseTestHost();
+        using var certificates = new CoseTestCertificates();
+        var countersigned = await CountersignWithChainAsync(
+            host,
+            certificates,
+            CancellationToken.None
+        );
+        var policy = certificates.CreatePolicy();
+        policy.CustomTrustStore.Clear();
+        policy.CustomTrustStore.Add(certificates.SelfIssuedLeaf);
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [],
+            CertificateChainPolicy = policy,
+        };
+
+        var results = host.Serializer.VerifyCountersignatures(countersigned, parameters);
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.UntrustedCertificate);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_PolicyThatTrustsTheSystemStore_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        using var certificates = new CoseTestCertificates();
+        var policy = certificates.CreatePolicy();
+        policy.TrustMode = X509ChainTrustMode.System;
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            CertificateChainPolicy = policy,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.VerifyCountersignatures(Hex(CoseVectors.CountersignedMac0), parameters)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

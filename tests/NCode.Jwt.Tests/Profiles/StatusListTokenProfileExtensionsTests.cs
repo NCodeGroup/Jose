@@ -183,6 +183,19 @@ public sealed class StatusListTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateStatusListToken_WhenTheIssuersAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validIssuers = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(validIssuers)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateStatusListToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;
@@ -192,22 +205,6 @@ public sealed class StatusListTokenProfileExtensionsTests
         );
 
         Assert.Equal("parameters", exception.ParamName);
-    }
-
-    [Fact]
-    public void ValidateStatusListToken_WhenTheIssuersAreNull_ThrowsArgumentNullException()
-    {
-        var parameters = new JwtValidationParameters
-        {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
-        };
-        IEnumerable<string> validIssuers = null!;
-
-        var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateStatusListToken(validIssuers)
-        );
-
-        Assert.Equal("validIssuers", exception.ParamName);
     }
 
     [Fact]
@@ -223,6 +220,31 @@ public sealed class StatusListTokenProfileExtensionsTests
         );
 
         Assert.Equal("configureLifetime", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateStatusListToken_WhenTheCallbackIsGivenAndTheIssuersAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validIssuers = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(static _ => { }, validIssuers)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateStatusListToken_WhenTheCallbackIsGivenAndTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(static _ => { }, Issuer)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]

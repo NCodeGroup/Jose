@@ -12,7 +12,7 @@ A token profile states the rules of one kind of JWT once. The JWT access token p
 ```cs snippet=SiteAccessTokenIssue
 ```
 
-`Scopes` become one `scope` claim, separated by spaces, so a scope that is empty or holds a space makes `Build()` throw. `ExtraPayloadClaims` adds any other claim, such as `cnf`, and `Build()` throws `InvalidOperationException`, naming the claim, when it holds one the builder writes: `iss`, `aud`, `iat`, `exp`, `sub`, `client_id`, `jti`, `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` or `entitlements`.
+`Scopes` become one `scope` claim, separated by spaces, so a scope that is empty or holds a space makes `Build()` throw. `ExtraPayloadClaims` adds any other claim, such as `cnf`, and `Build()` throws `InvalidOperationException`, naming the claim, when it holds one the builder writes or has a property for, set or not: `iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `client_id`, `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` or `entitlements`.
 
 ## Validate an access token
 
@@ -45,6 +45,8 @@ A token of another type fails with `invalid_token_type`, so an ID token, which c
 ```cs snippet=SiteIntrospectionResponseIssue
 ```
 
+`ExtraPayloadClaims` adds other claims, which RFC 9701 §5 allows. `Build()` throws `InvalidOperationException`, naming the claim, when it holds `iss`, `aud`, `iat` or `token_introspection`, which the builder writes, or `sub`, `exp` or `nbf`, which it never writes, so the response can't pass for an access token.
+
 ## Validate an introspection response
 
 `ValidateIntrospectionResponse` adds the checks of RFC 9701 §5: the `typ` `token-introspection+jwt`, the issuer, one of your audiences, an `iat` that isn't in the future and a `token_introspection` claim that is a JSON object. A response without `token_introspection` fails with `missing_required_claim`, and one whose `token_introspection` isn't an object with `invalid_claim`:
@@ -55,7 +57,8 @@ A token of another type fails with `invalid_token_type`, so an ID token, which c
 ## Pitfalls
 
 - Set `ValidSignatureAlgorithms` before you call `ValidateAccessToken` or `ValidateIntrospectionResponse`: each throws `ArgumentException` when the list is `null` or empty.
-- `AccessTokenBuilder.ExtraPayloadClaims` never replaces a claim the builder writes: `Build()` throws `InvalidOperationException` when it holds one, whether or not the builder's property for it is set.
+- `AccessTokenBuilder.ExtraPayloadClaims` never replaces a claim the builder writes: set `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` and `entitlements` through their properties, since `Build()` throws `InvalidOperationException` when the extra claims hold one.
+- `IntrospectionResponseBuilder.ExtraPayloadClaims` never carries `sub`, `exp` or `nbf`: RFC 9701 §5 advises against `sub` and `exp` in a response, which would let it pass for an access token (§8.1), and `Build()` throws `InvalidOperationException` for each of the three.
 - A profile keeps no state. To refuse an access token presented twice, add `ValidateTokenReplay()` after the profile's method, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. An introspection response has no `exp`, so the replay check doesn't fit it.
 - A profile reports a failure code, never a protocol's error: a resource server answers every refused access token with `invalid_token` (RFC 6750 §3.1).
 - `GetScopes()` throws `InvalidOperationException` for a `scope` claim that isn't a JSON string, and returns an empty list for a token without one.

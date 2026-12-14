@@ -176,6 +176,24 @@ public sealed class IdTokenProfileExtensionsTests
         Assert.Equal(paramName, exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, ClientId, "issuer")]
+    [InlineData(Issuer, null, "clientId")]
+    public void ValidateIdToken_WhenTheIssuerOrClientIdIsNull_ThrowsArgumentNullException(
+        string? issuer,
+        string? clientId,
+        string paramName
+    )
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(issuer!, clientId!)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public void ValidateIdToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
@@ -188,25 +206,6 @@ public sealed class IdTokenProfileExtensionsTests
         Assert.Equal("parameters", exception.ParamName);
     }
 
-    [Theory]
-    [InlineData("issuer")]
-    [InlineData("clientId")]
-    public void ValidateIdToken_WhenAnArgumentIsNull_ThrowsArgumentNullException(string paramName)
-    {
-        var parameters = new JwtValidationParameters
-        {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
-        };
-        var issuer = paramName == "issuer" ? null! : Issuer;
-        var clientId = paramName == "clientId" ? null! : ClientId;
-
-        var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateIdToken(issuer, clientId)
-        );
-
-        Assert.Equal(paramName, exception.ParamName);
-    }
-
     [Fact]
     public void ValidateIdToken_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
     {
@@ -217,6 +216,36 @@ public sealed class IdTokenProfileExtensionsTests
         );
 
         Assert.Equal("configureOptions", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null, ClientId, "issuer")]
+    [InlineData(Issuer, null, "clientId")]
+    public void ValidateIdToken_WhenTheOptionsAreGivenAndTheIssuerOrClientIdIsNull_ThrowsArgumentNullException(
+        string? issuer,
+        string? clientId,
+        string paramName
+    )
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(issuer!, clientId!, static _ => { })
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIdToken_WhenTheOptionsAreGivenAndTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(Issuer, ClientId, static _ => { })
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]

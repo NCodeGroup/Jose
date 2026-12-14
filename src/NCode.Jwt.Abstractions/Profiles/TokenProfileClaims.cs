@@ -9,7 +9,8 @@ namespace NCode.Jwt.Profiles;
 
 /// <summary>
 /// Makes the claims that every token profile's builder writes the same way: the <c>exp</c>, the <c>jti</c>, and the
-/// copies of the caller's extra claims and authorization parameters, which must not hold a claim the builder writes.
+/// copies of the caller's extra claims and authorization parameters, which must not hold a claim the builder writes or
+/// one the token must not hold.
 /// </summary>
 // See ADR-1643 decision 6.
 internal static class TokenProfileClaims
@@ -102,6 +103,39 @@ internal static class TokenProfileClaims
             if (claims.ContainsKey(claimName))
                 throw new InvalidOperationException(
                     $"The extra payload claims hold the '{claimName}' claim, which the builder writes."
+                );
+        }
+
+        return claims;
+    }
+
+    /// <summary>
+    /// Copies the caller's extra claims, and checks that the copy holds no claim the builder writes and no claim the
+    /// token must not hold, which the builder never writes.
+    /// </summary>
+    /// <param name="extraClaims">The caller's extra claims, or <see langword="null"/> for none.</param>
+    /// <param name="builderClaimNames">The names of the claims the builder writes.</param>
+    /// <param name="prohibitedClaimNames">The names of the claims the token must not hold.</param>
+    /// <param name="tokenName">The name of the token with its article, such as <c>a logout token</c>, that the message
+    /// of the exception thrown for a claim of <paramref name="prohibitedClaimNames"/> names.</param>
+    /// <returns>A new ordinal dictionary that holds the extra claims.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="extraClaims"/> holds a claim that the builder writes or that the token must not hold.
+    /// </exception>
+    public static Dictionary<string, object> CopyExtraClaims(
+        IReadOnlyDictionary<string, object>? extraClaims,
+        ImmutableArray<string> builderClaimNames,
+        ImmutableArray<string> prohibitedClaimNames,
+        string tokenName
+    )
+    {
+        var claims = CopyExtraClaims(extraClaims, builderClaimNames);
+
+        foreach (var claimName in prohibitedClaimNames)
+        {
+            if (claims.ContainsKey(claimName))
+                throw new InvalidOperationException(
+                    $"The extra payload claims hold the '{claimName}' claim, which {tokenName} must not hold."
                 );
         }
 

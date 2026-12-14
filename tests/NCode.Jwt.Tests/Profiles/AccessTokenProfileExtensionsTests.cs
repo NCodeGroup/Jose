@@ -198,6 +198,31 @@ public sealed class AccessTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateAccessToken_WhenTheIssuerIsNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAccessToken(null!, Audience)
+        );
+
+        Assert.Equal("issuer", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateAccessToken_WhenTheAudiencesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validAudiences = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAccessToken(Issuer, validAudiences)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateAccessToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;
@@ -207,27 +232,6 @@ public sealed class AccessTokenProfileExtensionsTests
         );
 
         Assert.Equal("parameters", exception.ParamName);
-    }
-
-    [Theory]
-    [InlineData("issuer")]
-    [InlineData("validAudiences")]
-    public void ValidateAccessToken_WhenAnArgumentIsNull_ThrowsArgumentNullException(
-        string paramName
-    )
-    {
-        var parameters = new JwtValidationParameters
-        {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
-        };
-        var issuer = paramName == "issuer" ? null! : Issuer;
-        IEnumerable<string> validAudiences = paramName == "validAudiences" ? null! : [Audience];
-
-        var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateAccessToken(issuer, validAudiences)
-        );
-
-        Assert.Equal(paramName, exception.ParamName);
     }
 
     [Fact]

@@ -25,8 +25,7 @@ public sealed class LogoutTokenBuilder
     private static TimeSpan DefaultLifetime { get; } = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// Gets the names of the claims that this builder writes or prohibits, which <see cref="ExtraPayloadClaims"/> must
-    /// not hold.
+    /// Gets the names of the claims that this builder writes, which <see cref="ExtraPayloadClaims"/> must not hold.
     /// </summary>
     private static ImmutableArray<string> BuilderClaimNames { get; } =
     [
@@ -38,8 +37,14 @@ public sealed class LogoutTokenBuilder
         JoseClaimNames.Payload.Jti,
         JoseClaimNames.Payload.Events,
         JoseClaimNames.Payload.Sid,
-        JoseClaimNames.Payload.Nonce,
     ];
+
+    /// <summary>
+    /// Gets the names of the claims that this builder never writes and <see cref="ExtraPayloadClaims"/> must not hold,
+    /// so that the token can't pass for an ID token.
+    /// </summary>
+    private static ImmutableArray<string> ProhibitedClaimNames { get; } =
+    [JoseClaimNames.Payload.Nonce];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LogoutTokenBuilder"/> class with the credentials and the values of
@@ -144,7 +149,12 @@ public sealed class LogoutTokenBuilder
 
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "token");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
-        var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
+        var claims = TokenProfileClaims.CopyExtraClaims(
+            ExtraPayloadClaims,
+            BuilderClaimNames,
+            ProhibitedClaimNames,
+            "a logout token"
+        );
 
         claims[JoseClaimNames.Payload.Jti] = tokenId;
         claims[JoseClaimNames.Payload.Events] = new Dictionary<string, object>(

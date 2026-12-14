@@ -396,6 +396,36 @@ public sealed class RequestObjectProfileExtensionsTests
         Assert.Equal("configureOptions", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, ServerIssuer, "clientId")]
+    [InlineData(ClientId, null, "authorizationServerIssuer")]
+    public void ValidateRequestObject_WhenTheOptionsAreGivenAndTheClientIdOrServerIssuerIsNull_ThrowsArgumentNullException(
+        string? clientId,
+        string? authorizationServerIssuer,
+        string paramName
+    )
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateRequestObject(clientId!, authorizationServerIssuer!, static _ => { })
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateRequestObject_WhenTheOptionsAreGivenAndTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateRequestObject(ClientId, ServerIssuer, static _ => { })
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     [Fact]
     public void ValidateRequestObject_WhenNoSignatureAlgorithmIsStated_ThrowsArgumentException()
     {

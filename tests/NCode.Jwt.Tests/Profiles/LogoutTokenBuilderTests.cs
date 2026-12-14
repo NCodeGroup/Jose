@@ -352,8 +352,7 @@ public sealed class LogoutTokenBuilderTests
     [InlineData(JoseClaimNames.Payload.Jti)]
     [InlineData(JoseClaimNames.Payload.Events)]
     [InlineData(JoseClaimNames.Payload.Sid)]
-    [InlineData(JoseClaimNames.Payload.Nonce)]
-    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWritesOrProhibits_ThrowsInvalidOperationException(
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
         string claimName
     )
     {
@@ -369,6 +368,28 @@ public sealed class LogoutTokenBuilderTests
 
         Assert.Equal(
             $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsTheNonce_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            Subject = "248289761001",
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Nonce] = "other-value",
+            },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The extra payload claims hold the 'nonce' claim, which a logout token must not hold.",
             exception.Message
         );
     }

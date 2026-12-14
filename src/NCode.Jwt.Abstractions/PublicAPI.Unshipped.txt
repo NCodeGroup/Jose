@@ -150,6 +150,8 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extens
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.init -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.IntrospectionResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! tokenIntrospection) -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Issuer.get -> string!

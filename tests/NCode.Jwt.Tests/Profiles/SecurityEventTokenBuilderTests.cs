@@ -611,8 +611,7 @@ public sealed class SecurityEventTokenBuilderTests
     [InlineData(JoseClaimNames.Payload.Txn)]
     [InlineData(JoseClaimNames.Payload.Toe)]
     [InlineData(JoseClaimNames.Payload.SubId)]
-    [InlineData(JoseClaimNames.Payload.Nonce)]
-    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWritesOrProhibits_ThrowsInvalidOperationException(
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
         string claimName
     )
     {
@@ -633,6 +632,33 @@ public sealed class SecurityEventTokenBuilderTests
 
         Assert.Equal(
             $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsTheNonce_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Nonce] = "other-value",
+            },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The extra payload claims hold the 'nonce' claim, which a security event token must not hold.",
             exception.Message
         );
     }

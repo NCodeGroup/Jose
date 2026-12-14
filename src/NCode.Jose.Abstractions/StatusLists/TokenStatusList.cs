@@ -81,7 +81,8 @@ public sealed class TokenStatusList
         }
 
         // A zlib stream is at least a 2-byte header, 1 byte of DEFLATE data and a 4-byte Adler-32.
-        const int minimumCompressedLength = 6;
+        const int adler32Length = 4;
+        const int minimumCompressedLength = 2 + 1 + adler32Length;
         const int chunkSize = 8192;
         if (compressed.Length < minimumCompressedLength)
         {
@@ -142,7 +143,7 @@ public sealed class TokenStatusList
 
         // ZLibStream accepts a truncated stream and trailing bytes, so the checksum is recomputed over the output and
         // compared with the input's last 4 bytes, which refuses both.
-        var checksumBytes = compressed[^4..];
+        var checksumBytes = compressed[^adler32Length..];
         var expectedChecksum = BinaryPrimitives.ReadUInt32BigEndian(checksumBytes);
         var inflated = output.WrittenSpan;
         var actualChecksum = ComputeAdler32(inflated);

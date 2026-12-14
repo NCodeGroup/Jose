@@ -22,58 +22,6 @@ namespace NCode.Jwt.Validation;
 // See ADR-1651 decisions 3, 4 and 6.
 internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<TokenStatusRequirement>
 {
-    /// <inheritdoc />
-    protected override async ValueTask HandleRequirementAsync(
-        JwtValidationContext context,
-        TokenStatusRequirement requirement,
-        CancellationToken cancellationToken
-    )
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        // Judged after every other check: a token another handler refuses, or leaves pending, fetches no list.
-        if (context.HasFailed || !IsOnlyStatusOrReplayPending(context, requirement))
-            return;
-
-        if (!TryReadReference(context.DecodedJwt.Payload, out var index, out var uri))
-        {
-            context.Fail(
-                JwtValidationFailureCodes.InvalidStatusReference,
-                "The token has no valid 'status.status_list' reference with an 'idx' and a 'uri'."
-            );
-            return;
-        }
-
-        var answer = await ResolveAsync(requirement, uri, cancellationToken).ConfigureAwait(false);
-        var statusListToken = await ReadAsync(context, requirement, uri, answer, cancellationToken)
-            .ConfigureAwait(false);
-
-        byte status;
-        try
-        {
-            status = statusListToken.StatusList.GetStatus(index);
-        }
-        catch (StatusListException exception)
-        {
-            context.Fail(JwtValidationFailureCodes.StatusIndexOutOfRange, exception.Message);
-            return;
-        }
-
-        if (requirement.AcceptedStatuses.Contains(status))
-        {
-            context.Succeed(requirement);
-            return;
-        }
-
-        var failureCode = status switch
-        {
-            TokenStatuses.Invalid => JwtValidationFailureCodes.TokenRevoked,
-            TokenStatuses.Suspended => JwtValidationFailureCodes.TokenSuspended,
-            _ => JwtValidationFailureCodes.TokenStatusRefused,
-        };
-        context.Fail(failureCode, $"The status of the token is 0x{status:X2}.");
-    }
-
     /// <summary>
     /// Fetches the status list token from the resolver of <paramref name="requirement"/>.
     /// </summary>
@@ -233,5 +181,57 @@ internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<Token
 
         uri = uriValue;
         return true;
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask HandleRequirementAsync(
+        JwtValidationContext context,
+        TokenStatusRequirement requirement,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Judged after every other check: a token another handler refuses, or leaves pending, fetches no list.
+        if (context.HasFailed || !IsOnlyStatusOrReplayPending(context, requirement))
+            return;
+
+        if (!TryReadReference(context.DecodedJwt.Payload, out var index, out var uri))
+        {
+            context.Fail(
+                JwtValidationFailureCodes.InvalidStatusReference,
+                "The token has no valid 'status.status_list' reference with an 'idx' and a 'uri'."
+            );
+            return;
+        }
+
+        var answer = await ResolveAsync(requirement, uri, cancellationToken).ConfigureAwait(false);
+        var statusListToken = await ReadAsync(context, requirement, uri, answer, cancellationToken)
+            .ConfigureAwait(false);
+
+        byte status;
+        try
+        {
+            status = statusListToken.StatusList.GetStatus(index);
+        }
+        catch (StatusListException exception)
+        {
+            context.Fail(JwtValidationFailureCodes.StatusIndexOutOfRange, exception.Message);
+            return;
+        }
+
+        if (requirement.AcceptedStatuses.Contains(status))
+        {
+            context.Succeed(requirement);
+            return;
+        }
+
+        var failureCode = status switch
+        {
+            TokenStatuses.Invalid => JwtValidationFailureCodes.TokenRevoked,
+            TokenStatuses.Suspended => JwtValidationFailureCodes.TokenSuspended,
+            _ => JwtValidationFailureCodes.TokenStatusRefused,
+        };
+        context.Fail(failureCode, $"The status of the token is 0x{status:X2}.");
     }
 }

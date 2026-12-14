@@ -20,6 +20,90 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
     : IJwtStatusListTokenReader
 {
     /// <summary>
+    /// Reads the <c>ttl</c> claim of the status list token.
+    /// </summary>
+    /// <param name="payload">The payload of the status list token.</param>
+    /// <returns>The time to live, or <see langword="null"/> when the token has no <c>ttl</c> claim.</returns>
+    /// <exception cref="StatusListException">The claim is not a whole number of seconds that a
+    /// <see cref="TimeSpan"/> can hold.</exception>
+    private static TimeSpan? ReadTimeToLive(JsonElement payload)
+    {
+        if (!JwtStatusListClaims.TryReadTimeToLive(payload, out var timeToLive))
+        {
+            throw new StatusListException(JwtStatusListClaims.InvalidTimeToLiveReason)
+            {
+                FailureCode = JwtValidationFailureCodes.InvalidClaim,
+            };
+        }
+
+        return timeToLive;
+    }
+
+    /// <summary>
+    /// Determines whether the parameters hold a <see cref="StatusListTokenRequirement"/>, the mark that the status
+    /// list token profile was applied.
+    /// </summary>
+    /// <param name="parameters">The parameters whose requirements are searched.</param>
+    /// <returns><see langword="true"/> when a requirement is a <see cref="StatusListTokenRequirement"/>; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool HasStatusListProfile(JwtValidationParameters parameters)
+    {
+        foreach (var requirement in parameters.Requirements)
+        {
+            if (requirement is StatusListTokenRequirement)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Reads and decompresses the <c>status_list</c> claim of the status list token.
+    /// </summary>
+    /// <param name="payload">The payload of the status list token.</param>
+    /// <param name="maxDecompressedSizeBytes">The most bytes the list may hold after decompression.</param>
+    /// <returns>The status list.</returns>
+    /// <exception cref="StatusListException">The claim is missing, or its <c>bits</c> or <c>lst</c> is not valid, or
+    /// the list is too large.</exception>
+    private static TokenStatusList ReadStatusList(JsonElement payload, int maxDecompressedSizeBytes)
+    {
+        if (
+            !payload.TryGetProperty(JoseClaimNames.Payload.StatusList, out var statusList)
+            || statusList.ValueKind != JsonValueKind.Object
+        )
+        {
+            throw new StatusListException("The status list token has no 'status_list' claim.")
+            {
+                FailureCode = JwtValidationFailureCodes.MissingRequiredClaim,
+            };
+        }
+
+        if (
+            !JwtStatusListClaims.TryReadStatusList(
+                statusList,
+                out var bits,
+                out var lst,
+                out var failureReason
+            )
+        )
+        {
+            throw new StatusListException(failureReason)
+            {
+                FailureCode = JwtValidationFailureCodes.InvalidStatusList,
+            };
+        }
+
+        // A status list holds no secret, so its buffer isn't sensitive.
+        using var lease = BinaryTextEncoding.RentDecoded(
+            lst,
+            BinaryTextFormat.Base64UrlStrict,
+            isSensitive: false,
+            out Span<byte> compressed
+        );
+        return TokenStatusList.Decompress(bits, compressed, maxDecompressedSizeBytes);
+    }
+
+    /// <summary>
     /// Gets the <see cref="IJwtValidator"/> that validates the status list token.
     /// </summary>
     private IJwtValidator Validator { get; } = validator;
@@ -113,89 +197,5 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             TimeToLive = timeToLive,
             StatusList = statusList,
         };
-    }
-
-    /// <summary>
-    /// Reads the <c>ttl</c> claim of the status list token.
-    /// </summary>
-    /// <param name="payload">The payload of the status list token.</param>
-    /// <returns>The time to live, or <see langword="null"/> when the token has no <c>ttl</c> claim.</returns>
-    /// <exception cref="StatusListException">The claim is not a whole number of seconds that a
-    /// <see cref="TimeSpan"/> can hold.</exception>
-    private static TimeSpan? ReadTimeToLive(JsonElement payload)
-    {
-        if (!JwtStatusListClaims.TryReadTimeToLive(payload, out var timeToLive))
-        {
-            throw new StatusListException(JwtStatusListClaims.InvalidTimeToLiveReason)
-            {
-                FailureCode = JwtValidationFailureCodes.InvalidClaim,
-            };
-        }
-
-        return timeToLive;
-    }
-
-    /// <summary>
-    /// Determines whether the parameters hold a <see cref="StatusListTokenRequirement"/>, the mark that the status
-    /// list token profile was applied.
-    /// </summary>
-    /// <param name="parameters">The parameters whose requirements are searched.</param>
-    /// <returns><see langword="true"/> when a requirement is a <see cref="StatusListTokenRequirement"/>; otherwise,
-    /// <see langword="false"/>.</returns>
-    private static bool HasStatusListProfile(JwtValidationParameters parameters)
-    {
-        foreach (var requirement in parameters.Requirements)
-        {
-            if (requirement is StatusListTokenRequirement)
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Reads and decompresses the <c>status_list</c> claim of the status list token.
-    /// </summary>
-    /// <param name="payload">The payload of the status list token.</param>
-    /// <param name="maxDecompressedSizeBytes">The most bytes the list may hold after decompression.</param>
-    /// <returns>The status list.</returns>
-    /// <exception cref="StatusListException">The claim is missing, or its <c>bits</c> or <c>lst</c> is not valid, or
-    /// the list is too large.</exception>
-    private static TokenStatusList ReadStatusList(JsonElement payload, int maxDecompressedSizeBytes)
-    {
-        if (
-            !payload.TryGetProperty(JoseClaimNames.Payload.StatusList, out var statusList)
-            || statusList.ValueKind != JsonValueKind.Object
-        )
-        {
-            throw new StatusListException("The status list token has no 'status_list' claim.")
-            {
-                FailureCode = JwtValidationFailureCodes.MissingRequiredClaim,
-            };
-        }
-
-        if (
-            !JwtStatusListClaims.TryReadStatusList(
-                statusList,
-                out var bits,
-                out var lst,
-                out var failureReason
-            )
-        )
-        {
-            throw new StatusListException(failureReason)
-            {
-                FailureCode = JwtValidationFailureCodes.InvalidStatusList,
-            };
-        }
-
-        // A status list holds no secret, so its buffer isn't sensitive.
-        using var lease = BinaryTextEncoding.RentDecoded(
-            lst,
-            BinaryTextFormat.Base64UrlStrict,
-            isSensitive: false,
-            out Span<byte> compressed
-        );
-        return TokenStatusList.Decompress(bits, compressed, maxDecompressedSizeBytes);
     }
 }

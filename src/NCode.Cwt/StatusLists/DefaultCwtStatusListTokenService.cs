@@ -22,6 +22,131 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
     : ICwtStatusListTokenService
 {
     /// <summary>
+    /// Encodes the <c>status_list</c> claim: a map of the compressed <c>lst</c> and the <c>bits</c>, its keys in the
+    /// order of the core deterministic encoding.
+    /// </summary>
+    /// <param name="statusList">The status list, which is compressed here.</param>
+    /// <returns>The encoded map.</returns>
+    private static byte[] EncodeStatusList(TokenStatusList statusList)
+    {
+        using var compressed = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        statusList.Compress(compressed);
+        var writer = new CborWriter(CborConformanceMode.Strict);
+        writer.WriteStartMap(2);
+
+        // See ADR-1409 decision 3: RFC 8949 §4.2.1 orders the keys by their encoded bytes, so "lst" (0x63...) comes
+        // before "bits" (0x64...); draft 21 §4.3's example writes bits first and requires no order.
+        writer.WriteTextString(StatusListMemberNames.Lst);
+        writer.WriteByteString(compressed.WrittenSpan);
+        writer.WriteTextString(StatusListMemberNames.Bits);
+        writer.WriteUInt32((uint)statusList.Bits);
+        writer.WriteEndMap();
+        return writer.Encode();
+    }
+
+    /// <summary>
+    /// Reads the <c>ttl</c> claim of the status list token.
+    /// </summary>
+    /// <param name="claims">The claims of the token.</param>
+    /// <returns>The time to live, or <see langword="null"/> when the token has no <c>ttl</c> claim.</returns>
+    /// <exception cref="StatusListException">The claim is not a positive whole number of seconds that a
+    /// <see cref="TimeSpan"/> can hold.</exception>
+    private static TimeSpan? ReadTimeToLive(CwtClaimsSet claims)
+    {
+        if (!claims.Claims.TryGetValue(CwtClaimKeys.TimeToLive, out var ttl))
+            return null;
+
+        if (
+            !ttl.TryGetInt64(out var seconds)
+            || !StatusListToken.TryGetTimeToLive(seconds, out var timeToLive)
+        )
+        {
+            throw new StatusListException("The 'ttl' claim of the status list token is not valid.")
+            {
+                FailureCode = CwtValidationFailureCodes.InvalidClaim,
+            };
+        }
+
+        return timeToLive;
+    }
+
+    /// <summary>
+    /// Reads and decompresses the <c>status_list</c> claim of the status list token.
+    /// </summary>
+    /// <param name="claim">The claim's value.</param>
+    /// <param name="maxDecompressedSizeBytes">The most bytes the list may hold after decompression.</param>
+    /// <returns>The status list.</returns>
+    /// <exception cref="StatusListException">The claim is not a map of text keys with an integer <c>bits</c> and a
+    /// byte-string <c>lst</c>, or its list is invalid or too large.</exception>
+    private static TokenStatusList DecodeStatusList(CoseValue claim, int maxDecompressedSizeBytes)
+    {
+        int? bits = null;
+        byte[]? compressed = null;
+
+        try
+        {
+            var reader = new CborReader(claim.EncodedValue, CborConformanceMode.Strict);
+            reader.ReadStartMap();
+            while (reader.PeekState() != CborReaderState.EndMap)
+            {
+                if (reader.PeekState() != CborReaderState.TextString)
+                {
+                    throw new InvalidOperationException(
+                        "A member name of the status list is not text."
+                    );
+                }
+
+                var name = reader.ReadTextString();
+                switch (name)
+                {
+                    case StatusListMemberNames.Bits:
+                        bits = reader.ReadInt32();
+                        break;
+                    case StatusListMemberNames.Lst:
+                        compressed = reader.ReadByteString();
+                        break;
+                    default:
+                        reader.SkipValue();
+                        break;
+                }
+            }
+
+            reader.ReadEndMap();
+            if (reader.BytesRemaining != 0)
+            {
+                throw new InvalidOperationException("The status list has trailing data.");
+            }
+        }
+        catch (Exception exception)
+            when (exception
+                    is CborContentException
+                        or InvalidOperationException
+                        or OverflowException
+            )
+        {
+            throw new StatusListException(
+                "The 'status_list' claim is not a valid status list.",
+                exception
+            )
+            {
+                FailureCode = CwtValidationFailureCodes.InvalidStatusList,
+            };
+        }
+
+        if (bits is not { } bitsValue || compressed is null)
+        {
+            throw new StatusListException(
+                "The 'status_list' claim has no 'bits' or no 'lst' member."
+            )
+            {
+                FailureCode = CwtValidationFailureCodes.InvalidStatusList,
+            };
+        }
+
+        return TokenStatusList.Decompress(bitsValue, compressed, maxDecompressedSizeBytes);
+    }
+
+    /// <summary>
     /// Gets the <see cref="ICwtIssuer"/> that issues the token.
     /// </summary>
     private ICwtIssuer Issuer { get; } = issuer;
@@ -187,130 +312,5 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
             TimeToLive = timeToLive,
             StatusList = statusList,
         };
-    }
-
-    /// <summary>
-    /// Encodes the <c>status_list</c> claim: a map of the compressed <c>lst</c> and the <c>bits</c>, its keys in the
-    /// order of the core deterministic encoding.
-    /// </summary>
-    /// <param name="statusList">The status list, which is compressed here.</param>
-    /// <returns>The encoded map.</returns>
-    private static byte[] EncodeStatusList(TokenStatusList statusList)
-    {
-        using var compressed = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
-        statusList.Compress(compressed);
-        var writer = new CborWriter(CborConformanceMode.Strict);
-        writer.WriteStartMap(2);
-
-        // See ADR-1409 decision 3: RFC 8949 §4.2.1 orders the keys by their encoded bytes, so "lst" (0x63...) comes
-        // before "bits" (0x64...); draft 21 §4.3's example writes bits first and requires no order.
-        writer.WriteTextString(StatusListMemberNames.Lst);
-        writer.WriteByteString(compressed.WrittenSpan);
-        writer.WriteTextString(StatusListMemberNames.Bits);
-        writer.WriteUInt32((uint)statusList.Bits);
-        writer.WriteEndMap();
-        return writer.Encode();
-    }
-
-    /// <summary>
-    /// Reads the <c>ttl</c> claim of the status list token.
-    /// </summary>
-    /// <param name="claims">The claims of the token.</param>
-    /// <returns>The time to live, or <see langword="null"/> when the token has no <c>ttl</c> claim.</returns>
-    /// <exception cref="StatusListException">The claim is not a positive whole number of seconds that a
-    /// <see cref="TimeSpan"/> can hold.</exception>
-    private static TimeSpan? ReadTimeToLive(CwtClaimsSet claims)
-    {
-        if (!claims.Claims.TryGetValue(CwtClaimKeys.TimeToLive, out var ttl))
-            return null;
-
-        if (
-            !ttl.TryGetInt64(out var seconds)
-            || !StatusListToken.TryGetTimeToLive(seconds, out var timeToLive)
-        )
-        {
-            throw new StatusListException("The 'ttl' claim of the status list token is not valid.")
-            {
-                FailureCode = CwtValidationFailureCodes.InvalidClaim,
-            };
-        }
-
-        return timeToLive;
-    }
-
-    /// <summary>
-    /// Reads and decompresses the <c>status_list</c> claim of the status list token.
-    /// </summary>
-    /// <param name="claim">The claim's value.</param>
-    /// <param name="maxDecompressedSizeBytes">The most bytes the list may hold after decompression.</param>
-    /// <returns>The status list.</returns>
-    /// <exception cref="StatusListException">The claim is not a map of text keys with an integer <c>bits</c> and a
-    /// byte-string <c>lst</c>, or its list is invalid or too large.</exception>
-    private static TokenStatusList DecodeStatusList(CoseValue claim, int maxDecompressedSizeBytes)
-    {
-        int? bits = null;
-        byte[]? compressed = null;
-
-        try
-        {
-            var reader = new CborReader(claim.EncodedValue, CborConformanceMode.Strict);
-            reader.ReadStartMap();
-            while (reader.PeekState() != CborReaderState.EndMap)
-            {
-                if (reader.PeekState() != CborReaderState.TextString)
-                {
-                    throw new InvalidOperationException(
-                        "A member name of the status list is not text."
-                    );
-                }
-
-                var name = reader.ReadTextString();
-                switch (name)
-                {
-                    case StatusListMemberNames.Bits:
-                        bits = reader.ReadInt32();
-                        break;
-                    case StatusListMemberNames.Lst:
-                        compressed = reader.ReadByteString();
-                        break;
-                    default:
-                        reader.SkipValue();
-                        break;
-                }
-            }
-
-            reader.ReadEndMap();
-            if (reader.BytesRemaining != 0)
-            {
-                throw new InvalidOperationException("The status list has trailing data.");
-            }
-        }
-        catch (Exception exception)
-            when (exception
-                    is CborContentException
-                        or InvalidOperationException
-                        or OverflowException
-            )
-        {
-            throw new StatusListException(
-                "The 'status_list' claim is not a valid status list.",
-                exception
-            )
-            {
-                FailureCode = CwtValidationFailureCodes.InvalidStatusList,
-            };
-        }
-
-        if (bits is not { } bitsValue || compressed is null)
-        {
-            throw new StatusListException(
-                "The 'status_list' claim has no 'bits' or no 'lst' member."
-            )
-            {
-                FailureCode = CwtValidationFailureCodes.InvalidStatusList,
-            };
-        }
-
-        return TokenStatusList.Decompress(bitsValue, compressed, maxDecompressedSizeBytes);
     }
 }

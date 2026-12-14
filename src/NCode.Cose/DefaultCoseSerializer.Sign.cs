@@ -424,12 +424,12 @@ internal partial class DefaultCoseSerializer
         string parameterName
     )
     {
-        CoseHeaderPolicy.ValidateWrite(
+        var callerHeaders = new CoseHeaderArgument(
             callerProtected,
             callerUnprotected,
-            Options.MaxNestingDepth,
             parameterName
         );
+        CoseHeaderPolicy.ValidateWrite(callerHeaders, Options.MaxNestingDepth);
 
         var protectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerProtected);
         var unprotectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerUnprotected);

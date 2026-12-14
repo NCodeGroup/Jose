@@ -107,19 +107,14 @@ internal static class CoseHeaderPolicy
     /// <c>Partial IV</c> and the countersignature parameters, every value is a bounded definite-length item, and the
     /// buckets obey the rules of a received message.
     /// </summary>
-    /// <param name="protectedHeaders">The protected header parameters the caller supplies.</param>
-    /// <param name="unprotectedHeaders">The unprotected header parameters the caller supplies.</param>
+    /// <param name="headers">The header parameters the caller supplies, with the name of the argument that carries
+    /// them, which each exception reports as its parameter name.</param>
     /// <param name="maxNestingDepth">The deepest nesting a header value may hold, the bucket included.</param>
-    /// <param name="parameterName">The name of the caller's argument that carries the header parameters.</param>
     /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A parameter is owned by the library or invalid.</exception>
-    public static void ValidateWrite(
-        IReadOnlyDictionary<CoseLabel, CoseValue> protectedHeaders,
-        IReadOnlyDictionary<CoseLabel, CoseValue> unprotectedHeaders,
-        int maxNestingDepth,
-        string parameterName
-    )
+    public static void ValidateWrite(CoseHeaderArgument headers, int maxNestingDepth)
     {
+        var (protectedHeaders, unprotectedHeaders, parameterName) = headers;
         ArgumentNullException.ThrowIfNull(protectedHeaders, parameterName);
         ArgumentNullException.ThrowIfNull(unprotectedHeaders, parameterName);
 

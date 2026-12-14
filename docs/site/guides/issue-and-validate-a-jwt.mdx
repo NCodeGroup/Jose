@@ -44,6 +44,7 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `AddRequirement(new AuthorizedPartyRequirement(…))` | No `azp`, or the `azp` the requirement names, else `invalid_authorized_party` |
 | `AddRequirement(new AuthenticationTimeRequirement(…))` | An `auth_time` no older than the maximum age, within the clock skew, else `invalid_auth_time` |
 | `AddRequirement(new TokenHashRequirement(…))` | An `at_hash` or `c_hash` that is the hash of the value the requirement holds, else the requirement's code; with `RequireClaim = false`, a token without the claim passes |
+| `AddRequirement(new ProhibitedClaimRequirement(…))` | No payload claim of the name the requirement holds, whatever its value, else `prohibited_claim` |
 | `RequireAssertion(…)` | Whatever your delegate decides |
 
 A JWT access token or a JWT introspection response takes its requirements in one call, as [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/) shows.
@@ -51,6 +52,8 @@ A JWT access token or a JWT introspection response takes its requirements in one
 An ID token takes its requirements in one call too, as [Validate ID tokens](/guides/validate-id-tokens/) shows.
 
 A client assertion is created with one builder and validated with one call, as [Authenticate clients with JWT assertions](/guides/authenticate-clients-with-jwt-assertions/) shows.
+
+A request object or an authorization response is created with one builder and validated with one call, as [Secure authorization requests and responses](/guides/secure-authorization-requests-and-responses/) shows.
 
 ## Refuse a replayed token
 

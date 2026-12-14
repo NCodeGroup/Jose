@@ -1,0 +1,72 @@
+---
+title: Secure authorization requests and responses
+description: Create and validate a JWT-secured authorization request (RFC 9101 request object) and a JWT-secured authorization response (JARM), signed and optionally encrypted, with one builder and one call each.
+---
+
+A client can send its authorization request as a request object, a JWT that holds the request's parameters (RFC 9101), and an authorization server can send its authorization response as a response JWT (JARM), so each side knows who wrote the parameters and that no one changed them. The profiles in `NCode.Jwt.Profiles` have a builder and a validation call for each; `AddJwtLibrary()` registers every handler they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. Carrying the JWTs in `request`, `request_uri` or `response`, fetching a `request_uri` and pushed authorization requests (RFC 9126) are yours.
+
+## Create a request object
+
+`RequestObjectBuilder` takes the client's signing credentials, its client identifier, the authorization server's issuer identifier, the time and the request's parameters. `Build()` returns a request object typed `oauth-authz-req+jwt`, with the client identifier as `iss` and `client_id`, the issuer identifier as its only `aud`, a `jti` of 16 random bytes, an `nbf` equal to its `iat` and an `exp` five minutes on; `Lifetime` and `TokenId` set others. Send it as the `request` parameter, beside the same `client_id`:
+
+```cs snippet=SiteRequestObjectCreate
+```
+
+## Validate a request object
+
+The server finds the client from the `client_id` parameter and validates with that client's keys. `ValidateRequestObject` takes that `client_id` and your issuer identifier; state the signature algorithms first. `GetResponseType()`, `GetRedirectUri()`, `GetState()` and `GetAuthorizationParameter` read the parameters of a valid request object, and the server uses only those, never the query's copies (RFC 9101 §6.3):
+
+```cs snippet=SiteRequestObjectValidate
+```
+
+The request object's `typ` is `oauth-authz-req+jwt`, or also absent, `JWT` or `application/jwt` when you set `AllowUntypedToken`; its `iss` and `client_id` are the `client_id` the request names; its `aud` holds your issuer identifier and nothing else; any `exp` hasn't passed, and with `MaxLifetime` it carries one and lives no longer; and it holds no `request` or `request_uri`. An unsigned request object is refused, whatever algorithms you list.
+
+## Encrypt a request object
+
+To keep the parameters from the browser, the client encrypts the request object to the server's key with `EncryptionCredentials`, signing it first, as RFC 9101 §4 requires. The server names its decryption keys and algorithms beside the client's keys:
+
+```cs snippet=SiteRequestObjectEncrypt
+```
+
+## A refused request object
+
+A request object whose `client_id` isn't the one the request names fails with `invalid_client_id`:
+
+```cs snippet=SiteRequestObjectRefused
+```
+
+| Failure code | The request object |
+| --- | --- |
+| `invalid_token_type` | Has a `typ` other than `oauth-authz-req+jwt`, or, without `AllowUntypedToken`, none or `JWT` |
+| `invalid_issuer` | Has no `iss`, or one other than the `client_id` the request names |
+| `invalid_client_id` | Has no `client_id`, or one other than the `client_id` the request names |
+| `invalid_audience` | Has no `aud` that holds your issuer identifier, or one that holds another value too |
+| `expired` | Has an `exp` in the past, beyond `ClockSkew` |
+| `invalid_lifetime` | Has no `exp`, or lives longer than `MaxLifetime`, when you set it |
+| `prohibited_claim` | Holds a `request` or `request_uri` |
+| `algorithm_not_permitted` | Is unsigned, or signed with an algorithm you don't list |
+
+## Create an authorization response
+
+`AuthorizationResponseBuilder` takes the server's signing credentials, its issuer identifier, the client identifier, the time and the response's parameters, such as `code` and `state`, or `error` and `state`. `Build()` returns a response JWT typed `JWT`, with the issuer identifier as `iss`, the client identifier as its only `aud`, an `iat` and an `exp` five minutes on, within the ten minutes JARM recommends; `EncryptionCredentials` encrypts it to the client's key. Send it as the `response` parameter:
+
+```cs snippet=SiteAuthorizationResponseCreate
+```
+
+## Validate an authorization response
+
+`ValidateAuthorizationResponse` takes the issuer identifier of the server you sent the request to and your client identifier. The response's `iss` is that issuer, its `aud` holds your client identifier and nothing else, and it carries an `exp` that hasn't passed. `GetState()`, `GetCode()` and `GetError()` read a valid response's parameters:
+
+```cs snippet=SiteAuthorizationResponseValidate
+```
+
+A refused response fails with `invalid_token_type` for a `typ` other than none or `JWT`, `invalid_issuer`, `invalid_audience`, `invalid_lifetime` without an `exp`, `expired`, or `algorithm_not_permitted` when it is unsigned or signed with an algorithm you don't list.
+
+## Pitfalls
+
+- Set `ValidSignatureAlgorithms` before you call `ValidateRequestObject` or `ValidateAuthorizationResponse`: each throws `ArgumentException` when the list is `null` or empty, and for an empty client identifier or issuer identifier; `ValidateRequestObject` also throws for a `MaxLifetime` that isn't positive.
+- Verify a request object with the keys of the client its `client_id` parameter names, never with every client's.
+- `ValidateTokenReplay()` needs an `exp`: set `MaxLifetime` before you add it to make each request object count once.
+- Compare the response's `state` with the one you sent before you use its `code`: the profile checks who wrote the response, not which request it answers.
+- The builders never let a parameter replace a claim they write: `RequestObjectBuilder` throws `ArgumentException` for `iss`, `aud`, `client_id`, `iat`, `nbf`, `exp`, `jti`, `request` or `request_uri`, and `AuthorizationResponseBuilder` for `iss`, `aud`, `iat` or `exp`.
+- The profiles report a failure code, never a protocol's error: answer a refused request object with `invalid_request_object` (RFC 9101 §6), and refuse a refused response without using its parameters.

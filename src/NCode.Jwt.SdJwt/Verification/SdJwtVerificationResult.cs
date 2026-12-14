@@ -18,6 +18,26 @@ public sealed class SdJwtVerificationResult
     private SdJwtVerificationResult() { }
 
     /// <summary>
+    /// Creates the result of a presentation that passed every check, with none of the values of an SD-JWT VC: no
+    /// <see cref="CredentialType"/>, no <see cref="CredentialTypeAliases"/> and no
+    /// <see cref="IssuerCertificateSubject"/>.
+    /// </summary>
+    /// <param name="sdJwt">The parsed presentation.</param>
+    /// <param name="issuerJwt">The decoded issuer-signed JWT.</param>
+    /// <param name="claims">The claims with every disclosure resolved into place and the selective disclosure members
+    /// removed.</param>
+    /// <param name="disclosures">Each presented disclosure, resolved to its place in <paramref name="claims"/>.</param>
+    /// <param name="keyBinding">The verified Key Binding JWT, or <c>null</c> when none was required.</param>
+    /// <returns>The result.</returns>
+    public static SdJwtVerificationResult Success(
+        SelectiveDisclosureJwt sdJwt,
+        DecodedJwt issuerJwt,
+        JsonElement claims,
+        IEnumerable<DisclosedClaim> disclosures,
+        SdJwtKeyBinding? keyBinding
+    ) => Success(sdJwt, issuerJwt, claims, disclosures, keyBinding, null, [], null);
+
+    /// <summary>
     /// Creates the result of a presentation that passed every check.
     /// </summary>
     /// <param name="sdJwt">The parsed presentation.</param>

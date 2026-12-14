@@ -1778,6 +1778,73 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    public async Task ValidateAsync_StatusListCountersignaturePolicyWithoutAlgorithms_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var resolver = new CountingStatusListTokenResolver([]);
+        var listParameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [StatusListTestTokens.ListIssuer],
+            ValidationKeys = [host.EcPublicKey()],
+            TokenType = StatusListToken.CwtMediaType,
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [],
+                Keys = [host.EcPublicKey("notary")],
+            },
+        };
+        var check = new CwtTokenStatusCheck(resolver, listParameters);
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(
+                host,
+                token,
+                StatusChecked(host, Issuer, check),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "At least one valid countersignature algorithm must be named",
+            exception.Message
+        );
+        Assert.Equal(0, resolver.Calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PolicyKeysClearedAfterTheCheck_VerifiesWithTheKeysItChecked()
+    {
+        await using var host = new CwtTestHost();
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+        List<SecretKey> notaryKeys = [host.EcPublicKey("notary")];
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [Issuer],
+            ValidAudiences = [Audience],
+            ResolveValidationKeysAsync = (_, _) =>
+            {
+                notaryKeys.Clear();
+                return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([host.EcPublicKey()]);
+            },
+            Countersignatures = new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = notaryKeys,
+            },
+        };
+
+        var result = await ValidateAsync(host, token, parameters, CancellationToken.None);
+
+        Assert.Empty(notaryKeys);
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.True(Assert.Single(result.Countersignatures).IsVerified);
+    }
+
+    [Fact]
     public async Task ValidateAsync_CountersignedTokenWithAnAcceptedStatus_IsValidWithItsCountersignatures()
     {
         await using var host = new CwtTestHost();

@@ -1,8 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Text.Json;
 using NCode.Jose;
-using NCode.Jose.Json;
 
 namespace NCode.Jwt.Validation;
 
@@ -21,10 +21,7 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
         cancellationToken.ThrowIfCancellationRequested();
 
         var header = context.DecodedJwt.Header;
-        if (
-            !header.TryGetPropertyValue<string>(JoseClaimNames.Header.Typ, out var tokenType)
-            || string.IsNullOrEmpty(tokenType)
-        )
+        if (!header.TryGetProperty(JoseClaimNames.Header.Typ, out var typ))
         {
             // See ADR-1645 decision 2: a profile whose specification permits an untyped token accepts one.
             if (!requirement.RequireTokenType)
@@ -36,6 +33,20 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
             context.Fail(
                 JwtValidationFailureCodes.InvalidTokenType,
                 "The 'typ' header parameter is missing."
+            );
+            return ValueTask.CompletedTask;
+        }
+
+        // A typ that is present but not a non-empty string is malformed, so it fails closed, also where an untyped
+        // token is accepted: ADR-1645 decision 2 accepts only a token without typ.
+        if (
+            typ.ValueKind != JsonValueKind.String
+            || typ.GetString() is not { Length: > 0 } tokenType
+        )
+        {
+            context.Fail(
+                JwtValidationFailureCodes.InvalidTokenType,
+                "The 'typ' header parameter is not a non-empty string."
             );
             return ValueTask.CompletedTask;
         }

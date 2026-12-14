@@ -46,7 +46,8 @@ public sealed record TokenTypeRequirement : IJwtValidationRequirement
     /// <summary>
     /// Gets a value indicating whether the token must carry a <c>typ</c> header. The default is <see langword="true"/>.
     /// When it is <see langword="false"/>, a token without <c>typ</c> satisfies the requirement, and a token with one
-    /// must still match <see cref="ValidTokenTypes"/>.
+    /// must still match <see cref="ValidTokenTypes"/>. Either way, a <c>typ</c> that is present but isn't a non-empty
+    /// string fails.
     /// </summary>
     // See ADR-1645 decision 2.
     public bool RequireTokenType { get; init; } = true;

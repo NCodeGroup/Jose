@@ -132,5 +132,13 @@ public class StatusListTokenResolverOptionsValidatorTests
         Assert.True(result.Succeeded, limit);
     }
 
+    [Fact]
+    public void Validate_WhenTheOptionsAreNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => Validator.Validate(null, null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
     #endregion
 }

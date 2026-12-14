@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
@@ -379,6 +380,54 @@ public sealed class ClientAssertionBuilderTests
         );
 
         Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task Build_WhenTheClientSecretKeyIsMadeFromItsUtf8Bytes_ValidatesWithTheKeyMadeFromItsText()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var bytes = new UTF8Encoding(false, true).GetBytes(ClientSecret);
+        var bytesKey = keyFactory.CreateSymmetric(new KeyMetadata { KeyId = ClientId }, bytes);
+        var textKey = keyFactory.CreateSymmetric(
+            new KeyMetadata { KeyId = ClientId },
+            ClientSecret.AsSpan()
+        );
+        var credentials = CreateCredentials(provider, bytesKey, "HS256");
+        var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
+
+        var result = await EncodeAndValidateAsync(
+            provider,
+            builder,
+            textKey,
+            "HS256",
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task Build_WhenTheClientSecretIsShorterThanTheHashSize_FailsToEncode()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var secretKey = provider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateSymmetric(new KeyMetadata { KeyId = ClientId }, "short-secret".AsSpan());
+        var credentials = CreateCredentials(provider, secretKey, "HS256");
+        var parameters = new ClientAssertionBuilder(
+            credentials,
+            ClientId,
+            ServerIssuer,
+            UtcNow
+        ).Build();
+        var encoder = provider.GetRequiredService<IJwtEncoder>();
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            encoder.EncodeAsync(parameters, CancellationToken.None).AsTask()
+        );
+
+        Assert.StartsWith("The secret key", exception.Message, StringComparison.Ordinal);
     }
 
     #endregion

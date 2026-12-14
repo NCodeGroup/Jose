@@ -568,6 +568,21 @@ public sealed class ClientAssertionProfileExtensionsTests
     }
 
     [Fact]
+    public async Task ValidateClientAssertion_WhenTheTokenIdIsEmpty_FailsWithMissingRequiredClaim()
+    {
+        var claims = CreateClaims();
+        claims["jti"] = "";
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.MissingRequiredClaim, result.FailureCode);
+    }
+
+    [Fact]
     public async Task ValidateClientAssertion_WhenTheTokenIdIsNotAString_FailsWithInvalidClaim()
     {
         var claims = CreateClaims();

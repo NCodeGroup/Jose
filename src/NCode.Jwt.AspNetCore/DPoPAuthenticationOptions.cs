@@ -43,8 +43,8 @@ public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
     /// <summary>
     /// Gets the parameters each access token is validated under. The host fails to start unless they state the
     /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time, or when
-    /// they hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm that isn't
-    /// registered.
+    /// they hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm name that is
+    /// null, empty or not registered for its list's kind.
     /// </summary>
     public JwtValidationParameters ValidationParameters { get; } = new();
 
@@ -57,7 +57,7 @@ public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
 
     /// <summary>
     /// Gets or sets how far the <c>iat</c> of a proof may lie from now, and how long the replay entry of a proof is
-    /// kept. It must be more than zero and at most 1 hour. The default is 5 minutes.
+    /// kept. The host fails to start unless it is more than zero and at most 1 hour. The default is 5 minutes.
     /// </summary>
     public TimeSpan ProofLifetime { get; set; } = TimeSpan.FromMinutes(5);
 

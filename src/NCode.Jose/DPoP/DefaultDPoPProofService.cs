@@ -193,13 +193,11 @@ internal class DefaultDPoPProofService(
             return false;
         }
 
+        // The DPoP scheme's options are checked by the same rule when the host starts. See ADR-1661 decision 3.
+        var algorithms = AlgorithmCollectionProvider.Collection;
         if (
             !parameters.AllowedAlgorithms.Contains(alg, StringComparer.Ordinal)
-            || !AlgorithmCollectionProvider.Collection.TryGetSignatureAlgorithm(
-                alg,
-                out var signatureAlgorithm
-            )
-            || !signatureAlgorithm.AcceptsOnly<AsymmetricSecretKey>()
+            || !algorithms.TryGetAsymmetricSignatureAlgorithm(alg, out var signatureAlgorithm)
         )
         {
             error = $"The DPoP proof 'alg' header '{alg}' is not supported.";

@@ -1,12 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose.Discovery.Caching;
-using NCode.Jose.Json;
 using Polly.Timeout;
 
 namespace NCode.Jose.Discovery.Transport;
@@ -63,6 +63,29 @@ internal class DocumentFetcher(
         CancellationToken cancellationToken
     )
     {
+        var fetched = await FetchContentAsync(request, cancellationToken).ConfigureAwait(false);
+        if (fetched.NotModified)
+        {
+            return new FetchedDocument(true, default, fetched.Lifetime, fetched.ETag);
+        }
+
+        var document = ParseDocument(fetched.Content, request.Address);
+        return new FetchedDocument(false, document, fetched.Lifetime, fetched.ETag);
+    }
+
+    /// <summary>
+    /// Fetches a document and returns its body as received, sending the entity tag of the caller's copy so the server
+    /// can confirm it is still current.
+    /// </summary>
+    /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The body with its bounded lifetime, or a not-modified answer.</returns>
+    /// <exception cref="DiscoveryException">The document could not be fetched or is not acceptable.</exception>
+    public virtual async ValueTask<FetchedContent> FetchContentAsync(
+        DocumentRequest request,
+        CancellationToken cancellationToken
+    )
+    {
         var address = request.Address;
         if (!DiscoveryAddress.TryParse(address.OriginalString, out _))
         {
@@ -103,17 +126,20 @@ internal class DocumentFetcher(
     /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
     /// <param name="settings">The discovery options that bound the fetch.</param>
     /// <param name="cancellationToken">The token that covers the caller's cancellation and the total timeout.</param>
-    /// <returns>The parsed document with its bounded lifetime, or a not-modified answer.</returns>
-    private async ValueTask<FetchedDocument> FetchCoreAsync(
+    /// <returns>The body with its bounded lifetime, or a not-modified answer.</returns>
+    private async ValueTask<FetchedContent> FetchCoreAsync(
         DocumentRequest request,
         DiscoveryOptions settings,
         CancellationToken cancellationToken
     )
     {
         var address = request.Address;
-        var clientName = request.AllowPrivateNetwork
-            ? DiscoveryHttpClientNames.PrivateNetwork
-            : DiscoveryHttpClientNames.Default;
+        var clientName = request.ClientName
+            ?? (
+                request.AllowPrivateNetwork
+                    ? DiscoveryHttpClientNames.PrivateNetwork
+                    : DiscoveryHttpClientNames.Default
+            );
         using var client = HttpClientFactory.CreateClient(clientName);
 
         using var message = CreateMessage(request);
@@ -124,7 +150,7 @@ internal class DocumentFetcher(
         var status = (int)response.StatusCode;
         if (status == 304 && request.ETag is not null)
         {
-            return new FetchedDocument(true, default, lifetime, request.ETag);
+            return new FetchedContent(true, ReadOnlyMemory<byte>.Empty, lifetime, request.ETag);
         }
 
         if (status is >= 300 and <= 399 and not 304)
@@ -151,15 +177,11 @@ internal class DocumentFetcher(
             );
         }
 
-        var document = await ReadDocumentAsync(
-                response,
-                address,
-                settings.MaxResponseSizeBytes,
-                cancellationToken
-            )
+        var maxBytes = request.MaxResponseSizeBytes ?? settings.MaxResponseSizeBytes;
+        var content = await ReadContentAsync(response, address, maxBytes, cancellationToken)
             .ConfigureAwait(false);
         var etag = response.Headers.ETag?.ToString();
-        return new FetchedDocument(false, document, lifetime, etag);
+        return new FetchedContent(false, content, lifetime, etag);
     }
 
     /// <summary>
@@ -274,14 +296,14 @@ internal class DocumentFetcher(
     }
 
     /// <summary>
-    /// Reads the body up to the cap and parses it as a JSON object with no duplicate member.
+    /// Reads the body up to the cap.
     /// </summary>
     /// <param name="response">The response whose body is read.</param>
     /// <param name="address">The address of the document, for messages.</param>
     /// <param name="maxBytes">The largest body size allowed, in bytes.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The parsed document.</returns>
-    private static async ValueTask<JsonElement> ReadDocumentAsync(
+    /// <returns>The body as received.</returns>
+    private static async ValueTask<ReadOnlyMemory<byte>> ReadContentAsync(
         HttpResponseMessage response,
         Uri address,
         int maxBytes,
@@ -339,10 +361,23 @@ internal class DocumentFetcher(
             );
         }
 
+        var sequence = body.AsReadOnlySequence;
+        var content = sequence.ToArray();
+        return content;
+    }
+
+    /// <summary>
+    /// Parses a body as a JSON object with no duplicate member.
+    /// </summary>
+    /// <param name="content">The body as received.</param>
+    /// <param name="address">The address of the document, for messages.</param>
+    /// <returns>The parsed document.</returns>
+    private static JsonElement ParseDocument(ReadOnlyMemory<byte> content, Uri address)
+    {
         JsonElement document;
         try
         {
-            document = JsonElement.Parse(body.AsReadOnlySequence, ParseOptions);
+            document = JsonElement.Parse(content.Span, ParseOptions);
         }
         catch (JsonException exception)
         {

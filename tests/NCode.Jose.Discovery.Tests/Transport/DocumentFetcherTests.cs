@@ -426,6 +426,65 @@ public class DocumentFetcherTests : IAsyncLifetime
 
     #endregion
 
+    #region FetchContentAsync Tests
+
+    [Fact]
+    public async Task FetchContentAsync_WhenTheAnswerIsBinary_ReturnsTheBodyAsReceived()
+    {
+        byte[] body = [0xD2, 0x84, 0x43, 0xA1, 0x01, 0x26];
+        var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/statuslist+cwt");
+        DefaultStub.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        string[] mediaTypes = ["application/statuslist+cwt"];
+        var request = new DocumentRequest(Address, false, mediaTypes, null);
+
+        var fetched = await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.False(fetched.NotModified);
+        Assert.Equal(body, fetched.Content.ToArray());
+        var sent = Assert.Single(DefaultStub.Requests);
+        Assert.Equal("application/statuslist+cwt", sent.Headers.Accept.ToString());
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenAClientIsNamed_SendsThroughThatClient()
+    {
+        PrivateStub.Enqueue(StubHttpMessageHandler.Json(KeySetJson));
+        var request = CreateRequest() with { ClientName = DiscoveryHttpClientNames.PrivateNetwork };
+
+        await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.Single(PrivateStub.Requests);
+        Assert.Empty(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenTheRequestStatesACap_ReadsUpToItInsteadOfTheOptions()
+    {
+        Settings.MaxResponseSizeBytes = 16;
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json("""{"keys":[],"padding":"0123456789"}"""));
+        var request = CreateRequest() with { MaxResponseSizeBytes = 64 };
+
+        var fetched = await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.Equal(34, fetched.Content.Length);
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenTheBodyPassesTheRequestsCap_ThrowsResponseTooLarge()
+    {
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json("""{"keys":[],"padding":"0123456789"}"""));
+        var request = CreateRequest() with { MaxResponseSizeBytes = 4 };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchContentAsync(request, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.ResponseTooLarge, exception.FailureCode);
+    }
+
+    #endregion
+
     private static HttpResponseMessage CreateStreamResponse(
         Func<Memory<byte>, CancellationToken, ValueTask<int>> read
     )

@@ -35,7 +35,7 @@ public static class DefaultRegistration
             builder.AddDiscoveryLibrary(static _ => { });
 
         /// <summary>
-        /// Registers the discovery services: the document fetcher, the key set reader and the two named
+        /// Registers the discovery services: the document fetcher, the key set reader and the three named
         /// <c>HttpClient</c> instances in <see cref="DiscoveryHttpClientNames"/>, with the
         /// <see cref="DiscoveryOptions"/> the callback configures, validated when the host starts.
         /// </summary>
@@ -86,6 +86,7 @@ public static class DefaultRegistration
 
             AddClient(serviceCollection, DiscoveryHttpClientNames.Default, false);
             AddClient(serviceCollection, DiscoveryHttpClientNames.PrivateNetwork, true);
+            AddClient(serviceCollection, DiscoveryHttpClientNames.StatusList, false);
 
             return newBuilder;
         }

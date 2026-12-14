@@ -33,8 +33,8 @@ internal sealed class DiscoveryMetrics
     public const string LookupsName = "ncode.jose.discovery.lookups";
 
     /// <summary>
-    /// The name of the attribute that holds the kind of document: <see cref="KeySetDocument"/> or
-    /// <see cref="ProviderMetadataDocument"/>.
+    /// The name of the attribute that holds the kind of document: <see cref="KeySetDocument"/>,
+    /// <see cref="ProviderMetadataDocument"/> or <see cref="StatusListDocument"/>.
     /// </summary>
     public const string DocumentAttribute = "ncode.jose.discovery.document";
 
@@ -63,6 +63,12 @@ internal sealed class DiscoveryMetrics
     /// The document of a provider metadata source.
     /// </summary>
     public const string ProviderMetadataDocument = "provider_metadata";
+
+    /// <summary>
+    /// The document of the status list token resolver: a status list token.
+    /// </summary>
+    // See ADR-1676 decision 8.
+    public const string StatusListDocument = "status_list";
 
     /// <summary>
     /// The cache result of a lookup that a cached document answered within its lifetime.
@@ -143,14 +149,14 @@ internal sealed class DiscoveryMetrics
         FetchDuration = meter?.CreateHistogram(
             FetchDurationName,
             unit: "s",
-            "The duration of a fetch of a key set or provider metadata document, its retries included.",
+            "The duration of a fetch of a key set, provider metadata or status list token, its retries included.",
             tags: null,
             FetchAdvice
         );
         Lookups = meter?.CreateCounter<long>(
             LookupsName,
             unit: "{lookup}",
-            "The answers of the key set and provider metadata sources, by how their cache answered."
+            "The answers of the key set and provider metadata sources and the status list token resolver, by how their cache answered."
         );
     }
 
@@ -174,8 +180,8 @@ internal sealed class DiscoveryMetrics
     /// <summary>
     /// Starts the span and the clock of one fetch.
     /// </summary>
-    /// <param name="document">The kind of document: <see cref="KeySetDocument"/> or
-    /// <see cref="ProviderMetadataDocument"/>.</param>
+    /// <param name="document">The kind of document: <see cref="KeySetDocument"/>,
+    /// <see cref="ProviderMetadataDocument"/> or <see cref="StatusListDocument"/>.</param>
     /// <returns>The <see cref="DiscoveryFetchMeasurement"/> that records the outcome when the fetch ends.</returns>
     public DiscoveryFetchMeasurement StartFetch(string document)
     {
@@ -195,8 +201,8 @@ internal sealed class DiscoveryMetrics
     /// <summary>
     /// Counts one lookup when the counter is enabled, and does nothing else otherwise.
     /// </summary>
-    /// <param name="document">The kind of document: <see cref="KeySetDocument"/> or
-    /// <see cref="ProviderMetadataDocument"/>.</param>
+    /// <param name="document">The kind of document: <see cref="KeySetDocument"/>,
+    /// <see cref="ProviderMetadataDocument"/> or <see cref="StatusListDocument"/>.</param>
     /// <param name="cacheResult">How the cache answered: <see cref="Hit"/>, <see cref="Miss"/>,
     /// <see cref="Refresh"/>, <see cref="Stale"/> or <see cref="Failure"/>.</param>
     public void RecordLookup(string document, string cacheResult)

@@ -28,7 +28,9 @@ public static class DiscoveryFailureCodes
     public const string AddressRefused = "address_refused";
 
     /// <summary>
-    /// The server answered with a redirect, which is never followed.
+    /// The server answered with a redirect that is not followed: any redirect of a key set or metadata fetch, and, for
+    /// a status list token, one past the limit or to an address that is not an absolute <c>https</c> address without
+    /// user information or a fragment.
     /// </summary>
     public const string RedirectRefused = "redirect_refused";
 
@@ -44,7 +46,7 @@ public static class DiscoveryFailureCodes
 
     /// <summary>
     /// The body is not a valid document: not a JSON object, a duplicate member, a missing or mistyped member, or a
-    /// missing address where keys are needed.
+    /// missing address where keys are needed, or a status list token that is empty or already past its <c>exp</c>.
     /// </summary>
     public const string DocumentInvalid = "document_invalid";
 

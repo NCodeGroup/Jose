@@ -1177,7 +1177,7 @@
         "namespace NCode.Jose.StatusLists;",
         "public interface IStatusListTokenResolver"
       ],
-      "summary": "Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names. The caller supplies it: the product ships no HTTP resolver.",
+      "summary": "Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names. The caller supplies it, such as the HTTP resolver that `AddStatusListTokenResolver()` of `NCode.Jose.Discovery` registers.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -2794,6 +2794,19 @@
       "package": "NCode.Jose.Discovery.Abstractions"
     },
     {
+      "id": "ncode-jose-discovery-statuslisttokenresolveroptions",
+      "group": "ncode-jose-discovery-abstractions",
+      "type": "StatusListTokenResolverOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public sealed class StatusListTokenResolverOptions"
+      ],
+      "summary": "The limits and lifetimes of the resolver that `AddStatusListTokenResolver()` registers, validated when the host starts. The timeouts and retries of its fetches are those of `DiscoveryOptions`.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Discovery.Abstractions"
+    },
+    {
       "id": "ncode-jose-discovery-defaultregistration",
       "group": "ncode-jose-discovery",
       "type": "DefaultRegistration",
@@ -2869,6 +2882,19 @@
       ],
       "summary": "Provides extension methods for `IServiceBuilder` to register named provider metadata sources.",
       "page": "/guides/discover-a-provider/",
+      "package": "NCode.Jose.Discovery"
+    },
+    {
+      "id": "ncode-jose-discovery-statuslisttokenresolverregistration",
+      "group": "ncode-jose-discovery",
+      "type": "StatusListTokenResolverRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Discovery;",
+        "public static class StatusListTokenResolverRegistration"
+      ],
+      "summary": "Provides extension methods for `IServiceBuilder` to register the HTTP resolver of status list tokens.",
+      "page": "/guides/token-status-lists/",
       "package": "NCode.Jose.Discovery"
     },
     {

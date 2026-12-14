@@ -6,7 +6,8 @@
 
 The contracts of remote JSON Web Key Sets and provider metadata for NCode.Jose: `IJsonWebKeySetSource` and its
 options, `IProviderMetadataSource` and its options, the typed `ProviderMetadata` with its `ProviderMetadataKinds`,
-`DiscoveryOptions`, `DiscoveryException` with its `DiscoveryFailureCodes`, and the `DiscoveryLibrary` marker.
+`DiscoveryOptions`, the `StatusListTokenResolverOptions` of the status list token resolver, `DiscoveryException` with
+its `DiscoveryFailureCodes`, and the `DiscoveryLibrary` marker.
 
 ## Registration
 

@@ -80,6 +80,23 @@ public class DocumentFetcherTests : IAsyncLifetime
         return new HttpResponseMessage(status);
     }
 
+    /// <summary>
+    /// Creates the response with the given redirect status and, when given, the Location header.
+    /// </summary>
+    /// <param name="status">The status code of the response.</param>
+    /// <param name="location">The value of the Location header, or <see langword="null"/> for none.</param>
+    /// <returns>The response.</returns>
+    private static HttpResponseMessage CreateRedirect(HttpStatusCode status, string? location)
+    {
+        var response = new HttpResponseMessage(status);
+        if (location is not null)
+        {
+            response.Headers.Location = new Uri(location, UriKind.RelativeOrAbsolute);
+        }
+
+        return response;
+    }
+
     private async ValueTask<DiscoveryException> FetchFailureAsync(
         DocumentRequest request,
         CancellationToken cancellationToken
@@ -106,7 +123,7 @@ public class DocumentFetcherTests : IAsyncLifetime
         var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
 
         Assert.False(fetched.NotModified);
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
         Assert.Equal(TimeSpan.FromHours(2), fetched.Lifetime);
         Assert.Equal("\"v1\"", fetched.ETag);
         var sent = Assert.Single(DefaultStub.Requests);
@@ -141,7 +158,7 @@ public class DocumentFetcherTests : IAsyncLifetime
             CancellationToken.None
         );
 
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
         Assert.Single(PrivateStub.Requests);
         Assert.Empty(DefaultStub.Requests);
     }
@@ -269,7 +286,7 @@ public class DocumentFetcherTests : IAsyncLifetime
 
         var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
 
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
     }
 
     [Fact]
@@ -309,7 +326,7 @@ public class DocumentFetcherTests : IAsyncLifetime
 
         var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
 
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
     }
 
     [Theory]
@@ -422,6 +439,126 @@ public class DocumentFetcherTests : IAsyncLifetime
             exception.Message
         );
         Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
+    #endregion
+
+    #region FetchContentAsync Tests
+
+    [Fact]
+    public async Task FetchContentAsync_WhenTheAnswerIsBinary_ReturnsTheBodyAsReceived()
+    {
+        byte[] body = [0xD2, 0x84, 0x43, 0xA1, 0x01, 0x26];
+        var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/statuslist+cwt");
+        DefaultStub.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        string[] mediaTypes = ["application/statuslist+cwt"];
+        var request = new DocumentRequest(Address, false, mediaTypes, null);
+
+        var fetched = await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.False(fetched.NotModified);
+        Assert.Equal(body, fetched.Content.ToArray());
+        var sent = Assert.Single(DefaultStub.Requests);
+        Assert.Equal("application/statuslist+cwt", sent.Headers.Accept.ToString());
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenAClientIsNamed_SendsThroughThatClient()
+    {
+        PrivateStub.Enqueue(StubHttpMessageHandler.Json(KeySetJson));
+        var request = CreateRequest() with { ClientName = DiscoveryHttpClientNames.PrivateNetwork };
+
+        await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.Single(PrivateStub.Requests);
+        Assert.Empty(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenTheRequestStatesACap_ReadsUpToItInsteadOfTheOptions()
+    {
+        Settings.MaxResponseSizeBytes = 16;
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json("""{"keys":[],"padding":"0123456789"}"""));
+        var request = CreateRequest() with { MaxResponseSizeBytes = 64 };
+
+        var fetched = await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.Equal(34, fetched.Content.Length);
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenTheBodyPassesTheRequestsCap_ThrowsResponseTooLarge()
+    {
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json("""{"keys":[],"padding":"0123456789"}"""));
+        var request = CreateRequest() with { MaxResponseSizeBytes = 4 };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchContentAsync(request, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.ResponseTooLarge, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenRedirectsAreAllowed_FollowsTheLocationToTheAnswer()
+    {
+        DefaultStub.Enqueue(CreateRedirect(HttpStatusCode.Found, "/lists/1"));
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(KeySetJson));
+        var request = CreateRequest() with { MaxRedirects = 1 };
+
+        var fetched = await Fetcher.FetchContentAsync(request, CancellationToken.None);
+
+        Assert.False(fetched.NotModified);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+        var followed = DefaultStub.Requests[1];
+        Assert.Equal(new Uri("https://issuer.example/lists/1"), followed.RequestUri);
+        Assert.Equal(
+            "application/jwk-set+json, application/json",
+            followed.Headers.Accept.ToString()
+        );
+    }
+
+    [Fact]
+    public async Task FetchContentAsync_WhenRedirectsPassTheLimit_ThrowsRedirectRefused()
+    {
+        DefaultStub.Enqueue(
+            CreateRedirect(HttpStatusCode.TemporaryRedirect, "https://issuer.example/a")
+        );
+        DefaultStub.Enqueue(
+            CreateRedirect(HttpStatusCode.TemporaryRedirect, "https://issuer.example/b")
+        );
+        var request = CreateRequest() with { MaxRedirects = 1 };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchContentAsync(request, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.RedirectRefused, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/a answered 307, a redirect that is not followed.",
+            exception.Message
+        );
+    }
+
+    [Theory]
+    [InlineData("http://issuer.example/lists/1")]
+    [InlineData("https://user@issuer.example/lists/1")]
+    [InlineData("https://issuer.example/lists/1#part")]
+    [InlineData(null)]
+    public async Task FetchContentAsync_WhenTheRedirectNamesNoAcceptableAddress_ThrowsRedirectRefused(
+        string? location
+    )
+    {
+        DefaultStub.Enqueue(CreateRedirect(HttpStatusCode.MovedPermanently, location));
+        var request = CreateRequest() with { MaxRedirects = 3 };
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Fetcher.FetchContentAsync(request, CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.RedirectRefused, exception.FailureCode);
+        Assert.Single(DefaultStub.Requests);
     }
 
     #endregion

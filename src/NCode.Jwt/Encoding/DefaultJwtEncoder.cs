@@ -8,6 +8,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Json;
+using NCode.Jose.StatusLists;
 using NCode.Jose.Time;
 using NCode.Jwt.Claims;
 using NCode.Jwt.Telemetry;
@@ -293,6 +294,29 @@ internal sealed class DefaultJwtEncoder(
         {
             payload[JoseClaimNames.Payload.Exp] = parameters.Expires.Value.ToUnixTimeSeconds();
         }
+
+        if (parameters.StatusListReference is { } reference)
+        {
+            payload[JoseClaimNames.Payload.Status] = CreateStatusClaim(reference);
+        }
+    }
+
+    /// <summary>
+    /// Creates the value of the <c>status</c> claim for a reference to a status list.
+    /// </summary>
+    /// <param name="reference">The reference to the token's status in a Token Status List.</param>
+    /// <returns>The <c>status</c> claim, whose <c>status_list</c> member holds the index and the URI.</returns>
+    private static Dictionary<string, object> CreateStatusClaim(StatusListReference reference)
+    {
+        var statusList = new Dictionary<string, object>(2, StringComparer.Ordinal)
+        {
+            [StatusListMemberNames.Idx] = reference.Index,
+            [StatusListMemberNames.Uri] = reference.Uri,
+        };
+        return new Dictionary<string, object>(1, StringComparer.Ordinal)
+        {
+            [StatusListMemberNames.StatusList] = statusList,
+        };
     }
 
     private void ProcessTokenLifetime(Dictionary<string, object> payload)

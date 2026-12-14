@@ -579,12 +579,13 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     )
     {
         await ReceiveAndDeriveRemoteKeyAsync(
-            secretKey,
-            remoteKey,
-            header,
-            contentKey,
-            cancellationToken
-        );
+                secretKey,
+                remoteKey,
+                header,
+                contentKey,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         return contentKey.Length;
     }
@@ -678,12 +679,14 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             out Memory<byte> sharedSecret
         );
 
-        var written = await remoteKey.DeriveSharedSecretAsync(
-            Code,
-            peerSubjectPublicKeyInfo,
-            sharedSecret,
-            cancellationToken
-        );
+        var written = await remoteKey
+            .DeriveSharedSecretAsync(
+                Code,
+                peerSubjectPublicKeyInfo,
+                sharedSecret,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         if (written != sharedSecret.Length)
         {

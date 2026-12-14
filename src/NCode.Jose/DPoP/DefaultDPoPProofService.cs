@@ -106,7 +106,7 @@ internal class DefaultDPoPProofService(
 
         var signingOptions = new JoseSigningOptions(signature);
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
-        return await encoder.EncodeAsync(payload, cancellationToken);
+        return await encoder.EncodeAsync(payload, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

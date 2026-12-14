@@ -50,6 +50,7 @@ public sealed class SdJwtDigestAlgorithm
         var digestSizeBytes = DigestSizeBytes;
 
         // The digest is on the stack within the limit and rented past it. It holds no secret: the SD-JWT carries it.
+        // No platform hash exceeds the limit: the rental guards a hash unknown today, so no test reaches it.
         Span<byte> rented = default;
         using var lease =
             digestSizeBytes <= StackAllocLimit

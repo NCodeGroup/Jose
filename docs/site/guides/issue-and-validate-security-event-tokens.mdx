@@ -44,6 +44,8 @@ A logout token that carries a `nonce` fails with `prohibited_claim`, so it can't
 ```cs snippet=SiteLogoutTokenRefused
 ```
 
+A refused security event token or logout token fails with one of these codes:
+
 | Failure code | The token |
 | --- | --- |
 | `invalid_token_type` | Has a `typ` other than its profile's, or, for a logout token without `AllowUntypedToken`, none or `JWT` |

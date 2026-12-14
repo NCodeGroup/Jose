@@ -20,6 +20,9 @@ public class IssueAndValidateSecurityEventTokensSamples
     private const string Issuer = "https://server.example.com";
     private const string ClientId = "s6BhdRkqt3";
     private const string Receiver = "https://receiver.example.com";
+
+    // The SiteSecurityEventIssue and SiteSecurityEventValidate snippets write this URI
+    // themselves, so that each published sample stands alone.
     private const string AccountDisabled =
         "https://schemas.openid.net/secevent/risc/event-type/account-disabled";
 

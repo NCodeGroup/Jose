@@ -84,6 +84,25 @@ public sealed class DefaultValidationKeyResolverTests : IAsyncLifetime, IDisposa
         Assert.Same(CertificateKey, Assert.Single(Resolve(name, thumbprint)));
     }
 
+    // A thumbprint that differs from the certificate's hash in its last byte alone selects no certificate's key, so
+    // the resolver falls back to every key the header's algorithm allows.
+    [Theory]
+    [InlineData(JoseClaimNames.Header.X5t, "SHA1")]
+    [InlineData(JoseClaimNames.Header.X5tS256, "SHA256")]
+    public void ResolveValidationKeys_WhenThumbprintDiffersInItsLastByte_FallsBackToEveryKey(
+        string name,
+        string hashAlgorithm
+    )
+    {
+        var hash = Certificate.GetCertHash(new HashAlgorithmName(hashAlgorithm));
+        hash[^1] ^= 0x01;
+        var thumbprint = BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
+
+        var keys = Resolve(name, thumbprint);
+
+        Assert.Equal<SecretKey>([OtherKey, CertificateKey], keys);
+    }
+
     // A thumbprint is read from the token's header: one that is not base64url, or that decodes to a digest of another
     // size, refuses the token.
     [Theory]

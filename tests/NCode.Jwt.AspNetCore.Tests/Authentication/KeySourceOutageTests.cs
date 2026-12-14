@@ -53,6 +53,7 @@ public class KeySourceOutageTests
     [Theory]
     [InlineData("replay_cache_unavailable")]
     [InlineData("nonce_service_unavailable")]
+    [InlineData("status_list_unavailable")]
     public void IsOutage_WhenTheCodeIsAStoreOutage_ReturnsTrue(string failureCode)
     {
         Assert.True(KeySourceOutage.IsOutage(failureCode, null));

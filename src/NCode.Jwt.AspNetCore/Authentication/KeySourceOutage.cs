@@ -5,13 +5,14 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using NCode.Jose.Discovery;
 using NCode.Jose.DPoP;
+using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3 and ADR-1630 decision 6.
+// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3, ADR-1630 decision 6 and ADR-1661.
 /// <summary>
-/// Recognizes a failure that an outage of the key source, the replay cache or the nonce service caused, and writes the
-/// problem details body that answers it.
+/// Recognizes a failure that an outage of the key source, the replay cache, the nonce service or a status list caused,
+/// and writes the problem details body that answers it.
 /// </summary>
 internal static class KeySourceOutage
 {
@@ -40,14 +41,14 @@ internal static class KeySourceOutage
     }
 
     /// <summary>
-    /// Determines whether a failure code or an exception names an outage of the key source, the replay cache or the
-    /// nonce service.
+    /// Determines whether a failure code or an exception names an outage of the key source, the replay cache, the
+    /// nonce service or a status list.
     /// </summary>
     /// <param name="failureCode">The failure code of a validation, or <see langword="null"/>.</param>
     /// <param name="failure">The exception of a validation, or <see langword="null"/>.</param>
     /// <returns>
     /// <see langword="true"/> when the exception is a <see cref="DiscoveryException"/> at any depth, or the code is
-    /// <c>replay_cache_unavailable</c> or <c>nonce_service_unavailable</c>.
+    /// <c>replay_cache_unavailable</c>, <c>nonce_service_unavailable</c> or <c>status_list_unavailable</c>.
     /// </returns>
     public static bool IsOutage(string? failureCode, Exception? failure) =>
         IsCause(failure)
@@ -59,6 +60,11 @@ internal static class KeySourceOutage
         || string.Equals(
             failureCode,
             DPoPValidationFailureCodes.NonceServiceUnavailable,
+            StringComparison.Ordinal
+        )
+        || string.Equals(
+            failureCode,
+            JwtValidationFailureCodes.StatusListUnavailable,
             StringComparison.Ordinal
         );
 

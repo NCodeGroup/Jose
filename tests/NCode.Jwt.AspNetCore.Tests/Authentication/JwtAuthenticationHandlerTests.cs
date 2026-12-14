@@ -18,6 +18,7 @@ using NCode.Jose.Discovery;
 using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
+using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
@@ -1114,6 +1115,46 @@ public class JwtAuthenticationHandlerTests
         Assert.False(response.Headers.Contains(WwwAuthenticate));
         Assert.Equal(
             """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheStatusListCannotBeRead_Answers503WithItsCode()
+    {
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["ES256"],
+        }.ValidateStatusListToken("https://issuer.example");
+        await using var host = await BearerTestHost.StartAsync(
+            options =>
+                options.ValidationParameters.ValidateTokenStatus(
+                    new ThrowingStatusListTokenResolver(),
+                    listParameters
+                ),
+            CancellationToken.None
+        );
+        var token = await host.IssueAsync(
+            new Dictionary<string, object>
+            {
+                ["status"] = new Dictionary<string, object>
+                {
+                    ["status_list"] = new Dictionary<string, object>
+                    {
+                        ["idx"] = 0,
+                        ["uri"] = "https://issuer.example/statuslists/1",
+                    },
+                },
+            },
+            CancellationToken.None
+        );
+
+        using var response = await host.GetAsync("/orders", token, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"status_list_unavailable"}""",
             await response.Content.ReadAsStringAsync(CancellationToken.None)
         );
     }

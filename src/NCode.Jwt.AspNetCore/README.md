@@ -16,7 +16,8 @@ other package references it.
 `AddJwtAuthentication` extends the `AuthenticationBuilder` that `AddAuthentication()` returns and takes the
 `IServiceBuilder<JwtLibrary>` that `AddJwtLibrary()` returns, so the scheme can't be registered without the JWT library.
 The host refuses to start when the scheme's `ValidationParameters` state no signature algorithms, issuer, audience or
-token lifetime.
+token lifetime, or hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm that
+isn't registered.
 
 An overload of `AddJwtAuthentication` hands its action the application's services too, so the scheme can validate tokens
 against an authority with no key of its own: the provider metadata source that `NCode.Jose.Discovery` registers for the

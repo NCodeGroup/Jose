@@ -64,8 +64,9 @@ public static class StatusListTokenProfileExtensions
         /// <paramref name="validIssuers"/> is <see langword="null"/>.
         /// </exception>
         /// <exception cref="ArgumentException">
-        /// <paramref name="validIssuers"/> is empty or holds an empty issuer, or
-        /// <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.
+        /// <paramref name="validIssuers"/> is empty or holds an empty issuer,
+        /// <paramref name="configureLifetime"/> sets a <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/> of zero
+        /// or less, or <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.
         /// </exception>
         public JwtValidationParameters ValidateStatusListToken(
             Action<ValidateTokenLifeTimeOptions> configureLifetime,
@@ -76,6 +77,12 @@ public static class StatusListTokenProfileExtensions
             ArgumentNullException.ThrowIfNull(configureLifetime);
             var issuers = TokenProfileArguments.GetIssuers(validIssuers);
             TokenProfileArguments.ThrowIfNoSignatureAlgorithms(parameters);
+            var configuredLifetime = TokenProfileArguments.CreateLifetimeRequirement(
+                configureLifetime,
+                nameof(configureLifetime),
+                parameters.ClockSkew
+            );
+            var lifetime = configuredLifetime with { RequireIssuedAt = true };
 
             var subject = new RequiredClaimRequirement(JoseClaimNames.Payload.Sub)
             {
@@ -90,11 +97,7 @@ public static class StatusListTokenProfileExtensions
             return parameters
                 .ValidateTokenType(JoseTokenTypes.StatusListJwt)
                 .ValidateIssuer(issuers)
-                .ValidateTokenLifeTime(options =>
-                {
-                    configureLifetime(options);
-                    options.RequireIssuedAt = true;
-                })
+                .AddRequirement(lifetime)
                 .AddRequirement(subject)
                 .AddRequirement(statusList)
                 .AddRequirement(statusListToken);

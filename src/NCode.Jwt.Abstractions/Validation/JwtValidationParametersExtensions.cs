@@ -4,6 +4,7 @@
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
+using NCode.Jwt.Profiles;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
@@ -27,10 +28,15 @@ public static class JwtValidationParametersExtensions
         /// <param name="secretKeys">The collection of <see cref="SecretKey"/> instances to use for JSON Web Token (JWT)
         /// validation.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="secretKeys"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
+        /// key.</exception>
         public JwtValidationParameters UseValidationKeys(IEnumerable<SecretKey> secretKeys)
         {
-            parameters.ValidationKeys =
-                secretKeys as IReadOnlyCollection<SecretKey> ?? [.. secretKeys];
+            ArgumentNullException.ThrowIfNull(parameters);
+
+            parameters.ValidationKeys = ToKeyCollection(secretKeys);
             return parameters;
         }
 
@@ -40,10 +46,15 @@ public static class JwtValidationParametersExtensions
         /// <param name="secretKeys">The collection of <see cref="SecretKey"/> instances that decrypt the enclosing JWE
         /// of a Nested JSON Web Token (JWT).</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="secretKeys"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
+        /// key.</exception>
         public JwtValidationParameters UseDecryptionKeys(IEnumerable<SecretKey> secretKeys)
         {
-            parameters.DecryptionKeys =
-                secretKeys as IReadOnlyCollection<SecretKey> ?? [.. secretKeys];
+            ArgumentNullException.ThrowIfNull(parameters);
+
+            parameters.DecryptionKeys = ToKeyCollection(secretKeys);
             return parameters;
         }
 
@@ -52,8 +63,13 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="requirement">The <see cref="IJwtValidationRequirement"/> to add.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="requirement"/> is <see langword="null"/>.</exception>
         public JwtValidationParameters AddRequirement(IJwtValidationRequirement requirement)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(requirement);
+
             parameters.Requirements.Add(requirement);
             return parameters;
         }
@@ -65,10 +81,15 @@ public static class JwtValidationParametersExtensions
         /// <param name="assertion">The delegate that returns <c>true</c> when the token satisfies the
         /// requirement.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="assertion"/> is <see langword="null"/>.</exception>
         public JwtValidationParameters RequireAssertion(
             Func<JwtValidationContext, CancellationToken, ValueTask<bool>> assertion
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(assertion);
+
             var requirement = new AssertionRequirement(assertion);
             return parameters.AddRequirement(requirement);
         }
@@ -86,6 +107,10 @@ public static class JwtValidationParametersExtensions
         /// must be a single value.</param>
         /// <param name="validValues">The collection of allowable values for the claim.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance,
+        /// <paramref name="claimName"/> or <paramref name="validValues"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="claimName"/> is empty, or
+        /// <paramref name="validValues"/> is empty or holds a <see langword="null"/> value.</exception>
         public JwtValidationParameters ValidateClaim(
             string claimName,
             bool usePayload,
@@ -93,6 +118,9 @@ public static class JwtValidationParametersExtensions
             IEnumerable<string> validValues
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(validValues);
+
             var requirement = new ClaimValueRequirement(
                 claimName,
                 usePayload,
@@ -109,13 +137,20 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="validIssuers">The collection of allowable values for the <c>iss</c> claim.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="validIssuers"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="validIssuers"/> is empty or holds a
+        /// <see langword="null"/> or empty issuer.</exception>
         public JwtValidationParameters ValidateIssuer(params IEnumerable<string> validIssuers)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            var issuers = TokenProfileArguments.GetIssuers(validIssuers);
+
             var requirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Iss,
                 usePayload: true,
                 allowCollection: false,
-                validIssuers as IReadOnlyCollection<string> ?? [.. validIssuers]
+                issuers
             )
             {
                 FailureCode = JwtValidationFailureCodes.InvalidIssuer,
@@ -130,13 +165,20 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="validAudiences">The collection of allowable values for the <c>aud</c> claim.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="validAudiences"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="validAudiences"/> is empty or holds a
+        /// <see langword="null"/> or empty audience.</exception>
         public JwtValidationParameters ValidateAudience(params IEnumerable<string> validAudiences)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            var audiences = TokenProfileArguments.GetAudiences(validAudiences);
+
             var requirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Aud,
                 usePayload: true,
                 allowCollection: true,
-                validAudiences as IReadOnlyCollection<string> ?? [.. validAudiences]
+                audiences
             )
             {
                 FailureCode = JwtValidationFailureCodes.InvalidAudience,
@@ -150,8 +192,15 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="validTokenTypes">The collection of allowable values for the <c>typ</c> header.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="validTokenTypes"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="validTokenTypes"/> is empty or holds a
+        /// <see langword="null"/> or empty value.</exception>
         public JwtValidationParameters ValidateTokenType(params IEnumerable<string> validTokenTypes)
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(validTokenTypes);
+
             var requirement = new TokenTypeRequirement(
                 validTokenTypes as IReadOnlyCollection<string> ?? [.. validTokenTypes]
             );
@@ -164,8 +213,12 @@ public static class JwtValidationParametersExtensions
         /// <see cref="JwtValidationParameters.ClockSkew"/>).
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
         public JwtValidationParameters ValidateCertificateLifeTime()
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+
             var requirement = new CertificateLifetimeRequirement(parameters.ClockSkew);
             return parameters.AddRequirement(requirement);
         }
@@ -175,6 +228,8 @@ public static class JwtValidationParametersExtensions
         /// are valid (capturing the current <see cref="JwtValidationParameters.ClockSkew"/>).
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
         public JwtValidationParameters ValidateTokenLifeTime() =>
             parameters.ValidateTokenLifeTime(static _ => { });
 
@@ -184,21 +239,23 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="configureOptions">A callback to configure validation options.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="configureOptions"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">The options set a
+        /// <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/> of zero or less.</exception>
         public JwtValidationParameters ValidateTokenLifeTime(
             Action<ValidateTokenLifeTimeOptions> configureOptions
         )
         {
-            var options = new ValidateTokenLifeTimeOptions();
-            configureOptions(options);
-            var requirement = new TokenLifetimeRequirement(
-                options.RequireExpirationTime,
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(configureOptions);
+
+            // See ADR-1671 decision 2.
+            var requirement = TokenProfileArguments.CreateLifetimeRequirement(
+                configureOptions,
+                nameof(configureOptions),
                 parameters.ClockSkew
-            )
-            {
-                MaxLifetime = options.MaxLifetime,
-                RequireNotBefore = options.RequireNotBefore,
-                RequireIssuedAt = options.RequireIssuedAt,
-            };
+            );
             return parameters.AddRequirement(requirement);
         }
 
@@ -208,8 +265,12 @@ public static class JwtValidationParametersExtensions
         /// such as the one <c>ValidateTokenLifeTime()</c> adds.
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
         public JwtValidationParameters ValidateTokenReplay()
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+
             var requirement = new TokenReplayRequirement();
             return parameters.AddRequirement(requirement);
         }
@@ -231,8 +292,9 @@ public static class JwtValidationParametersExtensions
         /// <param name="statusListTokenParameters">The validation parameters under which a status list token is read,
         /// with the status list token profile applied (<c>ValidateStatusListToken</c>).</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="resolver"/> or
-        /// <paramref name="statusListTokenParameters"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance,
+        /// <paramref name="resolver"/> or <paramref name="statusListTokenParameters"/> is
+        /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="statusListTokenParameters"/> has no status list token
         /// profile, or checks a status itself.</exception>
         public JwtValidationParameters ValidateTokenStatus(
@@ -240,8 +302,31 @@ public static class JwtValidationParametersExtensions
             JwtValidationParameters statusListTokenParameters
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+
             var requirement = new TokenStatusRequirement(resolver, statusListTokenParameters);
             return parameters.AddRequirement(requirement);
         }
+    }
+
+    /// <summary>
+    /// Copies <paramref name="secretKeys"/> into an array and checks that the copy holds no <see langword="null"/>
+    /// key, so a change the caller makes to its collection afterward never reaches the parameters.
+    /// </summary>
+    /// <param name="secretKeys">The keys a builder was given.</param>
+    /// <returns>The copy of the keys.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKeys"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
+    /// key.</exception>
+    // See ADR-1671 decision 2.
+    private static SecretKey[] ToKeyCollection(IEnumerable<SecretKey> secretKeys)
+    {
+        ArgumentNullException.ThrowIfNull(secretKeys);
+
+        SecretKey[] keys = [.. secretKeys];
+        if (keys.Any(static key => key is null))
+            throw new ArgumentException("A secret key is null.", nameof(secretKeys));
+
+        return keys;
     }
 }

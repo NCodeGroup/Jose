@@ -1,6 +1,6 @@
 # 1659. A negative clock skew fails the ASP.NET Core schemes at start, and a negative DPoP proof lifetime throws before a proof is read
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1671)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1580, 1588, 1622, 1627

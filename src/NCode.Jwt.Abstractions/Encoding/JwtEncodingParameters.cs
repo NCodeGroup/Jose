@@ -6,6 +6,7 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
 
 namespace NCode.Jwt.Encoding;
 
@@ -79,6 +80,13 @@ public class JwtEncodingParameters
     /// Gets the collection of <see cref="Claim"/> values that will be added to the payload.
     /// </summary>
     public IEnumerable<Claim>? SubjectClaims { get; init; }
+
+    /// <summary>
+    /// Gets the token's reference to its status in a Token Status List, written as the <c>status_list</c> member of the
+    /// <c>status</c> claim (draft-ietf-oauth-status-list-21 §6.2). It replaces a <c>status</c> claim that
+    /// <see cref="SubjectClaims"/> or <see cref="ExtraPayloadClaims"/> holds, as each typed claim does.
+    /// </summary>
+    public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>
     /// Gets the extra claims that will be added to the payload.

@@ -287,6 +287,34 @@ public class ObjectJsonConverterTests
         Assert.Equal("{}", json);
     }
 
+    [Fact]
+    public void Write_WhenTheValueIsABigInteger_WritesItsDigitsAsAJsonNumber()
+    {
+        var options = new JsonSerializerOptions { Converters = { ObjectJsonConverter.Default } };
+        var value = BigInteger.Parse(
+            "-123456789012345678901234567890",
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture
+        );
+
+        var json = JsonSerializer.Serialize<object>(value, options);
+
+        Assert.Equal("-123456789012345678901234567890", json);
+    }
+
+    [Fact]
+    public void Write_WhenADecodedPayloadHoldsAnIntegerBeyondUInt64_WritesTheSameDigits()
+    {
+        const string payload = """{"n":123456789012345678901234567890}""";
+        var options = new JsonSerializerOptions { Converters = { ObjectJsonConverter.Default } };
+        var decoded = JsonSerializer.Deserialize<object>(payload, options);
+        Assert.NotNull(decoded);
+
+        var json = JsonSerializer.Serialize(decoded, options);
+
+        Assert.Equal(payload, json);
+    }
+
     #endregion
 
     #region NewtonsoftCompatible Preset Tests

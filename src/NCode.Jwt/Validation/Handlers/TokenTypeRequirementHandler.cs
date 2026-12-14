@@ -9,7 +9,7 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// Handles <see cref="TokenTypeRequirement"/> by asserting the <c>typ</c> JOSE header matches an allowed media type.
 /// </summary>
-internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTypeRequirement>
+internal class TokenTypeRequirementHandler : JwtValidationHandler<TokenTypeRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

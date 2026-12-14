@@ -7,12 +7,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Buffers;
 using NCode.Jose;
+using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 /// <summary>
 /// Creates the services and the <see cref="JwtValidationContext"/> a handler test judges, from a JWS header and

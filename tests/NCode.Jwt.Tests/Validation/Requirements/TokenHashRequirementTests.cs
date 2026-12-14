@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Jwt.Validation;
+using NCode.Jwt.Validation;
+
+namespace NCode.Jwt.Tests.Validation;
 
 // See project-template ADR-0146 decision 2 (no secret in a ToString result) and ADR-1645 decision 2 (a safe default).
 public sealed class TokenHashRequirementTests

@@ -4,7 +4,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-namespace NCode.Jwt.Telemetry;
+namespace NCode.Jwt.Tests.Telemetry;
 
 /// <summary>
 /// Collects the spans that the named activity sources stop while it listens, and starts a parent activity that stays

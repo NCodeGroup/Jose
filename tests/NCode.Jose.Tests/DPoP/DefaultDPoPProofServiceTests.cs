@@ -230,6 +230,24 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
+    public async Task CreateProofAsync_WhenTheUriHasUserInfo_LeavesItOutOfHtu()
+    {
+        var proof = await CreateProofAsync(
+            CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256),
+            new DPoPProofTestOptions
+            {
+                HttpUri = "https://user:pass@api.example/orders?page=2#top",
+            },
+            CancellationToken.None
+        );
+
+        var payload = DecodeSegment(proof, 1);
+        var htu = payload.GetProperty(JoseClaimNames.Payload.Htu).GetString();
+        Assert.DoesNotContain("user:pass", htu, StringComparison.Ordinal);
+        Assert.Equal("https://api.example/orders", htu);
+    }
+
+    [Fact]
     public async Task CreateProofAsync_WhenCalledTwice_UsesUniqueJti()
     {
         var credentials = CreateCredentials("ES256");

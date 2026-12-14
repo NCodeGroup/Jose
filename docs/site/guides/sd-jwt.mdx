@@ -62,7 +62,7 @@ With JWT VC Issuer Metadata, the issuer publishes its keys at `/.well-known/jwt-
 ```cs snippet=SiteSdJwtVcIssuerKeys
 ```
 
-With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and signs with a key that carries its certificate and its issuers'. The verifier passes `UseX509CertificateChain` the trust anchors it accepts for the issuer, never the platform's store: a certificate in `x5c` is no anchor by being there. The issuer is the end-entity certificate's subject, `IssuerCertificateSubject`, and an `iss` must be one of its URI Subject Alternative Names. The chain is built at the verifier's clock, downloads nothing, and checks revocation only when you pass an `X509RevocationMode`:
+With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and signs with a key that carries its certificate and its issuers'. The verifier passes `UseX509CertificateChain` the trust anchors it accepts for the issuer, never the platform's store: a certificate in `x5c` is no anchor by being there. The issuer is the end-entity certificate's subject, `IssuerCertificateSubject`, and an `iss` must be one of its URI Subject Alternative Names. The chain is built at the verifier's clock without downloading a certificate, first with no revocation check; once it has built to your anchors, its revocation is checked only when you pass an `X509RevocationMode` other than `NoCheck`, and `Online` may then fetch the CRLs and OCSP responses its certificates name:
 
 ```cs snippet=SiteSdJwtVcCertificateChain
 ```
@@ -78,7 +78,7 @@ With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and s
 
 | Failure code | The credential |
 | --- | --- |
-| `invalid_token_type` | Has a `typ` other than `dc+sd-jwt`, such as the retired `vc+sd-jwt` |
+| `invalid_token_type` | Has a `typ` other than `dc+sd-jwt`, such as `vc+sd-jwt` |
 | `missing_required_claim` | Has no `vct`, or one that isn't a non-empty string |
 | `protected_claim_disclosed` | Discloses `aka_vcts`, `status` or another claim the profile keeps in the signed payload |
 | `invalid_credential_type` | Has an `aka_vcts` that isn't a non-empty array of non-empty strings, or that holds its `vct` |

@@ -25,9 +25,10 @@ public static class X509ChainKeyResolverExtensions
         /// <summary>
         /// Sets <see cref="JwtValidationParameters.ResolveValidationKeysAsync"/> to resolve the key that verifies a
         /// token from its <c>x5c</c> header parameter, once the chain builds to one of the
-        /// <paramref name="trustAnchors"/> and no revocation is checked. The parameters then use no other key: a token
-        /// without <c>x5c</c> fails with <c>key_not_found</c>. A key whose resolution records no end-entity certificate
-        /// fails with <c>invalid_certificate</c>. The anchors stay the caller's to dispose.
+        /// <paramref name="trustAnchors"/>, without downloading a certificate and with no revocation check, so the
+        /// build reaches no network. The parameters then use no other key: a token without <c>x5c</c> fails with
+        /// <c>key_not_found</c>. A key whose resolution records no end-entity certificate fails with
+        /// <c>invalid_certificate</c>. The anchors stay the caller's to dispose.
         /// </summary>
         /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
         /// <param name="trustAnchors">The certificates the chain must build to.</param>
@@ -43,14 +44,19 @@ public static class X509ChainKeyResolverExtensions
         /// <summary>
         /// Sets <see cref="JwtValidationParameters.ResolveValidationKeysAsync"/> to resolve the key that verifies a
         /// token from its <c>x5c</c> header parameter, once the chain builds to one of the
-        /// <paramref name="trustAnchors"/> and its revocation is checked as <paramref name="revocationMode"/> says. The
-        /// parameters then use no other key: a token without <c>x5c</c> fails with <c>key_not_found</c>. A key whose
-        /// resolution records no end-entity certificate fails with <c>invalid_certificate</c>. The anchors
-        /// stay the caller's to dispose.
+        /// <paramref name="trustAnchors"/> without downloading a certificate, and then its revocation is checked as
+        /// <paramref name="revocationMode"/> says, which with <see cref="X509RevocationMode.Online"/> may fetch the CRLs
+        /// and OCSP responses the certificates name. The parameters then use no other key: a token without <c>x5c</c>
+        /// fails with <c>key_not_found</c>. A key whose resolution records no end-entity certificate fails with
+        /// <c>invalid_certificate</c>. The anchors stay the caller's to dispose.
         /// </summary>
         /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
         /// <param name="trustAnchors">The certificates the chain must build to.</param>
-        /// <param name="revocationMode">How the chain's revocation is checked once it has built.</param>
+        /// <param name="revocationMode">How the chain's revocation is checked once it has built to an anchor with no
+        /// revocation check: <see cref="X509RevocationMode.NoCheck"/> reads no revocation data,
+        /// <see cref="X509RevocationMode.Offline"/> only what the platform has cached, and
+        /// <see cref="X509RevocationMode.Online"/> may fetch the CRLs and OCSP responses the certificates name. No build
+        /// downloads a certificate.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">The parameters, the resolver or the anchors are
         /// <see langword="null"/>.</exception>

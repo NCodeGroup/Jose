@@ -27,7 +27,11 @@ public interface IX509ChainKeyResolver
     /// </summary>
     /// <param name="token">The token whose header names the chain.</param>
     /// <param name="trustAnchors">The certificates the chain must build to; the caller owns and disposes them.</param>
-    /// <param name="revocationMode">How the chain's revocation is checked once it has built to an anchor.</param>
+    /// <param name="revocationMode">How the chain's revocation is checked once it has built to an anchor with no
+    /// revocation check: <see cref="X509RevocationMode.NoCheck"/> reads no revocation data,
+    /// <see cref="X509RevocationMode.Offline"/> only what the platform has cached, and
+    /// <see cref="X509RevocationMode.Online"/> may fetch the CRLs and OCSP responses the certificates name. No build
+    /// downloads a certificate.</param>
     /// <param name="propertyBag">The property bag of the validation, which receives the certificate's names.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests, observed before the header is
     /// read and before each build of the chain; a build that has started runs to its end.</param>

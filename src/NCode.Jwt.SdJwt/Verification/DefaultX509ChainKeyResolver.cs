@@ -18,7 +18,8 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// <summary>
 /// Provides the default implementation of <see cref="IX509ChainKeyResolver"/>, which builds the chain as the COSE
 /// package's certificate resolver does: to the caller's anchors alone, without downloading a certificate, offline
-/// first and then with the caller's revocation mode, and with at most ten certificates.
+/// first and then with the caller's revocation mode, which may fetch revocation data, and with at most ten
+/// certificates.
 /// </summary>
 /// <param name="keyFactory">The factory that builds the key of the end-entity certificate.</param>
 /// <param name="timeProvider">The clock that gives the time the chain is built at.</param>

@@ -45,17 +45,24 @@ public sealed class DefaultRegistrationTests
     }
 
     /// <summary>
-    /// Verifies that the JWT library registers the <c>x5c</c> key resolver, so no other package is needed for it.
+    /// Verifies that the JWT library registers the <c>x5c</c> key resolver once, as a singleton of the built-in type,
+    /// so no other package is needed for it.
     /// </summary>
     // See ADR-1677 decision 3.
     [Fact]
     public async Task AddJwtLibrary_WhenCalled_RegistersTheX509ChainKeyResolver()
     {
-        await using var provider = ValidationContexts.CreateProvider();
+        var serviceCollection = CreateServices(static _ => { });
+        await using var provider = serviceCollection.BuildServiceProvider(ValidatingOptions);
 
         var resolver = provider.GetRequiredService<IX509ChainKeyResolver>();
 
         Assert.IsType<DefaultX509ChainKeyResolver>(resolver);
+        var descriptor = Assert.Single(serviceCollection, static item =>
+            item.ServiceType == typeof(IX509ChainKeyResolver)
+        );
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+        Assert.Equal(typeof(DefaultX509ChainKeyResolver), descriptor.ImplementationType);
     }
 
     /// <summary>
@@ -66,11 +73,10 @@ public sealed class DefaultRegistrationTests
     public async Task AddJwtLibrary_WithAResolverRegisteredFirst_KeepsIt()
     {
         var resolver = new StubX509ChainKeyResolver();
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSingleton<IX509ChainKeyResolver>(resolver);
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
-        await using var provider = serviceCollection.BuildServiceProvider();
+        var serviceCollection = CreateServices(services =>
+            services.AddSingleton<IX509ChainKeyResolver>(resolver)
+        );
+        await using var provider = serviceCollection.BuildServiceProvider(ValidatingOptions);
 
         var resolved = provider.GetRequiredService<IX509ChainKeyResolver>();
 
@@ -78,6 +84,28 @@ public sealed class DefaultRegistrationTests
     }
 
     #endregion
+
+    /// <summary>
+    /// Gets the options that have a provider check, as it is built, that it can make every registered service and that
+    /// no singleton takes a scoped service.
+    /// </summary>
+    private static ServiceProviderOptions ValidatingOptions { get; } =
+        new() { ValidateOnBuild = true, ValidateScopes = true };
+
+    /// <summary>
+    /// Creates a service collection with the services the test registers first, then logging and the secrets, JOSE and
+    /// JWT libraries.
+    /// </summary>
+    /// <param name="registerFirst">The action that registers the test's services before the libraries.</param>
+    /// <returns>The service collection.</returns>
+    private static ServiceCollection CreateServices(Action<IServiceCollection> registerFirst)
+    {
+        var serviceCollection = new ServiceCollection();
+        registerFirst(serviceCollection);
+        serviceCollection.AddLogging();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        return serviceCollection;
+    }
 
     /// <summary>
     /// A resolver of a host's own, which no test calls.

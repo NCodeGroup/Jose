@@ -1719,10 +1719,12 @@ public class DefaultCwtValidatorTests
     {
         await using var host = new CwtTestHost();
         var notarized = await IssueNotarizedAsync(host, CancellationToken.None);
-        var encrypted = host.Serializer.EncodeEncrypt0(
+        var encrypted = host.Issuer.Encrypt(
             notarized,
-            new CoseCredentials(host.Aes("enc"), CoseAlgorithms.A128Gcm),
-            new CoseEncodingOptions()
+            new CwtEncryptionParameters
+            {
+                Credentials = new CoseCredentials(host.Aes("enc"), CoseAlgorithms.A128Gcm),
+            }
         );
         var requiring = RequiringNotary(host);
         var parameters = new CwtValidationParameters

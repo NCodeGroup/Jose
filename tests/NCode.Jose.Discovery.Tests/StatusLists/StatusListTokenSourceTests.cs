@@ -21,6 +21,18 @@ namespace NCode.Jose.Discovery.Tests.StatusLists;
 public class StatusListTokenSourceTests : IAsyncLifetime
 {
     /// <summary>
+    /// The name of the meter.
+    /// </summary>
+    // See ADR-1636 decision 1.
+    private const string MeterName = "NCode.Jose.Discovery";
+
+    /// <summary>
+    /// The name of the lookup counter.
+    /// </summary>
+    // See ADR-1637 decision 2.
+    private const string Lookups = "ncode.jose.discovery.lookups";
+
+    /// <summary>
     /// The address of the status list token.
     /// </summary>
     private static Uri Address { get; } = new("https://issuer.example/statuslists/1");
@@ -119,17 +131,27 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Waits until the stub has received the given number of requests, so a test knows a fetch is in flight.
+    /// Waits until the stub has received the given number of requests, so a test knows a fetch is in flight, and fails
+    /// with the number it received when they don't all arrive within 10 seconds.
     /// </summary>
     /// <param name="count">The number of requests to wait for.</param>
-    /// <param name="cancellationToken">The token that stops the wait; it also ends after 10 seconds.</param>
+    /// <param name="cancellationToken">The token that stops the wait.</param>
     private async ValueTask WaitForRequestsAsync(int count, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        while (Stub.Requests.Count < count)
+        try
         {
-            await Task.Delay(5, timeout.Token);
+            while (Stub.Requests.Count < count)
+            {
+                await Task.Delay(5, timeout.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            Assert.Fail(
+                $"The stub received {Stub.Requests.Count} of {count} requests within 10 seconds."
+            );
         }
     }
 
@@ -298,11 +320,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     public async Task GetTokenAsync_WhenTheCopyAnswersASecondTime_CountsAMissThenAHit()
     {
         var meterFactory = Services.GetRequiredService<IMeterFactory>();
-        using var lookups = new MetricCollector<long>(
-            meterFactory,
-            DiscoveryTelemetry.MeterName,
-            DiscoveryMetrics.LookupsName
-        );
+        using var lookups = new MetricCollector<long>(meterFactory, MeterName, Lookups);
         Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
 
@@ -316,6 +334,20 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         Assert.All(counted, measurement =>
             Assert.Equal("status_list", measurement.Tags["ncode.jose.discovery.document"])
         );
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenItAnswers_CountsInTheLookupCounter()
+    {
+        var meterFactory = Services.GetRequiredService<IMeterFactory>();
+        using var lookups = new MetricCollector<long>(meterFactory, MeterName, Lookups);
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
+        var source = CreateSource();
+
+        await source.GetTokenAsync(CancellationToken.None);
+
+        var counter = Assert.IsType<Counter<long>>(lookups.Instrument);
+        Assert.Equal("{lookup}", counter.Unit);
     }
 
     #endregion

@@ -1372,7 +1372,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class ClientAssertionBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
+      "summary": "Builds the `JwtEncodingParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
       "page": "/guides/authenticate-clients-with-jwt-assertions/",
       "package": "NCode.Jwt.Abstractions"
     },

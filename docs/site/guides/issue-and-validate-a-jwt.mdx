@@ -38,7 +38,10 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `ValidateTokenLifeTime()` | An `exp` in the future and any `nbf` in the past, within `ClockSkew`, five minutes by default |
 | `ValidateTokenReplay()` | An `iss` and a `jti` the validator hasn't accepted before, beside `ValidateTokenLifeTime()` |
 | `ValidateClaim(…)` | A claim with one of the values the call names |
+| `AddRequirement(new RequiredClaimRequirement(…))` | A payload claim that isn't absent, `null` or empty, else `missing_required_claim`, and of the JSON kind its `ValueKind` names, else `invalid_claim` |
 | `RequireAssertion(…)` | Whatever your delegate decides |
+
+A JWT access token or a JWT introspection response takes its requirements in one call, as [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/) shows.
 
 ## Refuse a replayed token
 

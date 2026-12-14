@@ -1,0 +1,76 @@
+---
+title: Token status lists
+description: Publish the revocation and suspension status of tokens in a Token Status List, as a signed JWT or CWT, and refuse a revoked or suspended token.
+---
+
+A Token Status List (draft-ietf-oauth-status-list-21) holds the status of many tokens in one compact list: each token names an index in the list, and the issuer sets the status at that index to `VALID`, `INVALID` or `SUSPENDED` as the token is revoked or suspended. The issuer publishes the list as a signed JWT or CWT, a status list token, and a verifier fetches it and reads the status of the token it holds.
+
+The parts live in four namespaces. `NCode.Jose.StatusLists` holds the list itself, `TokenStatusList` and `TokenStatuses`, the reference a token carries, `StatusListReference`, the result of a read, `StatusListToken`, the resolver contract, `IStatusListTokenResolver`, and the `StatusListException` that a read throws. `NCode.Jwt.Profiles` builds and reads the JWT form, `StatusListTokenBuilder` and `IJwtStatusListTokenReader`, and `NCode.Jwt.Validation` has the requirement that checks a token's status, `TokenStatusRequirement`. `NCode.Cwt.StatusLists` issues and reads the CWT form. `AddJwtLibrary()` and `AddCwtLibrary()` register what they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
+
+## Build a status list
+
+A `TokenStatusList` packs each status into 1, 2, 4 or 8 bits, so a list of 1 bit holds a valid or an invalid status for each token, and a list of 2 bits also holds a suspended one. `Add` appends a status and returns its index, which the token you issue carries as its `idx`; `SetStatus` changes the status at an index, and `GetStatus` reads it. `TokenStatuses` names the statuses draft 21 §7.1 registers, `Valid`, `Invalid` and `Suspended`, and any other value that fits the bits reaches you as the byte it is:
+
+```cs snippet=SiteStatusListBuild
+```
+
+A status that needs more bits than the list has, and an index outside the list, throw. `GetStatus` for an index past the end throws a `StatusListException` with the code `status_index_out_of_range`.
+
+## Issue a status list token
+
+`StatusListTokenBuilder` takes the signing credentials, the issuer, the URI the list is served at, the list, and the times it is issued and expires. The URI becomes the token's `sub` claim, and the library always writes `exp`, so a list that you stop updating stops being trusted. The builder compresses the list when you create it, so `Build()` is a snapshot, and a later change to the list isn't in the token. `TimeToLive` writes the `ttl` claim, in whole seconds: a hint of how long a verifier may cache the token, never enforced. The token has the `typ` `statuslist+jwt`:
+
+```cs snippet=SiteStatusListTokenIssue
+```
+
+## Read a status list token
+
+A list counts only when its token verifies. `ValidateStatusListToken` adds the rules that hold for every list to the parameters of the list token, so one set of parameters serves every list: the `typ`, the issuer, an `iat` and, by default, an `exp` in the future, a string `sub` and a `status_list` object. State the signature algorithms and keys first, and pass the issuers you trust.
+
+`IJwtStatusListTokenReader.ReadAsync` then validates the token under those parameters, compares its `sub` with the URI you pass, character for character with no normalization, and only then decompresses the list. The list may not decompress to more than `maxDecompressedSizeBytes`, 1 048 576 by default, since the issuer of each list sets its size. A token that fails any step throws a `StatusListException` whose `FailureCode` names the step:
+
+```cs snippet=SiteStatusListTokenRead
+```
+
+## Check a token's status
+
+`ValidateTokenStatus` adds a `TokenStatusRequirement` to the parameters of the token you verify. The token carries its reference in a `status` claim, `{ "status_list": { "idx": 1, "uri": "…" } }`. The requirement reads the reference, asks your `IStatusListTokenResolver` for the list token at the `uri`, reads it under the parameters you pass for list tokens, and accepts the token only when its status is `VALID`. To accept others, construct a `TokenStatusRequirement` with `AcceptedStatuses` and add it with `AddRequirement`, and set `MaxDecompressedSizeBytes` to change the limit.
+
+You write the resolver; the product ships none, so you choose the transport. It returns the bytes of the token as received, never empty, or it throws. An HTTP resolver sends a GET with an `Accept` header naming the media type it is given, `application/statuslist+jwt` or `application/statuslist+cwt`, and keeps a cache bounded by the `ttl` of the token and by its `exp`.
+
+The check runs after every other rule: a token that fails its own signature, lifetime or claims fetches no list, and a revoked token takes no entry from `ValidateTokenReplay()`. A token without a `status.status_list` reference fails the requirement, so add it only where you require a status. An SD-JWT checks its status the same way: add `ValidateTokenStatus` to `IssuerJwtParameters`, and the verifier passes the failure code of the issuer-signed JWT through.
+
+```cs snippet=SiteTokenStatusCheck
+```
+
+## The CWT form
+
+`ICwtStatusListTokenService` issues and reads the CBOR form over the CWT issuer and validator. The token is a COSE_Sign1 of type `application/statuslist+cwt`, and its `status_list` claim, key 65533, is a CBOR map of the `bits` and the compressed `lst`; the `ttl` claim is key 65534. A read refuses `CwtValidationParameters` whose `TokenType` isn't `application/statuslist+cwt`, and applies the same rules as the JWT form: the token verifies, its `sub` equals the URI, and the list stays within the limit.
+
+```cs snippet=SiteStatusListCwt
+```
+
+## Failure codes
+
+A refused token or an unreadable list reports one of these codes, as `JwtValidationFailureCodes` names them; a read also reports the validator's own codes, such as `invalid_signature`, `expired` and `invalid_token_type`. `CwtValidationFailureCodes` has the same strings for the codes a CWT read reports.
+
+| Failure code | Reported when |
+| --- | --- |
+| `invalid_subject` | The `sub` of the list token isn't the URI the reference names |
+| `invalid_status_reference` | The token has no `status.status_list`, an `idx` that isn't a non-negative whole number, or a `uri` that isn't a string |
+| `status_list_unavailable` | The resolver threw, other than for your cancellation, or answered nothing; its exception is the inner one |
+| `status_list_rejected` | The list token failed its read; the read's exception, with its own code, is the inner one |
+| `token_revoked` | The status is `INVALID` and the requirement doesn't accept it |
+| `token_suspended` | The status is `SUSPENDED` and the requirement doesn't accept it |
+| `token_status_refused` | The status is any other value the requirement doesn't accept |
+| `invalid_status_list` | The list is malformed: `bits` isn't 1, 2, 4 or 8, `lst` isn't valid compressed data, or the data is truncated or has trailing bytes |
+| `status_list_too_large` | The list decompresses to more bytes than the limit |
+| `status_index_out_of_range` | The index is past the end of the list |
+
+## Pitfalls
+
+- Apply `ValidateStatusListToken` to the parameters of the list token, not to those of the token you check: the reader and `TokenStatusRequirement` refuse parameters without it, and a `TokenStatusRequirement` on the list token's own parameters is refused too.
+- A list token without an `iss` is refused, since keys resolve by issuer, and one without an `exp` is refused unless you turn `RequireExpirationTime` off in the lifetime callback of `ValidateStatusListToken`.
+- `status_list_unavailable` is an outage, like `replay_cache_unavailable`: the status wasn't checked, and the token fails closed. A host can answer it differently from a revoked token.
+- The product ships no HTTP resolver. Check the address a `uri` names before you fetch it, since an attacker who gets a token signed can choose where your resolver goes.
+- The `ttl` claim is only a hint for your cache: a read returns it and never shortens or lengthens the token's validity.

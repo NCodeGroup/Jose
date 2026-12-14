@@ -1,13 +1,29 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.Validation;
+using NCode.Secrets;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
-public class JwtAuthenticationOptionsValidatorTests
+public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
 {
+    /// <summary>
+    /// Creates the services that register the JOSE library's algorithms, which the validator reads.
+    /// </summary>
+    /// <returns>The service provider.</returns>
+    private static ServiceProvider CreateServices()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSecretsLibrary().AddJoseLibrary();
+        return services.BuildServiceProvider();
+    }
+
     private static JwtAuthenticationOptions CreateStatedOptions()
     {
         var options = new JwtAuthenticationOptions();
@@ -43,6 +59,30 @@ public class JwtAuthenticationOptionsValidatorTests
             ),
         };
 
+    /// <summary>
+    /// Gets the services that register the JOSE library's algorithms.
+    /// </summary>
+    private ServiceProvider Services { get; } = CreateServices();
+
+    /// <summary>
+    /// Gets the registered algorithms.
+    /// </summary>
+    private IAlgorithmCollection Algorithms =>
+        Services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+
+    /// <inheritdoc />
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync() => await Services.DisposeAsync();
+
+    /// <summary>
+    /// Creates the validator under test, over the registered algorithms.
+    /// </summary>
+    /// <returns>The validator.</returns>
+    private JwtAuthenticationOptionsValidator CreateValidator() =>
+        new(Services.GetRequiredService<IAlgorithmCollectionProvider>());
+
     #region Validate Tests
 
     [Fact]
@@ -50,7 +90,7 @@ public class JwtAuthenticationOptionsValidatorTests
     {
         var options = CreateStatedOptions();
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.True(result.Succeeded);
     }
@@ -60,7 +100,7 @@ public class JwtAuthenticationOptionsValidatorTests
     {
         var options = new JwtAuthenticationOptions();
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.True(result.Failed);
         Assert.Equal(4, result.Failures.Count());
@@ -75,7 +115,7 @@ public class JwtAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ValidationParameters.ValidSignatureAlgorithms = null;
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -88,7 +128,7 @@ public class JwtAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ValidationParameters.ValidSignatureAlgorithms = [];
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -101,7 +141,7 @@ public class JwtAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ValidationParameters.Requirements.RemoveAll(r => r is TokenLifetimeRequirement);
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -115,7 +155,7 @@ public class JwtAuthenticationOptionsValidatorTests
         options.ValidationParameters.Requirements.RemoveAll(r => r is TokenLifetimeRequirement);
         options.ValidationParameters.ValidateTokenLifeTime(o => o.RequireExpirationTime = false);
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -130,7 +170,7 @@ public class JwtAuthenticationOptionsValidatorTests
             r is ClaimValueRequirement { ClaimName: "iss" }
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -151,7 +191,7 @@ public class JwtAuthenticationOptionsValidatorTests
             ["https://issuer.example"]
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -166,7 +206,7 @@ public class JwtAuthenticationOptionsValidatorTests
             r is ClaimValueRequirement { ClaimName: "aud" }
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -179,7 +219,7 @@ public class JwtAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -200,7 +240,7 @@ public class JwtAuthenticationOptionsValidatorTests
             CreateRequirement(requirementName, TimeSpan.FromTicks(-1))
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -225,7 +265,7 @@ public class JwtAuthenticationOptionsValidatorTests
             CreateRequirement(nameof(AuthenticationTimeRequirement), TimeSpan.Zero)
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.True(result.Succeeded);
     }
@@ -238,7 +278,7 @@ public class JwtAuthenticationOptionsValidatorTests
             new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -261,7 +301,7 @@ public class JwtAuthenticationOptionsValidatorTests
             }
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -285,7 +325,85 @@ public class JwtAuthenticationOptionsValidatorTests
             }
         );
 
-        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+        var result = CreateValidator().Validate("Bearer", options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_WhenASignatureAlgorithmIsNotRegistered_FailsNamingIt()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ValidSignatureAlgorithms = ["HS256", "HS265"];
+
+        var result = CreateValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "The JWT authentication scheme 'Bearer' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenTheSignatureAlgorithmIsNone_FailsNamingIt()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ValidSignatureAlgorithms = ["none"];
+
+        var result = CreateValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Contains("the signature algorithm 'none', which is not registered", failure);
+    }
+
+    [Theory]
+    [InlineData(nameof(JwtValidationParameters.ValidKeyManagementAlgorithms), "key management")]
+    [InlineData(
+        nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
+        "content encryption"
+    )]
+    [InlineData(nameof(JwtValidationParameters.ValidCompressionAlgorithms), "compression")]
+    public void Validate_WhenAnEncryptionAlgorithmIsNotRegistered_FailsNamingIt(
+        string listName,
+        string algorithmKind
+    )
+    {
+        var options = CreateStatedOptions();
+        switch (listName)
+        {
+            case nameof(JwtValidationParameters.ValidKeyManagementAlgorithms):
+                options.ValidationParameters.ValidKeyManagementAlgorithms = ["RSA-OAEP-256", "XYZ"];
+                break;
+            case nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms):
+                options.ValidationParameters.ValidContentEncryptionAlgorithms = ["A256GCM", "XYZ"];
+                break;
+            default:
+                options.ValidationParameters.ValidCompressionAlgorithms = ["DEF", "XYZ"];
+                break;
+        }
+
+        var result = CreateValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            $"The JWT authentication scheme 'Bearer' states the {algorithmKind} algorithm 'XYZ', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenEveryAlgorithmIsRegistered_Succeeds()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ValidKeyManagementAlgorithms = ["RSA-OAEP-256", "ECDH-ES"];
+        options.ValidationParameters.ValidContentEncryptionAlgorithms = ["A256GCM"];
+        options.ValidationParameters.ValidCompressionAlgorithms = ["DEF"];
+
+        var result = CreateValidator().Validate("Bearer", options);
 
         Assert.True(result.Succeeded);
     }
@@ -327,6 +445,7 @@ public class JwtAuthenticationOptionsValidatorTests
             "DPoP",
             "Api",
             new JwtValidationParameters(),
+            Algorithms,
             failures
         );
 

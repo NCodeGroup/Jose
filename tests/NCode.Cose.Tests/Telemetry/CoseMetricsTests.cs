@@ -41,13 +41,13 @@ public class CoseMetricsTests
         var metrics = host.Services.GetRequiredService<CoseMetrics>();
         using var collector = new MetricCollector<double>(
             host.Services.GetRequiredService<IMeterFactory>(),
-            CoseTelemetry.MeterName,
+            "NCode.Cose",
             "ncode.cose.sign.duration"
         );
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        var measurement = metrics.Sign.Start("ES256", CoseMetrics.Sign1MessageType);
+        var measurement = metrics.Sign.Start("ES256", "sign1");
         measurement.RecordException(new OperationCanceledException(), failureCode: null, cts.Token);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;

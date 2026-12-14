@@ -229,6 +229,27 @@ public class DefaultRemoteKeyProverTests : BaseTests
             )
             .Verifiable(Times.Once());
 
+    // A service that signs the challenge correctly but reports one byte fewer than it wrote, so only the length of the
+    // signature refuses it.
+    private void SetupSignSlhDsaReportingOneByteLess(SlhDsa signer) =>
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteSignatureRequest request, Memory<byte> destination, CancellationToken _) =>
+                {
+                    var bytes = signer.SignData(request.Data.ToArray());
+                    bytes.CopyTo(destination);
+                    return ValueTask.FromResult(bytes.Length - 1);
+                }
+            )
+            .Verifiable(Times.Once());
+
     // The row has the service sign the message representative μ, so the request carries μ.
     private void SetupSignMessageRepresentative(MLDsa signer) =>
         Provider
@@ -266,6 +287,18 @@ public class DefaultRemoteKeyProverTests : BaseTests
                     return ValueTask.FromResult(signature.Length);
                 }
             )
+            .Verifiable(Times.Once());
+
+    private void SetupSignFails(Exception exception) =>
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(() => ValueTask.FromException<int>(exception))
             .Verifiable(Times.Once());
 
     private void SetupSign(ECDsa signer) =>
@@ -510,6 +543,46 @@ public class DefaultRemoteKeyProverTests : BaseTests
         using var held = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         using var other = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
         SetupSignSlhDsa(other);
+        var remoteKey = CreateRemoteSlhDsaKey(ExportSlhDsaPublicKey(held));
+
+        var exception = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+
+        Assert.Contains("does not sign with the private half", exception.Message);
+    }
+
+    [PlatformFact("SLH-DSA")]
+    public async Task ProveAsync_WhenTheServiceRefusesTheSlhDsaChallenge_ThrowsRefused()
+    {
+        using var held = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        SetupSignFails(new CryptographicException("invalid request"));
+        var remoteKey = CreateRemoteSlhDsaKey(ExportSlhDsaPublicKey(held));
+
+        var exception = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+
+        Assert.Contains("does not sign with the private half", exception.Message);
+    }
+
+    [PlatformFact("SLH-DSA")]
+    public async Task ProveAsync_WhenTheServiceFailsToSignSlhDsa_PropagatesItsException()
+    {
+        using var held = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        SetupSignFails(new IOException("unreachable"));
+        var remoteKey = CreateRemoteSlhDsaKey(ExportSlhDsaPublicKey(held));
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+    }
+
+    [PlatformFact("SLH-DSA")]
+    public async Task ProveAsync_WhenTheServiceReportsAShortSlhDsaSignature_ThrowsRefused()
+    {
+        using var held = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        SetupSignSlhDsaReportingOneByteLess(held);
         var remoteKey = CreateRemoteSlhDsaKey(ExportSlhDsaPublicKey(held));
 
         var exception = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>

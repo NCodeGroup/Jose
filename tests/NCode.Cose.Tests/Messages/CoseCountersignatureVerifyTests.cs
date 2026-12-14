@@ -28,6 +28,40 @@ public class CoseCountersignatureVerifyTests
     private static SecretKey Ed25519(CoseTestHost host) =>
         CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
 
+    private static CoseCountersignatureParameters AbbreviatedParameters(CoseTestHost host) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            AbbreviatedAlgorithm = CoseAlgorithmIdentifiers.EdDsa,
+        };
+
+    private static string FailureCode(Action action) =>
+        Assert.Throws<CoseException>(action).FailureCode;
+
+    private static void AssertFailedOnTheBody(
+        IReadOnlyList<CoseCountersignatureResult> results,
+        string failureCode
+    )
+    {
+        var result = Assert.Single(results);
+        Assert.False(result.IsVerified);
+        Assert.Equal(CoseCountersignatureTarget.Message, result.Target);
+        Assert.Equal(failureCode, result.FailureCode);
+        Assert.Null(result.Key);
+    }
+
+    private static void AssertAbbreviatedVerified(IReadOnlyList<CoseCountersignatureResult> results)
+    {
+        var result = Assert.Single(results);
+        Assert.True(result.IsVerified);
+        Assert.True(result.IsAbbreviated);
+        Assert.Null(result.Headers);
+        Assert.Equal(0, result.Index);
+        Assert.NotNull(result.Algorithm);
+        Assert.Equal(CoseAlgorithmIdentifiers.EdDsa, result.Algorithm.Identifier);
+    }
+
     private static void AssertVerifiedOnTheBody(
         IReadOnlyList<CoseCountersignatureResult> results,
         int algorithm
@@ -142,6 +176,240 @@ public class CoseCountersignatureVerifyTests
         var results = host.Serializer.VerifyCountersignatures(Hex(CoseVectors.V7Mac0), parameters);
 
         Assert.Empty(results);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ChangedPayload_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+        var changed = CoseVectors.CountersignedEncrypt0[..^2] + "0B";
+
+        var results = host.Serializer.VerifyCountersignatures(Hex(changed), parameters);
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.InvalidSignature);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ChangedSignature_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateEcP521Public(host.KeyFactory, Es512KeyId);
+        var parameters = Parameters(CoseAlgorithmIdentifiers.Es512, key);
+        var changed = CoseVectors.CountersignedSign1[..^2] + "53";
+
+        var results = host.Serializer.VerifyCountersignatures(Hex(changed), parameters);
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.InvalidSignature);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_ChangedProtectedHeader_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+        var changed = "D18443A10106" + CoseVectors.CountersignedMac0[12..];
+
+        var results = host.Serializer.VerifyCountersignatures(Hex(changed), parameters);
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.InvalidSignature);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_MovedToAnotherMessage_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignatureFromAnotherMessage),
+            parameters
+        );
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.InvalidSignature);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_MovedToAnotherLayer_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.SignatureCountersignatureOnBody),
+            parameters
+        );
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.InvalidSignature);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_OneOfTwoFails_ReportsEach()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignedMac0Twice),
+            parameters
+        );
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal(0, results[0].Index);
+        Assert.True(results[0].IsVerified);
+        Assert.Equal(1, results[1].Index);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, results[1].FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_AlgorithmNotPermitted_ReportsIt()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.Es256, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignedMac0),
+            parameters
+        );
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.AlgorithmNotPermitted);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_NoKeyOfTheCountersigner_ReportsKeyNotFound()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, EcPublic(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignedMac0),
+            parameters
+        );
+
+        AssertFailedOnTheBody(results, CoseFailureCodes.KeyNotFound);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_AbbreviatedWithoutItsAlgorithm_ReportsAlgorithmNotPermitted()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.AbbreviatedEncrypt0),
+            parameters
+        );
+
+        var result = Assert.Single(results);
+        Assert.True(result.IsAbbreviated);
+        Assert.Equal(CoseFailureCodes.AlgorithmNotPermitted, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_AbbreviatedEncrypt0_VerifiesWithTheNamedAlgorithm()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = AbbreviatedParameters(host);
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.AbbreviatedEncrypt0),
+            parameters
+        );
+
+        AssertAbbreviatedVerified(results);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_AbbreviatedMac0_VerifiesWithTheNamedAlgorithm()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = AbbreviatedParameters(host);
+
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.AbbreviatedMac0),
+            parameters
+        );
+
+        AssertAbbreviatedVerified(results);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_DetachedContentMissing_ThrowsDetachedContent()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+        var detached = CoseVectors.CountersignedMac0.Replace("54" + CoseTestKeys.Content, "F6");
+
+        Assert.Equal(
+            CoseFailureCodes.DetachedContent,
+            FailureCode(() => host.Serializer.VerifyCountersignatures(Hex(detached), parameters))
+        );
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_DetachedContentSupplied_Verifies()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            DetachedContent = Hex(CoseTestKeys.Content),
+        };
+        var detached = CoseVectors.CountersignedMac0.Replace("54" + CoseTestKeys.Content, "F6");
+
+        var results = host.Serializer.VerifyCountersignatures(Hex(detached), parameters);
+
+        AssertVerifiedOnTheBody(results, CoseAlgorithmIdentifiers.EdDsa);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_MoreThanTheMaximum_ThrowsLimitExceeded()
+    {
+        await using var host = new CoseTestHost(options => options.MaxCountersignatures = 1);
+        var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));
+
+        Assert.Equal(
+            CoseFailureCodes.LimitExceeded,
+            FailureCode(() =>
+                host.Serializer.VerifyCountersignatures(
+                    Hex(CoseVectors.CountersignedMac0Twice),
+                    parameters
+                )
+            )
+        );
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_AbbreviatedAlgorithmNotASignature_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            AbbreviatedAlgorithm = CoseAlgorithmIdentifiers.HmacSha256,
+        };
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.VerifyCountersignatures(Hex(CoseVectors.AbbreviatedMac0), parameters)
+        );
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_NegativeClockSkew_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [Ed25519(host)],
+            ClockSkew = TimeSpan.FromSeconds(-1),
+        };
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.VerifyCountersignatures(Hex(CoseVectors.CountersignedMac0), parameters)
+        );
     }
 
     #endregion

@@ -100,4 +100,11 @@ public static class JwtValidationFailureCodes
     /// </summary>
     // See ADR-1630.
     public const string ReplayCacheUnavailable = "replay_cache_unavailable";
+
+    /// <summary>
+    /// A claim the token must carry is absent, <c>null</c> or an empty string, such as the <c>sub</c>,
+    /// <c>client_id</c> or <c>jti</c> of a JWT access token.
+    /// </summary>
+    // See ADR-1644.
+    public const string MissingRequiredClaim = "missing_required_claim";
 }

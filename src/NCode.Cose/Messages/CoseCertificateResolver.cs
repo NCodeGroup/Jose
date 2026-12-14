@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Jose.Algorithms;
+using NCode.Jose.Certificates;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
@@ -197,108 +198,32 @@ internal static class CoseCertificateResolver
     }
 
     /// <summary>
-    /// Builds the chain of the end-entity certificate with each copy of the caller's policy that
-    /// <see cref="CreateChainPolicies"/> gives, in order.
+    /// Builds the chain of the end-entity certificate to the anchors of the caller's policy.
     /// </summary>
     /// <param name="certificates">The certificates of the <c>x5chain</c> header parameter, the end-entity certificate
     /// first.</param>
     /// <param name="policy">The caller's chain policy, which the method leaves unchanged.</param>
     /// <param name="verificationTime">The time to build the chain at.</param>
     /// <exception cref="CoseException">The chain does not build to a trust anchor.</exception>
+    // The JWT x5c resolver builds its chains through the same type. See ADR-1668.
     private static void BuildChain(
         List<X509Certificate2> certificates,
         X509ChainPolicy policy,
         DateTimeOffset verificationTime
     )
     {
-        var leaf = certificates[0];
-        var chainPolicies = CreateChainPolicies(certificates, policy, verificationTime);
-        foreach (var chainPolicy in chainPolicies)
+        var built = X509AnchoredChain.TryBuild(
+            certificates,
+            policy,
+            verificationTime,
+            CancellationToken.None
+        );
+        if (!built)
         {
-            if (!TryBuildChain(leaf, chainPolicy))
-            {
-                throw new CoseException(
-                    CoseFailureCodes.UntrustedCertificate,
-                    "The certificate chain does not build to a trust anchor."
-                );
-            }
-        }
-    }
-
-    /// <summary>
-    /// Creates the copies of the caller's policy that build the chain of the end-entity certificate, in the order they
-    /// build it.
-    /// </summary>
-    /// <param name="certificates">The certificates of the <c>x5chain</c> header parameter, the end-entity certificate
-    /// first.</param>
-    /// <param name="policy">The caller's chain policy, which the method leaves unchanged.</param>
-    /// <param name="verificationTime">The time to build the chain at.</param>
-    /// <returns>The copies of the policy.</returns>
-    internal static IReadOnlyList<X509ChainPolicy> CreateChainPolicies(
-        List<X509Certificate2> certificates,
-        X509ChainPolicy policy,
-        DateTimeOffset verificationTime
-    )
-    {
-        // The first build checks no revocation and neither downloads a certificate, so no certificate in the message
-        // makes the build fetch an address before its chain has built to the caller's anchors (ADR-1654 decision 3).
-        var offline = CopyPolicy(certificates, policy, verificationTime);
-        offline.RevocationMode = X509RevocationMode.NoCheck;
-        if (policy.RevocationMode == X509RevocationMode.NoCheck)
-            return [offline];
-
-        var revocation = CopyPolicy(certificates, policy, verificationTime);
-        return [offline, revocation];
-    }
-
-    /// <summary>
-    /// Copies the caller's policy for one build of the chain.
-    /// </summary>
-    /// <param name="certificates">The certificates of the <c>x5chain</c> header parameter, the end-entity certificate
-    /// first.</param>
-    /// <param name="policy">The caller's chain policy, which the method leaves unchanged.</param>
-    /// <param name="verificationTime">The time to build the chain at.</param>
-    /// <returns>The copy.</returns>
-    private static X509ChainPolicy CopyPolicy(
-        List<X509Certificate2> certificates,
-        X509ChainPolicy policy,
-        DateTimeOffset verificationTime
-    )
-    {
-        var chainPolicy = policy.Clone();
-        chainPolicy.VerificationTime = verificationTime.UtcDateTime;
-        chainPolicy.VerificationTimeIgnored = false;
-        chainPolicy.DisableCertificateDownloads = true;
-        for (var index = 1; index < certificates.Count; index++)
-            chainPolicy.ExtraStore.Add(certificates[index]);
-
-        return chainPolicy;
-    }
-
-    /// <summary>
-    /// Builds the chain of the end-entity certificate with one copy of the caller's policy.
-    /// </summary>
-    /// <param name="leaf">The end-entity certificate.</param>
-    /// <param name="chainPolicy">The copy of the policy to build with.</param>
-    /// <returns><c>true</c> when the chain builds to a trust anchor; otherwise, <c>false</c>.</returns>
-    private static bool TryBuildChain(X509Certificate2 leaf, X509ChainPolicy chainPolicy)
-    {
-        using var chain = new X509Chain();
-        chain.ChainPolicy = chainPolicy;
-        try
-        {
-            return chain.Build(leaf);
-        }
-        catch (CryptographicException)
-        {
-            // Reported as an untrusted chain.
-            return false;
-        }
-        finally
-        {
-            // The chain's elements are new instances, never the caller's certificates.
-            foreach (var element in chain.ChainElements)
-                element.Certificate.Dispose();
+            throw new CoseException(
+                CoseFailureCodes.UntrustedCertificate,
+                "The certificate chain does not build to a trust anchor."
+            );
         }
     }
 }

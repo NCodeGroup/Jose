@@ -41,6 +41,21 @@ registered becomes a `JsonWebKey` under the standard rules with a `null` project
 standard or registered key type; and an element whose `kty` is missing or not a non-empty string returns `false`. An
 element that isn't a JSON object or carries a private member throws `ArgumentException`.
 
+## Building a Certificate Chain
+
+`X509AnchoredChain`, in the namespace `NCode.Jose.Certificates`, builds the chain of an end-entity certificate that a
+sender supplied, such as in a JOSE `x5c` or a COSE `x5chain` header parameter, to the trust anchors of your
+`X509ChainPolicy` alone. `ThrowIfUnsafe(policy, paramName)` throws `ArgumentException` for a policy whose `TrustMode`
+isn't `CustomRootTrust`, whose `CustomTrustStore` is empty, or whose `VerificationFlags` allow an unknown certificate
+authority, invalid basic constraints, a time that isn't valid or an invalid policy.
+
+`TryBuild(certificates, policy, verificationTime, cancellationToken)` applies that rule, then builds with copies of the
+policy at `verificationTime`, the certificates after the first as intermediates, and without downloading a
+certificate: first with no revocation check, then, when the policy's `RevocationMode` asks for one, with the policy's
+revocation checking, so a certificate the sender supplied never makes the build fetch an address your anchors don't
+vouch for. It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the SD-JWT `x5c`
+resolver build their chains through it, and a key resolver of your own can too.
+
 ## Related Packages
 
 - `NCode.Jose` is the implementation.
@@ -61,5 +76,7 @@ element that isn't a JSON object or carries a private member throws `ArgumentExc
   one algorithm name serves every key type and curve it declares.
 - [ADR-1565](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md):
   signing and content-key unwrapping are asynchronous from the algorithm to every caller.
+- [ADR-1668](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md):
+  one type builds every x5c and x5chain to the caller's own trust anchors and states the rule their policy obeys.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

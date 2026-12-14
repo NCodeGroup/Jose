@@ -8,6 +8,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose;
+using NCode.Jose.Certificates;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.KeyMaterial;
@@ -16,10 +17,10 @@ using NCode.Secrets.Keys;
 namespace NCode.Jwt.SdJwt.Verification;
 
 /// <summary>
-/// Provides the default implementation of <see cref="IX509ChainKeyResolver"/>, which builds the chain as the COSE
-/// package's certificate resolver does: to the caller's anchors alone, without downloading a certificate, offline
-/// first and then with the caller's revocation mode, which may fetch revocation data, and with at most ten
-/// certificates.
+/// Provides the default implementation of <see cref="IX509ChainKeyResolver"/>, which builds the chain through
+/// <see cref="X509AnchoredChain"/>, as the COSE package's certificate resolver does: to the caller's anchors alone,
+/// without downloading a certificate, offline first and then with the caller's revocation mode, which may fetch
+/// revocation data, and with at most ten certificates.
 /// </summary>
 /// <param name="keyFactory">The factory that builds the key of the end-entity certificate.</param>
 /// <param name="timeProvider">The clock that gives the time the chain is built at.</param>
@@ -64,6 +65,9 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(trustAnchors);
         ArgumentNullException.ThrowIfNull(propertyBag);
+        if (trustAnchors.Count == 0)
+            throw new ArgumentException("No trust anchor is given.", nameof(trustAnchors));
+
         cancellationToken.ThrowIfCancellationRequested();
 
         var chain = ReadChain(token.Header);
@@ -186,8 +190,8 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     }
 
     /// <summary>
-    /// Builds the chain of the end-entity certificate with each policy <see cref="CreateChainPolicies"/> gives, in
-    /// order.
+    /// Builds the chain of the end-entity certificate to the caller's anchors alone, with no revocation check and then,
+    /// when the caller asks for one, with the caller's revocation mode.
     /// </summary>
     /// <param name="certificates">The certificates of the <c>x5c</c> header parameter, the end-entity certificate
     /// first.</param>
@@ -197,6 +201,7 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <exception cref="JwtValidationException">The chain does not build to a trust anchor.</exception>
     /// <exception cref="OperationCanceledException">The token is canceled before a build starts.</exception>
+    // The COSE x5chain resolver builds its chains through the same type. See ADR-1668.
     private static void BuildChain(
         List<X509Certificate2> certificates,
         IReadOnlyList<X509Certificate2> trustAnchors,
@@ -205,102 +210,33 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
         CancellationToken cancellationToken
     )
     {
-        var leaf = certificates[0];
-        var policies = CreateChainPolicies(certificates, trustAnchors, revocationMode, now);
-        foreach (var policy in policies)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!TryBuildChain(leaf, policy))
-                throw CreateFailure("The certificate chain does not build to a trust anchor.");
-        }
+        var policy = CreateAnchorPolicy(trustAnchors, revocationMode);
+        var built = X509AnchoredChain.TryBuild(certificates, policy, now, cancellationToken);
+        if (!built)
+            throw CreateFailure("The certificate chain does not build to a trust anchor.");
     }
 
     /// <summary>
-    /// Creates the policies that build the chain of the end-entity certificate, in the order they build it: offline
-    /// with no revocation check, then, when the caller asks for one, with the caller's revocation mode.
+    /// Creates the chain policy of the caller's anchors: custom root trust over them alone, never the platform's
+    /// store, with the caller's revocation mode.
     /// </summary>
-    /// <param name="certificates">The certificates of the <c>x5c</c> header parameter, the end-entity certificate
-    /// first.</param>
     /// <param name="trustAnchors">The caller's trust anchors.</param>
     /// <param name="revocationMode">The caller's revocation mode.</param>
-    /// <param name="now">The time to build the chain at.</param>
-    /// <returns>The policies.</returns>
-    internal static IReadOnlyList<X509ChainPolicy> CreateChainPolicies(
-        List<X509Certificate2> certificates,
-        IReadOnlyList<X509Certificate2> trustAnchors,
-        X509RevocationMode revocationMode,
-        DateTimeOffset now
-    )
-    {
-        // The first build checks no revocation, so no certificate in the header makes the build fetch an address
-        // before its chain has built to the caller's anchors. See ADR-1652 decision 3.
-        var offline = CreatePolicy(certificates, trustAnchors, X509RevocationMode.NoCheck, now);
-        if (revocationMode == X509RevocationMode.NoCheck)
-            return [offline];
-
-        var revocation = CreatePolicy(certificates, trustAnchors, revocationMode, now);
-        return [offline, revocation];
-    }
-
-    /// <summary>
-    /// Creates the chain policy for one build: custom root trust over the caller's anchors alone, the other
-    /// certificates of the header as the extra store, and no download.
-    /// </summary>
-    /// <param name="certificates">The certificates of the <c>x5c</c> header parameter, the end-entity certificate
-    /// first.</param>
-    /// <param name="trustAnchors">The caller's trust anchors.</param>
-    /// <param name="revocationMode">The revocation mode of this build.</param>
-    /// <param name="now">The time to build the chain at.</param>
     /// <returns>The policy.</returns>
-    private static X509ChainPolicy CreatePolicy(
-        List<X509Certificate2> certificates,
+    internal static X509ChainPolicy CreateAnchorPolicy(
         IReadOnlyList<X509Certificate2> trustAnchors,
-        X509RevocationMode revocationMode,
-        DateTimeOffset now
+        X509RevocationMode revocationMode
     )
     {
         var policy = new X509ChainPolicy
         {
             TrustMode = X509ChainTrustMode.CustomRootTrust,
             RevocationMode = revocationMode,
-            VerificationTime = now.UtcDateTime,
-            VerificationTimeIgnored = false,
-            DisableCertificateDownloads = true,
         };
         foreach (var anchor in trustAnchors)
             policy.CustomTrustStore.Add(anchor);
 
-        for (var index = 1; index < certificates.Count; index++)
-            policy.ExtraStore.Add(certificates[index]);
-
         return policy;
-    }
-
-    /// <summary>
-    /// Builds the chain of the end-entity certificate with one policy.
-    /// </summary>
-    /// <param name="leaf">The end-entity certificate.</param>
-    /// <param name="policy">The policy to build with.</param>
-    /// <returns><c>true</c> when the chain builds to a trust anchor; otherwise, <c>false</c>.</returns>
-    private static bool TryBuildChain(X509Certificate2 leaf, X509ChainPolicy policy)
-    {
-        using var chain = new X509Chain();
-        chain.ChainPolicy = policy;
-        try
-        {
-            return chain.Build(leaf);
-        }
-        catch (CryptographicException)
-        {
-            // Reported as an untrusted chain.
-            return false;
-        }
-        finally
-        {
-            // The chain's elements are new instances, never the caller's certificates.
-            foreach (var element in chain.ChainElements)
-                element.Certificate.Dispose();
-        }
     }
 
     /// <summary>

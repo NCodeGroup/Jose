@@ -93,6 +93,7 @@ public partial class ApiMapTests
             ["NCode.Cwt.StatusLists.CwtStatusListTokenParameters"] = StatusListsPage,
             ["NCode.Cwt.StatusLists.ICwtStatusListTokenService"] = StatusListsPage,
             ["NCode.Cwt.Validation.CwtTokenStatusCheck"] = StatusListsPage,
+            ["NCode.Jose.Certificates.X509AnchoredChain"] = CosePage,
             ["NCode.Jose.DPoP.DPoPNonceOptions"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,

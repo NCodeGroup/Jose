@@ -617,5 +617,37 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         Assert.Empty(DefaultStub.Requests);
     }
 
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshedJwksHoldsAPrivateKey_ThrowsWithoutTheDroppedCopy()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        var key = DiscoveryTestKeys.CreateSigningKey(Services, "key-1");
+        var withPrivateKey = DiscoveryTestKeys
+            .CreateKeySet(Services, key)
+            .Replace("]}", """,{"kty":"oct","k":"c2VjcmV0"}]}""");
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+        DefaultStub.Enqueue(
+            StubHttpMessageHandler.Json(
+                $$"""{"issuer":"{{Issuer}}","jwks":{{withPrivateKey}}}""",
+                "application/json"
+            )
+        );
+
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var refused = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+        var remembered = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetMetadataAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, refused.FailureCode);
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, remembered.FailureCode);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
     #endregion
 }

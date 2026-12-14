@@ -123,7 +123,7 @@ public class DocumentFetcherTests : IAsyncLifetime
         var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
 
         Assert.False(fetched.NotModified);
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
         Assert.Equal(TimeSpan.FromHours(2), fetched.Lifetime);
         Assert.Equal("\"v1\"", fetched.ETag);
         var sent = Assert.Single(DefaultStub.Requests);
@@ -158,7 +158,7 @@ public class DocumentFetcherTests : IAsyncLifetime
             CancellationToken.None
         );
 
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
         Assert.Single(PrivateStub.Requests);
         Assert.Empty(DefaultStub.Requests);
     }
@@ -286,7 +286,7 @@ public class DocumentFetcherTests : IAsyncLifetime
 
         var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
 
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
     }
 
     [Fact]
@@ -326,7 +326,7 @@ public class DocumentFetcherTests : IAsyncLifetime
 
         var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
 
-        Assert.Equal(JsonValueKind.Object, fetched.Document.ValueKind);
+        Assert.Equal(JsonValueKind.Object, fetched.Content.ValueKind);
     }
 
     [Theory]

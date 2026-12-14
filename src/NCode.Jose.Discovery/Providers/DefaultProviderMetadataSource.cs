@@ -382,7 +382,7 @@ internal class DefaultProviderMetadataSource(
             else
             {
                 var metadata = ProviderMetadataReader.Read(
-                    fetched.Document,
+                    fetched.Content,
                     address,
                     Issuer,
                     SourceOptions.Kind,

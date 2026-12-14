@@ -7,6 +7,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose.Discovery.Caching;
+using NCode.Jose.Json;
 using Polly.Timeout;
 
 namespace NCode.Jose.Discovery.Transport;
@@ -58,20 +59,10 @@ internal class DocumentFetcher(
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The parsed document with its bounded lifetime, or a not-modified answer.</returns>
     /// <exception cref="DiscoveryException">The document could not be fetched or is not acceptable.</exception>
-    public virtual async ValueTask<FetchedDocument> FetchAsync(
+    public virtual ValueTask<FetchedContent<JsonElement>> FetchAsync(
         DocumentRequest request,
         CancellationToken cancellationToken
-    )
-    {
-        var fetched = await FetchContentAsync(request, cancellationToken).ConfigureAwait(false);
-        if (fetched.NotModified)
-        {
-            return new FetchedDocument(true, default, fetched.Lifetime, fetched.ETag);
-        }
-
-        var document = ParseDocument(fetched.Content, request.Address);
-        return new FetchedDocument(false, document, fetched.Lifetime, fetched.ETag);
-    }
+    ) => FetchBodyAsync(request, ParseDocument, cancellationToken);
 
     /// <summary>
     /// Fetches a document and returns its body as received, sending the entity tag of the caller's copy so the server
@@ -81,8 +72,23 @@ internal class DocumentFetcher(
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The body with its bounded lifetime, or a not-modified answer.</returns>
     /// <exception cref="DiscoveryException">The document could not be fetched or is not acceptable.</exception>
-    public virtual async ValueTask<FetchedContent> FetchContentAsync(
+    public virtual ValueTask<FetchedContent<ReadOnlyMemory<byte>>> FetchContentAsync(
         DocumentRequest request,
+        CancellationToken cancellationToken
+    ) => FetchBodyAsync(request, CopyBody, cancellationToken);
+
+    /// <summary>
+    /// Fetches a document and reads its body with the given reader while the body is still in the pooled buffer.
+    /// </summary>
+    /// <typeparam name="TContent">The type the reader turns the body into.</typeparam>
+    /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
+    /// <param name="readBody">The reader of the body, given the body and the address that answered.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The read body with its bounded lifetime, or a not-modified answer.</returns>
+    /// <exception cref="DiscoveryException">The document could not be fetched or is not acceptable.</exception>
+    private async ValueTask<FetchedContent<TContent>> FetchBodyAsync<TContent>(
+        DocumentRequest request,
+        Func<ReadOnlySequence<byte>, Uri, TContent> readBody,
         CancellationToken cancellationToken
     )
     {
@@ -105,7 +111,8 @@ internal class DocumentFetcher(
 
         try
         {
-            return await FetchCoreAsync(request, settings, linked.Token).ConfigureAwait(false);
+            return await FetchCoreAsync(request, settings, readBody, linked.Token)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException exception)
             when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
@@ -123,13 +130,16 @@ internal class DocumentFetcher(
     /// <summary>
     /// Sends the request and reads the answer under a token that also covers the total timeout.
     /// </summary>
+    /// <typeparam name="TContent">The type the reader turns the body into.</typeparam>
     /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
     /// <param name="settings">The discovery options that bound the fetch.</param>
+    /// <param name="readBody">The reader of the body, given the body and the address that answered.</param>
     /// <param name="cancellationToken">The token that covers the caller's cancellation and the total timeout.</param>
-    /// <returns>The body with its bounded lifetime, or a not-modified answer.</returns>
-    private async ValueTask<FetchedContent> FetchCoreAsync(
+    /// <returns>The read body with its bounded lifetime, or a not-modified answer.</returns>
+    private async ValueTask<FetchedContent<TContent>> FetchCoreAsync<TContent>(
         DocumentRequest request,
         DiscoveryOptions settings,
+        Func<ReadOnlySequence<byte>, Uri, TContent> readBody,
         CancellationToken cancellationToken
     )
     {
@@ -156,7 +166,14 @@ internal class DocumentFetcher(
                 continue;
             }
 
-            return await ReadAnswerAsync(request, response, address, settings, cancellationToken)
+            return await ReadAnswerAsync(
+                    request,
+                    response,
+                    address,
+                    settings,
+                    readBody,
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
         }
     }
@@ -164,17 +181,20 @@ internal class DocumentFetcher(
     /// <summary>
     /// Checks the final answer of a fetch and reads its body.
     /// </summary>
+    /// <typeparam name="TContent">The type the reader turns the body into.</typeparam>
     /// <param name="request">The address, the media types and the entity tag of the fetch.</param>
     /// <param name="response">The answer that is not followed any further.</param>
     /// <param name="address">The address that answered, for messages.</param>
     /// <param name="settings">The discovery options that bound the fetch.</param>
+    /// <param name="readBody">The reader of the body, given the body and the address that answered.</param>
     /// <param name="cancellationToken">The token that covers the caller's cancellation and the total timeout.</param>
-    /// <returns>The body with its bounded lifetime, or a not-modified answer.</returns>
-    private static async ValueTask<FetchedContent> ReadAnswerAsync(
+    /// <returns>The read body with its bounded lifetime, or a not-modified answer.</returns>
+    private static async ValueTask<FetchedContent<TContent>> ReadAnswerAsync<TContent>(
         DocumentRequest request,
         HttpResponseMessage response,
         Uri address,
         DiscoveryOptions settings,
+        Func<ReadOnlySequence<byte>, Uri, TContent> readBody,
         CancellationToken cancellationToken
     )
     {
@@ -182,7 +202,7 @@ internal class DocumentFetcher(
         var status = (int)response.StatusCode;
         if (status == 304 && request.ETag is not null)
         {
-            return new FetchedContent(true, ReadOnlyMemory<byte>.Empty, lifetime, request.ETag);
+            return new FetchedContent<TContent>(true, default, lifetime, request.ETag);
         }
 
         if (status is >= 300 and <= 399 and not 304)
@@ -210,10 +230,10 @@ internal class DocumentFetcher(
         }
 
         var maxBytes = request.MaxResponseSizeBytes ?? settings.MaxResponseSizeBytes;
-        var content = await ReadContentAsync(response, address, maxBytes, cancellationToken)
+        var content = await ReadBodyAsync(response, address, maxBytes, readBody, cancellationToken)
             .ConfigureAwait(false);
         var etag = response.Headers.ETag?.ToString();
-        return new FetchedContent(false, content, lifetime, etag);
+        return new FetchedContent<TContent>(false, content, lifetime, etag);
     }
 
     /// <summary>
@@ -363,17 +383,20 @@ internal class DocumentFetcher(
     }
 
     /// <summary>
-    /// Reads the body up to the cap.
+    /// Reads the body up to the cap into a pooled buffer and hands it to the reader before the buffer is returned.
     /// </summary>
+    /// <typeparam name="TContent">The type the reader turns the body into.</typeparam>
     /// <param name="response">The response whose body is read.</param>
     /// <param name="address">The address of the document, for messages.</param>
     /// <param name="maxBytes">The largest body size allowed, in bytes.</param>
+    /// <param name="readBody">The reader of the body, given the body and the address that answered.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The body as received.</returns>
-    private static async ValueTask<ReadOnlyMemory<byte>> ReadContentAsync(
+    /// <returns>What the reader made of the body.</returns>
+    private static async ValueTask<TContent> ReadBodyAsync<TContent>(
         HttpResponseMessage response,
         Uri address,
         int maxBytes,
+        Func<ReadOnlySequence<byte>, Uri, TContent> readBody,
         CancellationToken cancellationToken
     )
     {
@@ -428,23 +451,30 @@ internal class DocumentFetcher(
             );
         }
 
-        var sequence = body.AsReadOnlySequence;
-        var content = sequence.ToArray();
-        return content;
+        return readBody(body.AsReadOnlySequence, address);
     }
 
     /// <summary>
-    /// Parses a body as a JSON object with no duplicate member.
+    /// Copies a body out of the pooled buffer, so the caller can keep it.
     /// </summary>
-    /// <param name="content">The body as received.</param>
+    /// <param name="body">The body as received.</param>
+    /// <param name="address">The address of the document, which the copy doesn't need.</param>
+    /// <returns>The copy of the body.</returns>
+    private static ReadOnlyMemory<byte> CopyBody(ReadOnlySequence<byte> body, Uri address) =>
+        body.ToArray();
+
+    /// <summary>
+    /// Parses a body as a JSON object with no duplicate member, straight from the pooled buffer.
+    /// </summary>
+    /// <param name="body">The body as received.</param>
     /// <param name="address">The address of the document, for messages.</param>
     /// <returns>The parsed document.</returns>
-    private static JsonElement ParseDocument(ReadOnlyMemory<byte> content, Uri address)
+    private static JsonElement ParseDocument(ReadOnlySequence<byte> body, Uri address)
     {
         JsonElement document;
         try
         {
-            document = JsonElement.Parse(content.Span, ParseOptions);
+            document = JsonElement.Parse(body, ParseOptions);
         }
         catch (JsonException exception)
         {

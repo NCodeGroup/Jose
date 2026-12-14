@@ -61,8 +61,14 @@ public sealed class CoseVerificationParameters
     /// Gets the policy that builds the chain of an <c>x5chain</c> header parameter, whose end-entity certificate's key
     /// then verifies its layer, or <c>null</c> when a certificate in the message supplies no key. The policy trusts
     /// only its own anchors: its <see cref="X509ChainPolicy.TrustMode"/> must be
-    /// <see cref="X509ChainTrustMode.CustomRootTrust"/> and its <see cref="X509ChainPolicy.CustomTrustStore"/> must
-    /// not be empty. The library builds with a copy and leaves the policy unchanged.
+    /// <see cref="X509ChainTrustMode.CustomRootTrust"/>, its <see cref="X509ChainPolicy.CustomTrustStore"/> must not be
+    /// empty, and its <see cref="X509ChainPolicy.VerificationFlags"/> must not contain
+    /// <see cref="X509VerificationFlags.AllowUnknownCertificateAuthority"/>,
+    /// <see cref="X509VerificationFlags.IgnoreInvalidBasicConstraints"/>,
+    /// <see cref="X509VerificationFlags.IgnoreNotTimeValid"/> or
+    /// <see cref="X509VerificationFlags.IgnoreInvalidPolicy"/>, or else verifying throws an
+    /// <see cref="ArgumentException"/> before the message is read. The library builds with a copy and leaves the policy
+    /// unchanged.
     /// </summary>
     public X509ChainPolicy? CertificateChainPolicy { get; init; }
 }

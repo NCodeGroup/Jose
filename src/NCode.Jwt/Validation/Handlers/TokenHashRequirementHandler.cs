@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
@@ -19,6 +20,10 @@ internal sealed class TokenHashRequirementHandler(
     IAlgorithmCollectionProvider algorithmCollectionProvider
 ) : JwtValidationHandler<TokenHashRequirement>
 {
+    /// <summary>
+    /// The largest hash, in bytes, that the handler computes into a buffer on the stack; a larger one, which only an
+    /// algorithm a caller registers can have, goes into a rented buffer.
+    /// </summary>
     private const int StackAllocLimit = 128;
 
     /// <summary>
@@ -81,18 +86,7 @@ internal sealed class TokenHashRequirementHandler(
             out var hashSizeBytes
         );
         var tokenHash = claim.GetString() ?? string.Empty;
-        Span<byte> hashBuffer =
-            hashSizeBytes <= StackAllocLimit
-                ? stackalloc byte[StackAllocLimit]
-                : new byte[hashSizeBytes];
-        if (
-            !TokenHash.Verify(
-                hashFunction,
-                requirement.Value,
-                tokenHash,
-                hashBuffer[..hashSizeBytes]
-            )
-        )
+        if (!VerifyHash(hashFunction, hashSizeBytes, requirement.Value, tokenHash))
         {
             context.Fail(
                 requirement.FailureCode,
@@ -103,5 +97,46 @@ internal sealed class TokenHashRequirementHandler(
 
         context.Succeed(requirement);
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// Verifies a token hash claim against the value it covers, computing the hash into a buffer on the stack when it
+    /// fits <see cref="StackAllocLimit"/> and into a rented buffer otherwise, as <see cref="TokenHash"/> does.
+    /// </summary>
+    /// <param name="hashFunction">The hash function of the token's signature algorithm.</param>
+    /// <param name="hashSizeBytes">The output size, in bytes, of <paramref name="hashFunction"/>.</param>
+    /// <param name="value">The value the claim covers, such as the access token.</param>
+    /// <param name="tokenHash">The value of the token hash claim.</param>
+    /// <returns>
+    /// <see langword="true"/> when <paramref name="tokenHash"/> is the token hash of <paramref name="value"/>;
+    /// otherwise, <see langword="false"/>.
+    /// </returns>
+    private static bool VerifyHash(
+        HashFunctionDelegate hashFunction,
+        int hashSizeBytes,
+        string value,
+        string tokenHash
+    )
+    {
+        IDisposable? lease = null;
+        try
+        {
+            scoped Span<byte> hashBuffer;
+            if (hashSizeBytes <= StackAllocLimit)
+            {
+                hashBuffer = stackalloc byte[StackAllocLimit];
+            }
+            else
+            {
+                lease = BufferFactory.Rent(hashSizeBytes, isSensitive: false, out hashBuffer);
+            }
+
+            var hash = hashBuffer[..hashSizeBytes];
+            return TokenHash.Verify(hashFunction, value, tokenHash, hash);
+        }
+        finally
+        {
+            lease?.Dispose();
+        }
     }
 }

@@ -4,6 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using NCode.Jose.StatusLists;
 using NCode.Jwt;
 using NCode.Secrets;
 
@@ -30,7 +31,8 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
         bool allowPrivateNetwork = false,
         bool useStub = true,
         Action<DiscoveryOptions>? configureOptions = null,
-        Action<ProviderMetadataSourceOptions>? configureMetadataSource = null
+        Action<ProviderMetadataSourceOptions>? configureMetadataSource = null,
+        Action<StatusListTokenResolverOptions>? configureStatusLists = null
     )
     {
         TimeProvider = new FakeTimeProvider(StartTime);
@@ -58,6 +60,11 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
             discovery.AddProviderMetadataSource(MetadataSourceName, configureMetadataSource);
         }
 
+        if (configureStatusLists is not null)
+        {
+            discovery.AddStatusListTokenResolver(configureStatusLists);
+        }
+
         if (useStub)
         {
             serviceCollection
@@ -65,6 +72,9 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
                 .ConfigurePrimaryHttpMessageHandler(() => Stub);
             serviceCollection
                 .AddHttpClient(DiscoveryHttpClientNames.PrivateNetwork)
+                .ConfigurePrimaryHttpMessageHandler(() => Stub);
+            serviceCollection
+                .AddHttpClient(DiscoveryHttpClientNames.StatusList)
                 .ConfigurePrimaryHttpMessageHandler(() => Stub);
         }
 
@@ -82,6 +92,9 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
 
     public IProviderMetadataSource MetadataSource =>
         Services.GetRequiredKeyedService<IProviderMetadataSource>(MetadataSourceName);
+
+    public IStatusListTokenResolver StatusListResolver =>
+        Services.GetRequiredService<IStatusListTokenResolver>();
 
     public IStartupValidator StartupValidator => Services.GetRequiredService<IStartupValidator>();
 

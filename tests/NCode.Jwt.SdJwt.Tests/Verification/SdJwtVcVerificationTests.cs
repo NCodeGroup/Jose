@@ -6,7 +6,6 @@ using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
@@ -16,21 +15,19 @@ namespace NCode.Jwt.SdJwt.Tests.Verification;
 // See ADR-1653 decisions 2 to 4.
 public sealed class SdJwtVcVerificationTests : BaseTests
 {
-    private const string Audience = "https://verifier.example";
-    private const string Nonce = "n-0S6_WzA2Mj";
     private const string CredentialType = "https://credentials.example/identity";
 
     /// <summary>
     /// Gets the octets of the Type Metadata document of the credential's type.
     /// </summary>
     private static byte[] Document { get; } =
-        SecureEncoding.UTF8.GetBytes("""{"vct":"https://credentials.example/identity"}""");
+        """{"vct":"https://credentials.example/identity"}"""u8.ToArray();
 
     /// <summary>
     /// Gets the octets of another Type Metadata document.
     /// </summary>
     private static byte[] OtherDocument { get; } =
-        SecureEncoding.UTF8.GetBytes("""{"vct":"https://credentials.example/other"}""");
+        """{"vct":"https://credentials.example/other"}"""u8.ToArray();
 
     /// <summary>
     /// Writes the <c>sha256</c> hash expression of a document.
@@ -85,35 +82,6 @@ public sealed class SdJwtVcVerificationTests : BaseTests
     }
 
     /// <summary>
-    /// Presents an SD-JWT with every disclosure, and with a Key Binding JWT when asked.
-    /// </summary>
-    /// <param name="sdJwt">The issued SD-JWT.</param>
-    /// <param name="withKeyBinding"><c>true</c> to add a Key Binding JWT.</param>
-    /// <param name="cancellationToken">A token to cancel the presentation.</param>
-    /// <returns>The presentation.</returns>
-    private ValueTask<string> PresentAsync(
-        SelectiveDisclosureJwt sdJwt,
-        bool withKeyBinding,
-        CancellationToken cancellationToken
-    ) =>
-        Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
-            {
-                SdJwt = sdJwt,
-                Disclosures = [.. sdJwt.Disclosures],
-                KeyBinding = withKeyBinding
-                    ? new SdJwtKeyBindingOptions
-                    {
-                        SigningCredentials = Host.HolderCredentials,
-                        Audience = Audience,
-                        Nonce = Nonce,
-                    }
-                    : null,
-            },
-            cancellationToken
-        );
-
-    /// <summary>
     /// Signs a hand-built issuer-signed payload and appends the empty list of disclosures.
     /// </summary>
     /// <param name="payloadJson">The JSON payload.</param>
@@ -143,17 +111,10 @@ public sealed class SdJwtVcVerificationTests : BaseTests
         CancellationToken cancellationToken
     )
     {
-        var requirement = new SdJwtKeyBindingRequirement
-        {
-            Audience = Audience,
-            Nonce = Nonce,
-            ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
-            MaxAge = TimeSpan.FromMinutes(5),
-        };
         var parameters = new SdJwtVerificationParameters
         {
             IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
-            KeyBinding = withKeyBinding ? requirement : null,
+            KeyBinding = withKeyBinding ? SdJwtTestHost.CreateKeyBindingRequirement() : null,
             Profile = profile,
             TypeMetadataDocument = typeMetadataDocument,
         };
@@ -169,7 +130,7 @@ public sealed class SdJwtVcVerificationTests : BaseTests
             """ "aka_vcts": ["urn:example:identity"], """,
             CancellationToken.None
         );
-        var presentation = await PresentAsync(issued, false, CancellationToken.None);
+        var presentation = await Host.PresentAsync(issued, false, CancellationToken.None);
 
         var result = await VerifyAsync(
             presentation,
@@ -190,7 +151,7 @@ public sealed class SdJwtVcVerificationTests : BaseTests
     public async Task VerifyAsync_CredentialWithKeyBinding_Verifies()
     {
         var issued = await IssueAsync(string.Empty, CancellationToken.None);
-        var presentation = await PresentAsync(issued, true, CancellationToken.None);
+        var presentation = await Host.PresentAsync(issued, true, CancellationToken.None);
 
         var result = await VerifyAsync(
             presentation,

@@ -14,13 +14,13 @@ public class VctIntegrityTests
     /// Gets the octets of the Type Metadata document the expressions name.
     /// </summary>
     private static byte[] Document { get; } =
-        SecureEncoding.UTF8.GetBytes("""{"vct":"https://credentials.example/identity"}""");
+        """{"vct":"https://credentials.example/identity"}"""u8.ToArray();
 
     /// <summary>
     /// Gets the octets of another Type Metadata document.
     /// </summary>
     private static byte[] OtherDocument { get; } =
-        SecureEncoding.UTF8.GetBytes("""{"vct":"https://credentials.example/other"}""");
+        """{"vct":"https://credentials.example/other"}"""u8.ToArray();
 
     /// <summary>
     /// Computes the hash of a document with the named algorithm.

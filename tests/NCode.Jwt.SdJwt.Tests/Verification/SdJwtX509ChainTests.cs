@@ -6,7 +6,6 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
@@ -19,9 +18,6 @@ namespace NCode.Jwt.SdJwt.Tests.Verification;
 // See ADR-1652 decisions 3 to 5.
 public sealed class SdJwtX509ChainTests : BaseTests
 {
-    private const string Audience = "https://verifier.example";
-    private const string Nonce = "n-0S6_WzA2Mj";
-
     private SdJwtTestHost Host { get; } = new();
 
     private SdJwtTestCertificates Certificates { get; } = new();
@@ -73,22 +69,7 @@ public sealed class SdJwtX509ChainTests : BaseTests
             },
             cancellationToken
         );
-        return await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
-            {
-                SdJwt = issued,
-                Disclosures = [.. issued.Disclosures],
-                KeyBinding = withKeyBinding
-                    ? new SdJwtKeyBindingOptions
-                    {
-                        SigningCredentials = Host.HolderCredentials,
-                        Audience = Audience,
-                        Nonce = Nonce,
-                    }
-                    : null,
-            },
-            cancellationToken
-        );
+        return await Host.PresentAsync(issued, withKeyBinding, cancellationToken);
     }
 
     /// <summary>
@@ -111,17 +92,10 @@ public sealed class SdJwtX509ChainTests : BaseTests
         {
             ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
         }.UseX509CertificateChain(resolver, [trustAnchor]);
-        var requirement = new SdJwtKeyBindingRequirement
-        {
-            Audience = Audience,
-            Nonce = Nonce,
-            ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
-            MaxAge = TimeSpan.FromMinutes(5),
-        };
         var parameters = new SdJwtVerificationParameters
         {
             IssuerJwtParameters = issuerJwtParameters,
-            KeyBinding = withKeyBinding ? requirement : null,
+            KeyBinding = withKeyBinding ? SdJwtTestHost.CreateKeyBindingRequirement() : null,
             Profile = SdJwtProfiles.SdJwtVc,
         };
         return Host.Verifier.VerifyAsync(presentation, parameters, cancellationToken);

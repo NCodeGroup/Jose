@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using JetBrains.Annotations;
 
 namespace NCode.Jwt.Validation;
@@ -12,15 +13,41 @@ namespace NCode.Jwt.Validation;
 /// <c>RFC 9068</c> §4. Matching follows the media-type rules of <c>RFC 7515</c> §4.1.9 (the <c>application/</c> prefix
 /// is optional and the comparison is case-insensitive).
 /// </summary>
-/// <param name="ValidTokenTypes">The collection of allowable values for the <c>typ</c> header.</param>
 [PublicAPI]
-public sealed record TokenTypeRequirement(IReadOnlyCollection<string> ValidTokenTypes)
-    : IJwtValidationRequirement
+public sealed record TokenTypeRequirement : IJwtValidationRequirement
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TokenTypeRequirement"/> record with the allowable media types,
+    /// which it copies once into <see cref="ValidTokenTypes"/>.
+    /// </summary>
+    /// <param name="validTokenTypes">The allowable values for the <c>typ</c> header.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="validTokenTypes"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="validTokenTypes"/> holds a <see langword="null"/> or empty
+    /// value.</exception>
+    public TokenTypeRequirement(IReadOnlyCollection<string> validTokenTypes)
+    {
+        ArgumentNullException.ThrowIfNull(validTokenTypes);
+
+        if (validTokenTypes.Any(string.IsNullOrEmpty))
+        {
+            throw new ArgumentException("A token type is null or empty.", nameof(validTokenTypes));
+        }
+
+        ValidTokenTypes = validTokenTypes.ToFrozenSet(TokenTypeComparer.Instance);
+    }
+
+    /// <summary>
+    /// Gets the allowable values for the <c>typ</c> header, as given. The set compares them as media types: the
+    /// <c>application/</c> prefix is optional and case is ignored, so a set given <c>at+jwt</c> contains
+    /// <c>application/AT+JWT</c>.
+    /// </summary>
+    public FrozenSet<string> ValidTokenTypes { get; }
+
     /// <summary>
     /// Gets a value indicating whether the token must carry a <c>typ</c> header. The default is <see langword="true"/>.
     /// When it is <see langword="false"/>, a token without <c>typ</c> satisfies the requirement, and a token with one
-    /// must still match <see cref="ValidTokenTypes"/>.
+    /// must still match <see cref="ValidTokenTypes"/>. Either way, a <c>typ</c> that is present but isn't a non-empty
+    /// string fails.
     /// </summary>
     // See ADR-1645 decision 2.
     public bool RequireTokenType { get; init; } = true;

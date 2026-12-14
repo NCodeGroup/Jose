@@ -1468,6 +1468,58 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-authorizationparameterclaimextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "AuthorizationParameterClaimExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class AuthorizationParameterClaimExtensions"
+      ],
+      "summary": "Provides the readers of the OAuth 2.0 authorization parameters that a validated request object (`RFC 9101`) or JWT secured authorization response (JARM) carries as claims, for `DecodedJwt`.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-authorizationparameternames",
+      "group": "ncode-jwt-abstractions",
+      "type": "AuthorizationParameterNames",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class AuthorizationParameterNames"
+      ],
+      "summary": "The names of the OAuth 2.0 authorization request and response parameters that a request object (`RFC 9101`) and a JWT secured authorization response (JARM) carry as claims. Names are compared ordinally.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-authorizationresponsebuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "AuthorizationResponseBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class AuthorizationResponseBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a JWT secured authorization response (JARM §2.1): the authorization server as `iss`, the client as the sole `aud`, an `iat` and a short `exp`, beside the response parameters it is given, such as `code` and `state`, or `error`. The token has the type `JWT`, as JARM defines no other. Signed only, it is a signed response; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-authorizationresponseprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "AuthorizationResponseProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class AuthorizationResponseProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the JWT secured authorization response profile (JARM, `OpenID FAPI JWT Secured Authorization Response Mode for OAuth 2.0`) for `JwtValidationParameters`.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-clientassertionbuilder",
       "group": "ncode-jwt-abstractions",
       "type": "ClientAssertionBuilder",
@@ -1598,6 +1650,32 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-requestobjectbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "RequestObjectBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class RequestObjectBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a request object (`RFC 9101` §4 and §5): a `typ` of `oauth-authz-req+jwt`, the client as `iss` and as the `client_id` claim, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`, beside the authorization request parameters it is given. Signed only, it is a signed request object; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-requestobjectprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "RequestObjectProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class RequestObjectProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the request object profile (`RFC 9101` §4, §5 and §6.3) for `JwtValidationParameters`.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-securityeventtokenbuilder",
       "group": "ncode-jwt-abstractions",
       "type": "SecurityEventTokenBuilder",
@@ -1715,6 +1793,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-validaterequestobjectoptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "ValidateRequestObjectOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class ValidateRequestObjectOptions"
+      ],
+      "summary": "Provides the optional values of a request object's validation: whether a token without the `oauth-authz-req+jwt` type is accepted, and the longest lifetime a request object may have.",
+      "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-validatesecurityeventtokenoptions",
       "group": "ncode-jwt-abstractions",
       "type": "ValidateSecurityEventTokenOptions",
@@ -1814,7 +1905,7 @@
         "namespace NCode.Jwt.Validation;",
         "public sealed record ClaimValueRequirement"
       ],
-      "summary": "A requirement that asserts a claim exists in the JSON Web Token (JWT) with any value from `ValidValues`.",
+      "summary": "A requirement that asserts a claim exists in the JSON Web Token (JWT) as a JSON string that is one of `ValidValues`, or, when `AllowCollection` is `true`, as an array of strings that holds one of them. A value of any other JSON kind, such as a number or a boolean, fails with `FailureCode` whatever its text.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

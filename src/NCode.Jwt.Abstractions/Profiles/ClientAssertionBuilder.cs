@@ -126,7 +126,7 @@ public sealed class ClientAssertionBuilder
     /// </exception>
     public JwtEncodingParameters Build()
     {
-        var expires = GetExpires();
+        var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "assertion");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
         var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
@@ -145,25 +145,5 @@ public sealed class ClientAssertionBuilder
             Expires = expires,
             ExtraPayloadClaims = claims,
         };
-    }
-
-    /// <summary>
-    /// Computes the time the assertion expires.
-    /// </summary>
-    /// <returns>The <see cref="IssuedAt"/> time plus the <see cref="Lifetime"/>.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="Lifetime"/> is not positive or runs past the largest time.
-    /// </exception>
-    private DateTimeOffset GetExpires()
-    {
-        if (Lifetime <= TimeSpan.Zero)
-            throw new InvalidOperationException("The lifetime is not positive.");
-
-        if (Lifetime > DateTimeOffset.MaxValue - IssuedAt)
-            throw new InvalidOperationException(
-                "The assertion would expire past the largest time."
-            );
-
-        return IssuedAt + Lifetime;
     }
 }

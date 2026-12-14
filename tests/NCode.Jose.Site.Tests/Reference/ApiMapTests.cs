@@ -46,6 +46,8 @@ public partial class ApiMapTests
     private const string SecurityEventsPage =
         "/guides/issue-and-validate-security-event-tokens/";
     private const string SdJwtPage = "/guides/sd-jwt/";
+    private const string AuthorizationPage =
+        "/guides/secure-authorization-requests-and-responses/";
     private const string StatusListsPage = "/guides/token-status-lists/";
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
@@ -131,6 +133,12 @@ public partial class ApiMapTests
             ["NCode.Jwt.Profiles.AccessTokenBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenClaimExtensions"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenProfileExtensions"] = AccessTokensPage,
+            ["NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions"] =
+                AuthorizationPage,
+            ["NCode.Jwt.Profiles.AuthorizationParameterNames"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.AuthorizationResponseBuilder"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions"] =
+                AuthorizationPage,
             ["NCode.Jwt.Profiles.ClientAssertionBuilder"] = ClientAssertionsPage,
             ["NCode.Jwt.Profiles.ClientAssertionProfileExtensions"] =
                 ClientAssertionsPage,
@@ -145,12 +153,15 @@ public partial class ApiMapTests
             ["NCode.Jwt.Profiles.LogoutTokenBuilder"] = SecurityEventsPage,
             ["NCode.Jwt.Profiles.LogoutTokenClaimExtensions"] = SecurityEventsPage,
             ["NCode.Jwt.Profiles.LogoutTokenProfileExtensions"] = SecurityEventsPage,
+            ["NCode.Jwt.Profiles.RequestObjectBuilder"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.RequestObjectProfileExtensions"] = AuthorizationPage,
             ["NCode.Jwt.Profiles.SecurityEventTokenBuilder"] = SecurityEventsPage,
             ["NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions"] = SecurityEventsPage,
             ["NCode.Jwt.Profiles.SecurityEventTokenProfileExtensions"] =
                 SecurityEventsPage,
             ["NCode.Jwt.Profiles.SecurityEventTypes"] = SecurityEventsPage,
             ["NCode.Jwt.Profiles.ValidateLogoutTokenOptions"] = SecurityEventsPage,
+            ["NCode.Jwt.Profiles.ValidateRequestObjectOptions"] = AuthorizationPage,
             ["NCode.Jwt.Profiles.ValidateSecurityEventTokenOptions"] = SecurityEventsPage,
             ["NCode.Jwt.Profiles.StatusListTokenBuilder"] = StatusListsPage,
             ["NCode.Jwt.Profiles.StatusListTokenProfileExtensions"] = StatusListsPage,

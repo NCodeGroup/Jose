@@ -32,14 +32,14 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 
 | Call | What the token must have |
 | --- | --- |
-| `ValidateIssuer(…)` | An `iss` the call names |
-| `ValidateAudience(…)` | An `aud` the call names |
+| `ValidateIssuer(…)` | An `iss` string the call names |
+| `ValidateAudience(…)` | An `aud` string the call names, or an array of strings that holds one |
 | `ValidateTokenType(…)` | A `typ` the call names |
 | `ValidateTokenLifeTime()` | An `exp` in the future and any `nbf` in the past, within `ClockSkew`, five minutes by default |
 | `ValidateTokenReplay()` | An `iss` and a `jti` the validator hasn't accepted before, beside `ValidateTokenLifeTime()` |
-| `ValidateClaim(…)` | A claim with one of the values the call names |
+| `ValidateClaim(…)` | A claim that is a string the call names, or, where the call allows a collection, an array of strings that holds one |
 | `AddRequirement(new RequiredClaimRequirement(…))` | A payload claim that isn't absent, `null` or empty, else `missing_required_claim`, and of the JSON kind its `ValueKind` names, else `invalid_claim` |
-| `AddRequirement(new TokenTypeRequirement(…) { RequireTokenType = false })` | No `typ`, or a `typ` the requirement names, else `invalid_token_type` |
+| `AddRequirement(new TokenTypeRequirement(…) { RequireTokenType = false })` | No `typ`, or a `typ` the requirement names, else `invalid_token_type`, as is a `typ` that isn't a non-empty string |
 | `AddRequirement(new TrustedAudienceRequirement(…))` | An `aud` whose every audience the requirement names, else `invalid_audience` |
 | `AddRequirement(new AuthorizedPartyRequirement(…))` | No `azp`, or the `azp` the requirement names, else `invalid_authorized_party` |
 | `AddRequirement(new AuthenticationTimeRequirement(…))` | An `auth_time` no older than the maximum age, within the clock skew, else `invalid_auth_time` |
@@ -56,6 +56,8 @@ An ID token takes its requirements in one call too, as [Validate ID tokens](/gui
 A client assertion is created with one builder and validated with one call, as [Authenticate clients with JWT assertions](/guides/authenticate-clients-with-jwt-assertions/) shows.
 
 A security event token or a logout token is issued with one builder and validated with one call, as [Issue and validate security event tokens](/guides/issue-and-validate-security-event-tokens/) shows.
+
+A request object or an authorization response is created with one builder and validated with one call, as [Secure authorization requests and responses](/guides/secure-authorization-requests-and-responses/) shows.
 
 ## Refuse a replayed token
 
@@ -94,6 +96,7 @@ Then add the requirement to a policy. A token is valid only when every requireme
 
 - An algorithm list that is `null` accepts every algorithm the library has, and an empty list accepts none. At a trust boundary, set `ValidSignatureAlgorithms` to the algorithms your keys use.
 - A requirement nothing judges never succeeds, so the token fails: register the handler of each requirement you add.
+- `ValidateIssuer`, `ValidateAudience` and `ValidateClaim` compare JSON strings alone: a claim that is a number, a boolean or an object, or an array that holds one, fails even when its text is a value you name. Check such a claim with `RequireAssertion`.
 - The validator never accepts an unsigned token, nor a token in the JSON serialization, and no setting changes that.
 - An encrypted token needs `UseDecryptionKeys`: the validator never decrypts with a verification key.
 - `JwtEncodingParameters` dates are `DateTimeOffset`s, and the token carries them as whole seconds.

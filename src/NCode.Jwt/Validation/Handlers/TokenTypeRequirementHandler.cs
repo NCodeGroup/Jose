@@ -1,9 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Frozen;
+using System.Text.Json;
 using NCode.Jose;
-using NCode.Jose.Json;
 
 namespace NCode.Jwt.Validation;
 
@@ -21,16 +20,8 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Normalize the allowable media types once: a frozen set gives O(1) case-insensitive lookups.
-        var validTokenTypeSet = requirement
-            .ValidTokenTypes.Select(JoseTokenTypes.Normalize)
-            .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
         var header = context.DecodedJwt.Header;
-        if (
-            !header.TryGetPropertyValue<string>(JoseClaimNames.Header.Typ, out var tokenType)
-            || string.IsNullOrEmpty(tokenType)
-        )
+        if (!header.TryGetProperty(JoseClaimNames.Header.Typ, out var typ))
         {
             // See ADR-1645 decision 2: a profile whose specification permits an untyped token accepts one.
             if (!requirement.RequireTokenType)
@@ -46,8 +37,22 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
             return ValueTask.CompletedTask;
         }
 
-        var normalizedTokenType = JoseTokenTypes.Normalize(tokenType);
-        if (!validTokenTypeSet.Contains(normalizedTokenType))
+        // A typ that is present but not a non-empty string is malformed, so it fails closed, also where an untyped
+        // token is accepted: ADR-1645 decision 2 accepts only a token without typ.
+        if (
+            typ.ValueKind != JsonValueKind.String
+            || typ.GetString() is not { Length: > 0 } tokenType
+        )
+        {
+            context.Fail(
+                JwtValidationFailureCodes.InvalidTokenType,
+                "The 'typ' header parameter is not a non-empty string."
+            );
+            return ValueTask.CompletedTask;
+        }
+
+        // The requirement's set compares its types as media types, so the header's value is looked up as it is.
+        if (!requirement.ValidTokenTypes.Contains(tokenType))
         {
             context.Fail(
                 JwtValidationFailureCodes.InvalidTokenType,

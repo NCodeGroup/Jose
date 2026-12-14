@@ -61,7 +61,7 @@ NCode.Cose.CoseCountersignatureResult.Target.get -> NCode.Cose.CoseCountersignat
 NCode.Cose.CoseCountersignatureResult.Target.init -> void
 NCode.Cose.CoseCountersignatureTarget
 NCode.Cose.CoseCountersignatureTarget.Countersignature(int index) -> NCode.Cose.CoseCountersignatureTarget!
-NCode.Cose.CoseCountersignatureTarget.CountersignatureIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
+NCode.Cose.CoseCountersignatureTarget.CountersignatureIndexes.get -> System.Collections.Immutable.ImmutableArray<int>
 NCode.Cose.CoseCountersignatureTarget.Equals(NCode.Cose.CoseCountersignatureTarget? other) -> bool
 NCode.Cose.CoseCountersignatureTarget.SignatureIndex.get -> int?
 NCode.Cose.CoseCountersigningOptions

@@ -402,7 +402,7 @@ internal partial class DefaultCoseSerializer
         ReadOnlyMemory<byte>? detachedContent
     )
     {
-        if (target.SignatureIndex is not null || target.CountersignatureIndexes.Count != 0)
+        if (target.SignatureIndex is not null || !target.CountersignatureIndexes.IsEmpty)
             return (layer.EffectiveProtected, layer.Third, null);
 
         var payload = ResolveContent(parsed, detachedContent);

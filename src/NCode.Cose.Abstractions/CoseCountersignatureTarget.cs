@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using JetBrains.Annotations;
@@ -16,31 +17,9 @@ namespace NCode.Cose;
 public sealed class CoseCountersignatureTarget : IEquatable<CoseCountersignatureTarget>
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="CoseCountersignatureTarget"/> class.
-    /// </summary>
-    /// <param name="signatureIndex">The position of the signature, or <c>null</c> for the message body.</param>
-    /// <param name="countersignatureIndexes">The position of each full countersignature on the way down.</param>
-    private CoseCountersignatureTarget(int? signatureIndex, int[] countersignatureIndexes)
-    {
-        SignatureIndex = signatureIndex;
-        CountersignatureIndexes = Array.AsReadOnly(countersignatureIndexes);
-    }
-
-    /// <summary>
     /// Gets the target that names the message body.
     /// </summary>
     public static CoseCountersignatureTarget Message { get; } = new(null, []);
-
-    /// <summary>
-    /// Gets the position of the signature of a <c>COSE_Sign</c> message, or <c>null</c> for the message body.
-    /// </summary>
-    public int? SignatureIndex { get; }
-
-    /// <summary>
-    /// Gets the position of each full countersignature on the way down from the body or the signature, which is empty
-    /// for the layer itself.
-    /// </summary>
-    public IReadOnlyList<int> CountersignatureIndexes { get; }
 
     /// <summary>
     /// Creates a target that names a signature of a <c>COSE_Sign</c> message.
@@ -56,6 +35,31 @@ public sealed class CoseCountersignatureTarget : IEquatable<CoseCountersignature
     }
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="CoseCountersignatureTarget"/> class.
+    /// </summary>
+    /// <param name="signatureIndex">The position of the signature, or <c>null</c> for the message body.</param>
+    /// <param name="countersignatureIndexes">The position of each full countersignature on the way down.</param>
+    private CoseCountersignatureTarget(
+        int? signatureIndex,
+        ImmutableArray<int> countersignatureIndexes
+    )
+    {
+        SignatureIndex = signatureIndex;
+        CountersignatureIndexes = countersignatureIndexes;
+    }
+
+    /// <summary>
+    /// Gets the position of the signature of a <c>COSE_Sign</c> message, or <c>null</c> for the message body.
+    /// </summary>
+    public int? SignatureIndex { get; }
+
+    /// <summary>
+    /// Gets the position of each full countersignature on the way down from the body or the signature, which is empty
+    /// for the layer itself.
+    /// </summary>
+    public ImmutableArray<int> CountersignatureIndexes { get; }
+
+    /// <summary>
     /// Creates a target that names a full countersignature of this layer.
     /// </summary>
     /// <param name="index">The zero-based position of the countersignature in this layer.</param>
@@ -65,7 +69,7 @@ public sealed class CoseCountersignatureTarget : IEquatable<CoseCountersignature
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
 
-        int[] indexes = [.. CountersignatureIndexes, index];
+        var indexes = CountersignatureIndexes.Add(index);
         return new CoseCountersignatureTarget(SignatureIndex, indexes);
     }
 

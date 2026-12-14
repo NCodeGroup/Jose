@@ -153,6 +153,13 @@ NCode.Jwt.Profiles.ValidateIdTokenOptions.RequireCodeHash.set -> void
 NCode.Jwt.Profiles.ValidateIdTokenOptions.TrustedAudiences.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.ValidateIdTokenOptions.TrustedAudiences.set -> void
 NCode.Jwt.Profiles.ValidateIdTokenOptions.ValidateIdTokenOptions() -> void
+NCode.Jwt.Validation.AnyRequiredClaimRequirement
+NCode.Jwt.Validation.AnyRequiredClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.AnyRequiredClaimRequirement!
+NCode.Jwt.Validation.AnyRequiredClaimRequirement.AnyRequiredClaimRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! claimNames) -> void
+NCode.Jwt.Validation.AnyRequiredClaimRequirement.ClaimNames.get -> System.Collections.Immutable.ImmutableArray<string!>
+NCode.Jwt.Validation.AnyRequiredClaimRequirement.Equals(NCode.Jwt.Validation.AnyRequiredClaimRequirement? other) -> bool
+NCode.Jwt.Validation.AnyRequiredClaimRequirement.ValueKind.get -> System.Text.Json.JsonValueKind?
+NCode.Jwt.Validation.AnyRequiredClaimRequirement.ValueKind.init -> void
 NCode.Jwt.Validation.AuthenticationTimeRequirement
 NCode.Jwt.Validation.AuthenticationTimeRequirement.<Clone>$() -> NCode.Jwt.Validation.AuthenticationTimeRequirement!
 NCode.Jwt.Validation.AuthenticationTimeRequirement.AuthenticationTimeRequirement(System.TimeSpan MaxAge, System.TimeSpan ClockSkew) -> void
@@ -229,6 +236,9 @@ NCode.Jwt.Validation.TrustedAudienceRequirement.<Clone>$() -> NCode.Jwt.Validati
 NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(NCode.Jwt.Validation.TrustedAudienceRequirement? other) -> bool
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudienceRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! trustedAudiences) -> void
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.get -> System.Collections.Frozen.FrozenSet<string!>!
+override NCode.Jwt.Validation.AnyRequiredClaimRequirement.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.AnyRequiredClaimRequirement.GetHashCode() -> int
+override NCode.Jwt.Validation.AnyRequiredClaimRequirement.ToString() -> string!
 override NCode.Jwt.Validation.AuthenticationTimeRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.AuthenticationTimeRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.AuthenticationTimeRequirement.ToString() -> string!
@@ -262,6 +272,8 @@ static NCode.Jwt.Profiles.IdTokenProfileExtensions.ValidateIdToken(this NCode.Jw
 static NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.ValidateIntrospectionResponse(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.StatusListTokenProfileExtensions.ValidateStatusListToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.StatusListTokenProfileExtensions.ValidateStatusListToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Action<NCode.Jwt.Validation.ValidateTokenLifeTimeOptions!>! configureLifetime, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Validation.AnyRequiredClaimRequirement.operator !=(NCode.Jwt.Validation.AnyRequiredClaimRequirement? left, NCode.Jwt.Validation.AnyRequiredClaimRequirement? right) -> bool
+static NCode.Jwt.Validation.AnyRequiredClaimRequirement.operator ==(NCode.Jwt.Validation.AnyRequiredClaimRequirement? left, NCode.Jwt.Validation.AnyRequiredClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.AuthenticationTimeRequirement.operator !=(NCode.Jwt.Validation.AuthenticationTimeRequirement? left, NCode.Jwt.Validation.AuthenticationTimeRequirement? right) -> bool
 static NCode.Jwt.Validation.AuthenticationTimeRequirement.operator ==(NCode.Jwt.Validation.AuthenticationTimeRequirement? left, NCode.Jwt.Validation.AuthenticationTimeRequirement? right) -> bool
 static NCode.Jwt.Validation.AuthorizedPartyRequirement.operator !=(NCode.Jwt.Validation.AuthorizedPartyRequirement? left, NCode.Jwt.Validation.AuthorizedPartyRequirement? right) -> bool

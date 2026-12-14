@@ -1,6 +1,6 @@
 # 1652. An SD-JWT VC issuer's key comes from an x5c chain to a stated trust anchor or from its JWT VC Issuer Metadata through NCode.Jose.Discovery
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1664)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 - **Amends:** 1618

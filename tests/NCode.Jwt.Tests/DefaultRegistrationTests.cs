@@ -18,6 +18,28 @@ namespace NCode.Jwt.Tests;
 // See ADR-1642 decision 3.
 public sealed class DefaultRegistrationTests
 {
+    /// <summary>
+    /// Gets the options that have a provider check, as it is built, that it can make every registered service and that
+    /// no singleton takes a scoped service.
+    /// </summary>
+    private static ServiceProviderOptions ValidatingOptions { get; } =
+        new() { ValidateOnBuild = true, ValidateScopes = true };
+
+    /// <summary>
+    /// Creates a service collection with the services the test registers first, then logging and the secrets, JOSE and
+    /// JWT libraries.
+    /// </summary>
+    /// <param name="registerFirst">The action that registers the test's services before the libraries.</param>
+    /// <returns>The service collection.</returns>
+    private static ServiceCollection CreateServices(Action<IServiceCollection> registerFirst)
+    {
+        var serviceCollection = new ServiceCollection();
+        registerFirst(serviceCollection);
+        serviceCollection.AddLogging();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        return serviceCollection;
+    }
+
     #region AddJwtLibrary Tests
 
     /// <summary>
@@ -84,28 +106,6 @@ public sealed class DefaultRegistrationTests
     }
 
     #endregion
-
-    /// <summary>
-    /// Gets the options that have a provider check, as it is built, that it can make every registered service and that
-    /// no singleton takes a scoped service.
-    /// </summary>
-    private static ServiceProviderOptions ValidatingOptions { get; } =
-        new() { ValidateOnBuild = true, ValidateScopes = true };
-
-    /// <summary>
-    /// Creates a service collection with the services the test registers first, then logging and the secrets, JOSE and
-    /// JWT libraries.
-    /// </summary>
-    /// <param name="registerFirst">The action that registers the test's services before the libraries.</param>
-    /// <returns>The service collection.</returns>
-    private static ServiceCollection CreateServices(Action<IServiceCollection> registerFirst)
-    {
-        var serviceCollection = new ServiceCollection();
-        registerFirst(serviceCollection);
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
-        return serviceCollection;
-    }
 
     /// <summary>
     /// A resolver of a host's own, which no test calls.

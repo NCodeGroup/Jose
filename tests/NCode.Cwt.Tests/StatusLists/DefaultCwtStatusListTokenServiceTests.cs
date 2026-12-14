@@ -442,6 +442,39 @@ public class DefaultCwtStatusListTokenServiceTests
     }
 
     [Fact]
+    public async Task ReadAsync_WhenLstIsNotAByteString_FailsWithInvalidStatusList()
+    {
+        await using var host = new CwtTestHost();
+        var writer = new CborWriter(CborConformanceMode.Strict);
+        writer.WriteStartMap(2);
+        writer.WriteTextString("bits");
+        writer.WriteInt32(1);
+        writer.WriteTextString("lst");
+        writer.WriteTextString("eNpjAAAAAQAB");
+        writer.WriteEndMap();
+        var claims = new Dictionary<CoseLabel, CoseValue>
+        {
+            [CwtClaimKeys.StatusList] = CoseValue.FromEncodedValue(writer.Encode()),
+        };
+        var token = await IssueCustomAsync(
+            host,
+            StatusListToken.CwtMediaType,
+            claims,
+            CancellationToken.None
+        );
+
+        var exception = await ReadFailureAsync(
+            host,
+            token,
+            Uri,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            CancellationToken.None
+        );
+
+        Assert.Equal(CwtValidationFailureCodes.InvalidStatusList, exception.FailureCode);
+    }
+
+    [Fact]
     public async Task ReadAsync_WhenTtlIsZero_FailsWithInvalidClaim()
     {
         await using var host = new CwtTestHost();

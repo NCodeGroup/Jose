@@ -81,7 +81,7 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
     private static TokenStatusList DecodeStatusList(CoseValue claim, int maxDecompressedSizeBytes)
     {
         int? bits = null;
-        byte[]? compressed = null;
+        ReadOnlyMemory<byte>? compressed = null;
 
         try
         {
@@ -103,7 +103,9 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
                         bits = reader.ReadInt32();
                         break;
                     case StatusListMemberNames.Lst:
-                        compressed = reader.ReadByteString();
+                        // A slice of the claim's own bytes: no copy. CborGuard has refused an indefinite length in any
+                        // claim.
+                        compressed = reader.ReadDefiniteLengthByteString();
                         break;
                     default:
                         reader.SkipValue();
@@ -133,7 +135,7 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
             };
         }
 
-        if (bits is not { } bitsValue || compressed is null)
+        if (bits is not { } bitsValue || compressed is not { } compressedValue)
         {
             throw new StatusListException(
                 "The 'status_list' claim has no 'bits' or no 'lst' member."
@@ -143,7 +145,11 @@ internal sealed class DefaultCwtStatusListTokenService(ICwtIssuer issuer, ICwtVa
             };
         }
 
-        return TokenStatusList.Decompress(bitsValue, compressed, maxDecompressedSizeBytes);
+        return TokenStatusList.Decompress(
+            bitsValue,
+            compressedValue.Span,
+            maxDecompressedSizeBytes
+        );
     }
 
     /// <summary>

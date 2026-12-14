@@ -42,6 +42,7 @@ internal sealed class ClaimValueRequirementHandler : JwtValidationHandler<ClaimV
             return ValueTask.CompletedTask;
         }
 
+        bool hasValidValue;
         if (property.ValueKind == JsonValueKind.Array)
         {
             if (!requirement.AllowCollection)
@@ -66,14 +67,7 @@ internal sealed class ClaimValueRequirementHandler : JwtValidationHandler<ClaimV
 
             // A multi-valued claim is valid when it contains at least one of the valid values; extra values are
             // permitted (RFC 7519 §4.1.3 audience semantics).
-            if (!ContainsValidValue(property, requirement.ValidValues))
-            {
-                context.Fail(
-                    requirement.FailureCode,
-                    $"The claim '{requirement.ClaimName}' is invalid because it does not contain any of the valid values."
-                );
-                return ValueTask.CompletedTask;
-            }
+            hasValidValue = ContainsValidValue(property, requirement.ValidValues);
         }
         else if (property.ValueKind != JsonValueKind.String)
         {
@@ -83,7 +77,12 @@ internal sealed class ClaimValueRequirementHandler : JwtValidationHandler<ClaimV
             );
             return ValueTask.CompletedTask;
         }
-        else if (!IsValidValue(property, requirement.ValidValues))
+        else
+        {
+            hasValidValue = IsValidValue(property, requirement.ValidValues);
+        }
+
+        if (!hasValidValue)
         {
             context.Fail(
                 requirement.FailureCode,

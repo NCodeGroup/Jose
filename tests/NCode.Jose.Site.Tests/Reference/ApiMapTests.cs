@@ -44,6 +44,8 @@ public partial class ApiMapTests
     private const string ClientAssertionsPage =
         "/guides/authenticate-clients-with-jwt-assertions/";
     private const string SdJwtPage = "/guides/sd-jwt/";
+    private const string AuthorizationPage =
+        "/guides/secure-authorization-requests-and-responses/";
     private const string StatusListsPage = "/guides/token-status-lists/";
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
@@ -129,6 +131,12 @@ public partial class ApiMapTests
             ["NCode.Jwt.Profiles.AccessTokenBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenClaimExtensions"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenProfileExtensions"] = AccessTokensPage,
+            ["NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions"] =
+                AuthorizationPage,
+            ["NCode.Jwt.Profiles.AuthorizationParameterNames"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.AuthorizationResponseBuilder"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions"] =
+                AuthorizationPage,
             ["NCode.Jwt.Profiles.ClientAssertionBuilder"] = ClientAssertionsPage,
             ["NCode.Jwt.Profiles.ClientAssertionProfileExtensions"] =
                 ClientAssertionsPage,
@@ -140,6 +148,9 @@ public partial class ApiMapTests
             ["NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions"] =
                 AccessTokensPage,
             ["NCode.Jwt.Profiles.IJwtStatusListTokenReader"] = StatusListsPage,
+            ["NCode.Jwt.Profiles.RequestObjectBuilder"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.RequestObjectProfileExtensions"] = AuthorizationPage,
+            ["NCode.Jwt.Profiles.ValidateRequestObjectOptions"] = AuthorizationPage,
             ["NCode.Jwt.Profiles.StatusListTokenBuilder"] = StatusListsPage,
             ["NCode.Jwt.Profiles.StatusListTokenProfileExtensions"] = StatusListsPage,
             ["NCode.Jwt.SdJwt.SdJwtTelemetry"] = TelemetryPage,

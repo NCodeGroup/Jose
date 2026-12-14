@@ -114,6 +114,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
             CancellationToken cancellationToken
         )
         {
+            // The token is a placeholder, opaque to the mocked validator: the reader reads only the decoded payload.
             var token = await EncodeAsync(CreateList(), null, cancellationToken);
             var joseToken = Provider.GetRequiredService<IJoseSerializer>().Parse(token);
             return (token, new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), Key));
@@ -286,6 +287,28 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         Assert.Equal(TokenStatuses.Invalid, statusListToken.StatusList.GetStatus(0));
         Assert.Equal(TokenStatuses.Suspended, statusListToken.StatusList.GetStatus(3));
         Assert.Equal(3, statusListToken.StatusList.GetStatus(11));
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheTokenHasNoSub_FailsWithInvalidSubject()
+    {
+        var payload = CreatePayload();
+        payload.Remove(JoseClaimNames.Payload.Sub);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenSubIsANumber_FailsWithInvalidSubject()
+    {
+        var payload = CreatePayload();
+        Apply(payload, JoseClaimNames.Payload.Sub, "5");
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, exception.FailureCode);
     }
 
     [Fact]

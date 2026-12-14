@@ -108,19 +108,12 @@ public sealed class SecurityEventTokenProfileExtensionsTests
             .ValidateAsync(token, validationParameters, cancellationToken);
     }
 
-    /// <summary>
-    /// Creates validation parameters that state the one signature algorithm the tests use.
-    /// </summary>
-    /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
-    private static JwtValidationParameters CreateParameters() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
-
     #region ValidateSecurityEventToken Tests
 
     [Fact]
     public void ValidateSecurityEventToken_WhenCalled_RequiresTheSecurityEventType()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience);
 
@@ -132,7 +125,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenCalled_RequiresAnIssuedAtButNoExpiration()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience);
 
@@ -144,7 +137,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenCalled_RequiresEventsOfAnyType()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience);
 
@@ -155,7 +148,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenCalled_ProhibitsTheNonce()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience);
 
@@ -168,7 +161,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenCalled_AddsNoReplayRequirement()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience);
 
@@ -179,7 +172,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenRequiredEventTypesAreSet_CapturesThem()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience, static options =>
             options.RequiredEventTypes = [EventType]
@@ -198,7 +191,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateSecurityEventToken(issuer, audience)
@@ -222,7 +215,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateSecurityEventToken(Issuer, Audience, null!)
@@ -246,7 +239,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     [Fact]
     public void ValidateSecurityEventToken_WhenARequiredEventTypeIsEmpty_ThrowsArgumentException()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateSecurityEventToken(Issuer, Audience, static options =>

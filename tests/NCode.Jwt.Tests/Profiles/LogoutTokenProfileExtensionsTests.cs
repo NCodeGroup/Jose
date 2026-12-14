@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
@@ -9,7 +8,6 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
@@ -45,19 +43,6 @@ public sealed class LogoutTokenProfileExtensionsTests
                 [SecurityEventTypes.BackChannelLogout] = new Dictionary<string, object>(),
             },
         };
-
-    /// <summary>
-    /// Creates an HMAC key of 64 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(64)
-            );
 
     /// <summary>
     /// Encodes and signs a token with <c>HS256</c> that carries exactly the given claims.
@@ -125,7 +110,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateKey(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var token = await IssueAsync(provider, key, tokenType, claims, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
@@ -139,19 +124,12 @@ public sealed class LogoutTokenProfileExtensionsTests
             .ValidateAsync(token, validationParameters, cancellationToken);
     }
 
-    /// <summary>
-    /// Creates validation parameters that state the one signature algorithm the tests use.
-    /// </summary>
-    /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
-    private static JwtValidationParameters CreateParameters() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
-
     #region ValidateLogoutToken Tests
 
     [Fact]
     public void ValidateLogoutToken_WhenCalled_RequiresTheLogoutType()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId);
 
@@ -163,7 +141,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenUntypedTokensAreAllowed_AcceptsTheLogoutTypeOrAnUntypedToken()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId, static options =>
             options.AllowUntypedToken = true
@@ -177,7 +155,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenCalled_RequiresTheLogoutEvent()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId);
 
@@ -188,7 +166,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenCalled_RequiresTheSubjectOrTheSession()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId);
 
@@ -205,7 +183,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenCalled_ProhibitsTheNonce()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId);
 
@@ -218,7 +196,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenCalled_RequiresAnIssuedAtAndAnExpiration()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId);
 
@@ -230,7 +208,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenCalled_AddsNoReplayRequirement()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId);
 
@@ -241,7 +219,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenTrustedAudiencesAreSet_TrustsThemBesideTheClient()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateLogoutToken(Issuer, ClientId, static options =>
             options.TrustedAudiences = ["https://other.example.com"]
@@ -260,7 +238,7 @@ public sealed class LogoutTokenProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateLogoutToken(issuer, clientId)
@@ -284,7 +262,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateLogoutToken(Issuer, ClientId, null!)
@@ -308,7 +286,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     [Fact]
     public void ValidateLogoutToken_WhenATrustedAudienceIsEmpty_ThrowsArgumentException()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateLogoutToken(Issuer, ClientId, static options =>
@@ -507,7 +485,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     public async Task ValidateLogoutToken_WhenTheCallerAddsTheReplayRequirement_RefusesTheSecondPresentation()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateKey(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var token = await IssueAsync(
             provider,
             key,

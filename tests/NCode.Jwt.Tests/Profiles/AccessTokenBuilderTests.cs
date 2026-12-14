@@ -309,8 +309,10 @@ public sealed class AccessTokenBuilderTests
         Assert.Equal("openid orders.read", parameters.ExtraPayloadClaims["scope"]);
     }
 
-    [Fact]
-    public void Build_WhenAScopeHoldsASpace_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData("")]
+    [InlineData("orders.read orders.write")]
+    public void Build_WhenAScopeIsEmptyOrHoldsASpace_ThrowsInvalidOperationException(string scope)
     {
         var builder = new AccessTokenBuilder(
             CreateCredentials(),
@@ -323,10 +325,56 @@ public sealed class AccessTokenBuilderTests
             UtcNow.AddMinutes(5)
         )
         {
-            Scopes = ["orders.read orders.write"],
+            Scopes = [scope],
         };
 
         Assert.Throws<InvalidOperationException>(() => builder.Build());
+    }
+
+    [Fact]
+    public void Build_WhenTheScopesAreEmpty_WritesNoScopeClaim()
+    {
+        var builder = new AccessTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            Scopes = [],
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.DoesNotContain("scope", parameters.ExtraPayloadClaims);
+    }
+
+    [Fact]
+    public void Build_WhenTheRolesAreEmpty_WritesNoRolesClaim()
+    {
+        var builder = new AccessTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            Roles = [],
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.DoesNotContain("roles", parameters.ExtraPayloadClaims);
     }
 
     [Fact]

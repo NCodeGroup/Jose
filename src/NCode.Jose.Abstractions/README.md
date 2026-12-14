@@ -15,7 +15,7 @@ exceptions. `AlgorithmCodes.DigitalSignature` names the post-quantum ML-DSA sign
 The Token Status List of `NCode.Jose.StatusLists` (draft-ietf-oauth-status-list-21) is here too: `TokenStatusList` packs
 each token's status in 1, 2, 4 or 8 bits and compresses the list, `TokenStatuses` names the registered statuses, and
 `StatusListReference`, `StatusListToken` and `IStatusListTokenResolver` carry a token's reference, a verified list token
-and the caller's way to fetch one.
+and the caller's way to fetch one, which `AddStatusListTokenResolver()` of `NCode.Jose.Discovery` implements over HTTP.
 
 ## Registration
 

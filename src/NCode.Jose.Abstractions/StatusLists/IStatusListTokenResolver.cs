@@ -7,9 +7,10 @@ namespace NCode.Jose.StatusLists;
 
 /// <summary>
 /// Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names.
-/// The caller supplies it: the product ships no HTTP resolver.
+/// The caller supplies it, such as the HTTP resolver that <c>AddStatusListTokenResolver()</c> of
+/// <c>NCode.Jose.Discovery</c> registers.
 /// </summary>
-// See ADR-1651 decisions 1 and 2.
+// See ADR-1651 decisions 1 and 2, and ADR-1676.
 [PublicAPI]
 public interface IStatusListTokenResolver
 {

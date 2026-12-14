@@ -130,7 +130,10 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
                 foreach (var declarator in declaration.Declarators)
                 {
                     var localType = declarator.Symbol.Type;
-                    Report(context, localType, declarator.Syntax, asyncDisposableType);
+                    if (IsAsyncDisposable(localType, asyncDisposableType))
+                    {
+                        Report(context, localType, declarator.Syntax);
+                    }
                 }
             }
 
@@ -138,9 +141,12 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
         }
 
         var resource = Unwrap(resources);
-        if (resource.Type is { } resourceType)
+        if (
+            resource.Type is { } resourceType
+            && IsAsyncDisposable(resourceType, asyncDisposableType)
+        )
         {
-            Report(context, resourceType, resources.Syntax, asyncDisposableType);
+            Report(context, resourceType, resources.Syntax);
         }
     }
 
@@ -168,9 +174,12 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
         }
 
         var receiver = Unwrap(operation.Instance);
-        if (receiver.Type is { } receiverType)
+        if (
+            receiver.Type is { } receiverType
+            && IsAsyncDisposable(receiverType, asyncDisposableType)
+        )
         {
-            Report(context, receiverType, operation.Syntax, asyncDisposableType);
+            Report(context, receiverType, operation.Syntax);
         }
     }
 
@@ -191,24 +200,17 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// Reports a diagnostic at a syntax node when a type implements <c>IAsyncDisposable</c>.
+    /// Reports a diagnostic at a syntax node that synchronously disposes a value of an asynchronously disposable type.
     /// </summary>
     /// <param name="context">The context of the operation to report in.</param>
-    /// <param name="type">The type of the value that is disposed.</param>
+    /// <param name="type">The asynchronously disposable type of the value that is disposed.</param>
     /// <param name="syntax">The syntax node to report at.</param>
-    /// <param name="asyncDisposableType">The symbol of <c>IAsyncDisposable</c>.</param>
     private static void Report(
         OperationAnalysisContext context,
         ITypeSymbol type,
-        SyntaxNode syntax,
-        INamedTypeSymbol asyncDisposableType
+        SyntaxNode syntax
     )
     {
-        if (!IsAsyncDisposable(type, asyncDisposableType))
-        {
-            return;
-        }
-
         var unannotatedType = type.WithNullableAnnotation(NullableAnnotation.None);
         var typeName = unannotatedType.ToDisplayString(
             SymbolDisplayFormat.MinimallyQualifiedFormat

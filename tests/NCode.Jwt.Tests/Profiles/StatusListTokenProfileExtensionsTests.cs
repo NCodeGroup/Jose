@@ -223,6 +223,46 @@ public sealed class StatusListTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateStatusListToken_WhenTheMaxLifetimeIsNotPositive_ThrowsBeforeAddingARequirement()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateStatusListToken(
+                static options => options.MaxLifetime = TimeSpan.Zero,
+                Issuer
+            )
+        );
+
+        Assert.Equal("configureLifetime", exception.ParamName);
+        Assert.StartsWith("The maximum lifetime must be positive.", exception.Message);
+        Assert.Empty(parameters.Requirements);
+    }
+
+    [Fact]
+    public void ValidateStatusListToken_WhenTheLifetimeIsConfigured_AddsItWithTheIssuedAtRequired()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        parameters.ValidateStatusListToken(
+            static options =>
+            {
+                options.RequireExpirationTime = false;
+                options.MaxLifetime = TimeSpan.FromHours(1);
+                options.RequireNotBefore = true;
+                options.RequireIssuedAt = false;
+            },
+            Issuer
+        );
+
+        var lifetime = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
+        Assert.False(lifetime.RequireExpirationTime);
+        Assert.Equal(TimeSpan.FromHours(1), lifetime.MaxLifetime);
+        Assert.True(lifetime.RequireNotBefore);
+        Assert.True(lifetime.RequireIssuedAt);
+    }
+
+    [Fact]
     public void ValidateStatusListToken_WhenTheCallbackIsGivenAndTheIssuersAreNull_ThrowsArgumentNullException()
     {
         var parameters = ProfileTestParameters.Create();

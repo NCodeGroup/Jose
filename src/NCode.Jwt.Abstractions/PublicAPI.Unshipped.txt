@@ -146,11 +146,9 @@ NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.get -> bool
 NCode.Jwt.Validation.TokenTypeRequirement.RequireTokenType.init -> void
 NCode.Jwt.Validation.TrustedAudienceRequirement
 NCode.Jwt.Validation.TrustedAudienceRequirement.<Clone>$() -> NCode.Jwt.Validation.TrustedAudienceRequirement!
-NCode.Jwt.Validation.TrustedAudienceRequirement.Deconstruct(out System.Collections.Generic.IReadOnlyCollection<string!>! TrustedAudiences) -> void
 NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(NCode.Jwt.Validation.TrustedAudienceRequirement? other) -> bool
-NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudienceRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! TrustedAudiences) -> void
-NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
-NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.init -> void
+NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudienceRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! trustedAudiences) -> void
+NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.get -> System.Collections.Frozen.FrozenSet<string!>!
 override NCode.Jwt.Validation.AuthenticationTimeRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.AuthenticationTimeRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.AuthenticationTimeRequirement.ToString() -> string!

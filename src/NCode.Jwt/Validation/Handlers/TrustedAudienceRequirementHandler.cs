@@ -31,8 +31,7 @@ internal sealed class TrustedAudienceRequirementHandler
             return ValueTask.CompletedTask;
         }
 
-        var trustedAudiences = requirement.TrustedAudiences.ToFrozenSet(StringComparer.Ordinal);
-        if (!AreTrusted(audience, trustedAudiences))
+        if (!AreTrusted(audience, requirement.TrustedAudiences))
         {
             context.Fail(
                 JwtValidationFailureCodes.InvalidAudience,

@@ -91,6 +91,18 @@ NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.Dec
 NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetResponseType() -> string?
 NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetState() -> string?
 NCode.Jwt.Profiles.AuthorizationParameterNames
+NCode.Jwt.Profiles.AuthorizationResponseBuilder
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.AuthorizationResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! clientId, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! responseParameters) -> void
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Lifetime.get -> System.TimeSpan
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Lifetime.init -> void
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.ResponseParameters.get -> System.Collections.Frozen.FrozenDictionary<string!, object!>!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions
 NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAuthorizationResponse(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!

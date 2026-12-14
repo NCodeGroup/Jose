@@ -231,6 +231,66 @@ public class JwtAuthenticationOptionsValidatorTests
     }
 
     [Fact]
+    public void Validate_WhenTheMaxAgeIsNegative_FailsNamingIt()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.Requirements.Add(
+            new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
+        );
+
+        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "The JWT authentication scheme 'Bearer' states an AuthenticationTimeRequirement whose MaxAge is -00:00:00.0000001: set its MaxAge to zero or more.",
+            failure
+        );
+    }
+
+    [Theory]
+    [InlineData(0L, "00:00:00")]
+    [InlineData(-1L, "-00:00:00.0000001")]
+    public void Validate_WhenTheMaxLifetimeIsNotPositive_FailsNamingIt(long ticks, string shown)
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.Requirements.Add(
+            new TokenLifetimeRequirement(true, TimeSpan.Zero)
+            {
+                MaxLifetime = TimeSpan.FromTicks(ticks),
+            }
+        );
+
+        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            $"The JWT authentication scheme 'Bearer' states a TokenLifetimeRequirement whose MaxLifetime is {shown}: set it to more than zero, or leave it unset.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenTheMaxAgeIsZeroAndTheMaxLifetimeIsPositive_Succeeds()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.Requirements.Add(
+            new AuthenticationTimeRequirement(TimeSpan.Zero, TimeSpan.Zero)
+        );
+        options.ValidationParameters.Requirements.Add(
+            new TokenLifetimeRequirement(true, TimeSpan.Zero)
+            {
+                MaxLifetime = TimeSpan.FromTicks(1),
+            }
+        );
+
+        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public void Validate_WhenARequirementTypeHasAClockSkew_ChecksIt()
     {
         var types = typeof(IJwtValidationRequirement)

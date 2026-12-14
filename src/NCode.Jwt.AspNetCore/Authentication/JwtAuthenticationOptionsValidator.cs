@@ -29,7 +29,8 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
     /// <summary>
     /// Adds a failure for each part of the policy that the validation parameters of a scheme don't state: the
     /// signature algorithms, a token lifetime that requires an expiration time, the issuer and the audience; and a
-    /// failure for each negative clock skew they carry, which the JWT validator would throw for on every token.
+    /// failure for each negative clock skew, negative maximum age or maximum lifetime of zero or less they carry, which
+    /// the JWT validator would throw for on every token.
     /// </summary>
     /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
     /// <param name="name">The name of the scheme that the failures name.</param>
@@ -71,6 +72,49 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
         }
 
         AddClockSkewFailures(schemeKind, name, parameters, failures);
+        AddMaximumFailures(schemeKind, name, parameters, failures);
+    }
+
+    /// <summary>
+    /// Adds a failure for each <see cref="AuthenticationTimeRequirement"/> among the validation parameters of a scheme
+    /// whose maximum age is negative, and one for each <see cref="TokenLifetimeRequirement"/> whose maximum lifetime is
+    /// zero or less. The JWT validator throws for each such maximum on every token, so the host refuses them when it
+    /// starts instead.
+    /// </summary>
+    /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
+    /// <param name="name">The name of the scheme that the failures name.</param>
+    /// <param name="parameters">The validation parameters to check.</param>
+    /// <param name="failures">The list that receives a failure for each maximum that refuses every token.</param>
+    // See ADR-1671 decision 4.
+    private static void AddMaximumFailures(
+        string schemeKind,
+        string? name,
+        JwtValidationParameters parameters,
+        List<string> failures
+    )
+    {
+        foreach (var requirement in parameters.Requirements)
+        {
+            if (
+                requirement is AuthenticationTimeRequirement { MaxAge: var maxAge }
+                && maxAge < TimeSpan.Zero
+            )
+            {
+                failures.Add(
+                    $"The {schemeKind} authentication scheme '{name}' states an AuthenticationTimeRequirement whose MaxAge is {maxAge}: set its MaxAge to zero or more."
+                );
+            }
+
+            if (
+                requirement is TokenLifetimeRequirement { MaxLifetime: { } maxLifetime }
+                && maxLifetime <= TimeSpan.Zero
+            )
+            {
+                failures.Add(
+                    $"The {schemeKind} authentication scheme '{name}' states a TokenLifetimeRequirement whose MaxLifetime is {maxLifetime}: set it to more than zero, or leave it unset."
+                );
+            }
+        }
     }
 
     /// <summary>

@@ -3,16 +3,19 @@
 
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
+using Moq;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Cose.Tests.Telemetry;
 
 // Each test reads its own container's measurements, and the spans under a parent activity it starts (ADR-1635).
-public class CoseSerializerTelemetryTests
+public class CoseSerializerTelemetryTests : IDisposable
 {
     private const string KeyIdText = "kid-text-3a9e";
     private const string ContentText = "This is the content.";
@@ -23,6 +26,17 @@ public class CoseSerializerTelemetryTests
     private const string MeterName = "NCode.Cose";
 
     private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
+
+    /// <summary>
+    /// Gets the repository of the strict mocks, which each test verifies when it is disposed.
+    /// </summary>
+    private MockRepository Mocks { get; } = new(MockBehavior.Strict);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Mocks.Verify();
+    }
 
     /// <summary>
     /// Collects the measurements of the named duration histogram in the host's container.
@@ -76,6 +90,55 @@ public class CoseSerializerTelemetryTests
             new CoseEncodingOptions(),
             cancellationToken
         );
+    }
+
+    // A key the process holds signs synchronously and never reads the token (SignatureAlgorithm.SignAsync), so only
+    // a key that a key management service holds can end a signing as canceled.
+    /// <summary>
+    /// Creates a P-256 key with the identifier <see cref="KeyIdText"/> that a key management service holds, and whose
+    /// service fails a signing for the given token with an <see cref="OperationCanceledException"/>, as a service that
+    /// observes a canceled token does.
+    /// </summary>
+    /// <param name="host">The host that holds the key factory.</param>
+    /// <param name="cancellationToken">The token the service expects.</param>
+    /// <returns>The key.</returns>
+    private SecretKey CreateCancelingRemoteKey(
+        CoseTestHost host,
+        CancellationToken cancellationToken
+    )
+    {
+        var provider = Mocks.Create<IRemoteKeyProvider>();
+        provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.IsAny<RemoteSignatureRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    cancellationToken
+                )
+            )
+            .ThrowsAsync(new OperationCanceledException(cancellationToken))
+            .Verifiable();
+        var binding = new RemoteKeyBinding
+        {
+            Provider = provider.Object,
+            Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
+            Algorithm = new RemoteSigningAlgorithm
+            {
+                Provider = RemoteKeyProviderNames.AwsKms,
+                Algorithm = "ES256",
+                SecretType = "ecc",
+                KeySizeBits = 256,
+                Curve = "P-256",
+                KeySpec = "ECC_NIST_P256",
+                SigningAlgorithm = "ECDSA_SHA_256",
+                DigestAlgorithm = HashAlgorithmName.SHA256,
+                IsDerEncodedSignature = true,
+            },
+        };
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = ecdsa.ExportSubjectPublicKeyInfo();
+        var metadata = new KeyMetadata { KeyId = KeyIdText };
+        return host.KeyFactory.CreateEccRemote(metadata, publicKey, binding);
     }
 
     /// <summary>
@@ -189,6 +252,37 @@ public class CoseSerializerTelemetryTests
         var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
         Assert.Equal("s", histogram.Unit);
         Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenTheCallersTokenIsCanceled_RecordsCanceled()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.sign.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        using var canceled = new CancellationTokenSource();
+        await canceled.CancelAsync();
+        var key = CreateCancelingRemoteKey(host, canceled.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            host
+                .Serializer.EncodeSign1Async(
+                    Content,
+                    new CoseCredentials(key, CoseAlgorithms.Es256),
+                    new CoseEncodingOptions(),
+                    canceled.Token
+                )
+                .AsTask()
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.sign");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("canceled", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.OperationCanceledException", tags["error.type"]);
+        Assert.Equal("canceled", span.GetTagItem("ncode.jose.outcome"));
+        Assert.Equal("System.OperationCanceledException", span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
     }
 
     #endregion

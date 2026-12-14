@@ -93,6 +93,25 @@ public sealed class TokenTypeRequirementHandlerTests
         Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, context.FailureCode);
     }
 
+    [Theory]
+    [InlineData("""{"alg":"HS256","typ":42}""")]
+    [InlineData("""{"alg":"HS256","typ":null}""")]
+    [InlineData("""{"alg":"HS256","typ":""}""")]
+    [InlineData("""{"alg":"HS256","typ":["JWT"]}""")]
+    public async Task HandleRequirementAsync_WhenTheTypeIsNotANonEmptyStringAndNotRequired_FailsWithInvalidTokenType(
+        string headerJson
+    )
+    {
+        var requirement = new TokenTypeRequirement([JoseTokenTypes.Jwt])
+        {
+            RequireTokenType = false,
+        };
+
+        var context = await HandleAsync(requirement, headerJson, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, context.FailureCode);
+    }
+
     [Fact]
     public async Task HandleRequirementAsync_WhenCancelled_ThrowsOperationCanceledException()
     {

@@ -14,19 +14,40 @@ namespace NCode.Jose.Discovery.Tests.Caching;
 /// </summary>
 public class CachedDocumentSourceTests
 {
+    /// <summary>
+    /// Creates the answer of a fetch of a document whose body is the number, fresh for one hour and tagged with the
+    /// number.
+    /// </summary>
+    /// <param name="content">The number the body holds.</param>
+    /// <returns>The answer of the fetch.</returns>
+    private static FetchedContent<int> Answer(int content) =>
+        new(false, content, TimeSpan.FromHours(1), $"\"v{content}\"");
+
+    /// <summary>
+    /// Creates the failure of a fetch.
+    /// </summary>
+    /// <param name="failureCode">The code of the failure.</param>
+    /// <returns>The failure.</returns>
+    private static DiscoveryException Failure(string failureCode) =>
+        new("The document could not be fetched.") { FailureCode = failureCode };
+
+    /// <summary>
+    /// Gets the clock of the source.
+    /// </summary>
     private FakeTimeProvider Time { get; } = new(DiscoveryTestHost.StartTime);
+
+    /// <summary>
+    /// Gets the source under test.
+    /// </summary>
     private TestSource Source { get; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CachedDocumentSourceTests"/> class over a new source.
+    /// </summary>
     public CachedDocumentSourceTests()
     {
         Source = new TestSource(Time);
     }
-
-    private static FetchedContent<int> Answer(int content) =>
-        new(false, content, TimeSpan.FromHours(1), $"\"v{content}\"");
-
-    private static DiscoveryException Failure(string failureCode) =>
-        new("The document could not be fetched.") { FailureCode = failureCode };
 
     #region GetValueAsync Tests
 
@@ -128,21 +149,42 @@ public class CachedDocumentSourceTests
             new DiscoveryMetrics(meterFactory: null)
         )
     {
+        /// <summary>
+        /// Gets the address of the document, which holds a query the log messages leave out.
+        /// </summary>
         private static Uri Address { get; } = new("https://issuer.example/document?secret=1");
 
+        /// <summary>
+        /// Gets the answers of the fetches, in order: each is made when its fetch runs, so it can throw.
+        /// </summary>
         public Queue<Func<FetchedContent<int>>> Answers { get; } = [];
 
+        /// <summary>
+        /// Gets the entity tag each fetch was sent with.
+        /// </summary>
         public List<string?> ETags { get; } = [];
 
+        /// <summary>
+        /// Gets the log messages the source asked for.
+        /// </summary>
         public List<string> Logged { get; } = [];
 
+        /// <inheritdoc />
         protected override TimeSpan RefreshCooldown => TimeSpan.FromSeconds(30);
 
+        /// <inheritdoc />
         protected override TimeSpan StaleLifetime => TimeSpan.FromHours(1);
 
+        /// <summary>
+        /// Gets the answer for a <c>kid</c>.
+        /// </summary>
+        /// <param name="keyId">The <c>kid</c> the caller asks for, or <see langword="null"/> when it asks for none.</param>
+        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+        /// <returns>The answer.</returns>
         public ValueTask<string> GetAsync(string? keyId, CancellationToken cancellationToken) =>
             GetValueAsync(Address, keyId, cancellationToken);
 
+        /// <inheritdoc />
         protected override ValueTask<FetchedContent<int>> FetchAsync(
             Uri address,
             string? etag,
@@ -154,17 +196,21 @@ public class CachedDocumentSourceTests
             return ValueTask.FromResult(answer());
         }
 
+        /// <inheritdoc />
         protected override string Read(int content, Uri address) => $"value-{content}";
 
+        /// <inheritdoc />
         protected override bool LacksKey(string value, string keyId) =>
             !string.Equals(value, keyId, StringComparison.Ordinal);
 
+        /// <inheritdoc />
         protected override void LogStaleServed(
             string address,
             string failureCode,
             DateTimeOffset staleUntil
         ) => Logged.Add($"stale {address} {failureCode}");
 
+        /// <inheritdoc />
         protected override void LogFetchFailed(string address, DiscoveryException failure) =>
             Logged.Add($"failed {address} {failure.FailureCode}");
     }

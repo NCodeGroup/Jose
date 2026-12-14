@@ -1,0 +1,113 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using NCode.Jose.Discovery.StatusLists;
+using NCode.Jose.StatusLists;
+
+namespace NCode.Jose.Discovery.Tests.StatusLists;
+
+/// <summary>
+/// Provides unit tests for the <see cref="CachedStatusListToken"/> class.
+/// </summary>
+public class CachedStatusListTokenTests
+{
+    private static DateTimeOffset Now { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private static TimeSpan HttpLifetime { get; } = TimeSpan.FromMinutes(10);
+
+    private static CachedStatusListToken Create(
+        string payloadJson,
+        StatusListTokenResolverOptions? options = null,
+        string? etag = null
+    )
+    {
+        var token = StatusListTestTokens.Jwt(payloadJson);
+        return CachedStatusListToken.Create(
+            token,
+            StatusListToken.JwtMediaType,
+            etag,
+            HttpLifetime,
+            Now,
+            options ?? new StatusListTokenResolverOptions()
+        );
+    }
+
+    private static string Exp(TimeSpan fromNow) =>
+        Now.Add(fromNow)
+            .ToUnixTimeSeconds()
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    #region Create Tests
+
+    [Fact]
+    public void Create_WhenTheTokenStatesATtl_ExpiresAfterItAndKeepsTheETag()
+    {
+        var cached = Create(
+            $$"""{"exp":{{Exp(TimeSpan.FromDays(1))}},"ttl":300}""",
+            etag: "\"v1\""
+        );
+
+        Assert.Equal(Now.AddMinutes(5), cached.ExpiresAt);
+        Assert.Equal(cached.ExpiresAt, cached.StaleUntil);
+        Assert.Equal("\"v1\"", cached.ETag);
+    }
+
+    [Theory]
+    [InlineData(10, 60)]
+    [InlineData(7200, 3600)]
+    public void Create_WhenTheTtlIsOutsideTheBounds_HoldsItBetweenThem(
+        int ttlSeconds,
+        int expectedSeconds
+    )
+    {
+        var cached = Create($$"""{"ttl":{{ttlSeconds}}}""");
+
+        Assert.Equal(Now.AddSeconds(expectedSeconds), cached.ExpiresAt);
+    }
+
+    [Fact]
+    public void Create_WhenTheTokenHasOnlyAnExp_ExpiresAtThatTime()
+    {
+        var cached = Create($$"""{"exp":{{Exp(TimeSpan.FromMinutes(20))}}}""");
+
+        Assert.Equal(Now.AddMinutes(20), cached.ExpiresAt);
+    }
+
+    [Fact]
+    public void Create_WhenTheExpIsNearerThanTheTtl_NeverPassesTheExp()
+    {
+        var cached = Create($$"""{"exp":{{Exp(TimeSpan.FromSeconds(30))}},"ttl":300}""");
+
+        Assert.Equal(Now.AddSeconds(30), cached.ExpiresAt);
+        Assert.Equal(Now.AddSeconds(30), cached.StaleUntil);
+    }
+
+    [Fact]
+    public void Create_WhenTheTokenHasNeitherClaim_UsesTheHttpLifetime()
+    {
+        var cached = Create("""{"sub":"x"}""");
+
+        Assert.Equal(Now + HttpLifetime, cached.ExpiresAt);
+    }
+
+    [Fact]
+    public void Create_WhenTheClaimsAreUnreadable_UsesTheMinimumLifetime()
+    {
+        var cached = Create("""{"ttl":"300"}""");
+
+        Assert.Equal(Now.AddMinutes(1), cached.ExpiresAt);
+    }
+
+    [Fact]
+    public void Create_WhenAStaleLifetimeIsSet_ServesPastTheTtlButNotPastTheExp()
+    {
+        var options = new StatusListTokenResolverOptions { StaleLifetime = TimeSpan.FromHours(1) };
+
+        var cached = Create($$"""{"exp":{{Exp(TimeSpan.FromMinutes(90))}},"ttl":3600}""", options);
+
+        Assert.Equal(Now.AddHours(1), cached.ExpiresAt);
+        Assert.Equal(Now.AddMinutes(90), cached.StaleUntil);
+    }
+
+    #endregion
+}

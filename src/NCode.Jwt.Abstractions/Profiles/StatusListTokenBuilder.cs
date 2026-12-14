@@ -22,7 +22,7 @@ public sealed class StatusListTokenBuilder
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="StatusListTokenBuilder"/> class with the credentials and the claims
-    /// that draft 21 §5.1 requires; this library always writes an <c>exp</c> claim (ADR-1650).
+    /// that draft 21 §5.1 requires; this library always writes an <c>exp</c> claim.
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the issuer of the status list.</param>
@@ -37,6 +37,7 @@ public sealed class StatusListTokenBuilder
     /// <paramref name="issuer"/> or <paramref name="uri"/> is <see langword="null"/> or empty, or
     /// <paramref name="expires"/> is not later than <paramref name="issuedAt"/>.
     /// </exception>
+    // See ADR-1650 decision 6.
     public StatusListTokenBuilder(
         JoseSigningCredentials signingCredentials,
         string issuer,

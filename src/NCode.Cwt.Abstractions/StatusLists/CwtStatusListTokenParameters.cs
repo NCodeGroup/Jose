@@ -36,8 +36,9 @@ public sealed class CwtStatusListTokenParameters
     public required TokenStatusList StatusList { get; init; }
 
     /// <summary>
-    /// Gets the <c>exp</c> claim: this library always writes it on a status list token (ADR-1650).
+    /// Gets the <c>exp</c> claim: this library always writes it on a status list token.
     /// </summary>
+    // See ADR-1650 decision 6.
     public required DateTimeOffset ExpiresAt { get; init; }
 
     /// <summary>

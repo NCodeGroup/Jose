@@ -12,7 +12,7 @@ namespace NCode.Jwt.Profiles;
 
 /// <summary>
 /// Reads a JWT status list token by validating it with the <see cref="IJwtValidator"/> under the caller's parameters,
-/// comparing its <c>sub</c> claim with the URI, and only then decompressing its list (ADR-1651 decision 3).
+/// comparing its <c>sub</c> claim with the URI, and only then decompressing its list.
 /// </summary>
 /// <param name="validator">The <see cref="IJwtValidator"/> that validates the status list token.</param>
 // See ADR-1650 and ADR-1651 decision 3.

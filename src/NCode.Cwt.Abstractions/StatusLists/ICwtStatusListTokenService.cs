@@ -10,7 +10,7 @@ namespace NCode.Cwt.StatusLists;
 /// <summary>
 /// Issues and reads CWT status list tokens (draft-ietf-oauth-status-list-21 §5.2) over <see cref="Issuance.ICwtIssuer"/>
 /// and <see cref="ICwtValidator"/>. A read counts a list only when its token verifies and its <c>sub</c> equals the
-/// URI the referencing token names, within a size limit (ADR-1648 decision 4 and ADR-1651).
+/// URI the referencing token names, within a size limit.
 /// </summary>
 // See ADR-1648 decision 4, ADR-1650 and ADR-1651.
 [PublicAPI]

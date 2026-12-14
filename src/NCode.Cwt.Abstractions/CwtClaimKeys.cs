@@ -59,19 +59,22 @@ public static class CwtClaimKeys
 
     /// <summary>
     /// The <c>status</c> claim, which holds a token's reference to its status (draft-ietf-oauth-status-list-21
-    /// §14.3.1, the requested value 65535; ADR-1648 decision 3).
+    /// §14.3.1, the requested value 65535).
     /// </summary>
+    // See ADR-1648 decision 3.
     public const long Status = 65535;
 
     /// <summary>
     /// The <c>status_list</c> claim, which holds the status list of a status list token (draft-ietf-oauth-status-list-21
-    /// §14.3.1, the requested value 65533; ADR-1648 decision 3).
+    /// §14.3.1, the requested value 65533).
     /// </summary>
+    // See ADR-1648 decision 3.
     public const long StatusList = 65533;
 
     /// <summary>
     /// The <c>ttl</c> claim, the number of seconds a consumer may cache a status list token
-    /// (draft-ietf-oauth-status-list-21 §14.3.1, the requested value 65534; ADR-1648 decision 3).
+    /// (draft-ietf-oauth-status-list-21 §14.3.1, the requested value 65534).
     /// </summary>
+    // See ADR-1648 decision 3.
     public const long TimeToLive = 65534;
 }

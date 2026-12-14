@@ -52,6 +52,19 @@ public sealed class JwtValidationParametersExtensionsTests
         Assert.Null(parameters.ValidationKeys);
     }
 
+    [Fact]
+    public void UseValidationKeys_WhenTheCallerChangesItsCollectionAfterward_KeepsTheKeysItWasGiven()
+    {
+        var parameters = new JwtValidationParameters();
+        List<SecretKey> secretKeys = [];
+
+        parameters.UseValidationKeys(secretKeys);
+        secretKeys.Add(null!);
+
+        Assert.NotNull(parameters.ValidationKeys);
+        Assert.Empty(parameters.ValidationKeys);
+    }
+
     #endregion
 
     #region UseDecryptionKeys Tests
@@ -93,6 +106,19 @@ public sealed class JwtValidationParametersExtensionsTests
         Assert.Equal("secretKeys", exception.ParamName);
         Assert.StartsWith("A secret key is null.", exception.Message);
         Assert.Null(parameters.DecryptionKeys);
+    }
+
+    [Fact]
+    public void UseDecryptionKeys_WhenTheCallerChangesItsCollectionAfterward_KeepsTheKeysItWasGiven()
+    {
+        var parameters = new JwtValidationParameters();
+        List<SecretKey> secretKeys = [];
+
+        parameters.UseDecryptionKeys(secretKeys);
+        secretKeys.Add(null!);
+
+        Assert.NotNull(parameters.DecryptionKeys);
+        Assert.Empty(parameters.DecryptionKeys);
     }
 
     #endregion

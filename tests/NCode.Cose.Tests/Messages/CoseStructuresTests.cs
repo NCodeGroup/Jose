@@ -72,6 +72,10 @@ public class CoseStructuresTests
 
     #region AbbreviatedCountersignature Tests
 
+    // RFC 9338 gives no abbreviated structure, so each expectation here is written by hand from §3.3: the context, then
+    // body_protected, external_aad and the payload as byte strings, and other_fields when the layer has a tag, with
+    // sign_protected left out, as python-cwt and wolfCOSE write it (ADR-1655 decision 2).
+
     [Fact]
     public void AbbreviatedCountersignature_OverCiphertext_OmitsTheSignerBucket()
     {

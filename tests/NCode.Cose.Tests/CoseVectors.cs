@@ -231,6 +231,11 @@ public static class CoseVectors
     /// <see cref="V11Encrypt0"/> with an abbreviated <c>EdDSA</c> countersignature, key <c>11</c>, computed for this
     /// library.
     /// </summary>
+    // RFC 9338 publishes no abbreviated example and no reference tool is pinned here, so this vector and
+    // AbbreviatedMac0 come from CountersignAbbreviatedAsync with the Ed25519 key 11. Ed25519 (RFC 8032) is
+    // deterministic: each is that key's signature over the Countersign_structure that CoseStructuresTests writes out
+    // by hand, which leaves sign_protected out as RFC 9338 §3.3 says and as python-cwt and wolfCOSE do (ADR-1655
+    // decision 2), so any Ed25519 signer over those structure bytes gives the same signature.
     public const string AbbreviatedEncrypt0 =
         "D08343A10101A2054C02D1F7E6F26C43D4868D87CE0C5840EC5F5ABAE69A2FB6C373F31D95280533B775A9BE5B72E526558FF64C825B0A7E112BB2B691D1ADF912F9C1E46D3DAC5B22C4F70272AECB6090A8EAA086441B03582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250A";
 

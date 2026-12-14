@@ -127,12 +127,9 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
         if (!payload.TryGetProperty(JoseClaimNames.Payload.Ttl, out var ttl))
             return null;
 
-        var maxSeconds = (long)TimeSpan.MaxValue.TotalSeconds;
         if (
-            ttl.ValueKind != JsonValueKind.Number
-            || !ttl.TryGetInt64(out var seconds)
-            || seconds <= 0
-            || seconds > maxSeconds
+            !ttl.TryGetWholeInt64(out var seconds)
+            || !StatusListToken.TryGetTimeToLive(seconds, out var timeToLive)
         )
         {
             throw new StatusListException("The 'ttl' claim of the status list token is not valid.")
@@ -141,7 +138,7 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             };
         }
 
-        return TimeSpan.FromSeconds(seconds);
+        return timeToLive;
     }
 
     /// <summary>
@@ -165,11 +162,7 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             };
         }
 
-        if (
-            !statusList.TryGetProperty(StatusListMemberNames.Bits, out var bitsElement)
-            || bitsElement.ValueKind != JsonValueKind.Number
-            || !bitsElement.TryGetInt32(out var bits)
-        )
+        if (!statusList.TryGetPropertyWholeInt32(StatusListMemberNames.Bits, out var bits))
         {
             throw new StatusListException(
                 "The 'bits' member of the 'status_list' claim is not valid."
@@ -194,7 +187,13 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             };
         }
 
-        var compressed = BinaryTextEncoding.DecodeToArray(lst, BinaryTextFormat.Base64UrlStrict);
+        // A status list holds no secret, so its buffer isn't sensitive.
+        using var lease = BinaryTextEncoding.RentDecoded(
+            lst,
+            BinaryTextFormat.Base64UrlStrict,
+            isSensitive: false,
+            out Span<byte> compressed
+        );
         return TokenStatusList.Decompress(bits, compressed, maxDecompressedSizeBytes);
     }
 }

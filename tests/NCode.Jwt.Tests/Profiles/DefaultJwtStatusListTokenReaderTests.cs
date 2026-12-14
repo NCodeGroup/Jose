@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Buffers;
@@ -87,6 +88,41 @@ public sealed class DefaultJwtStatusListTokenReaderTests
         }
 
         public ValueTask DisposeAsync() => Provider.DisposeAsync();
+
+        public async ValueTask<string> EncodeClaimsAsync(
+            object bits,
+            object timeToLive,
+            CancellationToken cancellationToken
+        )
+        {
+            var lst = BinaryTextEncoding.EncodeToString(
+                CreateList().Compress(),
+                BinaryTextFormat.Base64UrlStrict
+            );
+            var claims = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["sub"] = Uri,
+                ["status_list"] = new Dictionary<string, object>(StringComparer.Ordinal)
+                {
+                    ["bits"] = bits,
+                    ["lst"] = lst,
+                },
+                ["ttl"] = timeToLive,
+            };
+            var parameters = new JwtEncodingParameters
+            {
+                TokenType = JoseTokenTypes.StatusListJwt,
+                EnsureTokenLifetime = false,
+                SigningCredentials = Credentials,
+                Issuer = Issuer,
+                IssuedAt = UtcNow,
+                Expires = Expires,
+                ExtraPayloadClaims = claims,
+            };
+            return await Provider
+                .GetRequiredService<IJwtEncoder>()
+                .EncodeAsync(parameters, cancellationToken);
+        }
     }
 
     private static TokenStatusList CreateList()
@@ -116,6 +152,51 @@ public sealed class DefaultJwtStatusListTokenReaderTests
         );
 
     #region ReadAsync Tests
+
+    [Theory]
+    [InlineData("2.0", "6e1")]
+    [InlineData("2e0", "60.0")]
+    public async Task ReadAsync_WhenBitsAndTtlAreWholeNumbersInAnotherForm_ReadsThem(
+        string bits,
+        string ttl
+    )
+    {
+        await using var fixture = new Fixture();
+        var token = await fixture.EncodeClaimsAsync(
+            JsonElement.Parse(bits),
+            JsonElement.Parse(ttl),
+            CancellationToken.None
+        );
+
+        var statusListToken = await fixture.Reader.ReadAsync(
+            token,
+            Uri,
+            fixture.CreateParameters(),
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            CancellationToken.None
+        );
+
+        Assert.Equal(TimeSpan.FromSeconds(60), statusListToken.TimeToLive);
+        Assert.Equal(2, statusListToken.StatusList.Bits);
+        Assert.Equal(TokenStatuses.Invalid, statusListToken.StatusList.GetStatus(0));
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheTtlIsPastWhatATimeSpanHolds_FailsWithInvalidClaim()
+    {
+        await using var fixture = new Fixture();
+        var token = await fixture.EncodeClaimsAsync(2, 922337203686L, CancellationToken.None);
+
+        var exception = await ReadFailureAsync(
+            fixture,
+            token,
+            Uri,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, exception.FailureCode);
+    }
 
     [Fact]
     public async Task ReadAsync_WhenTheTokenIsValid_ReturnsItsClaimsAndStatuses()

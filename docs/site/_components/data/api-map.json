@@ -1364,6 +1364,45 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-clientassertionbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "ClientAssertionBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class ClientAssertionBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
+      "page": "/guides/authenticate-clients-with-jwt-assertions/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-clientassertionprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "ClientAssertionProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class ClientAssertionProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the JWT client assertion profile (`RFC 7523` §2.2 and §3, as `RFC 10070` updates them, and `OpenID Connect Core 1.0` §9) for `JwtValidationParameters`.",
+      "page": "/guides/authenticate-clients-with-jwt-assertions/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-clientassertiontypes",
+      "group": "ncode-jwt-abstractions",
+      "type": "ClientAssertionTypes",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class ClientAssertionTypes"
+      ],
+      "summary": "The known values of the `client_assertion_type` parameter, which names the kind of assertion a client authenticates with (`RFC 7521` §4.2). Values are compared ordinally.",
+      "page": "/guides/authenticate-clients-with-jwt-assertions/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-idtokenprofileextensions",
       "group": "ncode-jwt-abstractions",
       "type": "IdTokenProfileExtensions",
@@ -1400,6 +1439,19 @@
       ],
       "summary": "Provides the validation method of the JWT introspection response profile (`RFC 9701`) for `JwtValidationParameters`.",
       "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-validateclientassertionoptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "ValidateClientAssertionOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class ValidateClientAssertionOptions"
+      ],
+      "summary": "Provides the optional values of a JWT client assertion's validation: whether a token without the `client-authentication+jwt` type is accepted, and the longest lifetime an assertion may have.",
+      "page": "/guides/authenticate-clients-with-jwt-assertions/",
       "package": "NCode.Jwt.Abstractions"
     },
     {

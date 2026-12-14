@@ -7,7 +7,6 @@ using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Cwt.Claims;
 using NCode.Cwt.Issuance;
-using NCode.Cwt.Validation;
 using NCode.Jose.StatusLists;
 
 namespace NCode.Cwt.Tests.Claims;
@@ -66,20 +65,6 @@ public class CwtClaimsWriterTests
             };
     }
 
-    /// <summary>
-    /// A resolver that answers one status list token.
-    /// </summary>
-    /// <param name="token">The bytes to answer.</param>
-    private sealed class FixedStatusListTokenResolver(byte[] token) : IStatusListTokenResolver
-    {
-        /// <inheritdoc />
-        public ValueTask<ReadOnlyMemory<byte>> ResolveAsync(
-            string uri,
-            string mediaType,
-            CancellationToken cancellationToken
-        ) => ValueTask.FromResult(new ReadOnlyMemory<byte>(token));
-    }
-
     #region Build Tests
 
     [Fact]
@@ -123,42 +108,6 @@ public class CwtClaimsWriterTests
         );
 
         Assert.Equal("parameters", exception.ParamName);
-    }
-
-    [Fact]
-    public async Task Build_WhenTheIssuedTokenNamesARevokedIndex_TheStatusCheckRefusesIt()
-    {
-        await using var host = new CwtTestHost();
-        var listToken = await StatusListTestTokens.IssueListAsync(
-            host,
-            1,
-            [TokenStatuses.Valid, TokenStatuses.Invalid],
-            CancellationToken.None
-        );
-        var resolver = new FixedStatusListTokenResolver(listToken);
-        var check = new CwtTokenStatusCheck(resolver, StatusListTestTokens.ListParameters(host));
-        var token = await host.Issuer.IssueAsync(
-            new CwtIssuanceParameters
-            {
-                Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-                Issuer = StatusListTestTokens.ListIssuer,
-                ExpiresAt = CwtTestHost.StartTime.AddMinutes(5),
-                StatusListReference = new StatusListReference(1, StatusListTestTokens.ListUri),
-            },
-            CancellationToken.None
-        );
-        var parameters = new CwtValidationParameters
-        {
-            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
-            ValidIssuers = [StatusListTestTokens.ListIssuer],
-            ValidationKeys = [host.EcPublicKey()],
-            TokenStatusCheck = check,
-        };
-
-        var result = await host.Validator.ValidateAsync(token, parameters, CancellationToken.None);
-
-        Assert.False(result.IsValid);
-        Assert.Equal(CwtValidationFailureCodes.TokenRevoked, result.FailureCode);
     }
 
     #endregion

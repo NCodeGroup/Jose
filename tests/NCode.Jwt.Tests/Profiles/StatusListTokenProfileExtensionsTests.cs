@@ -9,12 +9,13 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 // See ADR-1650 decision 6 and ADR-1651 decision 3.
 public sealed class StatusListTokenProfileExtensionsTests

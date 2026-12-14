@@ -6,9 +6,11 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
+using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 public sealed class AuthorizationResponseBuilderTests

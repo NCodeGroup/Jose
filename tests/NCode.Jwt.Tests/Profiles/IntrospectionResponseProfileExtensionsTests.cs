@@ -8,12 +8,13 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 // See ADR-1641, ADR-1643 and ADR-1644.
 public sealed class IntrospectionResponseProfileExtensionsTests

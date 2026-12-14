@@ -8,7 +8,7 @@ using NCode.Jose.Credentials;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 /// <summary>
 /// Creates the keys and the credentials that the token profile tests sign and encrypt with.

@@ -1,7 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
+using NCode.Jwt.Validation;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 /// <summary>
 /// A validation handler that throws an <see cref="OperationCanceledException"/>, as a handler that observes the

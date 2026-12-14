@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 /// <summary>
 /// Tests <see cref="DefaultRegistration"/>.

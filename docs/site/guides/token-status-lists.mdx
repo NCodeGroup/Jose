@@ -5,7 +5,7 @@ description: Publish the revocation and suspension status of tokens in a Token S
 
 A Token Status List (draft-ietf-oauth-status-list-21) holds the status of many tokens in one compact list: each token names an index in the list, and the issuer sets the status at that index to `VALID`, `INVALID` or `SUSPENDED` as the token is revoked or suspended. The issuer publishes the list as a signed JWT or CWT, a status list token, and a verifier fetches it and reads the status of the token it holds.
 
-The parts live in four namespaces. `NCode.Jose.StatusLists` holds the list itself, `TokenStatusList` and `TokenStatuses`, the reference a token carries, `StatusListReference`, the result of a read, `StatusListToken`, the resolver contract, `IStatusListTokenResolver`, and the `StatusListException` that a read throws. `NCode.Jwt.Profiles` builds and reads the JWT form, `StatusListTokenBuilder` and `IJwtStatusListTokenReader`, and `NCode.Jwt.Validation` has the requirement that checks a token's status, `TokenStatusRequirement`. `NCode.Cwt.StatusLists` issues and reads the CWT form. `AddJwtLibrary()` and `AddCwtLibrary()` register what they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
+The parts live in four namespaces. `NCode.Jose.StatusLists` holds the list itself, `TokenStatusList` and `TokenStatuses`, the reference a token carries, `StatusListReference`, the result of a read, `StatusListToken`, the resolver contract, `IStatusListTokenResolver`, and the `StatusListException` that a read throws. `NCode.Jwt.Profiles` builds and reads the JWT form, `StatusListTokenBuilder` and `IJwtStatusListTokenReader`, and `NCode.Jwt.Validation` has the requirement that checks a token's status, `TokenStatusRequirement`. `NCode.Cwt.StatusLists` issues and reads the CWT form, and `CwtTokenStatusCheck`, in `NCode.Cwt.Validation`, checks a CWT's status. `AddJwtLibrary()` and `AddCwtLibrary()` register what they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
 
 ## Build a status list
 
@@ -50,9 +50,18 @@ The check runs after every other rule: a token that fails its own signature, lif
 ```cs snippet=SiteStatusListCwt
 ```
 
+## Check a CWT's status
+
+`CwtValidationParameters.TokenStatusCheck` checks a CWT's status as `TokenStatusRequirement` checks a JWT's. A CWT carries its reference in its `status` claim, key 65535: a CBOR map whose `status_list` is a map of an unsigned `idx` and a text `uri`. Construct a `CwtTokenStatusCheck` with your resolver and the parameters of the list token, whose `TokenType` must be `application/statuslist+cwt`. The validator asks the resolver for that media type, reads the list as `ICwtStatusListTokenService` does, and accepts the token only when its status is `VALID`, or one you name in `AcceptedStatuses`.
+
+The check runs after every other rule, so a token that fails them fetches no list. A refused token reports one of the codes below, and `CwtValidationResult.Exception` holds the cause: the resolver's exception for `status_list_unavailable`, and the read's `StatusListException`, with its own code, for `status_list_rejected`.
+
+```cs snippet=SiteCwtTokenStatusCheck
+```
+
 ## Failure codes
 
-A refused token or an unreadable list reports one of these codes, as `JwtValidationFailureCodes` names them; a read also reports the validator's own codes, such as `invalid_signature`, `expired` and `invalid_token_type`. `CwtValidationFailureCodes` has the same strings for the codes a CWT read reports.
+A refused token or an unreadable list reports one of these codes, as `JwtValidationFailureCodes` names them; a read also reports the validator's own codes, such as `invalid_signature`, `expired` and `invalid_token_type`. `CwtValidationFailureCodes` has the same strings for the codes a CWT read or status check reports.
 
 | Failure code | Reported when |
 | --- | --- |

@@ -10,8 +10,10 @@ The contracts of the NCode.Jose product's JWT library: `IJwtEncoder` and `JwtEnc
 (`DecodedJwt`, `UnverifiedJwt`), the validation result and failure codes, and the `JwtLibrary` marker. The token
 profiles of `NCode.Jwt.Profiles` issue and validate a JWT access token (RFC 9068) with `AccessTokenBuilder` and
 `ValidateAccessToken`, whose `GetScopes()` reads its scopes, and a JWT introspection response (RFC 9701) with
-`IntrospectionResponseBuilder` and `ValidateIntrospectionResponse`, and `ValidateIdToken` validates an OpenID Connect
-ID token (OpenID Connect Core 1.0 §3.1.3.7).
+`IntrospectionResponseBuilder` and `ValidateIntrospectionResponse`, and `ValidateIdToken` validates an OpenID Connect ID
+token (OpenID Connect Core 1.0 §3.1.3.7). `ClientAssertionBuilder` and `ValidateClientAssertion` create and validate a
+JWT client assertion (RFC 7523 as RFC 10070 updates it), which a client sends with the `client_assertion_type`
+`ClientAssertionTypes.JwtBearer`.
 
 For the Token Status List, `StatusListTokenBuilder` and `ValidateStatusListToken` issue and validate a status list token
 in JWT form and `IJwtStatusListTokenReader` reads its list, and `ValidateTokenStatus` adds `TokenStatusRequirement`,

@@ -148,8 +148,8 @@ public static class JwtValidationFailureCodes
     public const string InvalidCodeHash = "invalid_c_hash";
 
     /// <summary>
-    /// The <c>sub</c> claim is not the expected value, such as a status list token's that is not the URI the
-    /// referencing token names.
+    /// The <c>sub</c> claim is not the expected value, such as a client assertion's that is not the client
+    /// identifier, or a status list token's that is not the URI the referencing token names.
     /// </summary>
     // See ADR-1644.
     public const string InvalidSubject = "invalid_subject";

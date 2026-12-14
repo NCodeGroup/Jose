@@ -55,4 +55,14 @@ public class JoseTokenTypesTests
     }
 
     #endregion
+
+    #region ClientAuthenticationJwt Tests
+
+    [Fact]
+    public void ClientAuthenticationJwt_WhenRead_IsTheTypeOfAClientAuthenticationJwt()
+    {
+        Assert.Equal("client-authentication+jwt", JoseTokenTypes.ClientAuthenticationJwt);
+    }
+
+    #endregion
 }

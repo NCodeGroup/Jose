@@ -60,6 +60,7 @@ const NCode.Jose.JoseClaimNames.Payload.Roles = "roles" -> string!
 const NCode.Jose.JoseClaimNames.Payload.StatusList = "status_list" -> string!
 const NCode.Jose.JoseClaimNames.Payload.TokenIntrospection = "token_introspection" -> string!
 const NCode.Jose.JoseClaimNames.Payload.Ttl = "ttl" -> string!
+const NCode.Jose.JoseTokenTypes.ClientAuthenticationJwt = "client-authentication+jwt" -> string!
 const NCode.Jose.JoseTokenTypes.StatusListJwt = "statuslist+jwt" -> string!
 const NCode.Jose.StatusLists.StatusListFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
 const NCode.Jose.StatusLists.StatusListFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!

@@ -107,6 +107,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Validate ID tokens](https://jose.ncode.io/guides/validate-id-tokens/): an OpenID Connect ID token in one validation call, under OpenID Connect Core §3.1.3.7, with its `nonce`, `auth_time`, `acr`, `at_hash` and `c_hash` checks.
 
+### Authenticate clients with JWT assertions
+
+[Authenticate clients with JWT assertions](https://jose.ncode.io/guides/authenticate-clients-with-jwt-assertions/): a `private_key_jwt` or `client_secret_jwt` client assertion created with one builder and validated at the authorization server with one call, under RFC 7523 as RFC 10070 updates it, and used once through the replay requirement.
+
 ### Fetch a remote key set
 
 [Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.

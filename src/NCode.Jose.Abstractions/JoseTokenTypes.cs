@@ -28,6 +28,12 @@ public static class JoseTokenTypes
     public const string AccessTokenJwt = "at+jwt";
 
     /// <summary>
+    /// Specifies that the content is an OAuth 2.0 <c>client authentication JWT</c>, a JWT client assertion
+    /// (<c>client-authentication+jwt</c>). https://datatracker.ietf.org/doc/html/rfc10070
+    /// </summary>
+    public const string ClientAuthenticationJwt = "client-authentication+jwt";
+
+    /// <summary>
     /// Specifies that the content is a <c>DPoP proof JWT</c> (<c>dpop+jwt</c>).
     /// https://datatracker.ietf.org/doc/html/rfc9449#section-4.2
     /// </summary>

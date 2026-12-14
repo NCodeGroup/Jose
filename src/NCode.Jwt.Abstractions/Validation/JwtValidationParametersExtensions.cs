@@ -213,8 +213,12 @@ public static class JwtValidationParametersExtensions
         /// <see cref="JwtValidationParameters.ClockSkew"/>).
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
         public JwtValidationParameters ValidateCertificateLifeTime()
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+
             var requirement = new CertificateLifetimeRequirement(parameters.ClockSkew);
             return parameters.AddRequirement(requirement);
         }
@@ -274,8 +278,12 @@ public static class JwtValidationParametersExtensions
         /// such as the one <c>ValidateTokenLifeTime()</c> adds.
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
         public JwtValidationParameters ValidateTokenReplay()
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+
             var requirement = new TokenReplayRequirement();
             return parameters.AddRequirement(requirement);
         }
@@ -297,8 +305,9 @@ public static class JwtValidationParametersExtensions
         /// <param name="statusListTokenParameters">The validation parameters under which a status list token is read,
         /// with the status list token profile applied (<c>ValidateStatusListToken</c>).</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="resolver"/> or
-        /// <paramref name="statusListTokenParameters"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance,
+        /// <paramref name="resolver"/> or <paramref name="statusListTokenParameters"/> is
+        /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="statusListTokenParameters"/> has no status list token
         /// profile, or checks a status itself.</exception>
         public JwtValidationParameters ValidateTokenStatus(
@@ -306,6 +315,8 @@ public static class JwtValidationParametersExtensions
             JwtValidationParameters statusListTokenParameters
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+
             var requirement = new TokenStatusRequirement(resolver, statusListTokenParameters);
             return parameters.AddRequirement(requirement);
         }

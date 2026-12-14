@@ -409,4 +409,52 @@ public sealed class JwtValidationParametersExtensionsTests
     }
 
     #endregion
+
+    #region ValidateCertificateLifeTime Tests
+
+    [Fact]
+    public void ValidateCertificateLifeTime_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateCertificateLifeTime()
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    #endregion
+
+    #region ValidateTokenReplay Tests
+
+    [Fact]
+    public void ValidateTokenReplay_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateTokenReplay()
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    #endregion
+
+    #region ValidateTokenStatus Tests
+
+    [Fact]
+    public void ValidateTokenStatus_WhenTheParametersAreNull_ThrowsArgumentNullExceptionNamingThemFirst()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateTokenStatus(null!, null!)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    #endregion
 }

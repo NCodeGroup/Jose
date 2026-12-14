@@ -155,6 +155,22 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         Assert.Contains("ValidateIssuer", failure);
     }
 
+    [Fact]
+    public void Validate_WhenASignatureAlgorithmIsNotRegistered_FailsNamingTheDPoPScheme()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ValidSignatureAlgorithms = ["HS265"];
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "The DPoP authentication scheme 'DPoP' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms.",
+            failure
+        );
+    }
+
     [Theory]
     [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
     [InlineData(AlgorithmCodes.DigitalSignature.None)]

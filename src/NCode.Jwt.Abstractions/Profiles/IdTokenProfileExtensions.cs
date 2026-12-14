@@ -28,6 +28,10 @@ public static class IdTokenProfileExtensions
         /// <param name="clientId">The <c>client_id</c> of the relying party that the <c>aud</c> claim must
         /// hold.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The <see cref="JwtValidationParameters"/> instance, <paramref name="issuer"/> or
+        /// <paramref name="clientId"/> is <see langword="null"/>.
+        /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="issuer"/> or <paramref name="clientId"/> is empty, or
         /// <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.
@@ -51,6 +55,10 @@ public static class IdTokenProfileExtensions
         /// hold.</param>
         /// <param name="configureOptions">The action that sets the optional values of the validation.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The <see cref="JwtValidationParameters"/> instance, <paramref name="issuer"/>,
+        /// <paramref name="clientId"/> or <paramref name="configureOptions"/> is <see langword="null"/>.
+        /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="issuer"/> or <paramref name="clientId"/> is empty, an option is invalid, or
         /// <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.

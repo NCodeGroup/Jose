@@ -174,6 +174,24 @@ public sealed class IdTokenProfileExtensionsTests
         Assert.Equal(paramName, exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, ClientId, "issuer")]
+    [InlineData(Issuer, null, "clientId")]
+    public void ValidateIdToken_WhenTheIssuerOrClientIdIsNull_ThrowsArgumentNullException(
+        string? issuer,
+        string? clientId,
+        string paramName
+    )
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(issuer!, clientId!)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public void ValidateIdToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {

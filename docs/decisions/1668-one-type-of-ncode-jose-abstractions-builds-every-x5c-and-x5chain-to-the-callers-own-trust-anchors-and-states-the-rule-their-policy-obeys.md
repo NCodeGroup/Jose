@@ -12,14 +12,13 @@
 decision 3), and `DefaultX509ChainKeyResolver` in `NCode.Jwt.SdJwt` builds a JWT's `x5c` with a policy it makes from
 the caller's anchors
 ([ADR-1652](1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md)
-decision 3). Each holds a copy of one build: custom root trust over the caller's anchors alone, the sender's other
-certificates as the extra store, no download, and revocation checked only once a first build has reached an anchor.
-The rule the policy obeys is `CoseCertificateChainPolicy.ThrowIfUnsafe` of `NCode.Cose.Abstractions`, which
-`NCode.Jwt.SdJwt` doesn't reference. A change to one copy leaves the other as it was, and a key resolver of the
-caller's own
+decision 3). Both need one build: custom root trust over the caller's anchors alone, the sender's other certificates
+as the extra store, no download, and revocation checked only once a first build has reached an anchor. A copy of it in
+each package can change while the other stays as it was, and a key resolver of the caller's own
 ([ADR-1664](1664-a-jwt-whose-key-comes-from-an-x5c-chain-has-its-iss-bound-to-the-certificate-by-a-requirement-of-the-jwt-validator.md)
-decision 1) has neither. Both packages reference `NCode.Jose.Abstractions`, which may hold the pure checks and
-builders over the BCL that every implementation applies
+decision 1) needs it too. ADR-1654 decision 3 puts the rule the policy obeys in `NCode.Cose.Abstractions`, which
+`NCode.Jwt.SdJwt` doesn't reference. Both packages reference `NCode.Jose.Abstractions`, which may hold the pure checks
+and builders over the BCL that every implementation applies
 ([ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
 decision 1).
 
@@ -30,9 +29,8 @@ decision 1).
 caller's anchors; every package calls it, and none keeps a copy.**
 
 1. **The rule.** `ThrowIfUnsafe(policy, paramName)` is ADR-1654 decision 3's rule, unchanged.
-2. **Amends ADR-1654 decision 3.** The rule's one public home is `X509AnchoredChain.ThrowIfUnsafe`:
-   `NCode.Cose.Abstractions` has no `CoseCertificateChainPolicy`, and the serializer and the CWT validator call
-   `X509AnchoredChain.ThrowIfUnsafe` before the message is read.
+2. **Amends ADR-1654 decision 3.** The rule's one public home is `X509AnchoredChain.ThrowIfUnsafe`, which the
+   serializer and the CWT validator call before the message is read.
 3. **The build.** `TryBuild(certificates, policy, verificationTime, cancellationToken)` applies the rule, then builds
    the first certificate's chain with copies of the policy at `verificationTime`, the other certificates in the extra
    store and downloads disabled: first with no revocation check, then, only when that build reached an anchor and the

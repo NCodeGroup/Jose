@@ -13,9 +13,9 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Signs content as a COSE_Sign1 with ES256, writes the verification key as a COSE_Key and reads it back, verifies the
-/// message with the key read, and has a second key countersign the message and verifies that countersignature
-/// (ADR-1647, ADR-1655).
+/// message with the key read, and has a second key countersign the message and verifies that countersignature.
 /// </summary>
+// See ADR-1647.
 internal static class CoseRoundTrip
 {
     /// <summary>

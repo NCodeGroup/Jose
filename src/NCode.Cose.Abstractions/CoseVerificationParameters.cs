@@ -67,8 +67,10 @@ public sealed class CoseVerificationParameters
     /// <see cref="X509VerificationFlags.IgnoreInvalidBasicConstraints"/>,
     /// <see cref="X509VerificationFlags.IgnoreNotTimeValid"/> or
     /// <see cref="X509VerificationFlags.IgnoreInvalidPolicy"/>, or else verifying throws an
-    /// <see cref="ArgumentException"/> before the message is read. The library builds with a copy and leaves the policy
-    /// unchanged.
+    /// <see cref="ArgumentException"/> before the message is read, as
+    /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/> states. The library builds with copies and leaves the
+    /// policy unchanged: the chain builds without downloading a certificate, and its revocation is checked, as the
+    /// policy's <see cref="X509ChainPolicy.RevocationMode"/> says, only once it has built to an anchor.
     /// </summary>
     public X509ChainPolicy? CertificateChainPolicy { get; init; }
 }

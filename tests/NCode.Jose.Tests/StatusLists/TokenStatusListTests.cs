@@ -241,6 +241,24 @@ public class TokenStatusListTests
     }
 
     [Fact]
+    public void GetStatus_WhenIndexIsPastADecompressedList_ThrowsStatusIndexOutOfRange()
+    {
+        var compressed = BinaryTextEncoding.DecodeToArray(
+            OneBitExampleHex,
+            BinaryTextFormat.HexUpper
+        );
+        var list = TokenStatusList.Decompress(
+            1,
+            compressed,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+
+        var exception = Assert.Throws<StatusListException>(() => list.GetStatus(list.Count));
+
+        Assert.Equal(StatusListFailureCodes.StatusIndexOutOfRange, exception.FailureCode);
+    }
+
+    [Fact]
     public void GetStatus_WhenIndexIsNegative_Throws()
     {
         var list = new TokenStatusList(1, 4);

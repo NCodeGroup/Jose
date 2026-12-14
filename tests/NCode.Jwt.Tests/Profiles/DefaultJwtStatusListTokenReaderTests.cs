@@ -589,26 +589,6 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     }
 
     [Fact]
-    public async Task ReadAsync_WhenTheIndexIsPastTheList_GetStatusFailsWithStatusIndexOutOfRange()
-    {
-        await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
-        var statusListToken = await fixture.Reader.ReadAsync(
-            token,
-            Uri,
-            fixture.CreateParameters(),
-            TokenStatusList.DefaultMaxDecompressedSizeBytes,
-            CancellationToken.None
-        );
-
-        var exception = Assert.Throws<StatusListException>(() =>
-            statusListToken.StatusList.GetStatus(statusListToken.StatusList.Count)
-        );
-
-        Assert.Equal(StatusListFailureCodes.StatusIndexOutOfRange, exception.FailureCode);
-    }
-
-    [Fact]
     public async Task ReadAsync_WhenTheTokenIsNull_ThrowsArgumentNullException()
     {
         await using var fixture = new Fixture();

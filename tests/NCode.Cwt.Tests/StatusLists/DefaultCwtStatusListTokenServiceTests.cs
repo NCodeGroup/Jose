@@ -499,27 +499,6 @@ public class DefaultCwtStatusListTokenServiceTests
     }
 
     [Fact]
-    public async Task ReadAsync_WhenTheIndexIsPastTheList_GetStatusFailsWithStatusIndexOutOfRange()
-    {
-        await using var host = new CwtTestHost();
-        var token = await IssueListAsync(host, CancellationToken.None);
-        var statusListToken = await GetService(host)
-            .ReadAsync(
-                token,
-                Uri,
-                CreateReadParameters(host),
-                TokenStatusList.DefaultMaxDecompressedSizeBytes,
-                CancellationToken.None
-            );
-
-        var exception = Assert.Throws<StatusListException>(() =>
-            statusListToken.StatusList.GetStatus(statusListToken.StatusList.Count)
-        );
-
-        Assert.Equal(CwtValidationFailureCodes.StatusIndexOutOfRange, exception.FailureCode);
-    }
-
-    [Fact]
     public async Task ReadAsync_WhenTheParametersHaveAnotherTokenType_ThrowsArgumentException()
     {
         await using var host = new CwtTestHost();

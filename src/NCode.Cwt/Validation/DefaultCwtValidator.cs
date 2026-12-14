@@ -266,6 +266,20 @@ internal class DefaultCwtValidator(
         return CwtValidationResult.Success(claims, verified, decryption);
     }
 
+    /// <summary>
+    /// Refuses validation parameters that state no usable policy, before the token is read.
+    /// </summary>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="parameters"/>, its valid algorithms or its valid issuers are <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// No valid algorithm or issuer is named, or a valid issuer is empty; no validation keys, callback that resolves
+    /// them or certificate chain policy is given; the certificate chain policy breaks the rule of
+    /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>; the clock skew is negative; the maximum lifetime is not
+    /// positive; valid audiences are given and none is named; or decryption keys are given with no valid content
+    /// encryption algorithm.
+    /// </exception>
     private static void CheckParameters(CwtValidationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);

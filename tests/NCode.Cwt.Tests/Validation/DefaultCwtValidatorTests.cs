@@ -1,11 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Issuance;
 using NCode.Cwt.Validation;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests.Validation;
@@ -147,6 +150,47 @@ public class DefaultCwtValidatorTests
             ValidationKeys = p.ValidationKeys,
             TokenType = type,
         });
+
+    private static X509ChainPolicy Anchoring(X509Certificate2 anchor)
+    {
+        var policy = new X509ChainPolicy
+        {
+            TrustMode = X509ChainTrustMode.CustomRootTrust,
+            RevocationMode = X509RevocationMode.NoCheck,
+        };
+        policy.CustomTrustStore.Add(anchor);
+        return policy;
+    }
+
+    private static CwtValidationParameters ChainPolicy(X509ChainPolicy policy) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [Issuer],
+            ValidAudiences = [Audience],
+            CertificateChainPolicy = policy,
+        };
+
+    private static ValueTask<byte[]> IssueWithChainAsync(
+        CwtTestHost host,
+        TestAuthority authority,
+        CancellationToken cancellationToken
+    ) =>
+        host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = new CoseCredentials(
+                    authority.CreateSigningKey(host.KeyFactory),
+                    CoseAlgorithms.Es256
+                ),
+                Issuer = Issuer,
+                Audiences = [Audience],
+                IssuedAt = CwtTestHost.StartTime,
+                ExpiresAt = CwtTestHost.StartTime + TimeSpan.FromHours(1),
+                CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+            },
+            cancellationToken
+        );
 
     #region ValidateAsync Tests
 
@@ -1157,5 +1201,162 @@ public class DefaultCwtValidatorTests
         Assert.Equal(CoseMessageType.Encrypt, result.Decryption?.MessageType);
     }
 
+    [Fact]
+    public async Task ValidateAsync_TokenSignedWithACertificateChain_IsValid()
+    {
+        await using var host = new CwtTestHost();
+        using var authority = new TestAuthority();
+        var token = await IssueWithChainAsync(host, authority, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            ChainPolicy(Anchoring(authority.Root)),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        var key = Assert.IsAssignableFrom<AsymmetricSecretKey>(result.Message?.Key);
+        Assert.Equal(authority.Leaf.RawData, key.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public async Task ValidateAsync_TokenWhoseRootIsNotTrusted_ReportsUntrustedCertificate()
+    {
+        await using var host = new CwtTestHost();
+        using var authority = new TestAuthority();
+        var token = await IssueWithChainAsync(host, authority, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            ChainPolicy(Anchoring(authority.OtherRoot)),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CoseFailureCodes.UntrustedCertificate, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PolicyThatTrustsTheSystemStore_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        using var authority = new TestAuthority();
+        var policy = Anchoring(authority.Root);
+        policy.TrustMode = X509ChainTrustMode.System;
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The certificate chain policy", exception.Message);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PolicyWhoseStoreHoldsNoAnchor_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The certificate chain policy", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(X509VerificationFlags.AllowUnknownCertificateAuthority)]
+    [InlineData(X509VerificationFlags.IgnoreInvalidBasicConstraints)]
+    [InlineData(X509VerificationFlags.IgnoreNotTimeValid)]
+    [InlineData(X509VerificationFlags.IgnoreInvalidPolicy)]
+    public async Task ValidateAsync_PolicyThatAllowsAFlagThatWeakensTrust_ThrowsArgumentException(
+        X509VerificationFlags flag
+    )
+    {
+        await using var host = new CwtTestHost();
+        using var authority = new TestAuthority();
+        var policy = Anchoring(authority.Root);
+        policy.VerificationFlags |= flag;
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The certificate chain policy", exception.Message);
+    }
+
     #endregion
+
+    private sealed class TestAuthority : IDisposable
+    {
+        public TestAuthority()
+        {
+            var start = CwtTestHost.StartTime;
+
+            using var root = CreateRoot("CN=Test Root", start);
+            Root = X509CertificateLoader.LoadCertificate(root.RawData);
+
+            using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            var request = new CertificateRequest("CN=Test Leaf", leafKey, HashAlgorithmName.SHA256);
+            var serialNumber = RandomNumberGenerator.GetBytes(8);
+            using var issued = request.Create(
+                root,
+                start - TimeSpan.FromDays(1),
+                start + TimeSpan.FromDays(1),
+                serialNumber
+            );
+            Leaf = issued.CopyWithPrivateKey(leafKey);
+
+            using var otherRoot = CreateRoot("CN=Other Root", start);
+            OtherRoot = X509CertificateLoader.LoadCertificate(otherRoot.RawData);
+        }
+
+        /// <summary>
+        /// Gets the self-signed root certificate, without its private key.
+        /// </summary>
+        public X509Certificate2 Root { get; }
+
+        /// <summary>
+        /// Gets the end-entity certificate the root issued, with its private key.
+        /// </summary>
+        public X509Certificate2 Leaf { get; }
+
+        /// <summary>
+        /// Gets an unrelated self-signed root certificate, without its private key.
+        /// </summary>
+        public X509Certificate2 OtherRoot { get; }
+
+        /// <summary>
+        /// Creates a signing key that carries the leaf's certificate and the root.
+        /// </summary>
+        /// <param name="factory">The factory that creates the key.</param>
+        /// <returns>The signing key.</returns>
+        public SecretKey CreateSigningKey(ISecretKeyFactory factory) =>
+            factory.Create(new KeyMetadata(), new X509Certificate2Collection { Leaf, Root });
+
+        public void Dispose()
+        {
+            Root.Dispose();
+            Leaf.Dispose();
+            OtherRoot.Dispose();
+        }
+
+        private static X509Certificate2 CreateRoot(string subject, DateTimeOffset start)
+        {
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            var request = new CertificateRequest(subject, key, HashAlgorithmName.SHA256);
+            request.CertificateExtensions.Add(
+                new X509BasicConstraintsExtension(true, false, 0, true)
+            );
+            return request.CreateSelfSigned(
+                start - TimeSpan.FromDays(30),
+                start + TimeSpan.FromDays(30)
+            );
+        }
+    }
 }

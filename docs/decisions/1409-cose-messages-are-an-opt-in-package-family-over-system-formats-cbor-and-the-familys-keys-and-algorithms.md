@@ -1,6 +1,6 @@
 # 1409. COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1654)
 - **Date:** 2026-11-04
 - **Deciders:** NCode Group
 

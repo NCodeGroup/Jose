@@ -86,4 +86,11 @@ public sealed class CwtIssuanceParameters
     /// Gets a value indicating whether the CWT tag is written before the token.
     /// </summary>
     public bool WriteCwtTag { get; init; }
+
+    /// <summary>
+    /// Gets the X.509 certificate header parameters (RFC 9360) that a signed token carries from its signing key's
+    /// certificate and issuers. A token authenticated with a message authentication code refuses a value other than
+    /// <see cref="CoseCertificateHeaders.None"/>.
+    /// </summary>
+    public CoseCertificateHeaders CertificateHeaders { get; init; }
 }

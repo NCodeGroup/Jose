@@ -43,4 +43,12 @@ public sealed class CoseEncodingOptions
     /// type.
     /// </summary>
     public bool OmitTag { get; init; }
+
+    /// <summary>
+    /// Gets the X.509 certificate header parameters that a <c>COSE_Sign1</c> message carries from its signing key's
+    /// certificate and issuers. Every other message refuses a value other than
+    /// <see cref="CoseCertificateHeaders.None"/>; a <c>COSE_Sign</c> signer sets
+    /// <see cref="CoseSigner.CertificateHeaders"/> instead.
+    /// </summary>
+    public CoseCertificateHeaders CertificateHeaders { get; init; }
 }

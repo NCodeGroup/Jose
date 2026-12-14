@@ -191,8 +191,11 @@ internal class DefaultCwtValidator(
                 );
         }
 
-        var keys = parameters.ValidationKeys
-            ?? await ResolveKeysAsync(parameters, info, cancellationToken);
+        // A certificate chain policy alone is a key source; see ADR-1654.
+        IReadOnlyCollection<SecretKey> keys = parameters.ValidationKeys ?? [];
+        if (parameters.ValidationKeys is null && parameters.ResolveValidationKeysAsync is not null)
+            keys = await ResolveKeysAsync(parameters, info, cancellationToken)
+                .ConfigureAwait(false);
 
         var understood = parameters.UnderstoodCriticalHeaders;
         if (parameters.TokenType is not null)
@@ -207,6 +210,7 @@ internal class DefaultCwtValidator(
             UnderstoodCriticalHeaders = understood,
             ClockSkew = parameters.ClockSkew,
             UntaggedMessageType = isEncrypted ? null : parameters.UntaggedMessageType,
+            CertificateChainPolicy = parameters.CertificateChainPolicy,
         };
         var verified = Serializer.Verify(message, verificationParameters);
 
@@ -262,6 +266,20 @@ internal class DefaultCwtValidator(
         return CwtValidationResult.Success(claims, verified, decryption);
     }
 
+    /// <summary>
+    /// Refuses validation parameters that state no usable policy, before the token is read.
+    /// </summary>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="parameters"/>, its valid algorithms or its valid issuers are <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// No valid algorithm or issuer is named, or a valid issuer is empty; no validation keys, callback that resolves
+    /// them or certificate chain policy is given; the certificate chain policy breaks the rule of
+    /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>; the clock skew is negative; the maximum lifetime is not
+    /// positive; valid audiences are given and none is named; or decryption keys are given with no valid content
+    /// encryption algorithm.
+    /// </exception>
     private static void CheckParameters(CwtValidationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -289,11 +307,20 @@ internal class DefaultCwtValidator(
                 );
         }
 
-        if (parameters.ValidationKeys is null && parameters.ResolveValidationKeysAsync is null)
+        if (
+            parameters.ValidationKeys is null
+            && parameters.ResolveValidationKeysAsync is null
+            && parameters.CertificateChainPolicy is null
+        )
             throw new ArgumentException(
-                "The validation keys, or a callback that resolves them, must be given.",
+                "The validation keys, a callback that resolves them, or a certificate chain policy must be given.",
                 nameof(parameters)
             );
+
+        CoseCertificateChainPolicy.ThrowIfUnsafe(
+            parameters.CertificateChainPolicy,
+            nameof(parameters)
+        );
 
         if (parameters.ClockSkew < TimeSpan.Zero)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));

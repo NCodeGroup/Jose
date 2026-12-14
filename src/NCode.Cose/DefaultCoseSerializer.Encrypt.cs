@@ -31,6 +31,7 @@ internal partial class DefaultCoseSerializer
     {
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(options);
+        EnsureNoCertificateHeaders(options);
 
         var (_, algorithm) = GetEncryptionBinding(credentials.Algorithm);
         if (
@@ -92,6 +93,7 @@ internal partial class DefaultCoseSerializer
     {
         ArgumentNullException.ThrowIfNull(recipients);
         ArgumentNullException.ThrowIfNull(options);
+        EnsureNoCertificateHeaders(options);
 
         var (_, algorithm) = GetEncryptionBinding(recipients.ContentAlgorithm);
         var algorithms = GetRecipientAlgorithms(recipients);

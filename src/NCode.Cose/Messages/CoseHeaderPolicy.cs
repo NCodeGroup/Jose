@@ -255,6 +255,26 @@ internal static class CoseHeaderPolicy
                     throw Invalid("A kid, IV or Partial IV parameter is not a byte string.");
 
                 break;
+            // RFC 9360 §2; see ADR-1654.
+            case CoseHeaderLabels.X509Chain:
+                if (!CoseX509Headers.IsChain(value))
+                    throw Invalid(
+                        "The x5chain parameter is neither a byte string nor an array of two or more byte strings."
+                    );
+
+                break;
+            case CoseHeaderLabels.X509Thumbprint:
+                if (!CoseX509Headers.IsThumbprint(value))
+                    throw Invalid(
+                        "The x5t parameter is not an array of a hash algorithm and a byte string."
+                    );
+
+                break;
+            case CoseHeaderLabels.X509Url:
+                if (!value.TryGetTextString(out _))
+                    throw Invalid("The x5u parameter is not text.");
+
+                break;
         }
     }
 }

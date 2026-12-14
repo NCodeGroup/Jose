@@ -240,8 +240,15 @@ internal static class CoseCertificateResolver
         DateTimeOffset verificationTime
     )
     {
-        var chainPolicy = CopyPolicy(certificates, policy, verificationTime);
-        return [chainPolicy];
+        // The first build checks no revocation and neither downloads a certificate, so no certificate in the message
+        // makes the build fetch an address before its chain has built to the caller's anchors (ADR-1654 decision 3).
+        var offline = CopyPolicy(certificates, policy, verificationTime);
+        offline.RevocationMode = X509RevocationMode.NoCheck;
+        if (policy.RevocationMode == X509RevocationMode.NoCheck)
+            return [offline];
+
+        var revocation = CopyPolicy(certificates, policy, verificationTime);
+        return [offline, revocation];
     }
 
     /// <summary>
@@ -261,6 +268,7 @@ internal static class CoseCertificateResolver
         var chainPolicy = policy.Clone();
         chainPolicy.VerificationTime = verificationTime.UtcDateTime;
         chainPolicy.VerificationTimeIgnored = false;
+        chainPolicy.DisableCertificateDownloads = true;
         for (var index = 1; index < certificates.Count; index++)
             chainPolicy.ExtraStore.Add(certificates[index]);
 

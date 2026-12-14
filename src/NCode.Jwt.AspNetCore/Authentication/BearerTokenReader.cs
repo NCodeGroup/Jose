@@ -6,7 +6,7 @@ using Microsoft.Extensions.Primitives;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// RFC 6750 §2.1, RFC 9110 §11.1 and RFC 9449 §7.1; see ADR-1622 decision 5 and ADR-1640 decision 3.
+// RFC 6750 §2.1, RFC 9110 §11.1 and §11.4, and RFC 9449 §7.1; see ADR-1622 decision 5, ADR-1640 decision 3 and ADR-1660.
 /// <summary>
 /// Reads the bearer token of the <c>Authorization</c> header values of a request.
 /// </summary>

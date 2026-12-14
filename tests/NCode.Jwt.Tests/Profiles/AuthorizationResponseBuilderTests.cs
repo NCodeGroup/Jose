@@ -1,15 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -37,77 +34,6 @@ public sealed class AuthorizationResponseBuilderTests
             [AuthorizationParameterNames.Code] = Code,
             [AuthorizationParameterNames.State] = State,
         };
-
-    /// <summary>
-    /// Creates an HMAC key of 32 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateSigningKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-
-    /// <summary>
-    /// Creates a key of 32 random bytes, to encrypt with <c>dir</c> and <c>A256GCM</c>.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateEncryptionKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "aes-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-
-    /// <summary>
-    /// Creates <c>HS256</c> credentials over a key.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to sign with.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider, SecretKey key)
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                out var algorithm
-            )
-        );
-        return new JoseSigningCredentials(key, algorithm);
-    }
-
-    /// <summary>
-    /// Creates credentials that encrypt with <c>dir</c> and <c>A256GCM</c> over a key.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to encrypt with.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseEncryptionCredentials CreateEncryptionCredentials(
-        ServiceProvider provider,
-        SecretKey key
-    )
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
-                out var direct
-            )
-        );
-        Assert.True(
-            algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
-                out var aes256Gcm
-            )
-        );
-        return new JoseEncryptionCredentials(key, direct, aes256Gcm);
-    }
 
     /// <summary>
     /// Creates a builder over <c>HS256</c> credentials and the response parameters of the example.
@@ -178,7 +104,7 @@ public sealed class AuthorizationResponseBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AuthorizationResponseBuilder(
@@ -203,7 +129,7 @@ public sealed class AuthorizationResponseBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new AuthorizationResponseBuilder(
@@ -222,7 +148,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Constructor_WhenTheResponseParametersAreNull_ThrowsArgumentNullException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new AuthorizationResponseBuilder(credentials, Issuer, ClientId, UtcNow, null!)
@@ -235,7 +161,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Constructor_WhenTheResponseParametersAreEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var responseParameters = new Dictionary<string, object>();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -264,7 +190,7 @@ public sealed class AuthorizationResponseBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var responseParameters = new Dictionary<string, object> { [claimName] = "other-value" };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -287,7 +213,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Constructor_WhenAParameterNameIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var responseParameters = new Dictionary<string, object> { [""] = "value" };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -310,7 +236,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Constructor_WhenAParameterValueIsNull_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var responseParameters = new Dictionary<string, object>
         {
             [AuthorizationParameterNames.State] = null!,
@@ -336,7 +262,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Constructor_WhenTheParametersChangeAfterwards_KeepsTheGivenValues()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var responseParameters = CreateResponseParameters();
         var builder = new AuthorizationResponseBuilder(
             credentials,
@@ -361,7 +287,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenCalled_SetsTheJwtType()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -372,7 +298,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenCalled_KeepsTheEncoderFromAddingTimes()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -383,7 +309,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenCalled_SetsNoNotBefore()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -394,7 +320,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenCalled_SetsTheServerAsIssuer()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -405,7 +331,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenCalled_SetsTheClientAsTheSoleAudience()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -416,7 +342,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenCalled_WritesTheResponseParametersAndNothingElse()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -430,7 +356,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenNoLifetimeIsSet_ExpiresFiveMinutesAfterIssue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -442,7 +368,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenTheLifetimeIsSet_ExpiresAfterIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AuthorizationResponseBuilder(
             credentials,
             Issuer,
@@ -467,7 +393,7 @@ public sealed class AuthorizationResponseBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AuthorizationResponseBuilder(
             credentials,
             Issuer,
@@ -488,7 +414,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenTheResponseExpiresAtTheLargestTime_SetsExpiresToMaxValue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var builder = new AuthorizationResponseBuilder(
             credentials,
@@ -510,7 +436,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenTheResponseWouldExpireOneTickPastTheLargestTime_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var lifetime = DateTimeOffset.MaxValue - issuedAt + TimeSpan.FromTicks(1);
         var builder = new AuthorizationResponseBuilder(
@@ -533,7 +459,7 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenNoEncryptionCredentialsAreSet_LeavesTheResponseSignedOnly()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -544,11 +470,8 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenTheEncryptionCredentialsAreSet_PassesThemOn()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
-        var encryptionCredentials = CreateEncryptionCredentials(
-            provider,
-            CreateEncryptionKey(provider)
-        );
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var encryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(provider);
         var builder = new AuthorizationResponseBuilder(
             credentials,
             Issuer,
@@ -569,8 +492,8 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenSignedAndValidated_ExposesTheCodeAndTheState()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateSigningKey(provider);
-        var builder = CreateBuilder(CreateCredentials(provider, key));
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider, key));
 
         var result = await EncodeAndValidateAsync(
             provider,
@@ -588,9 +511,9 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenSignedThenEncryptedAndValidated_ExposesTheCodeAndTheState()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateSigningKey(provider);
-        var encryptionKey = CreateEncryptionKey(provider);
-        var credentials = CreateCredentials(provider, key);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var encryptionKey = ProfileTestKeys.CreateEncryptionKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var builder = new AuthorizationResponseBuilder(
             credentials,
             Issuer,
@@ -599,7 +522,10 @@ public sealed class AuthorizationResponseBuilderTests
             CreateResponseParameters()
         )
         {
-            EncryptionCredentials = CreateEncryptionCredentials(provider, encryptionKey),
+            EncryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(
+                provider,
+                encryptionKey
+            ),
         };
 
         var result = await EncodeAndValidateAsync(
@@ -619,8 +545,8 @@ public sealed class AuthorizationResponseBuilderTests
     public async Task Build_WhenAnErrorResponseIsSignedAndValidated_ExposesTheError()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateSigningKey(provider);
-        var credentials = CreateCredentials(provider, key);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var responseParameters = new Dictionary<string, object>
         {
             [AuthorizationParameterNames.Error] = "access_denied",

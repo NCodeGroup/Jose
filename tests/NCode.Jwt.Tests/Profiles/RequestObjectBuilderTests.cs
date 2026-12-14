@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
@@ -9,8 +8,6 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -40,77 +37,6 @@ public sealed class RequestObjectBuilderTests
             ["nonce"] = "n-0S6_WzA2Mj",
             ["max_age"] = 86400,
         };
-
-    /// <summary>
-    /// Creates an HMAC key of 32 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateSigningKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-
-    /// <summary>
-    /// Creates a key of 32 random bytes, to encrypt with <c>dir</c> and <c>A256GCM</c>.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateEncryptionKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "aes-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-
-    /// <summary>
-    /// Creates <c>HS256</c> credentials over a key.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to sign with.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider, SecretKey key)
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                out var algorithm
-            )
-        );
-        return new JoseSigningCredentials(key, algorithm);
-    }
-
-    /// <summary>
-    /// Creates credentials that encrypt with <c>dir</c> and <c>A256GCM</c> over a key.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to encrypt with.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseEncryptionCredentials CreateEncryptionCredentials(
-        ServiceProvider provider,
-        SecretKey key
-    )
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
-                out var direct
-            )
-        );
-        Assert.True(
-            algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
-                out var aes256Gcm
-            )
-        );
-        return new JoseEncryptionCredentials(key, direct, aes256Gcm);
-    }
 
     /// <summary>
     /// Creates a builder over <c>HS256</c> credentials and the request parameters of the example.
@@ -181,7 +107,7 @@ public sealed class RequestObjectBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new RequestObjectBuilder(
@@ -206,7 +132,7 @@ public sealed class RequestObjectBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new RequestObjectBuilder(
@@ -225,7 +151,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Constructor_WhenTheRequestParametersAreNull_ThrowsArgumentNullException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new RequestObjectBuilder(credentials, ClientId, ServerIssuer, UtcNow, null!)
@@ -247,7 +173,7 @@ public sealed class RequestObjectBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var requestParameters = new Dictionary<string, object> { [claimName] = "other-value" };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -268,7 +194,7 @@ public sealed class RequestObjectBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var requestParameters = new Dictionary<string, object>
         {
             [parameterName] = "https://client.example.org/request.jwt",
@@ -288,7 +214,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Constructor_WhenAParameterNameIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var requestParameters = new Dictionary<string, object> { [""] = "value" };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -305,7 +231,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Constructor_WhenAParameterValueIsNull_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var requestParameters = new Dictionary<string, object>
         {
             [AuthorizationParameterNames.State] = null!,
@@ -325,7 +251,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Constructor_WhenTheParametersChangeAfterwards_KeepsTheGivenValues()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var requestParameters = CreateRequestParameters();
         var builder = new RequestObjectBuilder(
             credentials,
@@ -350,7 +276,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenCalled_SetsTheAuthorizationRequestType()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -361,7 +287,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenCalled_SetsTheClientAsIssuerAndClientId()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -374,7 +300,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenCalled_SetsTheServerIssuerAsTheSoleAudience()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -385,7 +311,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenCalled_WritesTheRequestParameters()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -410,7 +336,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenNoLifetimeIsSet_ExpiresFiveMinutesAfterIssue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -423,7 +349,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheLifetimeIsSet_ExpiresAfterIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new RequestObjectBuilder(
             credentials,
             ClientId,
@@ -448,7 +374,7 @@ public sealed class RequestObjectBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new RequestObjectBuilder(
             credentials,
             ClientId,
@@ -469,7 +395,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheRequestObjectExpiresAtTheLargestTime_SetsExpiresToMaxValue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var builder = new RequestObjectBuilder(
             credentials,
@@ -491,7 +417,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheRequestObjectWouldExpireOneTickPastTheLargestTime_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var lifetime = DateTimeOffset.MaxValue - issuedAt + TimeSpan.FromTicks(1);
         var builder = new RequestObjectBuilder(
@@ -514,7 +440,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenNoTokenIdIsSet_WritesSixteenRandomBytes()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -530,7 +456,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenCalledTwice_WritesAnotherTokenId()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var first = builder.Build();
         var second = builder.Build();
@@ -547,7 +473,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheTokenIdIsSet_WritesIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new RequestObjectBuilder(
             credentials,
             ClientId,
@@ -569,7 +495,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheTokenIdIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new RequestObjectBuilder(
             credentials,
             ClientId,
@@ -590,7 +516,7 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenNoEncryptionCredentialsAreSet_LeavesTheRequestObjectSignedOnly()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
 
         var parameters = builder.Build();
 
@@ -601,11 +527,8 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheEncryptionCredentialsAreSet_PassesThemOn()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider, CreateSigningKey(provider));
-        var encryptionCredentials = CreateEncryptionCredentials(
-            provider,
-            CreateEncryptionKey(provider)
-        );
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var encryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(provider);
         var builder = new RequestObjectBuilder(
             credentials,
             ClientId,
@@ -626,8 +549,8 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenSigned_ValidatesUnderTheRequestObjectProfile()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateSigningKey(provider);
-        var builder = CreateBuilder(CreateCredentials(provider, key));
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider, key));
 
         var result = await EncodeAndValidateAsync(
             provider,
@@ -643,9 +566,9 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenSignedThenEncrypted_ValidatesUnderTheRequestObjectProfile()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateSigningKey(provider);
-        var encryptionKey = CreateEncryptionKey(provider);
-        var credentials = CreateCredentials(provider, key);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var encryptionKey = ProfileTestKeys.CreateEncryptionKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var builder = new RequestObjectBuilder(
             credentials,
             ClientId,
@@ -654,7 +577,10 @@ public sealed class RequestObjectBuilderTests
             CreateRequestParameters()
         )
         {
-            EncryptionCredentials = CreateEncryptionCredentials(provider, encryptionKey),
+            EncryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(
+                provider,
+                encryptionKey
+            ),
         };
 
         var result = await EncodeAndValidateAsync(
@@ -672,8 +598,8 @@ public sealed class RequestObjectBuilderTests
     public async Task Build_WhenTheCallerAddsTheReplayRequirementAndAMaximumLifetime_RefusesTheSecondPresentation()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateSigningKey(provider);
-        var builder = CreateBuilder(CreateCredentials(provider, key));
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider, key));
         var token = await provider
             .GetRequiredService<IJwtEncoder>()
             .EncodeAsync(builder.Build(), CancellationToken.None);

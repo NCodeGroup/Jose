@@ -57,7 +57,11 @@ public static class RequestObjectProfileExtensions
         /// <see cref="JwtValidationFailureCodes.AlgorithmNotPermitted"/>. The method adds no replay requirement and
         /// sets no key: the caller sets the client's keys with <c>UseValidationKeys</c>, its own decryption keys with
         /// <c>UseDecryptionKeys</c> for an encrypted request object, and adds <c>ValidateTokenReplay()</c> to make a
-        /// request object count once.
+        /// request object count once. The caller lists the signature algorithms too: an HMAC algorithm, such as
+        /// <c>HS256</c>, verifies the request object with a key the authorization server shares with the client, such
+        /// as one made from its client secret (<c>OpenID Connect Core 1.0</c> §10.1), and whoever else holds that key
+        /// can write a request object, so the list holds one only for a confidential client whose secret only it and
+        /// the server hold.
         /// </summary>
         /// <param name="clientId">The <c>client_id</c> of the authorization request, which the <c>iss</c> and
         /// <c>client_id</c> claims of the request object must both hold.</param>

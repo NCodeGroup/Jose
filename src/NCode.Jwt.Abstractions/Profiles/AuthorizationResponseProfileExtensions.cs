@@ -31,7 +31,10 @@ public static class AuthorizationResponseProfileExtensions
         /// authorization server's keys with <c>UseValidationKeys</c> and, for an encrypted response, its own
         /// decryption keys with <c>UseDecryptionKeys</c>. After a valid response, <c>GetCode()</c>, <c>GetState()</c>
         /// and <c>GetAuthorizationParameter</c> read its parameters, and the caller compares the <c>state</c> with
-        /// the one it sent.
+        /// the one it sent. The caller lists the signature algorithms too: an HMAC algorithm, such as <c>HS256</c>,
+        /// verifies the response with a key the client shares with the authorization server, such as one made from
+        /// its client secret (JARM §2.2), and whoever else holds that key can write a response, so the list holds one
+        /// only for a confidential client whose secret only it and the server hold.
         /// </summary>
         /// <param name="issuer">The issuer identifier of the authorization server that issued the response, which the
         /// <c>iss</c> claim must name.</param>

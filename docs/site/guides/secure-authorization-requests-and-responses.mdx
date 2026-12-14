@@ -65,6 +65,7 @@ A refused response fails with `invalid_token_type` for a `typ` other than none o
 ## Pitfalls
 
 - Set `ValidSignatureAlgorithms` before you call `ValidateRequestObject` or `ValidateAuthorizationResponse`: each throws `ArgumentException` when the list is `null` or empty, and for an empty client identifier or issuer identifier; `ValidateRequestObject` also throws for a `MaxLifetime` that isn't positive.
+- List an HMAC algorithm, such as `HS256`, only for a confidential client whose secret only it and the server hold: JARM §2.2 and OpenID Connect Core §10.1 let a key made from the client secret sign a response or a request object, and whoever else holds that secret can write either. A public client lists only asymmetric algorithms, such as `ES256` or `PS256`, and so does every deployment under the OpenID FAPI security profiles.
 - Verify a request object with the keys of the client its `client_id` parameter names, never with every client's.
 - `ValidateTokenReplay()` needs an `exp`: set `MaxLifetime` before you add it to make each request object count once.
 - Compare the response's `state` with the one you sent before you use its `code`: the profile checks who wrote the response, not which request it answers.

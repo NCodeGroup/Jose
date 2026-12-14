@@ -40,15 +40,15 @@ A token typed as another kind of JWT fails with `invalid_token_type`, so an acce
 | `invalid_lifetime` | Has no `exp` or no `iat` |
 | `missing_required_claim` | Has no `sub`, or one that is `null` or empty |
 | `invalid_nonce` | Has no `nonce`, or another, when you set `Nonce` |
-| `invalid_auth_time` | Has no `auth_time`, or one older than `MaxAge` allows |
+| `invalid_auth_time` | Has no `auth_time`, a `null` one, or one older than `MaxAge` allows |
 | `invalid_acr` | Has no `acr`, or one you don't accept, when you set `AcceptedAcrValues` |
 | `invalid_at_hash` | Has an `at_hash` of another access token, or none when you require it |
 | `invalid_c_hash` | Has a `c_hash` of another code, or none when you require it |
-| `invalid_claim` | Has an `azp`, `at_hash` or `c_hash` that isn't a JSON string, or an `auth_time` that isn't a NumericDate |
+| `invalid_claim` | Has an `azp`, `at_hash` or `c_hash` that isn't a JSON string, `null` included, or an `auth_time` that isn't a NumericDate |
 | `algorithm_not_permitted` | Is signed with an algorithm you don't list |
 
 ## Pitfalls
 
-- Set `ValidSignatureAlgorithms` before you call `ValidateIdToken`: it throws `ArgumentException` when the list is `null` or empty, and for an empty option value, a negative `MaxAge`, or a required hash without the value it covers.
+- Set `ValidSignatureAlgorithms` before you call `ValidateIdToken`: it throws `ArgumentException` when the list is `null` or empty, and for an empty option value, a `null` or empty entry in `AcceptedAcrValues` or `TrustedAudiences`, a negative `MaxAge`, or a required hash without the value it covers.
 - A profile keeps no state. Keep the `nonce` you sent until the ID token arrives, then discard it, so a replayed ID token fails the `nonce` check.
 - The profile reports a failure code, never a protocol's error, and asks for no new authentication: when `auth_time` is too old, start a new authentication request.

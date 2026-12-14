@@ -1684,7 +1684,7 @@
         "namespace NCode.Jwt.Validation;",
         "public sealed record TokenHashRequirement"
       ],
-      "summary": "A requirement that asserts a token hash claim, such as `at_hash` or `c_hash`, is the hash of `Value` with the hash function of the token's `alg` (OpenID Connect Core 1.0 §3.1.3.6 and §3.3.2.10). Another value, or a missing claim when `RequireClaim` is set, fails with `FailureCode`; a non-string claim with `InvalidClaim`.",
+      "summary": "A requirement that asserts a token hash claim, such as `at_hash` or `c_hash`, is the hash of `Value` with the hash function of the token's `alg` (OpenID Connect Core 1.0 §3.1.3.6 and §3.3.2.10). Another value, or a missing claim unless `RequireClaim` is `false`, fails with `FailureCode`; a claim that isn't a JSON string, `null` included, with `InvalidClaim`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

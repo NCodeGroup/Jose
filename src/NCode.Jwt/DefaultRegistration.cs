@@ -28,8 +28,9 @@ public static class DefaultRegistration
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
-        /// Registers the JSON Web Token (JWT) encoder, validator, and built-in validation handlers, layered on the
-        /// <see cref="JoseLibrary"/>.
+        /// Registers the JSON Web Token (JWT) encoder, validator, built-in validation handlers and
+        /// <see cref="IX509ChainKeyResolver"/>, which takes a token's key from its <c>x5c</c> certificate chain, layered
+        /// on the <see cref="JoseLibrary"/>.
         /// </summary>
         /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddJwtLibrary()
@@ -51,6 +52,8 @@ public static class DefaultRegistration
                 DefaultClaimsIdentityFactory
             >();
             serviceCollection.TryAddSingleton<IJwtValidator, DefaultJwtValidator>();
+            // The x5c key resolver serves any JWT, an SD-JWT's issuer-signed JWT included. See ADR-1677.
+            serviceCollection.TryAddSingleton<IX509ChainKeyResolver, DefaultX509ChainKeyResolver>();
             serviceCollection.TryAddSingleton<
                 IJwtStatusListTokenReader,
                 DefaultJwtStatusListTokenReader

@@ -30,9 +30,10 @@ For the Token Status List, `StatusListTokenBuilder` and `ValidateStatusListToken
 in JWT form and `IJwtStatusListTokenReader` reads its list, and `ValidateTokenStatus` adds `TokenStatusRequirement`,
 which refuses a token whose status in its list isn't accepted.
 
-For a key from an `x5c` certificate chain, `X509ChainIssuer` holds the end-entity certificate's subject and URI names
-that the key resolution records, and `X509ChainIssuerRequirement` binds the token's `iss` to one of those names;
-`UseX509CertificateChain` of `NCode.Jwt.SdJwt` adds it.
+For a key from an `x5c` certificate chain, `UseX509CertificateChain` takes the key through an `IX509ChainKeyResolver`
+once the chain builds to the trust anchors you name, `X509ChainIssuer` holds the end-entity certificate's subject and
+URI names that the resolver records, and `X509ChainIssuerRequirement`, which `UseX509CertificateChain` adds, binds the
+token's `iss` to one of those names.
 
 ## Registration
 
@@ -51,5 +52,7 @@ implementations. `UseValidationKeys`, `UseDecryptionKeys` and `AddRequirement` b
   JWTs are validated only as signed tokens by requirements and handlers under the caller's stated policy.
 - [ADR-1643](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md):
   a token profile is one validation extension method and one encoding builder.
+- [ADR-1677](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1677-the-x5c-key-resolver-is-a-service-of-the-jwt-library-that-addjwtlibrary-registers.md):
+  the x5c key resolver is a service of the JWT library that AddJwtLibrary registers.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

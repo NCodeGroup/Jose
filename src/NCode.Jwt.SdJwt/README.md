@@ -13,9 +13,10 @@ key from an `x5c` chain built to the trust anchors you name.
 ## Registration
 
 `builder.AddSdJwt()`, or `builder.AddSdJwt(options => …)` to configure `SdJwtOptions`, extends the
-`IServiceBuilder<JwtLibrary>` that `AddJwtLibrary()` returns. It registers `ISdJwtIssuer`, `ISdJwtHolder`,
-`ISdJwtVerifier` and `IX509ChainKeyResolver`, the `sha-256`, `sha-384` and `sha-512` digest algorithms and the `jwk`
-confirmation-key resolver, with options validated when the host starts. It is safe to call more than once.
+`IServiceBuilder<JwtLibrary>` that `AddJwtLibrary()` returns. It registers `ISdJwtIssuer`, `ISdJwtHolder` and
+`ISdJwtVerifier`, the `sha-256`, `sha-384` and `sha-512` digest algorithms and the `jwk` confirmation-key resolver,
+with options validated when the host starts. It is safe to call more than once. The `IX509ChainKeyResolver` that
+`UseX509CertificateChain` takes for an issuer's `x5c` chain is the one `AddJwtLibrary()` registers.
 
 ## Related Packages
 

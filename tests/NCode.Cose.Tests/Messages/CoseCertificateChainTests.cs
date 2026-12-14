@@ -1,0 +1,224 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography.X509Certificates;
+using NCode.Cose.Algorithms;
+using NCode.Cose.Messages;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cose.Tests.Messages;
+
+public sealed class CoseCertificateChainTests : IDisposable
+{
+    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
+
+    private CoseTestCertificates Certificates { get; } = new();
+
+    public void Dispose() => Certificates.Dispose();
+
+    private async ValueTask<byte[]> SignAsync(
+        CoseTestHost host,
+        X509Certificate2 leaf,
+        CoseCertificateHeaders certificateHeaders,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = Certificates.CreateSigningKey(host.KeyFactory, leaf);
+        return await host.Serializer.EncodeSign1Async(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.Es256),
+            new CoseEncodingOptions { CertificateHeaders = certificateHeaders },
+            cancellationToken
+        );
+    }
+
+    private static byte[][] Chain(CoseValue value) =>
+        CoseX509Headers.ReadChain(value).Select(certificate => certificate.ToArray()).ToArray();
+
+    private static byte[] Encoded(CoseValue value) => value.EncodedValue.ToArray();
+
+    #region EncodeSign1Async Tests
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenAProtectedChainIsAsked_WritesTheChainProtected()
+    {
+        await using var host = new CoseTestHost();
+
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+
+        var info = host.Serializer.Inspect(message, null);
+        Assert.Equal(
+            Certificates.ChainOf(Certificates.Leaf),
+            Chain(info.ProtectedHeaders[CoseHeaderLabels.X509Chain])
+        );
+        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256));
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenAnUnprotectedChainIsAsked_ProtectsItWithItsThumbprint()
+    {
+        await using var host = new CoseTestHost();
+
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.UnprotectedChain,
+            CancellationToken.None
+        );
+
+        var info = host.Serializer.Inspect(message, null);
+        var expected = CoseX509Headers.CreateThumbprint(Certificates.Leaf.RawData);
+        Assert.Equal(
+            Certificates.ChainOf(Certificates.Leaf),
+            Chain(info.UnprotectedHeaders[CoseHeaderLabels.X509Chain])
+        );
+        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
+        Assert.Equal(
+            Encoded(expected),
+            Encoded(info.ProtectedHeaders[CoseHeaderLabels.X509ThumbprintSha256])
+        );
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenAThumbprintIsAsked_WritesTheThumbprintAlone()
+    {
+        await using var host = new CoseTestHost();
+
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.Thumbprint,
+            CancellationToken.None
+        );
+
+        var info = host.Serializer.Inspect(message, null);
+        Assert.True(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256));
+        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
+        Assert.False(info.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenTheKeyHasOneCertificate_WritesAByteString()
+    {
+        await using var host = new CoseTestHost();
+        var key = host.KeyFactory.Create(new KeyMetadata(), Certificates.SelfIssuedLeaf);
+
+        var message = await host.Serializer.EncodeSign1Async(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.Es256),
+            new CoseEncodingOptions { CertificateHeaders = CoseCertificateHeaders.ProtectedChain },
+            CancellationToken.None
+        );
+
+        var info = host.Serializer.Inspect(message, null);
+        var value = info.ProtectedHeaders[CoseHeaderLabels.X509Chain];
+        Assert.True(value.TryGetByteString(out var certificate));
+        Assert.Equal(Certificates.SelfIssuedLeaf.RawData, certificate.ToArray());
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenTheKeyCarriesNoCertificate_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSign1Async(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.Es256),
+                new CoseEncodingOptions
+                {
+                    CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+                },
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
+    public async Task EncodeSign1Async_WhenTheCallerSetsX5chain_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+        var options = new CoseEncodingOptions
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+            ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                [CoseHeaderLabels.X509Chain] = CoseValue.FromByteString([0x01]),
+            },
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSign1Async(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.Es256),
+                options,
+                CancellationToken.None
+            )
+        );
+    }
+
+    #endregion
+
+    #region EncodeSignAsync Tests
+
+    [Fact]
+    public async Task EncodeSignAsync_WhenASignerAsksForItsChain_WritesItInTheSignature()
+    {
+        await using var host = new CoseTestHost();
+        var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+        var signer = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256))
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+        };
+
+        var message = await host.Serializer.EncodeSignAsync(
+            Content,
+            [signer],
+            new CoseEncodingOptions(),
+            CancellationToken.None
+        );
+
+        var info = host.Serializer.Inspect(message, null);
+        var signature = Assert.Single(info.Signatures);
+        Assert.Equal(
+            Certificates.ChainOf(Certificates.Leaf),
+            Chain(signature.ProtectedHeaders[CoseHeaderLabels.X509Chain])
+        );
+        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
+        Assert.False(info.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
+    }
+
+    [Fact]
+    public async Task EncodeSignAsync_WhenTheBodyAsksForAChain_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+        var signer = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSignAsync(
+                Content,
+                [signer],
+                new CoseEncodingOptions
+                {
+                    CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+                },
+                CancellationToken.None
+            )
+        );
+    }
+
+    #endregion
+}

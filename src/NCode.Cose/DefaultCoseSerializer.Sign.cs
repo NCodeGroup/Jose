@@ -39,6 +39,13 @@ internal partial class DefaultCoseSerializer
             credentials.SecretKey,
             credentials.Algorithm.Identifier
         );
+        AddCertificateHeaders(
+            protectedHeaders,
+            unprotectedHeaders,
+            credentials.SecretKey,
+            options.CertificateHeaders,
+            nameof(options)
+        );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 
         var structure = CoseStructures.Sign1(
@@ -80,6 +87,7 @@ internal partial class DefaultCoseSerializer
     {
         ArgumentNullException.ThrowIfNull(signers);
         ArgumentNullException.ThrowIfNull(options);
+        EnsureNoCertificateHeaders(options);
 
         if (signers.Count == 0)
             throw new ArgumentException(
@@ -113,6 +121,13 @@ internal partial class DefaultCoseSerializer
                 signer.UnprotectedHeaders,
                 credentials.SecretKey,
                 credentials.Algorithm.Identifier
+            );
+            AddCertificateHeaders(
+                protectedHeaders,
+                unprotectedHeaders,
+                credentials.SecretKey,
+                signer.CertificateHeaders,
+                nameof(signers)
             );
             var signatureProtected = CborMapWriter.EncodeProtected(protectedHeaders);
             var structure = CoseStructures.Signature(

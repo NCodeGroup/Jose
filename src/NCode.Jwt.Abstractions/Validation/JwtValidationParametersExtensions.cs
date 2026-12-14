@@ -175,6 +175,8 @@ public static class JwtValidationParametersExtensions
         /// are valid (capturing the current <see cref="JwtValidationParameters.ClockSkew"/>).
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
         public JwtValidationParameters ValidateTokenLifeTime() =>
             parameters.ValidateTokenLifeTime(static _ => { });
 
@@ -184,12 +186,27 @@ public static class JwtValidationParametersExtensions
         /// </summary>
         /// <param name="configureOptions">A callback to configure validation options.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="configureOptions"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">The options set a
+        /// <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/> of zero or less.</exception>
         public JwtValidationParameters ValidateTokenLifeTime(
             Action<ValidateTokenLifeTimeOptions> configureOptions
         )
         {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(configureOptions);
+
             var options = new ValidateTokenLifeTimeOptions();
             configureOptions(options);
+
+            // See ADR-1671 decision 2.
+            if (options.MaxLifetime <= TimeSpan.Zero)
+                throw new ArgumentException(
+                    "The maximum lifetime must be positive.",
+                    nameof(configureOptions)
+                );
+
             var requirement = new TokenLifetimeRequirement(
                 options.RequireExpirationTime,
                 parameters.ClockSkew

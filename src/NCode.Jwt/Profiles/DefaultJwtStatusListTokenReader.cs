@@ -38,7 +38,7 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxDecompressedSizeBytes, 1);
 
-        if (!parameters.Requirements.OfType<StatusListTokenRequirement>().Any())
+        if (!HasStatusListProfile(parameters))
         {
             throw new ArgumentException(
                 "Apply ValidateStatusListToken to the parameters of the status list token.",
@@ -124,21 +124,33 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
     /// <see cref="TimeSpan"/> can hold.</exception>
     private static TimeSpan? ReadTimeToLive(JsonElement payload)
     {
-        if (!payload.TryGetProperty(JoseClaimNames.Payload.Ttl, out var ttl))
-            return null;
-
-        if (
-            !ttl.TryGetWholeInt64(out var seconds)
-            || !StatusListToken.TryGetTimeToLive(seconds, out var timeToLive)
-        )
+        if (!JwtStatusListClaims.TryReadTimeToLive(payload, out var timeToLive))
         {
-            throw new StatusListException("The 'ttl' claim of the status list token is not valid.")
+            throw new StatusListException(JwtStatusListClaims.InvalidTimeToLiveReason)
             {
                 FailureCode = JwtValidationFailureCodes.InvalidClaim,
             };
         }
 
         return timeToLive;
+    }
+
+    /// <summary>
+    /// Determines whether the parameters hold a <see cref="StatusListTokenRequirement"/>, the mark that the status
+    /// list token profile was applied.
+    /// </summary>
+    /// <param name="parameters">The parameters whose requirements are searched.</param>
+    /// <returns><see langword="true"/> when a requirement is a <see cref="StatusListTokenRequirement"/>; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool HasStatusListProfile(JwtValidationParameters parameters)
+    {
+        foreach (var requirement in parameters.Requirements)
+        {
+            if (requirement is StatusListTokenRequirement)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -162,28 +174,18 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             };
         }
 
-        if (!statusList.TryGetPropertyWholeInt32(StatusListMemberNames.Bits, out var bits))
-        {
-            throw new StatusListException(
-                "The 'bits' member of the 'status_list' claim is not valid."
-            )
-            {
-                FailureCode = StatusListFailureCodes.InvalidStatusList,
-            };
-        }
-
         if (
-            !statusList.TryGetProperty(StatusListMemberNames.Lst, out var lstElement)
-            || lstElement.ValueKind != JsonValueKind.String
-            || lstElement.GetString() is not { } lst
-            || !BinaryTextEncoding.IsValid(lst, BinaryTextFormat.Base64UrlStrict)
+            !JwtStatusListClaims.TryReadStatusList(
+                statusList,
+                out var bits,
+                out var lst,
+                out var failureReason
+            )
         )
         {
-            throw new StatusListException(
-                "The 'lst' member of the 'status_list' claim is not a base64url string."
-            )
+            throw new StatusListException(failureReason)
             {
-                FailureCode = StatusListFailureCodes.InvalidStatusList,
+                FailureCode = JwtValidationFailureCodes.InvalidStatusList,
             };
         }
 

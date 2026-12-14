@@ -15,6 +15,10 @@ token (OpenID Connect Core 1.0 §3.1.3.7). `ClientAssertionBuilder` and `Validat
 JWT client assertion (RFC 7523 as RFC 10070 updates it), which a client sends with the `client_assertion_type`
 `ClientAssertionTypes.JwtBearer`.
 
+For the Token Status List, `StatusListTokenBuilder` and `ValidateStatusListToken` issue and validate a status list token
+in JWT form and `IJwtStatusListTokenReader` reads its list, and `ValidateTokenStatus` adds `TokenStatusRequirement`,
+which refuses a token whose status in its list isn't accepted.
+
 ## Registration
 
 The package holds contracts only and registers nothing: `AddJwtLibrary()` from `NCode.Jwt` registers their

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
 using NCode.Secrets;
@@ -109,9 +110,35 @@ internal partial class DefaultCoseSerializer
         ParsedCoseLayer layer,
         CoseAlgorithmBinding binding,
         CoseVerificationParameters parameters
+    ) =>
+        SelectSignatureKeys(
+            layer,
+            binding,
+            parameters.CertificateChainPolicy,
+            parameters.Keys,
+            parameters.ClockSkew
+        );
+
+    /// <summary>
+    /// Selects the keys that may verify a signature layer: the key of its end-entity certificate when there is a
+    /// certificate chain policy and the layer carries an <c>x5chain</c> parameter, otherwise the given keys.
+    /// </summary>
+    /// <param name="layer">The signature layer.</param>
+    /// <param name="binding">The layer's signature algorithm.</param>
+    /// <param name="chainPolicy">The policy that builds the layer's certificate chain, or <c>null</c>.</param>
+    /// <param name="keys">The keys the verifier trusts.</param>
+    /// <param name="clockSkew">The tolerance for the expiry of a key.</param>
+    /// <returns>The candidate keys.</returns>
+    /// <exception cref="CoseException">The layer's certificate chain fails.</exception>
+    private List<SecretKey> SelectSignatureKeys(
+        ParsedCoseLayer layer,
+        CoseAlgorithmBinding binding,
+        X509ChainPolicy? chainPolicy,
+        IReadOnlyCollection<SecretKey> keys,
+        TimeSpan clockSkew
     )
     {
-        if (parameters.CertificateChainPolicy is { } policy)
+        if (chainPolicy is { } policy)
         {
             var now = TimeProvider.GetUtcNow();
             var certificateKey = CoseCertificateResolver.Resolve(
@@ -125,6 +152,6 @@ internal partial class DefaultCoseSerializer
                 return [certificateKey];
         }
 
-        return SelectKeys(layer, binding, parameters, SecretKeyUses.Signature);
+        return SelectKeys(layer, binding, keys, SecretKeyUses.Signature, clockSkew);
     }
 }

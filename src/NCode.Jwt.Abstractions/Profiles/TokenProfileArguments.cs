@@ -23,6 +23,16 @@ internal static class TokenProfileArguments
     private const string EmptyAudienceMessage = "An audience is null or empty.";
 
     /// <summary>
+    /// The message of the exception thrown when no issuer is given.
+    /// </summary>
+    private const string NoIssuerMessage = "No issuer is given.";
+
+    /// <summary>
+    /// The message of the exception thrown when an issuer is <see langword="null"/> or empty.
+    /// </summary>
+    private const string EmptyIssuerMessage = "An issuer is null or empty.";
+
+    /// <summary>
     /// Throws when <paramref name="parameters"/> states no signature algorithm.
     /// </summary>
     /// <param name="parameters">The <see cref="JwtValidationParameters"/> a profile adds its requirements to.</param>
@@ -55,9 +65,34 @@ internal static class TokenProfileArguments
         ArgumentNullException.ThrowIfNull(validAudiences);
 
         string[] audiences = [.. validAudiences];
-        ThrowIfNoneOrAnyEmpty(audiences, nameof(validAudiences));
+        ThrowIfNoneOrAnyEmpty(
+            audiences,
+            nameof(validAudiences),
+            NoAudienceMessage,
+            EmptyAudienceMessage
+        );
 
         return audiences;
+    }
+
+    /// <summary>
+    /// Copies <paramref name="validIssuers"/> into an array and checks that it holds an issuer, none of them
+    /// <see langword="null"/> or empty.
+    /// </summary>
+    /// <param name="validIssuers">The issuers, the identifiers of the parties that issue the token.</param>
+    /// <returns>The issuers as an array.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="validIssuers"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="validIssuers"/> is empty or holds a <see langword="null"/> or empty issuer.
+    /// </exception>
+    public static string[] GetIssuers(IEnumerable<string> validIssuers)
+    {
+        ArgumentNullException.ThrowIfNull(validIssuers);
+
+        string[] issuers = [.. validIssuers];
+        ThrowIfNoneOrAnyEmpty(issuers, nameof(validIssuers), NoIssuerMessage, EmptyIssuerMessage);
+
+        return issuers;
     }
 
     /// <summary>
@@ -68,25 +103,33 @@ internal static class TokenProfileArguments
     /// <paramref name="audience"/> is empty or holds a <see langword="null"/> or empty audience.
     /// </exception>
     public static void ThrowIfAnyAudienceIsEmpty(StringValues audience) =>
-        ThrowIfNoneOrAnyEmpty(audience, nameof(audience));
+        ThrowIfNoneOrAnyEmpty(audience, nameof(audience), NoAudienceMessage, EmptyAudienceMessage);
 
     /// <summary>
-    /// Checks that <paramref name="audiences"/> holds an audience, none of them <see langword="null"/> or empty.
+    /// Checks that <paramref name="values"/> holds a value, none of them <see langword="null"/> or empty.
     /// </summary>
-    /// <param name="audiences">The audiences to check.</param>
+    /// <param name="values">The values to check, audiences or issuers.</param>
     /// <param name="paramName">The name of the parameter that holds them, which the exception names.</param>
+    /// <param name="noneMessage">The message of the exception thrown when <paramref name="values"/> is empty.</param>
+    /// <param name="emptyMessage">The message of the exception thrown when a value is <see langword="null"/> or
+    /// empty.</param>
     /// <exception cref="ArgumentException">
-    /// <paramref name="audiences"/> is empty or holds a <see langword="null"/> or empty audience.
+    /// <paramref name="values"/> is empty or holds a <see langword="null"/> or empty value.
     /// </exception>
-    private static void ThrowIfNoneOrAnyEmpty(IReadOnlyList<string?> audiences, string paramName)
+    private static void ThrowIfNoneOrAnyEmpty(
+        IReadOnlyList<string?> values,
+        string paramName,
+        string noneMessage,
+        string emptyMessage
+    )
     {
-        if (audiences.Count == 0)
-            throw new ArgumentException(NoAudienceMessage, paramName);
+        if (values.Count == 0)
+            throw new ArgumentException(noneMessage, paramName);
 
-        foreach (var audience in audiences)
+        foreach (var value in values)
         {
-            if (string.IsNullOrEmpty(audience))
-                throw new ArgumentException(EmptyAudienceMessage, paramName);
+            if (string.IsNullOrEmpty(value))
+                throw new ArgumentException(emptyMessage, paramName);
         }
     }
 }

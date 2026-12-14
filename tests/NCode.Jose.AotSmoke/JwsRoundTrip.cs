@@ -13,8 +13,9 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Signs a claim set as a JWS with HS256 and verifies it back into a claim set (ADR-1647).
+/// Signs a claim set as a JWS with HS256 and verifies it back into a claim set.
 /// </summary>
+// See ADR-1647.
 internal static class JwsRoundTrip
 {
     /// <summary>

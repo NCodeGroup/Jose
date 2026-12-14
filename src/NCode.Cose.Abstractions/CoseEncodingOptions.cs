@@ -21,7 +21,8 @@ public sealed class CoseEncodingOptions
         FrozenDictionary<CoseLabel, CoseValue>.Empty;
 
     /// <summary>
-    /// Gets the parameters of the unprotected header bucket of the message body.
+    /// Gets the parameters of the unprotected header bucket of the message body. The library owns the countersignature
+    /// parameters (RFC 9338).
     /// </summary>
     public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders { get; init; } =
         FrozenDictionary<CoseLabel, CoseValue>.Empty;

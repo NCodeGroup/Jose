@@ -732,4 +732,296 @@ public class CoseSerializerTelemetryTests : IDisposable
     }
 
     #endregion
+
+    #region CountersignAsync Tests
+
+    [Fact]
+    public async Task CountersignAsync_WhenAMessageIsCountersigned_RecordsItsAlgorithmAndType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.countersign.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+
+        await host.Serializer.CountersignAsync(
+            CoseTestKeys.Hex(CoseVectors.V7Mac0),
+            countersigner,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.countersign");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("mac0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal("ES256", span.GetTagItem("ncode.cose.algorithm"));
+    }
+
+    [Fact]
+    public async Task CountersignAsync_WhenAMessageIsCountersigned_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.countersign.duration");
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+
+        await host.Serializer.CountersignAsync(
+            CoseTestKeys.Hex(CoseVectors.V7Mac0),
+            countersigner,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_WhenTheTargetIsMissing_RecordsTheExceptionType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.countersign.duration");
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+        var options = new CoseCountersigningOptions
+        {
+            Target = CoseCountersignatureTarget.Signature(0),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            host
+                .Serializer.CountersignAsync(
+                    CoseTestKeys.Hex(CoseVectors.V7Mac0),
+                    countersigner,
+                    options,
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentException", tags["error.type"]);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_WhenAwaited_LeavesTheCallersActivityCurrent()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var callersActivity = Activity.Current;
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
+
+        await host.Serializer.CountersignAsync(
+            CoseTestKeys.Hex(CoseVectors.V7Mac0),
+            countersigner,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_WhenTheCountersignerIsNullAndASpanListens_ReturnsAFaultedTask()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var countersigning = host
+            .Serializer.CountersignAsync(
+                CoseTestKeys.Hex(CoseVectors.V7Mac0),
+                null!,
+                new CoseCountersigningOptions(),
+                CancellationToken.None
+            )
+            .AsTask();
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => countersigning);
+    }
+
+    [Fact]
+    public async Task CountersignAbbreviatedAsync_WhenTheCredentialsAreNullAndASpanListens_ReturnsAFaultedTask()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var countersigning = host
+            .Serializer.CountersignAbbreviatedAsync(
+                CoseTestKeys.Hex(CoseVectors.V7Mac0),
+                null!,
+                new CoseCountersigningOptions(),
+                CancellationToken.None
+            )
+            .AsTask();
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => countersigning);
+    }
+
+    [Fact]
+    public async Task CountersignAbbreviatedAsync_WhenAMessageIsCountersigned_RecordsItsAlgorithmAndType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.countersign.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var key = CreateEcKey(
+            host,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+
+        await host.Serializer.CountersignAbbreviatedAsync(
+            CoseTestKeys.Hex(CoseVectors.V7Mac0),
+            new CoseCredentials(key, CoseAlgorithms.Es256),
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.countersign");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("mac0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal("mac0", span.GetTagItem("ncode.cose.message_type"));
+    }
+
+    #endregion
+
+    #region VerifyCountersignatures Tests
+
+    [Fact]
+    public async Task VerifyCountersignatures_WhenACountersignatureFails_RecordsSuccess()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.verify_countersignatures.duration");
+        var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [key],
+        };
+
+        var results = host.Serializer.VerifyCountersignatures(
+            CoseTestKeys.Hex(CoseVectors.CountersignedMac0Twice),
+            parameters
+        );
+
+        Assert.False(results[1].IsVerified);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("HMAC 256/256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("mac0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_WhenAMessageIsVerified_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.verify_countersignatures.duration");
+        var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [key],
+        };
+
+        host.Serializer.VerifyCountersignatures(
+            CoseTestKeys.Hex(CoseVectors.CountersignedMac0),
+            parameters
+        );
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_WhenASpanListens_LeavesTheCallersActivityCurrent()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var callersActivity = Activity.Current;
+        var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [key],
+        };
+
+        host.Serializer.VerifyCountersignatures(
+            CoseTestKeys.Hex(CoseVectors.CountersignedMac0),
+            parameters
+        );
+
+        Assert.NotNull(callersActivity);
+        Assert.Same(callersActivity, Activity.Current);
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_WhenTheParametersAreNullAndASpanListens_ThrowsArgumentNullException()
+    {
+        await using var host = new CoseTestHost();
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        Assert.Throws<ArgumentNullException>(() =>
+            host.Serializer.VerifyCountersignatures(Content, null!)
+        );
+    }
+
+    [Fact]
+    public async Task VerifyCountersignatures_WhenTheMaximumIsExceeded_RecordsTheFailureCode()
+    {
+        await using var host = new CoseTestHost(options => options.MaxCountersignatures = 1);
+        using var collector = CreateCollector(host, "ncode.cose.verify_countersignatures.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.EdDsa],
+            Keys = [key],
+        };
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.VerifyCountersignatures(
+                CoseTestKeys.Hex(CoseVectors.CountersignedMac0Twice),
+                parameters
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.LimitExceeded, exception.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify_countersignatures");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("limit_exceeded", tags["error.type"]);
+        Assert.Equal("limit_exceeded", span.GetTagItem("error.type"));
+    }
+
+    #endregion
 }

@@ -24,6 +24,7 @@ internal class CoseOptionsValidator : IValidateOptions<CoseOptions>
         Check(failures, nameof(CoseOptions.MaxNestingDepth), options.MaxNestingDepth);
         Check(failures, nameof(CoseOptions.MaxSignatures), options.MaxSignatures);
         Check(failures, nameof(CoseOptions.MaxRecipients), options.MaxRecipients);
+        Check(failures, nameof(CoseOptions.MaxCountersignatures), options.MaxCountersignatures);
 
         return failures.Count == 0
             ? ValidateOptionsResult.Success

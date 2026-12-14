@@ -1156,6 +1156,110 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-statuslists-istatuslisttokenresolver",
+      "group": "ncode-jose-abstractions",
+      "type": "IStatusListTokenResolver",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public interface IStatusListTokenResolver"
+      ],
+      "summary": "Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names. The caller supplies it: the product ships no HTTP resolver.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-statuslistexception",
+      "group": "ncode-jose-abstractions",
+      "type": "StatusListException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public sealed class StatusListException"
+      ],
+      "summary": "Represents the error that occurs when a status list or its token could not be read. `FailureCode` names why: a format code, or the code of the token's validation.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-statuslistfailurecodes",
+      "group": "ncode-jose-abstractions",
+      "type": "StatusListFailureCodes",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public static class StatusListFailureCodes"
+      ],
+      "summary": "Provides the failure codes of a status list that cannot be read.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-statuslistmembernames",
+      "group": "ncode-jose-abstractions",
+      "type": "StatusListMemberNames",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public static class StatusListMemberNames"
+      ],
+      "summary": "Provides the member names of a status list and of a token's status reference (draft-ietf-oauth-status-list-21 §4.2, §4.3, §6.2 and §6.3), which the JSON and the CBOR forms share.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-statuslistreference",
+      "group": "ncode-jose-abstractions",
+      "type": "StatusListReference",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public sealed class StatusListReference"
+      ],
+      "summary": "Represents the reference of a token to its status in a Token Status List (draft-ietf-oauth-status-list-21 §6.2): the index of its status and the URI of the list that holds it.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-statuslisttoken",
+      "group": "ncode-jose-abstractions",
+      "type": "StatusListToken",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public sealed class StatusListToken"
+      ],
+      "summary": "Represents a status list token that has been read, whichever format it came in: its claims and its list (draft-ietf-oauth-status-list-21 §5 and §6.3).",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-tokenstatuslist",
+      "group": "ncode-jose-abstractions",
+      "type": "TokenStatusList",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public sealed class TokenStatusList"
+      ],
+      "summary": "Represents a Token Status List (draft-ietf-oauth-status-list-21 §4.1): the statuses of referenced tokens, each of 1, 2, 4 or 8 bits, packed into bytes, where the status at index `i` occupies bits `i * Bits` up to `(i + 1) * Bits` from the least significant bit of the first byte.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-statuslists-tokenstatuses",
+      "group": "ncode-jose-abstractions",
+      "type": "TokenStatuses",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.StatusLists;",
+        "public static class TokenStatuses"
+      ],
+      "summary": "Provides the status values that draft-ietf-oauth-status-list-21 §7.1 registers. Any other value reaches the caller as it is.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-defaultregistration",
       "group": "ncode-jose",
       "type": "DefaultRegistration",
@@ -1403,6 +1507,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-ijwtstatuslisttokenreader",
+      "group": "ncode-jwt-abstractions",
+      "type": "IJwtStatusListTokenReader",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public interface IJwtStatusListTokenReader"
+      ],
+      "summary": "Reads a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): it counts only when it verifies and its `sub` equals the URI the referencing token names.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-idtokenprofileextensions",
       "group": "ncode-jwt-abstractions",
       "type": "IdTokenProfileExtensions",
@@ -1439,6 +1556,32 @@
       ],
       "summary": "Provides the validation method of the JWT introspection response profile (`RFC 9701`) for `JwtValidationParameters`.",
       "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-statuslisttokenbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "StatusListTokenBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class StatusListTokenBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): a `typ` of `statuslist+jwt` with the `iss`, `sub`, `iat`, `exp` and `status_list` claims, and a `ttl` claim when one is set. The list is compressed when the builder is created, so `Build` is a snapshot of it.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-statuslisttokenprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "StatusListTokenProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class StatusListTokenProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the JWT status list token profile (draft-ietf-oauth-status-list-21 §5.1) for `JwtValidationParameters`.",
+      "page": "/guides/token-status-lists/",
       "package": "NCode.Jwt.Abstractions"
     },
     {
@@ -1728,6 +1871,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-validation-statuslisttokenrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "StatusListTokenRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record StatusListTokenRequirement"
+      ],
+      "summary": "A requirement that checks the `status_list` claim of a JSON Web Token (JWT) status list token (draft-ietf-oauth-status-list-21 §5.1): when the claim is an object, its `bits` member is 1, 2, 4 or 8 and its `lst` member is a base64url string, and a `ttl` claim, when present, is a positive whole number. `ValidateStatusListToken` adds it, and a status list token reader requires it, as the mark that the profile was applied.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-validation-tokenhashrequirement",
       "group": "ncode-jwt-abstractions",
       "type": "TokenHashRequirement",
@@ -1764,6 +1920,19 @@
       ],
       "summary": "A requirement that refuses a JSON Web Token (JWT) presented before: the token must carry a non-empty string `iss` and `jti`, and the registered `NCode.Jose.Replay.IReplayCache` must not hold them yet. It is judged after every other requirement, so a token another check refuses takes no entry, and it needs a `TokenLifetimeRequirement` that requires `exp`, which ends the entry.",
       "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-tokenstatusrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "TokenStatusRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed class TokenStatusRequirement"
+      ],
+      "summary": "A requirement that checks a token's status in a Token Status List (draft-ietf-oauth-status-list-21): it reads the token's `status.status_list` reference, fetches the status list token from the `Resolver` the caller supplies, reads it under `StatusListTokenParameters` (it counts only when it verifies and its `sub` equals the reference's `uri`) and accepts the token only when its status is in `AcceptedStatuses`, `Valid` alone by default. It is judged after every other requirement but `TokenReplayRequirement` and does nothing once a requirement has failed, so a token that fails its own rules fetches no list and a revoked token takes no replay entry. A token without `status.status_list` fails it: a caller who adds the requirement requires a status. It reports `InvalidStatusReference`, `StatusListUnavailable`, `StatusListRejected`, `StatusIndexOutOfRange`, `TokenRevoked`, `TokenSuspended` and `TokenStatusRefused`.",
+      "page": "/guides/token-status-lists/",
       "package": "NCode.Jwt.Abstractions"
     },
     {
@@ -2755,6 +2924,58 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
+      "id": "ncode-cose-cosecountersignatureparameters",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersignatureParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersignatureParameters"
+      ],
+      "summary": "Describes what a verifier accepts of the countersignatures of a COSE message. Nothing is inferred from the message.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecountersignatureresult",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersignatureResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersignatureResult"
+      ],
+      "summary": "The outcome of verifying one countersignature of a COSE message.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecountersignaturetarget",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersignatureTarget",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersignatureTarget"
+      ],
+      "summary": "Names the layer a countersignature counters (RFC 9338 §3.3): the message body, a signature of a `COSE_Sign` message, or a full countersignature of either, at any depth.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecountersigningoptions",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersigningOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersigningOptions"
+      ],
+      "summary": "Describes where a countersignature goes and what it covers besides the message.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
       "id": "ncode-cose-cosecredentials",
       "group": "ncode-cose-abstractions",
       "type": "CoseCredentials",
@@ -2932,7 +3153,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseSigner"
       ],
-      "summary": "Describes one signer of a `COSE_Sign` message: its credentials and the header parameters of its signature.",
+      "summary": "Describes one signer of a `COSE_Sign` message, or a full countersigner (RFC 9338 §3.1): its credentials and the header parameters of its signature.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3311,6 +3532,32 @@
       ],
       "summary": "Issues CBOR Web Tokens (CWT, RFC 8392): a claims set protected by a `COSE_Sign1` or `COSE_Mac0` message, optionally inside a `COSE_Encrypt0` or `COSE_Encrypt` message.",
       "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
+      "id": "ncode-cwt-statuslists-cwtstatuslisttokenparameters",
+      "group": "ncode-cwt-abstractions",
+      "type": "CwtStatusListTokenParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.StatusLists;",
+        "public sealed class CwtStatusListTokenParameters"
+      ],
+      "summary": "Describes a CWT status list token to issue (draft-ietf-oauth-status-list-21 §5.2): the claims it carries and how it is protected.",
+      "page": "/guides/token-status-lists/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
+      "id": "ncode-cwt-statuslists-icwtstatuslisttokenservice",
+      "group": "ncode-cwt-abstractions",
+      "type": "ICwtStatusListTokenService",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.StatusLists;",
+        "public interface ICwtStatusListTokenService"
+      ],
+      "summary": "Issues and reads CWT status list tokens (draft-ietf-oauth-status-list-21 §5.2) over `ICwtIssuer` and `ICwtValidator`. A read counts a list only when its token verifies and its `sub` equals the URI the referencing token names, within a size limit.",
+      "page": "/guides/token-status-lists/",
       "package": "NCode.Cwt.Abstractions"
     },
     {

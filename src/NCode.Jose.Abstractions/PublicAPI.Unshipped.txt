@@ -57,8 +57,25 @@ const NCode.Jose.DPoP.DPoPValidationFailureCodes.UseNonce = "use_dpop_nonce" -> 
 const NCode.Jose.JoseClaimNames.Payload.Entitlements = "entitlements" -> string!
 const NCode.Jose.JoseClaimNames.Payload.Groups = "groups" -> string!
 const NCode.Jose.JoseClaimNames.Payload.Roles = "roles" -> string!
+const NCode.Jose.JoseClaimNames.Payload.StatusList = "status_list" -> string!
 const NCode.Jose.JoseClaimNames.Payload.TokenIntrospection = "token_introspection" -> string!
+const NCode.Jose.JoseClaimNames.Payload.Ttl = "ttl" -> string!
 const NCode.Jose.JoseTokenTypes.ClientAuthenticationJwt = "client-authentication+jwt" -> string!
+const NCode.Jose.JoseTokenTypes.StatusListJwt = "statuslist+jwt" -> string!
+const NCode.Jose.StatusLists.StatusListFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+const NCode.Jose.StatusLists.StatusListFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+const NCode.Jose.StatusLists.StatusListFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+const NCode.Jose.StatusLists.StatusListMemberNames.Bits = "bits" -> string!
+const NCode.Jose.StatusLists.StatusListMemberNames.Idx = "idx" -> string!
+const NCode.Jose.StatusLists.StatusListMemberNames.Lst = "lst" -> string!
+const NCode.Jose.StatusLists.StatusListMemberNames.StatusList = "status_list" -> string!
+const NCode.Jose.StatusLists.StatusListMemberNames.Uri = "uri" -> string!
+const NCode.Jose.StatusLists.StatusListToken.CwtMediaType = "application/statuslist+cwt" -> string!
+const NCode.Jose.StatusLists.StatusListToken.JwtMediaType = "application/statuslist+jwt" -> string!
+const NCode.Jose.StatusLists.TokenStatuses.Invalid = 1 -> byte
+const NCode.Jose.StatusLists.TokenStatuses.Suspended = 2 -> byte
+const NCode.Jose.StatusLists.TokenStatuses.Valid = 0 -> byte
+const NCode.Jose.StatusLists.TokenStatusList.DefaultMaxDecompressedSizeBytes = 1048576 -> int
 NCode.Jose.Algorithms.AlgorithmKeyType.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Curve.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
 NCode.Jose.Algorithms.IEcdhKeyAgreement.Agree(NCode.Secrets.Keys.SecretKey! recipientKey, NCode.Secrets.Keys.SecretKey! ephemeralPublicKey, System.Span<byte> sharedSecret) -> void
@@ -143,6 +160,44 @@ NCode.Jose.Replay.MemoryReplayCacheOptions
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.get -> int
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.set -> void
 NCode.Jose.Replay.MemoryReplayCacheOptions.MemoryReplayCacheOptions() -> void
+NCode.Jose.StatusLists.IStatusListTokenResolver
+NCode.Jose.StatusLists.IStatusListTokenResolver.ResolveAsync(string! uri, string! mediaType, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>
+NCode.Jose.StatusLists.StatusListException
+NCode.Jose.StatusLists.StatusListException.FailureCode.get -> string!
+NCode.Jose.StatusLists.StatusListException.FailureCode.init -> void
+NCode.Jose.StatusLists.StatusListException.StatusListException() -> void
+NCode.Jose.StatusLists.StatusListException.StatusListException(string! message, System.Exception! inner) -> void
+NCode.Jose.StatusLists.StatusListException.StatusListException(string! message) -> void
+NCode.Jose.StatusLists.StatusListFailureCodes
+NCode.Jose.StatusLists.StatusListMemberNames
+NCode.Jose.StatusLists.StatusListReference
+NCode.Jose.StatusLists.StatusListReference.Index.get -> long
+NCode.Jose.StatusLists.StatusListReference.StatusListReference(long index, string! uri) -> void
+NCode.Jose.StatusLists.StatusListReference.Uri.get -> string!
+NCode.Jose.StatusLists.StatusListToken
+NCode.Jose.StatusLists.StatusListToken.ExpiresAt.get -> System.DateTimeOffset?
+NCode.Jose.StatusLists.StatusListToken.ExpiresAt.init -> void
+NCode.Jose.StatusLists.StatusListToken.IssuedAt.get -> System.DateTimeOffset
+NCode.Jose.StatusLists.StatusListToken.IssuedAt.init -> void
+NCode.Jose.StatusLists.StatusListToken.Issuer.get -> string!
+NCode.Jose.StatusLists.StatusListToken.Issuer.init -> void
+NCode.Jose.StatusLists.StatusListToken.StatusList.get -> NCode.Jose.StatusLists.TokenStatusList!
+NCode.Jose.StatusLists.StatusListToken.StatusList.init -> void
+NCode.Jose.StatusLists.StatusListToken.StatusListToken() -> void
+NCode.Jose.StatusLists.StatusListToken.Subject.get -> string!
+NCode.Jose.StatusLists.StatusListToken.Subject.init -> void
+NCode.Jose.StatusLists.StatusListToken.TimeToLive.get -> System.TimeSpan?
+NCode.Jose.StatusLists.StatusListToken.TimeToLive.init -> void
+NCode.Jose.StatusLists.TokenStatuses
+NCode.Jose.StatusLists.TokenStatusList
+NCode.Jose.StatusLists.TokenStatusList.Add(byte status) -> long
+NCode.Jose.StatusLists.TokenStatusList.Bits.get -> int
+NCode.Jose.StatusLists.TokenStatusList.Compress(System.Buffers.IBufferWriter<byte>! destination) -> void
+NCode.Jose.StatusLists.TokenStatusList.Count.get -> long
+NCode.Jose.StatusLists.TokenStatusList.GetStatus(long index) -> byte
+NCode.Jose.StatusLists.TokenStatusList.SetStatus(long index, byte status) -> void
+NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits, long count) -> void
+NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits) -> void
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Fail(string! nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Success(string? nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, string! failureReason, string? nonce, System.Exception! exception) -> NCode.Jose.DPoP.DPoPRequestValidationResult!
@@ -150,6 +205,10 @@ static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, str
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Success(NCode.Jose.DPoP.DPoPProof! proof, string? nonce) -> NCode.Jose.DPoP.DPoPRequestValidationResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element) -> bool
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryCreateJsonWebKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+static NCode.Jose.StatusLists.StatusListToken.IsValidTimeToLive(System.TimeSpan timeToLive) -> bool
+static NCode.Jose.StatusLists.StatusListToken.TryGetTimeToLive(long seconds, out System.TimeSpan timeToLive) -> bool
+static NCode.Jose.StatusLists.TokenStatusList.Decompress(int bits, System.ReadOnlySpan<byte> compressed, int maxDecompressedSizeBytes) -> NCode.Jose.StatusLists.TokenStatusList!
+static NCode.Jose.StatusLists.TokenStatusList.IsSupportedBits(int bits) -> bool
 virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 virtual NCode.Jose.Algorithms.KeyManagementAlgorithm.UnwrapKeyAsync(NCode.Secrets.Keys.SecretKey! secretKey, System.Text.Json.JsonElement header, System.ReadOnlyMemory<byte> encryptedContentKey, System.Memory<byte> contentKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 virtual NCode.Jose.Algorithms.SignatureAlgorithm.GetTokenHashFunction(NCode.Secrets.Keys.SecretKey! secretKey, out int hashSizeBytes) -> NCode.Jose.Algorithms.HashFunctionDelegate!

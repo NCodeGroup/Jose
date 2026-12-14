@@ -22,6 +22,7 @@ public class CoseOptionsValidatorTests
     [InlineData(nameof(CoseOptions.MaxNestingDepth))]
     [InlineData(nameof(CoseOptions.MaxSignatures))]
     [InlineData(nameof(CoseOptions.MaxRecipients))]
+    [InlineData(nameof(CoseOptions.MaxCountersignatures))]
     public void Validate_LimitBelowOne_FailsNamingTheProperty(string property)
     {
         var options = new CoseOptions();

@@ -39,6 +39,15 @@ A `COSE_Mac0` authenticates content with a shared key. `Verify` reads it too:
 
 `EncodeEncrypt0` and `EncodeEncrypt` encrypt content as `COSE_Encrypt0` and `COSE_Encrypt`, and `Decrypt` decrypts them.
 
+## Countersign a message
+
+A countersignature (RFC 9338) lets a second party, such as a notary, sign over a message's signature, MAC or ciphertext without changing it. `CountersignAsync` adds one with a `CoseSigner` to the body that `CoseCountersigningOptions.Target` names by default, or to a `COSE_Sign` signature or another countersignature, and returns the message with only that layer's unprotected header bucket changed. `VerifyCountersignatures` checks each countersignature against the layer it sits in and reports each one:
+
+```cs snippet=SiteCoseCountersign
+```
+
+Each `CoseCountersignatureResult` names its `Target` and `Index`, and is `IsVerified` with the `Algorithm` and `Key` that verified it, or carries a `FailureCode`: changing the payload, the signature, the tag or the countersigned layer's protected header fails it with `invalid_signature`, and so does moving it to another message or layer. `CountersignAbbreviatedAsync` writes the abbreviated form, a bare signature, which verifies only with the `AbbreviatedAlgorithm` you name.
+
 ## Issue a CWT
 
 `ICwtIssuer` signs the claims as a `COSE_Sign1`, or as a `COSE_Mac0` with MAC credentials, and with `EncryptionCredentials` or `EncryptionRecipients` encrypts the result too:
@@ -66,3 +75,5 @@ A `COSE_Mac0` authenticates content with a shared key. `Verify` reads it too:
 - COSE identifies algorithms by numbers, such as `-7` for `ES256`; use the constants of `CoseAlgorithmIdentifiers` rather than literal numbers.
 - `CertificateChainPolicy` trusts only its own `CustomTrustStore`: its `TrustMode` must be `CustomRootTrust`, the store must hold an anchor, and its `VerificationFlags` must not contain `AllowUnknownCertificateAuthority`, `IgnoreInvalidBasicConstraints`, `IgnoreNotTimeValid` or `IgnoreInvalidPolicy`; any other policy makes `Verify` throw an `ArgumentException` before it reads the message. `CoseCertificateChainPolicy.ThrowIfUnsafe` states this rule for any `ICoseSerializer`. The chain builds without downloading a certificate, so the message's `x5chain` or the policy's `ExtraStore` must hold every intermediate, and its revocation is checked as the policy's `RevocationMode` says only once it has built to an anchor: a new `X509ChainPolicy` checks revocation online, within its `UrlRetrievalTimeout`, and fetches only the revocation addresses of certificates your anchors vouch for.
 - With a `CertificateChainPolicy`, a layer that carries `x5chain` verifies only with its certificate's key, never one of `Keys`, and an unprotected `x5chain` needs a protected `x5t`.
+- `Verify` and `Decrypt` don't check countersignatures, and `CountersignAsync` doesn't verify the message it countersigns: verify the message first when you hold its key, and call `VerifyCountersignatures` for its countersignatures.
+- A message with more countersignatures than `CoseOptions.MaxCountersignatures`, 16 by default, is refused with `limit_exceeded` before any is verified. Only version 2 countersignatures, labels 11 and 12, are verified; RFC 8152's labels 7 and 9 are ignored.

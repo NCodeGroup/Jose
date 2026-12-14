@@ -43,6 +43,18 @@ public static class CoseHeaderLabels
     public const long PartialInitializationVector = 6;
 
     /// <summary>
+    /// The <c>Countersignature version 2</c> parameter, one full countersignature or an array of them (RFC 9338 §2).
+    /// The library writes it.
+    /// </summary>
+    public const long Countersignature = 11;
+
+    /// <summary>
+    /// The <c>Countersignature0 version 2</c> parameter, an abbreviated countersignature (RFC 9338 §3.2). The library
+    /// writes it.
+    /// </summary>
+    public const long Countersignature0 = 12;
+
+    /// <summary>
     /// The <c>CWT Claims</c> parameter (RFC 9597).
     /// </summary>
     public const long CwtClaims = 15;

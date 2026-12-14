@@ -13,8 +13,9 @@ using NCode.Secrets;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Runs each round trip of the packages, printing one line for each and then the verdict (ADR-1647).
+/// Runs each round trip of the packages, printing one line for each and then the verdict.
 /// </summary>
+// See ADR-1647.
 internal static class Program
 {
     /// <summary>
@@ -40,6 +41,7 @@ internal static class Program
             ("sd-jwt", () => SdJwtRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("cose", () => CoseRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("cwt", () => CwtRoundTrip.RunAsync(provider, CancellationToken.None)),
+            ("status lists", () => StatusListRoundTrip.RunAsync(provider, CancellationToken.None)),
         };
 
         var passed = true;

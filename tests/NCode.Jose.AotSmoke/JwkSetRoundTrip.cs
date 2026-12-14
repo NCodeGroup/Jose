@@ -7,9 +7,9 @@ using NCode.Jwk;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Writes a JWK Set that holds an EC public key built from its members, reads it back, and compares the two
-/// (ADR-1647).
+/// Writes a JWK Set that holds an EC public key built from its members, reads it back, and compares the two.
 /// </summary>
+// See ADR-1647.
 internal static class JwkSetRoundTrip
 {
     /// <summary>

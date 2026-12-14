@@ -48,6 +48,8 @@ One row per instrument; an empty table means NCode.Jose defines none.
 | `ncode.cose.encrypt.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.cose.sign.duration` | `NCode.Cose` |
 | `ncode.cose.verify.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.cose.sign.duration` | `NCode.Cose` |
 | `ncode.cose.decrypt.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.cose.sign.duration` | `NCode.Cose` |
+| `ncode.cose.countersign.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.cose.sign.duration`, with the countersigner's algorithm and the countersigned message's type | `NCode.Cose` |
+| `ncode.cose.verify_countersignatures.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.cose.verify.duration`; a countersignature that fails is in the result, and the outcome is `success` | `NCode.Cose` |
 | `ncode.cwt.issue.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | `ncode.cose.algorithm`: the `Name` of the registered COSE algorithm of the token's outermost layer, so an encrypted token's content encryption algorithm, or `_OTHER`; `ncode.jose.outcome`: `success`, `failure` or `canceled`; `error.type`: a `CoseException`'s `FailureCode`, else the exception's full type name, unless the outcome is `success` | `NCode.Cwt` |
 | `ncode.cwt.validate.duration` | Histogram (`double`), buckets 0.0001 to 10 | `s` | As `ncode.cwt.issue.duration`, and `error.type` of a rejected token is its `CwtValidationResult.FailureCode` | `NCode.Cwt` |
 | `ncode.jose.discovery.fetch.duration` | Histogram (`double`), buckets 0.005 to 10 | `s` | `ncode.jose.discovery.document`: `key_set` or `provider_metadata`; `ncode.jose.outcome`: `success` or `failure`, since a fetch runs under no caller's token; `error.type`: the `DiscoveryException.FailureCode`, such as `fetch_failed`, else the exception's full type name, unless the outcome is `success` | `NCode.Jose.Discovery` |
@@ -64,7 +66,7 @@ One row per span; an empty table means NCode.Jose starts none.
 | `NCode.Jose` | `ncode.jose.encrypt` | `ncode.jose.encrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
 | `NCode.Jose` | `ncode.jose.decrypt` | `ncode.jose.decrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
 | `NCode.Jwt` | `ncode.jwt.encode` | `ncode.jwt.encode.duration` | As `ncode.jose.sign`; holds the JOSE signing and encryption spans of the token | `NCode.Jwt` |
-| `NCode.Jwt` | `ncode.jwt.validate` | `ncode.jwt.validate.duration` | As `ncode.jose.sign`; holds the JOSE verification and decryption spans of the token | `NCode.Jwt` |
+| `NCode.Jwt` | `ncode.jwt.validate` | `ncode.jwt.validate.duration` | As `ncode.jose.sign`; holds the JOSE verification and decryption spans of the token and, when its status is checked, the span of its status list token | `NCode.Jwt` |
 | `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.issue` | `ncode.jwt.sd_jwt.issue.duration` | As `ncode.jose.sign`; holds the JOSE signing span of the issuer-signed JWT | `NCode.Jwt.SdJwt` |
 | `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.present` | `ncode.jwt.sd_jwt.present.duration` | As `ncode.jose.sign`; holds the JOSE signing span of the Key Binding JWT | `NCode.Jwt.SdJwt` |
 | `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.verify` | `ncode.jwt.sd_jwt.verify.duration` | As `ncode.jose.sign`; holds the `ncode.jwt.validate` spans of the issuer-signed JWT and the Key Binding JWT | `NCode.Jwt.SdJwt` |
@@ -73,6 +75,8 @@ One row per span; an empty table means NCode.Jose starts none.
 | `NCode.Cose` | `ncode.cose.encrypt` | `ncode.cose.encrypt.duration` | As `ncode.jose.sign` | `NCode.Cose` |
 | `NCode.Cose` | `ncode.cose.verify` | `ncode.cose.verify.duration` | As `ncode.jose.sign` | `NCode.Cose` |
 | `NCode.Cose` | `ncode.cose.decrypt` | `ncode.cose.decrypt.duration` | As `ncode.jose.sign` | `NCode.Cose` |
+| `NCode.Cose` | `ncode.cose.countersign` | `ncode.cose.countersign.duration` | As `ncode.jose.sign` | `NCode.Cose` |
+| `NCode.Cose` | `ncode.cose.verify_countersignatures` | `ncode.cose.verify_countersignatures.duration` | As `ncode.jose.sign` | `NCode.Cose` |
 | `NCode.Cwt` | `ncode.cwt.issue` | `ncode.cwt.issue.duration` | As `ncode.jose.sign`; holds the token's COSE spans | `NCode.Cwt` |
 | `NCode.Cwt` | `ncode.cwt.validate` | `ncode.cwt.validate.duration` | As `ncode.jose.sign`; holds the token's COSE spans | `NCode.Cwt` |
 | `NCode.Jose.Discovery` | `ncode.jose.discovery.fetch` | `ncode.jose.discovery.fetch.duration` | As `ncode.jose.sign`; current while the document is requested, so it holds the `System.Net.Http` span of each request of the fetch, its retries included | `NCode.Jose.Discovery` |

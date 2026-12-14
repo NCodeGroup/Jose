@@ -44,6 +44,7 @@ public partial class ApiMapTests
     private const string ClientAssertionsPage =
         "/guides/authenticate-clients-with-jwt-assertions/";
     private const string SdJwtPage = "/guides/sd-jwt/";
+    private const string StatusListsPage = "/guides/token-status-lists/";
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
     private const string DPoPPage = "/guides/send-dpop-proofs/";
@@ -85,6 +86,8 @@ public partial class ApiMapTests
         {
             ["NCode.Cose.CoseTelemetry"] = TelemetryPage,
             ["NCode.Cwt.CwtTelemetry"] = TelemetryPage,
+            ["NCode.Cwt.StatusLists.CwtStatusListTokenParameters"] = StatusListsPage,
+            ["NCode.Cwt.StatusLists.ICwtStatusListTokenService"] = StatusListsPage,
             ["NCode.Jose.DPoP.DPoPNonceOptions"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,
@@ -103,6 +106,14 @@ public partial class ApiMapTests
             ["NCode.Jose.JoseTelemetry"] = TelemetryPage,
             ["NCode.Jose.Replay.IReplayCache"] = JwtPage,
             ["NCode.Jose.Replay.MemoryReplayCacheOptions"] = JwtPage,
+            ["NCode.Jose.StatusLists.IStatusListTokenResolver"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.StatusListException"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.StatusListFailureCodes"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.StatusListMemberNames"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.StatusListReference"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.StatusListToken"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.TokenStatusList"] = StatusListsPage,
+            ["NCode.Jose.StatusLists.TokenStatuses"] = StatusListsPage,
             ["NCode.Jwt.AspNetCore.DPoPAuthenticationDefaults"] = DPoPSchemePage,
             ["NCode.Jwt.AspNetCore.DPoPAuthenticationEvents"] = DPoPSchemePage,
             ["NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext"] = DPoPSchemePage,
@@ -128,7 +139,12 @@ public partial class ApiMapTests
             ["NCode.Jwt.Profiles.IntrospectionResponseBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions"] =
                 AccessTokensPage,
+            ["NCode.Jwt.Profiles.IJwtStatusListTokenReader"] = StatusListsPage,
+            ["NCode.Jwt.Profiles.StatusListTokenBuilder"] = StatusListsPage,
+            ["NCode.Jwt.Profiles.StatusListTokenProfileExtensions"] = StatusListsPage,
             ["NCode.Jwt.SdJwt.SdJwtTelemetry"] = TelemetryPage,
+            ["NCode.Jwt.Validation.StatusListTokenRequirement"] = StatusListsPage,
+            ["NCode.Jwt.Validation.TokenStatusRequirement"] = StatusListsPage,
         };
 
     private static Dictionary<Type, string> Keywords { get; } =

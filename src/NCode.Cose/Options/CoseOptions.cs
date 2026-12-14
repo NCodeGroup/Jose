@@ -35,4 +35,11 @@ public sealed class CoseOptions
     /// value is 16.
     /// </summary>
     public int MaxRecipients { get; set; } = 16;
+
+    /// <summary>
+    /// Gets or sets the largest number of countersignatures a message may carry, counting each full and abbreviated
+    /// countersignature of the body, of each signature and of each countersignature (RFC 9338). The default value is
+    /// 16.
+    /// </summary>
+    public int MaxCountersignatures { get; set; } = 16;
 }

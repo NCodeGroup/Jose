@@ -286,6 +286,152 @@ internal partial class DefaultCoseSerializer
         return decrypted;
     }
 
+    /// <inheritdoc />
+    public ValueTask<byte[]> CountersignAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Countersign.IsEnabled)
+            return CountersignMessageAsync(message, countersigner, options, cancellationToken);
+
+        return CountersignMeasuredAsync(message, countersigner, options, cancellationToken);
+    }
+
+    /// <summary>
+    /// Countersigns a message and records the countersigning's duration and span inside this asynchronous method, so
+    /// the caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    private async ValueTask<byte[]> CountersignMeasuredAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var (algorithm, messageType) = GetCountersignTags(message, countersigner, options);
+        var measurement = Metrics.Countersign.Start(algorithm, messageType);
+        byte[] countersigned;
+        try
+        {
+            countersigned = await CountersignMessageAsync(
+                    message,
+                    countersigner,
+                    options,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return countersigned;
+    }
+
+    /// <inheritdoc />
+    public ValueTask<byte[]> CountersignAbbreviatedAsync(
+        ReadOnlyMemory<byte> message,
+        CoseCredentials credentials,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Countersign.IsEnabled)
+            return CountersignAbbreviatedMessageAsync(
+                message,
+                credentials,
+                options,
+                cancellationToken
+            );
+
+        return CountersignAbbreviatedMeasuredAsync(
+            message,
+            credentials,
+            options,
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Adds an abbreviated countersignature to a message and records the countersigning's duration and span inside this
+    /// asynchronous method, so the caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="credentials">The countersigner's key and its signature algorithm.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    private async ValueTask<byte[]> CountersignAbbreviatedMeasuredAsync(
+        ReadOnlyMemory<byte> message,
+        CoseCredentials credentials,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var (algorithm, messageType) = GetCountersignTags(message, credentials, options);
+        var measurement = Metrics.Countersign.Start(algorithm, messageType);
+        byte[] countersigned;
+        try
+        {
+            countersigned = await CountersignAbbreviatedMessageAsync(
+                    message,
+                    credentials,
+                    options,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return countersigned;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<CoseCountersignatureResult> VerifyCountersignatures(
+        ReadOnlyMemory<byte> message,
+        CoseCountersignatureParameters parameters
+    )
+    {
+        var recorder = Metrics.VerifyCountersignatures;
+        if (!recorder.IsEnabled)
+            return VerifyCountersignaturesMessage(message, parameters);
+
+        var (algorithm, messageType) = GetMessageTags(message, parameters);
+        var measurement = recorder.Start(algorithm, messageType);
+        List<CoseCountersignatureResult> results;
+        try
+        {
+            results = VerifyCountersignaturesMessage(message, parameters);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return results;
+    }
+
     /// <summary>
     /// Gets the attribute value for the content algorithm of recipients, or <see cref="CoseMetrics.Other"/>.
     /// </summary>
@@ -343,6 +489,59 @@ internal partial class DefaultCoseSerializer
     private (string Algorithm, string MessageType) GetMessageTags(
         ReadOnlyMemory<byte> message,
         CoseDecryptionParameters? parameters
+    )
+    {
+        var untaggedMessageType = parameters?.UntaggedMessageType;
+        return ReadMessageTags(message, untaggedMessageType);
+    }
+
+    /// <summary>
+    /// Gets the attribute values of a message to countersign: the countersigner's algorithm, and the message's type as
+    /// <see cref="ReadMessageTags"/> reads it.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="credentials">The countersigner's credentials, or <see langword="null"/>.</param>
+    /// <param name="options">What the countersigning covers, or <see langword="null"/>.</param>
+    /// <returns>The algorithm and message type attribute values.</returns>
+    private (string Algorithm, string MessageType) GetCountersignTags(
+        ReadOnlyMemory<byte> message,
+        CoseCredentials? credentials,
+        CoseCountersigningOptions? options
+    )
+    {
+        var algorithm = GetAlgorithmTag(credentials);
+        var untaggedMessageType = options?.UntaggedMessageType;
+        var (_, messageType) = ReadMessageTags(message, untaggedMessageType);
+        return (algorithm, messageType);
+    }
+
+    /// <summary>
+    /// Gets the attribute values of a message to countersign, as the overload for credentials reads them.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner, or <see langword="null"/>.</param>
+    /// <param name="options">What the countersigning covers, or <see langword="null"/>.</param>
+    /// <returns>The algorithm and message type attribute values.</returns>
+    private (string Algorithm, string MessageType) GetCountersignTags(
+        ReadOnlyMemory<byte> message,
+        CoseSigner? countersigner,
+        CoseCountersigningOptions? options
+    )
+    {
+        var credentials = countersigner?.Credentials;
+        return GetCountersignTags(message, credentials, options);
+    }
+
+    /// <summary>
+    /// Gets the attribute values of a message whose countersignatures are verified, as <see cref="ReadMessageTags"/>
+    /// reads them.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts, or <see langword="null"/>.</param>
+    /// <returns>The algorithm and message type attribute values.</returns>
+    private (string Algorithm, string MessageType) GetMessageTags(
+        ReadOnlyMemory<byte> message,
+        CoseCountersignatureParameters? parameters
     )
     {
         var untaggedMessageType = parameters?.UntaggedMessageType;

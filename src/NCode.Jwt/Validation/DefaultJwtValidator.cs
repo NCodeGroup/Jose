@@ -284,9 +284,12 @@ internal sealed class DefaultJwtValidator(
             );
     }
 
-    // The replay handler runs after every other handler, so a refused token takes no entry. See ADR-1629 decision 7.
+    // The status handler runs after every other handler but the replay handler, so a token another check refuses
+    // fetches no list, and the replay handler runs last, so a refused or revoked token takes no entry. See ADR-1629
+    // decision 7 and ADR-1651 decision 4.
     /// <summary>
-    /// Orders the handlers so each <see cref="TokenReplayRequirementHandler"/> comes after every other one.
+    /// Orders the handlers so each <see cref="TokenStatusRequirementHandler"/> comes after every other one but the
+    /// <see cref="TokenReplayRequirementHandler"/>, which comes last.
     /// </summary>
     /// <param name="handlers">The registered handlers, in registration order.</param>
     /// <returns>The handlers in the order the validator runs them.</returns>
@@ -295,9 +298,12 @@ internal sealed class DefaultJwtValidator(
     )
     {
         List<IJwtValidationHandler> registered = [.. handlers];
-        var others = registered.Where(handler => handler is not TokenReplayRequirementHandler);
+        var others = registered.Where(handler =>
+            handler is not (TokenStatusRequirementHandler or TokenReplayRequirementHandler)
+        );
+        var status = registered.OfType<TokenStatusRequirementHandler>();
         var replay = registered.OfType<TokenReplayRequirementHandler>();
-        return [.. others, .. replay];
+        return [.. others, .. status, .. replay];
     }
 
     private JoseToken ParseCompact(string token)

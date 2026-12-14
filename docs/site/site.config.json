@@ -31,6 +31,7 @@
         { "slug": "guides/validate-dpop-proofs", "label": "Validate DPoP proofs" },
         { "slug": "guides/keys", "label": "Keys" },
         { "slug": "guides/sd-jwt", "label": "SD-JWT" },
+        { "slug": "guides/token-status-lists", "label": "Token status lists" },
         { "slug": "guides/authenticate-bearer-tokens", "label": "Authenticate bearer tokens" },
         { "slug": "guides/authenticate-dpop-bound-tokens", "label": "Authenticate DPoP-bound tokens" },
         { "slug": "guides/publish-a-jwk-set", "label": "Publish a JWK Set" },

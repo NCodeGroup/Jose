@@ -12,7 +12,7 @@ namespace NCode.Jose.DPoP;
 /// <param name="proofService">The <see cref="IDPoPProofService"/> that validates the proof on its own.</param>
 /// <param name="nonceService">The <see cref="IDPoPNonceService"/> that checks the proof's nonce.</param>
 /// <param name="replayCache">The <see cref="IReplayCache"/> that records the proof as used.</param>
-// See ADR-1627 decision 4, ADR-1630 decisions 3, 5 and 8, and ADR-1631 decision 5.
+// See ADR-1627 decision 4, ADR-1630 decisions 3, 5 and 8, ADR-1631 decision 5 and ADR-1659 decision 4.
 internal class DefaultDPoPRequestValidator(
     IDPoPProofService proofService,
     IDPoPNonceService nonceService,
@@ -45,6 +45,17 @@ internal class DefaultDPoPRequestValidator(
         ArgumentNullException.ThrowIfNull(parameters);
 
         var proofParameters = parameters.Proof;
+
+        // Refused before the proof service runs, so a service the host registers never sees a negative lifetime and
+        // the replay entry's end never overflows. See ADR-1659 decision 4.
+        if (proofParameters.Lifetime < TimeSpan.Zero)
+        {
+            throw new ArgumentException(
+                "The DPoP proof lifetime must not be negative.",
+                nameof(parameters)
+            );
+        }
+
         if (!ProofService.TryValidateProof(proofJwt, proofParameters, out var proof, out var error))
             return DPoPRequestValidationResult.Fail(
                 DPoPValidationFailureCodes.InvalidProof,

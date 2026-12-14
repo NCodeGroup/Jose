@@ -178,6 +178,60 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenTheProofLifetimeIsNegative_ThrowsBeforeTheProofService()
+    {
+        // A strict mock with no setup fails any call, so the exception shows the lifetime is checked first.
+        var proofService = CreateStrictMock<IDPoPProofService>();
+        var validator = new DefaultDPoPRequestValidator(
+            proofService.Object,
+            NonceService,
+            ReplayCache
+        );
+        var parameters = CreateParameters(lifetime: TimeSpan.FromTicks(-1));
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await validator.ValidateAsync("not-a-proof", parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The DPoP proof lifetime must not be negative.", exception.Message);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheProofLifetimeIsZeroAndTheProofIsOfNow_Succeeds()
+    {
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+        var validator = CreateValidator();
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(lifetime: TimeSpan.Zero),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Theory]
+    [InlineData("proofJwt")]
+    [InlineData("parameters")]
+    public async Task ValidateAsync_WhenAnArgumentIsNull_ThrowsNamingIt(string paramName)
+    {
+        var proofJwt = paramName == "proofJwt" ? null : "not-a-proof";
+        var parameters = paramName == "parameters" ? null : CreateParameters();
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await CreateValidator().ValidateAsync(proofJwt!, parameters!, CancellationToken.None)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenANonceIsRequiredAndMissing_FailsWithUseDPoPNonceAndTheCurrentNonce()
     {
         var validator = CreateValidator();

@@ -13,10 +13,10 @@ namespace NCode.Cwt.Validation;
 
 /// <summary>
 /// Provides the default implementation of <see cref="ICwtValidator"/>. The validation order is fixed: the parameters,
-/// the CWT tag, the optional encryption layer, the keys, the COSE verification, the token type and only then the
-/// claims, which are read from verified content alone.
+/// the CWT tag, the optional encryption layer, the keys, the COSE verification, the token type, the countersignatures
+/// the policy names and only then the claims, which are read from verified content alone.
 /// </summary>
-// See ADR-1410.
+// See ADR-1410 and ADR-1670 decision 5.
 internal class DefaultCwtValidator(
     ICoseSerializer serializer,
     TimeProvider timeProvider,
@@ -129,6 +129,7 @@ internal class DefaultCwtValidator(
     {
         cancellationToken.ThrowIfCancellationRequested();
         CheckParameters(parameters);
+        CheckCountersignaturePolicy(parameters);
 
         try
         {
@@ -228,6 +229,26 @@ internal class DefaultCwtValidator(
                 "The token does not declare the expected type."
             );
 
+        IReadOnlyList<CoseCountersignatureResult> countersignatures = [];
+        if (parameters.Countersignatures is { } policy)
+        {
+            var countersignatureParameters = CreateCountersignatureParameters(
+                policy,
+                parameters,
+                verificationParameters.UntaggedMessageType
+            );
+            countersignatures = VerifyCountersignatures(
+                message,
+                policy.StandaloneCountersignatures,
+                countersignatureParameters
+            );
+            if (!HasVerifiedBodyCountersignature(countersignatures))
+                return CwtValidationResult.Fail(
+                    CwtValidationFailureCodes.InvalidCountersignature,
+                    "No countersignature of the token verifies with a key of the countersignature policy."
+                );
+        }
+
         IReadOnlyDictionary<CoseLabel, CoseValue> claimMap;
         try
         {
@@ -264,7 +285,7 @@ internal class DefaultCwtValidator(
                 );
         }
 
-        return CwtValidationResult.Success(claims, verified, decryption);
+        return CwtValidationResult.Success(claims, verified, decryption, countersignatures);
     }
 
     /// <summary>
@@ -346,6 +367,123 @@ internal class DefaultCwtValidator(
                 "When decryption keys are given, at least one valid content encryption algorithm must be named.",
                 nameof(parameters)
             );
+    }
+
+    /// <summary>
+    /// Refuses a countersignature policy that states no usable rule, before the token is read.
+    /// </summary>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <exception cref="ArgumentNullException">The policy's valid algorithms, keys or standalone countersignatures are
+    /// <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The policy names no valid algorithm, names an abbreviated algorithm that is
+    /// not a registered COSE signature algorithm, or has a certificate chain policy that breaks the rule of
+    /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>.</exception>
+    // See ADR-1670 decision 5.
+    private void CheckCountersignaturePolicy(CwtValidationParameters parameters)
+    {
+        if (parameters.Countersignatures is not { } policy)
+            return;
+
+        ArgumentNullException.ThrowIfNull(policy.ValidAlgorithms);
+        ArgumentNullException.ThrowIfNull(policy.Keys);
+        ArgumentNullException.ThrowIfNull(policy.StandaloneCountersignatures);
+
+        if (policy.ValidAlgorithms.Count == 0)
+            throw new ArgumentException(
+                "At least one valid countersignature algorithm must be named.",
+                nameof(parameters)
+            );
+
+        if (
+            policy.AbbreviatedAlgorithm is { } identifier
+            && (
+                !AlgorithmCatalog.TryGet(identifier, out var binding)
+                || binding.Algorithm.Kind != CoseAlgorithmKind.Signature
+            )
+        )
+            throw new ArgumentException(
+                "The abbreviated countersignature algorithm is not a registered COSE signature algorithm.",
+                nameof(parameters)
+            );
+
+        CoseCertificateChainPolicy.ThrowIfUnsafe(policy.CertificateChainPolicy, nameof(parameters));
+    }
+
+    /// <summary>
+    /// Creates the parameters that verify the countersignatures a policy names.
+    /// </summary>
+    /// <param name="policy">The countersignature policy.</param>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <param name="untaggedMessageType">The type to assume when the message carries no tag.</param>
+    /// <returns>The parameters.</returns>
+    private static CoseCountersignatureParameters CreateCountersignatureParameters(
+        CwtCountersignaturePolicy policy,
+        CwtValidationParameters parameters,
+        CoseMessageType? untaggedMessageType
+    ) =>
+        new()
+        {
+            ValidAlgorithms = policy.ValidAlgorithms,
+            Keys = policy.Keys,
+            AbbreviatedAlgorithm = policy.AbbreviatedAlgorithm,
+            ExternalAad = policy.ExternalAad,
+            UnderstoodCriticalHeaders = parameters.UnderstoodCriticalHeaders,
+            UntaggedMessageType = untaggedMessageType,
+            ClockSkew = parameters.ClockSkew,
+            CertificateChainPolicy = policy.CertificateChainPolicy,
+        };
+
+    /// <summary>
+    /// Verifies the countersignatures a message carries, and then those held apart from it.
+    /// </summary>
+    /// <param name="message">The authenticated message of the token.</param>
+    /// <param name="standaloneCountersignatures">The standalone countersignatures of the token.</param>
+    /// <param name="parameters">What the validator accepts of the countersignatures.</param>
+    /// <returns>The result of each countersignature, those the message carries first.</returns>
+    /// <exception cref="CoseException">The message or a standalone countersignature is malformed or exceeds a
+    /// limit.</exception>
+    private List<CoseCountersignatureResult> VerifyCountersignatures(
+        ReadOnlyMemory<byte> message,
+        IReadOnlyList<ReadOnlyMemory<byte>> standaloneCountersignatures,
+        CoseCountersignatureParameters parameters
+    )
+    {
+        var carried = Serializer.VerifyCountersignatures(message, parameters);
+        var results = new List<CoseCountersignatureResult>(
+            carried.Count + standaloneCountersignatures.Count
+        );
+        results.AddRange(carried);
+        foreach (var countersignature in standaloneCountersignatures)
+        {
+            var result = Serializer.VerifyStandaloneCountersignature(
+                message,
+                countersignature,
+                CoseCountersignatureTarget.Message,
+                parameters
+            );
+            results.Add(result);
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// Determines whether a countersignature of the message body verified.
+    /// </summary>
+    /// <param name="results">The results of the countersignatures.</param>
+    /// <returns><c>true</c> when a result is verified and counters the message body; otherwise, <c>false</c>.</returns>
+    private static bool HasVerifiedBodyCountersignature(
+        IReadOnlyList<CoseCountersignatureResult> results
+    )
+    {
+        // Only a countersignature of the body vouches for the claims; see ADR-1670 decision 5.
+        foreach (var result in results)
+        {
+            if (result.IsVerified && result.Target.Equals(CoseCountersignatureTarget.Message))
+                return true;
+        }
+
+        return false;
     }
 
     private static async ValueTask<IReadOnlyCollection<SecretKey>> ResolveKeysAsync(

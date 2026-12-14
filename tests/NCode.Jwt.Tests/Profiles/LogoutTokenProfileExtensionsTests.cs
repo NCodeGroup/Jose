@@ -227,6 +227,21 @@ public sealed class LogoutTokenProfileExtensionsTests
         Assert.Equal<string>([ClientId, "https://other.example.com"], trusted.TrustedAudiences);
     }
 
+    [Fact]
+    public void ValidateLogoutToken_WhenTheTrustedAudiencesEmptyAfterOneRead_TrustsTheAudiencesOfThatRead()
+    {
+        const string otherAudience = "https://other.example.com";
+        var parameters = ProfileTestParameters.Create();
+        var audiences = new EmptiedAfterOneReadCollection(otherAudience);
+
+        parameters.ValidateLogoutToken(Issuer, ClientId, options =>
+            options.TrustedAudiences = audiences
+        );
+
+        var trusted = Assert.Single(parameters.Requirements.OfType<TrustedAudienceRequirement>());
+        Assert.Equal([ClientId, otherAudience], trusted.TrustedAudiences);
+    }
+
     [Theory]
     [InlineData("", ClientId, "issuer")]
     [InlineData(Issuer, "", "clientId")]

@@ -12,7 +12,7 @@ namespace NCode.Jwt.Validation;
 /// claim's value is a JSON string, or, when the requirement allows a collection, an array of strings; any other value
 /// fails, whatever its text.
 /// </summary>
-internal sealed class ClaimValueRequirementHandler : JwtValidationHandler<ClaimValueRequirement>
+internal class ClaimValueRequirementHandler : JwtValidationHandler<ClaimValueRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

@@ -26,4 +26,29 @@ internal sealed record CachedMetadata(
     {
         return ExpiryTime.Add(ExpiresAt, staleLifetime);
     }
+
+    /// <summary>
+    /// Determines whether the metadata holds a <c>jwks</c> that lacks a key of the identifier, which a fetch of the
+    /// document may find.
+    /// </summary>
+    /// <param name="keyId">The <c>kid</c> to look for.</param>
+    /// <returns><see langword="true"/> when the metadata holds a <c>jwks</c> and none of its keys has this identifier,
+    /// compared ordinally; <see langword="false"/> when one has it or the metadata holds no <c>jwks</c>.</returns>
+    public bool LacksJwksKey(string keyId)
+    {
+        if (Metadata.Jwks is not { } jwks)
+        {
+            return false;
+        }
+
+        foreach (var key in jwks)
+        {
+            if (string.Equals(key.Metadata.KeyId, keyId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

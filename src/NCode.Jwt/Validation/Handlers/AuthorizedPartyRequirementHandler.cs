@@ -11,8 +11,7 @@ namespace NCode.Jwt.Validation;
 /// the client identifier.
 /// </summary>
 // See ADR-1641 decision 3, ADR-1643 decision 5 and ADR-1644.
-internal sealed class AuthorizedPartyRequirementHandler
-    : JwtValidationHandler<AuthorizedPartyRequirement>
+internal class AuthorizedPartyRequirementHandler : JwtValidationHandler<AuthorizedPartyRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

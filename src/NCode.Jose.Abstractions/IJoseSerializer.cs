@@ -88,6 +88,8 @@ public interface IJoseSerializer
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <typeparam name="T">The type of the payload to deserialize.</typeparam>
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
+    /// <exception cref="NotSupportedException">No resolver of the serializer's configured options supplies
+    /// <typeparamref name="T"/>.</exception>
     // See ADR-1575.
     ValueTask<T?> DeserializeAsync<T>(
         JoseToken token,
@@ -102,8 +104,13 @@ public interface IJoseSerializer
     /// </summary>
     /// <param name="token">The parsed <see cref="JoseToken"/> to deserialize and validate.</param>
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation/decryption.</param>
-    /// <param name="jsonOptions">The options to control JSON deserialization behavior. When <c>null</c>, the
-    /// serializer's configured options are used.</param>
+    /// <param name="jsonOptions">The options to control JSON deserialization behavior. Their resolver must supply
+    /// <typeparamref name="T"/>, such as a source-generated context the caller adds to their
+    /// <c>TypeInfoResolverChain</c>. When <c>null</c>, the serializer's configured options are used, which resolve the
+    /// JOSE types alone unless the caller adds a resolver to them.</param>
+    /// <exception cref="InvalidOperationException">The options in play have no type information resolver.</exception>
+    /// <exception cref="NotSupportedException">No resolver of the options in play supplies <typeparamref name="T"/>.
+    /// </exception>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <typeparam name="T">The type of the payload to deserialize.</typeparam>
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
@@ -125,6 +132,8 @@ public interface IJoseSerializer
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <typeparam name="T">The type of the payload to deserialize.</typeparam>
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
+    /// <exception cref="NotSupportedException">No resolver of the serializer's configured options supplies
+    /// <typeparamref name="T"/>.</exception>
     // See ADR-1575.
     ValueTask<T?> DeserializeAsync<T>(
         string token,
@@ -139,8 +148,13 @@ public interface IJoseSerializer
     /// </summary>
     /// <param name="token">The JSON Web Token (JWT) to deserialize and validate.</param>
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation/decryption.</param>
-    /// <param name="jsonOptions">The options to control JSON deserialization behavior. When <c>null</c>, the
-    /// serializer's configured options are used.</param>
+    /// <param name="jsonOptions">The options to control JSON deserialization behavior. Their resolver must supply
+    /// <typeparamref name="T"/>, such as a source-generated context the caller adds to their
+    /// <c>TypeInfoResolverChain</c>. When <c>null</c>, the serializer's configured options are used, which resolve the
+    /// JOSE types alone unless the caller adds a resolver to them.</param>
+    /// <exception cref="InvalidOperationException">The options in play have no type information resolver.</exception>
+    /// <exception cref="NotSupportedException">No resolver of the options in play supplies <typeparamref name="T"/>.
+    /// </exception>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <typeparam name="T">The type of the payload to deserialize.</typeparam>
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
@@ -178,6 +192,8 @@ public interface IJoseSerializer
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation.</param>
     /// <param name="detachedPayload">The detached payload to validate.</param>
     /// <typeparam name="T">The type of the detached payload.</typeparam>
+    /// <exception cref="NotSupportedException">No resolver of the serializer's configured options supplies
+    /// <typeparamref name="T"/>.</exception>
     void VerifyJws<T>(JoseToken token, SecretKey secretKey, T detachedPayload);
 
     /// <summary>
@@ -187,8 +203,13 @@ public interface IJoseSerializer
     /// <param name="token">The parsed <see cref="JoseToken"/> to validate.</param>
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation.</param>
     /// <param name="detachedPayload">The detached payload to validate.</param>
-    /// <param name="jsonOptions">The options to control JSON serialization behavior. When <c>null</c>, the serializer's
-    /// configured options are used.</param>
+    /// <param name="jsonOptions">The options to control JSON serialization behavior. Their resolver must supply
+    /// <typeparamref name="T"/>, such as a source-generated context the caller adds to their
+    /// <c>TypeInfoResolverChain</c>. When <c>null</c>, the serializer's configured options are used, which resolve the
+    /// JOSE types alone unless the caller adds a resolver to them.</param>
+    /// <exception cref="InvalidOperationException">The options in play have no type information resolver.</exception>
+    /// <exception cref="NotSupportedException">No resolver of the options in play supplies <typeparamref name="T"/>.
+    /// </exception>
     /// <typeparam name="T">The type of the detached payload.</typeparam>
     void VerifyJws<T>(
         JoseToken token,
@@ -223,6 +244,8 @@ public interface IJoseSerializer
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation.</param>
     /// <param name="detachedPayload">The detached payload to validate.</param>
     /// <typeparam name="T">The type of the detached payload.</typeparam>
+    /// <exception cref="NotSupportedException">No resolver of the serializer's configured options supplies
+    /// <typeparamref name="T"/>.</exception>
     void VerifyJws<T>(string token, SecretKey secretKey, T detachedPayload);
 
     /// <summary>
@@ -232,8 +255,13 @@ public interface IJoseSerializer
     /// <param name="token">The JSON Web Token (JWT) to validate.</param>
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation.</param>
     /// <param name="detachedPayload">The detached payload to validate.</param>
-    /// <param name="jsonOptions">The options to control JSON serialization behavior. When <c>null</c>, the serializer's
-    /// configured options are used.</param>
+    /// <param name="jsonOptions">The options to control JSON serialization behavior. Their resolver must supply
+    /// <typeparamref name="T"/>, such as a source-generated context the caller adds to their
+    /// <c>TypeInfoResolverChain</c>. When <c>null</c>, the serializer's configured options are used, which resolve the
+    /// JOSE types alone unless the caller adds a resolver to them.</param>
+    /// <exception cref="InvalidOperationException">The options in play have no type information resolver.</exception>
+    /// <exception cref="NotSupportedException">No resolver of the options in play supplies <typeparamref name="T"/>.
+    /// </exception>
     /// <typeparam name="T">The type of the detached payload.</typeparam>
     void VerifyJws<T>(
         string token,

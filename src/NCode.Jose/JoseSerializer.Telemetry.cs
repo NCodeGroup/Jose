@@ -60,7 +60,7 @@ partial class JoseSerializer
         }
         catch (Exception exception)
         {
-            measurement.RecordFailure(exception, cancellationToken);
+            measurement.RecordException(exception, failureCode: null, cancellationToken);
             throw;
         }
 
@@ -86,7 +86,7 @@ partial class JoseSerializer
         }
         catch (Exception exception)
         {
-            measurement.RecordFailure(exception, CancellationToken.None);
+            measurement.RecordException(exception, failureCode: null, CancellationToken.None);
             throw;
         }
 
@@ -142,7 +142,7 @@ partial class JoseSerializer
         }
         catch (Exception exception)
         {
-            measurement.RecordFailure(exception, cancellationToken);
+            measurement.RecordException(exception, failureCode: null, cancellationToken);
             throw;
         }
 
@@ -200,7 +200,7 @@ partial class JoseSerializer
         }
         catch (Exception exception)
         {
-            measurement.RecordFailure(exception, cancellationToken);
+            measurement.RecordException(exception, failureCode: null, cancellationToken);
             throw;
         }
 

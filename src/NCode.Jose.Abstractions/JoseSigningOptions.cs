@@ -63,8 +63,12 @@ public sealed class JoseSigningOptions
     public bool DetachPayload { get; init; }
 
     /// <summary>
-    /// Gets the options that control JSON serialization behavior when encoding a strongly-typed payload. The default
-    /// value is <c>null</c>.
+    /// Gets the options that control JSON serialization behavior when encoding a strongly-typed payload. Their resolver
+    /// must supply the payload's type, such as a source-generated context the caller adds to their
+    /// <c>TypeInfoResolverChain</c>: options without a resolver throw <see cref="InvalidOperationException"/>, and
+    /// a type no resolver supplies <see cref="NotSupportedException"/>, when the payload is encoded. The default value
+    /// is <c>null</c>, which uses the serializer's configured options; they resolve the JOSE types alone unless the
+    /// caller adds a resolver to them.
     /// </summary>
     public JsonSerializerOptions? JsonOptions { get; init; }
 

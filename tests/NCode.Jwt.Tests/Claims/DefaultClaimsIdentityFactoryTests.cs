@@ -3,8 +3,9 @@
 
 using System.Security.Claims;
 using System.Text.Json;
+using NCode.Jwt.Claims;
 
-namespace NCode.Jwt.Claims;
+namespace NCode.Jwt.Tests.Claims;
 
 public class DefaultClaimsIdentityFactoryTests
 {

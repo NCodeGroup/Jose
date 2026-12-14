@@ -290,6 +290,15 @@ public sealed class ObjectJsonConverter(ObjectJsonConverterOptions options) : Js
             return;
         }
 
+        // Read returns a BigInteger for an integer beyond ulong, and System.Text.Json has no converter for it, so it is
+        // written as the JSON number that its invariant digits spell, and a decoded payload re-encodes as it was read.
+        if (value is BigInteger bigInteger)
+        {
+            var digits = bigInteger.ToString(CultureInfo.InvariantCulture);
+            writer.WriteRawValue(digits);
+            return;
+        }
+
         // Serializing by the concrete runtime type dispatches to that type's converter (built-in or custom), through
         // the metadata that the resolver of the options supplies.
         var typeInfo = options.GetTypeInfo(type);

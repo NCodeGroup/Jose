@@ -16,7 +16,7 @@ using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 {

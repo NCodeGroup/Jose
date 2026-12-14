@@ -13,12 +13,13 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Replay;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 // See ADR-1629 and ADR-1630.
 public sealed class TokenReplayRequirementHandlerTests : IDisposable

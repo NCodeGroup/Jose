@@ -19,7 +19,7 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 /// <param name="replayCache">The <see cref="IReplayCache"/> that records the accepted tokens.</param>
 // See ADR-1629 and ADR-1630.
-internal sealed class TokenReplayRequirementHandler(IReplayCache replayCache)
+internal class TokenReplayRequirementHandler(IReplayCache replayCache)
     : JwtValidationHandler<TokenReplayRequirement>
 {
     /// <summary>

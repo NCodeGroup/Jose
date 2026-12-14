@@ -3,7 +3,7 @@
 
 using System.Security.Claims;
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 /// <summary>
 /// Provides the optional inputs of a JWT that a test encodes.

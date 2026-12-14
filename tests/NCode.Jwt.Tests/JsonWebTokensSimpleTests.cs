@@ -5,7 +5,7 @@ using System.Security.Claims;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 public class JsonWebTokensSimpleTests
 {

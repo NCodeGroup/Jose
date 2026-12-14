@@ -4,7 +4,7 @@
 using NCode.Jose.Algorithms;
 using NCode.Jwt.Validation;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 /// <summary>
 /// Creates the validation parameters that the token profile tests add a profile's requirements to, and finds those

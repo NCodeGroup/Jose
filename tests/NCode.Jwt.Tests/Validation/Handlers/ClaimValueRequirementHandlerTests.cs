@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Jose;
+using NCode.Jwt.Validation;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 public sealed class ClaimValueRequirementHandlerTests
 {

@@ -16,6 +16,7 @@ using NCode.Jose.Credentials;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Validation;
 using NCode.LiveCollections;
 using NCode.PropertyBag;
 using NCode.Secrets;
@@ -25,7 +26,7 @@ using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 {

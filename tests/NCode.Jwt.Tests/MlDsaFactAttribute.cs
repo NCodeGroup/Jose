@@ -3,7 +3,7 @@
 
 using System.Security.Cryptography;
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 /// <summary>
 /// A fact that runs only where the platform supports ML-DSA and is reported as skipped elsewhere.

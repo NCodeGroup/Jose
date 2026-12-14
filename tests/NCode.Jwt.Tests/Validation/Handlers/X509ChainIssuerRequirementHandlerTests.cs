@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Jwt.Validation;
+using NCode.Jwt.Validation;
+
+namespace NCode.Jwt.Tests.Validation;
 
 // See ADR-1652 decision 4 and ADR-1664.
 public sealed class X509ChainIssuerRequirementHandlerTests

@@ -26,7 +26,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="Exception.InnerException"/> of the <see cref="JwtValidationException"/> that carries it.
 /// </remarks>
 // See ADR-1651 decisions 3, 4 and 6.
-internal sealed class TokenStatusRequirementHandler : JwtValidationHandler<TokenStatusRequirement>
+internal class TokenStatusRequirementHandler : JwtValidationHandler<TokenStatusRequirement>
 {
     /// <summary>
     /// Fetches the status list token from the resolver of <paramref name="requirement"/>.

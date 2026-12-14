@@ -10,6 +10,9 @@ namespace NCode.Jose.Telemetry;
 /// Holds the span and the clock of one operation that started, and records its outcome when it ends.
 /// </summary>
 // See ADR-1638.
+// The other copies of this type are JwtOperationMeasurement in the package NCode.Jwt and SdJwtOperationMeasurement in
+// NCode.Jwt.SdJwt, which adds RecordFailure; this copy adds the encryption algorithm. A change to one copy is made to
+// each.
 internal readonly record struct JoseOperationMeasurement
 {
     /// <summary>
@@ -43,25 +46,36 @@ internal readonly record struct JoseOperationMeasurement
     public void RecordSuccess() => Record(JoseMetrics.Success, errorType: null);
 
     /// <summary>
-    /// Records an operation that failed, or that its caller canceled.
+    /// Records an operation that an exception ended: canceled with the exception's full type name when it is an
+    /// <see cref="OperationCanceledException"/> after the caller's token is canceled, and otherwise failed with the
+    /// failure's code, or the exception's full type name when it has none.
     /// </summary>
     /// <param name="exception">The <see cref="Exception"/> that ended the operation.</param>
-    /// <param name="cancellationToken">The <see cref="CancellationToken"/> of the operation.</param>
-    public void RecordFailure(Exception exception, CancellationToken cancellationToken)
+    /// <param name="failureCode">The machine-readable code of the failure, or <see langword="null"/> when it has
+    /// none.</param>
+    /// <param name="cancellationToken">The caller's <see cref="CancellationToken"/>.</param>
+    public void RecordException(
+        Exception exception,
+        string? failureCode,
+        CancellationToken cancellationToken
+    )
     {
-        var canceled =
-            exception is OperationCanceledException && cancellationToken.IsCancellationRequested;
-        var outcome = canceled ? JoseMetrics.Canceled : JoseMetrics.Failure;
-        var errorType = exception.GetType().FullName ?? JoseMetrics.Other;
-        Record(outcome, errorType);
+        var typeName = exception.GetType().FullName ?? JoseMetrics.Other;
+        if (exception is OperationCanceledException && cancellationToken.IsCancellationRequested)
+        {
+            Record(JoseMetrics.Canceled, typeName);
+            return;
+        }
+
+        Record(JoseMetrics.Failure, failureCode ?? typeName);
     }
 
     /// <summary>
     /// Ends the span and records the duration with the attributes of the operation.
     /// </summary>
     /// <param name="outcome">The outcome of the operation.</param>
-    /// <param name="errorType">The full type name of the exception that failed the operation, or
-    /// <see langword="null"/> when it completed.</param>
+    /// <param name="errorType">The failure's code or the exception's full type name, or <see langword="null"/> when
+    /// the operation completed.</param>
     private void Record(string outcome, string? errorType)
     {
         var activity = Activity;

@@ -3,15 +3,16 @@
 
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using NCode.Jose.Discovery;
 using NCode.Jose.DPoP;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3 and ADR-1630 decision 6.
+// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3, ADR-1630 decision 6 and ADR-1661 decision 4.
 /// <summary>
-/// Recognizes a failure that an outage of the key source, the replay cache or the nonce service caused, and writes the
-/// problem details body that answers it.
+/// Recognizes a failure that an outage of the key source, the replay cache or the nonce service caused, writes the
+/// problem details body that answers it, and recognizes a response that already answers one.
 /// </summary>
 internal static class KeySourceOutage
 {
@@ -63,9 +64,19 @@ internal static class KeySourceOutage
         );
 
     /// <summary>
+    /// Determines whether a response already answers an outage, as the challenge of another scheme of the request does:
+    /// its status is 503, so a challenge that follows it writes nothing.
+    /// </summary>
+    /// <param name="response">The response to inspect.</param>
+    /// <returns><see langword="true"/> when the status of the response is 503.</returns>
+    public static bool IsAnswered(HttpResponse response) =>
+        response.StatusCode == StatusCodes.Status503ServiceUnavailable;
+
+    /// <summary>
     /// Writes the problem details body of an outage, whose <c>title</c> is <c>Service Unavailable</c>, whose
     /// <c>status</c> is 503 and whose <c>code</c> is the failure code, with the media type
-    /// <c>application/problem+json</c>.
+    /// <c>application/problem+json</c>, and removes any <c>WWW-Authenticate</c> challenge another scheme wrote before
+    /// it.
     /// </summary>
     /// <param name="response">The response to write to.</param>
     /// <param name="code">The failure code of the outage.</param>
@@ -77,6 +88,7 @@ internal static class KeySourceOutage
         CancellationToken cancellationToken
     )
     {
+        response.Headers.Remove(HeaderNames.WWWAuthenticate);
         response.ContentType = ProblemContentType;
         using (var writer = new Utf8JsonWriter(response.BodyWriter))
         {

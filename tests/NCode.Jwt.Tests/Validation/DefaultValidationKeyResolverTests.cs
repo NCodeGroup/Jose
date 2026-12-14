@@ -101,7 +101,9 @@ public sealed class DefaultValidationKeyResolverTests : IAsyncLifetime, IDisposa
 
         var keys = Resolve(name, thumbprint).ToList();
 
+        Assert.Equal(2, keys.Count);
         Assert.Contains(OtherKey, keys);
+        Assert.Contains(CertificateKey, keys);
     }
 
     // A thumbprint is read from the token's header: one that is not base64url, or that decodes to a digest of another

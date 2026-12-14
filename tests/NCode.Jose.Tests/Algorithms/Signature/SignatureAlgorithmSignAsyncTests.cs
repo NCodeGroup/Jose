@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms.Signature;
 using NCode.Jose.Exceptions;
+using NCode.Secrets;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;
 
@@ -52,6 +53,19 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
             SigningAlgorithm = "ECDSA_SHA_256",
             DigestAlgorithm = HashAlgorithmName.SHA256,
             IsDerEncodedSignature = true,
+        };
+
+    private static RemoteSigningAlgorithm MlDsa65Row { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.AwsKms,
+            Algorithm = "ML-DSA-65",
+            SecretType = SecretKeyTypes.Akp,
+            KeySizeBits = MLDsaAlgorithm.MLDsa65.PublicKeySizeInBytes * 8,
+            Curve = "ML-DSA-65",
+            KeySpec = "ML_DSA_65",
+            SigningAlgorithm = "ML_DSA_SHAKE_256",
+            IsExternalMu = true,
         };
 
     private Mock<IRemoteKeyProvider> Provider { get; }
@@ -116,6 +130,40 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
             ECCurve.NamedCurves.nistP256,
             HashAlgorithmName.SHA256
         );
+
+    // ML-DSA's SubjectPublicKeyInfo export is [Experimental] (SYSLIB5006), but FIPS 204 and RFC 9881 fix it.
+#pragma warning disable SYSLIB5006
+    private AkpSecretKey CreateRemoteMlDsaKey(MLDsa held) =>
+        SecretKeyFactory.CreateAkpRemote(
+            new KeyMetadata { KeyId = "kid" },
+            held.ExportSubjectPublicKeyInfo(),
+            CreateBinding(MlDsa65Row)
+        );
+#pragma warning restore SYSLIB5006
+
+    private static MlDsaSignatureAlgorithm CreateMlDsa65Algorithm() =>
+        new("ML-DSA-65", MLDsaAlgorithm.MLDsa65, HashAlgorithmName.SHA384);
+
+    // The row has the service sign the 64-byte message representative μ, and that signature is the one pure ML-DSA
+    // makes over the message, so a stand-in for the service signs the message itself.
+    private void SetupProviderSignsMessage(MLDsa signer) =>
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.Is<RemoteSignatureRequest>(r => r.KeyId == KeyId && r.Data.Length == 64),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteSignatureRequest _, Memory<byte> destination, CancellationToken _) =>
+                {
+                    var bytes = signer.SignData(SigningInput);
+                    bytes.CopyTo(destination);
+                    return ValueTask.FromResult(bytes.Length);
+                }
+            )
+            .Verifiable();
 
     private void SetupProviderReturns(byte[] providerSignature) =>
         Provider
@@ -257,6 +305,50 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
 
         await Assert.ThrowsAsync<JoseException>(async () =>
             await algorithm.SignAsync(secretKey, SigningInput, new byte[64], CancellationToken.None)
+        );
+    }
+
+    [MlDsaFact]
+    public async Task SignAsync_WhenRemoteMlDsaKey_ReturnsSignatureThatVerifies()
+    {
+        using var held = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        SetupProviderSignsMessage(held);
+        var algorithm = CreateMlDsa65Algorithm();
+        var secretKey = CreateRemoteMlDsaKey(held);
+        var signature = new byte[MLDsaAlgorithm.MLDsa65.SignatureSizeInBytes];
+
+        var written = await algorithm.SignAsync(
+            secretKey,
+            SigningInput,
+            signature,
+            CancellationToken.None
+        );
+
+        Assert.Equal(signature.Length, written);
+        Assert.True(held.VerifyData(SigningInput, signature));
+    }
+
+    [MlDsaFact]
+    public async Task SignAsync_WhenRemoteMlDsaProviderReturnsAnotherKeysSignature_ThrowsJoseException()
+    {
+        using var held = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        using var other = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        SetupProviderSignsMessage(other);
+        var algorithm = CreateMlDsa65Algorithm();
+        var secretKey = CreateRemoteMlDsaKey(held);
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await algorithm.SignAsync(
+                secretKey,
+                SigningInput,
+                new byte[MLDsaAlgorithm.MLDsa65.SignatureSizeInBytes],
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The remote key '{KeyId}' returned a signature that its public key does not verify.",
+            exception.Message
         );
     }
 

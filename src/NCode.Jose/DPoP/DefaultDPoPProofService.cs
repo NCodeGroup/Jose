@@ -117,6 +117,10 @@ internal class DefaultDPoPProofService(
         [NotNullWhen(false)] out string? error
     )
     {
+        ArgumentNullException.ThrowIfNull(proofJwt);
+        ArgumentNullException.ThrowIfNull(parameters);
+        DPoPProofLifetime.ThrowIfNegative(parameters, nameof(parameters));
+
         proof = null;
 
         // A DPoP proof is a compact JWS: header.payload.signature (RFC 9449 §4.2); the spare slot catches extra segments.

@@ -436,6 +436,63 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
+    public void TryValidateProof_WhenTheLifetimeIsNegative_ThrowsBeforeReadingTheProof()
+    {
+        var parameters = new DPoPProofValidationParameters
+        {
+            HttpMethod = HttpMethod,
+            HttpUri = HttpUri,
+            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            Lifetime = TimeSpan.FromTicks(-1),
+        };
+
+        // The proof isn't a compact JWS, so a result rather than an exception would show the proof was read first.
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ProofService.TryValidateProof("not-a-proof", parameters, out _, out _)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("The DPoP proof lifetime must not be negative.", exception.Message);
+    }
+
+    [Fact]
+    public async Task TryValidateProof_WhenTheLifetimeIsZeroAndTheProofIsOfNow_Succeeds()
+    {
+        var credentials = CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256);
+        var proof = await CreateProofAsync(
+            credentials,
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+        var parameters = new DPoPProofValidationParameters
+        {
+            HttpMethod = HttpMethod,
+            HttpUri = HttpUri,
+            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            Lifetime = TimeSpan.Zero,
+        };
+
+        var valid = ProofService.TryValidateProof(proof, parameters, out _, out var error);
+
+        Assert.True(valid, error);
+    }
+
+    [Theory]
+    [InlineData("proofJwt")]
+    [InlineData("parameters")]
+    public void TryValidateProof_WhenAnArgumentIsNull_ThrowsNamingIt(string paramName)
+    {
+        var proofJwt = paramName == "proofJwt" ? null : "not-a-proof";
+        var parameters = paramName == "parameters" ? null : CreateParameters();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ProofService.TryValidateProof(proofJwt!, parameters!, out _, out _)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
+    [Fact]
     public async Task TryValidateProof_WhenLifetimeIsTimeSpanMaxValue_Succeeds()
     {
         var credentials = CreateCredentials("ES256");

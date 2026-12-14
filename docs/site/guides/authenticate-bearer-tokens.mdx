@@ -12,7 +12,7 @@ description: Authenticate Authorization Bearer JWTs in ASP.NET Core with the JWT
 ```cs snippet=SiteBearerServices
 ```
 
-The host refuses to start when the policy states no signature algorithms, issuer, audience or token lifetime that requires an `exp`.
+The host refuses to start when the policy states no signature algorithms, issuer, audience or token lifetime that requires an `exp`, or holds a negative clock skew, in `ClockSkew` or in a lifetime or authentication time requirement.
 
 ## Trust an authority
 

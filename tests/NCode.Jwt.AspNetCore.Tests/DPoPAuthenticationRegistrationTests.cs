@@ -80,6 +80,26 @@ public class DPoPAuthenticationRegistrationTests
     }
 
     [Fact]
+    public async Task AddDPoPAuthentication_WhenTheClockSkewIsNegative_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith("The DPoP authentication scheme 'Api' states a ClockSkew of ", failure);
+    }
+
+    [Fact]
     public void AddDPoPAuthentication_WhenTheJwtLibraryIsNull_Throws()
     {
         var builder = new ServiceCollection().AddAuthentication();

@@ -18,6 +18,31 @@ public class JwtAuthenticationOptionsValidatorTests
         return options;
     }
 
+    /// <summary>
+    /// Creates a requirement of the named type that carries a clock skew.
+    /// </summary>
+    /// <param name="requirementName">The name of the requirement's type.</param>
+    /// <param name="clockSkew">The clock skew the requirement carries.</param>
+    /// <returns>The requirement.</returns>
+    private static IJwtValidationRequirement CreateRequirement(
+        string requirementName,
+        TimeSpan clockSkew
+    ) =>
+        requirementName switch
+        {
+            nameof(TokenLifetimeRequirement) => new TokenLifetimeRequirement(true, clockSkew),
+            nameof(CertificateLifetimeRequirement) => new CertificateLifetimeRequirement(clockSkew),
+            nameof(AuthenticationTimeRequirement) => new AuthenticationTimeRequirement(
+                TimeSpan.FromMinutes(5),
+                clockSkew
+            ),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(requirementName),
+                requirementName,
+                null
+            ),
+        };
+
     #region Validate Tests
 
     [Fact]
@@ -146,6 +171,87 @@ public class JwtAuthenticationOptionsValidatorTests
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
         Assert.Contains("ValidateAudience", failure);
+    }
+
+    [Fact]
+    public void Validate_WhenTheClockSkewIsNegative_FailsNamingIt()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
+
+        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "The JWT authentication scheme 'Bearer' states a ClockSkew of -00:00:00.0000001: set ValidationParameters.ClockSkew to zero or more.",
+            failure
+        );
+    }
+
+    [Theory]
+    [InlineData(nameof(TokenLifetimeRequirement))]
+    [InlineData(nameof(CertificateLifetimeRequirement))]
+    [InlineData(nameof(AuthenticationTimeRequirement))]
+    public void Validate_WhenARequirementsClockSkewIsNegative_FailsNamingIt(string requirementName)
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.Requirements.Add(
+            CreateRequirement(requirementName, TimeSpan.FromTicks(-1))
+        );
+
+        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            $"The JWT authentication scheme 'Bearer' states a {requirementName} whose ClockSkew is -00:00:00.0000001: set its ClockSkew to zero or more.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenEveryClockSkewIsZero_Succeeds()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ClockSkew = TimeSpan.Zero;
+        options.ValidationParameters.Requirements.Add(
+            CreateRequirement(nameof(TokenLifetimeRequirement), TimeSpan.Zero)
+        );
+        options.ValidationParameters.Requirements.Add(
+            CreateRequirement(nameof(CertificateLifetimeRequirement), TimeSpan.Zero)
+        );
+        options.ValidationParameters.Requirements.Add(
+            CreateRequirement(nameof(AuthenticationTimeRequirement), TimeSpan.Zero)
+        );
+
+        var result = new JwtAuthenticationOptionsValidator().Validate("Bearer", options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_WhenARequirementTypeHasAClockSkew_ChecksIt()
+    {
+        var types = typeof(IJwtValidationRequirement)
+            .Assembly.GetExportedTypes()
+            .Where(type =>
+                typeof(IJwtValidationRequirement).IsAssignableFrom(type)
+                && type.GetProperty(nameof(TokenLifetimeRequirement.ClockSkew))?.PropertyType
+                    == typeof(TimeSpan)
+            )
+            .Select(type => type.Name)
+            .Order(StringComparer.Ordinal);
+
+        // The validator names these three; a requirement type with a ClockSkew added later fails here until it does.
+        Assert.Equal(
+            [
+                nameof(AuthenticationTimeRequirement),
+                nameof(CertificateLifetimeRequirement),
+                nameof(TokenLifetimeRequirement),
+            ],
+            types
+        );
     }
 
     #endregion

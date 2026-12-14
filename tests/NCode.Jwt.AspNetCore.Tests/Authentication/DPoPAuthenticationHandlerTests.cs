@@ -847,6 +847,27 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorizationValueIsBlank_AnswersInvalidRequest()
+    {
+        // HttpClient sends no header for an empty value, so BearerTokenReaderTests covers that one.
+        await using var host = await DPoPTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            "   ",
+            [],
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            ["DPoP error=\"invalid_request\", algs=\"ES256\""],
+            response.Headers.GetValues(WwwAuthenticate)
+        );
+    }
+
+    [Fact]
     public async Task HandleChallengeAsync_WhenTheReplayCacheCannotAnswer_Answers503WithItsCode()
     {
         await using var host = await DPoPTestHost.StartAsync(

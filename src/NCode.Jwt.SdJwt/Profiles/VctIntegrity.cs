@@ -26,6 +26,21 @@ internal static class VctIntegrity
     private const int UnknownRank = 0;
 
     /// <summary>
+    /// The rank of <c>sha256</c>, the weakest algorithm this class computes.
+    /// </summary>
+    private const int Sha256Rank = 1;
+
+    /// <summary>
+    /// The rank of <c>sha384</c>.
+    /// </summary>
+    private const int Sha384Rank = 2;
+
+    /// <summary>
+    /// The rank of <c>sha512</c>, the strongest algorithm this class computes.
+    /// </summary>
+    private const int Sha512Rank = 3;
+
+    /// <summary>
     /// Gets the characters an algorithm name may hold: ASCII letters and digits.
     /// </summary>
     private static SearchValues<char> AlgorithmCharacters { get; } =
@@ -159,22 +174,24 @@ internal static class VctIntegrity
     /// Ranks a hash algorithm by strength.
     /// </summary>
     /// <param name="algorithm">The algorithm name, compared ordinally.</param>
-    /// <returns>1 for <c>sha256</c>, 2 for <c>sha384</c>, 3 for <c>sha512</c>; otherwise, <c>UnknownRank</c>.</returns>
+    /// <returns><c>Sha256Rank</c>, <c>Sha384Rank</c> or <c>Sha512Rank</c> for <c>sha256</c>, <c>sha384</c> or
+    /// <c>sha512</c>; otherwise, <c>UnknownRank</c>.</returns>
     private static int GetRank(ReadOnlySpan<char> algorithm)
     {
         if (algorithm.SequenceEqual("sha256"))
-            return 1;
+            return Sha256Rank;
 
         if (algorithm.SequenceEqual("sha384"))
-            return 2;
+            return Sha384Rank;
 
-        return algorithm.SequenceEqual("sha512") ? 3 : UnknownRank;
+        return algorithm.SequenceEqual("sha512") ? Sha512Rank : UnknownRank;
     }
 
     /// <summary>
     /// Computes the digest of a document with the algorithm of a rank.
     /// </summary>
-    /// <param name="rank">The rank <see cref="GetRank"/> gave, which isn't <c>UnknownRank</c>.</param>
+    /// <param name="rank">The rank <see cref="GetRank"/> gave: <c>Sha256Rank</c>, <c>Sha384Rank</c> or
+    /// <c>Sha512Rank</c>.</param>
     /// <param name="document">The octets of the document.</param>
     /// <param name="destination">The buffer for the digest, of at least <c>MaxDigestSize</c> bytes.</param>
     /// <returns>The size of the digest, in bytes.</returns>
@@ -185,8 +202,8 @@ internal static class VctIntegrity
     ) =>
         rank switch
         {
-            1 => SHA256.HashData(document, destination),
-            2 => SHA384.HashData(document, destination),
+            Sha256Rank => SHA256.HashData(document, destination),
+            Sha384Rank => SHA384.HashData(document, destination),
             _ => SHA512.HashData(document, destination),
         };
 }

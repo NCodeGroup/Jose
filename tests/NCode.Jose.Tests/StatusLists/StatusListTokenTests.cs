@@ -39,6 +39,7 @@ public class StatusListTokenTests
     #region TryGetTimeToLive Tests
 
     [Theory]
+    [InlineData(1L)]
     [InlineData(60L)]
     [InlineData(922337203685L)]
     public void TryGetTimeToLive_WhenPositive_ReturnsTheSeconds(long seconds)

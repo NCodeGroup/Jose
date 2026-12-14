@@ -77,11 +77,15 @@ public sealed class StatusListTokenRequirementHandlerTests
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
-    [Fact]
-    public async Task HandleRequirementAsync_WhenTheTtlIsAPositiveWholeNumber_Succeeds()
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(43200L)]
+    // 922337203685 is the most whole seconds a TimeSpan holds.
+    [InlineData(922337203685L)]
+    public async Task HandleRequirementAsync_WhenTheTtlIsAPositiveWholeNumber_Succeeds(long ttl)
     {
         var claims = CreateClaims();
-        claims["ttl"] = 43200L;
+        claims["ttl"] = ttl;
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
@@ -181,12 +185,13 @@ public sealed class StatusListTokenRequirementHandlerTests
     }
 
     [Fact]
-    public async Task HandleRequirementAsync_WhenThereIsNoStatusList_LeavesTheRequirementPending()
+    public async Task HandleRequirementAsync_WhenThereIsNoStatusList_FailsWithInvalidToken()
     {
         var claims = new Dictionary<string, object>(StringComparer.Ordinal);
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
+        // The handler leaves its requirement pending, so the validator fails the unmet requirement with invalid_token.
         Assert.Equal(JwtValidationFailureCodes.InvalidToken, result.FailureCode);
     }
 

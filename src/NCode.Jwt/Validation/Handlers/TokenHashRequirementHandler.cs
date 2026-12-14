@@ -37,10 +37,7 @@ internal sealed class TokenHashRequirementHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         var decodedJwt = context.DecodedJwt;
-        if (
-            !decodedJwt.Payload.TryGetProperty(requirement.ClaimName, out var claim)
-            || claim.IsNullOrUndefined()
-        )
+        if (!decodedJwt.Payload.TryGetProperty(requirement.ClaimName, out var claim))
         {
             if (requirement.RequireClaim)
             {

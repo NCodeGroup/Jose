@@ -93,6 +93,9 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
     public IProviderMetadataSource MetadataSource =>
         Services.GetRequiredKeyedService<IProviderMetadataSource>(MetadataSourceName);
 
+    /// <summary>
+    /// Gets the status list token resolver the host registered.
+    /// </summary>
     public IStatusListTokenResolver StatusListResolver =>
         Services.GetRequiredService<IStatusListTokenResolver>();
 

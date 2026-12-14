@@ -17,6 +17,12 @@ namespace NCode.Cwt.Tests.Claims;
 /// </summary>
 public class CwtClaimsWriterTests
 {
+    /// <summary>
+    /// Builds the claims of the given issuance parameters at the test host's start time.
+    /// </summary>
+    /// <param name="host">The test host that supplies the serializer and the key converter.</param>
+    /// <param name="parameters">The issuance parameters.</param>
+    /// <returns>The claims.</returns>
     private static Dictionary<CoseLabel, CoseValue> Build(
         CwtTestHost host,
         CwtIssuanceParameters parameters
@@ -31,6 +37,14 @@ public class CwtClaimsWriterTests
         );
     }
 
+    /// <summary>
+    /// Creates the issuance parameters of a token signed with an HMAC key, with the given status list reference and,
+    /// when given, additional claims.
+    /// </summary>
+    /// <param name="host">The test host that supplies the HMAC key.</param>
+    /// <param name="reference">The status list reference, or <see langword="null"/> for none.</param>
+    /// <param name="additionalClaims">The additional claims, or <see langword="null"/> for none.</param>
+    /// <returns>The issuance parameters.</returns>
     private static CwtIssuanceParameters Parameters(
         CwtTestHost host,
         StatusListReference? reference,

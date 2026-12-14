@@ -10,8 +10,14 @@ namespace NCode.Jose.Discovery.Tests.Options;
 /// </summary>
 public class StatusListTokenResolverOptionsValidatorTests
 {
+    /// <summary>
+    /// The validator under test.
+    /// </summary>
     private static StatusListTokenResolverOptionsValidator Validator { get; } = new();
 
+    /// <summary>
+    /// The options the validator refuses, each with the callback that sets it.
+    /// </summary>
     public static TheoryData<
         string,
         Action<StatusListTokenResolverOptions>
@@ -47,6 +53,9 @@ public class StatusListTokenResolverOptionsValidatorTests
             },
         };
 
+    /// <summary>
+    /// The options at the limit the validator still accepts, each with the callback that sets it.
+    /// </summary>
     public static TheoryData<
         string,
         Action<StatusListTokenResolverOptions>

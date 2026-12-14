@@ -13,8 +13,15 @@ namespace NCode.Jose.Discovery.Tests.StatusLists;
 /// </summary>
 public class StatusListCacheHintsTests
 {
+    /// <summary>
+    /// The subject of the tokens the tests read.
+    /// </summary>
     private const string Uri = "https://issuer.example/statuslists/1";
 
+    /// <summary>
+    /// Writes the claims set of a CWT status list token with a subject, an exp and a ttl.
+    /// </summary>
+    /// <param name="writer">The writer of the claims map.</param>
     private static void WriteClaims(CborWriter writer)
     {
         writer.WriteStartMap(3);
@@ -27,6 +34,11 @@ public class StatusListCacheHintsTests
         writer.WriteEndMap();
     }
 
+    /// <summary>
+    /// Parses a comma-separated list of CBOR tags.
+    /// </summary>
+    /// <param name="tags">The tags, comma-separated, or an empty string for none.</param>
+    /// <returns>The tags.</returns>
     private static ulong[] ParseTags(string tags) =>
         tags.Length == 0 ? [] : [.. tags.Split(',').Select(ulong.Parse)];
 

@@ -21,19 +21,50 @@ namespace NCode.Jose.Discovery.Tests.StatusLists;
 /// </summary>
 public class StatusListTokenSourceTests : IAsyncLifetime
 {
+    /// <summary>
+    /// The address of the status list token.
+    /// </summary>
     private static Uri Address { get; } = new("https://issuer.example/statuslists/1");
 
+    /// <summary>
+    /// The instant the fake clock starts at.
+    /// </summary>
     private static DateTimeOffset Start { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>
+    /// A JWT status list token with a ttl of 300 seconds.
+    /// </summary>
     private static byte[] LongTtlToken { get; } =
         StatusListTestTokens.Jwt("""{"exp":1900000000,"ttl":300}""");
 
+    /// <summary>
+    /// Gets the options of the source under test.
+    /// </summary>
     private StatusListTokenResolverOptions ListOptions { get; } = new();
+
+    /// <summary>
+    /// Gets the fake clock the tests advance.
+    /// </summary>
     private FakeTimeProvider Time { get; } = new(Start);
+
+    /// <summary>
+    /// Gets the handler that answers the fetches.
+    /// </summary>
     private StubHttpMessageHandler Stub { get; } = new();
+
+    /// <summary>
+    /// Gets the service provider that the test owns and disposes.
+    /// </summary>
     private ServiceProvider Services { get; }
+
+    /// <summary>
+    /// Gets the fetcher over the stub handler.
+    /// </summary>
     private DocumentFetcher Fetcher { get; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StatusListTokenSourceTests"/> class over a stub handler.
+    /// </summary>
     public StatusListTokenSourceTests()
     {
         var services = new ServiceCollection();
@@ -58,6 +89,13 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         Stub.Dispose();
     }
 
+    /// <summary>
+    /// Creates the 200 response that answers a fetch with the given token, media type and entity tag.
+    /// </summary>
+    /// <param name="token">The bytes of the token.</param>
+    /// <param name="mediaType">The media type of the answer.</param>
+    /// <param name="etag">The entity tag of the answer, or <see langword="null"/> for none.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage Token(
         byte[] token,
         string mediaType = StatusListToken.JwtMediaType,
@@ -75,6 +113,11 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         return response;
     }
 
+    /// <summary>
+    /// Creates the 302 response that redirects a fetch to the given location.
+    /// </summary>
+    /// <param name="location">The absolute address to redirect to.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage Redirect(string location)
     {
         var response = new HttpResponseMessage(HttpStatusCode.Found);
@@ -82,6 +125,10 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         return response;
     }
 
+    /// <summary>
+    /// Creates the source under test over the stub handler.
+    /// </summary>
+    /// <returns>The source.</returns>
     private StatusListTokenSource CreateSource()
     {
         var meterFactory = Services.GetRequiredService<IMeterFactory>();

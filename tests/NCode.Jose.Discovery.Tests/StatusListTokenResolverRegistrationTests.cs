@@ -24,10 +24,20 @@ namespace NCode.Jose.Discovery.Tests;
 /// </summary>
 public class StatusListTokenResolverRegistrationTests
 {
+    /// <summary>
+    /// The issuer of the tokens the tests encode.
+    /// </summary>
     private const string Issuer = "https://issuer.example";
 
+    /// <summary>
+    /// The URI of the status list the tests' tokens reference.
+    /// </summary>
     private const string ListUri = "https://issuer.example/statuslists/1";
 
+    /// <summary>
+    /// Creates the discovery library's builder over an empty service collection.
+    /// </summary>
+    /// <returns>The builder.</returns>
     private static IServiceBuilder<DiscoveryLibrary> CreateBuilder()
     {
         var serviceCollection = new ServiceCollection();
@@ -35,6 +45,12 @@ public class StatusListTokenResolverRegistrationTests
         return jose.AddDiscoveryLibrary();
     }
 
+    /// <summary>
+    /// Creates ES256 credentials over the given signing key.
+    /// </summary>
+    /// <param name="host">The test host that supplies the algorithms.</param>
+    /// <param name="signingKey">The key that signs.</param>
+    /// <returns>The credentials.</returns>
     private static JoseSigningCredentials CreateCredentials(
         DiscoveryTestHost host,
         SecretKey signingKey
@@ -45,6 +61,13 @@ public class StatusListTokenResolverRegistrationTests
         return new JoseSigningCredentials(signingKey, es256);
     }
 
+    /// <summary>
+    /// Encodes a status list token whose first status is VALID and second INVALID, signed with the given key.
+    /// </summary>
+    /// <param name="host">The test host that supplies the encoder and the clock.</param>
+    /// <param name="signingKey">The key that signs the token.</param>
+    /// <param name="cancellationToken">A token that cancels the encoding.</param>
+    /// <returns>The bytes of the token.</returns>
     private static async ValueTask<byte[]> EncodeListTokenAsync(
         DiscoveryTestHost host,
         SecretKey signingKey,
@@ -73,6 +96,14 @@ public class StatusListTokenResolverRegistrationTests
         return SecureEncoding.UTF8.GetBytes(token);
     }
 
+    /// <summary>
+    /// Encodes a token whose status claim references the given index of the status list.
+    /// </summary>
+    /// <param name="host">The test host that supplies the encoder and the clock.</param>
+    /// <param name="signingKey">The key that signs the token.</param>
+    /// <param name="index">The index of the token's status in the list.</param>
+    /// <param name="cancellationToken">A token that cancels the encoding.</param>
+    /// <returns>The compact serialization of the token.</returns>
     private static async ValueTask<string> EncodeReferencingTokenAsync(
         DiscoveryTestHost host,
         SecretKey signingKey,
@@ -104,6 +135,11 @@ public class StatusListTokenResolverRegistrationTests
         return await encoder.EncodeAsync(parameters, cancellationToken);
     }
 
+    /// <summary>
+    /// Creates the 200 response that answers a fetch of a JWT status list token.
+    /// </summary>
+    /// <param name="token">The bytes of the token.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage ListResponse(byte[] token)
     {
         var content = new ByteArrayContent(token);
@@ -111,6 +147,14 @@ public class StatusListTokenResolverRegistrationTests
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }
 
+    /// <summary>
+    /// Validates a token's signature, issuer and status through the host's status list resolver.
+    /// </summary>
+    /// <param name="host">The test host that supplies the validator and the resolver.</param>
+    /// <param name="signingKey">The key that verifies the token and the status list token.</param>
+    /// <param name="token">The compact serialization of the token.</param>
+    /// <param name="cancellationToken">A token that cancels the validation.</param>
+    /// <returns>The result of the validation.</returns>
     private static async ValueTask<JwtValidationResult> ValidateAsync(
         DiscoveryTestHost host,
         SecretKey signingKey,

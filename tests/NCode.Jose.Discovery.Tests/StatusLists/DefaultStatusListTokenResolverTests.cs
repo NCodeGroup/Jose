@@ -19,14 +19,39 @@ namespace NCode.Jose.Discovery.Tests.StatusLists;
 /// </summary>
 public class DefaultStatusListTokenResolverTests : IAsyncLifetime
 {
+    /// <summary>
+    /// The instant the fake clock starts at.
+    /// </summary>
     private static DateTimeOffset Start { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>
+    /// Gets the options of the resolver under test.
+    /// </summary>
     private StatusListTokenResolverOptions ListOptions { get; } = new();
+
+    /// <summary>
+    /// Gets the fake clock the tests advance.
+    /// </summary>
     private FakeTimeProvider Time { get; } = new(Start);
+
+    /// <summary>
+    /// Gets the handler that answers the fetches.
+    /// </summary>
     private StubHttpMessageHandler Stub { get; } = new();
+
+    /// <summary>
+    /// Gets the service provider that the test owns and disposes.
+    /// </summary>
     private ServiceProvider Services { get; }
+
+    /// <summary>
+    /// Gets the fetcher over the stub handler.
+    /// </summary>
     private DocumentFetcher Fetcher { get; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DefaultStatusListTokenResolverTests"/> class over a stub handler.
+    /// </summary>
     public DefaultStatusListTokenResolverTests()
     {
         var services = new ServiceCollection();
@@ -51,6 +76,12 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
         Stub.Dispose();
     }
 
+    /// <summary>
+    /// Creates the 200 response that answers a fetch with the given token.
+    /// </summary>
+    /// <param name="token">The bytes of the token.</param>
+    /// <param name="mediaType">The media type of the answer.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage Token(byte[] token, string mediaType)
     {
         var content = new ByteArrayContent(token);
@@ -58,9 +89,18 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }
 
+    /// <summary>
+    /// Creates a JWT status list token that states the given ttl, in seconds, and an exp far ahead.
+    /// </summary>
+    /// <param name="ttl">The ttl, in seconds.</param>
+    /// <returns>The bytes of the token.</returns>
     private static byte[] JwtWithTtl(int ttl) =>
         StatusListTestTokens.Jwt($$"""{"exp":1900000000,"ttl":{{ttl}}}""");
 
+    /// <summary>
+    /// Creates the resolver under test over the stub handler.
+    /// </summary>
+    /// <returns>The resolver.</returns>
     private DefaultStatusListTokenResolver CreateResolver()
     {
         var meterFactory = Services.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>();

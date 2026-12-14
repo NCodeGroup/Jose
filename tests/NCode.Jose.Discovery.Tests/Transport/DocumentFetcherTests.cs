@@ -80,6 +80,12 @@ public class DocumentFetcherTests : IAsyncLifetime
         return new HttpResponseMessage(status);
     }
 
+    /// <summary>
+    /// Creates the response with the given redirect status and, when given, the Location header.
+    /// </summary>
+    /// <param name="status">The status code of the response.</param>
+    /// <param name="location">The value of the Location header, or <see langword="null"/> for none.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage CreateRedirect(HttpStatusCode status, string? location)
     {
         var response = new HttpResponseMessage(status);

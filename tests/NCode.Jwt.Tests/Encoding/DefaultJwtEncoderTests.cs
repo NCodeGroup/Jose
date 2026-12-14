@@ -21,12 +21,30 @@ namespace NCode.Jwt.Tests.Encoding;
 /// </summary>
 public class DefaultJwtEncoderTests : IAsyncLifetime
 {
+    /// <summary>
+    /// The URI of the status list the tests' tokens reference.
+    /// </summary>
     private const string ListUri = "https://issuer.example/statuslists/1";
 
+    /// <summary>
+    /// Gets the service provider that the test owns and disposes.
+    /// </summary>
     private ServiceProvider ServiceProvider { get; }
+
+    /// <summary>
+    /// Gets the encoder under test.
+    /// </summary>
     private IJwtEncoder Encoder { get; }
+
+    /// <summary>
+    /// Gets the HS256 credentials the tests sign with.
+    /// </summary>
     private JoseSigningCredentials SigningCredentials { get; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DefaultJwtEncoderTests"/> class with a service provider and signing
+    /// credentials.
+    /// </summary>
     public DefaultJwtEncoderTests()
     {
         var serviceCollection = new ServiceCollection();

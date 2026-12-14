@@ -64,6 +64,8 @@ deviation.
   an estimate as an estimate.
 - Name a specification at the version its URL serves on the day it is read, such as "incorporating errata set N" with
   its publication date, and give the day it was read.
+- A record that decides a member the code lacks says the code adds it, such as "the client assertion profile adds
+  `ClientAuthenticationJwt` to `JoseTokenTypes`", never that the code has or holds it.
 - Name a pinned tool, package, action or template version by the file that pins it, such as a workflow or
   `.copier-answers.yml`, never by its version number, so a routine pin bump leaves the record true.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.

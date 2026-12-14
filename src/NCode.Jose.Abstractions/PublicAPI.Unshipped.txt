@@ -66,6 +66,8 @@ const NCode.Jose.StatusLists.StatusListMemberNames.Idx = "idx" -> string!
 const NCode.Jose.StatusLists.StatusListMemberNames.Lst = "lst" -> string!
 const NCode.Jose.StatusLists.StatusListMemberNames.StatusList = "status_list" -> string!
 const NCode.Jose.StatusLists.StatusListMemberNames.Uri = "uri" -> string!
+const NCode.Jose.StatusLists.StatusListToken.CwtMediaType = "application/statuslist+cwt" -> string!
+const NCode.Jose.StatusLists.StatusListToken.JwtMediaType = "application/statuslist+jwt" -> string!
 const NCode.Jose.StatusLists.TokenStatuses.Invalid = 1 -> byte
 const NCode.Jose.StatusLists.TokenStatuses.Suspended = 2 -> byte
 const NCode.Jose.StatusLists.TokenStatuses.Valid = 0 -> byte
@@ -154,6 +156,8 @@ NCode.Jose.Replay.MemoryReplayCacheOptions
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.get -> int
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.set -> void
 NCode.Jose.Replay.MemoryReplayCacheOptions.MemoryReplayCacheOptions() -> void
+NCode.Jose.StatusLists.IStatusListTokenResolver
+NCode.Jose.StatusLists.IStatusListTokenResolver.ResolveAsync(string! uri, string! mediaType, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>
 NCode.Jose.StatusLists.StatusListException
 NCode.Jose.StatusLists.StatusListException.FailureCode.get -> string!
 NCode.Jose.StatusLists.StatusListException.FailureCode.init -> void
@@ -162,6 +166,24 @@ NCode.Jose.StatusLists.StatusListException.StatusListException(string! message, 
 NCode.Jose.StatusLists.StatusListException.StatusListException(string! message) -> void
 NCode.Jose.StatusLists.StatusListFailureCodes
 NCode.Jose.StatusLists.StatusListMemberNames
+NCode.Jose.StatusLists.StatusListReference
+NCode.Jose.StatusLists.StatusListReference.Index.get -> long
+NCode.Jose.StatusLists.StatusListReference.StatusListReference(long index, string! uri) -> void
+NCode.Jose.StatusLists.StatusListReference.Uri.get -> string!
+NCode.Jose.StatusLists.StatusListToken
+NCode.Jose.StatusLists.StatusListToken.ExpiresAt.get -> System.DateTimeOffset?
+NCode.Jose.StatusLists.StatusListToken.ExpiresAt.init -> void
+NCode.Jose.StatusLists.StatusListToken.IssuedAt.get -> System.DateTimeOffset
+NCode.Jose.StatusLists.StatusListToken.IssuedAt.init -> void
+NCode.Jose.StatusLists.StatusListToken.Issuer.get -> string!
+NCode.Jose.StatusLists.StatusListToken.Issuer.init -> void
+NCode.Jose.StatusLists.StatusListToken.StatusList.get -> NCode.Jose.StatusLists.TokenStatusList!
+NCode.Jose.StatusLists.StatusListToken.StatusList.init -> void
+NCode.Jose.StatusLists.StatusListToken.StatusListToken() -> void
+NCode.Jose.StatusLists.StatusListToken.Subject.get -> string!
+NCode.Jose.StatusLists.StatusListToken.Subject.init -> void
+NCode.Jose.StatusLists.StatusListToken.TimeToLive.get -> System.TimeSpan?
+NCode.Jose.StatusLists.StatusListToken.TimeToLive.init -> void
 NCode.Jose.StatusLists.TokenStatuses
 NCode.Jose.StatusLists.TokenStatusList
 NCode.Jose.StatusLists.TokenStatusList.Add(byte status) -> long

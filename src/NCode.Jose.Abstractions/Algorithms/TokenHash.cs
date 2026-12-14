@@ -36,6 +36,7 @@ public static class TokenHash
     /// reuse one buffer for several values.
     /// </param>
     /// <returns>The value of the token hash claim.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="hashFunction"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="hashBuffer"/> is empty, or <paramref name="value"/> contains a character that is not ASCII.
     /// </exception>
@@ -75,6 +76,7 @@ public static class TokenHash
     /// <c>true</c> if <paramref name="tokenHash"/> is the token hash of <paramref name="value"/>; otherwise,
     /// <c>false</c>, including when <paramref name="hashBuffer"/> is empty or either argument is not ASCII.
     /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="hashFunction"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="hashFunction"/> failed or did not produce as many bytes as the length of
     /// <paramref name="hashBuffer"/>.
@@ -102,24 +104,37 @@ public static class TokenHash
 
         HashAscii(hashFunction, value, hashBuffer);
 
-        Span<byte> expected =
-            encodedLength <= StackAllocLimit
-                ? stackalloc byte[encodedLength]
-                : new byte[encodedLength];
-        _ = BinaryTextEncoding.TryEncodeUtf8(
-            hashBuffer[..halfLength],
-            BinaryTextFormat.Base64UrlStrict,
-            expected,
-            out _
-        );
+        // The two encodings share one buffer, on the stack within the limit and rented past it. Neither holds a
+        // secret: a token hash is a claim the token carries.
+        IDisposable? lease = null;
+        try
+        {
+            scoped Span<byte> buffer;
+            if (encodedLength <= StackAllocLimit)
+            {
+                buffer = stackalloc byte[2 * StackAllocLimit];
+            }
+            else
+            {
+                lease = BufferFactory.Rent(2 * encodedLength, isSensitive: false, out buffer);
+            }
 
-        Span<byte> claim =
-            encodedLength <= StackAllocLimit
-                ? stackalloc byte[encodedLength]
-                : new byte[encodedLength];
-        Ascii.FromUtf16(tokenHash, claim, out _);
+            var expected = buffer[..encodedLength];
+            var claim = buffer.Slice(encodedLength, encodedLength);
+            _ = BinaryTextEncoding.TryEncodeUtf8(
+                hashBuffer[..halfLength],
+                BinaryTextFormat.Base64UrlStrict,
+                expected,
+                out _
+            );
+            Ascii.FromUtf16(tokenHash, claim, out _);
 
-        return CryptographicOperations.FixedTimeEquals(expected, claim);
+            return CryptographicOperations.FixedTimeEquals(expected, claim);
+        }
+        finally
+        {
+            lease?.Dispose();
+        }
     }
 
     private static void HashAscii(

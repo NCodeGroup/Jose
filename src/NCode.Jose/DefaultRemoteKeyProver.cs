@@ -148,14 +148,16 @@ internal sealed class DefaultRemoteKeyProver(
     private static string SigningRefusalMessage(RemoteKeyReference reference) =>
         $"The key '{reference.KeyId}' of the remote key provider '{reference.Provider}' does not sign with the private half of the public key the service returned.";
 
-    // .NET's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
-    // algorithm and RFC 9909 its encodings, as ADR-1597 in NCodeGroup/Secrets says of the key type.
-#pragma warning disable SYSLIB5006
     /// <summary>
     /// Proves an SLH-DSA key: has the service sign 32 random bytes and verifies the signature with the key's public
-    /// half.
+    /// half. A platform whose cryptography lacks SLH-DSA throws <see cref="PlatformNotSupportedException"/> before
+    /// the service is called.
     /// </summary>
     // See ADR-1604 decisions 7 and 8 in NCodeGroup/Secrets.
+    // .NET's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
+    // algorithm and RFC 9909 its encodings, as ADR-1597 in NCodeGroup/Secrets says of the key type. Remove the
+    // suppression when SlhDsa loses [Experimental].
+#pragma warning disable SYSLIB5006
     private static async ValueTask ProveSlhDsaAsync(
         SlhDsaSecretKey key,
         IRemoteSecretKey remoteKey,
@@ -263,7 +265,10 @@ internal sealed class DefaultRemoteKeyProver(
 
     /// <summary>
     /// Proves an ML-KEM key: encapsulates a shared secret to the key's public half, has the service decapsulate the
-    /// ciphertext, and requires the same shared secret.
+    /// ciphertext, and requires the same shared secret. A platform whose cryptography lacks ML-KEM throws
+    /// <see cref="PlatformNotSupportedException"/> before the service is called. The key's own decapsulation fails
+    /// with an <see cref="IOException"/> for a shared secret of another length than the parameter set's, so the
+    /// count it returns is always the secret's size.
     /// </summary>
     // See ADR-1604 decisions 7 and 8 in NCodeGroup/Secrets.
     private static async ValueTask ProveEncapsulationAsync(

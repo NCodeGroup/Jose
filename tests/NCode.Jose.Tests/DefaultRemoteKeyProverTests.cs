@@ -498,6 +498,18 @@ public class DefaultRemoteKeyProverTests : BaseTests
         );
     }
 
+    [PlatformFact("ML-KEM")]
+    public async Task ProveAsync_WhenTheServiceReportsAShortSharedSecret_PropagatesTheIntegrityFailure()
+    {
+        using var held = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+        SetupDecapsulateReturns(() => ValueTask.FromResult(31));
+        var remoteKey = CreateRemoteMlKemKey(ExportMlKemPublicKey(held));
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+    }
+
     [PlatformFact("ML-KEM", requiresSupport: false)]
     public async Task ProveAsync_WhenThePlatformLacksMlKem_ThrowsPlatformNotSupported()
     {

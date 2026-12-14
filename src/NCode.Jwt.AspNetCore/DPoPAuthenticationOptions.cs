@@ -43,21 +43,22 @@ public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
     /// <summary>
     /// Gets the parameters each access token is validated under. The host fails to start unless they state the
     /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time, or when
-    /// they hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm that isn't
-    /// registered.
+    /// they hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm name that is
+    /// null, empty or not registered for its list's kind.
     /// </summary>
     public JwtValidationParameters ValidationParameters { get; } = new();
 
     /// <summary>
     /// Gets or sets the <c>alg</c> values a proof may use, which each challenge lists as <c>algs</c> in this order.
     /// The host must state at least one, and fails to start unless each is a registered signature algorithm that
-    /// accepts only asymmetric keys, such as <c>ES256</c>: there is no default.
+    /// accepts only asymmetric keys, such as <c>ES256</c>, with a failure that lists the registered ones: there is no
+    /// default.
     /// </summary>
     public IReadOnlyCollection<string>? ProofAlgorithms { get; set; }
 
     /// <summary>
     /// Gets or sets how far the <c>iat</c> of a proof may lie from now, and how long the replay entry of a proof is
-    /// kept. It must be more than zero and at most 1 hour. The default is 5 minutes.
+    /// kept. The host fails to start unless it is more than zero and at most 1 hour. The default is 5 minutes.
     /// </summary>
     public TimeSpan ProofLifetime { get; set; } = TimeSpan.FromMinutes(5);
 

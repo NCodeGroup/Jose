@@ -535,4 +535,45 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     }
 
     #endregion
+
+    #region FormatAlgorithmCodes Tests
+
+    [Fact]
+    public void FormatAlgorithmCodes_WhenTheCodesAreUnordered_ListsThemOrdinallyInBrackets()
+    {
+        List<string> codes =
+        [
+            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256,
+            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+        ];
+
+        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+
+        Assert.Equal("[ES256, PS256]", list);
+    }
+
+    [Fact]
+    public void FormatAlgorithmCodes_WhenThereIsNoCode_ListsNone()
+    {
+        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes([]);
+
+        Assert.Equal("[]", list);
+    }
+
+    [Fact]
+    public void FormatAlgorithmCodes_WhenGivenAList_LeavesItsOrder()
+    {
+        string[] given =
+        [
+            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256,
+            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+        ];
+        List<string> codes = [.. given];
+
+        _ = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+
+        Assert.Equal(given, codes);
+    }
+
+    #endregion
 }

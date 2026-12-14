@@ -21,6 +21,20 @@ internal class JwtAuthenticationOptionsValidator(
 ) : IValidateOptions<JwtAuthenticationOptions>
 {
     /// <summary>
+    /// Lists algorithm codes as a start failure names them: ordered ordinally, separated by commas and enclosed in
+    /// brackets, such as <c>[ES256, PS256]</c>.
+    /// </summary>
+    /// <param name="codes">The codes to list, which this method leaves in their order.</param>
+    /// <returns>The list, which is <c>[]</c> when there is no code.</returns>
+    // See ADR-1671 decision 4.
+    internal static string FormatAlgorithmCodes(IEnumerable<string> codes)
+    {
+        var ordered = codes.Order(StringComparer.Ordinal);
+        var list = string.Join(", ", ordered);
+        return $"[{list}]";
+    }
+
+    /// <summary>
     /// Gets the provider of the registered algorithms.
     /// </summary>
     private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
@@ -113,6 +127,7 @@ internal class JwtAuthenticationOptionsValidator(
     {
         var scheme = $"The {schemeKind} authentication scheme '{name}'";
 
+        string? registeredSignature = null;
         foreach (var algorithm in parameters.ValidSignatureAlgorithms ?? [])
         {
             if (
@@ -121,17 +136,21 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.DigitalSignature);
+            registeredSignature ??= ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.DigitalSignature
+            );
             var failure = DescribeRefusedAlgorithm(
                 scheme,
                 algorithm,
                 "signature",
                 nameof(JwtValidationParameters.ValidSignatureAlgorithms),
-                registered
+                registeredSignature
             );
             failures.Add(failure);
         }
 
+        string? registeredKeyManagement = null;
         foreach (var algorithm in parameters.ValidKeyManagementAlgorithms ?? [])
         {
             if (
@@ -140,17 +159,21 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.KeyManagement);
+            registeredKeyManagement ??= ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.KeyManagement
+            );
             var failure = DescribeRefusedAlgorithm(
                 scheme,
                 algorithm,
                 "key management",
                 nameof(JwtValidationParameters.ValidKeyManagementAlgorithms),
-                registered
+                registeredKeyManagement
             );
             failures.Add(failure);
         }
 
+        string? registeredContentEncryption = null;
         foreach (var algorithm in parameters.ValidContentEncryptionAlgorithms ?? [])
         {
             if (
@@ -159,7 +182,7 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(
+            registeredContentEncryption ??= ListRegisteredAlgorithms(
                 algorithms,
                 AlgorithmType.AuthenticatedEncryption
             );
@@ -168,11 +191,12 @@ internal class JwtAuthenticationOptionsValidator(
                 algorithm,
                 "content encryption",
                 nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
-                registered
+                registeredContentEncryption
             );
             failures.Add(failure);
         }
 
+        string? registeredCompression = null;
         foreach (var algorithm in parameters.ValidCompressionAlgorithms ?? [])
         {
             if (
@@ -181,24 +205,27 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.Compression);
+            registeredCompression ??= ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.Compression
+            );
             var failure = DescribeRefusedAlgorithm(
                 scheme,
                 algorithm,
                 "compression",
                 nameof(JwtValidationParameters.ValidCompressionAlgorithms),
-                registered
+                registeredCompression
             );
             failures.Add(failure);
         }
     }
 
     /// <summary>
-    /// Lists the codes of the registered algorithms of a type, ordered ordinally and separated by commas.
+    /// Lists the codes of the registered algorithms of a type, as <see cref="FormatAlgorithmCodes"/> lists them.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
     /// <param name="algorithmType">The type of the algorithms to list.</param>
-    /// <returns>The codes, or an empty string when no algorithm of the type is registered.</returns>
+    /// <returns>The list, which is <c>[]</c> when no algorithm of the type is registered.</returns>
     private static string ListRegisteredAlgorithms(
         IAlgorithmCollection algorithms,
         AlgorithmType algorithmType
@@ -211,8 +238,7 @@ internal class JwtAuthenticationOptionsValidator(
                 codes.Add(algorithm.Code);
         }
 
-        codes.Sort(StringComparer.Ordinal);
-        return string.Join(", ", codes);
+        return FormatAlgorithmCodes(codes);
     }
 
     /// <summary>
@@ -223,7 +249,8 @@ internal class JwtAuthenticationOptionsValidator(
     /// <param name="algorithm">The name in the list.</param>
     /// <param name="algorithmKind">The kind of the list, such as <c>signature</c>.</param>
     /// <param name="listName">The name of the list.</param>
-    /// <param name="registered">The codes of the algorithms registered for the list's kind.</param>
+    /// <param name="registered">The codes of the algorithms registered for the list's kind, as
+    /// <see cref="FormatAlgorithmCodes"/> lists them.</param>
     /// <returns>The failure.</returns>
     private static string DescribeRefusedAlgorithm(
         string scheme,
@@ -234,7 +261,7 @@ internal class JwtAuthenticationOptionsValidator(
     ) =>
         string.IsNullOrEmpty(algorithm)
             ? $"{scheme} states a null or empty {algorithmKind} algorithm in ValidationParameters.{listName}: remove it."
-            : $"{scheme} states the {algorithmKind} algorithm '{algorithm}', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms, which are [{registered}].";
+            : $"{scheme} states the {algorithmKind} algorithm '{algorithm}', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms, which are {registered}.";
 
     /// <summary>
     /// Adds a failure for each <see cref="AuthenticationTimeRequirement"/> among the validation parameters of a scheme

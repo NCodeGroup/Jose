@@ -77,6 +77,22 @@ public sealed class ClaimValueRequirementTests
         Assert.StartsWith("A valid value is null.", exception.Message);
     }
 
+    [Fact]
+    public void Constructor_WhenTheValidValuesEmptyAfterOneRead_KeepsTheValuesOfThatRead()
+    {
+        const string validValue = "24400320";
+        var validValues = new EmptiedAfterOneReadCollection(validValue);
+
+        var requirement = new ClaimValueRequirement(
+            JoseClaimNames.Payload.Sub,
+            usePayload: true,
+            allowCollection: false,
+            validValues
+        );
+
+        Assert.Equal([validValue], requirement.ValidValues);
+    }
+
     #endregion
 
     #region ValidValues Property Tests

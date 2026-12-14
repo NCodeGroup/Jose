@@ -24,7 +24,8 @@ public static class JwtAuthenticationRegistration
     {
         /// <summary>
         /// Adds the JWT bearer authentication scheme under its default name,
-        /// <see cref="JwtAuthenticationDefaults.AuthenticationScheme"/>.
+        /// <see cref="JwtAuthenticationDefaults.AuthenticationScheme"/>. The host fails to start when the options of
+        /// the scheme hold a policy that <see cref="JwtAuthenticationOptions.ValidationParameters"/> says it refuses.
         /// </summary>
         /// <param name="jwtLibrary">The builder that <c>AddJwtLibrary()</c> returned, which proves the JWT validator is
         /// registered.</param>
@@ -46,8 +47,8 @@ public static class JwtAuthenticationRegistration
 
         /// <summary>
         /// Adds the JWT bearer authentication scheme under the specified name. The host fails to start when the
-        /// options of the scheme state no signature algorithms, no token lifetime that requires an expiration time, no
-        /// issuer or no audience.
+        /// options of the scheme hold a policy that <see cref="JwtAuthenticationOptions.ValidationParameters"/> says it
+        /// refuses.
         /// </summary>
         /// <param name="jwtLibrary">The builder that <c>AddJwtLibrary()</c> returned, which proves the JWT validator is
         /// registered.</param>
@@ -92,6 +93,8 @@ public static class JwtAuthenticationRegistration
         /// Adds the JWT bearer authentication scheme under its default name,
         /// <see cref="JwtAuthenticationDefaults.AuthenticationScheme"/>, with an action that also receives the
         /// application's services, such as the provider metadata source of the authority whose keys verify each token.
+        /// The host fails to start when the options of the scheme hold a policy that
+        /// <see cref="JwtAuthenticationOptions.ValidationParameters"/> says it refuses.
         /// </summary>
         /// <param name="jwtLibrary">The builder that <c>AddJwtLibrary()</c> returned, which proves the JWT validator is
         /// registered.</param>
@@ -114,8 +117,8 @@ public static class JwtAuthenticationRegistration
         /// <summary>
         /// Adds the JWT bearer authentication scheme under the specified name, with an action that also receives the
         /// application's services, such as the provider metadata source of the authority whose keys verify each token.
-        /// The host fails to start when the options of the scheme state no signature algorithms, no token lifetime
-        /// that requires an expiration time, no issuer or no audience.
+        /// The host fails to start when the options of the scheme hold a policy that
+        /// <see cref="JwtAuthenticationOptions.ValidationParameters"/> says it refuses.
         /// </summary>
         /// <param name="jwtLibrary">The builder that <c>AddJwtLibrary()</c> returned, which proves the JWT validator is
         /// registered.</param>

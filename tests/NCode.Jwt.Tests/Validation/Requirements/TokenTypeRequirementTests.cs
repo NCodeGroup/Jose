@@ -40,6 +40,16 @@ public sealed class TokenTypeRequirementTests
         Assert.StartsWith("A token type is null or empty.", exception.Message);
     }
 
+    [Fact]
+    public void Constructor_WhenTheTokenTypesEmptyAfterOneRead_KeepsTheTypesOfThatRead()
+    {
+        var tokenTypes = new EmptiedAfterOneReadCollection(JoseTokenTypes.AccessTokenJwt);
+
+        var requirement = new TokenTypeRequirement(tokenTypes);
+
+        Assert.Equal([JoseTokenTypes.AccessTokenJwt], requirement.ValidTokenTypes);
+    }
+
     #endregion
 
     #region ValidTokenTypes Property Tests

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -202,15 +203,17 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
     {
         var options = CreateStatedOptions();
         options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256, algorithm];
+        var accepted = MLDsa.IsSupported
+            ? "[ES256, ES384, ES512, ML-DSA-44, ML-DSA-65, ML-DSA-87, PS256, PS384, PS512, RS256, RS384, RS512]"
+            : "[ES256, ES384, ES512, PS256, PS384, PS512, RS256, RS384, RS512]";
+        var expected =
+            $"The DPoP authentication scheme 'DPoP' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to registered asymmetric signature algorithms, which are {accepted}.";
 
         var result = CreateValidator().Validate("DPoP", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Equal(
-            $"The DPoP authentication scheme 'DPoP' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to algorithms a proof can be signed with, such as ES256.",
-            failure
-        );
+        Assert.Equal(expected, failure);
     }
 
     [Fact]
@@ -232,6 +235,27 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
             failure => Assert.Contains("'HS256'", failure, StringComparison.Ordinal),
             failure => Assert.Contains("'HS512'", failure, StringComparison.Ordinal)
         );
+    }
+
+    [Fact]
+    public void Validate_WhenAProofAlgorithmIsNotRegistered_ListsOnlyTheAlgorithmsAProofCanBeSignedWith()
+    {
+        var options = CreateStatedOptions();
+        options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256];
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        const string listStart = "which are [";
+        var start = failure.IndexOf(listStart, StringComparison.Ordinal) + listStart.Length;
+        var end = failure.LastIndexOf(']');
+        var listed = failure[start..end].Split(", ");
+        Assert.Contains(AlgorithmCodes.DigitalSignature.EcdsaSha256, listed);
+        Assert.Contains(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, listed);
+        Assert.DoesNotContain(AlgorithmCodes.DigitalSignature.HmacSha256, listed);
+        Assert.DoesNotContain(AlgorithmCodes.DigitalSignature.None, listed);
+        Assert.Equal(listed.Order(StringComparer.Ordinal), listed);
     }
 
     #endregion

@@ -12,7 +12,7 @@ description: Authenticate DPoP-bound access tokens in ASP.NET Core, validating t
 ```cs snippet=SiteDPoPServices
 ```
 
-`ProofLifetime`, 5 minutes by default, bounds how far a proof's `iat` may lie from now and how long its replay entry is kept. Set `RequireNonce` to have every proof carry a nonce the server issued.
+`ProofLifetime`, 5 minutes by default, bounds how far a proof's `iat` may lie from now and how long its replay entry is kept; the host refuses to start unless it is more than zero and at most 1 hour. Set `RequireNonce` to have every proof carry a nonce the server issued.
 
 To accept bearer and DPoP tokens, register both schemes, as above, and name both where an endpoint is authorized, such as `[Authorize(AuthenticationSchemes = "Bearer,DPoP")]`. The `Bearer` scheme refuses a token whose `cnf` names a `jkt`, so a DPoP-bound token never passes as a bearer token.
 
@@ -32,7 +32,7 @@ Every challenge lists `ProofAlgorithms` as `algs`. An answer with a nonce, a suc
 ## Pitfalls
 
 - `htu` is the request's scheme, host, path base and path. Behind a proxy, run `UseForwardedHeaders` with the proxy in `KnownProxies` before `UseAuthentication`, and set `AllowedHosts`, or a proof made for another host can pass.
-- Name in `ProofAlgorithms` only registered asymmetric signature algorithms, such as `ES256`, `PS256` or `ML-DSA-65`: the host refuses to start for one that no proof can be signed with, such as `HS256`, `none`, or `EdDSA` while `NCode.Jose.EdDsa` isn't registered.
+- Name in `ProofAlgorithms` only registered asymmetric signature algorithms, such as `ES256`, `PS256` or `ML-DSA-65`: the host refuses to start for one that no proof can be signed with, such as `HS256`, `none`, or `EdDSA` while `NCode.Jose.EdDsa` isn't registered, and its failure lists the registered ones.
 - The in-memory replay cache and nonce service serve one instance: behind several, register your own `IReplayCache` and `IDPoPNonceService` over shared state.
 - A browser reads `WWW-Authenticate` and `DPoP-Nonce` only when CORS exposes them in `Access-Control-Expose-Headers`.
 - An outage of the replay cache, the nonce service or a status list is answered with 503, never 401, so a client keeps its token and retries. The 503 carries no scheme's `WWW-Authenticate`, also on an endpoint that names several schemes, whichever challenges first.

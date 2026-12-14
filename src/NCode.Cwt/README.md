@@ -10,7 +10,8 @@ lifetime and token type. A token's claims are read only after its COSE layer ver
 post-quantum ML-DSA (FIPS 204, RFC 9964) as with a classical algorithm, wherever the platform supports ML-DSA.
 
 A second party countersigns a token with an RFC 9338 countersignature, carried in the token or standalone, and a
-validator whose policy names the countersigners refuses a token that none of them countersigned.
+validator whose policy names the countersigners refuses a token that none of them countersigned. `ICwtIssuer.Encrypt`
+encrypts a token after it is countersigned, keeping its CWT tag.
 
 `AddCwtLibrary()` also registers `ICwtStatusListTokenService`, which issues and reads a Token Status List's token in CWT
 form, typed `application/statuslist+cwt`, and the validator checks a token's own status in such a list when its
@@ -40,5 +41,7 @@ services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
 - [ADR-1670](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1670-a-standalone-cose-countersignature-carries-tag-19-and-a-cwt-is-countersigned-and-its-countersignatures-required-through-ncode-cwt.md):
   a standalone COSE countersignature carries tag 19, and a CWT is countersigned and its countersignatures required
   through NCode.Cwt.
+- [ADR-1680](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1680-a-cwt-is-encrypted-after-issuance-through-icwtissuer-encrypt-and-the-cwt-parameters-own-their-collections.md):
+  a CWT is encrypted after issuance through `ICwtIssuer.Encrypt`, and the CWT parameters own their collections.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

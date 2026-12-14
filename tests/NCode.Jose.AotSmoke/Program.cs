@@ -40,6 +40,7 @@ internal static class Program
             ("sd-jwt", () => SdJwtRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("cose", () => CoseRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("cwt", () => CwtRoundTrip.RunAsync(provider, CancellationToken.None)),
+            ("status lists", () => StatusListRoundTrip.RunAsync(provider, CancellationToken.None)),
         };
 
         var passed = true;

@@ -62,4 +62,53 @@ public static class X509AnchoredChain
             paramName
         );
     }
+
+    /// <summary>
+    /// Creates the copies of the caller's policy that build the chain of the end-entity certificate, in the order they
+    /// build it: with no revocation check, then, when the policy asks for one, with the policy's revocation checking.
+    /// </summary>
+    /// <param name="certificates">The certificates the sender supplied, the end-entity certificate first.</param>
+    /// <param name="policy">The caller's policy, which the method leaves unchanged.</param>
+    /// <param name="verificationTime">The time to build the chain at.</param>
+    /// <returns>The copies of the policy.</returns>
+    internal static IReadOnlyList<X509ChainPolicy> CreateChainPolicies(
+        IReadOnlyList<X509Certificate2> certificates,
+        X509ChainPolicy policy,
+        DateTimeOffset verificationTime
+    )
+    {
+        // The first build checks no revocation and neither downloads a certificate, so no certificate the sender
+        // supplied makes the build fetch an address before its chain has built to the caller's anchors. See
+        // ADR-1654 decision 3 and ADR-1652 decision 3.
+        var offline = CopyPolicy(certificates, policy, verificationTime);
+        offline.RevocationMode = X509RevocationMode.NoCheck;
+        if (policy.RevocationMode == X509RevocationMode.NoCheck)
+            return [offline];
+
+        var revocation = CopyPolicy(certificates, policy, verificationTime);
+        return [offline, revocation];
+    }
+
+    /// <summary>
+    /// Copies the caller's policy for one build of the chain.
+    /// </summary>
+    /// <param name="certificates">The certificates the sender supplied, the end-entity certificate first.</param>
+    /// <param name="policy">The caller's policy, which the method leaves unchanged.</param>
+    /// <param name="verificationTime">The time to build the chain at.</param>
+    /// <returns>The copy, with the certificates after the first in its extra store.</returns>
+    private static X509ChainPolicy CopyPolicy(
+        IReadOnlyList<X509Certificate2> certificates,
+        X509ChainPolicy policy,
+        DateTimeOffset verificationTime
+    )
+    {
+        var chainPolicy = policy.Clone();
+        chainPolicy.VerificationTime = verificationTime.UtcDateTime;
+        chainPolicy.VerificationTimeIgnored = false;
+        chainPolicy.DisableCertificateDownloads = true;
+        for (var index = 1; index < certificates.Count; index++)
+            chainPolicy.ExtraStore.Add(certificates[index]);
+
+        return chainPolicy;
+    }
 }

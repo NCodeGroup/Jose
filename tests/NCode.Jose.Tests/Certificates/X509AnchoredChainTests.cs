@@ -162,4 +162,61 @@ public sealed class X509AnchoredChainTests : IDisposable
     }
 
     #endregion
+
+    #region CreateChainPolicies Tests
+
+    [Fact]
+    public void CreateChainPolicies_WhenThePolicyChecksNoRevocation_BuildsOnceOfflineWithoutDownloads()
+    {
+        var policy = CreatePolicy(Root);
+
+        var policies = X509AnchoredChain.CreateChainPolicies(
+            [Leaf, Intermediate],
+            policy,
+            StartTime
+        );
+
+        var chainPolicy = Assert.Single(policies);
+        Assert.True(
+            chainPolicy.DisableCertificateDownloads,
+            "The chain policy lets the platform download certificates."
+        );
+        Assert.Equal(X509RevocationMode.NoCheck, chainPolicy.RevocationMode);
+        Assert.Equal(X509ChainTrustMode.CustomRootTrust, chainPolicy.TrustMode);
+        Assert.Equal(StartTime.UtcDateTime, chainPolicy.VerificationTime);
+        Assert.False(chainPolicy.VerificationTimeIgnored);
+        Assert.Equal(Root.RawData, Assert.Single(chainPolicy.CustomTrustStore).RawData);
+        Assert.Equal(Intermediate.RawData, Assert.Single(chainPolicy.ExtraStore).RawData);
+        Assert.False(policy.DisableCertificateDownloads);
+        Assert.Empty(policy.ExtraStore);
+    }
+
+    [Fact]
+    public void CreateChainPolicies_WhenThePolicyChecksRevocation_BuildsOfflineBeforeItChecksRevocation()
+    {
+        var policy = CreatePolicy(Root);
+        policy.RevocationMode = X509RevocationMode.Online;
+        policy.RevocationFlag = X509RevocationFlag.EntireChain;
+        policy.UrlRetrievalTimeout = TimeSpan.FromSeconds(3);
+
+        var policies = X509AnchoredChain.CreateChainPolicies(
+            [Leaf, Intermediate],
+            policy,
+            StartTime
+        );
+
+        Assert.True(
+            policies.Count == 2,
+            "The chain is not built offline before its revocation is checked."
+        );
+        Assert.Equal(X509RevocationMode.NoCheck, policies[0].RevocationMode);
+        Assert.True(policies[0].DisableCertificateDownloads);
+        Assert.Equal(X509RevocationMode.Online, policies[1].RevocationMode);
+        Assert.Equal(X509RevocationFlag.EntireChain, policies[1].RevocationFlag);
+        Assert.Equal(TimeSpan.FromSeconds(3), policies[1].UrlRetrievalTimeout);
+        Assert.True(policies[1].DisableCertificateDownloads);
+        Assert.Equal(X509RevocationMode.Online, policy.RevocationMode);
+    }
+
+    #endregion
 }

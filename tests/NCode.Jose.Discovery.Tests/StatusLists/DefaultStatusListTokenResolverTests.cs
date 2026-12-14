@@ -1,8 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Net;
-using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -74,19 +72,6 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
     {
         await Services.DisposeAsync();
         Stub.Dispose();
-    }
-
-    /// <summary>
-    /// Creates the 200 response that answers a fetch with the given token.
-    /// </summary>
-    /// <param name="token">The bytes of the token.</param>
-    /// <param name="mediaType">The media type of the answer.</param>
-    /// <returns>The response.</returns>
-    private static HttpResponseMessage Token(byte[] token, string mediaType)
-    {
-        var content = new ByteArrayContent(token);
-        content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
-        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }
 
     /// <summary>
@@ -187,7 +172,7 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
     {
         const string uri = "https://issuer.example/statuslists/1";
         var jwt = JwtWithTtl(300);
-        Stub.Enqueue(Token(jwt, StatusListToken.JwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(jwt, StatusListToken.JwtMediaType));
         var resolver = CreateResolver();
 
         var first = await resolver.ResolveAsync(
@@ -224,8 +209,8 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
             61,
             18
         );
-        Stub.Enqueue(Token(jwt, StatusListToken.JwtMediaType));
-        Stub.Enqueue(Token(cwt, StatusListToken.CwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(jwt, StatusListToken.JwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(cwt, StatusListToken.CwtMediaType));
         var resolver = CreateResolver();
 
         await resolver.ResolveAsync(uri, StatusListToken.JwtMediaType, CancellationToken.None);
@@ -244,10 +229,10 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
     public async Task ResolveAsync_WhenTheLimitIsReached_DropsTheSourceThatEndsSoonest()
     {
         ListOptions.MaxCachedTokens = 2;
-        Stub.Enqueue(Token(JwtWithTtl(120), StatusListToken.JwtMediaType));
-        Stub.Enqueue(Token(JwtWithTtl(300), StatusListToken.JwtMediaType));
-        Stub.Enqueue(Token(JwtWithTtl(300), StatusListToken.JwtMediaType));
-        Stub.Enqueue(Token(JwtWithTtl(300), StatusListToken.JwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(JwtWithTtl(120), StatusListToken.JwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(JwtWithTtl(300), StatusListToken.JwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(JwtWithTtl(300), StatusListToken.JwtMediaType));
+        Stub.Enqueue(StatusListTestTokens.Response(JwtWithTtl(300), StatusListToken.JwtMediaType));
         var resolver = CreateResolver();
 
         foreach (var name in new[] { "a", "b", "c", "b", "a" })

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Net;
-using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Discovery.StatusLists;
+using NCode.Jose.Discovery.Tests.StatusLists;
 using NCode.Jose.StatusLists;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Profiles;
@@ -136,18 +136,6 @@ public class StatusListTokenResolverRegistrationTests
     }
 
     /// <summary>
-    /// Creates the 200 response that answers a fetch of a JWT status list token.
-    /// </summary>
-    /// <param name="token">The bytes of the token.</param>
-    /// <returns>The response.</returns>
-    private static HttpResponseMessage ListResponse(byte[] token)
-    {
-        var content = new ByteArrayContent(token);
-        content.Headers.ContentType = new MediaTypeHeaderValue(StatusListToken.JwtMediaType);
-        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
-    }
-
-    /// <summary>
     /// Validates a token's signature, issuer and status through the host's status list resolver.
     /// </summary>
     /// <param name="host">The test host that supplies the validator and the resolver.</param>
@@ -218,7 +206,7 @@ public class StatusListTokenResolverRegistrationTests
         await using var host = new DiscoveryTestHost(configureStatusLists: static _ => { });
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         var list = await EncodeListTokenAsync(host, signingKey, CancellationToken.None);
-        host.Stub.Enqueue(ListResponse(list));
+        host.Stub.Enqueue(StatusListTestTokens.Response(list));
         var valid = await EncodeReferencingTokenAsync(host, signingKey, 0, CancellationToken.None);
         var revoked = await EncodeReferencingTokenAsync(
             host,

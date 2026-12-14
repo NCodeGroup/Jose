@@ -3,7 +3,6 @@
 
 using System.Diagnostics.Metrics;
 using System.Net;
-using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -90,30 +89,6 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Creates the 200 response that answers a fetch with the given token, media type and entity tag.
-    /// </summary>
-    /// <param name="token">The bytes of the token.</param>
-    /// <param name="mediaType">The media type of the answer.</param>
-    /// <param name="etag">The entity tag of the answer, or <see langword="null"/> for none.</param>
-    /// <returns>The response.</returns>
-    private static HttpResponseMessage Token(
-        byte[] token,
-        string mediaType = StatusListToken.JwtMediaType,
-        string? etag = null
-    )
-    {
-        var content = new ByteArrayContent(token);
-        content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
-        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
-        if (etag is not null)
-        {
-            response.Headers.ETag = new EntityTagHeaderValue(etag);
-        }
-
-        return response;
-    }
-
-    /// <summary>
     /// Creates the 302 response that redirects a fetch to the given location.
     /// </summary>
     /// <param name="location">The absolute address to redirect to.</param>
@@ -163,7 +138,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     [Fact]
     public async Task GetTokenAsync_WhenTheCopyIsFresh_AnswersTwiceFromOneRequest()
     {
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
 
         var first = await source.GetTokenAsync(CancellationToken.None);
@@ -186,7 +161,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         var first = source.GetTokenAsync(CancellationToken.None).AsTask();
         await WaitForRequestsAsync(1, CancellationToken.None);
         var second = source.GetTokenAsync(CancellationToken.None).AsTask();
-        release.SetResult(Token(LongTtlToken));
+        release.SetResult(StatusListTestTokens.Response(LongTtlToken));
         var tokens = await Task.WhenAll(first, second);
 
         Assert.Equal(LongTtlToken, tokens[0].ToArray());
@@ -208,7 +183,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
 
         await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled);
-        release.SetResult(Token(LongTtlToken));
+        release.SetResult(StatusListTestTokens.Response(LongTtlToken));
         var token = await source.GetTokenAsync(CancellationToken.None);
 
         Assert.Equal(LongTtlToken, token.ToArray());
@@ -218,7 +193,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     [Fact]
     public async Task GetTokenAsync_WhenTheTtlEnds_RevalidatesWithTheETagAndKeepsTheBytes()
     {
-        Stub.Enqueue(Token(LongTtlToken, etag: "\"v1\""));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken, etag: "\"v1\""));
         var source = CreateSource();
         await source.GetTokenAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromSeconds(301));
@@ -234,7 +209,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     [Fact]
     public async Task GetTokenAsync_WhenARefreshFails_ThrowsAndRemembersTheFailureForTheCooldown()
     {
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
         await source.GetTokenAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromSeconds(301));
@@ -256,7 +231,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     public async Task GetTokenAsync_WhenAStaleLifetimeIsSet_AnswersTheOldBytesForAFailedRefresh()
     {
         ListOptions.StaleLifetime = TimeSpan.FromMinutes(10);
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
         await source.GetTokenAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromSeconds(301));
@@ -273,7 +248,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     {
         var exp = Start.AddSeconds(10).ToUnixTimeSeconds();
         var shortLived = StatusListTestTokens.Jwt($$"""{"exp":{{exp}}}""");
-        Stub.Enqueue(Token(shortLived));
+        Stub.Enqueue(StatusListTestTokens.Response(shortLived));
         var source = CreateSource();
         await source.GetTokenAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromSeconds(15));
@@ -284,7 +259,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         Assert.Single(Stub.Requests);
 
         Time.Advance(TimeSpan.FromSeconds(20));
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
 
         var after = await source.GetTokenAsync(CancellationToken.None);
 
@@ -295,7 +270,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     [Fact]
     public async Task GetTokenAsync_WhenTheBodyIsEmpty_ThrowsDocumentInvalid()
     {
-        Stub.Enqueue(Token([]));
+        Stub.Enqueue(StatusListTestTokens.Response([]));
         var source = CreateSource();
 
         var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
@@ -309,7 +284,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     public async Task GetTokenAsync_WhenTheServerRedirects_FollowsTheLocation()
     {
         Stub.Enqueue(Redirect("https://cdn.example/statuslists/1"));
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
 
         var token = await source.GetTokenAsync(CancellationToken.None);
@@ -328,7 +303,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
             DiscoveryTelemetry.MeterName,
             DiscoveryMetrics.LookupsName
         );
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
 
         await source.GetTokenAsync(CancellationToken.None);
@@ -350,7 +325,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     [Fact]
     public async Task StaleUntil_WhenNothingIsCached_IsNullThenTheEndOfTheTtl()
     {
-        Stub.Enqueue(Token(LongTtlToken));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
         var before = source.StaleUntil;
 

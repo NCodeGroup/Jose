@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Formats.Cbor;
+using System.Net;
+using System.Net.Http.Headers;
 using NCode.Buffers;
+using NCode.Jose.StatusLists;
 
 namespace NCode.Jose.Discovery.Tests.StatusLists;
 
@@ -57,5 +60,29 @@ public static class StatusListTestTokens
         writer.WriteByteString(new byte[64]);
         writer.WriteEndArray();
         return writer.Encode();
+    }
+
+    /// <summary>
+    /// Creates the 200 response that answers a fetch with the given token, media type and entity tag.
+    /// </summary>
+    /// <param name="token">The bytes of the token.</param>
+    /// <param name="mediaType">The media type of the answer.</param>
+    /// <param name="etag">The entity tag of the answer, or <see langword="null"/> for none.</param>
+    /// <returns>The response.</returns>
+    public static HttpResponseMessage Response(
+        byte[] token,
+        string mediaType = StatusListToken.JwtMediaType,
+        string? etag = null
+    )
+    {
+        var content = new ByteArrayContent(token);
+        content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        if (etag is not null)
+        {
+            response.Headers.ETag = new EntityTagHeaderValue(etag);
+        }
+
+        return response;
     }
 }

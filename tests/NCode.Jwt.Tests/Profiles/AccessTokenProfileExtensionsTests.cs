@@ -208,6 +208,27 @@ public sealed class AccessTokenProfileExtensionsTests
         Assert.Equal("parameters", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("issuer")]
+    [InlineData("validAudiences")]
+    public void ValidateAccessToken_WhenAnArgumentIsNull_ThrowsArgumentNullException(
+        string paramName
+    )
+    {
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
+        var issuer = paramName == "issuer" ? null! : Issuer;
+        IEnumerable<string> validAudiences = paramName == "validAudiences" ? null! : [Audience];
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAccessToken(issuer, validAudiences)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public async Task ValidateAccessToken_WhenTheTokenHasEveryRequiredClaim_IsValid()
     {

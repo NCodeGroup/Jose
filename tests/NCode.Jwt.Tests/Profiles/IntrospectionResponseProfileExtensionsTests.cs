@@ -149,6 +149,27 @@ public sealed class IntrospectionResponseProfileExtensionsTests
         Assert.Equal("parameters", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("issuer")]
+    [InlineData("validAudiences")]
+    public void ValidateIntrospectionResponse_WhenAnArgumentIsNull_ThrowsArgumentNullException(
+        string paramName
+    )
+    {
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
+        var issuer = paramName == "issuer" ? null! : Issuer;
+        IEnumerable<string> validAudiences = paramName == "validAudiences" ? null! : [Audience];
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIntrospectionResponse(issuer, validAudiences)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public void ValidateIntrospectionResponse_WhenNoAudienceIsGiven_ThrowsArgumentException()
     {

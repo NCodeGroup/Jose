@@ -111,6 +111,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Authenticate clients with JWT assertions](https://jose.ncode.io/guides/authenticate-clients-with-jwt-assertions/): a `private_key_jwt` or `client_secret_jwt` client assertion created with one builder and validated at the authorization server with one call, under RFC 7523 as RFC 10070 updates it, and used once through the replay requirement.
 
+### Secure authorization requests and responses
+
+[Secure authorization requests and responses](https://jose.ncode.io/guides/secure-authorization-requests-and-responses/): a request object (RFC 9101) and a JWT-secured authorization response (JARM), signed and optionally encrypted, each created with one builder and validated with one call.
+
 ### Fetch a remote key set
 
 [Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.

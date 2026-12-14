@@ -8,6 +8,7 @@ using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Issuance;
 using NCode.Cwt.Validation;
+using NCode.Jose.StatusLists;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
@@ -191,6 +192,56 @@ public class DefaultCwtValidatorTests
             },
             cancellationToken
         );
+
+    /// <summary>
+    /// Issues a token that names the status list token at <see cref="StatusListTestTokens.ListUri"/> in its
+    /// <c>status</c> claim.
+    /// </summary>
+    /// <param name="host">The test host that issues the token.</param>
+    /// <param name="cancellationToken">A token that cancels the issuance.</param>
+    /// <returns>The encoded token.</returns>
+    private static ValueTask<byte[]> IssueReferencingAsync(
+        CwtTestHost host,
+        CancellationToken cancellationToken
+    ) =>
+        host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+                Issuer = Issuer,
+                Audiences = [Audience],
+                ExpiresAt = CwtTestHost.StartTime.AddHours(1),
+                AdditionalClaims = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CwtClaimKeys.Status] = StatusListTestTokens.StatusClaim(
+                        0,
+                        StatusListTestTokens.ListUri
+                    ),
+                },
+            },
+            cancellationToken
+        );
+
+    /// <summary>
+    /// Creates parameters that accept the tokens of <paramref name="validIssuer"/> and check their status.
+    /// </summary>
+    /// <param name="host">The test host whose public key verifies the tokens.</param>
+    /// <param name="validIssuer">The issuer the parameters accept.</param>
+    /// <param name="check">The status check.</param>
+    /// <returns>The parameters.</returns>
+    private static CwtValidationParameters StatusChecked(
+        CwtTestHost host,
+        string validIssuer,
+        CwtTokenStatusCheck check
+    ) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [validIssuer],
+            ValidAudiences = [Audience],
+            ValidationKeys = [host.EcPublicKey()],
+            TokenStatusCheck = check,
+        };
 
     #region ValidateAsync Tests
 
@@ -1290,7 +1341,105 @@ public class DefaultCwtValidatorTests
         Assert.StartsWith("The certificate chain policy", exception.Message);
     }
 
+    [Fact]
+    public async Task ValidateAsync_WhenTheTokenIsRevoked_FailsWithTokenRevoked()
+    {
+        await using var host = new CwtTestHost();
+        var listToken = await StatusListTestTokens.IssueListAsync(
+            host,
+            1,
+            [TokenStatuses.Invalid],
+            CancellationToken.None
+        );
+        var resolver = new CountingStatusListTokenResolver(listToken);
+        var check = new CwtTokenStatusCheck(resolver, StatusListTestTokens.ListParameters(host));
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            StatusChecked(host, Issuer, check),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.TokenRevoked, result.FailureCode);
+        Assert.Equal(1, resolver.Calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheTokenFailsItsOwnRules_FetchesNoStatusList()
+    {
+        await using var host = new CwtTestHost();
+        var resolver = new CountingStatusListTokenResolver([]);
+        var check = new CwtTokenStatusCheck(resolver, StatusListTestTokens.ListParameters(host));
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            StatusChecked(host, "coap://other.example", check),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+        Assert.Equal(0, resolver.Calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheStatusListParametersNameNoIssuer_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var resolver = new CountingStatusListTokenResolver([]);
+        var listParameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = [],
+            ValidationKeys = [host.EcPublicKey()],
+            TokenType = StatusListToken.CwtMediaType,
+        };
+        var check = new CwtTokenStatusCheck(resolver, listParameters);
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(
+                host,
+                token,
+                StatusChecked(host, Issuer, check),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith("At least one valid issuer must be named", exception.Message);
+        Assert.Equal(0, resolver.Calls);
+    }
+
     #endregion
+
+    /// <summary>
+    /// A resolver that answers one status list token and counts how often it is asked.
+    /// </summary>
+    /// <param name="token">The bytes to answer.</param>
+    private sealed class CountingStatusListTokenResolver(byte[] token) : IStatusListTokenResolver
+    {
+        /// <summary>
+        /// Gets how many times the resolver has been asked.
+        /// </summary>
+        public int Calls { get; private set; }
+
+        /// <inheritdoc />
+        public ValueTask<ReadOnlyMemory<byte>> ResolveAsync(
+            string uri,
+            string mediaType,
+            CancellationToken cancellationToken
+        )
+        {
+            Calls++;
+            return ValueTask.FromResult(new ReadOnlyMemory<byte>(token));
+        }
+    }
 
     private sealed class TestAuthority : IDisposable
     {

@@ -13,8 +13,8 @@ namespace NCode.Cwt.Validation;
 
 /// <summary>
 /// Provides the default implementation of <see cref="ICwtValidator"/>. The validation order is fixed: the parameters,
-/// the CWT tag, the optional encryption layer, the keys, the COSE verification, the token type and only then the
-/// claims, which are read from verified content alone.
+/// the CWT tag, the optional encryption layer, the keys, the COSE verification, the token type, then the claims, which
+/// are read from verified content alone, and last the token's status when the parameters check one.
 /// </summary>
 // See ADR-1410.
 internal class DefaultCwtValidator(
@@ -264,6 +264,16 @@ internal class DefaultCwtValidator(
                 );
         }
 
+        // See ADR-1666 decision 2: the status is checked last, so a token that fails its own rules fetches no list.
+        if (parameters.TokenStatusCheck is { } tokenStatusCheck)
+        {
+            var statusFailure = await CwtTokenStatusChecker
+                .CheckAsync(this, claims, tokenStatusCheck, cancellationToken)
+                .ConfigureAwait(false);
+            if (statusFailure is not null)
+                return statusFailure;
+        }
+
         return CwtValidationResult.Success(claims, verified, decryption);
     }
 
@@ -278,8 +288,8 @@ internal class DefaultCwtValidator(
     /// No valid algorithm or issuer is named, or a valid issuer is empty; no validation keys, callback that resolves
     /// them or certificate chain policy is given; the certificate chain policy breaks the rule of
     /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>; the clock skew is negative; the maximum lifetime is not
-    /// positive; valid audiences are given and none is named; or decryption keys are given with no valid content
-    /// encryption algorithm.
+    /// positive; valid audiences are given and none is named; decryption keys are given with no valid content
+    /// encryption algorithm; or the parameters of the token status check break one of these rules.
     /// </exception>
     private static void CheckParameters(CwtValidationParameters parameters)
     {
@@ -346,6 +356,10 @@ internal class DefaultCwtValidator(
                 "When decryption keys are given, at least one valid content encryption algorithm must be named.",
                 nameof(parameters)
             );
+
+        // See ADR-1666 decision 1: a list policy the validator refuses is refused before the token is read.
+        if (parameters.TokenStatusCheck is { } tokenStatusCheck)
+            CheckParameters(tokenStatusCheck.StatusListTokenParameters);
     }
 
     private static ReadOnlyMemory<byte> RemoveCwtTag(ReadOnlyMemory<byte> token)

@@ -157,16 +157,45 @@ public sealed class IdTokenProfileExtensionsTests
     }
 
     [Theory]
-    [InlineData("", ClientId)]
-    [InlineData(Issuer, "")]
+    [InlineData("", ClientId, "issuer")]
+    [InlineData(Issuer, "", "clientId")]
     public void ValidateIdToken_WhenTheIssuerOrClientIdIsEmpty_ThrowsArgumentException(
         string issuer,
-        string clientId
+        string clientId,
+        string paramName
     )
     {
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
 
-        Assert.Throws<ArgumentException>(() => parameters.ValidateIdToken(issuer, clientId));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIdToken(issuer, clientId)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIdToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(Issuer, ClientId)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIdToken_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIdToken(Issuer, ClientId, null!)
+        );
+
+        Assert.Equal("configureOptions", exception.ParamName);
     }
 
     [Fact]

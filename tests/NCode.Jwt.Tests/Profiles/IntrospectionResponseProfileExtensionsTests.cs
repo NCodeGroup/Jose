@@ -118,9 +118,11 @@ public sealed class IntrospectionResponseProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateIntrospectionResponse("", Audience)
         );
+
+        Assert.Equal("issuer", exception.ParamName);
     }
 
     [Fact]
@@ -128,9 +130,47 @@ public sealed class IntrospectionResponseProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateIntrospectionResponse(Issuer, Audience)
         );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIntrospectionResponse(Issuer, Audience)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIntrospectionResponse(Issuer)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIntrospectionResponse(Issuer, Audience, "")
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
     }
 
     [Fact]

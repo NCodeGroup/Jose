@@ -82,5 +82,15 @@ public sealed class AccessTokenClaimExtensionsTests
         Assert.Throws<InvalidOperationException>(() => decodedJwt.GetScopes());
     }
 
+    [Fact]
+    public void GetScopes_WhenTheTokenIsNull_ThrowsArgumentNullException()
+    {
+        DecodedJwt decodedJwt = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => decodedJwt.GetScopes());
+
+        Assert.Equal("decodedJwt", exception.ParamName);
+    }
+
     #endregion
 }

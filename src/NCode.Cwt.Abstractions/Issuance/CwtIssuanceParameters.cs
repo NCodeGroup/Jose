@@ -4,6 +4,7 @@
 using System.Collections.Frozen;
 using JetBrains.Annotations;
 using NCode.Cose;
+using NCode.Jose.StatusLists;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Issuance;
@@ -65,6 +66,13 @@ public sealed class CwtIssuanceParameters
     /// Gets the type of the token, written as the protected <c>typ</c> header parameter (RFC 9596).
     /// </summary>
     public string? TokenType { get; init; }
+
+    /// <summary>
+    /// Gets the token's reference to its status in a Token Status List, written as the <c>status_list</c> member of the
+    /// <c>status</c> claim, key 65535 (draft-ietf-oauth-status-list-21 §6.3). With it set,
+    /// <see cref="AdditionalClaims"/> must not hold the <c>status</c> claim.
+    /// </summary>
+    public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>
     /// Gets further claims. The claims the typed members own, keys one through eight, are refused.

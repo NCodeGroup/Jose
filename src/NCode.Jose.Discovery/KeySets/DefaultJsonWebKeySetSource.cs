@@ -230,7 +230,7 @@ internal class DefaultJsonWebKeySetSource(
             }
             else
             {
-                var keys = Reader.Read(fetched.Document, address);
+                var keys = Reader.Read(fetched.Content, address);
                 next = new CachedKeySet(keys, expiresAt, fetched.ETag);
             }
 

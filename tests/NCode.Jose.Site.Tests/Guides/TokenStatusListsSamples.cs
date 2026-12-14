@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Formats.Cbor;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
@@ -13,6 +12,7 @@ using NCode.Cwt.StatusLists;
 using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Discovery;
 using NCode.Jose.StatusLists;
 using NCode.Jwt;
 using NCode.Jwt.Encoding;
@@ -87,24 +87,13 @@ public class TokenStatusListsSamples
     )
     {
         var now = TimeProvider.System.GetUtcNow();
-        var claims = new Dictionary<string, object>
-        {
-            ["status"] = new Dictionary<string, object>
-            {
-                ["status_list"] = new Dictionary<string, object>
-                {
-                    ["idx"] = index,
-                    ["uri"] = ListUri,
-                },
-            },
-        };
         var parameters = new JwtEncodingParameters
         {
             SigningCredentials = credentials,
             Issuer = "https://issuer.example",
             IssuedAt = now,
             Expires = now.AddMinutes(5),
-            ExtraPayloadClaims = claims,
+            StatusListReference = new StatusListReference(index, ListUri),
         };
         return provider
             .GetRequiredService<IJwtEncoder>()
@@ -140,17 +129,6 @@ public class TokenStatusListsSamples
                 cancellationToken
             );
 
-        var writer = new CborWriter(CborConformanceMode.Strict);
-        writer.WriteStartMap(1);
-        writer.WriteTextString("status_list");
-        writer.WriteStartMap(2);
-        writer.WriteTextString("idx");
-        writer.WriteInt64(1);
-        writer.WriteTextString("uri");
-        writer.WriteTextString(ListUri);
-        writer.WriteEndMap();
-        writer.WriteEndMap();
-
         var token = await provider
             .GetRequiredService<ICwtIssuer>()
             .IssueAsync(
@@ -159,12 +137,7 @@ public class TokenStatusListsSamples
                     Credentials = credentials,
                     Issuer = "https://issuer.example",
                     ExpiresAt = expiresAt,
-                    AdditionalClaims = new Dictionary<CoseLabel, CoseValue>
-                    {
-                        [CwtClaimKeys.Status] = CoseValue.FromEncodedValue(
-                            writer.Encode()
-                        ),
-                    },
+                    StatusListReference = new StatusListReference(1, ListUri),
                 },
                 cancellationToken
             );
@@ -227,6 +200,36 @@ public class TokenStatusListsSamples
             TimeToLive = TimeSpan.FromMinutes(5),
         };
         var token = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        // end-snippet
+
+        var parts = token.Split('.');
+
+        Assert.Equal(3, parts.Length);
+    }
+
+    [Fact]
+    public async Task SiteStatusReferenceIssueSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var (_, credentials) = CreateSigning(provider);
+        var list = new TokenStatusList(1);
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteStatusReferenceIssue
+        var index = list.Add(TokenStatuses.Valid);
+        var now = TimeProvider.System.GetUtcNow();
+        var parameters = new JwtEncodingParameters
+        {
+            SigningCredentials = credentials,
+            Issuer = "https://issuer.example",
+            Expires = now.AddMinutes(5),
+            StatusListReference = new StatusListReference(
+                index,
+                "https://issuer.example/statuslists/1"
+            ),
+        };
+        var token = await encoder.EncodeAsync(parameters, cancellationToken);
         // end-snippet
 
         var parts = token.Split('.');
@@ -319,6 +322,45 @@ public class TokenStatusListsSamples
         // end-snippet
 
         Assert.True(refusedAsSuspended);
+    }
+
+    [Fact]
+    public async Task SiteStatusListHttpResolverSample_Runs()
+    {
+        await using var keyProvider = CreateProvider();
+        var (key, _) = CreateSigning(keyProvider);
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateStatusListToken("https://issuer.example");
+        var services = new ServiceCollection();
+
+        // begin-snippet: SiteStatusListHttpResolver
+        services
+            .AddSecretsLibrary()
+            .AddJoseLibrary()
+            .AddDiscoveryLibrary()
+            .AddStatusListTokenResolver(options =>
+                options.MaximumLifetime = TimeSpan.FromMinutes(15)
+            );
+        await using var provider = services.BuildServiceProvider();
+
+        var resolver = provider.GetRequiredService<IStatusListTokenResolver>();
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateIssuer("https://issuer.example")
+            .ValidateTokenStatus(resolver, listParameters);
+        // end-snippet
+
+        var requirement = Assert.Single(
+            parameters.Requirements.OfType<TokenStatusRequirement>()
+        );
+        Assert.Same(resolver, requirement.Resolver);
     }
 
     [Fact]

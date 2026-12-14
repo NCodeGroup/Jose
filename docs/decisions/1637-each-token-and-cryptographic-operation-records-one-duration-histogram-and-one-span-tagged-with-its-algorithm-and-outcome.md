@@ -1,6 +1,6 @@
 # 1637. Each token and cryptographic operation records one duration histogram and one span, tagged with its algorithm and outcome
 
-- **Status:** Accepted (amended by 1655, 1670)
+- **Status:** Accepted (amended by 1655, 1670, 1676)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 

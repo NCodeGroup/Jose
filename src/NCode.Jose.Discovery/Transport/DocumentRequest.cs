@@ -17,4 +17,22 @@ internal readonly record struct DocumentRequest(
     bool AllowPrivateNetwork,
     IReadOnlyList<string> MediaTypes,
     string? ETag
-);
+)
+{
+    /// <summary>
+    /// Gets the name of the client that sends the fetch, or <see langword="null"/> to choose one by
+    /// <see cref="AllowPrivateNetwork"/>.
+    /// </summary>
+    public string? ClientName { get; init; }
+
+    /// <summary>
+    /// Gets the largest body size the fetch accepts, in bytes, or <see langword="null"/> for
+    /// <see cref="DiscoveryOptions.MaxResponseSizeBytes"/>.
+    /// </summary>
+    public int? MaxResponseSizeBytes { get; init; }
+
+    /// <summary>
+    /// Gets the most redirects the fetch follows, each to an address it vets again; zero, the default, follows none.
+    /// </summary>
+    public int MaxRedirects { get; init; }
+}

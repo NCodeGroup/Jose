@@ -38,4 +38,14 @@ internal static class EventIds
     /// A provider's metadata could not be fetched and no copy could answer.
     /// </summary>
     public const int MetadataFetchFailed = Base + 5;
+
+    /// <summary>
+    /// A status list token could not be refreshed, so its last good copy answered.
+    /// </summary>
+    public const int StaleStatusListServed = Base + 6;
+
+    /// <summary>
+    /// A status list token could not be fetched and no copy could answer.
+    /// </summary>
+    public const int StatusListFetchFailed = Base + 7;
 }

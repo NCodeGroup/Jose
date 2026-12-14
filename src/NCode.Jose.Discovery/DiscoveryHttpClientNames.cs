@@ -21,4 +21,10 @@ public static class DiscoveryHttpClientNames
     /// The name of the client that also fetches from loopback and private addresses.
     /// </summary>
     public const string PrivateNetwork = "NCode.Jose.Discovery.PrivateNetwork";
+
+    /// <summary>
+    /// The name of the client that fetches status list tokens, from public addresses only.
+    /// </summary>
+    // See ADR-1676 decision 2.
+    public const string StatusList = "NCode.Jose.Discovery.StatusList";
 }

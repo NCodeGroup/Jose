@@ -28,6 +28,8 @@ NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.ConfirmationKey.get -> NCode.Secrets.Keys.SecretKey?
+NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.init -> void
 NCode.Cwt.Issuance.ICwtIssuer.CountersignAsync(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cwt.Issuance.ICwtIssuer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters

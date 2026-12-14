@@ -68,7 +68,7 @@ public static class CwtValidationFailureCodes
 
     /// <summary>
     /// The token's <c>status</c> claim is missing, or holds no <c>status_list</c> map with an unsigned <c>idx</c> and a
-    /// text <c>uri</c>.
+    /// non-empty text <c>uri</c>.
     /// </summary>
     // See ADR-1651 decision 6 and ADR-1666.
     public const string InvalidStatusReference = "invalid_status_reference";

@@ -7,7 +7,6 @@ using NCode.Cose.Cbor;
 using NCode.Cose.Keys;
 using NCode.Cose.Messages;
 using NCode.Jose.Algorithms;
-using NCode.Secrets;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cose;
@@ -181,6 +180,8 @@ internal partial class DefaultCoseSerializer
         if (parameters.ClockSkew < TimeSpan.Zero)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
 
+        CheckCertificateChainPolicy(parameters);
+
         var parsed = CoseMessageReader.Read(message, parameters.UntaggedMessageType, Options);
         return parsed.MessageType switch
         {
@@ -217,7 +218,7 @@ internal partial class DefaultCoseSerializer
             parameters.ExternalAad.Span,
             payload.Span
         );
-        var candidates = SelectKeys(parsed.Body, binding, parameters, SecretKeyUses.Signature);
+        var candidates = SelectSignatureKeys(parsed.Body, binding, parameters);
         if (candidates.Count == 0)
             throw new CoseException(CoseFailureCodes.KeyNotFound, "No key can verify the message.");
 
@@ -252,6 +253,7 @@ internal partial class DefaultCoseSerializer
         var sawNotPermitted = false;
         var sawEligible = false;
         var sawCandidate = false;
+        CoseException? certificateFailure = null;
         foreach (var signature in parsed.Signatures)
         {
             CoseHeaderPolicy.EnsureCriticalUnderstood(
@@ -286,7 +288,18 @@ internal partial class DefaultCoseSerializer
                 parameters.ExternalAad.Span,
                 payload.Span
             );
-            var candidates = SelectKeys(signature, binding, parameters, SecretKeyUses.Signature);
+            List<SecretKey> candidates;
+            try
+            {
+                candidates = SelectSignatureKeys(signature, binding, parameters);
+            }
+            catch (CoseException exception)
+            {
+                // A signature whose certificates fail is skipped; see ADR-1654.
+                certificateFailure ??= exception;
+                continue;
+            }
+
             sawCandidate |= candidates.Count > 0;
             if (FindVerifyingKey(binding, candidates, structure, signature.Third.Span) is { } key)
                 return new CoseVerifiedMessage
@@ -310,6 +323,9 @@ internal partial class DefaultCoseSerializer
                 CoseFailureCodes.InvalidSignature,
                 "No signature of the message verifies."
             );
+
+        if (certificateFailure is not null)
+            throw certificateFailure;
 
         throw new CoseException(
             sawEligible ? CoseFailureCodes.KeyNotFound

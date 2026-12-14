@@ -40,6 +40,46 @@ public sealed class CoseCertificateChainTests : IDisposable
 
     private static byte[] Encoded(CoseValue value) => value.EncodedValue.ToArray();
 
+    private static CoseVerificationParameters Trusting(
+        X509ChainPolicy policy,
+        params SecretKey[] keys
+    ) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = keys,
+            CertificateChainPolicy = policy,
+        };
+
+    private X509ChainPolicy OtherAnchor()
+    {
+        var policy = Certificates.CreatePolicy();
+        policy.CustomTrustStore.Clear();
+        policy.CustomTrustStore.Add(Certificates.SelfIssuedLeaf);
+        return policy;
+    }
+
+    private async ValueTask<byte[]> SignWithSignerAsync(
+        CoseTestHost host,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+        var signer = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256))
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+        };
+        return await host.Serializer.EncodeSignAsync(
+            Content,
+            [signer],
+            new CoseEncodingOptions(),
+            cancellationToken
+        );
+    }
+
+    private static string FailureCode(Action action) =>
+        Assert.Throws<CoseException>(action).FailureCode;
+
     #region EncodeSign1Async Tests
 
     [Fact]
@@ -303,6 +343,176 @@ public sealed class CoseCertificateChainTests : IDisposable
                 ChainOptions
             )
         );
+    }
+
+    #endregion
+
+    #region Verify Tests
+
+    [Fact]
+    public async Task Verify_WhenTheChainBuildsToTheRoot_ReturnsTheContent()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+
+        var verified = host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy()));
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        var key = Assert.IsAssignableFrom<AsymmetricSecretKey>(verified.Key);
+        Assert.Equal(Certificates.Leaf.RawData, key.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public async Task Verify_WhenAnUnprotectedChainIsProtectedByItsThumbprint_ReturnsTheContent()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.UnprotectedChain,
+            CancellationToken.None
+        );
+
+        var verified = host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy()));
+
+        Assert.Equal(Content, verified.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheRootIsNotTrusted_ThrowsUntrustedCertificate()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+
+        var code = FailureCode(() => host.Serializer.Verify(message, Trusting(OtherAnchor())));
+
+        Assert.Equal(CoseFailureCodes.UntrustedCertificate, code);
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheLeafHasExpired_ThrowsInvalidCertificate()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.ExpiredLeaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+
+        var code = FailureCode(() =>
+            host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy()))
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidCertificate, code);
+    }
+
+    [Fact]
+    public async Task Verify_WhenNoPolicyIsSet_TheChainSuppliesNoKey()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [],
+        };
+
+        var code = FailureCode(() => host.Serializer.Verify(message, parameters));
+
+        Assert.Equal(CoseFailureCodes.KeyNotFound, code);
+    }
+
+    [Fact]
+    public async Task Verify_WhenThePolicyTrustsTheSystemStore_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var policy = new X509ChainPolicy();
+        policy.CustomTrustStore.Add(Certificates.Root);
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.Verify(new byte[] { 0xA0 }, Trusting(policy))
+        );
+    }
+
+    [Fact]
+    public async Task Verify_WhenThePolicyNamesNoAnchor_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust };
+
+        Assert.Throws<ArgumentException>(() =>
+            host.Serializer.Verify(new byte[] { 0xA0 }, Trusting(policy))
+        );
+    }
+
+    [Fact]
+    public async Task Verify_WhenTheLayerCarriesNoChain_UsesTheCallersKeys()
+    {
+        await using var host = new CoseTestHost();
+        var signingKey = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var publicKey = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y
+        );
+        var message = await host.Serializer.EncodeSign1Async(
+            Content,
+            new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+            new CoseEncodingOptions(),
+            CancellationToken.None
+        );
+
+        var verified = host.Serializer.Verify(
+            message,
+            Trusting(Certificates.CreatePolicy(), publicKey)
+        );
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Same(publicKey, verified.Key);
+    }
+
+    [Fact]
+    public async Task Verify_WhenASignatureCarriesItsChain_ReturnsTheContent()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignWithSignerAsync(host, CancellationToken.None);
+
+        var verified = host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy()));
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.NotNull(verified.Signature);
+    }
+
+    [Fact]
+    public async Task Verify_WhenNoSignatureCertificateIsTrusted_ThrowsUntrustedCertificate()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignWithSignerAsync(host, CancellationToken.None);
+
+        var code = FailureCode(() => host.Serializer.Verify(message, Trusting(OtherAnchor())));
+
+        Assert.Equal(CoseFailureCodes.UntrustedCertificate, code);
     }
 
     #endregion

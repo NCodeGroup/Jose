@@ -1,7 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography.X509Certificates;
+using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
+using NCode.Secrets;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cose;
@@ -92,5 +95,59 @@ internal partial class DefaultCoseSerializer
                 "Only a COSE_Sign1 message or a COSE_Sign signer carries certificate header parameters.",
                 nameof(options)
             );
+    }
+
+    /// <summary>
+    /// Refuses a certificate chain policy that would trust anything but the anchors the caller names.
+    /// </summary>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <exception cref="ArgumentException">
+    /// The policy does not use custom root trust, or its custom trust store holds no anchor.
+    /// </exception>
+    private static void CheckCertificateChainPolicy(CoseVerificationParameters parameters)
+    {
+        if (
+            parameters.CertificateChainPolicy is { } policy
+            && (
+                policy.TrustMode != X509ChainTrustMode.CustomRootTrust
+                || policy.CustomTrustStore.Count == 0
+            )
+        )
+            throw new ArgumentException(
+                "The certificate chain policy must trust only its own trust anchors, and name at least one.",
+                nameof(parameters)
+            );
+    }
+
+    /// <summary>
+    /// Selects the keys that may verify a signature layer: the key of its end-entity certificate when the verifier has
+    /// a certificate chain policy and the layer carries an <c>x5chain</c> parameter, otherwise the caller's keys.
+    /// </summary>
+    /// <param name="layer">The signature layer.</param>
+    /// <param name="binding">The layer's signature algorithm.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <returns>The candidate keys.</returns>
+    /// <exception cref="CoseException">The layer's certificate chain fails.</exception>
+    private List<SecretKey> SelectSignatureKeys(
+        ParsedCoseLayer layer,
+        CoseAlgorithmBinding binding,
+        CoseVerificationParameters parameters
+    )
+    {
+        if (parameters.CertificateChainPolicy is { } policy)
+        {
+            var now = TimeProvider.GetUtcNow();
+            var certificateKey = CoseCertificateResolver.Resolve(
+                layer,
+                binding,
+                policy,
+                now,
+                SecretKeyFactory
+            );
+            if (certificateKey is not null)
+                return [certificateKey];
+        }
+
+        return SelectKeys(layer, binding, parameters, SecretKeyUses.Signature);
     }
 }

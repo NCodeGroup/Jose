@@ -960,6 +960,37 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    public async Task ValidateAsync_IssuerAddedToTheCallersListAfterwards_ReportsInvalidIssuer()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+        List<string> validIssuers = ["coap://other.example.com"];
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidIssuers = validIssuers,
+            ValidAudiences = [Audience],
+            ResolveValidationKeysAsync = (_, _) =>
+            {
+                validIssuers.Add(Issuer);
+                return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([host.EcPublicKey()]);
+            },
+        };
+
+        var result = await ValidateAsync(host, token, parameters, CancellationToken.None);
+
+        Assert.Contains(Issuer, validIssuers);
+        Assert.False(
+            result.IsValid,
+            "The validator accepted an issuer added to the list after the parameters were built."
+        );
+        Assert.Equal(CwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
     public async Task ValidateAsync_WrongKey_ReportsInvalidSignature()
     {
         await using var host = new CwtTestHost(CwtVectors.RfcTime);

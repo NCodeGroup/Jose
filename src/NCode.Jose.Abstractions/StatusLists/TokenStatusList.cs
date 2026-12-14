@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Binary;
+using System.IO.Compression;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.StatusLists;
@@ -64,6 +66,18 @@ public sealed class TokenStatusList
         Bits = bits;
         Count = count;
         Bytes = new byte[GetByteCount(count, bits)];
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TokenStatusList"/> class over the bytes of a decompressed list.
+    /// </summary>
+    /// <param name="bits">The number of bits of each status: 1, 2, 4 or 8, which the caller has checked.</param>
+    /// <param name="bytes">The decompressed bytes, which the list takes as its own.</param>
+    private TokenStatusList(int bits, byte[] bytes)
+    {
+        Bits = bits;
+        Count = (long)bytes.Length * 8 / bits;
+        Bytes = bytes;
     }
 
     /// <summary>
@@ -167,6 +181,149 @@ public sealed class TokenStatusList
         var shift = (int)(offset % 8);
         var mask = GetMask(Bits);
         return (byte)((Bytes[byteIndex] >> shift) & mask);
+    }
+
+    /// <summary>
+    /// Compresses the list as a zlib stream (RFC 1950) of DEFLATE (RFC 1951) at the smallest size, the form of the
+    /// <c>lst</c> member of draft-ietf-oauth-status-list-21 §4.1 (ADR-1650 decision 2).
+    /// </summary>
+    /// <returns>The compressed bytes of the first <c>ceil(Count * Bits / 8)</c> bytes of the list.</returns>
+    public byte[] Compress()
+    {
+        var byteCount = GetByteCount(Count, Bits);
+        using var output = new MemoryStream();
+        using (var zlib = new ZLibStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            zlib.Write(Bytes, 0, byteCount);
+        }
+
+        return output.ToArray();
+    }
+
+    /// <summary>
+    /// Decompresses a status list from a zlib stream (RFC 1950) and holds it to a limit (ADR-1650 decisions 2 and 3).
+    /// It never keeps a byte past the limit, and it checks the stream's Adler-32 against the input's last 4 bytes, which
+    /// refuses a truncated stream and trailing bytes that the zlib reader accepts.
+    /// </summary>
+    /// <param name="bits">The number of bits of each status: 1, 2, 4 or 8.</param>
+    /// <param name="compressed">The compressed bytes of the list.</param>
+    /// <param name="maxDecompressedSizeBytes">The most bytes the list may hold after decompression; at least 1.</param>
+    /// <returns>The status list, which holds <c>bytes * 8 / bits</c> statuses.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDecompressedSizeBytes"/> is less than 1.
+    /// </exception>
+    /// <exception cref="StatusListException">The list is not a valid status list: its
+    /// <see cref="StatusListException.FailureCode"/> is <see cref="StatusListFailureCodes.InvalidStatusList"/> when
+    /// <paramref name="bits"/> is not 1, 2, 4 or 8 or the stream is malformed, and
+    /// <see cref="StatusListFailureCodes.StatusListTooLarge"/> when it holds more bytes than
+    /// <paramref name="maxDecompressedSizeBytes"/>.</exception>
+    public static TokenStatusList Decompress(
+        int bits,
+        ReadOnlySpan<byte> compressed,
+        int maxDecompressedSizeBytes
+    )
+    {
+        if (maxDecompressedSizeBytes < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(maxDecompressedSizeBytes),
+                maxDecompressedSizeBytes,
+                "The limit of the decompressed size must be at least 1."
+            );
+        }
+
+        if (!IsSupportedBits(bits))
+        {
+            throw new StatusListException("The bits of a status must be 1, 2, 4 or 8.")
+            {
+                FailureCode = StatusListFailureCodes.InvalidStatusList,
+            };
+        }
+
+        // A zlib stream is at least a 2-byte header, 1 byte of DEFLATE data and a 4-byte Adler-32.
+        const int minimumCompressedLength = 6;
+        const int chunkSize = 8192;
+        if (compressed.Length < minimumCompressedLength)
+        {
+            throw new StatusListException("The compressed status list is too short.")
+            {
+                FailureCode = StatusListFailureCodes.InvalidStatusList,
+            };
+        }
+
+        var compressedBytes = compressed.ToArray();
+        using var input = new MemoryStream(compressedBytes, writable: false);
+        using var zlib = new ZLibStream(input, CompressionMode.Decompress);
+        using var output = new MemoryStream();
+        var chunk = new byte[chunkSize];
+
+        try
+        {
+            while (true)
+            {
+                var read = zlib.Read(chunk, 0, chunk.Length);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                if (output.Length + read > maxDecompressedSizeBytes)
+                {
+                    throw new StatusListException(
+                        "The status list is larger than the limit allows."
+                    )
+                    {
+                        FailureCode = StatusListFailureCodes.StatusListTooLarge,
+                    };
+                }
+
+                output.Write(chunk, 0, read);
+            }
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new StatusListException(
+                "The compressed status list is not a valid zlib stream.",
+                exception
+            )
+            {
+                FailureCode = StatusListFailureCodes.InvalidStatusList,
+            };
+        }
+
+        var bytes = output.ToArray();
+        var checksumBytes = compressedBytes.AsSpan(compressedBytes.Length - 4);
+        var expectedChecksum = BinaryPrimitives.ReadUInt32BigEndian(checksumBytes);
+        var actualChecksum = ComputeAdler32(bytes);
+        if (actualChecksum != expectedChecksum)
+        {
+            throw new StatusListException(
+                "The compressed status list is truncated or has trailing bytes: its checksum does not match."
+            )
+            {
+                FailureCode = StatusListFailureCodes.InvalidStatusList,
+            };
+        }
+
+        return new TokenStatusList(bits, bytes);
+    }
+
+    /// <summary>
+    /// Computes the Adler-32 checksum of RFC 1950 §8.2.
+    /// </summary>
+    /// <param name="data">The bytes to checksum.</param>
+    /// <returns>The checksum: <c>(b &lt;&lt; 16) | a</c>.</returns>
+    private static uint ComputeAdler32(ReadOnlySpan<byte> data)
+    {
+        const uint modulus = 65521;
+        uint a = 1;
+        uint b = 0;
+        foreach (var value in data)
+        {
+            a = (a + value) % modulus;
+            b = (b + a) % modulus;
+        }
+
+        return (b << 16) | a;
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Buffers;
 using NCode.Jose.StatusLists;
 
 namespace NCode.Jose.Tests.StatusLists;
@@ -186,6 +187,194 @@ public class TokenStatusListTests
         var list = new TokenStatusList(1, 4);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => list.GetStatus(-1));
+    }
+
+    #endregion
+
+    #region Compress Tests
+
+    [Fact]
+    public void Compress_WhenCalled_StartsWithTheZlibHeaderOfTheSmallestSize()
+    {
+        var list = new TokenStatusList(1, 16);
+
+        var compressed = list.Compress();
+
+        Assert.Equal(0x78, compressed[0]);
+        Assert.Equal(0xDA, compressed[1]);
+    }
+
+    #endregion
+
+    #region Decompress Tests
+
+    private const string OneBitExampleHex = "78DADBB918000217015D";
+    private const string TwoBitExampleHex = "78DA3BE9F2130003DF0207";
+
+    [Fact]
+    public void Decompress_WhenGivenTheOneBitExample_ReadsItsStatuses()
+    {
+        var compressed = BinaryTextEncoding.DecodeToArray(
+            OneBitExampleHex,
+            BinaryTextFormat.HexUpper
+        );
+        byte[] expected = [1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1];
+
+        var list = TokenStatusList.Decompress(
+            1,
+            compressed,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+
+        Assert.Equal(16, list.Count);
+        for (var index = 0; index < expected.Length; index++)
+        {
+            Assert.Equal(expected[index], list.GetStatus(index));
+        }
+    }
+
+    [Fact]
+    public void Decompress_WhenGivenTheTwoBitExample_ReadsItsStatuses()
+    {
+        var compressed = BinaryTextEncoding.DecodeToArray(
+            TwoBitExampleHex,
+            BinaryTextFormat.HexUpper
+        );
+        byte[] expected = [1, 2, 0, 3, 0, 1, 0, 1, 1, 2, 3, 3];
+
+        var list = TokenStatusList.Decompress(
+            2,
+            compressed,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+
+        Assert.Equal(12, list.Count);
+        for (var index = 0; index < expected.Length; index++)
+        {
+            Assert.Equal(expected[index], list.GetStatus(index));
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void Decompress_WhenGivenACompressedList_RoundTripsEveryIndex(int bits)
+    {
+        const int count = 1000;
+        var modulus = 1 << bits;
+        var list = new TokenStatusList(bits, count);
+        for (var index = 0; index < count; index++)
+        {
+            list.SetStatus(index, (byte)(index % modulus));
+        }
+
+        var compressed = list.Compress();
+        var actual = TokenStatusList.Decompress(
+            bits,
+            compressed,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+
+        Assert.Equal(count, actual.Count);
+        for (var index = 0; index < count; index++)
+        {
+            Assert.Equal(index % modulus, actual.GetStatus(index));
+        }
+    }
+
+    [Fact]
+    public void Decompress_WhenBitsIsNotSupported_ThrowsInvalidStatusList()
+    {
+        var compressed = BinaryTextEncoding.DecodeToArray(
+            OneBitExampleHex,
+            BinaryTextFormat.HexUpper
+        );
+
+        var exception = Assert.Throws<StatusListException>(() =>
+            TokenStatusList.Decompress(
+                3,
+                compressed,
+                TokenStatusList.DefaultMaxDecompressedSizeBytes
+            )
+        );
+
+        Assert.Equal(StatusListFailureCodes.InvalidStatusList, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("01020304")]
+    [InlineData("78DADBB91800")]
+    [InlineData("78DADBB918000217015D00")]
+    public void Decompress_WhenTheStreamIsMalformed_ThrowsInvalidStatusList(string hex)
+    {
+        var compressed = BinaryTextEncoding.DecodeToArray(hex, BinaryTextFormat.HexUpper);
+
+        var exception = Assert.Throws<StatusListException>(() =>
+            TokenStatusList.Decompress(
+                1,
+                compressed,
+                TokenStatusList.DefaultMaxDecompressedSizeBytes
+            )
+        );
+
+        Assert.Equal(StatusListFailureCodes.InvalidStatusList, exception.FailureCode);
+    }
+
+    [Fact]
+    public void Decompress_WhenTheListExceedsTheDefaultLimit_ThrowsStatusListTooLarge()
+    {
+        const int sixteenMebibytes = 16 * 1024 * 1024;
+        var compressed = new TokenStatusList(8, sixteenMebibytes).Compress();
+
+        var exception = Assert.Throws<StatusListException>(() =>
+            TokenStatusList.Decompress(
+                8,
+                compressed,
+                TokenStatusList.DefaultMaxDecompressedSizeBytes
+            )
+        );
+
+        Assert.Equal(StatusListFailureCodes.StatusListTooLarge, exception.FailureCode);
+    }
+
+    [Fact]
+    public void Decompress_WhenTheListIsExactlyTheLimit_ReadsIt()
+    {
+        const int size = 4096;
+        var compressed = new TokenStatusList(8, size).Compress();
+
+        var list = TokenStatusList.Decompress(8, compressed, size);
+
+        Assert.Equal(size, list.Count);
+    }
+
+    [Fact]
+    public void Decompress_WhenTheListExceedsTheLimitByOne_ThrowsStatusListTooLarge()
+    {
+        const int size = 4096;
+        var compressed = new TokenStatusList(8, size).Compress();
+
+        var exception = Assert.Throws<StatusListException>(() =>
+            TokenStatusList.Decompress(8, compressed, size - 1)
+        );
+
+        Assert.Equal(StatusListFailureCodes.StatusListTooLarge, exception.FailureCode);
+    }
+
+    [Fact]
+    public void Decompress_WhenTheLimitIsZero_Throws()
+    {
+        var compressed = BinaryTextEncoding.DecodeToArray(
+            OneBitExampleHex,
+            BinaryTextFormat.HexUpper
+        );
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            TokenStatusList.Decompress(1, compressed, 0)
+        );
     }
 
     #endregion

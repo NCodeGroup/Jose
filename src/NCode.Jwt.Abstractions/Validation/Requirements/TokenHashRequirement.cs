@@ -9,8 +9,9 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// A requirement that asserts a token hash claim, such as <c>at_hash</c> or <c>c_hash</c>, is the hash of
 /// <see cref="Value"/> with the hash function of the token's <c>alg</c> (OpenID Connect Core 1.0 §3.1.3.6 and
-/// §3.3.2.10). Another value, or a missing claim when <see cref="RequireClaim"/> is set, fails with
-/// <see cref="FailureCode"/>; a non-string claim with <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
+/// §3.3.2.10). Another value, or a missing claim unless <see cref="RequireClaim"/> is <see langword="false"/>, fails
+/// with <see cref="FailureCode"/>; a claim that isn't a JSON string, <c>null</c> included, with
+/// <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
 /// <param name="ClaimName">The name of the token hash claim, such as <c>at_hash</c>.</param>
 /// <param name="Value">The value the claim covers, such as the access token.</param>
@@ -21,9 +22,12 @@ public sealed record TokenHashRequirement(string ClaimName, string Value, string
     : IJwtValidationRequirement
 {
     /// <summary>
-    /// Gets a value indicating whether the token must carry the claim. The default is <see langword="false"/>.
+    /// Gets a value indicating whether the token must carry the claim. The default is <see langword="true"/>. When it
+    /// is <see langword="false"/>, a token without the claim satisfies the requirement, and a token with one must still
+    /// match <see cref="Value"/>.
     /// </summary>
-    public bool RequireClaim { get; init; }
+    // A safe default, as TokenTypeRequirement.RequireTokenType has (ADR-1645 decision 2).
+    public bool RequireClaim { get; init; } = true;
 
     /// <summary>
     /// Writes the members to <see cref="object.ToString"/>'s text, leaving out <see cref="Value"/>, so an access

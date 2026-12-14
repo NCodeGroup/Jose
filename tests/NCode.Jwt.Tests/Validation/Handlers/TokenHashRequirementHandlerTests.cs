@@ -155,7 +155,10 @@ public sealed class TokenHashRequirementHandlerTests
             "at_hash",
             AccessToken,
             JwtValidationFailureCodes.InvalidAccessTokenHash
-        );
+        )
+        {
+            RequireClaim = false,
+        };
 
         var context = await HandleAsync(
             requirement,

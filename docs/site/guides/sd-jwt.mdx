@@ -1,6 +1,6 @@
 ---
 title: SD-JWT
-description: Issue an SD-JWT whose claims the holder can disclose one by one, present some of them with a Key Binding JWT, and verify the presentation.
+description: Issue an SD-JWT whose claims the holder can disclose one by one, present some of them with a Key Binding JWT, and verify the presentation, also as an SD-JWT VC whose issuer key comes from its metadata or its certificate chain.
 ---
 
 A Selective Disclosure JWT (SD-JWT, RFC 9901) lets its holder show a verifier some of its claims and hide the rest. The issuer signs digests of the claims, the holder sends the disclosures of the claims it chooses, and a Key Binding JWT proves the holder sent them. `NCode.Jwt.SdJwt` adds all three parties to the JWT library.
@@ -41,9 +41,63 @@ The verifier validates the issuer-signed JWT under a JWT policy, as [Issue and v
 
 `result.Claims` holds the always-visible claims and the disclosed ones, and no claim the holder kept back.
 
+## Issue an SD-JWT VC
+
+An SD-JWT-based Verifiable Credential (SD-JWT VC, draft-ietf-oauth-sd-jwt-vc-28) is an SD-JWT under `SdJwtProfiles.SdJwtVc`. The issuer types it `dc+sd-jwt`, requires a `vct`, the credential's type, as a non-empty string, and keeps `iss`, `nbf`, `exp`, `cnf`, `vct`, `vct#integrity`, `aka_vcts` and `status` in the signed payload as you wrote them, never disclosable; `iat` and `sub` may be disclosable. `aka_vcts` lists further types, a non-empty array of strings without the `vct`:
+
+```cs snippet=SiteSdJwtVcIssue
+```
+
+## Find the issuer's key
+
+You pick how the verifier finds the issuer's key for each verification, by the key resolution you set on `IssuerJwtParameters`; neither mechanism falls back to the other.
+
+With JWT VC Issuer Metadata, the issuer publishes its keys at `/.well-known/jwt-vc-issuer` inserted between the host and the path of its `iss`. Register a provider metadata source of the kind `ProviderMetadataKinds.JwtVcIssuer` for each issuer you trust, as [Discover a provider](/guides/discover-a-provider/) shows:
+
+```cs snippet=SiteSdJwtVcIssuerMetadata
+```
+
+`UseProviderMetadataSources` takes the keys from the document's `jwks` or its `jwks_uri`:
+
+```cs snippet=SiteSdJwtVcIssuerKeys
+```
+
+With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and signs with a key that carries its certificate and its issuers'. The verifier passes `UseX509CertificateChain` the trust anchors it accepts for the issuer, never the platform's store: a certificate in `x5c` is no anchor by being there. The issuer is the end-entity certificate's subject, `IssuerCertificateSubject`, and an `iss` must be one of its URI Subject Alternative Names. The chain is built at the verifier's clock, downloads nothing, and checks revocation only when you pass an `X509RevocationMode`:
+
+```cs snippet=SiteSdJwtVcCertificateChain
+```
+
+## Check the credential's type
+
+`result.CredentialType` is the `vct` and `result.CredentialTypeAliases` the `aka_vcts`: compare the type you asked for with each, ordinally. The library neither fetches nor applies Type Metadata; when you hold the document for the `vct`, pass its octets as `TypeMetadataDocument`, and the verifier hashes them with the strongest of `sha512`, `sha384` and `sha256` that `vct#integrity` names and compares in fixed time:
+
+```cs snippet=SiteSdJwtVcTypeMetadata
+```
+
+## A refused credential
+
+| Failure code | The credential |
+| --- | --- |
+| `invalid_token_type` | Has a `typ` other than `dc+sd-jwt`, such as the retired `vc+sd-jwt` |
+| `missing_required_claim` | Has no `vct`, or one that isn't a non-empty string |
+| `protected_claim_disclosed` | Discloses `aka_vcts`, `status` or another claim the profile keeps in the signed payload |
+| `invalid_credential_type` | Has an `aka_vcts` that isn't a non-empty array of non-empty strings, or that holds its `vct` |
+| `invalid_vct_integrity` | Has a `vct#integrity` that isn't hash expressions, such as `sha256-<base64 digest>`, separated by spaces |
+| `vct_integrity_mismatch` | Has a `vct#integrity` the `TypeMetadataDocument` you passed doesn't match |
+| `key_not_found` | Has no `x5c` while you resolve keys from one, or no key the metadata names |
+| `invalid_certificate` | Has an `x5c` that is malformed or doesn't build to your anchors |
+| `invalid_issuer` | Has an `iss` that isn't a URI name of its `x5c` certificate, or names no issuer you configured |
+| `issuer_mismatch` | Comes from metadata that names another `issuer` |
+| `document_invalid` | Comes from metadata that holds both or neither of `jwks` and `jwks_uri` |
+
+The profile checks no `status`: add `ValidateTokenStatus` to `IssuerJwtParameters`, as [Token status lists](/guides/token-status-lists/) shows.
+
 ## Pitfalls
 
 - Without `KeyBinding` in the verification parameters, anyone who copied a presentation can replay it. Require key binding, with a fresh nonce for each presentation and a short `MaxAge`.
 - A claim not listed in `DisclosablePaths` is always visible. List every claim the holder should be able to hide.
 - A presentation that fails is a result: read `IsValid` and `FailureCode`, and never read `Claims` of a failed result.
 - `IssuerJwtParameters` is a whole JWT policy: state its algorithms and keys as you would for any JWT.
+- Configure a metadata source, or pass trust anchors, only for an issuer you trust, never a public web root: they are your policy, and a credential's `iss` never reaches an issuer you didn't configure.
+- `SubjectAlternativeNameBuilder.AddUri` writes `Uri.AbsoluteUri`, which adds a `/` to a bare host, so an `iss` of `https://issuer.example` doesn't match a name written from it.
+- `CredentialType` is `null` without `Profile = SdJwtProfiles.SdJwtVc`.

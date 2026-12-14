@@ -219,19 +219,34 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// Determines whether a type is or implements <c>IAsyncDisposable</c>.
+    /// Determines whether a type is or implements <c>IAsyncDisposable</c>, or is a type parameter with a constraint
+    /// type that is or implements it.
     /// </summary>
     /// <param name="type">The type to inspect.</param>
     /// <param name="asyncDisposableType">The symbol of <c>IAsyncDisposable</c>.</param>
     /// <returns>
-    /// <see langword="true" /> when the type is or implements <c>IAsyncDisposable</c>; otherwise,
-    /// <see langword="false" />.
+    /// <see langword="true" /> when the type is or implements <c>IAsyncDisposable</c>, or is a type parameter with a
+    /// constraint type that is or implements it; otherwise, <see langword="false" />.
     /// </returns>
     private static bool IsAsyncDisposable(ITypeSymbol type, INamedTypeSymbol asyncDisposableType)
     {
         if (SymbolEqualityComparer.Default.Equals(type, asyncDisposableType))
         {
             return true;
+        }
+
+        // A type parameter lists no interfaces of its own: its constraint types carry them.
+        if (type is ITypeParameterSymbol typeParameter)
+        {
+            foreach (var constraintType in typeParameter.ConstraintTypes)
+            {
+                if (IsAsyncDisposable(constraintType, asyncDisposableType))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         foreach (var candidate in type.AllInterfaces)

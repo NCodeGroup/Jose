@@ -1,19 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
-using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -23,46 +17,34 @@ public sealed class IntrospectionResponseBuilderTests
     private const string Issuer = "https://issuer.example";
     private const string Audience = "https://api.example";
 
-    private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+    /// <summary>
+    /// Gets the time the fake clock of the validation reports, which the builders issue the responses at.
+    /// </summary>
+    private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
 
-    private static ServiceProvider CreateProvider()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
-        return serviceCollection.BuildServiceProvider();
-    }
-
-    private static (SecretKey Key, JoseSigningCredentials Credentials) CreateSigning(
-        ServiceProvider provider
-    )
-    {
-        var keyBytes = RandomNumberGenerator.GetBytes(32);
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        return (key, new JoseSigningCredentials(key, hs256));
-    }
-
-    private static JoseSigningCredentials CreateCredentials()
-    {
-        using var provider = CreateProvider();
-        return CreateSigning(provider).Credentials;
-    }
-
+    /// <summary>
+    /// Creates the members of an active introspection response with a scope.
+    /// </summary>
+    /// <returns>The members, in an ordinal dictionary.</returns>
     private static Dictionary<string, object> CreateResponse() =>
         new(StringComparer.Ordinal) { ["active"] = true, ["scope"] = "orders.read" };
 
+    /// <summary>
+    /// Signs the response a builder builds from <paramref name="tokenIntrospection"/> with a new key from
+    /// <paramref name="provider"/>, and validates it with the introspection response profile.
+    /// </summary>
+    /// <param name="provider">The provider that holds the key factory, the encoder and the validator.</param>
+    /// <param name="tokenIntrospection">The members of the <c>token_introspection</c> claim.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns>The validation result.</returns>
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        ServiceProvider provider,
         IReadOnlyDictionary<string, object> tokenIntrospection,
         CancellationToken cancellationToken
     )
     {
-        await using var provider = CreateProvider();
-        var (key, credentials) = CreateSigning(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var builder = new IntrospectionResponseBuilder(
             credentials,
             Issuer,
@@ -75,7 +57,7 @@ public sealed class IntrospectionResponseBuilderTests
             .EncodeAsync(builder.Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = ["HS256"],
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateIntrospectionResponse(Issuer, Audience);
@@ -88,9 +70,10 @@ public sealed class IntrospectionResponseBuilderTests
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_WhenTheResponseHasNoActiveMember_ThrowsArgumentException()
+    public async Task Constructor_WhenTheResponseHasNoActiveMember_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["scope"] = "orders.read",
@@ -104,9 +87,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenAnInactiveResponseHoldsAnotherMember_ThrowsArgumentException()
+    public async Task Constructor_WhenAnInactiveResponseHoldsAnotherMember_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["active"] = false,
@@ -121,9 +105,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheActiveMemberIsNotABoolean_ThrowsArgumentException()
+    public async Task Constructor_WhenTheActiveMemberIsNotABoolean_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["active"] = "true",
@@ -137,9 +122,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheResponseIsNull_ThrowsArgumentNullException()
+    public async Task Constructor_WhenTheResponseIsNull_ThrowsArgumentNullException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, null!)
@@ -161,9 +147,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -174,9 +161,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    public async Task Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -187,9 +175,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = CreateResponse();
         var audience = new StringValues([Audience, ""]);
 
@@ -205,10 +194,13 @@ public sealed class IntrospectionResponseBuilderTests
     #region Build Tests
 
     [Fact]
-    public void Build_WhenCalled_SetsTheIntrospectionTypeAndNoLifetime()
+    public async Task Build_WhenCalled_SetsTheIntrospectionTypeAndNoLifetime()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
         var parameters = new IntrospectionResponseBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             UtcNow,
@@ -282,7 +274,13 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_ValidatesUnderTheIntrospectionResponseProfile()
     {
-        var result = await IssueAndValidateAsync(CreateResponse(), CancellationToken.None);
+        await using var provider = ValidationContexts.CreateProvider();
+
+        var result = await IssueAndValidateAsync(
+            provider,
+            CreateResponse(),
+            CancellationToken.None
+        );
 
         Assert.True(result.IsValid, result.Exception?.Message);
     }
@@ -290,7 +288,13 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_WritesTheResponseAsAJsonObject()
     {
-        var result = await IssueAndValidateAsync(CreateResponse(), CancellationToken.None);
+        await using var provider = ValidationContexts.CreateProvider();
+
+        var result = await IssueAndValidateAsync(
+            provider,
+            CreateResponse(),
+            CancellationToken.None
+        );
 
         Assert.True(result.IsValid, result.Exception?.Message);
         Assert.True(
@@ -306,7 +310,13 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_WritesNoExp()
     {
-        var result = await IssueAndValidateAsync(CreateResponse(), CancellationToken.None);
+        await using var provider = ValidationContexts.CreateProvider();
+
+        var result = await IssueAndValidateAsync(
+            provider,
+            CreateResponse(),
+            CancellationToken.None
+        );
 
         Assert.True(result.IsValid, result.Exception?.Message);
         Assert.False(result.DecodedJwt.Payload.TryGetProperty("exp", out _));
@@ -315,12 +325,13 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsInactive_WritesOnlyAnActiveMemberThatIsFalse()
     {
+        await using var provider = ValidationContexts.CreateProvider();
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["active"] = false,
         };
 
-        var result = await IssueAndValidateAsync(response, CancellationToken.None);
+        var result = await IssueAndValidateAsync(provider, response, CancellationToken.None);
 
         Assert.True(result.IsValid, result.Exception?.Message);
         Assert.True(

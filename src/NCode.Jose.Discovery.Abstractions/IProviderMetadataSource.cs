@@ -8,7 +8,7 @@ namespace NCode.Jose.Discovery;
 
 /// <summary>
 /// Provides the metadata of one configured issuer and the public keys of the key set its <c>jwks_uri</c> names, which
-/// the source fetches, caches and refreshes.
+/// the source fetches, caches and refreshes, or of the <c>jwks</c> its JWT VC Issuer Metadata holds.
 /// </summary>
 [PublicAPI]
 public interface IProviderMetadataSource
@@ -28,9 +28,11 @@ public interface IProviderMetadataSource
     ValueTask<ProviderMetadata> GetMetadataAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets the importable keys of the key set the metadata's <c>jwks_uri</c> names, which may be none. When no cached
-    /// key carries <paramref name="keyId"/>, the set is fetched again, at most once per refresh cooldown. The metadata
-    /// is not fetched again for an unknown <c>kid</c>.
+    /// Gets the importable keys of the key set the metadata's <c>jwks_uri</c> names, which may be none, or, for the kind
+    /// <see cref="ProviderMetadataKinds.JwtVcIssuer"/>, the <c>jwks</c> its metadata holds. When no cached key carries
+    /// <paramref name="keyId"/>, a <c>jwks_uri</c> set is fetched again, at most once per refresh cooldown; a
+    /// <c>jwks</c> is the document's and is not fetched again. The metadata is not fetched again for an unknown
+    /// <c>kid</c>.
     /// </summary>
     /// <param name="keyId">The <c>kid</c> of the key the caller looks for, or a null reference when it names
     /// none.</param>
@@ -38,7 +40,7 @@ public interface IProviderMetadataSource
     /// share.</param>
     /// <returns>The importable keys of the set.</returns>
     /// <exception cref="DiscoveryException">The metadata or the set can't be fetched and no cached copy may answer, or
-    /// the metadata names no <c>jwks_uri</c>.</exception>
+    /// the metadata names neither a <c>jwks_uri</c> nor, for its kind, a <c>jwks</c>.</exception>
     ValueTask<IReadOnlyCollection<SecretKey>> GetKeysAsync(
         string? keyId,
         CancellationToken cancellationToken

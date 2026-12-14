@@ -1,6 +1,6 @@
 # 1622. The Bearer scheme validates through IJwtValidator under a stated policy and reads its token only from the Authorization header
 
-- **Status:** Accepted (amended by 1634, 1659)
+- **Status:** Accepted (amended by 1634, 1659, 1660)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

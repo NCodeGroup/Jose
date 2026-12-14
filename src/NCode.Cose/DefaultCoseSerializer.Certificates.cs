@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
 using NCode.Secrets;
@@ -94,46 +93,6 @@ internal partial class DefaultCoseSerializer
             throw new ArgumentException(
                 "Only a COSE_Sign1 message or a COSE_Sign signer carries certificate header parameters.",
                 nameof(options)
-            );
-    }
-
-    // The other copy of this check is DefaultCwtValidator.CheckParameters in the package NCode.Cwt.
-    // A change to one copy is made to both.
-    /// <summary>
-    /// The verification flags that let a chain build that the caller's anchors and the certificates' own validity would
-    /// refuse.
-    /// </summary>
-    private const X509VerificationFlags WeakeningFlags =
-        X509VerificationFlags.AllowUnknownCertificateAuthority
-        | X509VerificationFlags.IgnoreInvalidBasicConstraints
-        | X509VerificationFlags.IgnoreNotTimeValid
-        | X509VerificationFlags.IgnoreInvalidPolicy;
-
-    /// <summary>
-    /// Refuses a certificate chain policy that would trust anything but the anchors the caller names, or that
-    /// weakens the checks of the chain.
-    /// </summary>
-    /// <param name="parameters">What the verifier accepts.</param>
-    /// <exception cref="ArgumentException">
-    /// The policy does not use custom root trust, its custom trust store holds no anchor, or its verification flags
-    /// allow an unknown certificate authority or ignore invalid basic constraints, a time that isn't valid or an
-    /// invalid policy.
-    /// </exception>
-    private static void CheckCertificateChainPolicy(CoseVerificationParameters parameters)
-    {
-        if (
-            parameters.CertificateChainPolicy is { } policy
-            && (
-                policy.TrustMode != X509ChainTrustMode.CustomRootTrust
-                || policy.CustomTrustStore.Count == 0
-                || (policy.VerificationFlags & WeakeningFlags) != X509VerificationFlags.NoFlag
-            )
-        )
-            throw new ArgumentException(
-                "The certificate chain policy must trust only its own trust anchors, name at least one, and not allow "
-                    + "AllowUnknownCertificateAuthority, IgnoreInvalidBasicConstraints, IgnoreNotTimeValid or "
-                    + "IgnoreInvalidPolicy.",
-                nameof(parameters)
             );
     }
 

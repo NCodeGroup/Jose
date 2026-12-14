@@ -180,7 +180,10 @@ internal partial class DefaultCoseSerializer
         if (parameters.ClockSkew < TimeSpan.Zero)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
 
-        CheckCertificateChainPolicy(parameters);
+        CoseCertificateChainPolicy.ThrowIfUnsafe(
+            parameters.CertificateChainPolicy,
+            nameof(parameters)
+        );
 
         var parsed = CoseMessageReader.Read(message, parameters.UntaggedMessageType, Options);
         return parsed.MessageType switch

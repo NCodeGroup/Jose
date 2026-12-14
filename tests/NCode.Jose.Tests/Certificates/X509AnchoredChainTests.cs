@@ -293,6 +293,51 @@ public sealed class X509AnchoredChainTests : IDisposable
     }
 
     [Fact]
+    public void TryBuild_WhenTheRevocationStatusIsUnknown_ReturnsFalse()
+    {
+        var policy = CreatePolicy(Root);
+        var builtWithoutRevocation = X509AnchoredChain.TryBuild(
+            [Leaf, Intermediate],
+            policy,
+            StartTime,
+            CancellationToken.None
+        );
+        Assert.True(builtWithoutRevocation, "The chain does not build without a revocation check.");
+        // The fixture's certificates name no CRL distribution point, so an offline check finds no CRL and reports
+        // each certificate's revocation status as unknown, on Windows and Linux alike, without a network call.
+        policy.RevocationMode = X509RevocationMode.Offline;
+
+        var built = X509AnchoredChain.TryBuild(
+            [Leaf, Intermediate],
+            policy,
+            StartTime,
+            CancellationToken.None
+        );
+
+        Assert.False(built);
+    }
+
+    [Fact]
+    public void TryBuild_WhenThePolicyIgnoresAnUnknownRevocationStatus_ReturnsTrue()
+    {
+        var policy = CreatePolicy(Root);
+        policy.RevocationMode = X509RevocationMode.Offline;
+        policy.VerificationFlags =
+            X509VerificationFlags.IgnoreEndRevocationUnknown
+            | X509VerificationFlags.IgnoreCertificateAuthorityRevocationUnknown
+            | X509VerificationFlags.IgnoreRootRevocationUnknown;
+
+        var built = X509AnchoredChain.TryBuild(
+            [Leaf, Intermediate],
+            policy,
+            StartTime,
+            CancellationToken.None
+        );
+
+        Assert.True(built);
+    }
+
+    [Fact]
     public void TryBuild_WhenTheTokenIsCanceled_ThrowsOperationCanceledException()
     {
         var policy = CreatePolicy(Root);

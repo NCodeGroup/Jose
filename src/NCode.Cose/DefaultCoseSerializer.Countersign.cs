@@ -27,6 +27,69 @@ internal partial class DefaultCoseSerializer
         CancellationToken cancellationToken
     ) => CountersignMessageAsync(message, countersigner, options, cancellationToken);
 
+    /// <inheritdoc />
+    public ValueTask<byte[]> CountersignAbbreviatedAsync(
+        ReadOnlyMemory<byte> message,
+        CoseCredentials credentials,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    ) => CountersignAbbreviatedMessageAsync(message, credentials, options, cancellationToken);
+
+    /// <summary>
+    /// Adds an abbreviated countersignature to a layer of an encoded message.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="credentials">The countersigner's key and its signature algorithm.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The algorithm or key is unsuitable, the message lacks the target, the target
+    /// already holds an abbreviated countersignature, or the message is at the maximum.</exception>
+    /// <exception cref="CoseException">The message is malformed, or its detached content is missing or supplied
+    /// twice.</exception>
+    private async ValueTask<byte[]> CountersignAbbreviatedMessageAsync(
+        ReadOnlyMemory<byte> message,
+        CoseCredentials credentials,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(credentials);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var (algorithm, _) = GetSigningAlgorithm(credentials);
+        var (parsed, chain) = ReadCountersignTarget(message, options);
+        var layer = chain[^1];
+        if (layer.Unprotected.ContainsKey(CoseHeaderLabels.Countersignature0))
+            throw new ArgumentException(
+                "The target already holds an abbreviated countersignature.",
+                nameof(options)
+            );
+
+        var fields = GetCountersignedFields(parsed, options.Target, layer, options.DetachedContent);
+        var structure = CoseStructures.Countersignature(
+            true,
+            fields.BodyProtected.Span,
+            default,
+            options.ExternalAad.Span,
+            fields.Payload.Span,
+            fields.OtherField
+        );
+        var signature = await SignAsync(
+                algorithm,
+                credentials.SecretKey,
+                structure,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+
+        var bucket = new Dictionary<CoseLabel, CoseValue>(layer.Unprotected)
+        {
+            [CoseHeaderLabels.Countersignature0] = CoseValue.FromByteString(signature),
+        };
+        return WriteCountersigned(parsed, options.Target, chain, bucket);
+    }
+
     /// <summary>
     /// Adds a full countersignature to a layer of an encoded message.
     /// </summary>

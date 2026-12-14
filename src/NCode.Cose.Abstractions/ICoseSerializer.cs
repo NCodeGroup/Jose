@@ -183,6 +183,29 @@ public interface ICoseSerializer
     );
 
     /// <summary>
+    /// Adds an abbreviated version 2 countersignature (RFC 9338) to a layer of an encoded message and returns the
+    /// message with only that layer's unprotected header bucket changed. It verifies nothing of the message. An
+    /// abbreviated countersignature carries no header: its verifier names the algorithm, and a layer holds one at most.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="credentials">The countersigner's key and its signature algorithm.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The algorithm is not a registered signature algorithm, the key does not suit
+    /// it, the message lacks the target, the target already holds an abbreviated countersignature, or the message
+    /// already carries the configured maximum of countersignatures.</exception>
+    /// <exception cref="CoseException">The message is malformed, or its detached content is missing or supplied
+    /// twice.</exception>
+    // See ADR-1655.
+    ValueTask<byte[]> CountersignAbbreviatedAsync(
+        ReadOnlyMemory<byte> message,
+        CoseCredentials credentials,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     /// Decodes a CBOR map with integer and text labels, such as a CBOR Web Token claims set, under the size, depth and
     /// strictness rules of the library.
     /// </summary>

@@ -316,4 +316,90 @@ public class CoseCountersignTests
     }
 
     #endregion
+
+    #region CountersignAbbreviatedAsync Tests
+
+    [Fact]
+    public async Task CountersignAbbreviatedAsync_Encrypt0Body_WritesTheExpectedMessage()
+    {
+        await using var host = new CoseTestHost();
+        var credentials = new CoseCredentials(Ed25519(host), CoseAlgorithms.EdDsa);
+
+        var countersigned = await host.Serializer.CountersignAbbreviatedAsync(
+            Hex(CoseVectors.V11Encrypt0),
+            credentials,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseVectors.AbbreviatedEncrypt0, ToHex(countersigned));
+    }
+
+    [Fact]
+    public async Task CountersignAbbreviatedAsync_Mac0Body_WritesTheExpectedMessage()
+    {
+        await using var host = new CoseTestHost();
+        var credentials = new CoseCredentials(Ed25519(host), CoseAlgorithms.EdDsa);
+
+        var countersigned = await host.Serializer.CountersignAbbreviatedAsync(
+            Hex(CoseVectors.V7Mac0),
+            credentials,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseVectors.AbbreviatedMac0, ToHex(countersigned));
+    }
+
+    [Fact]
+    public async Task CountersignAbbreviatedAsync_LayerWithOne_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var credentials = new CoseCredentials(Ed25519(host), CoseAlgorithms.EdDsa);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            host
+                .Serializer.CountersignAbbreviatedAsync(
+                    Hex(CoseVectors.AbbreviatedMac0),
+                    credentials,
+                    new CoseCountersigningOptions(),
+                    CancellationToken.None
+                )
+                .AsTask()
+        );
+    }
+
+    [Fact]
+    public async Task CountersignAbbreviatedAsync_Sign1_VerifiesWithTheNamedAlgorithm()
+    {
+        await using var host = new CoseTestHost();
+        var key = EcPrivate(host, "es");
+        var credentials = new CoseCredentials(key, CoseAlgorithms.Es256);
+        var message = await host.Serializer.EncodeSign1Async(
+            Hex(CoseTestKeys.Content),
+            credentials,
+            new CoseEncodingOptions(),
+            CancellationToken.None
+        );
+
+        var countersigned = await host.Serializer.CountersignAbbreviatedAsync(
+            message,
+            credentials,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [key],
+            AbbreviatedAlgorithm = CoseAlgorithmIdentifiers.Es256,
+        };
+        var results = host.Serializer.VerifyCountersignatures(countersigned, parameters);
+        var result = Assert.Single(results);
+        Assert.True(result.IsVerified);
+        Assert.True(result.IsAbbreviated);
+    }
+
+    #endregion
 }

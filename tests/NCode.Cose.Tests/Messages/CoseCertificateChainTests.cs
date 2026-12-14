@@ -221,6 +221,26 @@ public sealed class CoseCertificateChainTests : IDisposable
         );
     }
 
+    [Fact]
+    public async Task EncodeSign1Async_WhenTheCertificateHeadersAreNotDefined_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+        var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+        var options = new CoseEncodingOptions { CertificateHeaders = (CoseCertificateHeaders)99 };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSign1Async(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.Es256),
+                options,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("not a defined value", exception.Message);
+    }
+
     #endregion
 
     #region EncodeSignAsync Tests

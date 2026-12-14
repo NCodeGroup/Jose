@@ -274,6 +274,66 @@ public sealed class CoseCertificateResolverTests : IDisposable
         Assert.Equal(CoseFailureCodes.InvalidCertificate, code);
     }
 
+    [Fact]
+    public async Task Resolve_WhenTheFactoryCannotReadTheLeafKey_ThrowsCertificateKeyMismatch()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map(
+                (
+                    CoseHeaderLabels.X509Chain,
+                    Chain(Certificates.UnreadableKeyLeaf, Certificates.Intermediate)
+                )
+            )
+        );
+        var policy = Certificates.CreatePolicy();
+
+        var exception = Assert.Throws<CoseException>(() => Resolve(host, layer, policy));
+
+        Assert.Equal(CoseFailureCodes.CertificateKeyMismatch, exception.FailureCode);
+        Assert.IsType<NotSupportedException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Resolve_WhenTheTimeIsAnEdgeOfTheLeafsValidity_AcceptsTheLeaf(bool atNotAfter)
+    {
+        await using var host = new CoseTestHost();
+        // Without its intermediate the chain can't build, so a leaf that passes the validity check fails later, as
+        // an untrusted chain.
+        var layer = Layer(Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf))));
+        var policy = Certificates.CreatePolicy();
+        policy.VerificationTime = atNotAfter
+            ? Certificates.Leaf.NotAfter
+            : Certificates.Leaf.NotBefore;
+        policy.VerificationTimeIgnored = false;
+
+        var code = FailureCode(host, layer, policy);
+
+        Assert.Equal(CoseFailureCodes.UntrustedCertificate, code);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Resolve_WhenTheTimeIsOneTickOutsideTheLeafsValidity_ThrowsInvalidCertificate(
+        bool afterNotAfter
+    )
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf))));
+        var policy = Certificates.CreatePolicy();
+        policy.VerificationTime = afterNotAfter
+            ? Certificates.Leaf.NotAfter.AddTicks(1)
+            : Certificates.Leaf.NotBefore.AddTicks(-1);
+        policy.VerificationTimeIgnored = false;
+
+        var code = FailureCode(host, layer, policy);
+
+        Assert.Equal(CoseFailureCodes.InvalidCertificate, code);
+    }
+
     #endregion
 
     #region CreateChainPolicies Tests

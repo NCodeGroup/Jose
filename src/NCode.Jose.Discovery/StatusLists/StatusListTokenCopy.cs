@@ -7,20 +7,11 @@ using NCode.Jose.Discovery.Transport;
 namespace NCode.Jose.Discovery.StatusLists;
 
 /// <summary>
-/// Holds the bytes of a fetched status list token with the times that bound how long they answer. The bytes are never
-/// a verified token: every read verifies them again under the caller's parameters.
+/// Creates the cached copy of a fetched status list token, whose times come from the token's <c>ttl</c> and
+/// <c>exp</c>. The bytes are never a verified token: every read verifies them again under the caller's parameters.
 /// </summary>
-/// <param name="Content">The token as received.</param>
-/// <param name="ExpiresAt">The instant the copy stops being fresh, never past the token's <c>exp</c>.</param>
-/// <param name="StaleUntil">The instant after which the copy answers no more, never past the token's <c>exp</c>.</param>
-/// <param name="ETag">The entity tag of the copy, or <see langword="null"/> when the server sent none.</param>
 // See ADR-1676 decisions 4 and 6.
-internal sealed record CachedStatusListToken(
-    ReadOnlyMemory<byte> Content,
-    DateTimeOffset ExpiresAt,
-    DateTimeOffset StaleUntil,
-    string? ETag
-)
+internal static class StatusListTokenCopy
 {
     /// <summary>
     /// Creates the copy of a token fetched at an instant: fresh for its <c>ttl</c>, else until its <c>exp</c>, else for
@@ -32,7 +23,7 @@ internal sealed record CachedStatusListToken(
     /// <param name="now">The instant of the fetch.</param>
     /// <param name="options">The bounds of the lifetime.</param>
     /// <returns>The copy.</returns>
-    public static CachedStatusListToken Create(
+    public static CachedDocument<ReadOnlyMemory<byte>> Create(
         FetchedContent<ReadOnlyMemory<byte>> fetched,
         string mediaType,
         DateTimeOffset now,
@@ -58,7 +49,12 @@ internal sealed record CachedStatusListToken(
             staleUntil = staleUntil > expiry ? expiry : staleUntil;
         }
 
-        return new CachedStatusListToken(content, expiresAt, staleUntil, fetched.ETag);
+        return new CachedDocument<ReadOnlyMemory<byte>>(
+            content,
+            expiresAt,
+            staleUntil,
+            fetched.ETag
+        );
     }
 
     /// <summary>

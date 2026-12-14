@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Cose;
 using NCode.Cwt.Issuance;
+using NCode.Cwt.StatusLists;
 using NCode.Cwt.Telemetry;
 using NCode.Cwt.Validation;
 using NCode.Registration;
@@ -43,6 +44,10 @@ public static class DefaultRegistration
 
             serviceCollection.TryAddSingleton<ICwtIssuer, DefaultCwtIssuer>();
             serviceCollection.TryAddSingleton<ICwtValidator, DefaultCwtValidator>();
+            serviceCollection.TryAddSingleton<
+                ICwtStatusListTokenService,
+                DefaultCwtStatusListTokenService
+            >();
             serviceCollection.TryAddSingleton(TimeProvider.System);
 
             return newBuilder;

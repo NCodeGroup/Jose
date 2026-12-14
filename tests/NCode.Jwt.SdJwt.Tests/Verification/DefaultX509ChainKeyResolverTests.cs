@@ -134,7 +134,8 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
                 CancellationToken.None
             );
 
-        Assert.Single(keys);
+        var key = Assert.IsAssignableFrom<AsymmetricSecretKey>(Assert.Single(keys));
+        Assert.Equal(Certificates.Leaf.RawData, key.CertificateRawData?.ToArray());
     }
 
     [Fact]
@@ -223,7 +224,10 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
     [InlineData(ElevenCertificates)]
     public async Task ResolveAsync_MalformedX5c_ThrowsInvalidCertificate(string x5c)
     {
-        var headers = new Dictionary<string, object> { ["x5c"] = JsonElement.Parse(x5c) };
+        var headers = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.X5c] = JsonElement.Parse(x5c),
+        };
         var token = await SignWithHeadersAsync(headers, CancellationToken.None);
 
         var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
@@ -279,22 +283,20 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
     }
 
     [Fact]
-    public async Task ResolveAsync_RevocationCheckThatCannotComplete_ThrowsInvalidCertificate()
+    public async Task ResolveAsync_CanceledToken_ThrowsOperationCanceledException()
     {
         var token = await SignWithChainAsync(Certificates.Leaf, CancellationToken.None);
 
-        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
             await CreateResolver()
                 .ResolveAsync(
                     token,
                     [Certificates.Root],
-                    X509RevocationMode.Offline,
+                    X509RevocationMode.NoCheck,
                     new PropertyBagDictionary(),
-                    CancellationToken.None
+                    new CancellationToken(canceled: true)
                 )
         );
-
-        Assert.Equal(JwtValidationFailureCodes.InvalidCertificate, exception.FailureCode);
     }
 
     [Fact]
@@ -350,6 +352,63 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
         );
 
         Assert.Equal("propertyBag", exception.ParamName);
+    }
+
+    #endregion
+
+    #region CreateChainPolicies Tests
+
+    [Fact]
+    public void CreateChainPolicies_NoRevocationCheck_BuildsOnceOfflineWithoutDownloads()
+    {
+        List<X509Certificate2> certificates = [Certificates.Leaf, Certificates.Intermediate];
+
+        var policies = DefaultX509ChainKeyResolver.CreateChainPolicies(
+            certificates,
+            [Certificates.Root],
+            X509RevocationMode.NoCheck,
+            SdJwtTestHost.StartTime
+        );
+
+        var policy = Assert.Single(policies);
+        Assert.True(
+            policy.DisableCertificateDownloads,
+            "The chain policy lets the platform download certificates."
+        );
+        Assert.Equal(X509RevocationMode.NoCheck, policy.RevocationMode);
+        Assert.Equal(X509ChainTrustMode.CustomRootTrust, policy.TrustMode);
+        Assert.Equal(SdJwtTestHost.StartTime.UtcDateTime, policy.VerificationTime);
+        Assert.False(policy.VerificationTimeIgnored);
+        Assert.Equal(Certificates.Root.RawData, Assert.Single(policy.CustomTrustStore).RawData);
+        Assert.Equal(Certificates.Intermediate.RawData, Assert.Single(policy.ExtraStore).RawData);
+    }
+
+    [Fact]
+    public void CreateChainPolicies_RevocationCheck_BuildsOfflineBeforeItChecksRevocation()
+    {
+        List<X509Certificate2> certificates = [Certificates.Leaf, Certificates.Intermediate];
+
+        var policies = DefaultX509ChainKeyResolver.CreateChainPolicies(
+            certificates,
+            [Certificates.Root],
+            X509RevocationMode.Online,
+            SdJwtTestHost.StartTime
+        );
+
+        Assert.True(
+            policies.Count == 2,
+            "The chain is not built offline before its revocation is checked."
+        );
+        Assert.Equal(X509RevocationMode.NoCheck, policies[0].RevocationMode);
+        Assert.Equal(X509RevocationMode.Online, policies[1].RevocationMode);
+        foreach (var policy in policies)
+        {
+            Assert.True(
+                policy.DisableCertificateDownloads,
+                "The chain policy lets the platform download certificates."
+            );
+            Assert.Equal(X509ChainTrustMode.CustomRootTrust, policy.TrustMode);
+        }
     }
 
     #endregion

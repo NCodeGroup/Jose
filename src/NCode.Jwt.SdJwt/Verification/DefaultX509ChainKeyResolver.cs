@@ -63,6 +63,7 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(trustAnchors);
         ArgumentNullException.ThrowIfNull(propertyBag);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var chain = ReadChain(token.Header);
         var count = chain.GetArrayLength();
@@ -76,7 +77,7 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
             }
 
             var now = TimeProvider.GetUtcNow();
-            BuildChain(certificates, trustAnchors, revocationMode, now);
+            BuildChain(certificates, trustAnchors, revocationMode, now, cancellationToken);
 
             var leaf = certificates[0];
             var uriNames = ReadUriNames(leaf);
@@ -184,33 +185,60 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     }
 
     /// <summary>
-    /// Builds the chain of the end-entity certificate to the caller's anchors: offline with no revocation check first,
-    /// and then, when the caller asks for one, with that revocation mode.
+    /// Builds the chain of the end-entity certificate with each policy <see cref="CreateChainPolicies"/> gives, in
+    /// order.
     /// </summary>
     /// <param name="certificates">The certificates of the <c>x5c</c> header parameter, the end-entity certificate
     /// first.</param>
     /// <param name="trustAnchors">The caller's trust anchors.</param>
     /// <param name="revocationMode">The caller's revocation mode.</param>
     /// <param name="now">The time to build the chain at.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <exception cref="JwtValidationException">The chain does not build to a trust anchor.</exception>
+    /// <exception cref="OperationCanceledException">The token is canceled before a build starts.</exception>
     private static void BuildChain(
+        List<X509Certificate2> certificates,
+        IReadOnlyList<X509Certificate2> trustAnchors,
+        X509RevocationMode revocationMode,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var leaf = certificates[0];
+        var policies = CreateChainPolicies(certificates, trustAnchors, revocationMode, now);
+        foreach (var policy in policies)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!TryBuildChain(leaf, policy))
+                throw CreateFailure("The certificate chain does not build to a trust anchor.");
+        }
+    }
+
+    /// <summary>
+    /// Creates the policies that build the chain of the end-entity certificate, in the order they build it: offline
+    /// with no revocation check, then, when the caller asks for one, with the caller's revocation mode.
+    /// </summary>
+    /// <param name="certificates">The certificates of the <c>x5c</c> header parameter, the end-entity certificate
+    /// first.</param>
+    /// <param name="trustAnchors">The caller's trust anchors.</param>
+    /// <param name="revocationMode">The caller's revocation mode.</param>
+    /// <param name="now">The time to build the chain at.</param>
+    /// <returns>The policies.</returns>
+    internal static IReadOnlyList<X509ChainPolicy> CreateChainPolicies(
         List<X509Certificate2> certificates,
         IReadOnlyList<X509Certificate2> trustAnchors,
         X509RevocationMode revocationMode,
         DateTimeOffset now
     )
     {
-        var leaf = certificates[0];
+        // The first build checks no revocation, so no certificate in the header makes the build fetch an address
+        // before its chain has built to the caller's anchors. See ADR-1652 decision 3.
         var offline = CreatePolicy(certificates, trustAnchors, X509RevocationMode.NoCheck, now);
-        if (!TryBuildChain(leaf, offline))
-            throw CreateFailure("The certificate chain does not build to a trust anchor.");
-
         if (revocationMode == X509RevocationMode.NoCheck)
-            return;
+            return [offline];
 
         var revocation = CreatePolicy(certificates, trustAnchors, revocationMode, now);
-        if (!TryBuildChain(leaf, revocation))
-            throw CreateFailure("The certificate chain does not build to a trust anchor.");
+        return [offline, revocation];
     }
 
     /// <summary>

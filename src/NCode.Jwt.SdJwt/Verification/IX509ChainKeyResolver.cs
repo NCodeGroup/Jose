@@ -28,7 +28,8 @@ public interface IX509ChainKeyResolver
     /// <param name="trustAnchors">The certificates the chain must build to; the caller owns and disposes them.</param>
     /// <param name="revocationMode">How the chain's revocation is checked once it has built to an anchor.</param>
     /// <param name="propertyBag">The property bag of the validation, which receives the certificate's names.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests, observed before the header is
+    /// read and before each build of the chain; a build that has started runs to its end.</param>
     /// <returns>The key of the end-entity certificate alone.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="token"/>, <paramref name="trustAnchors"/> or
     /// <paramref name="propertyBag"/> is <see langword="null"/>.</exception>
@@ -36,6 +37,8 @@ public interface IX509ChainKeyResolver
     /// (<see cref="JwtValidationFailureCodes.KeyNotFound"/>), or the <c>x5c</c> is malformed, a certificate or its key
     /// cannot be read, or the chain does not build to a trust anchor
     /// (<see cref="JwtValidationFailureCodes.InvalidCertificate"/>).</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled before the header
+    /// is read or before a build of the chain starts.</exception>
     ValueTask<IEnumerable<SecretKey>> ResolveAsync(
         JoseToken token,
         IReadOnlyList<X509Certificate2> trustAnchors,

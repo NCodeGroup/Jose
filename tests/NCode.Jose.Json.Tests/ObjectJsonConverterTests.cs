@@ -354,7 +354,7 @@ public class ObjectJsonConverterTests
     #region Round-Trip Tests
 
     [Fact]
-    public void RoundTrip_SerializeDeserializeVariousTypes_ProducesEqualJson()
+    public async Task RoundTrip_SerializeDeserializeVariousTypes_ProducesEqualJson()
     {
         var converter = ObjectJsonConverter.Default;
 
@@ -380,8 +380,8 @@ public class ObjectJsonConverterTests
 
         var expected = JsonSerializer.Serialize(input, options);
 
-        using var stream = new MemoryStream();
-        using var writer = new Utf8JsonWriter(stream);
+        await using var stream = new MemoryStream();
+        await using var writer = new Utf8JsonWriter(stream);
         converter.Write(writer, input, options);
         writer.Flush();
 

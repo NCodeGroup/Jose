@@ -98,16 +98,25 @@ public class TokenHashTests : BaseTests
     }
 
     [Fact]
-    public void Verify_WhenBufferSupplied_ReturnsTrueForMatchAndFalseForDifference()
+    public void Verify_WhenBufferSupplied_ReturnsTrueForTheMatchingHash()
     {
         const string value = "access-token";
         Span<byte> hashBuffer = stackalloc byte[Sha256SizeBytes];
 
-        var matches = TokenHash.Verify(Sha256, value, ExpectedHash(value), hashBuffer);
-        var differs = TokenHash.Verify(Sha256, value, ExpectedHash("other"), hashBuffer);
+        var result = TokenHash.Verify(Sha256, value, ExpectedHash(value), hashBuffer);
 
-        Assert.True(matches);
-        Assert.False(differs);
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void Verify_WhenBufferSupplied_ReturnsFalseForTheHashOfAnotherValue()
+    {
+        const string value = "access-token";
+        Span<byte> hashBuffer = stackalloc byte[Sha256SizeBytes];
+
+        var result = TokenHash.Verify(Sha256, value, ExpectedHash("other"), hashBuffer);
+
+        Assert.False(result);
     }
 
     [Fact]
@@ -145,14 +154,45 @@ public class TokenHashTests : BaseTests
         Assert.False(result);
     }
 
-    // The encoded hash of a 384-byte hash is 256 characters, the last length the stack holds, and that of a 386-byte
-    // hash is 258, the first the buffer is rented for: no length between them is a base64url length.
+    // The encoded hash of a 384-byte hash is 256 characters, the last length the stack of Verify holds, and that of a
+    // 386-byte hash is 258, the first its buffer is rented for: no length between them is a base64url length. This
+    // test pins those lengths, which the two Verify tests below rely on.
     [Theory]
     [InlineData(384, 256)]
     [InlineData(386, 258)]
-    public void Verify_WhenTheEncodedHashIsAtOrPastTheStackLimit_ReturnsTrueForMatchAndFalseForDifference(
+    public void Compute_WhenTheHashIsAtOrPastTheStackLimitOfVerify_ReturnsTheEncodedLength(
         int hashSizeBytes,
         int encodedLength
+    )
+    {
+        var hashBuffer = new byte[hashSizeBytes];
+
+        var tokenHash = TokenHash.Compute(RepeatedSha256, "access-token", hashBuffer);
+
+        Assert.Equal(encodedLength, tokenHash.Length);
+    }
+
+    [Theory]
+    [InlineData(384)]
+    [InlineData(386)]
+    public void Verify_WhenTheEncodedHashIsAtOrPastTheStackLimit_ReturnsTrueForTheMatchingHash(
+        int hashSizeBytes
+    )
+    {
+        const string value = "access-token";
+        var hashBuffer = new byte[hashSizeBytes];
+        var tokenHash = TokenHash.Compute(RepeatedSha256, value, hashBuffer);
+
+        var result = TokenHash.Verify(RepeatedSha256, value, tokenHash, hashBuffer);
+
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData(384)]
+    [InlineData(386)]
+    public void Verify_WhenTheEncodedHashIsAtOrPastTheStackLimit_ReturnsFalseForAHashThatDiffersInItsLastCharacter(
+        int hashSizeBytes
     )
     {
         const string value = "access-token";
@@ -160,12 +200,9 @@ public class TokenHashTests : BaseTests
         var tokenHash = TokenHash.Compute(RepeatedSha256, value, hashBuffer);
         var lastDiffers = tokenHash[..^1] + (tokenHash[^1] == 'A' ? 'B' : 'A');
 
-        var matches = TokenHash.Verify(RepeatedSha256, value, tokenHash, hashBuffer);
-        var differs = TokenHash.Verify(RepeatedSha256, value, lastDiffers, hashBuffer);
+        var result = TokenHash.Verify(RepeatedSha256, value, lastDiffers, hashBuffer);
 
-        Assert.Equal(encodedLength, tokenHash.Length);
-        Assert.True(matches);
-        Assert.False(differs);
+        Assert.False(result);
     }
 
     [Fact]

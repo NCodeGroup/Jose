@@ -145,4 +145,10 @@ public static class JwtValidationFailureCodes
     /// </summary>
     // See ADR-1644.
     public const string InvalidCodeHash = "invalid_c_hash";
+
+    /// <summary>
+    /// The <c>sub</c> claim is not the expected value, such as a client assertion's that is not the client identifier.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidSubject = "invalid_subject";
 }

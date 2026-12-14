@@ -24,13 +24,13 @@ internal class JwtAuthenticationOptionsValidator(
     /// Lists algorithm codes as a start failure names them: ordered ordinally, separated by commas and enclosed in
     /// brackets, such as <c>[ES256, PS256]</c>.
     /// </summary>
-    /// <param name="codes">The codes to list, which this method sorts in place.</param>
+    /// <param name="codes">The codes to list, which this method leaves in their order.</param>
     /// <returns>The list, which is <c>[]</c> when there is no code.</returns>
     // See ADR-1671 decision 4.
-    internal static string FormatAlgorithmCodes(List<string> codes)
+    internal static string FormatAlgorithmCodes(IEnumerable<string> codes)
     {
-        codes.Sort(StringComparer.Ordinal);
-        var list = string.Join(", ", codes);
+        var ordered = codes.Order(StringComparer.Ordinal);
+        var list = string.Join(", ", ordered);
         return $"[{list}]";
     }
 

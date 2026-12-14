@@ -3,6 +3,7 @@
 
 using JetBrains.Annotations;
 using NCode.Jose;
+using NCode.Jose.StatusLists;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
@@ -208,6 +209,36 @@ public static class JwtValidationParametersExtensions
         public JwtValidationParameters ValidateTokenReplay()
         {
             var requirement = new TokenReplayRequirement();
+            return parameters.AddRequirement(requirement);
+        }
+
+        /// <summary>
+        /// Adds a <see cref="TokenStatusRequirement"/> that checks the token's status in the Token Status List its
+        /// <c>status.status_list</c> claim references, which a caller-supplied resolver fetches. A token without the
+        /// reference fails with <see cref="JwtValidationFailureCodes.InvalidStatusReference"/>, a resolver that
+        /// cannot answer with <see cref="JwtValidationFailureCodes.StatusListUnavailable"/>, a list token that
+        /// cannot be read with <see cref="JwtValidationFailureCodes.StatusListRejected"/>, an index past the list
+        /// with <see cref="JwtValidationFailureCodes.StatusIndexOutOfRange"/>, and a status the requirement does not
+        /// accept with <see cref="JwtValidationFailureCodes.TokenRevoked"/>,
+        /// <see cref="JwtValidationFailureCodes.TokenSuspended"/> or
+        /// <see cref="JwtValidationFailureCodes.TokenStatusRefused"/>. The requirement accepts
+        /// <see cref="TokenStatuses.Valid"/> alone: construct <see cref="TokenStatusRequirement"/> and use
+        /// <c>AddRequirement</c> to accept others.
+        /// </summary>
+        /// <param name="resolver">The resolver that fetches a status list token by its URI.</param>
+        /// <param name="statusListTokenParameters">The validation parameters under which a status list token is read,
+        /// with the status list token profile applied (<c>ValidateStatusListToken</c>).</param>
+        /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="resolver"/> or
+        /// <paramref name="statusListTokenParameters"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="statusListTokenParameters"/> has no status list token
+        /// profile, or checks a status itself.</exception>
+        public JwtValidationParameters ValidateTokenStatus(
+            IStatusListTokenResolver resolver,
+            JwtValidationParameters statusListTokenParameters
+        )
+        {
+            var requirement = new TokenStatusRequirement(resolver, statusListTokenParameters);
             return parameters.AddRequirement(requirement);
         }
     }

@@ -1,0 +1,154 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using Moq;
+using NCode.Jose.StatusLists;
+
+namespace NCode.Jwt.Validation;
+
+// See ADR-1651 decision 4.
+public sealed class TokenStatusRequirementTests
+{
+    private static JwtValidationParameters CreateListParameters() =>
+        new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }.AddRequirement(
+            new StatusListTokenRequirement()
+        );
+
+    private static IStatusListTokenResolver CreateResolver() =>
+        new Mock<IStatusListTokenResolver>(MockBehavior.Strict).Object;
+
+    #region Constructor Tests
+
+    [Fact]
+    public void Constructor_WhenCalled_KeepsTheResolverAndTheParametersAndTheDefaults()
+    {
+        var resolver = CreateResolver();
+        var listParameters = CreateListParameters();
+
+        var requirement = new TokenStatusRequirement(resolver, listParameters);
+
+        Assert.Same(resolver, requirement.Resolver);
+        Assert.Same(listParameters, requirement.StatusListTokenParameters);
+        Assert.Equal([TokenStatuses.Valid], requirement.AcceptedStatuses);
+        Assert.Equal(
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            requirement.MaxDecompressedSizeBytes
+        );
+    }
+
+    [Fact]
+    public void Constructor_WhenTheResolverIsNull_ThrowsArgumentNullException()
+    {
+        var listParameters = CreateListParameters();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new TokenStatusRequirement(null!, listParameters)
+        );
+
+        Assert.Equal("resolver", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        var resolver = CreateResolver();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new TokenStatusRequirement(resolver, null!)
+        );
+
+        Assert.Equal("statusListTokenParameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheParametersLackTheProfile_ThrowsArgumentException()
+    {
+        var resolver = CreateResolver();
+        var listParameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new TokenStatusRequirement(resolver, listParameters)
+        );
+
+        Assert.Equal("statusListTokenParameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheParametersCheckAStatusThemselves_ThrowsArgumentException()
+    {
+        var resolver = CreateResolver();
+        var listParameters = CreateListParameters()
+            .ValidateTokenStatus(resolver, CreateListParameters());
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new TokenStatusRequirement(resolver, listParameters)
+        );
+
+        Assert.Equal("statusListTokenParameters", exception.ParamName);
+    }
+
+    #endregion
+
+    #region AcceptedStatuses Property Tests
+
+    [Fact]
+    public void AcceptedStatuses_WhenSet_CopiesItsSource()
+    {
+        var source = new List<byte> { TokenStatuses.Valid, TokenStatuses.Suspended };
+        var requirement = new TokenStatusRequirement(CreateResolver(), CreateListParameters())
+        {
+            AcceptedStatuses = source,
+        };
+
+        source.Add(TokenStatuses.Invalid);
+
+        Assert.Equal(2, requirement.AcceptedStatuses.Count);
+        Assert.DoesNotContain(TokenStatuses.Invalid, requirement.AcceptedStatuses);
+    }
+
+    [Fact]
+    public void AcceptedStatuses_WhenEmpty_ThrowsArgumentException()
+    {
+        var resolver = CreateResolver();
+        var listParameters = CreateListParameters();
+
+        Assert.Throws<ArgumentException>(() =>
+            new TokenStatusRequirement(resolver, listParameters) { AcceptedStatuses = [] }
+        );
+    }
+
+    #endregion
+
+    #region MaxDecompressedSizeBytes Property Tests
+
+    [Fact]
+    public void MaxDecompressedSizeBytes_WhenLessThanOne_ThrowsArgumentOutOfRangeException()
+    {
+        var resolver = CreateResolver();
+        var listParameters = CreateListParameters();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new TokenStatusRequirement(resolver, listParameters) { MaxDecompressedSizeBytes = 0 }
+        );
+    }
+
+    #endregion
+
+    #region ValidateTokenStatus Tests
+
+    [Fact]
+    public void ValidateTokenStatus_WhenCalled_AddsOneRequirementCarryingBothArguments()
+    {
+        var resolver = CreateResolver();
+        var listParameters = CreateListParameters();
+        var parameters = new JwtValidationParameters();
+
+        parameters.ValidateTokenStatus(resolver, listParameters);
+
+        var requirement = Assert.Single(parameters.Requirements.OfType<TokenStatusRequirement>());
+        Assert.Same(resolver, requirement.Resolver);
+        Assert.Same(listParameters, requirement.StatusListTokenParameters);
+    }
+
+    #endregion
+}

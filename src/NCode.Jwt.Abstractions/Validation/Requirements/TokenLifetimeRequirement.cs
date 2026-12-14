@@ -23,7 +23,7 @@ public sealed record TokenLifetimeRequirement(bool RequireExpirationTime, TimeSp
     /// the earlier of the token's <c>iat</c> and <c>nbf</c> to its <c>exp</c>; a token that asserts neither is measured
     /// from the validation time plus <see cref="ClockSkew"/>, so the remaining validity is always bounded. When set, an
     /// <c>exp</c> claim is required regardless of <see cref="RequireExpirationTime"/>, since a token without one has an
-    /// unbounded lifetime.
+    /// unbounded lifetime, and it must be more than zero.
     /// </summary>
     public TimeSpan? MaxLifetime { get; init; }
 

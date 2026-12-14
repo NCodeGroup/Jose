@@ -20,6 +20,12 @@ NCode.Cose.CoseCertificateHeaders.UnprotectedChain = 2 -> NCode.Cose.CoseCertifi
 NCode.Cose.CoseCredentials.CoseCredentials(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
 NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseEncodingOptions.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseEncodingOptions.CertificateHeaders.init -> void
+NCode.Cose.CoseSigner.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseSigner.CertificateHeaders.init -> void
+NCode.Cose.CoseVerificationParameters.CertificateChainPolicy.get -> System.Security.Cryptography.X509Certificates.X509ChainPolicy?
+NCode.Cose.CoseVerificationParameters.CertificateChainPolicy.init -> void
 NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseVerifiedMessage.Key.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!

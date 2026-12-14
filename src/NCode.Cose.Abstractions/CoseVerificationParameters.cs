@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Secrets.Keys;
 
@@ -55,4 +56,13 @@ public sealed class CoseVerificationParameters
     /// Gets the tolerance for the expiry of a key. The default value is five minutes.
     /// </summary>
     public TimeSpan ClockSkew { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Gets the policy that builds the chain of an <c>x5chain</c> header parameter, whose end-entity certificate's key
+    /// then verifies its layer, or <c>null</c> when a certificate in the message supplies no key. The policy trusts
+    /// only its own anchors: its <see cref="X509ChainPolicy.TrustMode"/> must be
+    /// <see cref="X509ChainTrustMode.CustomRootTrust"/> and its <see cref="X509ChainPolicy.CustomTrustStore"/> must
+    /// not be empty. The library builds with a copy and leaves the policy unchanged.
+    /// </summary>
+    public X509ChainPolicy? CertificateChainPolicy { get; init; }
 }

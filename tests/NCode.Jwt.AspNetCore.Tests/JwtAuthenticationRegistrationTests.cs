@@ -79,6 +79,26 @@ public class JwtAuthenticationRegistrationTests
     }
 
     [Fact]
+    public async Task AddJwtAuthentication_WhenTheClockSkewIsNegative_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith("The JWT authentication scheme 'Api' states a ClockSkew of ", failure);
+    }
+
+    [Fact]
     public void AddJwtAuthentication_WhenTheJwtLibraryIsNull_Throws()
     {
         var builder = new ServiceCollection().AddAuthentication();

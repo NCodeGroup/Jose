@@ -127,6 +127,7 @@ internal class JwtAuthenticationOptionsValidator(
     {
         var scheme = $"The {schemeKind} authentication scheme '{name}'";
 
+        string? registeredSignature = null;
         foreach (var algorithm in parameters.ValidSignatureAlgorithms ?? [])
         {
             if (
@@ -135,17 +136,21 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.DigitalSignature);
+            registeredSignature ??= ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.DigitalSignature
+            );
             var failure = DescribeRefusedAlgorithm(
                 scheme,
                 algorithm,
                 "signature",
                 nameof(JwtValidationParameters.ValidSignatureAlgorithms),
-                registered
+                registeredSignature
             );
             failures.Add(failure);
         }
 
+        string? registeredKeyManagement = null;
         foreach (var algorithm in parameters.ValidKeyManagementAlgorithms ?? [])
         {
             if (
@@ -154,17 +159,21 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.KeyManagement);
+            registeredKeyManagement ??= ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.KeyManagement
+            );
             var failure = DescribeRefusedAlgorithm(
                 scheme,
                 algorithm,
                 "key management",
                 nameof(JwtValidationParameters.ValidKeyManagementAlgorithms),
-                registered
+                registeredKeyManagement
             );
             failures.Add(failure);
         }
 
+        string? registeredContentEncryption = null;
         foreach (var algorithm in parameters.ValidContentEncryptionAlgorithms ?? [])
         {
             if (
@@ -173,7 +182,7 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(
+            registeredContentEncryption ??= ListRegisteredAlgorithms(
                 algorithms,
                 AlgorithmType.AuthenticatedEncryption
             );
@@ -182,11 +191,12 @@ internal class JwtAuthenticationOptionsValidator(
                 algorithm,
                 "content encryption",
                 nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
-                registered
+                registeredContentEncryption
             );
             failures.Add(failure);
         }
 
+        string? registeredCompression = null;
         foreach (var algorithm in parameters.ValidCompressionAlgorithms ?? [])
         {
             if (
@@ -195,13 +205,16 @@ internal class JwtAuthenticationOptionsValidator(
             )
                 continue;
 
-            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.Compression);
+            registeredCompression ??= ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.Compression
+            );
             var failure = DescribeRefusedAlgorithm(
                 scheme,
                 algorithm,
                 "compression",
                 nameof(JwtValidationParameters.ValidCompressionAlgorithms),
-                registered
+                registeredCompression
             );
             failures.Add(failure);
         }

@@ -110,12 +110,13 @@ internal class DPoPAuthenticationOptionsValidator(
     )
     {
         var algorithms = AlgorithmCollectionProvider.Collection;
+        string? accepted = null;
         foreach (var algorithm in proofAlgorithms)
         {
             if (algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm, out _))
                 continue;
 
-            var accepted = ListAsymmetricSignatureAlgorithms(algorithms);
+            accepted ??= ListAsymmetricSignatureAlgorithms(algorithms);
             failures.Add(
                 $"The DPoP authentication scheme '{name}' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to registered asymmetric signature algorithms, which are {accepted}."
             );

@@ -5,7 +5,6 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
-using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.Collections;

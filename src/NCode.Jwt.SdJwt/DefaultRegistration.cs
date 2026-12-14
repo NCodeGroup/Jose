@@ -12,6 +12,7 @@ using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.SdJwt.Verification;
+using NCode.Jwt.Validation;
 using NCode.Registration;
 
 namespace NCode.Jwt.SdJwt;

@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
@@ -146,7 +147,10 @@ public sealed class X509ChainTestCertificatesTests : IDisposable
         );
 
         var token = provider.GetRequiredService<IJoseSerializer>().Parse(jwt);
-        Assert.Equal("ES256", token.Header.GetProperty(JoseClaimNames.Header.Alg).GetString());
+        Assert.Equal(
+            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            token.Header.GetProperty(JoseClaimNames.Header.Alg).GetString()
+        );
         var x5c = token.Header.GetProperty(JoseClaimNames.Header.X5c);
         Assert.Equal(JsonValueKind.Array, x5c.ValueKind);
         Assert.Equal(1, x5c.GetArrayLength());

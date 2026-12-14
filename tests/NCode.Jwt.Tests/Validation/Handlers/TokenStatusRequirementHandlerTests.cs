@@ -9,6 +9,7 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Replay;
 using NCode.Jose.StatusLists;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Profiles;
@@ -26,15 +27,33 @@ public sealed class TokenStatusRequirementHandlerTests
 
     private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
+    private sealed record FailingRequirement : IJwtValidationRequirement;
+
+    private sealed class FailingHandler : JwtValidationHandler<FailingRequirement>
+    {
+        protected override ValueTask HandleRequirementAsync(
+            JwtValidationContext context,
+            FailingRequirement requirement,
+            CancellationToken cancellationToken
+        )
+        {
+            context.Fail("custom", "The custom requirement always fails.");
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
-        public Fixture(Action<IServiceCollection>? configureServices = null)
+        public Fixture(IReplayCache? replayCache = null, bool withFailingHandler = false)
         {
             var serviceCollection = new ServiceCollection();
             serviceCollection.AddLogging();
             serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
-            serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
-            configureServices?.Invoke(serviceCollection);
+            if (replayCache is not null)
+                serviceCollection.AddSingleton(replayCache);
+            var jwt = serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+            if (withFailingHandler)
+                jwt.AddJwtValidationHandler<FailingHandler>();
             Provider = serviceCollection.BuildServiceProvider();
 
             Key = Provider
@@ -110,6 +129,17 @@ public sealed class TokenStatusRequirementHandlerTests
                 )
                 .ReturnsAsync(new ReadOnlyMemory<byte>(SecureEncoding.UTF8.GetBytes(listToken)));
 
+        public void VerifyNeverResolved() =>
+            Resolver.Verify(
+                x =>
+                    x.ResolveAsync(
+                        It.IsAny<string>(),
+                        It.IsAny<string>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+
         public ValueTask<JwtValidationResult> ValidateAsync(
             string token,
             JwtValidationParameters parameters,
@@ -145,6 +175,21 @@ public sealed class TokenStatusRequirementHandlerTests
                 },
             },
         };
+
+    private static Dictionary<string, object> WithReference(Dictionary<string, object> members) =>
+        new(StringComparer.Ordinal)
+        {
+            ["status"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["status_list"] = members,
+            },
+        };
+
+    private static JwtValidationParameters CreateStatusParameters(Fixture fixture) =>
+        fixture
+            .CreateParameters()
+            .ValidateTokenLifeTime()
+            .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
 
     private static async ValueTask<JwtValidationResult> ValidateIndexAsync(
         long index,
@@ -225,6 +270,222 @@ public sealed class TokenStatusRequirementHandlerTests
         var result = await ValidateIndexAsync(99, null, CancellationToken.None);
 
         Assert.Equal(JwtValidationFailureCodes.StatusIndexOutOfRange, result.FailureCode);
+    }
+
+    public static TheoryData<Dictionary<string, object>> InvalidReferences =>
+        new()
+        {
+            new Dictionary<string, object>(StringComparer.Ordinal),
+            new Dictionary<string, object>(StringComparer.Ordinal) { ["status"] = "active" },
+            new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["status"] = new Dictionary<string, object>(StringComparer.Ordinal),
+            },
+            WithReference(new Dictionary<string, object> { ["idx"] = -1L, ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1.5, ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["idx"] = "1", ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1L }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = "" }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = 5L }),
+        };
+
+    [Theory]
+    [MemberData(nameof(InvalidReferences))]
+    public async Task HandleRequirementAsync_WhenTheReferenceIsInvalid_FailsWithInvalidStatusReference(
+        Dictionary<string, object> claims
+    )
+    {
+        await using var fixture = new Fixture();
+        var token = await fixture.EncodeReferencedTokenAsync(claims, CancellationToken.None);
+
+        var result = await fixture.ValidateAsync(
+            token,
+            CreateStatusParameters(fixture),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidStatusReference, result.FailureCode);
+        fixture.VerifyNeverResolved();
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheResolverThrows_FailsWithStatusListUnavailable()
+    {
+        await using var fixture = new Fixture();
+        var thrown = new InvalidOperationException("The resolver is down.");
+        fixture
+            .Resolver.Setup(x =>
+                x.ResolveAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Throws(thrown);
+        var token = await fixture.EncodeReferencedTokenAsync(
+            CreateClaims(0),
+            CancellationToken.None
+        );
+
+        var result = await fixture.ValidateAsync(
+            token,
+            CreateStatusParameters(fixture),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.StatusListUnavailable, result.FailureCode);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        Assert.Same(thrown, exception.InnerException);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheResolverAnswersNothing_FailsWithStatusListUnavailable()
+    {
+        await using var fixture = new Fixture();
+        fixture
+            .Resolver.Setup(x =>
+                x.ResolveAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(ReadOnlyMemory<byte>.Empty);
+        var token = await fixture.EncodeReferencedTokenAsync(
+            CreateClaims(0),
+            CancellationToken.None
+        );
+
+        var result = await fixture.ValidateAsync(
+            token,
+            CreateStatusParameters(fixture),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.StatusListUnavailable, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheListTokenIsForAnotherUri_FailsWithStatusListRejected()
+    {
+        await using var fixture = new Fixture();
+        var listToken = await fixture.EncodeListTokenAsync(
+            CreateList(),
+            "https://issuer.example/statuslists/2",
+            CancellationToken.None
+        );
+        fixture.SetupAnswer(listToken);
+        var token = await fixture.EncodeReferencedTokenAsync(
+            CreateClaims(0),
+            CancellationToken.None
+        );
+
+        var result = await fixture.ValidateAsync(
+            token,
+            CreateStatusParameters(fixture),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.StatusListRejected, result.FailureCode);
+        var exception = Assert.IsType<JwtValidationException>(result.Exception);
+        var inner = Assert.IsType<StatusListException>(exception.InnerException);
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, inner.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheTokenIsOfAnotherIssuer_FailsWithInvalidIssuerAndFetchesNoList()
+    {
+        await using var fixture = new Fixture();
+        var token = await fixture.EncodeReferencedTokenAsync(
+            CreateClaims(0),
+            CancellationToken.None
+        );
+        var parameters = fixture
+            .CreateParameters()
+            .ValidateIssuer("https://other.example")
+            .ValidateTokenLifeTime()
+            .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
+
+        var result = await fixture.ValidateAsync(token, parameters, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+        fixture.VerifyNeverResolved();
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenACustomRequirementFails_FailsWithItsCodeAndFetchesNoList()
+    {
+        await using var fixture = new Fixture(withFailingHandler: true);
+        var token = await fixture.EncodeReferencedTokenAsync(
+            CreateClaims(0),
+            CancellationToken.None
+        );
+        var parameters = CreateStatusParameters(fixture).AddRequirement(new FailingRequirement());
+
+        var result = await fixture.ValidateAsync(token, parameters, CancellationToken.None);
+
+        Assert.Equal("custom", result.FailureCode);
+        fixture.VerifyNeverResolved();
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheTokenIsRevokedAndChecksReplay_FailsWithTokenRevokedAndTakesNoEntry()
+    {
+        var replayCache = new Mock<IReplayCache>(MockBehavior.Strict);
+        await using var fixture = new Fixture(replayCache.Object);
+        var listToken = await fixture.EncodeListTokenAsync(
+            CreateList(),
+            Uri,
+            CancellationToken.None
+        );
+        fixture.SetupAnswer(listToken);
+        var claims = CreateClaims(1);
+        claims["jti"] = "token-1";
+        var token = await fixture.EncodeReferencedTokenAsync(claims, CancellationToken.None);
+        var parameters = CreateStatusParameters(fixture).ValidateTokenReplay();
+
+        var result = await fixture.ValidateAsync(token, parameters, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.TokenRevoked, result.FailureCode);
+        replayCache.Verify(
+            x =>
+                x.TryAddAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTimeOffset>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheResolverIsCanceledByTheCaller_ReportsTheCancellation()
+    {
+        await using var fixture = new Fixture();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        fixture
+            .Resolver.Setup(x =>
+                x.ResolveAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback(() => cancellationTokenSource.Cancel())
+            .Throws(new OperationCanceledException(cancellationTokenSource.Token));
+        var token = await fixture.EncodeReferencedTokenAsync(
+            CreateClaims(0),
+            CancellationToken.None
+        );
+
+        var result = await fixture.ValidateAsync(
+            token,
+            CreateStatusParameters(fixture),
+            cancellationTokenSource.Token
+        );
+
+        Assert.IsAssignableFrom<OperationCanceledException>(result.Exception);
     }
 
     #endregion

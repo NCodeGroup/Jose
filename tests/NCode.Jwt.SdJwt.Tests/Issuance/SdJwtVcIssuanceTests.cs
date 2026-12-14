@@ -125,7 +125,7 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
     }
 
     [Fact]
-    public async Task IssueAsync_CredentialWithAHolderKey_BindsItAndWithholdsTheDisclosableClaim()
+    public async Task IssueAsync_CredentialWithAHolderKey_BindsTheKey()
     {
         var issued = await IssueAsync(CreateFullClaimsJson(), null, false, CancellationToken.None);
 
@@ -136,6 +136,19 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
         );
 
         Assert.Equal(JsonValueKind.Object, payload.GetProperty("cnf").GetProperty("jwk").ValueKind);
+    }
+
+    [Fact]
+    public async Task IssueAsync_CredentialWithADisclosableClaim_WithholdsTheClaim()
+    {
+        var issued = await IssueAsync(CreateFullClaimsJson(), null, false, CancellationToken.None);
+
+        var payload = await Host.DecodePayloadAsync(
+            issued.IssuerSignedJwt,
+            Host.IssuerKey,
+            CancellationToken.None
+        );
+
         Assert.False(payload.TryGetProperty("given_name", out _));
     }
 

@@ -32,7 +32,7 @@ public sealed class SdJwtTestCertificatesTests : IDisposable
         return chain.Build(leaf);
     }
 
-    #region Leaf Tests
+    #region Leaf Property Tests
 
     [Fact]
     public void Leaf_Always_BuildsToTheRoot()
@@ -40,11 +40,19 @@ public sealed class SdJwtTestCertificatesTests : IDisposable
         Assert.True(BuildsToTheRoot(Certificates.Leaf));
     }
 
+    #endregion
+
+    #region ExpiredLeaf Property Tests
+
     [Fact]
     public void ExpiredLeaf_Always_DoesNotBuild()
     {
         Assert.False(BuildsToTheRoot(Certificates.ExpiredLeaf));
     }
+
+    #endregion
+
+    #region SelfIssuedLeaf Property Tests
 
     [Fact]
     public void SelfIssuedLeaf_Always_DoesNotBuild()

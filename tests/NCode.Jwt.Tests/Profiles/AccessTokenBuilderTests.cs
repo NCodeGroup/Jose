@@ -377,11 +377,29 @@ public sealed class AccessTokenBuilderTests
         Assert.DoesNotContain("roles", parameters.ExtraPayloadClaims);
     }
 
-    [Fact]
-    public void Build_WhenAnExtraClaimIsTheSubject_KeepsTheBuildersSubject()
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Aud)]
+    [InlineData(JoseClaimNames.Payload.Iat)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Jti)]
+    [InlineData(JoseClaimNames.Payload.ClientId)]
+    [InlineData(JoseClaimNames.Payload.Scope)]
+    [InlineData(JoseClaimNames.Payload.AuthTime)]
+    [InlineData(JoseClaimNames.Payload.Acr)]
+    [InlineData(JoseClaimNames.Payload.Amr)]
+    [InlineData(JoseClaimNames.Payload.Roles)]
+    [InlineData(JoseClaimNames.Payload.Groups)]
+    [InlineData(JoseClaimNames.Payload.Entitlements)]
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+        string claimName
+    )
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             Subject,
@@ -391,13 +409,47 @@ public sealed class AccessTokenBuilderTests
             UtcNow.AddMinutes(5)
         )
         {
-            ExtraPayloadClaims = new Dictionary<string, object> { ["sub"] = "mallory" },
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsAnother_WritesIt()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var confirmation = new Dictionary<string, object>
+        {
+            ["jkt"] = "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I",
+        };
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Cnf] = confirmation,
+            },
         };
 
         var parameters = builder.Build();
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
-        Assert.Equal(Subject, parameters.ExtraPayloadClaims["sub"]);
+        Assert.Same(confirmation, parameters.ExtraPayloadClaims[JoseClaimNames.Payload.Cnf]);
     }
 
     [Fact]

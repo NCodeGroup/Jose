@@ -53,10 +53,29 @@ public sealed class AccessTokenProfileExtensionsTests
             ["jti"] = "dbe39bf3a3ba4238",
         };
 
-    private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+    private static ValueTask<JwtValidationResult> IssueAndValidateAsync(
         string tokenType,
         string audience,
         DateTimeOffset? issuedAt,
+        IReadOnlyDictionary<string, object> claims,
+        CancellationToken cancellationToken
+    ) =>
+        IssueAndValidateAsync(
+            tokenType,
+            Issuer,
+            audience,
+            issuedAt,
+            UtcNow.AddMinutes(5),
+            claims,
+            cancellationToken
+        );
+
+    private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        string tokenType,
+        string issuer,
+        string audience,
+        DateTimeOffset? issuedAt,
+        DateTimeOffset? expires,
         IReadOnlyDictionary<string, object> claims,
         CancellationToken cancellationToken
     )
@@ -68,10 +87,10 @@ public sealed class AccessTokenProfileExtensionsTests
             TokenType = tokenType,
             EnsureTokenLifetime = false,
             SigningCredentials = credentials,
-            Issuer = Issuer,
+            Issuer = issuer,
             Audience = audience,
             IssuedAt = issuedAt,
-            Expires = UtcNow.AddMinutes(5),
+            Expires = expires,
             ExtraPayloadClaims = claims,
         };
         var token = await provider
@@ -244,6 +263,38 @@ public sealed class AccessTokenProfileExtensionsTests
         var result = await IssueAndValidateAsync(
             "at+jwt",
             Audience,
+            null,
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAccessToken_WhenTheIssuerIsAnother_FailsWithInvalidIssuer()
+    {
+        var result = await IssueAndValidateAsync(
+            "at+jwt",
+            "https://other-issuer.example",
+            Audience,
+            UtcNow,
+            UtcNow.AddMinutes(5),
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAccessToken_WhenTheExpirationIsMissing_FailsWithInvalidLifetime()
+    {
+        var result = await IssueAndValidateAsync(
+            "at+jwt",
+            Issuer,
+            Audience,
+            UtcNow,
             null,
             CreateClaims(),
             CancellationToken.None

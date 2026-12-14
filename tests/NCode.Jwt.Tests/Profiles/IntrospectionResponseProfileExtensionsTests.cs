@@ -55,8 +55,19 @@ public sealed class IntrospectionResponseProfileExtensionsTests
             },
         };
 
+    private static ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        string tokenType,
+        IReadOnlyDictionary<string, object> claims,
+        CancellationToken cancellationToken
+    ) =>
+        IssueAndValidateAsync(tokenType, Issuer, Audience, UtcNow, null, claims, cancellationToken);
+
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
         string tokenType,
+        string issuer,
+        string audience,
+        DateTimeOffset? issuedAt,
+        DateTimeOffset? expires,
         IReadOnlyDictionary<string, object> claims,
         CancellationToken cancellationToken
     )
@@ -68,9 +79,10 @@ public sealed class IntrospectionResponseProfileExtensionsTests
             TokenType = tokenType,
             EnsureTokenLifetime = false,
             SigningCredentials = credentials,
-            Issuer = Issuer,
-            Audience = Audience,
-            IssuedAt = UtcNow,
+            Issuer = issuer,
+            Audience = audience,
+            IssuedAt = issuedAt,
+            Expires = expires,
             ExtraPayloadClaims = claims,
         };
         var token = await provider
@@ -131,6 +143,70 @@ public sealed class IntrospectionResponseProfileExtensionsTests
         );
 
         Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheIssuerIsAnother_FailsWithInvalidIssuer()
+    {
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            "https://other-issuer.example",
+            Audience,
+            UtcNow,
+            null,
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheAudienceIsAnother_FailsWithInvalidAudience()
+    {
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            Issuer,
+            "https://other.example",
+            UtcNow,
+            null,
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheIssuedAtIsMissing_FailsWithInvalidLifetime()
+    {
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            Issuer,
+            Audience,
+            null,
+            null,
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIntrospectionResponse_WhenTheExpirationHasPassed_FailsWithExpired()
+    {
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.TokenIntrospectionJwt,
+            Issuer,
+            Audience,
+            UtcNow.AddHours(-2),
+            UtcNow.AddHours(-1),
+            CreateClaims(),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.Expired, result.FailureCode);
     }
 
     [Fact]

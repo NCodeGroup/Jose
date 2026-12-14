@@ -66,6 +66,35 @@ public class TokenStatusListTests
 
     #endregion
 
+    #region IsSupportedBits Tests
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void IsSupportedBits_WhenOneTwoFourOrEight_ReturnsTrue(int bits)
+    {
+        var supported = TokenStatusList.IsSupportedBits(bits);
+
+        Assert.True(supported);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(16)]
+    [InlineData(-1)]
+    public void IsSupportedBits_WhenAnotherValue_ReturnsFalse(int bits)
+    {
+        var supported = TokenStatusList.IsSupportedBits(bits);
+
+        Assert.False(supported);
+    }
+
+    #endregion
+
     #region Add Tests
 
     [Fact]

@@ -97,6 +97,18 @@ public sealed class TokenStatusList
     public long Count { get; private set; }
 
     /// <summary>
+    /// Determines whether a number of bits per status is one that a status list supports: 1, 2, 4 or 8.
+    /// </summary>
+    /// <param name="bits">The number of bits to check.</param>
+    /// <returns><see langword="true"/> when <paramref name="bits"/> is 1, 2, 4 or 8; otherwise,
+    /// <see langword="false"/>.</returns>
+    // See ADR-1650 decision 1.
+    public static bool IsSupportedBits(int bits)
+    {
+        return bits is 1 or 2 or 4 or 8;
+    }
+
+    /// <summary>
     /// Appends a status to the list.
     /// </summary>
     /// <param name="status">The status to append.</param>
@@ -330,16 +342,6 @@ public sealed class TokenStatusList
         }
 
         return (b << 16) | a;
-    }
-
-    /// <summary>
-    /// Determines whether a number of bits per status is one that a status list supports.
-    /// </summary>
-    /// <param name="bits">The number of bits to check.</param>
-    /// <returns><see langword="true"/> when <paramref name="bits"/> is 1, 2, 4 or 8.</returns>
-    private static bool IsSupportedBits(int bits)
-    {
-        return bits is 1 or 2 or 4 or 8;
     }
 
     /// <summary>

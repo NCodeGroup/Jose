@@ -204,7 +204,10 @@ static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, str
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Success(NCode.Jose.DPoP.DPoPProof! proof, string? nonce) -> NCode.Jose.DPoP.DPoPRequestValidationResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element) -> bool
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryCreateJsonWebKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+static NCode.Jose.StatusLists.StatusListToken.IsValidTimeToLive(System.TimeSpan timeToLive) -> bool
+static NCode.Jose.StatusLists.StatusListToken.TryGetTimeToLive(long seconds, out System.TimeSpan timeToLive) -> bool
 static NCode.Jose.StatusLists.TokenStatusList.Decompress(int bits, System.ReadOnlySpan<byte> compressed, int maxDecompressedSizeBytes) -> NCode.Jose.StatusLists.TokenStatusList!
+static NCode.Jose.StatusLists.TokenStatusList.IsSupportedBits(int bits) -> bool
 virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 virtual NCode.Jose.Algorithms.KeyManagementAlgorithm.UnwrapKeyAsync(NCode.Secrets.Keys.SecretKey! secretKey, System.Text.Json.JsonElement header, System.ReadOnlyMemory<byte> encryptedContentKey, System.Memory<byte> contentKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 virtual NCode.Jose.Algorithms.SignatureAlgorithm.GetTokenHashFunction(NCode.Secrets.Keys.SecretKey! secretKey, out int hashSizeBytes) -> NCode.Jose.Algorithms.HashFunctionDelegate!

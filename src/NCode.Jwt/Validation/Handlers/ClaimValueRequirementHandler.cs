@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Frozen;
 using System.Text.Json;
 using NCode.Jose.Json;
 
@@ -40,8 +39,8 @@ internal sealed class ClaimValueRequirementHandler : JwtValidationHandler<ClaimV
             return ValueTask.CompletedTask;
         }
 
-        // Snapshot the allowable values once: a frozen set gives O(1) ordinal lookups.
-        var validValueSet = requirement.ValidValues.ToFrozenSet(StringComparer.Ordinal);
+        // The requirement copied its values into a frozen set once, so each token is an ordinal lookup.
+        var validValueSet = requirement.ValidValues;
 
         if (property.ValueKind == JsonValueKind.Array)
         {

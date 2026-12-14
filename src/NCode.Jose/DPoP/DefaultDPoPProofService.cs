@@ -119,16 +119,7 @@ internal class DefaultDPoPProofService(
     {
         ArgumentNullException.ThrowIfNull(proofJwt);
         ArgumentNullException.ThrowIfNull(parameters);
-
-        // A negative lifetime refuses every proof, so it is the caller's error and is refused before the proof is read.
-        // See ADR-1659 decision 4.
-        if (parameters.Lifetime < TimeSpan.Zero)
-        {
-            throw new ArgumentException(
-                "The DPoP proof lifetime must not be negative.",
-                nameof(parameters)
-            );
-        }
+        DPoPProofLifetime.ThrowIfNegative(parameters, nameof(parameters));
 
         proof = null;
 

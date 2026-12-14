@@ -48,13 +48,7 @@ internal class DefaultDPoPRequestValidator(
 
         // Refused before the proof service runs, so a service the host registers never sees a negative lifetime and
         // the replay entry's end never overflows. See ADR-1659 decision 4.
-        if (proofParameters.Lifetime < TimeSpan.Zero)
-        {
-            throw new ArgumentException(
-                "The DPoP proof lifetime must not be negative.",
-                nameof(parameters)
-            );
-        }
+        DPoPProofLifetime.ThrowIfNegative(proofParameters, nameof(parameters));
 
         if (!ProofService.TryValidateProof(proofJwt, proofParameters, out var proof, out var error))
             return DPoPRequestValidationResult.Fail(

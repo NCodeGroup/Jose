@@ -145,7 +145,9 @@ internal class DefaultProviderMetadataSource(
     /// <param name="keyId">The <c>kid</c> the caller asks for, or <see langword="null"/> when it asks for none.</param>
     /// <param name="cancellationToken">The caller's token, which stops its wait but never the shared fetch.</param>
     /// <returns>The metadata.</returns>
-    /// <exception cref="DiscoveryException">The address is refused, or the fetch failed and no copy may answer.</exception>
+    /// <exception cref="DiscoveryException">
+    /// The address is refused, or the fetch failed and no copy may answer.
+    /// </exception>
     // A rotated key of a JWT VC Issuer Metadata document's jwks is found as a jwks_uri set's is: by a fetch once per
     // cooldown. See ADR-1616, ADR-1652 decision 2 and ADR-1665.
     private async ValueTask<ProviderMetadata> LookupAsync(

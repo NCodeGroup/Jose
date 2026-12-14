@@ -14,7 +14,8 @@ namespace NCode.Jwt.AspNetCore.Authentication;
 /// Recognizes a failure that an outage of the key source, the replay cache, the nonce service or a status list caused,
 /// writes the problem details body that answers it, and recognizes a response that already answers one.
 /// </summary>
-// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3, ADR-1630 decision 6, ADR-1661 decision 4 and ADR-1663.
+// See ADR-1619 decision 6, ADR-1624 decision 4, ADR-1626 decision 3, ADR-1630 decision 6, ADR-1661 decision 4 and
+// ADR-1663.
 internal static class KeySourceOutage
 {
     /// <summary>

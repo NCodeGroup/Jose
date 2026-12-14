@@ -42,7 +42,7 @@ internal sealed record CachedStatusListToken(
         var content = fetched.Content;
         var lifetime = options.MinimumLifetime;
         DateTimeOffset? exp = null;
-        if (StatusListCacheHints.TryRead(content.Span, mediaType, out var hints))
+        if (StatusListCacheHints.TryRead(content, mediaType, out var hints))
         {
             exp = hints.ExpiresAt;
             var untilExp = hints.ExpiresAt - now;

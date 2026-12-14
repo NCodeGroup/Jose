@@ -26,14 +26,14 @@ internal readonly record struct StatusListCacheHints(
     /// <summary>
     /// Reads the cache hints of a status list token.
     /// </summary>
-    /// <param name="token">The token as received: a compact JWT in UTF-8, or a CWT.</param>
+    /// <param name="token">The token as received: a compact JWT in UTF-8, or a CWT, read where it is.</param>
     /// <param name="mediaType">The media type of the token: the JWT form for
     /// <see cref="StatusListToken.JwtMediaType"/>, and the CWT form otherwise.</param>
     /// <param name="hints">The hints, when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the claims are readable, an absent claim reading as <see langword="null"/>;
     /// <see langword="false"/> for anything malformed.</returns>
     public static bool TryRead(
-        ReadOnlySpan<byte> token,
+        ReadOnlyMemory<byte> token,
         string mediaType,
         out StatusListCacheHints hints
     )
@@ -43,7 +43,7 @@ internal readonly record struct StatusListCacheHints(
             StatusListToken.JwtMediaType,
             StringComparison.Ordinal
         );
-        return isJwt ? TryReadJwt(token, out hints) : TryReadCwt(token, out hints);
+        return isJwt ? TryReadJwt(token.Span, out hints) : TryReadCwt(token, out hints);
     }
 
     /// <summary>
@@ -78,28 +78,24 @@ internal readonly record struct StatusListCacheHints(
 
         try
         {
-            var maxLength = BinaryTextEncoding.GetMaxDecodedLength(
+            var length = BinaryTextEncoding.GetDecodedLength(
                 payload.Length,
                 BinaryTextFormat.Base64UrlStrict
             );
-            using var lease = BufferFactory.Rent(
-                maxLength,
-                isSensitive: false,
-                out Span<byte> buffer
-            );
+            using var lease = BufferFactory.Rent(length, isSensitive: false, out Span<byte> buffer);
             if (
                 !BinaryTextEncoding.TryDecodeUtf8(
                     payload,
                     BinaryTextFormat.Base64UrlStrict,
                     buffer,
-                    out var written
+                    out _
                 )
             )
             {
                 return false;
             }
 
-            var json = JsonElement.Parse(buffer[..written]);
+            var json = JsonElement.Parse(buffer);
             return TryReadJson(json, out hints);
         }
         catch (Exception exception) when (exception is FormatException or JsonException)
@@ -157,19 +153,18 @@ internal readonly record struct StatusListCacheHints(
 
     /// <summary>
     /// Reads the claims of a CWT: a <c>COSE_Sign1</c> or <c>COSE_Mac0</c> under no tag, or under the CWT tag and the
-    /// tag of its type.
+    /// tag of its type, in strict CBOR with nothing after the message.
     /// </summary>
     /// <param name="token">The CWT.</param>
     /// <param name="hints">The hints, when this method returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the claims set is a map with readable claims.</returns>
-    private static bool TryReadCwt(ReadOnlySpan<byte> token, out StatusListCacheHints hints)
+    private static bool TryReadCwt(ReadOnlyMemory<byte> token, out StatusListCacheHints hints)
     {
         hints = default;
 
         try
         {
-            var copy = token.ToArray();
-            var reader = new CborReader(copy, CborConformanceMode.Lax);
+            var reader = new CborReader(token, CborConformanceMode.Strict);
             while (reader.PeekState() == CborReaderState.Tag)
             {
                 var tag = (ulong)reader.ReadTag();
@@ -197,7 +192,14 @@ internal readonly record struct StatusListCacheHints(
                 return false;
             }
 
-            var claims = reader.ReadByteString();
+            var claims = reader.ReadDefiniteLengthByteString();
+            reader.SkipValue();
+            reader.ReadEndArray();
+            if (reader.BytesRemaining != 0)
+            {
+                return false;
+            }
+
             return TryReadCbor(claims, out hints);
         }
         catch (Exception exception)
@@ -213,7 +215,7 @@ internal readonly record struct StatusListCacheHints(
     }
 
     /// <summary>
-    /// Reads the <c>exp</c> and <c>ttl</c> claims of a CWT claims set.
+    /// Reads the <c>exp</c> and <c>ttl</c> claims of a CWT claims set, in strict CBOR with nothing after the map.
     /// </summary>
     /// <param name="claims">The encoded claims set.</param>
     /// <param name="hints">The hints, when this method returns <see langword="true"/>.</param>
@@ -221,11 +223,11 @@ internal readonly record struct StatusListCacheHints(
     /// <exception cref="CborContentException">The claims set is not well-formed CBOR.</exception>
     /// <exception cref="InvalidOperationException">The reader is not at the value it expects.</exception>
     /// <exception cref="OverflowException">An integer does not fit 64 bits.</exception>
-    private static bool TryReadCbor(byte[] claims, out StatusListCacheHints hints)
+    private static bool TryReadCbor(ReadOnlyMemory<byte> claims, out StatusListCacheHints hints)
     {
         hints = default;
 
-        var reader = new CborReader(claims, CborConformanceMode.Lax);
+        var reader = new CborReader(claims, CborConformanceMode.Strict);
         if (reader.PeekState() != CborReaderState.StartMap)
         {
             return false;
@@ -278,6 +280,11 @@ internal readonly record struct StatusListCacheHints(
         }
 
         reader.ReadEndMap();
+        if (reader.BytesRemaining != 0)
+        {
+            return false;
+        }
+
         hints = new StatusListCacheHints(expiresAt, timeToLive);
         return true;
     }

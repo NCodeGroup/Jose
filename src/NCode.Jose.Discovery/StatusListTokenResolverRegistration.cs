@@ -56,6 +56,7 @@ public static class StatusListTokenResolverRegistration
                 StatusListTokenResolverOptionsValidator
             >();
             serviceCollection.TryAddEnumerable(validator);
+            serviceCollection.TryAddSingleton<StatusListTokenSourceFactory>();
             serviceCollection.TryAddSingleton<
                 IStatusListTokenResolver,
                 DefaultStatusListTokenResolver

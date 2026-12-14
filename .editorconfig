@@ -86,5 +86,5 @@ dotnet_diagnostic.CA2007.severity = error
 dotnet_diagnostic.CA2007.severity = none
 
 # CA2007 stays off for the packages listed here until the plan for #179 configures their awaits, one step each.
-[src/{NCode.Cose,NCode.Cwt,NCode.Jwt,NCode.Jwt.Abstractions,NCode.Jwt.SdJwt}/**.cs]
+[src/{NCode.Cose,NCode.Cwt,NCode.Jwt.SdJwt}/**.cs]
 dotnet_diagnostic.CA2007.severity = none

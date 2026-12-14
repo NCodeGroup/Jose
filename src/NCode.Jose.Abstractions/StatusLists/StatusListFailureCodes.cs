@@ -1,0 +1,28 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using JetBrains.Annotations;
+
+namespace NCode.Jose.StatusLists;
+
+/// <summary>
+/// Provides the failure codes of a status list that cannot be read (ADR-1650).
+/// </summary>
+[PublicAPI]
+public static class StatusListFailureCodes
+{
+    /// <summary>
+    /// The status list, or the token that holds it, is malformed.
+    /// </summary>
+    public const string InvalidStatusList = "invalid_status_list";
+
+    /// <summary>
+    /// The status list decompresses to more bytes than the limit allows.
+    /// </summary>
+    public const string StatusListTooLarge = "status_list_too_large";
+
+    /// <summary>
+    /// The index of a token's status is past the end of its status list.
+    /// </summary>
+    public const string StatusIndexOutOfRange = "status_index_out_of_range";
+}

@@ -253,13 +253,23 @@ public sealed class RequestObjectProfileExtensionsTests
     public void ValidateRequestObject_WhenCalled_RequiresNoExpirationAndNoMaximumLifetime()
     {
         var parameters = ProfileTestParameters.Create();
-        parameters.ClockSkew = TimeSpan.FromMinutes(1);
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
         var requirement = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
         Assert.False(requirement.RequireExpirationTime);
         Assert.Null(requirement.MaxLifetime);
+    }
+
+    [Fact]
+    public void ValidateRequestObject_WhenCalled_CapturesTheClockSkew()
+    {
+        var parameters = ProfileTestParameters.Create();
+        parameters.ClockSkew = TimeSpan.FromMinutes(1);
+
+        parameters.ValidateRequestObject(ClientId, ServerIssuer);
+
+        var requirement = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
         Assert.Equal(TimeSpan.FromMinutes(1), requirement.ClockSkew);
     }
 
@@ -298,6 +308,15 @@ public sealed class RequestObjectProfileExtensionsTests
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
         Assert.Empty(parameters.Requirements.OfType<TokenReplayRequirement>());
+    }
+
+    [Fact]
+    public void ValidateRequestObject_WhenCalled_AddsEightRequirements()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        parameters.ValidateRequestObject(ClientId, ServerIssuer);
+
         Assert.Equal(8, parameters.Requirements.Count);
     }
 

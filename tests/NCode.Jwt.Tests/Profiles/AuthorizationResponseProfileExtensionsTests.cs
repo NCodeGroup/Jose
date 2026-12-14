@@ -110,7 +110,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     )
     {
         var expires = UtcNow.AddMinutes(5).ToUnixTimeSeconds();
-        var headerJson = """{"alg":"none"}""";
+        const string headerJson = """{"alg":"none"}""";
         var payloadJson =
             $$"""{"iss":"{{Issuer}}","aud":"{{ClientId}}","exp":{{expires}},"code":"abc"}""";
         var header = BinaryTextEncoding.EncodeToString(
@@ -189,14 +189,43 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     public void ValidateAuthorizationResponse_WhenCalled_RequiresAnExpirationWithNoMaximumLifetime()
     {
         var parameters = ProfileTestParameters.Create();
-        parameters.ClockSkew = TimeSpan.FromMinutes(1);
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
 
         var requirement = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
         Assert.True(requirement.RequireExpirationTime);
         Assert.Null(requirement.MaxLifetime);
+    }
+
+    [Fact]
+    public void ValidateAuthorizationResponse_WhenCalled_CapturesTheClockSkew()
+    {
+        var parameters = ProfileTestParameters.Create();
+        parameters.ClockSkew = TimeSpan.FromMinutes(1);
+
+        parameters.ValidateAuthorizationResponse(Issuer, ClientId);
+
+        var requirement = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
         Assert.Equal(TimeSpan.FromMinutes(1), requirement.ClockSkew);
+    }
+
+    [Fact]
+    public void ValidateAuthorizationResponse_WhenCalled_AddsNoReplayRequirement()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        parameters.ValidateAuthorizationResponse(Issuer, ClientId);
+
+        Assert.Empty(parameters.Requirements.OfType<TokenReplayRequirement>());
+    }
+
+    [Fact]
+    public void ValidateAuthorizationResponse_WhenCalled_AddsFiveRequirements()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        parameters.ValidateAuthorizationResponse(Issuer, ClientId);
+
         Assert.Equal(5, parameters.Requirements.Count);
     }
 

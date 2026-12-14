@@ -203,7 +203,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     }
 
     [Fact]
-    public void ValidateLogoutToken_WhenCalled_ProhibitsTheNonceAndRequiresTheTimes()
+    public void ValidateLogoutToken_WhenCalled_ProhibitsTheNonce()
     {
         var parameters = CreateParameters();
 
@@ -212,10 +212,29 @@ public sealed class LogoutTokenProfileExtensionsTests
         var prohibited = Assert.Single(
             parameters.Requirements.OfType<ProhibitedClaimRequirement>()
         );
-        var lifetime = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
         Assert.Equal(JoseClaimNames.Payload.Nonce, prohibited.ClaimName);
+    }
+
+    [Fact]
+    public void ValidateLogoutToken_WhenCalled_RequiresAnIssuedAtAndAnExpiration()
+    {
+        var parameters = CreateParameters();
+
+        parameters.ValidateLogoutToken(Issuer, ClientId);
+
+        var lifetime = Assert.Single(parameters.Requirements.OfType<TokenLifetimeRequirement>());
         Assert.True(lifetime.RequireExpirationTime);
         Assert.True(lifetime.RequireIssuedAt);
+    }
+
+    [Fact]
+    public void ValidateLogoutToken_WhenCalled_AddsNoReplayRequirement()
+    {
+        var parameters = CreateParameters();
+
+        parameters.ValidateLogoutToken(Issuer, ClientId);
+
+        Assert.Empty(parameters.Requirements.OfType<TokenReplayRequirement>());
         Assert.Equal(9, parameters.Requirements.Count);
     }
 

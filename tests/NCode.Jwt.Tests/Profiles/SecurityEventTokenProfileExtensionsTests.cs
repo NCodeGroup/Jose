@@ -142,18 +142,37 @@ public sealed class SecurityEventTokenProfileExtensionsTests
     }
 
     [Fact]
-    public void ValidateSecurityEventToken_WhenCalled_AddsTheEventsAndTheNonceRequirements()
+    public void ValidateSecurityEventToken_WhenCalled_RequiresEventsOfAnyType()
     {
         var parameters = CreateParameters();
 
         parameters.ValidateSecurityEventToken(Issuer, Audience);
 
         var events = Assert.Single(parameters.Requirements.OfType<SecurityEventsRequirement>());
+        Assert.Empty(events.RequiredEventTypes);
+    }
+
+    [Fact]
+    public void ValidateSecurityEventToken_WhenCalled_ProhibitsTheNonce()
+    {
+        var parameters = CreateParameters();
+
+        parameters.ValidateSecurityEventToken(Issuer, Audience);
+
         var prohibited = Assert.Single(
             parameters.Requirements.OfType<ProhibitedClaimRequirement>()
         );
-        Assert.Empty(events.RequiredEventTypes);
         Assert.Equal(JoseClaimNames.Payload.Nonce, prohibited.ClaimName);
+    }
+
+    [Fact]
+    public void ValidateSecurityEventToken_WhenCalled_AddsNoReplayRequirement()
+    {
+        var parameters = CreateParameters();
+
+        parameters.ValidateSecurityEventToken(Issuer, Audience);
+
+        Assert.Empty(parameters.Requirements.OfType<TokenReplayRequirement>());
         Assert.Equal(7, parameters.Requirements.Count);
     }
 

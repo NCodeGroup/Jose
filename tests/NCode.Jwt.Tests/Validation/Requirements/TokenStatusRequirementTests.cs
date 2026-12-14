@@ -7,15 +7,19 @@ using NCode.Jose.StatusLists;
 namespace NCode.Jwt.Validation;
 
 // See ADR-1651 decision 4.
-public sealed class TokenStatusRequirementTests
+public sealed class TokenStatusRequirementTests : IDisposable
 {
+    private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
+
+    public void Dispose() => MockRepository.Verify();
+
     private static JwtValidationParameters CreateListParameters() =>
         new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }.AddRequirement(
             new StatusListTokenRequirement()
         );
 
-    private static IStatusListTokenResolver CreateResolver() =>
-        new Mock<IStatusListTokenResolver>(MockBehavior.Strict).Object;
+    private IStatusListTokenResolver CreateResolver() =>
+        MockRepository.Create<IStatusListTokenResolver>().Object;
 
     #region Constructor Tests
 
@@ -112,9 +116,11 @@ public sealed class TokenStatusRequirementTests
         var resolver = CreateResolver();
         var listParameters = CreateListParameters();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new TokenStatusRequirement(resolver, listParameters) { AcceptedStatuses = [] }
         );
+
+        Assert.Equal("value", exception.ParamName);
     }
 
     #endregion
@@ -127,9 +133,11 @@ public sealed class TokenStatusRequirementTests
         var resolver = CreateResolver();
         var listParameters = CreateListParameters();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             new TokenStatusRequirement(resolver, listParameters) { MaxDecompressedSizeBytes = 0 }
         );
+
+        Assert.Equal("value", exception.ParamName);
     }
 
     #endregion

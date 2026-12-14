@@ -185,6 +185,24 @@ public sealed class SecurityEventTokenProfileExtensionsTests
         Assert.Equal(paramName, exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, Audience, "issuer")]
+    [InlineData(Issuer, null, "audience")]
+    public void ValidateSecurityEventToken_WhenTheIssuerOrAudienceIsNull_ThrowsArgumentNullException(
+        string? issuer,
+        string? audience,
+        string paramName
+    )
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateSecurityEventToken(issuer!, audience!)
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
     [Fact]
     public void ValidateSecurityEventToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {

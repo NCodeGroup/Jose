@@ -233,32 +233,21 @@ internal class StatusListTokenSource(
                 .ConfigureAwait(false);
 
             var now = TimeProvider.GetUtcNow();
-            ReadOnlyMemory<byte> content;
+            var answer = fetched;
             if (fetched.NotModified && held is not null)
             {
-                content = held.Content;
+                answer = fetched with { Content = held.Content };
             }
-            else
+            else if (fetched.Content.IsEmpty)
             {
-                content = fetched.Content;
-                if (content.IsEmpty)
+                var redacted = DiscoveryAddress.Redact(Address);
+                throw new DiscoveryException($"The status list token at {redacted} is empty.")
                 {
-                    var redacted = DiscoveryAddress.Redact(Address);
-                    throw new DiscoveryException($"The status list token at {redacted} is empty.")
-                    {
-                        FailureCode = DiscoveryFailureCodes.DocumentInvalid,
-                    };
-                }
+                    FailureCode = DiscoveryFailureCodes.DocumentInvalid,
+                };
             }
 
-            var next = CachedStatusListToken.Create(
-                content,
-                MediaType,
-                fetched.ETag,
-                fetched.Lifetime,
-                now,
-                settings
-            );
+            var next = CachedStatusListToken.Create(answer, MediaType, now, settings);
             lock (Gate)
             {
                 Current = next;

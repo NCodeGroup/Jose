@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Jose.Discovery.Caching;
+using NCode.Jose.Discovery.Transport;
 
 namespace NCode.Jose.Discovery.StatusLists;
 
@@ -25,29 +26,27 @@ internal sealed record CachedStatusListToken(
     /// Creates the copy of a token fetched at an instant: fresh for its <c>ttl</c>, else until its <c>exp</c>, else for
     /// the HTTP lifetime, held between the minimum and the maximum lifetime and never past its <c>exp</c>.
     /// </summary>
-    /// <param name="content">The token as received.</param>
+    /// <param name="fetched">The answer of the fetch: the token as received, the lifetime its HTTP headers state,
+    /// already bounded, and its entity tag.</param>
     /// <param name="mediaType">The media type of the token.</param>
-    /// <param name="etag">The entity tag of the answer, or <see langword="null"/> for none.</param>
-    /// <param name="httpLifetime">The lifetime the answer's HTTP headers state, already bounded.</param>
     /// <param name="now">The instant of the fetch.</param>
     /// <param name="options">The bounds of the lifetime.</param>
     /// <returns>The copy.</returns>
     public static CachedStatusListToken Create(
-        ReadOnlyMemory<byte> content,
+        FetchedContent<ReadOnlyMemory<byte>> fetched,
         string mediaType,
-        string? etag,
-        TimeSpan httpLifetime,
         DateTimeOffset now,
         StatusListTokenResolverOptions options
     )
     {
+        var content = fetched.Content;
         var lifetime = options.MinimumLifetime;
         DateTimeOffset? exp = null;
         if (StatusListCacheHints.TryRead(content.Span, mediaType, out var hints))
         {
             exp = hints.ExpiresAt;
             var untilExp = hints.ExpiresAt - now;
-            var stated = hints.TimeToLive ?? untilExp ?? httpLifetime;
+            var stated = hints.TimeToLive ?? untilExp ?? fetched.Lifetime;
             lifetime = Bound(stated, options.MinimumLifetime, options.MaximumLifetime);
         }
 
@@ -59,7 +58,7 @@ internal sealed record CachedStatusListToken(
             staleUntil = staleUntil > expiry ? expiry : staleUntil;
         }
 
-        return new CachedStatusListToken(content, expiresAt, staleUntil, etag);
+        return new CachedStatusListToken(content, expiresAt, staleUntil, fetched.ETag);
     }
 
     /// <summary>

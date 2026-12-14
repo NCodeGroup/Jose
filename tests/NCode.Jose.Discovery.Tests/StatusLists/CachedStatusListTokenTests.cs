@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Jose.Discovery.StatusLists;
+using NCode.Jose.Discovery.Transport;
 using NCode.Jose.StatusLists;
 
 namespace NCode.Jose.Discovery.Tests.StatusLists;
@@ -35,11 +36,10 @@ public class CachedStatusListTokenTests
     )
     {
         var token = StatusListTestTokens.Jwt(payloadJson);
+        var fetched = new FetchedContent<ReadOnlyMemory<byte>>(false, token, HttpLifetime, etag);
         return CachedStatusListToken.Create(
-            token,
+            fetched,
             StatusListToken.JwtMediaType,
-            etag,
-            HttpLifetime,
             Now,
             options ?? new StatusListTokenResolverOptions()
         );

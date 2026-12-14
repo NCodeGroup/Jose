@@ -1,0 +1,65 @@
+---
+title: Issue and validate security event tokens
+description: Issue and validate a security event token (RFC 8417, with RFC 9493's sub_id) or an OpenID Connect back-channel logout token, with one builder and one call each, and read its events by type.
+---
+
+A security event token (SET, RFC 8417) tells a receiver that something happened to a subject, and a logout token (OpenID Connect Back-Channel Logout 1.0) is the SET an OpenID provider sends a relying party to end sessions. Each profile in `NCode.Jwt.Profiles` has a builder and a call that adds its checks to `JwtValidationParameters`; `AddJwtLibrary()` registers their handlers, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. Delivering the tokens (RFC 8935, RFC 8936) and acting on their events are yours.
+
+## Issue a security event token
+
+`SecurityEventTokenBuilder` takes the signing credentials, the issuer, the audience, the time and the events, each an event type URI with its event's members. `Build()` returns a token typed `secevent+jwt` with a random `jti` and no `exp`; `Subject`, `SubjectIdentifier` (RFC 9493's `sub_id`), `TransactionId` (`txn`), `TimeOfEvent` (`toe`) and `Expires` set the optional claims:
+
+```cs snippet=SiteSecurityEventIssue
+```
+
+## Validate a security event token
+
+`ValidateSecurityEventToken` takes the issuer and your identifier, and `RequiredEventTypes` names the events a token must carry. State the signature algorithms first. `TryGetSecurityEvent` reads a valid token's event by its type, and `TryGetSecurityEvents` reads them all:
+
+```cs snippet=SiteSecurityEventValidate
+```
+
+The token's `typ` is `secevent+jwt`; its `iss` is the issuer and its `aud` holds your identifier; it carries an `iat`, a string `jti` and no `nonce`, and any `exp` is in the future; its `events` is a JSON object of at least one event, each named once with a JSON object as its value. `GetTransactionId()`, `GetTimeOfEvent()` and `GetSubjectIdentifier()` read the optional claims, and throw `InvalidOperationException` for a malformed one.
+
+## Issue a logout token
+
+`LogoutTokenBuilder` takes the provider's signing credentials and issuer identifier, the relying party's client identifier and the time; `Subject`, `SessionId` or both name what to log out. `Build()` returns a token typed `logout+jwt` with the logout event, a random `jti` and an `exp` two minutes on, unless `Lifetime` says otherwise:
+
+```cs snippet=SiteLogoutTokenIssue
+```
+
+## Validate a logout token
+
+`ValidateLogoutToken` takes the provider's issuer identifier and your client identifier, and adds the checks of Back-Channel Logout §2.6; `ValidateTokenReplay()` is its optional `jti` check. `GetSessionId()` reads the `sid` of the session to end:
+
+```cs snippet=SiteLogoutTokenValidate
+```
+
+The token's `typ` is `logout+jwt`, or absent or `JWT` with `AllowUntypedToken`; its `iss` is the issuer; its `aud` holds your client identifier and only audiences you list in `TrustedAudiences`; it carries an `iat`, an unexpired `exp`, a string `jti`, a string `sub` or `sid` or both, the `SecurityEventTypes.BackChannelLogout` event and no `nonce`.
+
+## A refused token
+
+A logout token that carries a `nonce` fails with `prohibited_claim`, so it can't pass for an ID token in a forged authentication response:
+
+```cs snippet=SiteLogoutTokenRefused
+```
+
+| Failure code | The token |
+| --- | --- |
+| `invalid_token_type` | Has a `typ` other than its profile's, or, for a logout token without `AllowUntypedToken`, none or `JWT` |
+| `invalid_issuer` | Has an `iss` other than the issuer you name |
+| `invalid_audience` | Has no `aud` that holds your identifier, or a logout token's holds an audience you don't trust |
+| `expired` | Has an `exp` in the past, beyond `ClockSkew` |
+| `invalid_lifetime` | Has no `iat`, or is a logout token without an `exp` |
+| `missing_required_claim` | Has no `jti`, or is a logout token with neither a `sub` nor a `sid` |
+| `invalid_claim` | Has a `jti`, `sub` or `sid` that isn't a JSON string, or a `sub` or `sid` that is `null` or empty |
+| `invalid_events` | Has no `events`, an empty one, one that isn't an object of event objects each named once, or one without an event you require |
+| `prohibited_claim` | Carries a `nonce` |
+| `token_replayed` | Was received before, when you add `ValidateTokenReplay()` |
+| `algorithm_not_permitted` | Is signed with an algorithm you don't list |
+
+## Pitfalls
+
+- Set `ValidSignatureAlgorithms` before you call `ValidateSecurityEventToken` or `ValidateLogoutToken`: each throws `ArgumentException` when the list is `null` or empty, for an empty issuer, audience or client identifier, and for a `null` or empty entry in `RequiredEventTypes` or `TrustedAudiences`.
+- `ValidateTokenReplay()` needs an `exp`, which a SET usually lacks (RFC 8417 §2.2): track a SET's `jti` in a store of your own.
+- Answer a refused logout token with HTTP 400 Bad Request, as Back-Channel Logout §2.6 says: the profile reports a failure code, never a protocol's response.

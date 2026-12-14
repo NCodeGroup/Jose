@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
@@ -14,24 +13,22 @@ namespace NCode.Jose.Discovery.StatusLists;
 /// type, so each token is fetched once for its <c>ttl</c>, and drops the sources that no longer hold a usable copy
 /// when the options' limit of cached tokens is reached.
 /// </summary>
-/// <param name="fetcher">The fetcher that gets and checks the tokens.</param>
+/// <param name="sourceFactory">The factory that creates the source of each address and media type.</param>
 /// <param name="options">The options that bound the fetches and the copies.</param>
 /// <param name="timeProvider">The clock that decides when a copy expires.</param>
-/// <param name="logger">The logger the sources share.</param>
-/// <param name="metrics">The metrics the sources share.</param>
+/// <param name="metrics">The metrics that count a lookup the resolver refuses.</param>
 // See ADR-1676 decisions 1 and 7.
 internal class DefaultStatusListTokenResolver(
-    DocumentFetcher fetcher,
+    StatusListTokenSourceFactory sourceFactory,
     IOptions<StatusListTokenResolverOptions> options,
     TimeProvider timeProvider,
-    ILogger<StatusListTokenSource> logger,
     DiscoveryMetrics metrics
 ) : IStatusListTokenResolver
 {
     /// <summary>
-    /// Gets the fetcher that gets and checks the tokens.
+    /// Gets the factory that creates the source of each address and media type.
     /// </summary>
-    private DocumentFetcher Fetcher { get; } = fetcher;
+    private StatusListTokenSourceFactory SourceFactory { get; } = sourceFactory;
 
     /// <summary>
     /// Gets the options that bound the fetches and the copies.
@@ -44,12 +41,7 @@ internal class DefaultStatusListTokenResolver(
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <summary>
-    /// Gets the logger the sources share.
-    /// </summary>
-    private ILogger<StatusListTokenSource> Logger { get; } = logger;
-
-    /// <summary>
-    /// Gets the metrics the sources share.
+    /// Gets the metrics that count a lookup the resolver refuses.
     /// </summary>
     private DiscoveryMetrics Metrics { get; } = metrics;
 
@@ -127,15 +119,7 @@ internal class DefaultStatusListTokenResolver(
             var settings = OptionsAccessor.Value;
             MakeRoom(settings.MaxCachedTokens);
 
-            var created = new StatusListTokenSource(
-                address,
-                mediaType,
-                Fetcher,
-                OptionsAccessor,
-                TimeProvider,
-                Logger,
-                Metrics
-            );
+            var created = SourceFactory.Create(address, mediaType);
             Sources[key] = created;
             return created;
         }

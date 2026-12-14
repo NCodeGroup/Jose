@@ -89,13 +89,16 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
     private DefaultStatusListTokenResolver CreateResolver()
     {
         var meterFactory = Services.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>();
-        return new DefaultStatusListTokenResolver(
+        var options = new OptionsWrapper<StatusListTokenResolverOptions>(ListOptions);
+        var metrics = new DiscoveryMetrics(meterFactory);
+        var sourceFactory = new StatusListTokenSourceFactory(
             Fetcher,
-            new OptionsWrapper<StatusListTokenResolverOptions>(ListOptions),
+            options,
             Time,
             NullLogger<StatusListTokenSource>.Instance,
-            new DiscoveryMetrics(meterFactory)
+            metrics
         );
+        return new DefaultStatusListTokenResolver(sourceFactory, options, Time, metrics);
     }
 
     #region ResolveAsync Tests

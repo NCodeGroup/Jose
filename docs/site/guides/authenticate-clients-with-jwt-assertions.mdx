@@ -7,7 +7,7 @@ A client authenticates to an authorization server's token endpoint with a JWT cl
 
 ## Create an assertion
 
-`ClientAssertionBuilder` takes the signing credentials, your client identifier, the authorization server's issuer identifier and the time. `Build()` returns the `JwtEncodingParameters` of an assertion typed `client-authentication+jwt`, with your client identifier as `iss` and `sub`, the issuer identifier as its only `aud`, a `jti` of 16 random bytes and an `exp` one minute after its `iat`; `Lifetime` sets another lifetime and `TokenId` another `jti`. Send it in the `client_assertion` parameter, beside `client_assertion_type`, whose value is `ClientAssertionTypes.JwtBearer`:
+`ClientAssertionBuilder` takes the signing credentials, your client identifier, the authorization server's issuer identifier and the time. `Build()` returns the `JwtEncodingParameters` of an assertion typed `client-authentication+jwt`, with your client identifier as `iss` and `sub`, the issuer identifier as its only `aud`, a `jti` of 16 random bytes, an `nbf` equal to its `iat` and an `exp` one minute after its `iat`; `Lifetime` sets another lifetime, `TokenId` another `jti`, and `ExtraPayloadClaims` adds claims of your own. Send it in the `client_assertion` parameter, beside `client_assertion_type`, whose value is `ClientAssertionTypes.JwtBearer`:
 
 ```cs snippet=SiteClientAssertionCreate
 ```
@@ -46,6 +46,8 @@ An assertion whose `aud` is the token endpoint's URL fails with `invalid_audienc
 ```cs snippet=SiteClientAssertionRefused
 ```
 
+A refused assertion fails with one of these codes:
+
 | Failure code | The assertion |
 | --- | --- |
 | `invalid_token_type` | Has a `typ` other than `client-authentication+jwt` or `JWT`, or, with `AllowUntypedToken` set to `false`, none or `JWT` |
@@ -66,3 +68,5 @@ An assertion whose `aud` is the token endpoint's URL fails with `invalid_audienc
 - List only the algorithms the client registered: an asymmetric one, such as `ES256` or `PS256`, for `private_key_jwt`, and an HMAC one, such as `HS256`, for `client_secret_jwt`.
 - The profile reports a failure code, never a protocol's error: answer a refused assertion with `invalid_client` (RFC 6749 §5.2), and `replay_cache_unavailable` with 503.
 - Without `ValidateTokenReplay()`, an assertion is accepted again until its `exp`.
+- Keep `Lifetime` within what the server accepts: `ValidateClientAssertion` refuses an assertion that lives longer than `MaxLifetime`, ten minutes by default, with `invalid_lifetime`.
+- `ExtraPayloadClaims` never replaces a claim the builder writes: `Build()` throws `InvalidOperationException` when it holds `iss`, `sub`, `aud`, `iat`, `nbf`, `exp` or `jti`.

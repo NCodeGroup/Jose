@@ -32,9 +32,6 @@ public class DefaultRegistrationTests
         Assert.NotNull(serviceProvider.GetRequiredService<ISdJwtIssuer>());
         Assert.NotNull(serviceProvider.GetRequiredService<ISdJwtHolder>());
         Assert.NotNull(serviceProvider.GetRequiredService<ISdJwtVerifier>());
-        Assert.IsType<DefaultX509ChainKeyResolver>(
-            serviceProvider.GetRequiredService<IX509ChainKeyResolver>()
-        );
         Assert.Single(
             serviceProvider.GetRequiredService<IEnumerable<IConfirmationKeyResolver>>(),
             x => x.Member == "jwk"

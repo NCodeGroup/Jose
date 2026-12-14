@@ -30,19 +30,17 @@ public static class DefaultRegistration
     {
         /// <summary>
         /// Registers the SD-JWT services with the default <see cref="SdJwtOptions"/>: <see cref="ISdJwtIssuer"/>,
-        /// <see cref="ISdJwtHolder"/>, <see cref="ISdJwtVerifier"/>, <see cref="IX509ChainKeyResolver"/>, the
-        /// <c>sha-256</c>, <c>sha-384</c> and <c>sha-512</c> digest algorithms and the <c>jwk</c> confirmation-key
-        /// resolver. Safe to call more than once.
+        /// <see cref="ISdJwtHolder"/>, <see cref="ISdJwtVerifier"/>, the <c>sha-256</c>, <c>sha-384</c> and
+        /// <c>sha-512</c> digest algorithms and the <c>jwk</c> confirmation-key resolver. Safe to call more than once.
         /// </summary>
         /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddSdJwt() => builder.AddSdJwt(static _ => { });
 
         /// <summary>
         /// Registers the SD-JWT services: <see cref="ISdJwtIssuer"/>, <see cref="ISdJwtHolder"/>,
-        /// <see cref="ISdJwtVerifier"/>, <see cref="IX509ChainKeyResolver"/>, the <c>sha-256</c>, <c>sha-384</c> and
-        /// <c>sha-512</c> digest algorithms and the <c>jwk</c> confirmation-key resolver, with the
-        /// <see cref="SdJwtOptions"/> the callback configures, validated when the host starts. Safe to call more than
-        /// once.
+        /// <see cref="ISdJwtVerifier"/>, the <c>sha-256</c>, <c>sha-384</c> and <c>sha-512</c> digest algorithms and
+        /// the <c>jwk</c> confirmation-key resolver, with the <see cref="SdJwtOptions"/> the callback configures,
+        /// validated when the host starts. Safe to call more than once.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the <see cref="SdJwtOptions"/>.</param>
         /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
@@ -83,7 +81,6 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<ISdJwtIssuer, DefaultSdJwtIssuer>();
             serviceCollection.TryAddSingleton<ISdJwtHolder, DefaultSdJwtHolder>();
             serviceCollection.TryAddSingleton<ISdJwtVerifier, DefaultSdJwtVerifier>();
-            serviceCollection.TryAddSingleton<IX509ChainKeyResolver, DefaultX509ChainKeyResolver>();
             var keyResolver = ServiceDescriptor.Singleton<
                 IConfirmationKeyResolver,
                 JwkConfirmationKeyResolver

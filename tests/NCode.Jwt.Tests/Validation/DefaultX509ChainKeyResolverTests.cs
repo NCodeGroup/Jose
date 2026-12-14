@@ -6,85 +6,107 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
-using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Verification;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.SdJwt.Tests.Verification;
+namespace NCode.Jwt.Tests.Validation;
 
-// See ADR-1652 decisions 3 and 4.
-public sealed class DefaultX509ChainKeyResolverTests : BaseTests
+// See ADR-1652 decisions 3 and 4 and ADR-1677.
+public sealed class DefaultX509ChainKeyResolverTests : IAsyncLifetime, IDisposable
 {
     private const string ElevenCertificates =
         "[\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\",\"AAAA\"]";
 
-    private SdJwtTestHost Host { get; } = new();
-
-    private SdJwtTestCertificates Certificates { get; } = new();
-
-    /// <inheritdoc />
-    protected override async ValueTask DisposeAsyncCore()
-    {
-        Certificates.Dispose();
-        await Host.DisposeAsync();
-        await base.DisposeAsyncCore();
-    }
+    /// <summary>
+    /// Gets the services of the Secrets, JOSE and JWT libraries over a fake clock.
+    /// </summary>
+    private ServiceProvider Provider { get; } = ValidationContexts.CreateProvider();
 
     /// <summary>
-    /// Creates the resolver over the host's key factory and clock.
+    /// Gets the test certificate authority.
+    /// </summary>
+    private X509ChainTestCertificates Certificates { get; } = new();
+
+    /// <inheritdoc />
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync() => await Provider.DisposeAsync();
+
+    /// <inheritdoc />
+    public void Dispose() => Certificates.Dispose();
+
+    /// <summary>
+    /// Creates the resolver over the provider's key factory and fake clock.
     /// </summary>
     /// <returns>The resolver.</returns>
     private DefaultX509ChainKeyResolver CreateResolver() =>
-        new(Host.ServiceProvider.GetRequiredService<ISecretKeyFactory>(), Host.TimeProvider);
-
-    /// <summary>
-    /// Issues an empty credential signed with the certificate's key, carrying its chain in <c>x5c</c>, and parses it.
-    /// </summary>
-    /// <param name="leaf">The end-entity certificate with its private key.</param>
-    /// <param name="cancellationToken">A token to cancel the issuance.</param>
-    /// <returns>The parsed issuer-signed JWT.</returns>
-    private async ValueTask<JoseToken> SignWithChainAsync(
-        X509Certificate2 leaf,
-        CancellationToken cancellationToken
-    )
-    {
-        var factory = Host.ServiceProvider.GetRequiredService<ISecretKeyFactory>();
-        var signingKey = Certificates.CreateSigningKey(factory, leaf);
-        var issued = await Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
-            {
-                SigningCredentials = Host.CreateCredentials(signingKey),
-                Claims = JsonElement.Parse("{}"),
-                IncludeCertificateChain = true,
-            },
-            cancellationToken
+        new(
+            Provider.GetRequiredService<ISecretKeyFactory>(),
+            Provider.GetRequiredService<TimeProvider>()
         );
-        return Host.JoseSerializer.Parse(issued.IssuerSignedJwt);
-    }
 
     /// <summary>
-    /// Signs an empty payload with the issuer's key and the given protected header parameters, and parses it.
+    /// Signs an empty payload with a certificate's key and the given protected header parameters, and parses it.
     /// </summary>
+    /// <param name="certificate">The certificate with its private key.</param>
     /// <param name="headers">The protected header parameters, or <c>null</c> for none.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The parsed JWT.</returns>
-    private async ValueTask<JoseToken> SignWithHeadersAsync(
+    private async ValueTask<JoseToken> SignAsync(
+        X509Certificate2 certificate,
         Dictionary<string, object>? headers,
         CancellationToken cancellationToken
     )
     {
-        var signature = new JoseSignatureOptions(Host.IssuerCredentials)
-        {
-            TokenType = JoseTokenTypes.Jwt,
-            ProtectedHeaders = headers,
-        };
-        var encoder = Host.JoseSerializer.CreateEncoder(new JoseSigningOptions(signature));
-        var jwt = await encoder.EncodeAsync("{}", cancellationToken);
-        return Host.JoseSerializer.Parse(jwt);
+        var factory = Provider.GetRequiredService<ISecretKeyFactory>();
+        var signingKey = Certificates.CreateSigningKey(factory, certificate);
+        var jwt = await X509ChainTestCertificates.SignAsync(
+            Provider,
+            signingKey,
+            headers,
+            "{}",
+            cancellationToken
+        );
+        return Provider.GetRequiredService<IJoseSerializer>().Parse(jwt);
     }
+
+    /// <summary>
+    /// Signs an empty payload with the certificate's key, carrying it, the intermediate and the root in <c>x5c</c>, and
+    /// parses it.
+    /// </summary>
+    /// <param name="leaf">The end-entity certificate with its private key.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The parsed JWT.</returns>
+    private ValueTask<JoseToken> SignWithChainAsync(
+        X509Certificate2 leaf,
+        CancellationToken cancellationToken
+    )
+    {
+        var headers = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.X5c] = X509ChainTestCertificates.ToX5c(
+                leaf,
+                Certificates.Intermediate,
+                Certificates.Root
+            ),
+        };
+        return SignAsync(leaf, headers, cancellationToken);
+    }
+
+    /// <summary>
+    /// Signs an empty payload with the issuer's key, the key of <see cref="X509ChainTestCertificates.Leaf"/>, and the
+    /// given protected header parameters, and parses it.
+    /// </summary>
+    /// <param name="headers">The protected header parameters, or <c>null</c> for none.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The parsed JWT.</returns>
+    private ValueTask<JoseToken> SignWithHeadersAsync(
+        Dictionary<string, object>? headers,
+        CancellationToken cancellationToken
+    ) => SignAsync(Certificates.Leaf, headers, cancellationToken);
 
     /// <summary>
     /// Signs an empty payload with the issuer's key and an <c>x5c</c> header parameter of the given length: the
@@ -193,7 +215,7 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
         Assert.True(propertyBag.TryGetValue(X509ChainIssuer.PropertyKey, out var issuer));
         Assert.NotNull(issuer);
         Assert.Equal("CN=Test Issuer", issuer.Subject);
-        Assert.Equal([SdJwtTestCertificates.IssuerUri], issuer.UriNames.ToArray());
+        Assert.Equal([X509ChainTestCertificates.IssuerUri], issuer.UriNames.ToArray());
     }
 
     [Fact]

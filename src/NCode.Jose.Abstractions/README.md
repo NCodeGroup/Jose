@@ -53,8 +53,8 @@ authority, invalid basic constraints, a time that isn't valid or an invalid poli
 policy at `verificationTime`, the certificates after the first as intermediates, and without downloading a
 certificate: first with no revocation check, then, when the policy's `RevocationMode` asks for one, with the policy's
 revocation checking, so a certificate the sender supplied never makes the build fetch an address your anchors don't
-vouch for. It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the SD-JWT `x5c`
-resolver build their chains through it, and a key resolver of your own can too.
+vouch for. It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the JWT `x5c` resolver
+build their chains through it, and a key resolver of your own can too.
 
 ## Related Packages
 

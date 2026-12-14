@@ -169,6 +169,20 @@ public sealed class SecurityEventTokenProfileExtensionsTests
         Assert.Equal<string>([EventType], events.RequiredEventTypes);
     }
 
+    [Fact]
+    public void ValidateSecurityEventToken_WhenTheRequiredEventTypesEmptyAfterOneRead_RequiresTheTypesOfThatRead()
+    {
+        var parameters = ProfileTestParameters.Create();
+        var eventTypes = new EmptiedAfterOneReadCollection(EventType);
+
+        parameters.ValidateSecurityEventToken(Issuer, Audience, options =>
+            options.RequiredEventTypes = eventTypes
+        );
+
+        var events = Assert.Single(parameters.Requirements.OfType<SecurityEventsRequirement>());
+        Assert.Equal([EventType], events.RequiredEventTypes);
+    }
+
     [Theory]
     [InlineData("", Audience, "issuer")]
     [InlineData(Issuer, "", "audience")]

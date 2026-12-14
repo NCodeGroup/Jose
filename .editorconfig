@@ -76,6 +76,14 @@ dotnet_diagnostic.NCJ0006.severity = none
 [benchmarks/**/*.cs]
 dotnet_diagnostic.NCJ0006.severity = none
 
+# NCJ0007, the await-using rule of analyzers/NCode.Jose.Analyzers, binds tests only (ADR-1678): production code and
+# benchmarks may dispose a stream or a JSON writer synchronously where they work synchronously.
+[src/**/*.cs]
+dotnet_diagnostic.NCJ0007.severity = none
+
+[benchmarks/**/*.cs]
+dotnet_diagnostic.NCJ0007.severity = none
+
 # CA2007: every await in the packages under src/ takes ConfigureAwait(false), since any application, a context-bound
 # one included, consumes them; tests and benchmarks await as application code does (ADR-1662).
 [src/**/*.cs]

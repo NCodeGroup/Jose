@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -82,21 +83,6 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     /// <returns>The validator.</returns>
     private JwtAuthenticationOptionsValidator CreateValidator() =>
         new(Services.GetRequiredService<IAlgorithmCollectionProvider>());
-
-    /// <summary>
-    /// Lists the codes of the registered algorithms of a type, ordered ordinally and separated by commas, as a failure
-    /// names them.
-    /// </summary>
-    /// <param name="algorithmType">The type of the algorithms to list.</param>
-    /// <returns>The codes.</returns>
-    private string ListRegisteredAlgorithms(AlgorithmType algorithmType) =>
-        string.Join(
-            ", ",
-            Algorithms
-                .Where(algorithm => algorithm.Type == algorithmType)
-                .Select(static algorithm => algorithm.Code)
-                .Order(StringComparer.Ordinal)
-        );
 
     #region Validate Tests
 
@@ -350,15 +336,17 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     {
         var options = CreateStatedOptions();
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256", "HS265"];
+        var registered = MLDsa.IsSupported
+            ? "[ES256, ES384, ES512, HS256, HS384, HS512, ML-DSA-44, ML-DSA-65, ML-DSA-87, PS256, PS384, PS512, RS256, RS384, RS512]"
+            : "[ES256, ES384, ES512, HS256, HS384, HS512, PS256, PS384, PS512, RS256, RS384, RS512]";
+        var expected =
+            $"The JWT authentication scheme 'Bearer' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms, which are {registered}.";
 
         var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Equal(
-            $"The JWT authentication scheme 'Bearer' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms, which are [{ListRegisteredAlgorithms(AlgorithmType.DigitalSignature)}].",
-            failure
-        );
+        Assert.Equal(expected, failure);
     }
 
     [Theory]
@@ -396,22 +384,23 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     [InlineData(
         nameof(JwtValidationParameters.ValidKeyManagementAlgorithms),
         "key management",
-        AlgorithmType.KeyManagement
+        "[A128GCMKW, A128KW, A192GCMKW, A192KW, A256GCMKW, A256KW, ECDH-ES, ECDH-ES+A128KW, ECDH-ES+A192KW, ECDH-ES+A256KW, PBES2-HS256+A128KW, PBES2-HS384+A192KW, PBES2-HS512+A256KW, RSA-OAEP, RSA-OAEP-256, RSA-OAEP-384, RSA-OAEP-512, dir]"
     )]
     [InlineData(
         nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
         "content encryption",
-        AlgorithmType.AuthenticatedEncryption
+        "[A128CBC-HS256, A128GCM, A192CBC-HS384, A192GCM, A256CBC-HS512, A256GCM]"
     )]
+    // The code of the registered no-compression algorithm, AlgorithmCodes.Compression.None, is empty.
     [InlineData(
         nameof(JwtValidationParameters.ValidCompressionAlgorithms),
         "compression",
-        AlgorithmType.Compression
+        "[, DEF]"
     )]
     public void Validate_WhenAnEncryptionAlgorithmIsNotRegistered_FailsNamingIt(
         string listName,
         string algorithmKind,
-        AlgorithmType algorithmType
+        string registered
     )
     {
         var options = CreateStatedOptions();
@@ -433,7 +422,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
         Assert.Equal(
-            $"The JWT authentication scheme 'Bearer' states the {algorithmKind} algorithm 'XYZ', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms, which are [{ListRegisteredAlgorithms(algorithmType)}].",
+            $"The JWT authentication scheme 'Bearer' states the {algorithmKind} algorithm 'XYZ', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms, which are {registered}.",
             failure
         );
     }

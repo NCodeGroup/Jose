@@ -53,7 +53,7 @@ public class JsonWebKeySetEndpointTests
         string Json
     )> InvokeAsync(string method, string? ifNoneMatch, CancellationToken cancellationToken)
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var key = JsonWebKeySetTestHost.CreateEccKey(services, new KeyMetadata { KeyId = "ec-1" });
         var endpoint = CreateEndpoint(services, [key], TimeSpan.FromHours(1));
         var entityTag = GetEntityTag(endpoint);
@@ -82,9 +82,9 @@ public class JsonWebKeySetEndpointTests
     #region CacheControl Property Tests
 
     [Fact]
-    public void CacheControl_WhenTheMaxAgeIsOneHour_IsMaxAge3600()
+    public async Task CacheControl_WhenTheMaxAgeIsOneHour_IsMaxAge3600()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var endpoint = CreateEndpoint(services, [], TimeSpan.FromHours(1));
 
         var cacheControl = endpoint.CacheControl;
@@ -93,9 +93,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CacheControl_WhenTheMaxAgeHasAFraction_SendsItsWholeSeconds()
+    public async Task CacheControl_WhenTheMaxAgeHasAFraction_SendsItsWholeSeconds()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var endpoint = CreateEndpoint(services, [], TimeSpan.FromMilliseconds(90_900));
 
         var cacheControl = endpoint.CacheControl;
@@ -141,9 +141,9 @@ public class JsonWebKeySetEndpointTests
     #region CreateKeySet Tests
 
     [Fact]
-    public void CreateKeySet_WhenTheKeysAreAsymmetric_ListsTheirPublicHalves()
+    public async Task CreateKeySet_WhenTheKeysAreAsymmetric_ListsTheirPublicHalves()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var first = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1" }
@@ -164,9 +164,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CreateKeySet_WhenAKeyIsSymmetric_LeavesItOut()
+    public async Task CreateKeySet_WhenAKeyIsSymmetric_LeavesItOut()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var ecKey = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1" }
@@ -180,9 +180,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CreateKeySet_WhenTheCollectionIsOrdered_KeepsItsOrder()
+    public async Task CreateKeySet_WhenTheCollectionIsOrdered_KeepsItsOrder()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var first = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1", ExpiresWhen = Now.AddDays(1) }
@@ -199,9 +199,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CreateKeySet_WhenAKeyTypeHasNoProjection_LeavesItOut()
+    public async Task CreateKeySet_WhenAKeyTypeHasNoProjection_LeavesItOut()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var ecKey = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1" }
@@ -227,9 +227,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CreateKeySet_WhenAKeyHasExpired_LeavesItOut()
+    public async Task CreateKeySet_WhenAKeyHasExpired_LeavesItOut()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var current = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1" }
@@ -246,9 +246,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CreateKeySet_WhenAKeyIsUpcomingOrRetired_ListsIt()
+    public async Task CreateKeySet_WhenAKeyIsUpcomingOrRetired_ListsIt()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var upcoming = JsonWebKeySetTestHost.CreateEccKey(
             services,
             new KeyMetadata { KeyId = "ec-1", ActivatesWhen = Now.AddDays(1) }
@@ -270,9 +270,9 @@ public class JsonWebKeySetEndpointTests
     }
 
     [Fact]
-    public void CreateKeySet_WhenThereAreNoKeys_IsEmpty()
+    public async Task CreateKeySet_WhenThereAreNoKeys_IsEmpty()
     {
-        using var services = CreateServices();
+        await using var services = CreateServices();
         var endpoint = CreateEndpoint(services, [], TimeSpan.FromHours(1));
 
         var json = endpoint.CreateKeySet().ToJsonString();

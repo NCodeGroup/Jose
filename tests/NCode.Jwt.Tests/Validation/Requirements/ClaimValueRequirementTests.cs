@@ -62,7 +62,7 @@ public sealed class ClaimValueRequirementTests
 
     #endregion
 
-    #region ValidValues Tests
+    #region ValidValues Property Tests
 
     [Fact]
     public void ValidValues_WhenTheSourceChangesAfterConstruction_KeepsTheValuesGiven()

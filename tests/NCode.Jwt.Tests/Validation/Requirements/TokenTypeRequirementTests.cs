@@ -32,7 +32,7 @@ public sealed class TokenTypeRequirementTests
 
     #endregion
 
-    #region ValidTokenTypes Tests
+    #region ValidTokenTypes Property Tests
 
     [Fact]
     public void ValidTokenTypes_WhenTheSourceChangesAfterConstruction_KeepsTheTypesGiven()

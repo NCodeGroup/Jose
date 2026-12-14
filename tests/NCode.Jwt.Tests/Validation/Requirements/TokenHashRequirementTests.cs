@@ -3,7 +3,7 @@
 
 namespace NCode.Jwt.Validation;
 
-// See ADR-1638.
+// See project-template ADR-0146 decision 2 (no secret in a ToString result) and ADR-1645 decision 2 (a safe default).
 public sealed class TokenHashRequirementTests
 {
     private static TokenHashRequirement CreateRequirement() =>
@@ -33,6 +33,18 @@ public sealed class TokenHashRequirementTests
         var text = requirement.ToString();
 
         Assert.Contains("ClaimName = at_hash", text, StringComparison.Ordinal);
+    }
+
+    #endregion
+
+    #region RequireClaim Tests
+
+    [Fact]
+    public void RequireClaim_WhenNotSet_IsTrue()
+    {
+        var requirement = CreateRequirement();
+
+        Assert.True(requirement.RequireClaim, "RequireClaim defaults to the permissive value.");
     }
 
     #endregion

@@ -40,6 +40,7 @@ public partial class ApiMapTests
     private const string JwsPage = "/guides/sign-and-verify-a-jws/";
     private const string JwtPage = "/guides/issue-and-validate-a-jwt/";
     private const string AccessTokensPage = "/guides/issue-and-validate-access-tokens/";
+    private const string IdTokensPage = "/guides/validate-id-tokens/";
     private const string SdJwtPage = "/guides/sd-jwt/";
     private const string KeySetPage = "/guides/fetch-a-remote-key-set/";
     private const string ProviderPage = "/guides/discover-a-provider/";
@@ -115,6 +116,8 @@ public partial class ApiMapTests
             ["NCode.Jwt.Profiles.AccessTokenBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenClaimExtensions"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenProfileExtensions"] = AccessTokensPage,
+            ["NCode.Jwt.Profiles.IdTokenProfileExtensions"] = IdTokensPage,
+            ["NCode.Jwt.Profiles.ValidateIdTokenOptions"] = IdTokensPage,
             ["NCode.Jwt.Profiles.IntrospectionResponseBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions"] =
                 AccessTokensPage,

@@ -1364,6 +1364,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-idtokenprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "IdTokenProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class IdTokenProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the OpenID Connect ID token profile (`OpenID Connect Core 1.0` section 3.1.3.7) for `JwtValidationParameters`.",
+      "page": "/guides/validate-id-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-introspectionresponsebuilder",
       "group": "ncode-jwt-abstractions",
       "type": "IntrospectionResponseBuilder",
@@ -1390,6 +1403,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-validateidtokenoptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "ValidateIdTokenOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class ValidateIdTokenOptions"
+      ],
+      "summary": "Provides the optional values of an OpenID Connect ID token's validation, such as the `nonce` the client sent and the access token and the authorization code whose hashes the token carries.",
+      "page": "/guides/validate-id-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-unverifiedjwt",
       "group": "ncode-jwt-abstractions",
       "type": "UnverifiedJwt",
@@ -1412,6 +1438,32 @@
         "public sealed record AssertionRequirement"
       ],
       "summary": "A requirement whose satisfaction is determined by an arbitrary caller-supplied assertion. This is the inline escape hatch for bespoke validation that does not warrant its own reusable requirement/handler pair; the delegate operates only on `JwtValidationContext` (an Abstractions type), so custom validators remain expressible without referencing the implementation package. The assertion returns `true` when the token satisfies the requirement and `false` otherwise.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-authenticationtimerequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "AuthenticationTimeRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record AuthenticationTimeRequirement"
+      ],
+      "summary": "A requirement that asserts the `auth_time` claim, the time the end-user authenticated, is no older than `MaxAge` plus `ClockSkew`, as a `max_age` request parameter asks (OpenID Connect Core 1.0 §3.1.2.1 and §3.1.3.7). A missing or too old `auth_time` fails with `InvalidAuthTime`, and one that isn't a NumericDate with `InvalidClaim`.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-authorizedpartyrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "AuthorizedPartyRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record AuthorizedPartyRequirement"
+      ],
+      "summary": "A requirement that asserts the `azp` (authorized party) claim, when the token carries one, is `AuthorizedParty` (OpenID Connect Core 1.0 §3.1.3.7). A token without `azp` satisfies it; an `azp` of another value fails with `InvalidAuthorizedParty`, and one that isn't a JSON string with `InvalidClaim`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1624,6 +1676,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-validation-tokenhashrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "TokenHashRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record TokenHashRequirement"
+      ],
+      "summary": "A requirement that asserts a token hash claim, such as `at_hash` or `c_hash`, is the hash of `Value` with the hash function of the token's `alg` (OpenID Connect Core 1.0 §3.1.3.6 and §3.3.2.10). Another value, or a missing claim when `RequireClaim` is set, fails with `FailureCode`; a non-string claim with `InvalidClaim`.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-validation-tokenlifetimerequirement",
       "group": "ncode-jwt-abstractions",
       "type": "TokenLifetimeRequirement",
@@ -1659,6 +1724,19 @@
         "public sealed record TokenTypeRequirement"
       ],
       "summary": "A requirement that asserts the JSON Web Token (JWT) carries an explicit `typ` JOSE header whose media type matches any of `ValidTokenTypes`. This is the explicit-typing defense against token-substitution / cross-JWT-confusion attacks recommended by `RFC 8725` §3.11 and mandated for JWT access tokens by `RFC 9068` §4. Matching follows the media-type rules of `RFC 7515` §4.1.9 (the `application/` prefix is optional and the comparison is case-insensitive).",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-trustedaudiencerequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "TrustedAudienceRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record TrustedAudienceRequirement"
+      ],
+      "summary": "A requirement that asserts every value of the `aud` claim is one of `TrustedAudiences`, so a token that also names an audience the caller doesn't trust is refused (OpenID Connect Core 1.0 §3.1.3.7). A missing `aud`, or one that holds an untrusted or non-string value, fails with `InvalidAudience`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

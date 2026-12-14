@@ -174,12 +174,14 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
     private static Dictionary<string, object> CreateClaims(long index) =>
         new(StringComparer.Ordinal)
         {
-            ["status"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            [JoseClaimNames.Payload.Status] = new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                ["status_list"] = new Dictionary<string, object>(StringComparer.Ordinal)
+                [StatusListMemberNames.StatusList] = new Dictionary<string, object>(
+                    StringComparer.Ordinal
+                )
                 {
-                    ["idx"] = index,
-                    ["uri"] = Uri,
+                    [StatusListMemberNames.Idx] = index,
+                    [StatusListMemberNames.Uri] = Uri,
                 },
             },
         };
@@ -187,9 +189,9 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
     private static Dictionary<string, object> WithReference(Dictionary<string, object> members) =>
         new(StringComparer.Ordinal)
         {
-            ["status"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            [JoseClaimNames.Payload.Status] = new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                ["status_list"] = members,
+                [StatusListMemberNames.StatusList] = members,
             },
         };
 
@@ -203,18 +205,53 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         new()
         {
             new Dictionary<string, object>(StringComparer.Ordinal),
-            new Dictionary<string, object>(StringComparer.Ordinal) { ["status"] = "active" },
             new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                ["status"] = new Dictionary<string, object>(StringComparer.Ordinal),
+                [JoseClaimNames.Payload.Status] = "active",
             },
-            WithReference(new Dictionary<string, object> { ["idx"] = -1L, ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1.5, ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["idx"] = "1", ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1L }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = "" }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = 5L }),
+            new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                [JoseClaimNames.Payload.Status] = new Dictionary<string, object>(
+                    StringComparer.Ordinal
+                ),
+            },
+            WithReference(
+                new Dictionary<string, object>
+                {
+                    [StatusListMemberNames.Idx] = -1L,
+                    [StatusListMemberNames.Uri] = Uri,
+                }
+            ),
+            WithReference(
+                new Dictionary<string, object>
+                {
+                    [StatusListMemberNames.Idx] = 1.5,
+                    [StatusListMemberNames.Uri] = Uri,
+                }
+            ),
+            WithReference(
+                new Dictionary<string, object>
+                {
+                    [StatusListMemberNames.Idx] = "1",
+                    [StatusListMemberNames.Uri] = Uri,
+                }
+            ),
+            WithReference(new Dictionary<string, object> { [StatusListMemberNames.Uri] = Uri }),
+            WithReference(new Dictionary<string, object> { [StatusListMemberNames.Idx] = 1L }),
+            WithReference(
+                new Dictionary<string, object>
+                {
+                    [StatusListMemberNames.Idx] = 1L,
+                    [StatusListMemberNames.Uri] = "",
+                }
+            ),
+            WithReference(
+                new Dictionary<string, object>
+                {
+                    [StatusListMemberNames.Idx] = 1L,
+                    [StatusListMemberNames.Uri] = 5L,
+                }
+            ),
         };
 
     private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
@@ -322,7 +359,11 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         );
         fixture.SetupAnswer(listToken);
         var claims = WithReference(
-            new Dictionary<string, object> { ["idx"] = JsonElement.Parse(json), ["uri"] = Uri }
+            new Dictionary<string, object>
+            {
+                [StatusListMemberNames.Idx] = JsonElement.Parse(json),
+                [StatusListMemberNames.Uri] = Uri,
+            }
         );
         var token = await fixture.EncodeReferencedTokenAsync(claims, CancellationToken.None);
 
@@ -515,7 +556,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         );
         fixture.SetupAnswer(listToken);
         var claims = CreateClaims(1);
-        claims["jti"] = "token-1";
+        claims[JoseClaimNames.Payload.Jti] = "token-1";
         var token = await fixture.EncodeReferencedTokenAsync(claims, CancellationToken.None);
         var parameters = CreateStatusParameters(fixture).ValidateTokenReplay();
 

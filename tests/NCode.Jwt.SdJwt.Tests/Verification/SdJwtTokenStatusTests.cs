@@ -20,14 +20,6 @@ public sealed class SdJwtTokenStatusTests : BaseTests
     private const string Issuer = "https://issuer.example";
     private const string StatusListUri = "https://issuer.example/statuslists/1";
 
-    private SdJwtTestHost Host { get; } = new();
-
-    protected override async ValueTask DisposeAsyncCore()
-    {
-        await Host.DisposeAsync();
-        await base.DisposeAsyncCore();
-    }
-
     private static string CreateClaimsJson(long index) => $$"""
         {
           "iss": "{{Issuer}}",
@@ -35,6 +27,14 @@ public sealed class SdJwtTokenStatusTests : BaseTests
           "status": { "status_list": { "idx": {{index}}, "uri": "{{StatusListUri}}" } }
         }
         """;
+
+    private SdJwtTestHost Host { get; } = new();
+
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await Host.DisposeAsync();
+        await base.DisposeAsyncCore();
+    }
 
     private async ValueTask<string> EncodeListTokenAsync(CancellationToken cancellationToken)
     {

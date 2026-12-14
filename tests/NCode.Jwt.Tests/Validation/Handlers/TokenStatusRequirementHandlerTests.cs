@@ -27,10 +27,6 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
     private const string Issuer = "https://issuer.example";
     private const string Uri = "https://issuer.example/statuslists/1";
 
-    private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
-
-    public void Dispose() => MockRepository.Verify();
-
     private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
     private sealed record FailingRequirement : IJwtValidationRequirement;
@@ -203,6 +199,28 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
             .ValidateTokenLifeTime()
             .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
 
+    public static TheoryData<Dictionary<string, object>> InvalidReferences =>
+        new()
+        {
+            new Dictionary<string, object>(StringComparer.Ordinal),
+            new Dictionary<string, object>(StringComparer.Ordinal) { ["status"] = "active" },
+            new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["status"] = new Dictionary<string, object>(StringComparer.Ordinal),
+            },
+            WithReference(new Dictionary<string, object> { ["idx"] = -1L, ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1.5, ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["idx"] = "1", ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["uri"] = Uri }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1L }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = "" }),
+            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = 5L }),
+        };
+
+    private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
+
+    public void Dispose() => MockRepository.Verify();
+
     private Fixture CreateFixture(
         IReplayCache? replayCache = null,
         bool withFailingHandler = false
@@ -316,24 +334,6 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
 
         Assert.Equal(JwtValidationFailureCodes.TokenRevoked, result.FailureCode);
     }
-
-    public static TheoryData<Dictionary<string, object>> InvalidReferences =>
-        new()
-        {
-            new Dictionary<string, object>(StringComparer.Ordinal),
-            new Dictionary<string, object>(StringComparer.Ordinal) { ["status"] = "active" },
-            new Dictionary<string, object>(StringComparer.Ordinal)
-            {
-                ["status"] = new Dictionary<string, object>(StringComparer.Ordinal),
-            },
-            WithReference(new Dictionary<string, object> { ["idx"] = -1L, ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1.5, ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["idx"] = "1", ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["uri"] = Uri }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1L }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = "" }),
-            WithReference(new Dictionary<string, object> { ["idx"] = 1L, ["uri"] = 5L }),
-        };
 
     [Theory]
     [MemberData(nameof(InvalidReferences))]

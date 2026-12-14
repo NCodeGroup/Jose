@@ -72,6 +72,74 @@ public class DefaultCwtStatusListTokenServiceTests
         return writer.WrittenSpan.ToArray();
     }
 
+    private static async ValueTask<StatusListException> ReadFailureAsync(
+        CwtTestHost host,
+        byte[] token,
+        string uri,
+        int maxDecompressedSizeBytes,
+        CancellationToken cancellationToken
+    ) =>
+        await Assert.ThrowsAsync<StatusListException>(async () =>
+            await GetService(host)
+                .ReadAsync(
+                    token,
+                    uri,
+                    CreateReadParameters(host),
+                    maxDecompressedSizeBytes,
+                    cancellationToken
+                )
+        );
+
+    private static byte[] EncodeStatusList(int bits, byte[] compressed)
+    {
+        var writer = new CborWriter(CborConformanceMode.Strict);
+        writer.WriteStartMap(2);
+        writer.WriteTextString("bits");
+        writer.WriteInt32(bits);
+        writer.WriteTextString("lst");
+        writer.WriteByteString(compressed);
+        writer.WriteEndMap();
+        return writer.Encode();
+    }
+
+    private static ValueTask<byte[]> IssueCustomAsync(
+        CwtTestHost host,
+        string tokenType,
+        IReadOnlyDictionary<CoseLabel, CoseValue> additionalClaims,
+        CancellationToken cancellationToken
+    ) =>
+        host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+                Issuer = Issuer,
+                Subject = Uri,
+                ExpiresAt = CwtTestHost.StartTime.AddDays(1),
+                TokenType = tokenType,
+                AdditionalClaims = additionalClaims,
+            },
+            cancellationToken
+        );
+
+    private static Dictionary<CoseLabel, CoseValue> CreateValidClaims()
+    {
+        var compressed = Compress(CreateOneBitExample());
+        var encoded = EncodeStatusList(1, compressed);
+        return new Dictionary<CoseLabel, CoseValue>
+        {
+            [CwtClaimKeys.StatusList] = CoseValue.FromEncodedValue(encoded),
+        };
+    }
+
+    private static async ValueTask<byte[]> IssueListAsync(
+        CwtTestHost host,
+        CancellationToken cancellationToken
+    )
+    {
+        var parameters = CreateParameters(host, CreateOneBitExample());
+        return await GetService(host).IssueAsync(parameters, cancellationToken);
+    }
+
     #region IssueAsync Tests
 
     [Fact]
@@ -203,74 +271,6 @@ public class DefaultCwtStatusListTokenServiceTests
     #endregion
 
     #region ReadAsync Tests
-
-    private static async ValueTask<StatusListException> ReadFailureAsync(
-        CwtTestHost host,
-        byte[] token,
-        string uri,
-        int maxDecompressedSizeBytes,
-        CancellationToken cancellationToken
-    ) =>
-        await Assert.ThrowsAsync<StatusListException>(async () =>
-            await GetService(host)
-                .ReadAsync(
-                    token,
-                    uri,
-                    CreateReadParameters(host),
-                    maxDecompressedSizeBytes,
-                    cancellationToken
-                )
-        );
-
-    private static byte[] EncodeStatusList(int bits, byte[] compressed)
-    {
-        var writer = new CborWriter(CborConformanceMode.Strict);
-        writer.WriteStartMap(2);
-        writer.WriteTextString("bits");
-        writer.WriteInt32(bits);
-        writer.WriteTextString("lst");
-        writer.WriteByteString(compressed);
-        writer.WriteEndMap();
-        return writer.Encode();
-    }
-
-    private static ValueTask<byte[]> IssueCustomAsync(
-        CwtTestHost host,
-        string tokenType,
-        IReadOnlyDictionary<CoseLabel, CoseValue> additionalClaims,
-        CancellationToken cancellationToken
-    ) =>
-        host.Issuer.IssueAsync(
-            new CwtIssuanceParameters
-            {
-                Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-                Issuer = Issuer,
-                Subject = Uri,
-                ExpiresAt = CwtTestHost.StartTime.AddDays(1),
-                TokenType = tokenType,
-                AdditionalClaims = additionalClaims,
-            },
-            cancellationToken
-        );
-
-    private static Dictionary<CoseLabel, CoseValue> CreateValidClaims()
-    {
-        var compressed = Compress(CreateOneBitExample());
-        var encoded = EncodeStatusList(1, compressed);
-        return new Dictionary<CoseLabel, CoseValue>
-        {
-            [CwtClaimKeys.StatusList] = CoseValue.FromEncodedValue(encoded),
-        };
-    }
-
-    private static async ValueTask<byte[]> IssueListAsync(
-        CwtTestHost host,
-        CancellationToken cancellationToken
-    )
-    {
-        var parameters = CreateParameters(host, CreateOneBitExample());
-        return await GetService(host).IssueAsync(parameters, cancellationToken);
-    }
 
     [Fact]
     public async Task ReadAsync_WhenTheStatusListIsInTheDraftsExampleOrder_ReadsIt()

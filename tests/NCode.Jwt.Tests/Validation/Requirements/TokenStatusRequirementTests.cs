@@ -9,14 +9,14 @@ namespace NCode.Jwt.Validation;
 // See ADR-1651 decision 4.
 public sealed class TokenStatusRequirementTests : IDisposable
 {
-    private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
-
-    public void Dispose() => MockRepository.Verify();
-
     private static JwtValidationParameters CreateListParameters() =>
         new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }.AddRequirement(
             new StatusListTokenRequirement()
         );
+
+    private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
+
+    public void Dispose() => MockRepository.Verify();
 
     private IStatusListTokenResolver CreateResolver() =>
         MockRepository.Create<IStatusListTokenResolver>().Object;

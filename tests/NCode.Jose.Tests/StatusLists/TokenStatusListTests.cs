@@ -9,6 +9,14 @@ namespace NCode.Jose.Tests.StatusLists;
 
 public class TokenStatusListTests
 {
+    // draft-ietf-oauth-status-list-21 §4.1: the compressed array of the 1-bit example, statuses
+    // 1,0,0,1,1,1,0,1,1,1,0,0,0,1,0,1.
+    private const string OneBitExampleHex = "78DADBB918000217015D";
+
+    // draft-ietf-oauth-status-list-21 §4.1: the compressed array of the 2-bit example, statuses
+    // 1,2,0,3,0,1,0,1,1,2,3,3.
+    private const string TwoBitExampleHex = "78DA3BE9F2130003DF0207";
+
     private static byte[] Compress(TokenStatusList list)
     {
         var writer = BufferFactory.CreateArrayBufferWriter();
@@ -293,9 +301,6 @@ public class TokenStatusListTests
     #endregion
 
     #region Decompress Tests
-
-    private const string OneBitExampleHex = "78DADBB918000217015D";
-    private const string TwoBitExampleHex = "78DA3BE9F2130003DF0207";
 
     [Fact]
     public void Decompress_WhenTheListSpansSeveralChecksumBlocks_RoundTrips()

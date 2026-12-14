@@ -120,6 +120,20 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.RequestObjectBuilder
+NCode.Jwt.Profiles.RequestObjectBuilder.AuthorizationServerIssuer.get -> string!
+NCode.Jwt.Profiles.RequestObjectBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.RequestObjectBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.RequestObjectBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.RequestObjectBuilder.Lifetime.get -> System.TimeSpan
+NCode.Jwt.Profiles.RequestObjectBuilder.Lifetime.init -> void
+NCode.Jwt.Profiles.RequestObjectBuilder.RequestObjectBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! clientId, string! authorizationServerIssuer, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! requestParameters) -> void
+NCode.Jwt.Profiles.RequestObjectBuilder.RequestParameters.get -> System.Collections.Frozen.FrozenDictionary<string!, object!>!
+NCode.Jwt.Profiles.RequestObjectBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.RequestObjectBuilder.TokenId.get -> string?
+NCode.Jwt.Profiles.RequestObjectBuilder.TokenId.init -> void
 NCode.Jwt.Profiles.RequestObjectProfileExtensions
 NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer, System.Action<NCode.Jwt.Profiles.ValidateRequestObjectOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!

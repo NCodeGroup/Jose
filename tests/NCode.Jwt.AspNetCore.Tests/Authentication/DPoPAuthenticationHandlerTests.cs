@@ -892,6 +892,33 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task HandleChallengeAsync_WhenTheBearerSchemeChallengedFirst_Answers503WithoutItsChallenge()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            _ => { },
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/both",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(
+            response.Headers.Contains(WwwAuthenticate),
+            "The 503 carries another scheme's challenge."
+        );
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
     public async Task HandleChallengeAsync_WhenTheNonceServiceCannotAnswer_Answers503WithItsCode()
     {
         await using var host = await DPoPTestHost.StartAsync(

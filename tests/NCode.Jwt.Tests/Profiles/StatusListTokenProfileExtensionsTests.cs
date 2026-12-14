@@ -182,6 +182,19 @@ public sealed class StatusListTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateStatusListToken_WhenTheIssuersAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validIssuers = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(validIssuers)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateStatusListToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;

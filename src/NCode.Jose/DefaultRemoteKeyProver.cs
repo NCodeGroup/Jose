@@ -45,6 +45,14 @@ internal sealed class DefaultRemoteKeyProver(
         var reference = remoteKey.Binding.Reference;
         var code = remoteKey.Binding.Algorithm.Algorithm;
 
+        // See ADR-1604 decision 8 in NCodeGroup/Secrets.
+        if (secretKey is AkpSecretKey && !MLDsa.IsSupported)
+        {
+            throw new PlatformNotSupportedException(
+                "The platform's cryptography does not support ML-DSA."
+            );
+        }
+
         if (
             !AlgorithmCollectionProvider.Collection.TryGetKeyedAlgorithm(
                 code,

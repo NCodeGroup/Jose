@@ -8,6 +8,7 @@ using NCode.Cose.Algorithms;
 using NCode.Cwt.StatusLists;
 using NCode.Cwt.Validation;
 using NCode.Jose.StatusLists;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests;
 
@@ -54,12 +55,25 @@ internal static class StatusListTestTokens
     /// <param name="host">The test host whose public key verifies the token.</param>
     /// <returns>The parameters.</returns>
     public static CwtValidationParameters ListParameters(CwtTestHost host) =>
+        ListParameters([host.EcPublicKey()]);
+
+    /// <summary>
+    /// Creates the validation parameters of a status list token from <see cref="ListIssuer"/> that the given keys
+    /// verify.
+    /// </summary>
+    /// <param name="validationKeys">The keys that verify the token.</param>
+    /// <param name="tokenType">The token type the parameters expect.</param>
+    /// <returns>The parameters.</returns>
+    public static CwtValidationParameters ListParameters(
+        IReadOnlyCollection<SecretKey> validationKeys,
+        string? tokenType = StatusListToken.CwtMediaType
+    ) =>
         new()
         {
             ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
             ValidIssuers = [ListIssuer],
-            ValidationKeys = [host.EcPublicKey()],
-            TokenType = StatusListToken.CwtMediaType,
+            ValidationKeys = validationKeys,
+            TokenType = tokenType,
         };
 
     /// <summary>

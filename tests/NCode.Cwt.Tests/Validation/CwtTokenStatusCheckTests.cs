@@ -11,22 +11,6 @@ namespace NCode.Cwt.Tests.Validation;
 // See ADR-1651 and ADR-1666.
 public sealed class CwtTokenStatusCheckTests : IDisposable
 {
-    /// <summary>
-    /// Creates the validation parameters of a status list token.
-    /// </summary>
-    /// <param name="tokenType">The token type the parameters expect.</param>
-    /// <returns>The parameters.</returns>
-    private static CwtValidationParameters CreateListParameters(
-        string? tokenType = StatusListToken.CwtMediaType
-    ) =>
-        new()
-        {
-            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
-            ValidIssuers = ["https://issuer.example"],
-            ValidationKeys = [],
-            TokenType = tokenType,
-        };
-
     private MockRepository MockRepository { get; } = new(MockBehavior.Strict);
 
     public void Dispose() => MockRepository.Verify();
@@ -41,16 +25,36 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_WhenCalled_KeepsTheResolverAndTheParametersAndTheDefaults()
+    public void Constructor_WhenCalled_KeepsItsArguments()
     {
         var resolver = CreateResolver();
-        var listParameters = CreateListParameters();
+        var listParameters = StatusListTestTokens.ListParameters([]);
 
         var check = new CwtTokenStatusCheck(resolver, listParameters);
 
         Assert.Same(resolver, check.Resolver);
         Assert.Same(listParameters, check.StatusListTokenParameters);
+    }
+
+    [Fact]
+    public void Constructor_WhenCalled_AcceptsOnlyTheValidStatus()
+    {
+        var check = new CwtTokenStatusCheck(
+            CreateResolver(),
+            StatusListTestTokens.ListParameters([])
+        );
+
         Assert.Equal([TokenStatuses.Valid], check.AcceptedStatuses);
+    }
+
+    [Fact]
+    public void Constructor_WhenCalled_LimitsTheListToTheDefaultSize()
+    {
+        var check = new CwtTokenStatusCheck(
+            CreateResolver(),
+            StatusListTestTokens.ListParameters([])
+        );
+
         Assert.Equal(
             TokenStatusList.DefaultMaxDecompressedSizeBytes,
             check.MaxDecompressedSizeBytes
@@ -60,7 +64,7 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     [Fact]
     public void Constructor_WhenTheResolverIsNull_ThrowsArgumentNullException()
     {
-        var listParameters = CreateListParameters();
+        var listParameters = StatusListTestTokens.ListParameters([]);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new CwtTokenStatusCheck(null!, listParameters)
@@ -90,7 +94,7 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     )
     {
         var resolver = CreateResolver();
-        var listParameters = CreateListParameters(tokenType);
+        var listParameters = StatusListTestTokens.ListParameters([], tokenType);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new CwtTokenStatusCheck(resolver, listParameters)
@@ -107,11 +111,11 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     public void Constructor_WhenTheParametersCheckAStatusThemselves_ThrowsArgumentException()
     {
         var resolver = CreateResolver();
-        var nested = new CwtTokenStatusCheck(resolver, CreateListParameters());
+        var nested = new CwtTokenStatusCheck(resolver, StatusListTestTokens.ListParameters([]));
         var listParameters = new CwtValidationParameters
         {
             ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
-            ValidIssuers = ["https://issuer.example"],
+            ValidIssuers = [StatusListTestTokens.ListIssuer],
             ValidationKeys = [],
             TokenType = StatusListToken.CwtMediaType,
             TokenStatusCheck = nested,
@@ -132,7 +136,10 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     public void AcceptedStatuses_WhenSet_CopiesItsSource()
     {
         var source = new List<byte> { TokenStatuses.Valid, TokenStatuses.Suspended };
-        var check = new CwtTokenStatusCheck(CreateResolver(), CreateListParameters())
+        var check = new CwtTokenStatusCheck(
+            CreateResolver(),
+            StatusListTestTokens.ListParameters([])
+        )
         {
             AcceptedStatuses = source,
         };
@@ -149,7 +156,7 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     public void AcceptedStatuses_WhenNull_ThrowsArgumentNullException()
     {
         var resolver = CreateResolver();
-        var listParameters = CreateListParameters();
+        var listParameters = StatusListTestTokens.ListParameters([]);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new CwtTokenStatusCheck(resolver, listParameters) { AcceptedStatuses = null! }
@@ -162,7 +169,7 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     public void AcceptedStatuses_WhenEmpty_ThrowsArgumentException()
     {
         var resolver = CreateResolver();
-        var listParameters = CreateListParameters();
+        var listParameters = StatusListTestTokens.ListParameters([]);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new CwtTokenStatusCheck(resolver, listParameters) { AcceptedStatuses = [] }
@@ -178,7 +185,10 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     [Fact]
     public void MaxDecompressedSizeBytes_WhenOne_IsKept()
     {
-        var check = new CwtTokenStatusCheck(CreateResolver(), CreateListParameters())
+        var check = new CwtTokenStatusCheck(
+            CreateResolver(),
+            StatusListTestTokens.ListParameters([])
+        )
         {
             MaxDecompressedSizeBytes = 1,
         };
@@ -190,7 +200,7 @@ public sealed class CwtTokenStatusCheckTests : IDisposable
     public void MaxDecompressedSizeBytes_WhenZero_ThrowsArgumentOutOfRangeException()
     {
         var resolver = CreateResolver();
-        var listParameters = CreateListParameters();
+        var listParameters = StatusListTestTokens.ListParameters([]);
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             new CwtTokenStatusCheck(resolver, listParameters) { MaxDecompressedSizeBytes = 0 }

@@ -6,7 +6,7 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// Handles <see cref="AssertionRequirement"/> by invoking the caller-supplied assertion delegate.
 /// </summary>
-internal sealed class AssertionRequirementHandler : JwtValidationHandler<AssertionRequirement>
+internal class AssertionRequirementHandler : JwtValidationHandler<AssertionRequirement>
 {
     /// <inheritdoc />
     protected override async ValueTask HandleRequirementAsync(

@@ -8,8 +8,7 @@ namespace NCode.Jwt.Validation;
 /// requirement sets a JSON kind, that its value has that kind.
 /// </summary>
 // See ADR-1643 decision 5 and ADR-1644.
-internal sealed class RequiredClaimRequirementHandler
-    : JwtValidationHandler<RequiredClaimRequirement>
+internal class RequiredClaimRequirementHandler : JwtValidationHandler<RequiredClaimRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

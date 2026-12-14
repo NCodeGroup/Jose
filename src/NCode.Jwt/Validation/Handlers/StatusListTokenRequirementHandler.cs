@@ -15,8 +15,7 @@ namespace NCode.Jwt.Validation;
 /// requirement to report.
 /// </summary>
 // See ADR-1650 and ADR-1651 decision 3.
-internal sealed class StatusListTokenRequirementHandler
-    : JwtValidationHandler<StatusListTokenRequirement>
+internal class StatusListTokenRequirementHandler : JwtValidationHandler<StatusListTokenRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

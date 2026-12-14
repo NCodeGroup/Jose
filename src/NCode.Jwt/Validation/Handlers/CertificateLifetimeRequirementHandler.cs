@@ -11,7 +11,7 @@ namespace NCode.Jwt.Validation;
 /// Handles <see cref="CertificateLifetimeRequirement"/> by asserting the signing certificate (if any) is active and
 /// non-expired, comparing its validity with the UTC clock.
 /// </summary>
-internal sealed class CertificateLifetimeRequirementHandler
+internal class CertificateLifetimeRequirementHandler
     : JwtValidationHandler<CertificateLifetimeRequirement>
 {
     /// <inheritdoc />

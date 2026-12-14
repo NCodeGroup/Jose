@@ -16,9 +16,8 @@ namespace NCode.Jwt.Validation;
 /// <param name="algorithmCollectionProvider">An <see cref="IAlgorithmCollectionProvider"/> that provides the registered
 /// signature algorithms, which know the hash function of each.</param>
 // See ADR-1643 decision 5 and ADR-1644.
-internal sealed class TokenHashRequirementHandler(
-    IAlgorithmCollectionProvider algorithmCollectionProvider
-) : JwtValidationHandler<TokenHashRequirement>
+internal class TokenHashRequirementHandler(IAlgorithmCollectionProvider algorithmCollectionProvider)
+    : JwtValidationHandler<TokenHashRequirement>
 {
     /// <summary>
     /// The largest hash, in bytes, that the handler computes into a buffer on the stack; a larger one, which only an

@@ -221,6 +221,34 @@ public class CoseSerializerTelemetryTests : IDisposable
     }
 
     [Fact]
+    public async Task EncodeSign1Async_WhenTheCredentialsAreNull_RecordsTheExceptionType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.sign.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var signing = host
+            .Serializer.EncodeSign1Async(
+                Content,
+                null!,
+                new CoseEncodingOptions(),
+                CancellationToken.None
+            )
+            .AsTask();
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => signing);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.sign");
+        Assert.Equal("_OTHER", tags["ncode.cose.algorithm"]);
+        Assert.Equal("sign1", tags["ncode.cose.message_type"]);
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentNullException", tags["error.type"]);
+        Assert.Equal("System.ArgumentNullException", span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Null(span.StatusDescription);
+    }
+
+    [Fact]
     public async Task EncodeSign1Async_WhenAMessageIsSigned_RecordsTheSignDurationAndSpan()
     {
         await using var host = new CoseTestHost();
@@ -313,6 +341,32 @@ public class CoseSerializerTelemetryTests : IDisposable
         Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
         Assert.Equal("sign", tags["ncode.cose.message_type"]);
         Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    [Fact]
+    public async Task EncodeSignAsync_WhenThereIsNoSigner_RecordsTheExceptionType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.sign.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var signing = host
+            .Serializer.EncodeSignAsync(
+                Content,
+                [],
+                new CoseEncodingOptions(),
+                CancellationToken.None
+            )
+            .AsTask();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => signing);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.sign");
+        Assert.Equal("_OTHER", tags["ncode.cose.algorithm"]);
+        Assert.Equal("sign", tags["ncode.cose.message_type"]);
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentException", tags["error.type"]);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
     }
 
     #endregion
@@ -440,6 +494,28 @@ public class CoseSerializerTelemetryTests : IDisposable
         Assert.Equal("success", tags["ncode.jose.outcome"]);
         Assert.Equal(ActivityKind.Internal, span.Kind);
         Assert.Equal("A128GCM", span.GetTagItem("ncode.cose.algorithm"));
+    }
+
+    [Fact]
+    public async Task EncodeEncrypt0_WhenTheCredentialsAreNull_RecordsTheExceptionType()
+    {
+        await using var host = new CoseTestHost();
+        using var collector = CreateCollector(host, "ncode.cose.encrypt.duration");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        Assert.Throws<ArgumentNullException>(() =>
+            host.Serializer.EncodeEncrypt0(Content, null!, new CoseEncodingOptions())
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.encrypt");
+        Assert.Equal("_OTHER", tags["ncode.cose.algorithm"]);
+        Assert.Equal("encrypt0", tags["ncode.cose.message_type"]);
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentNullException", tags["error.type"]);
+        Assert.Equal("System.ArgumentNullException", span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Null(span.StatusDescription);
     }
 
     #endregion

@@ -185,6 +185,13 @@ NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Valid
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseValidationKeys(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenReplay() -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenStatus(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Validation.ProhibitedClaimRequirement
+NCode.Jwt.Validation.ProhibitedClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.ProhibitedClaimRequirement!
+NCode.Jwt.Validation.ProhibitedClaimRequirement.ClaimName.get -> string!
+NCode.Jwt.Validation.ProhibitedClaimRequirement.ClaimName.init -> void
+NCode.Jwt.Validation.ProhibitedClaimRequirement.Deconstruct(out string! ClaimName) -> void
+NCode.Jwt.Validation.ProhibitedClaimRequirement.Equals(NCode.Jwt.Validation.ProhibitedClaimRequirement? other) -> bool
+NCode.Jwt.Validation.ProhibitedClaimRequirement.ProhibitedClaimRequirement(string! ClaimName) -> void
 NCode.Jwt.Validation.RequiredClaimRequirement
 NCode.Jwt.Validation.RequiredClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.RequiredClaimRequirement!
 NCode.Jwt.Validation.RequiredClaimRequirement.ClaimName.get -> string!
@@ -236,6 +243,9 @@ override NCode.Jwt.Validation.AuthenticationTimeRequirement.ToString() -> string
 override NCode.Jwt.Validation.AuthorizedPartyRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.AuthorizedPartyRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.AuthorizedPartyRequirement.ToString() -> string!
+override NCode.Jwt.Validation.ProhibitedClaimRequirement.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.ProhibitedClaimRequirement.GetHashCode() -> int
+override NCode.Jwt.Validation.ProhibitedClaimRequirement.ToString() -> string!
 override NCode.Jwt.Validation.RequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.RequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.RequiredClaimRequirement.ToString() -> string!
@@ -268,6 +278,8 @@ static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseDecryptionKeys(
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseValidationKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenReplay(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenStatus(this NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Validation.ProhibitedClaimRequirement.operator !=(NCode.Jwt.Validation.ProhibitedClaimRequirement? left, NCode.Jwt.Validation.ProhibitedClaimRequirement? right) -> bool
+static NCode.Jwt.Validation.ProhibitedClaimRequirement.operator ==(NCode.Jwt.Validation.ProhibitedClaimRequirement? left, NCode.Jwt.Validation.ProhibitedClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.RequiredClaimRequirement.operator !=(NCode.Jwt.Validation.RequiredClaimRequirement? left, NCode.Jwt.Validation.RequiredClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.RequiredClaimRequirement.operator ==(NCode.Jwt.Validation.RequiredClaimRequirement? left, NCode.Jwt.Validation.RequiredClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.StatusListTokenRequirement.operator !=(NCode.Jwt.Validation.StatusListTokenRequirement? left, NCode.Jwt.Validation.StatusListTokenRequirement? right) -> bool

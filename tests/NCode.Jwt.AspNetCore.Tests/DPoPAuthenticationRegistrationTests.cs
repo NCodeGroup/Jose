@@ -125,6 +125,56 @@ public class DPoPAuthenticationRegistrationTests
     }
 
     [Fact]
+    public async Task AddDPoPAuthentication_WhenASignatureAlgorithmIsNotRegistered_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ValidationParameters.ValidSignatureAlgorithms = ["HS265"];
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'Api' states the signature algorithm 'HS265', which is not registered",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task AddDPoPAuthentication_WhenTheMaxAgeIsNegative_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ValidationParameters.Requirements.Add(
+                    new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
+                );
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'Api' states an AuthenticationTimeRequirement whose MaxAge is ",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public void AddDPoPAuthentication_WhenTheJwtLibraryIsNull_Throws()
     {
         var builder = new ServiceCollection().AddAuthentication();

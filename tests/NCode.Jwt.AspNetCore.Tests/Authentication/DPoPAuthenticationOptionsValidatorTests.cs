@@ -172,6 +172,25 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         );
     }
 
+    [Fact]
+    public void Validate_WhenTheMaxAgeIsNegative_FailsNamingTheDPoPScheme()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.Requirements.Add(
+            new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
+        );
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'DPoP' states an AuthenticationTimeRequirement whose MaxAge is ",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
     [Theory]
     [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
     [InlineData(AlgorithmCodes.DigitalSignature.None)]

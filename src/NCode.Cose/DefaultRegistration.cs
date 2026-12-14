@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,6 +10,7 @@ using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Cose.Options;
 using NCode.Cose.Randomness;
+using NCode.Cose.Telemetry;
 using NCode.Registration;
 
 namespace NCode.Cose;
@@ -128,6 +130,14 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<ICoseKeyTypeCatalog, DefaultCoseKeyTypeCatalog>();
             serviceCollection.TryAddSingleton<ICoseKeyConverter, DefaultCoseKeyConverter>();
             serviceCollection.TryAddSingleton<ICoseRandomSource, DefaultCoseRandomSource>();
+
+            // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
+            serviceCollection.TryAddSingleton(static serviceProvider =>
+            {
+                var meterFactory = serviceProvider.GetService<IMeterFactory>();
+                return new CoseMetrics(meterFactory);
+            });
+
             serviceCollection.TryAddSingleton<ICoseSerializer, DefaultCoseSerializer>();
             serviceCollection.TryAddSingleton(TimeProvider.System);
 

@@ -16,8 +16,14 @@ namespace NCode.Cose;
 
 internal partial class DefaultCoseSerializer
 {
-    /// <inheritdoc />
-    public byte[] EncodeEncrypt0(
+    /// <summary>
+    /// Encrypts content as a <c>COSE_Encrypt0</c> message with a key the recipient already knows.
+    /// </summary>
+    /// <param name="content">The plaintext.</param>
+    /// <param name="credentials">The symmetric key and its content encryption algorithm.</param>
+    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <returns>The encoded message.</returns>
+    private byte[] EncodeEncrypt0Message(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
         CoseEncodingOptions options
@@ -71,8 +77,14 @@ internal partial class DefaultCoseSerializer
         );
     }
 
-    /// <inheritdoc />
-    public byte[] EncodeEncrypt(
+    /// <summary>
+    /// Encrypts content as a <c>COSE_Encrypt</c> message whose content key reaches the recipients directly or wrapped.
+    /// </summary>
+    /// <param name="content">The plaintext.</param>
+    /// <param name="recipients">The content encryption algorithm and the recipients.</param>
+    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <returns>The encoded message.</returns>
+    private byte[] EncodeEncryptMessage(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
         CoseEncodingOptions options
@@ -137,8 +149,15 @@ internal partial class DefaultCoseSerializer
         );
     }
 
-    /// <inheritdoc />
-    public CoseVerifiedMessage Decrypt(
+    /// <summary>
+    /// Decrypts an encrypted message and returns its plaintext. The algorithm must be one the caller permits and must
+    /// be protected, and the authentication tag must verify with one of the caller's keys; the plaintext is returned
+    /// only when it does.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <returns>The decrypted message.</returns>
+    private CoseVerifiedMessage DecryptMessage(
         ReadOnlyMemory<byte> message,
         CoseDecryptionParameters parameters
     )

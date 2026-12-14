@@ -75,7 +75,9 @@ public static class JwtValidationParametersExtensions
 
         /// <summary>
         /// Adds a <see cref="ClaimValueRequirement"/> that asserts the specified <paramref name="claimName"/> exists
-        /// with any value from <paramref name="validValues"/>.
+        /// with any value from <paramref name="validValues"/>: a JSON string that is one of them, or, when
+        /// <paramref name="allowCollection"/> is <c>true</c>, an array of strings that holds one. A value of any
+        /// other JSON kind, such as a number or a boolean, fails whatever its text.
         /// </summary>
         /// <param name="claimName">The name of the claim to validate.</param>
         /// <param name="usePayload"><c>true</c> to check the payload claims, <c>false</c> to check the header

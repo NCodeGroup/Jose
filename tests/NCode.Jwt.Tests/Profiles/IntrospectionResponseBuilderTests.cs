@@ -217,10 +217,7 @@ public sealed class IntrospectionResponseBuilderTests
     [InlineData(JoseClaimNames.Payload.Aud)]
     [InlineData(JoseClaimNames.Payload.Iat)]
     [InlineData(JoseClaimNames.Payload.TokenIntrospection)]
-    [InlineData(JoseClaimNames.Payload.Sub)]
-    [InlineData(JoseClaimNames.Payload.Exp)]
-    [InlineData(JoseClaimNames.Payload.Nbf)]
-    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWritesOrProhibits_ThrowsInvalidOperationException(
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
         string claimName
     )
     {
@@ -241,6 +238,35 @@ public sealed class IntrospectionResponseBuilderTests
 
         Assert.Equal(
             $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Nbf)]
+    public async Task Build_WhenAnExtraClaimIsOneTheResponseMustNotHold_ThrowsInvalidOperationException(
+        string claimName
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new IntrospectionResponseBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateResponse()
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The extra payload claims hold the '{claimName}' claim, which an introspection response must not hold.",
             exception.Message
         );
     }

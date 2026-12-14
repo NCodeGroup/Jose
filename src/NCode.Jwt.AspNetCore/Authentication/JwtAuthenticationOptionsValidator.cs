@@ -73,10 +73,10 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
         AddClockSkewFailures(schemeKind, name, parameters, failures);
     }
 
-    // The JWT validator throws for each of these skews on every token, so the host refuses them at start instead.
     /// <summary>
     /// Adds a failure for a negative clock skew of the validation parameters of a scheme, and one for each requirement
-    /// among them whose clock skew is negative.
+    /// among them whose clock skew is negative. The JWT validator throws for each such skew on every token, so the
+    /// host refuses them when it starts instead.
     /// </summary>
     /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
     /// <param name="name">The name of the scheme that the failures name.</param>

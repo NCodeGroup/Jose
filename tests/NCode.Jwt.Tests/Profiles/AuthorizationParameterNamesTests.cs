@@ -1,5 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
+
 using NCode.Jwt.Profiles;
 
 namespace NCode.Jwt.Tests.Profiles;

@@ -379,6 +379,7 @@ public class CoseCountersignTests
             exception.Message,
             StringComparison.Ordinal
         );
+        Assert.Equal("countersigner", exception.ParamName);
     }
 
     [Fact]
@@ -409,6 +410,7 @@ public class CoseCountersignTests
             exception.Message,
             StringComparison.Ordinal
         );
+        Assert.Equal("countersigner", exception.ParamName);
     }
 
     [Fact]

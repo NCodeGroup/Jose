@@ -206,6 +206,72 @@ public interface ICoseSerializer
     );
 
     /// <summary>
+    /// Creates a full version 2 countersignature (RFC 9338) of a layer of an encoded message and returns it alone, as a
+    /// standalone <c>COSE_Countersignature</c> under CBOR tag 19, leaving the message as it is. It verifies nothing of
+    /// the message.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    /// <exception cref="ArgumentException">The algorithm is not a registered signature algorithm, the key does not suit
+    /// it, a header parameter is owned by the library or invalid, the message lacks the target, or the message already
+    /// carries the configured maximum of countersignatures.</exception>
+    /// <exception cref="CoseException">The message is malformed, or its detached content is missing or supplied
+    /// twice.</exception>
+    // See ADR-1670.
+    ValueTask<byte[]> CountersignStandaloneAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Verifies a standalone version 2 countersignature (RFC 9338), a <c>COSE_Countersignature</c> under CBOR tag 19,
+    /// against the layer of a message that the verifier names, and reports it as verified or failed. It verifies nothing
+    /// of the message.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersignature">The encoded standalone countersignature.</param>
+    /// <param name="target">The layer the countersignature counters, which it doesn't carry.</param>
+    /// <param name="parameters">What the verifier accepts of the countersignature.</param>
+    /// <returns>The result, at index 0.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid, or the message lacks the target.</exception>
+    /// <exception cref="CoseException">The message or the countersignature is malformed or exceeds a limit, or the
+    /// content of the message is detached and missing, or supplied twice.</exception>
+    // See ADR-1670.
+    CoseCountersignatureResult VerifyStandaloneCountersignature(
+        ReadOnlyMemory<byte> message,
+        ReadOnlyMemory<byte> countersignature,
+        CoseCountersignatureTarget target,
+        CoseCountersignatureParameters parameters
+    );
+
+    /// <summary>
+    /// Adds a standalone version 2 countersignature (RFC 9338), a <c>COSE_Countersignature</c> under CBOR tag 19, to the
+    /// layer of an encoded message that it counters, and returns the message with only that layer's unprotected header
+    /// bucket changed. It verifies neither the message nor the countersignature.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersignature">The encoded standalone countersignature.</param>
+    /// <param name="target">The layer the countersignature counters, which it doesn't carry.</param>
+    /// <param name="untaggedMessageType">The type to assume when the message carries no tag, or <c>null</c> to refuse
+    /// an untagged message.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The message lacks the target, or already carries the configured maximum of
+    /// countersignatures.</exception>
+    /// <exception cref="CoseException">The message or the countersignature is malformed or exceeds a limit.</exception>
+    // See ADR-1670.
+    byte[] AttachCountersignature(
+        ReadOnlyMemory<byte> message,
+        ReadOnlyMemory<byte> countersignature,
+        CoseCountersignatureTarget target,
+        CoseMessageType? untaggedMessageType
+    );
+
+    /// <summary>
     /// Decodes a CBOR map with integer and text labels, such as a CBOR Web Token claims set, under the size, depth and
     /// strictness rules of the library.
     /// </summary>

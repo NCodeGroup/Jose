@@ -29,6 +29,18 @@ public class CoseCountersignaturesTests
     private static Dictionary<CoseLabel, CoseValue> Unprotected(long label, string hex) =>
         new() { [label] = Value(hex) };
 
+    /// <summary>
+    /// Decodes hexadecimal text into bytes.
+    /// </summary>
+    private static byte[] Hex(string hex) =>
+        BinaryTextEncoding.DecodeToArray(hex, BinaryTextFormat.HexUpper);
+
+    /// <summary>
+    /// Encodes bytes as hexadecimal text.
+    /// </summary>
+    private static string ToHex(byte[] bytes) =>
+        BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.HexUpper);
+
     #region IsFullValue Tests
 
     [Fact]
@@ -169,6 +181,70 @@ public class CoseCountersignaturesTests
 
         Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
         Assert.Equal(CoseCountersignatures.InvalidAbbreviatedValueMessage, exception.Message);
+    }
+
+    #endregion
+
+    #region ReadStandalone Tests
+
+    [Fact]
+    public void ReadStandalone_TaggedCountersignature_ReadsItsBuckets()
+    {
+        var layer = CoseCountersignatures.ReadStandalone(
+            Hex(CoseVectors.StandaloneEncrypt0Countersignature),
+            new CoseOptions()
+        );
+
+        Assert.True(layer.Protected[CoseHeaderLabels.Algorithm].TryGetInt64(out var algorithm));
+        Assert.Equal(-8, algorithm);
+        Assert.Equal("3131", ToHex(layer.KeyId?.ToArray() ?? []));
+        Assert.Equal(64, layer.Third.Length);
+    }
+
+    [Theory]
+    [InlineData("8340A040", CoseFailureCodes.UntaggedMessage)]
+    [InlineData("D28340A040", CoseFailureCodes.UnsupportedMessageType)]
+    [InlineData("D383404040", CoseFailureCodes.InvalidMessage)]
+    [InlineData("D38340A04000", CoseFailureCodes.InvalidMessage)]
+    [InlineData("D383", CoseFailureCodes.InvalidMessage)]
+    [InlineData("D38340A10B8340A04040", CoseFailureCodes.InvalidHeader)]
+    [InlineData("D38340A10C410140", CoseFailureCodes.InvalidHeader)]
+    public void ReadStandalone_RefusedInput_ThrowsItsCode(string hex, string failureCode)
+    {
+        var exception = Assert.Throws<CoseException>(() =>
+            CoseCountersignatures.ReadStandalone(Hex(hex), new CoseOptions())
+        );
+
+        Assert.Equal(failureCode, exception.FailureCode);
+    }
+
+    [Fact]
+    public void ReadStandalone_OverTheSizeLimit_ThrowsLimitExceeded()
+    {
+        var options = new CoseOptions { MaxMessageSizeBytes = 4 };
+
+        var exception = Assert.Throws<CoseException>(() =>
+            CoseCountersignatures.ReadStandalone(Hex("D38340A040"), options)
+        );
+
+        Assert.Equal(CoseFailureCodes.LimitExceeded, exception.FailureCode);
+    }
+
+    #endregion
+
+    #region WriteStandalone Tests
+
+    [Fact]
+    public void WriteStandalone_Entry_WritesTag19AroundTheCountersignature()
+    {
+        var layer = CoseCountersignatures.ReadStandalone(
+            Hex(CoseVectors.StandaloneEncrypt0Countersignature),
+            new CoseOptions()
+        );
+
+        var written = CoseCountersignatures.WriteStandalone(CoseLayerEntry.From(layer));
+
+        Assert.Equal(CoseVectors.StandaloneEncrypt0Countersignature, ToHex(written));
     }
 
     #endregion

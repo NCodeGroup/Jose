@@ -63,6 +63,14 @@ internal static class CoseMessageReader
         }
 
         var tag = reader.ReadTag();
+
+        // RFC 9338 §3.1; see ADR-1670 decision 1.
+        if ((ulong)tag == CoseTags.Countersignature)
+            throw new CoseException(
+                CoseFailureCodes.UnsupportedMessageType,
+                "The input is a standalone COSE countersignature, not a COSE message."
+            );
+
         CoseMessageType? type = (ulong)tag switch
         {
             CoseTags.Sign => CoseMessageType.Sign,

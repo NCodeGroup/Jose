@@ -1,6 +1,6 @@
 # 1655. A COSE countersignature is RFC 9338's version 2, written into an encoded message and verified one by one against the layer it counters
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1670)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1409, 1636, 1637

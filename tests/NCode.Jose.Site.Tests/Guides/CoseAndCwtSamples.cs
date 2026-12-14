@@ -253,6 +253,69 @@ public class CoseAndCwtSamples
     }
 
     [Fact]
+    public async Task SiteCoseStandaloneCountersignSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<ICoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var cancellationToken = CancellationToken.None;
+
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var message = await serializer.EncodeSign1Async(
+            "Hello"u8.ToArray(),
+            new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+            new CoseEncodingOptions(),
+            cancellationToken
+        );
+
+        // begin-snippet: SiteCoseStandaloneCountersign
+        using var notaryEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var notaryKey = keyFactory.CreateEcc(
+            new KeyMetadata { KeyId = "notary-1" },
+            notaryEcdsa
+        );
+        var notaryPublicKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "notary-1" },
+            notaryEcdsa
+        );
+
+        // The notary returns its countersignature alone, under CBOR tag 19.
+        var countersignature = await serializer.CountersignStandaloneAsync(
+            message,
+            new CoseSigner(new CoseCredentials(notaryKey, CoseAlgorithms.Es256)),
+            new CoseCountersigningOptions(),
+            cancellationToken
+        );
+
+        // The verifier names the layer it counters, here the message body.
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            Keys = [notaryPublicKey],
+        };
+        var result = serializer.VerifyStandaloneCountersignature(
+            message,
+            countersignature,
+            CoseCountersignatureTarget.Message,
+            parameters
+        );
+
+        // A holder adds the countersignature to the same layer of the message.
+        var attached = serializer.AttachCountersignature(
+            message,
+            countersignature,
+            CoseCountersignatureTarget.Message,
+            untaggedMessageType: null
+        );
+        // end-snippet
+
+        Assert.True(result.IsVerified);
+        var results = serializer.VerifyCountersignatures(attached, parameters);
+        Assert.True(Assert.Single(results).IsVerified);
+    }
+
+    [Fact]
     public async Task SiteCwtIssueAndValidateSample_Runs()
     {
         await using var provider = CreateProvider();
@@ -348,5 +411,74 @@ public class CoseAndCwtSamples
 
         Assert.True(refusedForIssuer);
         Assert.Null(result.Claims);
+    }
+
+    [Fact]
+    public async Task SiteCwtCountersignSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var issuer = provider.GetRequiredService<ICwtIssuer>();
+        var validator = provider.GetRequiredService<ICwtValidator>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var verificationKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-1" },
+            ecdsa
+        );
+        using var notaryEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var notaryKey = keyFactory.CreateEcc(
+            new KeyMetadata { KeyId = "notary-1" },
+            notaryEcdsa
+        );
+        var notaryPublicKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "notary-1" },
+            notaryEcdsa
+        );
+        var cancellationToken = CancellationToken.None;
+        var now = TimeProvider.System.GetUtcNow();
+        var token = await issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+                Issuer = "coap://as.example.com",
+                ExpiresAt = now.AddMinutes(5),
+            },
+            cancellationToken
+        );
+
+        // begin-snippet: SiteCwtCountersign
+        // The notary countersigns the token, which keeps its CWT tag.
+        var countersigned = await issuer.CountersignAsync(
+            token,
+            new CwtCountersigningParameters
+            {
+                Countersigner = new CoseSigner(
+                    new CoseCredentials(notaryKey, CoseAlgorithms.Es256)
+                ),
+            },
+            cancellationToken
+        );
+
+        // The validator accepts the token only when a countersigner it names countersigned it.
+        var result = await validator.ValidateAsync(
+            countersigned,
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                ValidationKeys = [verificationKey],
+                ValidIssuers = ["coap://as.example.com"],
+                Countersignatures = new CwtCountersignaturePolicy
+                {
+                    ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                    Keys = [notaryPublicKey],
+                },
+            },
+            cancellationToken
+        );
+        // end-snippet
+
+        Assert.True(result.IsValid);
+        Assert.True(Assert.Single(result.Countersignatures).IsVerified);
     }
 }

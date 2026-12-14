@@ -67,6 +67,19 @@ public class CwtTelemetryTests
             ValidationKeys = [host.EcPublicKey(KeyIdText)],
         };
 
+    /// <summary>
+    /// Creates the parameters that countersign a token with an <c>ES256</c> key.
+    /// </summary>
+    /// <param name="host">The host that holds the keys.</param>
+    /// <returns>The parameters.</returns>
+    private static CwtCountersigningParameters CreateCountersigning(CwtTestHost host) =>
+        new()
+        {
+            Countersigner = new CoseSigner(
+                new CoseCredentials(host.EcPrivateKey(KeyIdText), CoseAlgorithms.Es256)
+            ),
+        };
+
     #region IssueAsync Tests
 
     [Fact]
@@ -144,6 +157,78 @@ public class CwtTelemetryTests
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
         Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    #endregion
+
+    #region CountersignAsync Tests
+
+    [Fact]
+    public async Task CountersignAsync_WhenATokenIsCountersigned_RecordsTheCountersignDurationAndSpan()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(CreateIssuance(host), CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cwt.countersign.duration");
+        using var spans = new SpanCapture(
+            CwtTelemetry.ActivitySourceName,
+            CoseTelemetry.ActivitySourceName
+        );
+
+        await host.Issuer.CountersignAsync(
+            token,
+            CreateCountersigning(host),
+            CancellationToken.None
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cwt.countersign");
+        var coseSpan = spans.Single(span, "ncode.cose.countersign");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal("ES256", span.GetTagItem("ncode.cose.algorithm"));
+        Assert.Equal("sign1", coseSpan.GetTagItem("ncode.cose.message_type"));
+    }
+
+    [Fact]
+    public async Task CountersignStandaloneAsync_WhenATokenIsCountersigned_RecordsTheCountersignDuration()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(CreateIssuance(host), CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cwt.countersign.duration");
+
+        await host.Issuer.CountersignStandaloneAsync(
+            token,
+            CreateCountersigning(host),
+            CancellationToken.None
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    [Fact]
+    public async Task CountersignAsync_WhenTheTokenIsEncrypted_RecordsTheExceptionType()
+    {
+        await using var host = new CwtTestHost();
+        var issuance = CreateIssuance(
+            host,
+            new CoseCredentials(host.Aes(), CoseAlgorithms.A128Gcm)
+        );
+        var token = await host.Issuer.IssueAsync(issuance, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cwt.countersign.duration");
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.CountersignAsync(
+                token,
+                CreateCountersigning(host),
+                CancellationToken.None
+            )
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentException", tags["error.type"]);
     }
 
     #endregion

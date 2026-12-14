@@ -80,7 +80,7 @@ public sealed class AccessTokenBuilder
 
         if (expires <= issuedAt)
             throw new ArgumentException(
-                "The token must expire after it is issued.",
+                TokenProfileClaims.ExpiresNotAfterIssuedMessage,
                 nameof(expires)
             );
 

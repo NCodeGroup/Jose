@@ -277,7 +277,7 @@ public sealed class SecurityEventTokenBuilder
             );
 
         if (Expires is { } expires && expires <= IssuedAt)
-            throw new InvalidOperationException("The token must expire after it is issued.");
+            throw new InvalidOperationException(TokenProfileClaims.ExpiresNotAfterIssuedMessage);
     }
 
     /// <summary>

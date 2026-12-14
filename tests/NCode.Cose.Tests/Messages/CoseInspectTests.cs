@@ -116,6 +116,19 @@ public class CoseInspectTests
     }
 
     [Fact]
+    public async Task Inspect_StandaloneCountersignature_ThrowsUnsupportedMessageType()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Inspect(Hex("D38340A040"), CoseMessageType.Sign1)
+        );
+
+        Assert.Equal(CoseFailureCodes.UnsupportedMessageType, exception.FailureCode);
+        Assert.Contains("standalone COSE countersignature", exception.Message);
+    }
+
+    [Fact]
     public async Task Inspect_InputOverTheSizeLimit_ThrowsLimitExceeded()
     {
         await using var host = new CoseTestHost(options => options.MaxMessageSizeBytes = 16);

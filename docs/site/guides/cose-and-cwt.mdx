@@ -48,6 +48,11 @@ A countersignature (RFC 9338) lets a second party, such as a notary, sign over a
 
 Each `CoseCountersignatureResult` names its `Target` and `Index`, and is `IsVerified` with the `Algorithm` and `Key` that verified it, or carries a `FailureCode`: changing the payload, the signature, the tag or the countersigned layer's protected header fails it with `invalid_signature`, and so does moving it to another message or layer. `CountersignAbbreviatedAsync` writes the abbreviated form, a bare signature, which verifies only with the `AbbreviatedAlgorithm` you name.
 
+A notary that returns its countersignature alone, in RFC 9338's standalone form under CBOR tag 19, calls `CountersignStandaloneAsync`. A standalone countersignature doesn't say which layer it counters, so `VerifyStandaloneCountersignature` takes that layer as a `CoseCountersignatureTarget`, and `AttachCountersignature` adds the countersignature to it:
+
+```cs snippet=SiteCoseStandaloneCountersign
+```
+
 ## Issue a CWT
 
 `ICwtIssuer` signs the claims as a `COSE_Sign1`, or as a `COSE_Mac0` with MAC credentials, and with `EncryptionCredentials` or `EncryptionRecipients` encrypts the result too:
@@ -67,6 +72,13 @@ Each `CoseCountersignatureResult` names its `Target` and `Index`, and is `IsVeri
 ```cs snippet=SiteCwtFailureCode
 ```
 
+## Countersign a CWT
+
+`ICwtIssuer.CountersignAsync` countersigns a token's `COSE_Sign1` or `COSE_Mac0` body and keeps its CWT tag, and `CountersignStandaloneAsync` returns the countersignature alone. `CwtValidationParameters.Countersignatures` names the countersigners a validator trusts: a token passes only when one of their countersignatures of its body verifies, carried or given in `StandaloneCountersignatures`, and fails with `invalid_countersignature` otherwise:
+
+```cs snippet=SiteCwtCountersign
+```
+
 ## Pitfalls
 
 - `ValidAlgorithms` and `ValidIssuers` are required, and `ValidateAsync` throws `ArgumentException` when either is empty: a CWT policy always names the algorithms and issuers it accepts.
@@ -77,3 +89,5 @@ Each `CoseCountersignatureResult` names its `Target` and `Index`, and is `IsVeri
 - With a `CertificateChainPolicy`, a layer that carries `x5chain` verifies only with its certificate's key, never one of `Keys`, and an unprotected `x5chain` needs a protected `x5t`.
 - `Verify` and `Decrypt` don't check countersignatures, and `CountersignAsync` doesn't verify the message it countersigns: verify the message first when you hold its key, and call `VerifyCountersignatures` for its countersignatures.
 - A message with more countersignatures than `CoseOptions.MaxCountersignatures`, 16 by default, is refused with `limit_exceeded` before any is verified. Only version 2 countersignatures, labels 11 and 12, are verified; RFC 8152's labels 7 and 9 are ignored.
+- A standalone countersignature verifies only against the layer you name, and is read only under CBOR tag 19: without it, it is refused with `untagged_message`.
+- `ICwtIssuer` never countersigns an encrypted CWT, whose countersignature would cover the ciphertext: countersign the token, then encrypt it.

@@ -1,6 +1,6 @@
 # 1640. The DPoP scheme validates the token, then its proof, and answers each failure code as RFC 9449 names it
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1661)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 

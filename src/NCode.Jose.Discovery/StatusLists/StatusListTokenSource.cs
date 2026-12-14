@@ -141,31 +141,11 @@ internal class StatusListTokenSource(
                 return current.Content;
             }
 
-            if (coolingDown && Fetch is null)
+            // Only a failure holds the next fetch back: a copy that passes its exp is fetched again at once, and a
+            // token that arrives past it is a failure.
+            if (coolingDown && Fetch is null && LastFailure is { } failure)
             {
-                if (LastFailure is { } failure)
-                {
-                    if (current is not null && now < current.StaleUntil)
-                    {
-                        Metrics.RecordLookup(
-                            DiscoveryMetrics.StatusListDocument,
-                            DiscoveryMetrics.Stale
-                        );
-                        return current.Content;
-                    }
-
-                    Metrics.RecordLookup(
-                        DiscoveryMetrics.StatusListDocument,
-                        DiscoveryMetrics.Failure
-                    );
-                    throw new DiscoveryException(failure.Message, failure)
-                    {
-                        FailureCode = failure.FailureCode,
-                    };
-                }
-
-                // A copy past its exp answers for the rest of the cooldown, and is fetched again after it.
-                if (current is not null)
+                if (current is not null && now < current.StaleUntil)
                 {
                     Metrics.RecordLookup(
                         DiscoveryMetrics.StatusListDocument,
@@ -173,6 +153,12 @@ internal class StatusListTokenSource(
                     );
                     return current.Content;
                 }
+
+                Metrics.RecordLookup(DiscoveryMetrics.StatusListDocument, DiscoveryMetrics.Failure);
+                throw new DiscoveryException(failure.Message, failure)
+                {
+                    FailureCode = failure.FailureCode,
+                };
             }
 
             fetch = Fetch ??= new Lazy<Task<LookupAnswer<ReadOnlyMemory<byte>>>>(() =>
@@ -248,6 +234,19 @@ internal class StatusListTokenSource(
             }
 
             var next = CachedStatusListToken.Create(answer, MediaType, now, settings);
+
+            // Every lifetime is at least MinimumLifetime, so only a token past its exp gives a copy that can't
+            // answer now.
+            if (now >= next.StaleUntil)
+            {
+                var redacted = DiscoveryAddress.Redact(Address);
+                throw new DiscoveryException(
+                    $"The status list token at {redacted} is past its exp."
+                )
+                {
+                    FailureCode = DiscoveryFailureCodes.DocumentInvalid,
+                };
+            }
             lock (Gate)
             {
                 Current = next;

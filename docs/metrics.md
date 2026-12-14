@@ -66,7 +66,7 @@ One row per span; an empty table means NCode.Jose starts none.
 | `NCode.Jose` | `ncode.jose.encrypt` | `ncode.jose.encrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
 | `NCode.Jose` | `ncode.jose.decrypt` | `ncode.jose.decrypt.duration` | As `ncode.jose.sign` | `NCode.Jose` |
 | `NCode.Jwt` | `ncode.jwt.encode` | `ncode.jwt.encode.duration` | As `ncode.jose.sign`; holds the JOSE signing and encryption spans of the token | `NCode.Jwt` |
-| `NCode.Jwt` | `ncode.jwt.validate` | `ncode.jwt.validate.duration` | As `ncode.jose.sign`; holds the JOSE verification and decryption spans of the token | `NCode.Jwt` |
+| `NCode.Jwt` | `ncode.jwt.validate` | `ncode.jwt.validate.duration` | As `ncode.jose.sign`; holds the JOSE verification and decryption spans of the token and, when its status is checked, the span of its status list token | `NCode.Jwt` |
 | `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.issue` | `ncode.jwt.sd_jwt.issue.duration` | As `ncode.jose.sign`; holds the JOSE signing span of the issuer-signed JWT | `NCode.Jwt.SdJwt` |
 | `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.present` | `ncode.jwt.sd_jwt.present.duration` | As `ncode.jose.sign`; holds the JOSE signing span of the Key Binding JWT | `NCode.Jwt.SdJwt` |
 | `NCode.Jwt.SdJwt` | `ncode.jwt.sd_jwt.verify` | `ncode.jwt.sd_jwt.verify.duration` | As `ncode.jose.sign`; holds the `ncode.jwt.validate` spans of the issuer-signed JWT and the Key Binding JWT | `NCode.Jwt.SdJwt` |

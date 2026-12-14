@@ -29,6 +29,19 @@ public class CwtValidationFailureCodesTests
         CwtValidationFailureCodes.InvalidLifetime,
         JwtValidationFailureCodes.InvalidLifetime
     )]
+    [InlineData(CwtValidationFailureCodes.InvalidSubject, JwtValidationFailureCodes.InvalidSubject)]
+    [InlineData(
+        CwtValidationFailureCodes.InvalidStatusList,
+        JwtValidationFailureCodes.InvalidStatusList
+    )]
+    [InlineData(
+        CwtValidationFailureCodes.StatusListTooLarge,
+        JwtValidationFailureCodes.StatusListTooLarge
+    )]
+    [InlineData(
+        CwtValidationFailureCodes.StatusIndexOutOfRange,
+        JwtValidationFailureCodes.StatusIndexOutOfRange
+    )]
     [InlineData(
         CoseFailureCodes.AlgorithmNotPermitted,
         JwtValidationFailureCodes.AlgorithmNotPermitted

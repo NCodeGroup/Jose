@@ -16,8 +16,9 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Issues a JWT access token and a JWT introspection response with the token profiles' builders, signed with HS256, and
-/// validates each under its profile, then an ID token under its profile (ADR-1647).
+/// validates each under its profile, then an ID token under its profile.
 /// </summary>
+// See ADR-1647.
 internal static class JwtProfilesRoundTrip
 {
     /// <summary>

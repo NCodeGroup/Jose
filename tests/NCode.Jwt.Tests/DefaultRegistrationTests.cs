@@ -23,6 +23,8 @@ public sealed class DefaultRegistrationTests
     [InlineData(typeof(AuthorizedPartyRequirementHandler))]
     [InlineData(typeof(AuthenticationTimeRequirementHandler))]
     [InlineData(typeof(TokenHashRequirementHandler))]
+    [InlineData(typeof(StatusListTokenRequirementHandler))]
+    [InlineData(typeof(TokenStatusRequirementHandler))]
     public async Task AddJwtLibrary_WhenCalled_RegistersTheHandler(Type handlerType)
     {
         await using var provider = ValidationContexts.CreateProvider();

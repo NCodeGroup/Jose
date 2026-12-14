@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using JetBrains.Annotations;
+using NCode.Jose.StatusLists;
 
 namespace NCode.Jwt.Validation;
 
@@ -145,4 +146,70 @@ public static class JwtValidationFailureCodes
     /// </summary>
     // See ADR-1644.
     public const string InvalidCodeHash = "invalid_c_hash";
+
+    /// <summary>
+    /// The <c>sub</c> claim is not the expected value, such as a status list token's that is not the URI the
+    /// referencing token names.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidSubject = "invalid_subject";
+
+    /// <summary>
+    /// The token's <c>status</c> claim has no <c>status_list</c>, an <c>idx</c> that is not a non-negative whole
+    /// number, or a <c>uri</c> that is not a string.
+    /// </summary>
+    // See ADR-1651 decision 6.
+    public const string InvalidStatusReference = "invalid_status_reference";
+
+    /// <summary>
+    /// The resolver of the status list token threw, other than for the caller's cancellation, so the token's status
+    /// was not checked and the validation failed closed. An outage, as <see cref="ReplayCacheUnavailable"/> is.
+    /// </summary>
+    // See ADR-1651 decisions 6 and 7.
+    public const string StatusListUnavailable = "status_list_unavailable";
+
+    /// <summary>
+    /// The status list token failed its read: the read's exception, with its own code, is the inner one.
+    /// </summary>
+    // See ADR-1651 decision 6.
+    public const string StatusListRejected = "status_list_rejected";
+
+    /// <summary>
+    /// The token's status is <c>INVALID</c> and the requirement does not accept it.
+    /// </summary>
+    // See ADR-1651 decision 6.
+    public const string TokenRevoked = "token_revoked";
+
+    /// <summary>
+    /// The token's status is <c>SUSPENDED</c> and the requirement does not accept it.
+    /// </summary>
+    // See ADR-1651 decision 6.
+    public const string TokenSuspended = "token_suspended";
+
+    /// <summary>
+    /// The token's status is any other value that the requirement does not accept.
+    /// </summary>
+    // See ADR-1651 decision 6.
+    public const string TokenStatusRefused = "token_status_refused";
+
+    /// <summary>
+    /// The status list, or the token that holds it, is malformed. It is the value of
+    /// <see cref="StatusListFailureCodes.InvalidStatusList"/>.
+    /// </summary>
+    // See ADR-1650.
+    public const string InvalidStatusList = StatusListFailureCodes.InvalidStatusList;
+
+    /// <summary>
+    /// The status list decompresses to more bytes than the limit allows. It is the value of
+    /// <see cref="StatusListFailureCodes.StatusListTooLarge"/>.
+    /// </summary>
+    // See ADR-1650.
+    public const string StatusListTooLarge = StatusListFailureCodes.StatusListTooLarge;
+
+    /// <summary>
+    /// The index of the token's status is past the end of its status list. It is the value of
+    /// <see cref="StatusListFailureCodes.StatusIndexOutOfRange"/>.
+    /// </summary>
+    // See ADR-1650.
+    public const string StatusIndexOutOfRange = StatusListFailureCodes.StatusIndexOutOfRange;
 }

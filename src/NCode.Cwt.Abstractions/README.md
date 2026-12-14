@@ -8,6 +8,9 @@ The contracts of CBOR Web Tokens (CWT, RFC 8392) for NCode.Jose: the claims set 
 issuer (`ICwtIssuer`) with its issuance parameters, the validator (`ICwtValidator`) with its fail-closed validation
 parameters, result and failure codes, and the `CwtLibrary` marker.
 
+`ICwtStatusListTokenService` and `CwtStatusListTokenParameters`, in `NCode.Cwt.StatusLists`, issue and read a Token
+Status List's token in CWT form.
+
 ## Registration
 
 The package holds contracts only and registers nothing: `AddCwtLibrary()` from `NCode.Cwt` registers their

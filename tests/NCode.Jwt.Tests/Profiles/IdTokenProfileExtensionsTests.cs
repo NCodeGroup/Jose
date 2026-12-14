@@ -272,5 +272,270 @@ public sealed class IdTokenProfileExtensionsTests
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
+    [Fact]
+    public async Task ValidateIdToken_WhenTheTypeIsAnotherKind_FailsWithInvalidTokenType()
+    {
+        var claims = CreateClaims();
+
+        var result = await IssueAndValidateAsync(
+            "HS256",
+            JoseTokenTypes.LogoutJwt,
+            claims,
+            static _ => { },
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheIssuerIsAnother_FailsWithInvalidIssuer()
+    {
+        var claims = CreateClaims();
+        claims["iss"] = "https://other.example";
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAudienceLacksTheClient_FailsWithInvalidAudience()
+    {
+        var claims = CreateClaims();
+        claims["aud"] = OtherAudience;
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.TrustedAudiences = [OtherAudience],
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenAnAudienceIsNotTrusted_FailsWithInvalidAudience()
+    {
+        var claims = CreateClaims();
+        claims["aud"] = new[] { ClientId, OtherAudience };
+        claims["azp"] = ClientId;
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAzpIsAnother_FailsWithInvalidAuthorizedParty()
+    {
+        var claims = CreateClaims();
+        claims["azp"] = "other-client";
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthorizedParty, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheTokenHasExpired_FailsWithExpired()
+    {
+        var claims = CreateClaims();
+        claims["exp"] = UtcNow.AddMinutes(-10).ToUnixTimeSeconds();
+        claims["iat"] = UtcNow.AddMinutes(-20).ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.Expired, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheExpirationIsMissing_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims.Remove("exp");
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheIssuedAtIsMissing_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims.Remove("iat");
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheSubjectIsMissing_FailsWithMissingRequiredClaim()
+    {
+        var claims = CreateClaims();
+        claims.Remove("sub");
+
+        var result = await IssueAndValidateAsync(claims, static _ => { }, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.MissingRequiredClaim, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheNonceIsAnother_FailsWithInvalidNonce()
+    {
+        var claims = CreateClaims();
+        claims["nonce"] = "another-nonce";
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.Nonce = Nonce,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidNonce, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheNonceIsMissing_FailsWithInvalidNonce()
+    {
+        var claims = CreateClaims();
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.Nonce = Nonce,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidNonce, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAuthTimeIsTooOld_FailsWithInvalidAuthTime()
+    {
+        var claims = CreateClaims();
+        claims["auth_time"] = UtcNow.AddMinutes(-20).ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.MaxAge = TimeSpan.FromMinutes(10),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthTime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAuthTimeIsMissing_FailsWithInvalidAuthTime()
+    {
+        var claims = CreateClaims();
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.MaxAge = TimeSpan.FromMinutes(10),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthTime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAcrIsNotAccepted_FailsWithInvalidAcr()
+    {
+        var claims = CreateClaims();
+        claims["acr"] = "urn:mace:incommon:iap:bronze";
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.AcceptedAcrValues = [Acr],
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAcr, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAtHashIsOfAnotherAccessToken_FailsWithInvalidAccessTokenHash()
+    {
+        var claims = CreateClaims();
+        claims["at_hash"] = ComputeHash("another-access-token");
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.AccessToken = AccessToken,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAccessTokenHash, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAtHashIsMissingAndRequired_FailsWithInvalidAccessTokenHash()
+    {
+        var claims = CreateClaims();
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options =>
+            {
+                options.AccessToken = AccessToken;
+                options.RequireAccessTokenHash = true;
+            },
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAccessTokenHash, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheCHashIsOfAnotherCode_FailsWithInvalidCodeHash()
+    {
+        var claims = CreateClaims();
+        claims["c_hash"] = ComputeHash("another-code");
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options => options.AuthorizationCode = Code,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidCodeHash, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheCHashIsMissingAndRequired_FailsWithInvalidCodeHash()
+    {
+        var claims = CreateClaims();
+
+        var result = await IssueAndValidateAsync(
+            claims,
+            static options =>
+            {
+                options.AuthorizationCode = Code;
+                options.RequireCodeHash = true;
+            },
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidCodeHash, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateIdToken_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
+    {
+        var claims = CreateClaims();
+
+        var result = await IssueAndValidateAsync(
+            "HS384",
+            JoseTokenTypes.Jwt,
+            claims,
+            static _ => { },
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.AlgorithmNotPermitted, result.FailureCode);
+    }
+
     #endregion
 }

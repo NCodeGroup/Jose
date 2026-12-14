@@ -310,21 +310,20 @@ public static class JwtValidationParametersExtensions
     }
 
     /// <summary>
-    /// Returns <paramref name="secretKeys"/> as a read-only collection, copying it when it isn't one, once it is known
-    /// to hold no <see langword="null"/> key.
+    /// Copies <paramref name="secretKeys"/> into an array and checks that the copy holds no <see langword="null"/>
+    /// key, so a change the caller makes to its collection afterward never reaches the parameters.
     /// </summary>
     /// <param name="secretKeys">The keys a builder was given.</param>
-    /// <returns>The keys as a read-only collection.</returns>
+    /// <returns>The copy of the keys.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="secretKeys"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
     /// key.</exception>
     // See ADR-1671 decision 2.
-    private static IReadOnlyCollection<SecretKey> ToKeyCollection(IEnumerable<SecretKey> secretKeys)
+    private static SecretKey[] ToKeyCollection(IEnumerable<SecretKey> secretKeys)
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 
-        IReadOnlyCollection<SecretKey> keys =
-            secretKeys as IReadOnlyCollection<SecretKey> ?? [.. secretKeys];
+        SecretKey[] keys = [.. secretKeys];
         if (keys.Any(static key => key is null))
             throw new ArgumentException("A secret key is null.", nameof(secretKeys));
 

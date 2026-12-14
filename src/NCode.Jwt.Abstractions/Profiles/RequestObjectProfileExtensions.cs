@@ -93,8 +93,8 @@ public static class RequestObjectProfileExtensions
             var tokenType = CreateTokenTypeRequirement(options.AllowUntypedToken);
             var clientIdClaim = new ClaimValueRequirement(
                 JoseClaimNames.Payload.ClientId,
-                UsePayload: true,
-                AllowCollection: false,
+                usePayload: true,
+                allowCollection: false,
                 [clientId]
             )
             {

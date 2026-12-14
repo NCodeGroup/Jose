@@ -20,8 +20,14 @@ public sealed class TokenStatusList
     /// </summary>
     public const int DefaultMaxDecompressedSizeBytes = 1_048_576;
 
+    /// <summary>
+    /// The smallest capacity, in bytes, that the list grows to when it needs more room.
+    /// </summary>
     private const int MinimumCapacityBytes = 16;
 
+    /// <summary>
+    /// Gets or sets the bytes of the list, which may hold more room than <see cref="Count"/> statuses need.
+    /// </summary>
     private byte[] Bytes { get; set; }
 
     /// <summary>

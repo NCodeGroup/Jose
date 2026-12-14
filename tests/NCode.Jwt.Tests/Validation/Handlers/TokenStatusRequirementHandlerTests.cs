@@ -127,7 +127,8 @@ public sealed class TokenStatusRequirementHandlerTests
                 .Setup(x =>
                     x.ResolveAsync(Uri, StatusListToken.JwtMediaType, It.IsAny<CancellationToken>())
                 )
-                .ReturnsAsync(new ReadOnlyMemory<byte>(SecureEncoding.UTF8.GetBytes(listToken)));
+                .ReturnsAsync(new ReadOnlyMemory<byte>(SecureEncoding.UTF8.GetBytes(listToken)))
+                .Verifiable();
 
         public void VerifyNeverResolved() =>
             Resolver.Verify(
@@ -149,7 +150,11 @@ public sealed class TokenStatusRequirementHandlerTests
                 .GetRequiredService<IJwtValidator>()
                 .ValidateAsync(token, parameters, cancellationToken);
 
-        public ValueTask DisposeAsync() => Provider.DisposeAsync();
+        public ValueTask DisposeAsync()
+        {
+            Resolver.Verify();
+            return Provider.DisposeAsync();
+        }
     }
 
     private static TokenStatusList CreateList()
@@ -322,7 +327,8 @@ public sealed class TokenStatusRequirementHandlerTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Throws(thrown);
+            .Throws(thrown)
+            .Verifiable();
         var token = await fixture.EncodeReferencedTokenAsync(
             CreateClaims(0),
             CancellationToken.None
@@ -351,7 +357,8 @@ public sealed class TokenStatusRequirementHandlerTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(ReadOnlyMemory<byte>.Empty);
+            .ReturnsAsync(ReadOnlyMemory<byte>.Empty)
+            .Verifiable();
         var token = await fixture.EncodeReferencedTokenAsync(
             CreateClaims(0),
             CancellationToken.None
@@ -473,7 +480,8 @@ public sealed class TokenStatusRequirementHandlerTests
                 )
             )
             .Callback(() => cancellationTokenSource.Cancel())
-            .Throws(new OperationCanceledException(cancellationTokenSource.Token));
+            .Throws(new OperationCanceledException(cancellationTokenSource.Token))
+            .Verifiable();
         var token = await fixture.EncodeReferencedTokenAsync(
             CreateClaims(0),
             CancellationToken.None

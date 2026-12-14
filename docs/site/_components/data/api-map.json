@@ -891,7 +891,7 @@
         "namespace NCode.Jose;",
         "public interface IRemoteKeyProver"
       ],
-      "summary": "Proves that a key a key management service holds also holds the private half of the public key the service returned. The key's row selects the proof: a signature algorithm signs 32 random bytes through the service, which `SignAsync` verifies with the public half; a key-management algorithm decrypts 32 random bytes that are encrypted to the public half as a compact JWE (`A256GCM`).",
+      "summary": "Proves that a key a key management service holds also holds the private half of the public key the service returned. The key's row selects the proof. A signature algorithm signs 32 random bytes through the service, which `SignAsync` verifies with the public half; an ML-DSA key is proved this way by the signature algorithm its row names. An SLH-DSA key signs 32 random bytes through the service, and the prover verifies the signature with the public half. A key-management algorithm decrypts 32 random bytes that are encrypted to the public half as a compact JWE (`A256GCM`). An ML-KEM key decapsulates a ciphertext that is encapsulated to the public half, and the service must return the same shared secret.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

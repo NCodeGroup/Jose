@@ -192,7 +192,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetTokenAsync_WhenACallerCancels_ThrowsAndTheSharedFetchStillFillsTheCache()
+    public async Task GetTokenAsync_WhenACallerCancels_ThrowsOperationCanceled()
     {
         var release = new TaskCompletionSource<HttpResponseMessage>(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -204,8 +204,26 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         await WaitForRequestsAsync(1, CancellationToken.None);
 
         await cancellation.CancelAsync();
+
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled);
         release.SetResult(StatusListTestTokens.Response(LongTtlToken));
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenACallerCanceled_TheSharedFetchStillFillsTheCache()
+    {
+        var release = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Stub.Enqueue((_, _) => release.Task);
+        var source = CreateSource();
+        using var cancellation = new CancellationTokenSource();
+        var canceled = source.GetTokenAsync(cancellation.Token).AsTask();
+        await WaitForRequestsAsync(1, CancellationToken.None);
+        await cancellation.CancelAsync();
+        _ = await Record.ExceptionAsync(() => canceled);
+        release.SetResult(StatusListTestTokens.Response(LongTtlToken));
+
         var token = await source.GetTokenAsync(CancellationToken.None);
 
         Assert.Equal(LongTtlToken, token.ToArray());
@@ -229,7 +247,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetTokenAsync_WhenARefreshFails_ThrowsAndRemembersTheFailureForTheCooldown()
+    public async Task GetTokenAsync_WhenARefreshFails_ThrowsItsFailure()
     {
         Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
@@ -237,15 +255,47 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         Time.Advance(TimeSpan.FromSeconds(301));
         Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-        var first = await Assert.ThrowsAsync<DiscoveryException>(async () =>
-            await source.GetTokenAsync(CancellationToken.None)
-        );
-        var second = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
             await source.GetTokenAsync(CancellationToken.None)
         );
 
-        Assert.Equal(DiscoveryFailureCodes.FetchFailed, first.FailureCode);
-        Assert.Equal(DiscoveryFailureCodes.FetchFailed, second.FailureCode);
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenARefreshFailedWithinTheCooldown_ThrowsItAgainWithoutARequest()
+    {
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
+        var source = CreateSource();
+        await source.GetTokenAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(301));
+        Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
+        _ = await Record.ExceptionAsync(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, exception.FailureCode);
+        Assert.Equal(2, Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenAFailedFirstFetchIsPastTheCooldown_FetchesAgain()
+    {
+        Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
+        var source = CreateSource();
+        _ = await Record.ExceptionAsync(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+        Time.Advance(TimeSpan.FromSeconds(31));
+        Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
+
+        var token = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, token.ToArray());
         Assert.Equal(2, Stub.Requests.Count);
     }
 
@@ -355,16 +405,25 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     #region StaleUntil Property Tests
 
     [Fact]
-    public async Task StaleUntil_WhenNothingIsCached_IsNullThenTheEndOfTheTtl()
+    public void StaleUntil_WhenNothingIsCached_IsNull()
+    {
+        var source = CreateSource();
+
+        var staleUntil = source.StaleUntil;
+
+        Assert.Null(staleUntil);
+    }
+
+    [Fact]
+    public async Task StaleUntil_WhenACopyIsCached_IsTheEndOfItsTtl()
     {
         Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
         var source = CreateSource();
-        var before = source.StaleUntil;
-
         await source.GetTokenAsync(CancellationToken.None);
 
-        Assert.Null(before);
-        Assert.Equal(Start.AddMinutes(5), source.StaleUntil);
+        var staleUntil = source.StaleUntil;
+
+        Assert.Equal(Start.AddMinutes(5), staleUntil);
     }
 
     #endregion

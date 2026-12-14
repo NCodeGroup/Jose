@@ -40,9 +40,11 @@ its `ttl`, never past its `exp`, within bounds the host sets; every read still v
 4. **Freshness.** A token is fresh for its `ttl`; without one, until its `exp`; without either, for the HTTP lifetime
    of ADR-1616 decision 1; held between `MinimumLifetime`, 1 minute, and `MaximumLifetime`, 1 hour, and never past
    `exp`. The claims are read unverified, only to bound the cache: a forged value moves the next fetch within those
-   bounds and never makes a list count. Unreadable claims give `MinimumLifetime`; a 304 keeps the bytes.
+   bounds and never makes a list count. Unreadable claims give `MinimumLifetime`; a 304 keeps the bytes; a token
+   already past its `exp` when it arrives is `document_invalid`.
 5. **One fetch, a remembered failure.** One entry per `uri` and media type, compared ordinally, shares one fetch, and
-   none starts within `RefreshCooldown`, 30 seconds, of the last one's end.
+   none starts within `RefreshCooldown`, 30 seconds, of a failed one's end; a copy that passes its `exp` is fetched
+   again at once.
 6. **No stale list by default.** `StaleLifetime` is zero, so blocking the provider can't keep a revoked token alive;
    a host that sets it gets the last good token that long after its freshness ends, never past its `exp`.
 7. **Bounded memory.** At most `MaxCachedTokens` entries, 1 024 by default; past that, entries that can no longer

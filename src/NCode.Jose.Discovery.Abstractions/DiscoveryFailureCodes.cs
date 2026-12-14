@@ -46,7 +46,7 @@ public static class DiscoveryFailureCodes
 
     /// <summary>
     /// The body is not a valid document: not a JSON object, a duplicate member, a missing or mistyped member, or a
-    /// missing address where keys are needed, or an empty status list token.
+    /// missing address where keys are needed, or a status list token that is empty or already past its <c>exp</c>.
     /// </summary>
     public const string DocumentInvalid = "document_invalid";
 

@@ -38,8 +38,8 @@ public sealed class StatusListTokenResolverOptions
     public TimeSpan MaximumLifetime { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// Gets or sets the shortest time between two fetches of one status list token, which also holds a failure. The
-    /// default value is 30 seconds.
+    /// Gets or sets how long a failed fetch of a status list token is remembered, during which the token is not
+    /// fetched again. The default value is 30 seconds.
     /// </summary>
     public TimeSpan RefreshCooldown { get; set; } = TimeSpan.FromSeconds(30);
 
@@ -50,8 +50,9 @@ public sealed class StatusListTokenResolverOptions
     public TimeSpan StaleLifetime { get; set; } = TimeSpan.Zero;
 
     /// <summary>
-    /// Gets or sets the most status list tokens the resolver keeps, one per URI and media type. The default value is
-    /// 1 024.
+    /// Gets or sets the most status list tokens the resolver keeps, one per URI and media type. Each holds at most
+    /// <see cref="MaxResponseSizeBytes"/> bytes, so the cache holds at most this many times that: 2 GiB at the
+    /// defaults. The default value is 1 024.
     /// </summary>
     public int MaxCachedTokens { get; set; } = 1024;
 }

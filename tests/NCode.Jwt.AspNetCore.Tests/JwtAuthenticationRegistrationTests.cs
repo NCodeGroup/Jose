@@ -122,6 +122,61 @@ public class JwtAuthenticationRegistrationTests
     }
 
     [Fact]
+    public async Task AddJwtAuthentication_WhenTheMaxAgeIsNegative_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ValidationParameters.Requirements.Add(
+                    new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
+                );
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith(
+            "The JWT authentication scheme 'Api' states an AuthenticationTimeRequirement whose MaxAge is ",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task AddJwtAuthentication_WhenTheMaxLifetimeIsZero_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ValidationParameters.Requirements.Add(
+                    new TokenLifetimeRequirement(true, TimeSpan.Zero)
+                    {
+                        MaxLifetime = TimeSpan.Zero,
+                    }
+                );
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith(
+            "The JWT authentication scheme 'Api' states a TokenLifetimeRequirement whose MaxLifetime is ",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public void AddJwtAuthentication_WhenTheJwtLibraryIsNull_Throws()
     {
         var builder = new ServiceCollection().AddAuthentication();

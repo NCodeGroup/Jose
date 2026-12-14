@@ -47,13 +47,33 @@ public sealed class SdJwtDigestAlgorithm
     /// <exception cref="ArgumentException"><paramref name="value"/> contains a character that is not ASCII.</exception>
     public string ComputeDigest(ReadOnlySpan<char> value)
     {
-        var hashFunction = HashAlgorithmName.GetHashFunction();
         var digestSizeBytes = DigestSizeBytes;
 
-        Span<byte> digest =
+        // The digest is on the stack within the limit and rented past it. It holds no secret: the SD-JWT carries it.
+        Span<byte> rented = default;
+        using var lease =
             digestSizeBytes <= StackAllocLimit
-                ? stackalloc byte[digestSizeBytes]
-                : new byte[digestSizeBytes];
+                ? null
+                : BufferFactory.Rent(digestSizeBytes, isSensitive: false, out rented);
+        Span<byte> digest = lease is null ? stackalloc byte[digestSizeBytes] : rented;
+
+        HashAscii(value, digest);
+
+        return BinaryTextEncoding.EncodeToString(digest, BinaryTextFormat.Base64UrlStrict);
+    }
+
+    /// <summary>
+    /// Hashes the ASCII octets of a value into a buffer of <see cref="DigestSizeBytes"/> bytes.
+    /// </summary>
+    /// <param name="value">The value to hash. It must be ASCII.</param>
+    /// <param name="digest">The buffer that receives the digest, <see cref="DigestSizeBytes"/> bytes long.</param>
+    /// <exception cref="ArgumentException"><paramref name="value"/> contains a character that is not ASCII.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The hash function did not fill <paramref name="digest"/>.
+    /// </exception>
+    private void HashAscii(ReadOnlySpan<char> value, Span<byte> digest)
+    {
+        var hashFunction = HashAlgorithmName.GetHashFunction();
 
         // A value within the stack limit is transcoded on the stack; a longer one into a rented buffer.
         Span<byte> rented = default;
@@ -72,12 +92,10 @@ public sealed class SdJwtDigestAlgorithm
 
         if (
             !hashFunction(source[..written], digest, out var bytesWritten)
-            || bytesWritten != digestSizeBytes
+            || bytesWritten != digest.Length
         )
             throw new InvalidOperationException(
                 "The hash function did not produce the expected number of bytes."
             );
-
-        return BinaryTextEncoding.EncodeToString(digest, BinaryTextFormat.Base64UrlStrict);
     }
 }

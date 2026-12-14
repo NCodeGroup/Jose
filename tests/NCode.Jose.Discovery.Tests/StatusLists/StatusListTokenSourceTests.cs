@@ -1,0 +1,261 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Diagnostics.Metrics;
+using System.Net;
+using System.Net.Http.Headers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Jose.Discovery.StatusLists;
+using NCode.Jose.Discovery.Telemetry;
+using NCode.Jose.Discovery.Transport;
+using NCode.Jose.StatusLists;
+
+namespace NCode.Jose.Discovery.Tests.StatusLists;
+
+/// <summary>
+/// Provides unit tests for the <see cref="StatusListTokenSource"/> class.
+/// </summary>
+public class StatusListTokenSourceTests : IAsyncLifetime
+{
+    private static Uri Address { get; } = new("https://issuer.example/statuslists/1");
+
+    private static DateTimeOffset Start { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private static byte[] LongTtlToken { get; } =
+        StatusListTestTokens.Jwt("""{"exp":1900000000,"ttl":300}""");
+
+    private StatusListTokenResolverOptions ListOptions { get; } = new();
+    private FakeTimeProvider Time { get; } = new(Start);
+    private StubHttpMessageHandler Stub { get; } = new();
+    private ServiceProvider Services { get; }
+    private DocumentFetcher Fetcher { get; }
+
+    public StatusListTokenSourceTests()
+    {
+        var services = new ServiceCollection();
+        services.AddMetrics();
+        services
+            .AddHttpClient(DiscoveryHttpClientNames.StatusList)
+            .ConfigurePrimaryHttpMessageHandler(() => Stub);
+        Services = services.BuildServiceProvider();
+
+        var factory = Services.GetRequiredService<IHttpClientFactory>();
+        var discoveryOptions = new OptionsWrapper<DiscoveryOptions>(new DiscoveryOptions());
+        Fetcher = new DocumentFetcher(factory, discoveryOptions, Time);
+    }
+
+    /// <inheritdoc />
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync()
+    {
+        await Services.DisposeAsync();
+        Stub.Dispose();
+    }
+
+    private static HttpResponseMessage Token(
+        byte[] token,
+        string mediaType = StatusListToken.JwtMediaType,
+        string? etag = null
+    )
+    {
+        var content = new ByteArrayContent(token);
+        content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        if (etag is not null)
+        {
+            response.Headers.ETag = new EntityTagHeaderValue(etag);
+        }
+
+        return response;
+    }
+
+    private static HttpResponseMessage Redirect(string location)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.Found);
+        response.Headers.Location = new Uri(location);
+        return response;
+    }
+
+    private StatusListTokenSource CreateSource()
+    {
+        var meterFactory = Services.GetRequiredService<IMeterFactory>();
+        return new StatusListTokenSource(
+            Address,
+            StatusListToken.JwtMediaType,
+            Fetcher,
+            new OptionsWrapper<StatusListTokenResolverOptions>(ListOptions),
+            Time,
+            NullLogger<StatusListTokenSource>.Instance,
+            new DiscoveryMetrics(meterFactory)
+        );
+    }
+
+    #region GetTokenAsync Tests
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheCopyIsFresh_AnswersTwiceFromOneRequest()
+    {
+        Stub.Enqueue(Token(LongTtlToken));
+        var source = CreateSource();
+
+        var first = await source.GetTokenAsync(CancellationToken.None);
+        var second = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, first.ToArray());
+        Assert.Equal(LongTtlToken, second.ToArray());
+        Assert.Single(Stub.Requests);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheTtlEnds_RevalidatesWithTheETagAndKeepsTheBytes()
+    {
+        Stub.Enqueue(Token(LongTtlToken, etag: "\"v1\""));
+        var source = CreateSource();
+        await source.GetTokenAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(301));
+        Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotModified));
+
+        var token = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, token.ToArray());
+        Assert.Equal(2, Stub.Requests.Count);
+        Assert.Equal("\"v1\"", Stub.Requests[1].Headers.IfNoneMatch.ToString());
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenARefreshFails_ThrowsAndRemembersTheFailureForTheCooldown()
+    {
+        Stub.Enqueue(Token(LongTtlToken));
+        var source = CreateSource();
+        await source.GetTokenAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(301));
+        Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        var first = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+        var second = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, first.FailureCode);
+        Assert.Equal(DiscoveryFailureCodes.FetchFailed, second.FailureCode);
+        Assert.Equal(2, Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenAStaleLifetimeIsSet_AnswersTheOldBytesForAFailedRefresh()
+    {
+        ListOptions.StaleLifetime = TimeSpan.FromMinutes(10);
+        Stub.Enqueue(Token(LongTtlToken));
+        var source = CreateSource();
+        await source.GetTokenAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(301));
+        Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        var token = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, token.ToArray());
+        Assert.Equal(2, Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheTokenIsPastItsExp_AnswersForTheCooldownThenFetchesAgain()
+    {
+        var exp = Start.AddSeconds(10).ToUnixTimeSeconds();
+        var shortLived = StatusListTestTokens.Jwt($$"""{"exp":{{exp}}}""");
+        Stub.Enqueue(Token(shortLived));
+        var source = CreateSource();
+        await source.GetTokenAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromSeconds(15));
+
+        var during = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(shortLived, during.ToArray());
+        Assert.Single(Stub.Requests);
+
+        Time.Advance(TimeSpan.FromSeconds(20));
+        Stub.Enqueue(Token(LongTtlToken));
+
+        var after = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, after.ToArray());
+        Assert.Equal(2, Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheBodyIsEmpty_ThrowsDocumentInvalid()
+    {
+        Stub.Enqueue(Token([]));
+        var source = CreateSource();
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheServerRedirects_FollowsTheLocation()
+    {
+        Stub.Enqueue(Redirect("https://cdn.example/statuslists/1"));
+        Stub.Enqueue(Token(LongTtlToken));
+        var source = CreateSource();
+
+        var token = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, token.ToArray());
+        Assert.Equal(2, Stub.Requests.Count);
+        Assert.Equal(new Uri("https://cdn.example/statuslists/1"), Stub.Requests[1].RequestUri);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheCopyAnswersASecondTime_CountsAMissThenAHit()
+    {
+        var meterFactory = Services.GetRequiredService<IMeterFactory>();
+        using var lookups = new MetricCollector<long>(
+            meterFactory,
+            DiscoveryTelemetry.MeterName,
+            DiscoveryMetrics.LookupsName
+        );
+        Stub.Enqueue(Token(LongTtlToken));
+        var source = CreateSource();
+
+        await source.GetTokenAsync(CancellationToken.None);
+        await source.GetTokenAsync(CancellationToken.None);
+
+        var counted = lookups.GetMeasurementSnapshot();
+        Assert.Equal(2, counted.Count);
+        Assert.Equal("miss", counted[0].Tags["ncode.jose.discovery.cache_result"]);
+        Assert.Equal("hit", counted[1].Tags["ncode.jose.discovery.cache_result"]);
+        Assert.All(counted, measurement =>
+            Assert.Equal("status_list", measurement.Tags["ncode.jose.discovery.document"])
+        );
+    }
+
+    #endregion
+
+    #region StaleUntil Property Tests
+
+    [Fact]
+    public async Task StaleUntil_WhenNothingIsCached_IsNullThenTheEndOfTheTtl()
+    {
+        Stub.Enqueue(Token(LongTtlToken));
+        var source = CreateSource();
+        var before = source.StaleUntil;
+
+        await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Null(before);
+        Assert.Equal(Start.AddMinutes(5), source.StaleUntil);
+    }
+
+    #endregion
+}

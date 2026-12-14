@@ -124,6 +124,7 @@ public sealed class StatusListTokenBuilderTests
         );
 
         Assert.Equal("value", exception.ParamName);
+        Assert.StartsWith("The token must expire after it is issued.", exception.Message);
     }
 
     #endregion

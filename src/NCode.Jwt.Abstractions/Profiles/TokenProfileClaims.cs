@@ -26,6 +26,11 @@ internal static class TokenProfileClaims
     private const string LifetimeNotPositiveMessage = "The lifetime is not positive.";
 
     /// <summary>
+    /// The message of the exception thrown when a builder's token would expire at or before the time it is issued.
+    /// </summary>
+    public const string ExpiresNotAfterIssuedMessage = "The token must expire after it is issued.";
+
+    /// <summary>
     /// Computes the <c>exp</c> a builder writes, the time it issues the token plus the token's lifetime.
     /// </summary>
     /// <param name="issuedAt">The time the builder issues the token.</param>

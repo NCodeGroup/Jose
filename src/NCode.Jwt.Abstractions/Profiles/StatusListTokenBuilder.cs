@@ -93,7 +93,7 @@ public sealed class StatusListTokenBuilder
                 throw new ArgumentOutOfRangeException(
                     nameof(value),
                     value,
-                    "The token must expire after it is issued."
+                    TokenProfileClaims.ExpiresNotAfterIssuedMessage
                 );
 
             field = value;

@@ -143,6 +143,7 @@ public sealed class AccessTokenBuilderTests
         );
 
         Assert.Equal("expires", exception.ParamName);
+        Assert.StartsWith("The token must expire after it is issued.", exception.Message);
     }
 
     [Fact]

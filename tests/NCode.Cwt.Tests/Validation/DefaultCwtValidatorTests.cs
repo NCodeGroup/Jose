@@ -1251,6 +1251,27 @@ public class DefaultCwtValidatorTests
         Assert.StartsWith("The certificate chain policy", exception.Message);
     }
 
+    [Theory]
+    [InlineData(X509VerificationFlags.AllowUnknownCertificateAuthority)]
+    [InlineData(X509VerificationFlags.IgnoreInvalidBasicConstraints)]
+    [InlineData(X509VerificationFlags.IgnoreNotTimeValid)]
+    [InlineData(X509VerificationFlags.IgnoreInvalidPolicy)]
+    public async Task ValidateAsync_PolicyThatAllowsAFlagThatWeakensTrust_ThrowsArgumentException(
+        X509VerificationFlags flag
+    )
+    {
+        await using var host = new CwtTestHost();
+        using var authority = new TestAuthority();
+        var policy = Anchoring(authority.Root);
+        policy.VerificationFlags |= flag;
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(host, Hex("A0"), ChainPolicy(policy), CancellationToken.None)
+        );
+
+        Assert.StartsWith("The certificate chain policy", exception.Message);
+    }
+
     #endregion
 
     private sealed class TestAuthority : IDisposable

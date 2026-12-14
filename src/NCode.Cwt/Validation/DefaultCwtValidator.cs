@@ -267,6 +267,18 @@ internal class DefaultCwtValidator(
         return CwtValidationResult.Success(claims, verified, decryption);
     }
 
+    // The other copy of this check is DefaultCoseSerializer.CheckCertificateChainPolicy in the package NCode.Cose.
+    // A change to one copy is made to both.
+    /// <summary>
+    /// The verification flags that let a chain build that the caller's anchors and the certificates' own validity would
+    /// refuse.
+    /// </summary>
+    private const X509VerificationFlags WeakeningFlags =
+        X509VerificationFlags.AllowUnknownCertificateAuthority
+        | X509VerificationFlags.IgnoreInvalidBasicConstraints
+        | X509VerificationFlags.IgnoreNotTimeValid
+        | X509VerificationFlags.IgnoreInvalidPolicy;
+
     private static void CheckParameters(CwtValidationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -309,10 +321,13 @@ internal class DefaultCwtValidator(
             && (
                 policy.TrustMode != X509ChainTrustMode.CustomRootTrust
                 || policy.CustomTrustStore.Count == 0
+                || (policy.VerificationFlags & WeakeningFlags) != X509VerificationFlags.NoFlag
             )
         )
             throw new ArgumentException(
-                "The certificate chain policy must trust only its own trust anchors, and name at least one.",
+                "The certificate chain policy must trust only its own trust anchors, name at least one, and not allow "
+                    + "AllowUnknownCertificateAuthority, IgnoreInvalidBasicConstraints, IgnoreNotTimeValid or "
+                    + "IgnoreInvalidPolicy.",
                 nameof(parameters)
             );
 

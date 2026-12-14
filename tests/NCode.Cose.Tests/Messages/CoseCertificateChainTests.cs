@@ -461,6 +461,53 @@ public sealed class CoseCertificateChainTests : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData(X509VerificationFlags.AllowUnknownCertificateAuthority)]
+    [InlineData(X509VerificationFlags.IgnoreInvalidBasicConstraints)]
+    [InlineData(X509VerificationFlags.IgnoreNotTimeValid)]
+    [InlineData(X509VerificationFlags.IgnoreInvalidPolicy)]
+    public async Task Verify_WhenThePolicyAllowsAFlagThatWeakensTrust_ThrowsArgumentException(
+        X509VerificationFlags flag
+    )
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+        var policy = Certificates.CreatePolicy();
+        policy.VerificationFlags |= flag;
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.Verify(message, Trusting(policy))
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task Verify_WhenThePolicyIgnoresRevocationUnknown_StillVerifies()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+        var policy = Certificates.CreatePolicy();
+        policy.VerificationFlags =
+            X509VerificationFlags.IgnoreEndRevocationUnknown
+            | X509VerificationFlags.IgnoreCertificateAuthorityRevocationUnknown
+            | X509VerificationFlags.IgnoreRootRevocationUnknown;
+
+        var verified = host.Serializer.Verify(message, Trusting(policy));
+
+        Assert.Equal(Content, verified.Content.ToArray());
+    }
+
     [Fact]
     public async Task Verify_WhenTheLayerCarriesNoChain_UsesTheCallersKeys()
     {

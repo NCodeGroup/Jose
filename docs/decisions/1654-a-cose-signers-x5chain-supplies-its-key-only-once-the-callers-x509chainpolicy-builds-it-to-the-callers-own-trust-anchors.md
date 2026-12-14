@@ -34,8 +34,11 @@ certificate's key alone; each certificate failure has a code of its own.**
    `x5chain` or `x5t` beside it, and every other message refuses a value other than `None`.
 3. **The policy.** With `CoseVerificationParameters.CertificateChainPolicy` `null`, an `x5chain` supplies no key. A
    policy that isn't `CustomRootTrust`, or whose `CustomTrustStore` is empty, is an `ArgumentException` before the
-   message is read. The library builds with a copy, the other `x5chain` certificates in its `ExtraStore`, at the
-   serializer's time when `VerificationTimeIgnored` is set, and with the policy's revocation mode.
+   message is read, and so is one whose `VerificationFlags` contain `AllowUnknownCertificateAuthority`,
+   `IgnoreInvalidBasicConstraints`, `IgnoreNotTimeValid` or `IgnoreInvalidPolicy`: each lets a chain build that the
+   caller's anchors and the certificates' own validity would refuse. The revocation flags stay the caller's choice. The
+   library builds with a copy, the other `x5chain` certificates in its `ExtraStore`, at the serializer's time when
+   `VerificationTimeIgnored` is set, and with the policy's revocation mode.
 4. **Which key.** With a policy, a `COSE_Sign1` or `COSE_Signature` that carries `x5chain` verifies with its end-entity
    certificate's key alone, never one of `Keys`; a layer without one uses `Keys` (ADR-1409 decision 7).
 5. **The checks, in order.** An unprotected `x5chain` without a protected `x5t`, or a certificate that isn't DER:

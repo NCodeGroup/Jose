@@ -8,9 +8,15 @@ const NCode.Cwt.CwtClaimKeys.StatusList = 65533 -> long
 const NCode.Cwt.CwtClaimKeys.TimeToLive = 65534 -> long
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidCountersignature = "invalid_countersignature" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusReference = "invalid_status_reference" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidSubject = "invalid_subject" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenRevoked = "token_revoked" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenSuspended = "token_suspended" -> string!
 NCode.Cwt.Issuance.CwtCountersigningParameters
 NCode.Cwt.Issuance.CwtCountersigningParameters.Countersigner.get -> NCode.Cose.CoseSigner!
 NCode.Cwt.Issuance.CwtCountersigningParameters.Countersigner.init -> void
@@ -57,12 +63,24 @@ NCode.Cwt.Validation.CwtCountersignaturePolicy.StandaloneCountersignatures.get -
 NCode.Cwt.Validation.CwtCountersignaturePolicy.StandaloneCountersignatures.init -> void
 NCode.Cwt.Validation.CwtCountersignaturePolicy.ValidAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<int>!
 NCode.Cwt.Validation.CwtCountersignaturePolicy.ValidAlgorithms.init -> void
+NCode.Cwt.Validation.CwtTokenStatusCheck
+NCode.Cwt.Validation.CwtTokenStatusCheck.AcceptedStatuses.get -> System.Collections.Generic.IReadOnlyCollection<byte>!
+NCode.Cwt.Validation.CwtTokenStatusCheck.AcceptedStatuses.init -> void
+NCode.Cwt.Validation.CwtTokenStatusCheck.CwtTokenStatusCheck(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Cwt.Validation.CwtValidationParameters! statusListTokenParameters) -> void
+NCode.Cwt.Validation.CwtTokenStatusCheck.MaxDecompressedSizeBytes.get -> int
+NCode.Cwt.Validation.CwtTokenStatusCheck.MaxDecompressedSizeBytes.init -> void
+NCode.Cwt.Validation.CwtTokenStatusCheck.Resolver.get -> NCode.Jose.StatusLists.IStatusListTokenResolver!
+NCode.Cwt.Validation.CwtTokenStatusCheck.StatusListTokenParameters.get -> NCode.Cwt.Validation.CwtValidationParameters!
 NCode.Cwt.Validation.CwtValidationParameters.CertificateChainPolicy.get -> System.Security.Cryptography.X509Certificates.X509ChainPolicy?
 NCode.Cwt.Validation.CwtValidationParameters.CertificateChainPolicy.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.Countersignatures.get -> NCode.Cwt.Validation.CwtCountersignaturePolicy?
 NCode.Cwt.Validation.CwtValidationParameters.Countersignatures.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.DecryptionKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
+NCode.Cwt.Validation.CwtValidationParameters.TokenStatusCheck.get -> NCode.Cwt.Validation.CwtTokenStatusCheck?
+NCode.Cwt.Validation.CwtValidationParameters.TokenStatusCheck.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.ValidationKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
 NCode.Cwt.Validation.CwtValidationResult.Countersignatures.get -> System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>!
+NCode.Cwt.Validation.CwtValidationResult.Exception.get -> System.Exception?
+static NCode.Cwt.Validation.CwtValidationResult.Fail(string! failureCode, string! failureReason, System.Exception! exception) -> NCode.Cwt.Validation.CwtValidationResult!
 static NCode.Cwt.Validation.CwtValidationResult.Success(NCode.Cwt.CwtClaimsSet! claims, NCode.Cose.CoseVerifiedMessage! message, NCode.Cose.CoseVerifiedMessage? decryption, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>! countersignatures) -> NCode.Cwt.Validation.CwtValidationResult!
 virtual NCode.Cwt.Validation.ResolveCwtValidationKeysAsync.Invoke(NCode.Cose.CoseMessageInfo! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>

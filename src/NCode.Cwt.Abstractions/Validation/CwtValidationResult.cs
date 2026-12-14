@@ -35,6 +35,12 @@ public sealed class CwtValidationResult
     public string? FailureReason { get; private init; }
 
     /// <summary>
+    /// Gets the exception that caused a refusal, such as the resolver's exception when the token's status list could
+    /// not be fetched, or <c>null</c> when the refusal has no cause beyond its code.
+    /// </summary>
+    public Exception? Exception { get; private init; }
+
+    /// <summary>
     /// Gets the claims of a valid token.
     /// </summary>
     public CwtClaimsSet? Claims { get; private init; }
@@ -129,6 +135,36 @@ public sealed class CwtValidationResult
             IsValid = false,
             FailureCode = failureCode,
             FailureReason = failureReason,
+        };
+    }
+
+    /// <summary>
+    /// Creates the result of a token refused because of an exception.
+    /// </summary>
+    /// <param name="failureCode">The machine-readable code.</param>
+    /// <param name="failureReason">The human-readable reason.</param>
+    /// <param name="exception">The exception that caused the refusal.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="failureCode"/>, <paramref name="failureReason"/> or
+    /// <paramref name="exception"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="failureCode"/> or <paramref name="failureReason"/> is
+    /// empty.</exception>
+    public static CwtValidationResult Fail(
+        string failureCode,
+        string failureReason,
+        Exception exception
+    )
+    {
+        ArgumentException.ThrowIfNullOrEmpty(failureCode);
+        ArgumentException.ThrowIfNullOrEmpty(failureReason);
+        ArgumentNullException.ThrowIfNull(exception);
+
+        return new CwtValidationResult
+        {
+            IsValid = false,
+            FailureCode = failureCode,
+            FailureReason = failureReason,
+            Exception = exception,
         };
     }
 }

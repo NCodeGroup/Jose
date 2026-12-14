@@ -1,12 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Formats.Cbor;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt;
+using NCode.Cwt.Issuance;
 using NCode.Cwt.StatusLists;
 using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
@@ -109,7 +111,67 @@ public class TokenStatusListsSamples
             .EncodeAsync(parameters, cancellationToken);
     }
 
-    private sealed class MyStatusListResolver(IReadOnlyDictionary<string, string> tokens)
+    /// <summary>
+    /// Issues a CWT status list token and a CWT whose <c>status</c> claim names the entry at index 1 of its list.
+    /// </summary>
+    /// <param name="provider">The service provider that holds the CWT libraries.</param>
+    /// <param name="signingKey">The key that signs both tokens.</param>
+    /// <param name="cancellationToken">A token that cancels the issuance.</param>
+    /// <returns>The status list token and the token that references it.</returns>
+    private static async ValueTask<(byte[] ListToken, byte[] Token)> IssueCwtTokensAsync(
+        ServiceProvider provider,
+        SecretKey signingKey,
+        CancellationToken cancellationToken
+    )
+    {
+        var credentials = new CoseCredentials(signingKey, CoseAlgorithms.Es256);
+        var expiresAt = TimeProvider.System.GetUtcNow().AddHours(1);
+        var listToken = await provider
+            .GetRequiredService<ICwtStatusListTokenService>()
+            .IssueAsync(
+                new CwtStatusListTokenParameters
+                {
+                    Credentials = credentials,
+                    Issuer = "https://issuer.example",
+                    Uri = ListUri,
+                    StatusList = CreateList(),
+                    ExpiresAt = expiresAt,
+                },
+                cancellationToken
+            );
+
+        var writer = new CborWriter(CborConformanceMode.Strict);
+        writer.WriteStartMap(1);
+        writer.WriteTextString("status_list");
+        writer.WriteStartMap(2);
+        writer.WriteTextString("idx");
+        writer.WriteInt64(1);
+        writer.WriteTextString("uri");
+        writer.WriteTextString(ListUri);
+        writer.WriteEndMap();
+        writer.WriteEndMap();
+
+        var token = await provider
+            .GetRequiredService<ICwtIssuer>()
+            .IssueAsync(
+                new CwtIssuanceParameters
+                {
+                    Credentials = credentials,
+                    Issuer = "https://issuer.example",
+                    ExpiresAt = expiresAt,
+                    AdditionalClaims = new Dictionary<CoseLabel, CoseValue>
+                    {
+                        [CwtClaimKeys.Status] = CoseValue.FromEncodedValue(
+                            writer.Encode()
+                        ),
+                    },
+                },
+                cancellationToken
+            );
+        return (listToken, token);
+    }
+
+    private sealed class MyStatusListResolver(IReadOnlyDictionary<string, byte[]> tokens)
         : IStatusListTokenResolver
     {
         public ValueTask<ReadOnlyMemory<byte>> ResolveAsync(
@@ -123,8 +185,7 @@ public class TokenStatusListsSamples
                     $"No status list token is known for {uri}."
                 );
 
-            ReadOnlyMemory<byte> bytes = SecureEncoding.UTF8.GetBytes(token);
-            return ValueTask.FromResult(bytes);
+            return ValueTask.FromResult(new ReadOnlyMemory<byte>(token));
         }
     }
 
@@ -221,7 +282,10 @@ public class TokenStatusListsSamples
             CreateList(),
             CancellationToken.None
         );
-        var statusListTokens = new Dictionary<string, string> { [ListUri] = listToken };
+        var statusListTokens = new Dictionary<string, byte[]>
+        {
+            [ListUri] = SecureEncoding.UTF8.GetBytes(listToken),
+        };
         var token = await IssueReferencingTokenAsync(
             provider,
             credentials,
@@ -305,5 +369,55 @@ public class TokenStatusListsSamples
         // end-snippet
 
         Assert.Equal(TokenStatuses.Suspended, status);
+    }
+
+    [Fact]
+    public async Task SiteCwtTokenStatusCheckSample_Runs()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
+        await using var provider = services.BuildServiceProvider();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var verificationKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-1" },
+            ecdsa
+        );
+        var (listToken, token) = await IssueCwtTokensAsync(
+            provider,
+            signingKey,
+            CancellationToken.None
+        );
+        var resolver = new MyStatusListResolver(
+            new Dictionary<string, byte[]> { [ListUri] = listToken }
+        );
+        var validator = provider.GetRequiredService<ICwtValidator>();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteCwtTokenStatusCheck
+        var listParameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidationKeys = [verificationKey],
+            ValidIssuers = ["https://issuer.example"],
+            TokenType = StatusListToken.CwtMediaType,
+        };
+
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+            ValidationKeys = [verificationKey],
+            ValidIssuers = ["https://issuer.example"],
+            TokenStatusCheck = new CwtTokenStatusCheck(resolver, listParameters),
+        };
+
+        var result = await validator.ValidateAsync(token, parameters, cancellationToken);
+        var refusedAsSuspended =
+            !result.IsValid
+            && result.FailureCode == CwtValidationFailureCodes.TokenSuspended;
+        // end-snippet
+
+        Assert.True(refusedAsSuspended);
     }
 }

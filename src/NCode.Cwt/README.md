@@ -13,7 +13,8 @@ A second party countersigns a token with an RFC 9338 countersignature, carried i
 validator whose policy names the countersigners refuses a token that none of them countersigned.
 
 `AddCwtLibrary()` also registers `ICwtStatusListTokenService`, which issues and reads a Token Status List's token in CWT
-form, typed `application/statuslist+cwt`.
+form, typed `application/statuslist+cwt`, and the validator checks a token's own status in such a list when its
+parameters set `TokenStatusCheck`.
 
 ## Registration
 

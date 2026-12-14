@@ -13,6 +13,16 @@ namespace NCode.Jwt.Profiles;
 internal static class TokenProfileArguments
 {
     /// <summary>
+    /// The message of the exception thrown when no audience is given.
+    /// </summary>
+    private const string NoAudienceMessage = "No audience is given.";
+
+    /// <summary>
+    /// The message of the exception thrown when an audience is <see langword="null"/> or empty.
+    /// </summary>
+    private const string EmptyAudienceMessage = "An audience is null or empty.";
+
+    /// <summary>
     /// Throws when <paramref name="parameters"/> states no signature algorithm.
     /// </summary>
     /// <param name="parameters">The <see cref="JwtValidationParameters"/> a profile adds its requirements to.</param>
@@ -45,11 +55,7 @@ internal static class TokenProfileArguments
         ArgumentNullException.ThrowIfNull(validAudiences);
 
         string[] audiences = [.. validAudiences];
-        if (audiences.Length == 0)
-            throw new ArgumentException("No audience is given.", nameof(validAudiences));
-
-        if (audiences.Any(string.IsNullOrEmpty))
-            throw new ArgumentException("An audience is null or empty.", nameof(validAudiences));
+        ThrowIfNoneOrAnyEmpty(audiences, nameof(validAudiences));
 
         return audiences;
     }
@@ -61,15 +67,26 @@ internal static class TokenProfileArguments
     /// <exception cref="ArgumentException">
     /// <paramref name="audience"/> is empty or holds a <see langword="null"/> or empty audience.
     /// </exception>
-    public static void ThrowIfAnyAudienceIsEmpty(StringValues audience)
-    {
-        if (audience.Count == 0)
-            throw new ArgumentException("No audience is given.", nameof(audience));
+    public static void ThrowIfAnyAudienceIsEmpty(StringValues audience) =>
+        ThrowIfNoneOrAnyEmpty(audience, nameof(audience));
 
-        foreach (var value in audience)
+    /// <summary>
+    /// Checks that <paramref name="audiences"/> holds an audience, none of them <see langword="null"/> or empty.
+    /// </summary>
+    /// <param name="audiences">The audiences to check.</param>
+    /// <param name="paramName">The name of the parameter that holds them, which the exception names.</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="audiences"/> is empty or holds a <see langword="null"/> or empty audience.
+    /// </exception>
+    private static void ThrowIfNoneOrAnyEmpty(IReadOnlyList<string?> audiences, string paramName)
+    {
+        if (audiences.Count == 0)
+            throw new ArgumentException(NoAudienceMessage, paramName);
+
+        foreach (var audience in audiences)
         {
-            if (string.IsNullOrEmpty(value))
-                throw new ArgumentException("An audience is null or empty.", nameof(audience));
+            if (string.IsNullOrEmpty(audience))
+                throw new ArgumentException(EmptyAudienceMessage, paramName);
         }
     }
 }

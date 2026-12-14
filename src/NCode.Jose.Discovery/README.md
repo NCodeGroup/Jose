@@ -6,9 +6,10 @@
 
 Remote JSON Web Key Sets and provider metadata for NCode.Jose: a source fetches a `jwks_uri` over HTTPS, caches its
 public keys, refreshes when a token names a key it lacks, and gives the JWT validator its keys; a provider metadata
-source reads an issuer's OAuth 2.0 or OpenID Connect metadata and resolves a token's keys from the `jwks_uri` of the
-issuer it names. A fetch refuses `http`, every redirect, a link-local address, a loopback or private address unless
-the source allows the private network, an oversized body and a body that is not the document it asks for.
+source reads an issuer's OAuth 2.0, OpenID Connect or JWT VC Issuer metadata and resolves a token's keys from the
+`jwks_uri`, or the `jwks` JWT VC Issuer Metadata holds, of the issuer it names. A fetch refuses `http`, every redirect,
+a link-local address, a loopback or private address unless the source allows the private network, an oversized body
+and a body that is not the document it asks for.
 
 ## Registration
 
@@ -53,8 +54,9 @@ jose.AddDiscoveryLibrary()
 ```
 <!-- endSnippet -->
 
-`UseProviderMetadataSources` resolves a token's keys from the `jwks_uri` of the configured issuer its `iss` names, and
-fails any other token with `invalid_issuer` before a request.
+`UseProviderMetadataSources` resolves a token's keys from the `jwks_uri`, or the `jwks` a source of the kind
+`ProviderMetadataKinds.JwtVcIssuer` reads, of the configured issuer its `iss` names, and fails any other token with
+`invalid_issuer` before a request.
 
 <!-- snippet: DiscoveryProviderValidation -->
 ```cs
@@ -78,5 +80,7 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES25
   the transport policy and the cache.
 - [ADR-1618](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md):
   provider metadata, used only when its issuer is the one configured, and keys by issuer.
+- [ADR-1652](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md):
+  JWT VC Issuer Metadata, whose keys are its `jwks` or its `jwks_uri`.
 - NCode.Jose is pre-release: its API changes without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

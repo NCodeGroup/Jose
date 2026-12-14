@@ -56,6 +56,7 @@ public sealed class IntrospectionResponseBuilderTests
         new(StringComparer.Ordinal) { ["active"] = true, ["scope"] = "orders.read" };
 
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        IReadOnlyDictionary<string, object> tokenIntrospection,
         CancellationToken cancellationToken
     )
     {
@@ -66,7 +67,7 @@ public sealed class IntrospectionResponseBuilderTests
             Issuer,
             Audience,
             UtcNow,
-            CreateResponse()
+            tokenIntrospection
         );
         var token = await provider
             .GetRequiredService<IJwtEncoder>()
@@ -137,7 +138,7 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_ValidatesUnderTheIntrospectionResponseProfile()
     {
-        var result = await IssueAndValidateAsync(CancellationToken.None);
+        var result = await IssueAndValidateAsync(CreateResponse(), CancellationToken.None);
 
         Assert.True(result.IsValid, result.Exception?.Message);
     }
@@ -145,7 +146,7 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_WritesTheResponseAsAJsonObject()
     {
-        var result = await IssueAndValidateAsync(CancellationToken.None);
+        var result = await IssueAndValidateAsync(CreateResponse(), CancellationToken.None);
 
         Assert.True(result.IsValid, result.Exception?.Message);
         Assert.True(
@@ -161,10 +162,29 @@ public sealed class IntrospectionResponseBuilderTests
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_WritesNoExp()
     {
-        var result = await IssueAndValidateAsync(CancellationToken.None);
+        var result = await IssueAndValidateAsync(CreateResponse(), CancellationToken.None);
 
         Assert.True(result.IsValid, result.Exception?.Message);
         Assert.False(result.DecodedJwt.Payload.TryGetProperty("exp", out _));
+    }
+
+    [Fact]
+    public async Task Build_WhenTheResponseIsInactive_WritesOnlyAnActiveMemberThatIsFalse()
+    {
+        var response = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["active"] = false,
+        };
+
+        var result = await IssueAndValidateAsync(response, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+        Assert.True(
+            result.DecodedJwt.Payload.TryGetProperty("token_introspection", out var introspection)
+        );
+        var member = Assert.Single(introspection.EnumerateObject());
+        Assert.Equal("active", member.Name);
+        Assert.Equal(JsonValueKind.False, member.Value.ValueKind);
     }
 
     #endregion

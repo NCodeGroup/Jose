@@ -117,6 +117,26 @@ public class DPoPProofHandlerTests
     }
 
     [Fact]
+    public async Task SendAsync_WhenTheUriHasUserInfo_SendsAProofWithoutIt()
+    {
+        await using var services = DPoPTestServices.CreateProvider();
+        var store = new DPoPNonceStore();
+        using var inner = new FakeInnerHandler();
+        using var answer = Answer(HttpStatusCode.OK);
+        inner.Enqueue(answer);
+        using var invoker = CreateInvoker(services, store, inner);
+        using var request = CreateRequest(HttpMethod.Get, "https://user:pass@api.example/orders");
+
+        await invoker.SendAsync(request, CancellationToken.None);
+
+        var sent = Assert.Single(inner.Requests);
+        var proof = Assert.Single(sent.Proofs);
+        var payload = DPoPTestServices.ReadPayload(proof);
+        Assert.Equal(OrdersUri, payload.GetProperty(JoseClaimNames.Payload.Htu).GetString());
+        DPoPTestServices.ValidateProof(services, proof, "GET", OrdersUri);
+    }
+
+    [Fact]
     public async Task SendAsync_WhenTheAuthorizationIsDPoP_BindsTheProofToTheToken()
     {
         await using var services = DPoPTestServices.CreateProvider();

@@ -21,7 +21,7 @@ Send an access token bound to the key with the `DPoP` scheme. The handler hashes
 ```cs snippet=SiteDPoPRequest
 ```
 
-Each proof carries the request's method, its URI without the query and fragment, a fresh `jti` and the time. A request without a `DPoP` access token, such as a token request, gets a proof without `ath`.
+Each proof carries the request's method, its URI without its userinfo, query and fragment, a fresh `jti` and the time. A request without a `DPoP` access token, such as a token request, gets a proof without `ath`.
 
 ## Answer a nonce challenge
 

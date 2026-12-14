@@ -29,7 +29,8 @@ public sealed class DPoPProofValidationParameters
     public required IReadOnlyCollection<string> AllowedAlgorithms { get; init; }
 
     /// <summary>
-    /// Gets how far the proof's <c>iat</c> claim may lie from the current time, in either direction.
+    /// Gets how far the proof's <c>iat</c> claim may lie from the current time, in either direction. It must not be
+    /// negative: a negative lifetime is refused with an <see cref="ArgumentException"/> before the proof is read.
     /// </summary>
     public required TimeSpan Lifetime { get; init; }
 

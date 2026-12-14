@@ -1,6 +1,6 @@
 # 1588. The JWT validator refuses a negative clock skew, as every other validator in the product does
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1659)
 - **Date:** 2026-12-06
 - **Deciders:** NCode Group
 

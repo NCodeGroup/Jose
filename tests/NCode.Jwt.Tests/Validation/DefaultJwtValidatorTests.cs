@@ -435,6 +435,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     [InlineData("parameters")]
     [InlineData("token lifetime requirement")]
     [InlineData("certificate lifetime requirement")]
+    [InlineData("authentication time requirement")]
     public async Task ValidateAsync_WhenAClockSkewIsNegative_ThrowsNamingTheRule(string source)
     {
         var token = await EncodeTokenAsync(
@@ -450,6 +451,10 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                 x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
             "certificate lifetime requirement" => x =>
                 x.Requirements.Add(new CertificateLifetimeRequirement(negative)),
+            "authentication time requirement" => x =>
+                x.Requirements.Add(
+                    new AuthenticationTimeRequirement(TimeSpan.FromMinutes(5), negative)
+                ),
             _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
         };
 
@@ -459,6 +464,55 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         Assert.StartsWith("The clock skew must not be negative", exception.Message);
         Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheAuthenticationTimeClockSkewIsZero_ReadsTheToken()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                x.UseValidationKeys([SigningKey]);
+                x.Requirements.Add(
+                    new AuthenticationTimeRequirement(TimeSpan.FromMinutes(5), TimeSpan.Zero)
+                );
+            },
+            CancellationToken.None
+        );
+
+        // The token carries no auth_time, so a result that names it shows the zero skew was accepted.
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthTime, result.FailureCode);
+    }
+
+    [Fact]
+    public void ValidateAsync_WhenARequirementTypeHasAClockSkew_ChecksIt()
+    {
+        var types = typeof(IJwtValidationRequirement)
+            .Assembly.GetExportedTypes()
+            .Where(type =>
+                typeof(IJwtValidationRequirement).IsAssignableFrom(type)
+                && type.GetProperty(nameof(TokenLifetimeRequirement.ClockSkew))?.PropertyType
+                    == typeof(TimeSpan)
+            )
+            .Select(type => type.Name)
+            .Order(StringComparer.Ordinal);
+
+        // CheckClockSkew names these three; a requirement type with a ClockSkew added later fails here until it does.
+        Assert.Equal(
+            [
+                nameof(AuthenticationTimeRequirement),
+                nameof(CertificateLifetimeRequirement),
+                nameof(TokenLifetimeRequirement),
+            ],
+            types
+        );
     }
 
     [Theory]

@@ -16,7 +16,7 @@ namespace NCode.Jose;
 /// encrypted to the public half as a compact JWE (<c>A256GCM</c>). An ML-KEM key decapsulates a ciphertext that is
 /// encapsulated to the public half, and the service must return the same shared secret.
 /// </summary>
-// See ADR-1578 decision 3 and ADR-1604 decision 7.
+// See ADR-1578 decision 3, and ADR-1604 decision 7 in NCodeGroup/Secrets.
 [PublicAPI]
 public interface IRemoteKeyProver
 {

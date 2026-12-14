@@ -58,7 +58,10 @@ public sealed class SecurityEventTokenBuilder
         if (events.Count == 0)
             throw new ArgumentException("No event is given.", nameof(events));
 
-        var copy = new Dictionary<string, FrozenDictionary<string, object>>(StringComparer.Ordinal);
+        var copy = new Dictionary<string, FrozenDictionary<string, object>>(
+            events.Count,
+            StringComparer.Ordinal
+        );
         foreach (var (eventType, members) in events)
         {
             if (string.IsNullOrEmpty(eventType))
@@ -197,7 +200,8 @@ public sealed class SecurityEventTokenBuilder
     /// </exception>
     public JwtEncodingParameters Build()
     {
-        ThrowIfInvalid();
+        var subjectIdentifier = CopySubjectIdentifier();
+        ThrowIfInvalid(subjectIdentifier);
 
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
         var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
@@ -208,11 +212,8 @@ public sealed class SecurityEventTokenBuilder
         if (Subject is not null)
             claims[JoseClaimNames.Payload.Sub] = Subject;
 
-        if (SubjectIdentifier is { } subjectIdentifier)
-            claims[JoseClaimNames.Payload.SubId] = new Dictionary<string, object>(
-                subjectIdentifier,
-                StringComparer.Ordinal
-            );
+        if (subjectIdentifier is not null)
+            claims[JoseClaimNames.Payload.SubId] = subjectIdentifier;
 
         if (TransactionId is not null)
             claims[JoseClaimNames.Payload.Txn] = TransactionId;
@@ -235,13 +236,24 @@ public sealed class SecurityEventTokenBuilder
     }
 
     /// <summary>
+    /// Copies <see cref="SubjectIdentifier"/> once, so that <see cref="Build"/> checks the members it writes.
+    /// </summary>
+    /// <returns>An ordinal dictionary of the members, or <see langword="null"/> when no subject identifier is set.</returns>
+    private Dictionary<string, object>? CopySubjectIdentifier() =>
+        SubjectIdentifier is null
+            ? null
+            : new Dictionary<string, object>(SubjectIdentifier, StringComparer.Ordinal);
+
+    /// <summary>
     /// Checks the optional values that <see cref="Build"/> writes.
     /// </summary>
+    /// <param name="subjectIdentifier">The copy of <see cref="SubjectIdentifier"/> that <see cref="Build"/> writes, or
+    /// <see langword="null"/> for none.</param>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Subject"/> or <see cref="TransactionId"/> is empty, <see cref="SubjectIdentifier"/> has no non-empty
     /// string <c>format</c> member, or <see cref="Expires"/> is not after <see cref="IssuedAt"/>.
     /// </exception>
-    private void ThrowIfInvalid()
+    private void ThrowIfInvalid(Dictionary<string, object>? subjectIdentifier)
     {
         if (Subject is { Length: 0 })
             throw new InvalidOperationException("The subject is empty.");
@@ -249,10 +261,7 @@ public sealed class SecurityEventTokenBuilder
         if (TransactionId is { Length: 0 })
             throw new InvalidOperationException("The transaction identifier is empty.");
 
-        if (
-            SubjectIdentifier is { } subjectIdentifier
-            && !SubjectIdentifierFormat.IsPresent(subjectIdentifier)
-        )
+        if (subjectIdentifier is not null && !SubjectIdentifierFormat.IsPresent(subjectIdentifier))
             throw new InvalidOperationException(
                 "The subject identifier has no non-empty string 'format' member."
             );
@@ -267,7 +276,7 @@ public sealed class SecurityEventTokenBuilder
     /// <returns>An ordinal dictionary of the events, each an ordinal dictionary of its members.</returns>
     private Dictionary<string, object> CreateEventsClaim()
     {
-        var eventsClaim = new Dictionary<string, object>(StringComparer.Ordinal);
+        var eventsClaim = new Dictionary<string, object>(Events.Count, StringComparer.Ordinal);
         foreach (var (eventType, members) in Events)
         {
             eventsClaim[eventType] = new Dictionary<string, object>(

@@ -74,5 +74,15 @@ public sealed class TrustedAudienceRequirementHandlerTests
         Assert.Equal(JwtValidationFailureCodes.InvalidAudience, context.FailureCode);
     }
 
+    [Fact]
+    public async Task HandleRequirementAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        var cancellationToken = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await HandleAsync("""{"aud":"s6BhdRkqt3"}""", cancellationToken)
+        );
+    }
+
     #endregion
 }

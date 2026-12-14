@@ -83,5 +83,45 @@ public sealed class AuthenticationTimeRequirementHandlerTests
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
     }
 
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheAuthTimeIsExactlyTheMaxAgePlusTheClockSkewAgo_Succeeds()
+    {
+        var context = await HandleAsync(
+            AuthTimeAgo(TimeSpan.FromSeconds(660)),
+            CancellationToken.None
+        );
+
+        Assert.True(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheAuthTimeIsOneSecondPastTheMaxAgePlusTheClockSkew_FailsWithInvalidAuthTime()
+    {
+        var context = await HandleAsync(
+            AuthTimeAgo(TimeSpan.FromSeconds(661)),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthTime, context.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheAuthTimeIsNull_FailsWithInvalidAuthTime()
+    {
+        var context = await HandleAsync("""{"auth_time":null}""", CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthTime, context.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        var cancellationToken = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await HandleAsync(AuthTimeAgo(TimeSpan.FromMinutes(5)), cancellationToken)
+        );
+    }
+
     #endregion
 }

@@ -60,5 +60,23 @@ public sealed class AuthorizedPartyRequirementHandlerTests
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
     }
 
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheAzpIsNull_FailsWithInvalidClaim()
+    {
+        var context = await HandleAsync("""{"azp":null}""", CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        var cancellationToken = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await HandleAsync("""{"azp":"s6BhdRkqt3"}""", cancellationToken)
+        );
+    }
+
     #endregion
 }

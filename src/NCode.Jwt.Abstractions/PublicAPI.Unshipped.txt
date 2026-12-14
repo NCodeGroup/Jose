@@ -11,6 +11,12 @@
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseDecryptionKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseValidationKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Jose.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>!>
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAccessTokenHash = "invalid_at_hash" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAcr = "invalid_acr" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAuthorizedParty = "invalid_authorized_party" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAuthTime = "invalid_auth_time" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidCodeHash = "invalid_c_hash" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidNonce = "invalid_nonce" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.MissingRequiredClaim = "missing_required_claim" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.ReplayCacheUnavailable = "replay_cache_unavailable" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.TokenReplayed = "token_replayed" -> string!

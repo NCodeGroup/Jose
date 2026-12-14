@@ -109,6 +109,9 @@ public partial class ApiMapTests
             ["NCode.Jose.Discovery.ProviderMetadataKinds"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceOptions"] = ProviderPage,
             ["NCode.Jose.Discovery.ProviderMetadataSourceRegistration"] = ProviderPage,
+            ["NCode.Jose.Discovery.StatusListTokenResolverOptions"] = StatusListsPage,
+            ["NCode.Jose.Discovery.StatusListTokenResolverRegistration"] =
+                StatusListsPage,
             ["NCode.Jose.JoseTelemetry"] = TelemetryPage,
             ["NCode.Jose.Replay.IReplayCache"] = JwtPage,
             ["NCode.Jose.Replay.MemoryReplayCacheOptions"] = JwtPage,

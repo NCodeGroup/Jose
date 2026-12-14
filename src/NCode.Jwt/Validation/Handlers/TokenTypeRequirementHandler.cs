@@ -32,6 +32,13 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
             || string.IsNullOrEmpty(tokenType)
         )
         {
+            // See ADR-1645 decision 2: a profile whose specification permits an untyped token accepts one.
+            if (!requirement.RequireTokenType)
+            {
+                context.Succeed(requirement);
+                return ValueTask.CompletedTask;
+            }
+
             context.Fail(
                 JwtValidationFailureCodes.InvalidTokenType,
                 "The 'typ' header parameter is missing."

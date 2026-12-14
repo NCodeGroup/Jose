@@ -10,6 +10,9 @@ assertions and certificate lifetimes. A token is accepted only as a signed token
 key, type and lifetime policy. A token signs and verifies with post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and
 `ML-DSA-87`, FIPS 204, RFC 9964) as with RSA, ECDSA and HMAC, wherever the platform supports ML-DSA.
 
+Its handlers judge every requirement the token profiles of `NCode.Jwt.Abstractions` add, so `AddJwtLibrary()` is all a
+host registers to validate a JWT access token or a JWT introspection response.
+
 ## Registration
 
 `builder.AddJwtLibrary()` extends the `IServiceBuilder<JoseLibrary>` that `AddJoseLibrary()` returns, registers

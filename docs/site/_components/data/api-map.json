@@ -3959,7 +3959,7 @@
         "namespace NCode.Cwt.Validation;",
         "public sealed class CwtValidationParameters"
       ],
-      "summary": "States the whole policy a CBOR Web Token (CWT) is validated under. Nothing is unrestricted by default: the algorithm and issuer lists must name what is accepted, the keys are given explicitly, and a token that carries an audience is refused unless the caller names its audiences.",
+      "summary": "States the whole policy a CBOR Web Token (CWT) is validated under. Nothing is unrestricted by default: the algorithm and issuer lists must name what is accepted, the keys are given explicitly, and a token that carries an audience is refused unless the caller names its audiences. Each collection is copied when it is set, and one that isn't nullable refuses `null`, so a change the caller makes to its own collection afterwards changes nothing the validator checks or applies.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
     },

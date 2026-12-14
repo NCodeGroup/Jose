@@ -96,6 +96,21 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    /// Waits until the stub has received the given number of requests, so a test knows a fetch is in flight.
+    /// </summary>
+    /// <param name="count">The number of requests to wait for.</param>
+    /// <param name="cancellationToken">The token that stops the wait; it also ends after 10 seconds.</param>
+    private async ValueTask WaitForRequestsAsync(int count, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        while (Stub.Requests.Count < count)
+        {
+            await Task.Delay(5, timeout.Token);
+        }
+    }
+
     #region GetTokenAsync Tests
 
     [Fact]
@@ -109,6 +124,47 @@ public class StatusListTokenSourceTests : IAsyncLifetime
 
         Assert.Equal(LongTtlToken, first.ToArray());
         Assert.Equal(LongTtlToken, second.ToArray());
+        Assert.Single(Stub.Requests);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenCallersWaitForTheSameFetch_SendsOneRequest()
+    {
+        var release = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Stub.Enqueue((_, _) => release.Task);
+        var source = CreateSource();
+
+        var first = source.GetTokenAsync(CancellationToken.None).AsTask();
+        await WaitForRequestsAsync(1, CancellationToken.None);
+        var second = source.GetTokenAsync(CancellationToken.None).AsTask();
+        release.SetResult(Token(LongTtlToken));
+        var tokens = await Task.WhenAll(first, second);
+
+        Assert.Equal(LongTtlToken, tokens[0].ToArray());
+        Assert.Equal(LongTtlToken, tokens[1].ToArray());
+        Assert.Single(Stub.Requests);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenACallerCancels_ThrowsAndTheSharedFetchStillFillsTheCache()
+    {
+        var release = new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Stub.Enqueue((_, _) => release.Task);
+        var source = CreateSource();
+        using var cancellation = new CancellationTokenSource();
+        var canceled = source.GetTokenAsync(cancellation.Token).AsTask();
+        await WaitForRequestsAsync(1, CancellationToken.None);
+
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled);
+        release.SetResult(Token(LongTtlToken));
+        var token = await source.GetTokenAsync(CancellationToken.None);
+
+        Assert.Equal(LongTtlToken, token.ToArray());
         Assert.Single(Stub.Requests);
     }
 

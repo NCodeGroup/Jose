@@ -93,6 +93,38 @@ public class DefaultStatusListTokenResolverTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task ResolveAsync_WhenTheUriIsNullOrEmpty_ThrowsArgumentException(string? uri)
+    {
+        var resolver = CreateResolver();
+
+        var exception = await Assert.ThrowsAnyAsync<ArgumentException>(async () =>
+            await resolver.ResolveAsync(uri!, StatusListToken.JwtMediaType, CancellationToken.None)
+        );
+
+        Assert.Equal("uri", exception.ParamName);
+        Assert.Empty(Stub.Requests);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_WhenTheMediaTypeIsNull_ThrowsArgumentNullException()
+    {
+        var resolver = CreateResolver();
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await resolver.ResolveAsync(
+                "https://issuer.example/statuslists/1",
+                null!,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("mediaType", exception.ParamName);
+        Assert.Empty(Stub.Requests);
+    }
+
+    [Theory]
     [InlineData("http://issuer.example/statuslists/1")]
     [InlineData("https://user@issuer.example/statuslists/1")]
     [InlineData("/statuslists/1")]

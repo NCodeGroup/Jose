@@ -3,7 +3,9 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
+using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.Discovery.Transport;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Discovery.Providers;
 
@@ -21,12 +23,22 @@ internal static class ProviderMetadataReader
     /// <param name="document">The parsed metadata document.</param>
     /// <param name="address">The address the document was fetched from, for messages.</param>
     /// <param name="issuer">The configured issuer, which the document's <c>issuer</c> must equal.</param>
+    /// <param name="kind">The kind of the metadata, one of the <see cref="ProviderMetadataKinds"/>, which says whether
+    /// the document's <c>jwks</c> is read.</param>
+    /// <param name="keySetReader">The reader that screens and imports the keys of a <c>jwks</c>.</param>
     /// <returns>The typed metadata.</returns>
     /// <exception cref="DiscoveryException">
-    /// The document is not a JSON object, has no <c>issuer</c> string, names another issuer, or has a typed member of
-    /// another JSON type or an address that is not an absolute <c>https</c> address.
+    /// The document is not a JSON object, has no <c>issuer</c> string, names another issuer, has a typed member of
+    /// another JSON type or an address that is not an absolute <c>https</c> address, or, for JWT VC Issuer Metadata,
+    /// holds both or neither of <c>jwks_uri</c> and <c>jwks</c> or a <c>jwks</c> the key set reader refuses.
     /// </exception>
-    public static ProviderMetadata Read(JsonElement document, Uri address, string issuer)
+    public static ProviderMetadata Read(
+        JsonElement document,
+        Uri address,
+        string issuer,
+        string kind,
+        JsonWebKeySetReader keySetReader
+    )
     {
         if (document.ValueKind != JsonValueKind.Object)
         {
@@ -61,11 +73,18 @@ internal static class ProviderMetadataReader
             );
         }
 
+        // A JWT VC Issuer Metadata document holds exactly one of jwks_uri and jwks (draft-ietf-oauth-sd-jwt-vc-28
+        // §4.2), and a jwks is screened and imported as a fetched key set is. See ADR-1652 decision 2.
+        var jwks = string.Equals(kind, ProviderMetadataKinds.JwtVcIssuer, StringComparison.Ordinal)
+            ? ReadJwks(document, address, keySetReader)
+            : null;
+
         return new ProviderMetadata
         {
             Issuer = issuer,
             Document = document,
             JwksUri = ReadAddress(document, "jwks_uri", address),
+            Jwks = jwks,
             AuthorizationEndpoint = ReadAddress(document, "authorization_endpoint", address),
             TokenEndpoint = ReadAddress(document, "token_endpoint", address),
             UserInfoEndpoint = ReadAddress(document, "userinfo_endpoint", address),
@@ -114,6 +133,46 @@ internal static class ProviderMetadataReader
                 address
             ),
         };
+    }
+
+    /// <summary>
+    /// Reads the <c>jwks</c> of a JWT VC Issuer Metadata document, which holds exactly one of <c>jwks_uri</c> and
+    /// <c>jwks</c>.
+    /// </summary>
+    /// <param name="document">The metadata document.</param>
+    /// <param name="address">The address the document was fetched from, for messages.</param>
+    /// <param name="keySetReader">The reader that screens and imports the keys.</param>
+    /// <returns>The importable public keys of the <c>jwks</c>, or <see langword="null"/> when the document holds a
+    /// <c>jwks_uri</c> instead.</returns>
+    /// <exception cref="DiscoveryException">The document holds both or neither member, or the <c>jwks</c> is not a key
+    /// set the reader accepts.</exception>
+    private static IReadOnlyCollection<SecretKey>? ReadJwks(
+        JsonElement document,
+        Uri address,
+        JsonWebKeySetReader keySetReader
+    )
+    {
+        var hasJwksUri = document.TryGetProperty("jwks_uri", out _);
+        var hasJwks = document.TryGetProperty("jwks", out var jwks);
+        if (hasJwksUri && hasJwks)
+        {
+            throw CreateFailure(
+                address,
+                "holds both 'jwks_uri' and 'jwks'",
+                DiscoveryFailureCodes.DocumentInvalid
+            );
+        }
+
+        if (!hasJwksUri && !hasJwks)
+        {
+            throw CreateFailure(
+                address,
+                "holds neither 'jwks_uri' nor 'jwks'",
+                DiscoveryFailureCodes.DocumentInvalid
+            );
+        }
+
+        return hasJwksUri ? null : keySetReader.Read(jwks, address);
     }
 
     /// <summary>

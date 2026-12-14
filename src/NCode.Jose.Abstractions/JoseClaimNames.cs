@@ -263,6 +263,13 @@ public static class JoseClaimNames
         public const string Address = "address";
 
         /// <summary>
+        /// Contains a constant with the value: <c>aka_vcts</c>, the further types of an SD-JWT-based Verifiable
+        /// Credential beside its <c>vct</c>.
+        /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-28#section-2.2.2.2
+        /// </summary>
+        public const string AkaVcts = "aka_vcts";
+
+        /// <summary>
         /// Contains a constant with the value: <c>amr</c> http://openid.net/specs/openid-connect-core-1_0.html#IDToken
         /// </summary>
         public const string Amr = "amr";

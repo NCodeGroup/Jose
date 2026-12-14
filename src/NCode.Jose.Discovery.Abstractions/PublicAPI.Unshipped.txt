@@ -7,6 +7,7 @@ const NCode.Jose.Discovery.DiscoveryFailureCodes.IssuerMismatch = "issuer_mismat
 const NCode.Jose.Discovery.DiscoveryFailureCodes.PrivateKeyRefused = "private_key_refused" -> string!
 const NCode.Jose.Discovery.DiscoveryFailureCodes.RedirectRefused = "redirect_refused" -> string!
 const NCode.Jose.Discovery.DiscoveryFailureCodes.ResponseTooLarge = "response_too_large" -> string!
+const NCode.Jose.Discovery.ProviderMetadataKinds.JwtVcIssuer = "jwt-vc-issuer" -> string!
 const NCode.Jose.Discovery.ProviderMetadataKinds.OAuthAuthorizationServer = "oauth-authorization-server" -> string!
 const NCode.Jose.Discovery.ProviderMetadataKinds.OpenIdConfiguration = "openid-configuration" -> string!
 NCode.Jose.Discovery.DiscoveryException
@@ -71,6 +72,8 @@ NCode.Jose.Discovery.ProviderMetadata.IntrospectionEndpoint.get -> System.Uri?
 NCode.Jose.Discovery.ProviderMetadata.IntrospectionEndpoint.init -> void
 NCode.Jose.Discovery.ProviderMetadata.Issuer.get -> string!
 NCode.Jose.Discovery.ProviderMetadata.Issuer.init -> void
+NCode.Jose.Discovery.ProviderMetadata.Jwks.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
+NCode.Jose.Discovery.ProviderMetadata.Jwks.init -> void
 NCode.Jose.Discovery.ProviderMetadata.JwksUri.get -> System.Uri?
 NCode.Jose.Discovery.ProviderMetadata.JwksUri.init -> void
 NCode.Jose.Discovery.ProviderMetadata.ProviderMetadata() -> void

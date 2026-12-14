@@ -137,7 +137,7 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 ### SD-JWT
 
-[Selective disclosure](https://jose.ncode.io/guides/sd-jwt/): issue an SD-JWT, present some of its claims, and verify the presentation.
+[Selective disclosure](https://jose.ncode.io/guides/sd-jwt/): issue an SD-JWT, present some of its claims, and verify the presentation, also as an SD-JWT VC whose issuer key comes from its `x5c` certificate chain or its JWT VC Issuer Metadata.
 
 ### Token status lists
 

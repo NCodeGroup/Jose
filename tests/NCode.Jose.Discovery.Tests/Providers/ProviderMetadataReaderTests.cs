@@ -2,24 +2,73 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.Discovery.Providers;
+using NCode.Jose.JsonWebKeys;
+using NCode.Secrets;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Discovery.Tests.Providers;
 
 /// <summary>
 /// Provides unit tests for the <see cref="ProviderMetadataReader"/> class.
 /// </summary>
-public class ProviderMetadataReaderTests
+public class ProviderMetadataReaderTests : IAsyncLifetime
 {
     private const string Issuer = "https://issuer.example";
 
     private static Uri Address { get; } =
         new("https://issuer.example/.well-known/openid-configuration");
 
-    private static ProviderMetadata Read(string json)
+    private ServiceProvider Services { get; }
+    private JsonWebKeySetReader KeySetReader { get; }
+
+    public ProviderMetadataReaderTests()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddLogging();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        Services = serviceCollection.BuildServiceProvider();
+
+        var projectionCatalog = Services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var keyTypeCatalog = Services.GetRequiredService<ISecretKeyTypeCatalog>();
+        KeySetReader = new JsonWebKeySetReader(
+            projectionCatalog,
+            keyTypeCatalog,
+            NullLogger<JsonWebKeySetReader>.Instance
+        );
+    }
+
+    /// <inheritdoc />
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync()
+    {
+        await Services.DisposeAsync();
+    }
+
+    private ProviderMetadata Read(string json) =>
+        Read(json, ProviderMetadataKinds.OpenIdConfiguration);
+
+    private ProviderMetadata Read(string json, string kind)
     {
         var document = JsonElement.Parse(json);
-        return ProviderMetadataReader.Read(document, Address, Issuer);
+        return ProviderMetadataReader.Read(document, Address, Issuer, kind, KeySetReader);
+    }
+
+    /// <summary>
+    /// Writes a JWT VC Issuer Metadata document whose <c>jwks</c> holds one signing key.
+    /// </summary>
+    /// <param name="keyId">The key identifier of the key.</param>
+    /// <returns>The JSON document.</returns>
+    private string CreateJwtVcIssuerDocument(string keyId)
+    {
+        var key = DiscoveryTestKeys.CreateSigningKey(Services, keyId);
+        var keySet = DiscoveryTestKeys.CreateKeySet(Services, key);
+        return $$"""{"issuer":"https://issuer.example","jwks":{{keySet}}}""";
     }
 
     #region Read Tests
@@ -203,6 +252,71 @@ public class ProviderMetadataReaderTests
 
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
         Assert.Contains("'jwks_uri'", exception.Message);
+    }
+
+    [Fact]
+    public void Read_WhenTheKindIsJwtVcIssuer_ReadsTheKeysOfItsJwks()
+    {
+        var json = CreateJwtVcIssuerDocument("key-1");
+
+        var metadata = Read(json, ProviderMetadataKinds.JwtVcIssuer);
+
+        var jwks = metadata.Jwks;
+        Assert.NotNull(jwks);
+        var key = Assert.Single(jwks);
+        Assert.Equal("key-1", key.Metadata.KeyId);
+        Assert.Null(metadata.JwksUri);
+    }
+
+    [Fact]
+    public void Read_WhenTheKindIsJwtVcIssuerAndTheDocumentNamesAJwksUri_LeavesJwksNull()
+    {
+        const string json =
+            """{"issuer":"https://issuer.example","jwks_uri":"https://keys.example/jwks"}""";
+
+        var metadata = Read(json, ProviderMetadataKinds.JwtVcIssuer);
+
+        Assert.Null(metadata.Jwks);
+        Assert.Equal("https://keys.example/jwks", metadata.JwksUri?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("""{"issuer":"https://issuer.example"}""")]
+    [InlineData(
+        """{"issuer":"https://issuer.example","jwks_uri":"https://keys.example/jwks","jwks":{"keys":[]}}"""
+    )]
+    [InlineData("""{"issuer":"https://issuer.example","jwks":42}""")]
+    [InlineData("""{"issuer":"https://issuer.example","jwks":{"keys":{}}}""")]
+    public void Read_WhenAJwtVcIssuerDocumentHoldsNoSingleKeySet_ThrowsDocumentInvalid(string json)
+    {
+        var exception = Assert.Throws<DiscoveryException>(() =>
+            Read(json, ProviderMetadataKinds.JwtVcIssuer)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+    }
+
+    [Fact]
+    public void Read_WhenAJwtVcIssuerJwksCarriesAPrivateMember_ThrowsPrivateKeyRefused()
+    {
+        var json = CreateJwtVcIssuerDocument("key-1")
+            .Replace("\"kty\":", "\"d\":\"AAAA\",\"kty\":");
+
+        var exception = Assert.Throws<DiscoveryException>(() =>
+            Read(json, ProviderMetadataKinds.JwtVcIssuer)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
+    }
+
+    [Fact]
+    public void Read_WhenTheKindIsOpenIdConfiguration_LeavesJwksNull()
+    {
+        var json = CreateJwtVcIssuerDocument("key-1");
+
+        var metadata = Read(json, ProviderMetadataKinds.OpenIdConfiguration);
+
+        Assert.Null(metadata.Jwks);
     }
 
     #endregion

@@ -24,8 +24,8 @@ public static class AuthorizationResponseProfileExtensions
         /// <see cref="JwtValidationFailureCodes.InvalidTokenType"/>; the <c>iss</c> claim is
         /// <paramref name="issuer"/>, or the token fails with <see cref="JwtValidationFailureCodes.InvalidIssuer"/>;
         /// the <c>aud</c> claim holds <paramref name="clientId"/> and nothing else, or the token fails with
-        /// <see cref="JwtValidationFailureCodes.InvalidAudience"/>; and the token has an <c>exp</c> claim, which is
-        /// missing at <see cref="JwtValidationFailureCodes.InvalidLifetime"/>, and has not passed, or the token fails
+        /// <see cref="JwtValidationFailureCodes.InvalidAudience"/>; and the token has an <c>exp</c> claim, or it fails
+        /// with <see cref="JwtValidationFailureCodes.InvalidLifetime"/>, and that time has not passed, or it fails
         /// with <see cref="JwtValidationFailureCodes.Expired"/>. An unsigned response fails with
         /// <see cref="JwtValidationFailureCodes.AlgorithmNotPermitted"/>. The method sets no key: the caller sets the
         /// authorization server's keys with <c>UseValidationKeys</c> and, for an encrypted response, its own

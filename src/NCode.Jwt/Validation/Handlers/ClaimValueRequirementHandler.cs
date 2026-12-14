@@ -53,8 +53,8 @@ internal sealed class ClaimValueRequirementHandler : JwtValidationHandler<ClaimV
                 return ValueTask.CompletedTask;
             }
 
-            // The valid values are strings, as RFC 7519 §4.1 makes iss, sub and aud StringOrURI values: a value of
-            // another JSON kind is malformed, so the claim fails closed instead of being compared by its text.
+            // The claim's values must be strings, as RFC 7519 §4.1 makes iss, sub and aud StringOrURI values: a value
+            // of another JSON kind is malformed, so the claim fails closed instead of being compared by its text.
             if (!AreStrings(property))
             {
                 context.Fail(

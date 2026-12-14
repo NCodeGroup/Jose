@@ -3,8 +3,12 @@
 
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
+using NCode.LiveCollections;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
 
@@ -27,6 +31,76 @@ public sealed class TokenHashRequirementHandlerTests
             hash.AsSpan(0, hash.Length / 2),
             BinaryTextFormat.Base64UrlStrict
         );
+    }
+
+    /// <summary>
+    /// A signature algorithm whose token hash is 192 bytes, three SHA-512 hashes of the value, so the handler's hash
+    /// buffer is larger than its stack limit.
+    /// </summary>
+    private sealed class LargeHashSignatureAlgorithm : SignatureAlgorithm
+    {
+        public const string AlgorithmCode = "LH-TEST";
+
+        private const int HashSizeBytes = 3 * SHA512.HashSizeInBytes;
+
+        public override string Code => AlgorithmCode;
+
+        public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
+        [new(typeof(SecretKey), [])];
+
+        public override HashAlgorithmName HashAlgorithmName => HashAlgorithmName.SHA512;
+
+        public override int GetSignatureSizeBytes(int keySizeBits) => 0;
+
+        public override HashFunctionDelegate GetTokenHashFunction(
+            SecretKey secretKey,
+            out int hashSizeBytes
+        )
+        {
+            hashSizeBytes = HashSizeBytes;
+            return HashThreeTimes;
+        }
+
+        public override bool TrySign(
+            SecretKey secretKey,
+            ReadOnlySpan<byte> inputData,
+            Span<byte> signature,
+            out int bytesWritten
+        )
+        {
+            bytesWritten = 0;
+            return false;
+        }
+
+        public override bool Verify(
+            SecretKey secretKey,
+            ReadOnlySpan<byte> inputData,
+            ReadOnlySpan<byte> signature
+        ) => false;
+
+        private static bool HashThreeTimes(
+            ReadOnlySpan<byte> source,
+            Span<byte> destination,
+            out int bytesWritten
+        )
+        {
+            var block = destination[..SHA512.HashSizeInBytes];
+            SHA512.HashData(source, block);
+            block.CopyTo(destination[SHA512.HashSizeInBytes..]);
+            block.CopyTo(destination[(2 * SHA512.HashSizeInBytes)..]);
+            bytesWritten = HashSizeBytes;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Adds <see cref="LargeHashSignatureAlgorithm"/> to the registered algorithms.
+    /// </summary>
+    private sealed class LargeHashAlgorithmDataSource : ICollectionDataSource<Algorithm>
+    {
+        public IEnumerable<Algorithm> Collection { get; } = [new LargeHashSignatureAlgorithm()];
+
+        public IChangeToken GetChangeToken() => NullChangeToken.Singleton;
     }
 
     private static async ValueTask<JwtValidationContext> HandleAsync(
@@ -53,6 +127,43 @@ public sealed class TokenHashRequirementHandlerTests
     }
 
     #region HandleRequirementAsync Tests
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTheHashIsLargerThanTheStackLimit_Succeeds()
+    {
+        var hash = SHA512.HashData(SecureEncoding.UTF8.GetBytes(AccessToken));
+        byte[] largeHash = [.. hash, .. hash, .. hash];
+        var tokenHash = BinaryTextEncoding.EncodeToString(
+            largeHash.AsSpan(0, largeHash.Length / 2),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var requirement = new TokenHashRequirement(
+            "at_hash",
+            AccessToken,
+            JwtValidationFailureCodes.InvalidAccessTokenHash
+        );
+        await using var provider = ValidationContexts.CreateProvider(static services =>
+            services.TryAddEnumerable(
+                ServiceDescriptor.Singleton<
+                    ICollectionDataSource<Algorithm>,
+                    LargeHashAlgorithmDataSource
+                >()
+            )
+        );
+        var context = ValidationContexts.Create(
+            provider,
+            requirement,
+            $$"""{"alg":"{{LargeHashSignatureAlgorithm.AlgorithmCode}}"}""",
+            $$"""{"at_hash":"{{tokenHash}}"}"""
+        );
+        var handler = new TokenHashRequirementHandler(
+            provider.GetRequiredService<IAlgorithmCollectionProvider>()
+        );
+
+        await handler.HandleAsync(context, CancellationToken.None);
+
+        Assert.True(context.HasSucceeded);
+    }
 
     [Theory]
     [InlineData("HS256", "SHA256", "at_hash", JwtValidationFailureCodes.InvalidAccessTokenHash)]

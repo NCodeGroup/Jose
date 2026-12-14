@@ -21,7 +21,7 @@ namespace NCode.Jwt.Validation;
 internal static class ValidationContexts
 {
     /// <summary>
-    /// Gets the instant the fake clock of <see cref="CreateProvider"/> reports.
+    /// Gets the instant the fake clock of <see cref="CreateProvider()"/> reports.
     /// </summary>
     public static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
@@ -30,12 +30,21 @@ internal static class ValidationContexts
     /// the secrets, JOSE and JWT libraries.
     /// </summary>
     /// <returns>The service provider; the caller disposes it.</returns>
-    public static ServiceProvider CreateProvider()
+    public static ServiceProvider CreateProvider() => CreateProvider(static _ => { });
+
+    /// <summary>
+    /// Creates a service provider as <see cref="CreateProvider()"/> does, then lets the test add services of its own,
+    /// such as a data source of signature algorithms.
+    /// </summary>
+    /// <param name="configureServices">The action that adds the test's services.</param>
+    /// <returns>The service provider; the caller disposes it.</returns>
+    public static ServiceProvider CreateProvider(Action<IServiceCollection> configureServices)
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
         serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
         serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        configureServices(serviceCollection);
         return serviceCollection.BuildServiceProvider();
     }
 
@@ -43,7 +52,7 @@ internal static class ValidationContexts
     /// Creates a validation context for a token with the given JWS header and payload. The token's signature is not
     /// verified, so the header may name any <c>alg</c>.
     /// </summary>
-    /// <param name="provider">The service provider from <see cref="CreateProvider"/>.</param>
+    /// <param name="provider">The service provider from <see cref="CreateProvider()"/>.</param>
     /// <param name="requirement">The requirement the context holds.</param>
     /// <param name="headerJson">The JWS protected header as JSON.</param>
     /// <param name="payloadJson">The JWT claims set as JSON.</param>

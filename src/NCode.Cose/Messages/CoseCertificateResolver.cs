@@ -63,10 +63,11 @@ internal static class CoseCertificateResolver
             verificationTime = new DateTimeOffset(policyTime);
         }
 
-        var certificates = new List<X509Certificate2>();
+        var encodedCertificates = CoseX509Headers.ReadChain(chain);
+        var certificates = new List<X509Certificate2>(encodedCertificates.Count);
         try
         {
-            foreach (var der in CoseX509Headers.ReadChain(chain))
+            foreach (var der in encodedCertificates)
             {
                 var certificate = LoadCertificate(der);
                 certificates.Add(certificate);

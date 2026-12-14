@@ -75,18 +75,15 @@ internal static class CoseX509Headers
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>The DER certificates in order, the end-entity certificate first.</returns>
-    public static List<ReadOnlyMemory<byte>> ReadChain(CoseValue value)
+    public static IReadOnlyList<ReadOnlyMemory<byte>> ReadChain(CoseValue value)
     {
-        var certificates = new List<ReadOnlyMemory<byte>>();
         if (value.TryGetByteString(out var single))
-        {
-            certificates.Add(single);
-            return certificates;
-        }
+            return [single];
 
         if (!value.TryGetArray(out var elements))
-            return certificates;
+            return [];
 
+        var certificates = new List<ReadOnlyMemory<byte>>(elements.Count);
         foreach (var element in elements)
         {
             if (element.TryGetByteString(out var certificate))

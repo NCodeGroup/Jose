@@ -1,0 +1,49 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography.X509Certificates;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cose.Tests;
+
+public sealed class CoseTestCertificatesTests : IDisposable
+{
+    private CoseTestCertificates Certificates { get; } = new();
+
+    public void Dispose() => Certificates.Dispose();
+
+    #region Leaf Property Tests
+
+    [Fact]
+    public void Leaf_WhenBuiltWithTheIntermediateUnderThePolicy_ChainsToTheRoot()
+    {
+        var policy = Certificates.CreatePolicy();
+        policy.VerificationTime = CoseTestHost.StartTime.UtcDateTime;
+        policy.ExtraStore.Add(Certificates.Intermediate);
+
+        using var chain = new X509Chain { ChainPolicy = policy };
+        var built = chain.Build(Certificates.Leaf);
+
+        Assert.True(built);
+        Assert.Equal(3, chain.ChainElements.Count);
+    }
+
+    #endregion
+
+    #region CreateSigningKey Tests
+
+    [Fact]
+    public async Task CreateSigningKey_WhenGivenTheLeaf_CarriesTheIntermediateAndTheRoot()
+    {
+        await using var host = new CoseTestHost();
+
+        var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+
+        var asymmetric = Assert.IsAssignableFrom<AsymmetricSecretKey>(key);
+        Assert.True(asymmetric.HasPrivateKey);
+        Assert.Equal(Certificates.Leaf.RawData, asymmetric.CertificateRawData?.ToArray());
+        Assert.Equal(2, asymmetric.IssuerCertificatesRawData.Count);
+    }
+
+    #endregion
+}

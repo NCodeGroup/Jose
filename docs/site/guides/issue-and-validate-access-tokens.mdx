@@ -1,0 +1,59 @@
+---
+title: Issue and validate access tokens
+description: Issue and validate JWT access tokens (RFC 9068) and JWT introspection responses (RFC 9701) with one call each, and read an access token's scopes.
+---
+
+A token profile states the rules of one kind of JWT once. The JWT access token profile (RFC 9068) and the JWT introspection response profile (RFC 9701) each have a builder that issues the token and a validation method that adds its requirements to `JwtValidationParameters`, in `NCode.Jwt.Profiles`. `AddJwtLibrary()` registers every handler they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
+
+## Issue an access token
+
+`AccessTokenBuilder` takes the claims RFC 9068 requires, `iss`, `aud`, `sub`, `client_id`, `jti`, `iat` and `exp`, and the signing credentials, and its properties take the optional `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` and `entitlements`. `Build()` returns the `JwtEncodingParameters`, with the `typ` `at+jwt`:
+
+```cs snippet=SiteAccessTokenIssue
+```
+
+`Scopes` become one `scope` claim, separated by spaces, so a scope that is empty or holds a space makes `Build()` throw. `ExtraPayloadClaims` adds any other claim, such as `cnf`, and a claim the builder writes keeps the builder's value.
+
+## Validate an access token
+
+`ValidateAccessToken` adds the checks of RFC 9068 §4: the `typ` `at+jwt`, the issuer, one of your audiences, an `exp` in the future and an `iat`, and a `sub`, `client_id` and `jti`. State the signature algorithms first. `GetScopes()` reads the scopes of a validated token's `scope` claim:
+
+```cs snippet=SiteAccessTokenValidate
+```
+
+A token of another type fails with `invalid_token_type`, so an ID token, which carries no `typ` or `JWT`, or an introspection response, is never taken for an access token:
+
+```cs snippet=SiteAccessTokenRefused
+```
+
+| Failure code | The token |
+| --- | --- |
+| `invalid_token_type` | Has a `typ` other than `at+jwt` or `application/at+jwt`, or none |
+| `invalid_issuer` | Has an `iss` other than the issuer you name |
+| `invalid_audience` | Has no `aud` you name |
+| `expired` | Has an `exp` in the past, beyond `ClockSkew` |
+| `invalid_lifetime` | Has no `exp` or no `iat` |
+| `missing_required_claim` | Has no `sub`, `client_id` or `jti`, or one that is `null` or empty |
+| `invalid_claim` | Has a `sub`, `client_id` or `jti` that isn't a JSON string |
+
+## Issue an introspection response
+
+`IntrospectionResponseBuilder` takes the issuer, the resource server as the audience, the time of the response and the members of the token introspection response (RFC 7662 §2.2), which become the `token_introspection` claim. The members hold a boolean `active`, and only `active` when it is `false`. The response has the `typ` `token-introspection+jwt` and no `exp`, so it can't pass for an access token:
+
+```cs snippet=SiteIntrospectionResponseIssue
+```
+
+## Validate an introspection response
+
+`ValidateIntrospectionResponse` adds the checks of RFC 9701 §5: the `typ` `token-introspection+jwt`, the issuer, one of your audiences, an `iat` that isn't in the future and a `token_introspection` claim that is a JSON object. A response without `token_introspection` fails with `missing_required_claim`, and one whose `token_introspection` isn't an object with `invalid_claim`:
+
+```cs snippet=SiteIntrospectionResponseValidate
+```
+
+## Pitfalls
+
+- Set `ValidSignatureAlgorithms` before you call `ValidateAccessToken` or `ValidateIntrospectionResponse`: each throws `ArgumentException` when the list is `null` or empty.
+- A profile keeps no state. To refuse an access token presented twice, add `ValidateTokenReplay()` after the profile's method, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. An introspection response has no `exp`, so the replay check doesn't fit it.
+- A profile reports a failure code, never a protocol's error: a resource server answers every refused access token with `invalid_token` (RFC 6750 §3.1).
+- `GetScopes()` throws `InvalidOperationException` for a `scope` claim that isn't a JSON string, and returns an empty list for a token without one.
+- The profile checks that `token_introspection` is an object; read `active` from it yourself, and treat a response whose `active` isn't `true` as an inactive token.

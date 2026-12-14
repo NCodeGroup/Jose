@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
@@ -76,6 +77,82 @@ public class CoseAndCwtSamples
         Assert.Equal(CoseMessageType.Sign1, verified.MessageType);
         var verifiedContent = verified.Content.ToArray();
         Assert.Equal(content, verifiedContent);
+    }
+
+    [Fact]
+    public async Task SiteCoseX509Sign1Sample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<ICoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var cancellationToken = CancellationToken.None;
+
+        var now = DateTimeOffset.UtcNow;
+
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var rootRequest = new CertificateRequest(
+            "CN=Example Root",
+            rootKey,
+            HashAlgorithmName.SHA256
+        );
+        rootRequest.CertificateExtensions.Add(
+            new X509BasicConstraintsExtension(true, false, 0, true)
+        );
+        using var root = rootRequest.CreateSelfSigned(now.AddDays(-1), now.AddDays(30));
+        using var trustAnchor = X509CertificateLoader.LoadCertificate(root.RawData);
+
+        using var deviceKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var deviceRequest = new CertificateRequest(
+            "CN=Device",
+            deviceKey,
+            HashAlgorithmName.SHA256
+        );
+        using var issuedDevice = deviceRequest.Create(
+            root,
+            now.AddDays(-1),
+            now.AddDays(7),
+            RandomNumberGenerator.GetBytes(8)
+        );
+        using var device = issuedDevice.CopyWithPrivateKey(deviceKey);
+        var certificates = new X509Certificate2Collection { device, trustAnchor };
+
+        // begin-snippet: SiteCoseX509Sign1
+        // certificates holds the signer's certificate with its private key and its issuers'
+        // certificates, as a PKCS#12 file loads; trustAnchor is the root the verifier trusts.
+        var signingKey = keyFactory.Create(
+            new KeyMetadata { KeyId = "device-1" },
+            certificates
+        );
+        var message = await serializer.EncodeSign1Async(
+            "Hello"u8.ToArray(),
+            new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+            new CoseEncodingOptions
+            {
+                CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+            },
+            cancellationToken
+        );
+
+        var policy = new X509ChainPolicy
+        {
+            TrustMode = X509ChainTrustMode.CustomRootTrust,
+            RevocationMode = X509RevocationMode.NoCheck,
+        };
+        policy.CustomTrustStore.Add(trustAnchor);
+
+        var verified = serializer.Verify(
+            message,
+            new CoseVerificationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = [],
+                CertificateChainPolicy = policy,
+            }
+        );
+        // end-snippet
+
+        var verifiedKey = Assert.IsAssignableFrom<AsymmetricSecretKey>(verified.Key);
+        Assert.Equal(device.RawData, verifiedKey.CertificateRawData?.ToArray());
     }
 
     [Fact]

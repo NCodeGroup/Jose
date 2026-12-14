@@ -247,24 +247,21 @@ internal class DefaultSdJwtIssuer(
 
         // The end-entity certificate comes first, then the certificates of its issuers, each as base64 DER
         // (RFC 7515 §4.1.6). See ADR-1652 decision 3.
-        var chain = new List<string>();
-        var endEntity = BinaryTextEncoding.EncodeToString(
-            certificate.Span,
-            BinaryTextFormat.Base64
-        );
-        chain.Add(endEntity);
-        foreach (var issuerCertificate in asymmetricKey.IssuerCertificatesRawData)
+        var issuerCertificates = asymmetricKey.IssuerCertificatesRawData;
+        var chain = new string[1 + issuerCertificates.Count];
+        chain[0] = BinaryTextEncoding.EncodeToString(certificate.Span, BinaryTextFormat.Base64);
+        for (var index = 0; index < issuerCertificates.Count; index++)
         {
-            var encoded = BinaryTextEncoding.EncodeToString(
+            var issuerCertificate = issuerCertificates[index];
+            chain[index + 1] = BinaryTextEncoding.EncodeToString(
                 issuerCertificate.Span,
                 BinaryTextFormat.Base64
             );
-            chain.Add(encoded);
         }
 
         return new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            [JoseClaimNames.Header.X5c] = chain.ToArray(),
+            [JoseClaimNames.Header.X5c] = chain,
         };
     }
 
@@ -392,16 +389,10 @@ internal class DefaultSdJwtIssuer(
         var credentialType = element.GetProperty(JoseClaimNames.Payload.Vct).GetString()
             ?? string.Empty;
         if (!SdJwtVcClaims.TryReadAliases(element, credentialType, out _))
-            throw new ArgumentException(
-                "The 'aka_vcts' claim must be a non-empty array of non-empty strings without the 'vct' value.",
-                paramName
-            );
+            throw new ArgumentException(SdJwtVcClaims.InvalidAliasesMessage, paramName);
 
         if (!SdJwtVcClaims.TryReadIntegrity(element, out _))
-            throw new ArgumentException(
-                "The 'vct#integrity' claim must be a string of one or more hash expressions.",
-                paramName
-            );
+            throw new ArgumentException(SdJwtVcClaims.InvalidIntegrityMessage, paramName);
     }
 
     // A reserved member name at any depth is refused, and so are claims that nest deeper than the limit the payload

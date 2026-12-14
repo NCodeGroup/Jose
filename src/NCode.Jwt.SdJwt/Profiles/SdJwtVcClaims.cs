@@ -16,6 +16,18 @@ namespace NCode.Jwt.SdJwt.Profiles;
 internal static class SdJwtVcClaims
 {
     /// <summary>
+    /// The message of a refused <c>aka_vcts</c> claim, which the issuer and the verifier give alike.
+    /// </summary>
+    public const string InvalidAliasesMessage =
+        "The 'aka_vcts' claim must be a non-empty array of non-empty strings without the 'vct' value.";
+
+    /// <summary>
+    /// The message of a refused <c>vct#integrity</c> claim, which the issuer and the verifier give alike.
+    /// </summary>
+    public const string InvalidIntegrityMessage =
+        "The 'vct#integrity' claim must be a string of one or more hash expressions.";
+
+    /// <summary>
     /// Determines whether a profile is an SD-JWT VC profile: one that requires the <c>vct</c> claim.
     /// </summary>
     /// <param name="profile">The profile, or <c>null</c> for a plain SD-JWT.</param>

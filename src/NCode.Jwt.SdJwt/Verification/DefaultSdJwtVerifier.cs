@@ -442,13 +442,13 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
         if (!SdJwtVcClaims.TryReadAliases(payload, credentialType, out credentialTypeAliases))
             return SdJwtVerificationResult.Fail(
                 SdJwtVerificationFailureCodes.InvalidCredentialType,
-                "The 'aka_vcts' claim must be a non-empty array of non-empty strings without the 'vct' value."
+                SdJwtVcClaims.InvalidAliasesMessage
             );
 
         if (!SdJwtVcClaims.TryReadIntegrity(payload, out var integrity))
             return SdJwtVerificationResult.Fail(
                 SdJwtVerificationFailureCodes.InvalidVctIntegrity,
-                "The 'vct#integrity' claim must be a string of one or more hash expressions."
+                SdJwtVcClaims.InvalidIntegrityMessage
             );
 
         if (

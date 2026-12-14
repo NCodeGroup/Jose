@@ -50,11 +50,13 @@ public sealed class AccessTokenBuilderTests
         return (key, new JoseSigningCredentials(key, hs256));
     }
 
-    private static JoseSigningCredentials CreateCredentials()
-    {
-        using var provider = CreateProvider();
-        return CreateSigning(provider).Credentials;
-    }
+    /// <summary>
+    /// Creates HS256 credentials over a new key from <paramref name="provider"/>, which the test owns and disposes.
+    /// </summary>
+    /// <param name="provider">The provider that holds the key factory and the algorithms.</param>
+    /// <returns>The new credentials.</returns>
+    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider) =>
+        CreateSigning(provider).Credentials;
 
     private static AccessTokenBuilder CreateBuilder(JoseSigningCredentials credentials) =>
         new(
@@ -93,9 +95,10 @@ public sealed class AccessTokenBuilderTests
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_WhenTheSubjectIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheSubjectIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -114,9 +117,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    public async Task Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -135,9 +139,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheTokenExpiresWhenItIsIssued_ThrowsArgumentException()
+    public async Task Constructor_WhenTheTokenExpiresWhenItIsIssued_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -175,9 +180,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -196,9 +202,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -217,9 +224,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheTokenIdIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheTokenIdIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -238,9 +246,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var audience = new StringValues([Audience, ""]);
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -264,17 +273,19 @@ public sealed class AccessTokenBuilderTests
     #region Build Tests
 
     [Fact]
-    public void Build_WhenCalled_SetsTheAccessTokenType()
+    public async Task Build_WhenCalled_SetsTheAccessTokenType()
     {
-        var parameters = CreateBuilder(CreateCredentials()).Build();
+        await using var provider = CreateProvider();
+        var parameters = CreateBuilder(CreateCredentials(provider)).Build();
 
         Assert.Equal(JoseTokenTypes.AccessTokenJwt, parameters.TokenType);
     }
 
     [Fact]
-    public void Build_WhenCalled_SetsTheRequiredClaims()
+    public async Task Build_WhenCalled_SetsTheRequiredClaims()
     {
-        var parameters = CreateBuilder(CreateCredentials()).Build();
+        await using var provider = CreateProvider();
+        var parameters = CreateBuilder(CreateCredentials(provider)).Build();
 
         Assert.Equal(Issuer, parameters.Issuer);
         Assert.Equal(Audience, parameters.Audience.ToString());
@@ -287,10 +298,11 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenScopesAreSet_JoinsThemWithSpaces()
+    public async Task Build_WhenScopesAreSet_JoinsThemWithSpaces()
     {
+        await using var provider = CreateProvider();
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             Subject,
@@ -312,10 +324,13 @@ public sealed class AccessTokenBuilderTests
     [Theory]
     [InlineData("")]
     [InlineData("orders.read orders.write")]
-    public void Build_WhenAScopeIsEmptyOrHoldsASpace_ThrowsInvalidOperationException(string scope)
+    public async Task Build_WhenAScopeIsEmptyOrHoldsASpace_ThrowsInvalidOperationException(
+        string scope
+    )
     {
+        await using var provider = CreateProvider();
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             Subject,
@@ -332,10 +347,11 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenTheScopesAreEmpty_WritesNoScopeClaim()
+    public async Task Build_WhenTheScopesAreEmpty_WritesNoScopeClaim()
     {
+        await using var provider = CreateProvider();
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             Subject,
@@ -355,10 +371,11 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenTheRolesAreEmpty_WritesNoRolesClaim()
+    public async Task Build_WhenTheRolesAreEmpty_WritesNoRolesClaim()
     {
+        await using var provider = CreateProvider();
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             Subject,
@@ -392,12 +409,13 @@ public sealed class AccessTokenBuilderTests
     [InlineData(JoseClaimNames.Payload.Roles)]
     [InlineData(JoseClaimNames.Payload.Groups)]
     [InlineData(JoseClaimNames.Payload.Entitlements)]
-    public void Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
         string claimName
     )
     {
+        await using var provider = CreateProvider();
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             Subject,
@@ -419,10 +437,11 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenAnExtraClaimIsAnother_WritesIt()
+    public async Task Build_WhenAnExtraClaimIsAnother_WritesIt()
     {
+        await using var provider = CreateProvider();
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             Subject,

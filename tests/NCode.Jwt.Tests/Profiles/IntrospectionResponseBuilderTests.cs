@@ -47,11 +47,13 @@ public sealed class IntrospectionResponseBuilderTests
         return (key, new JoseSigningCredentials(key, hs256));
     }
 
-    private static JoseSigningCredentials CreateCredentials()
-    {
-        using var provider = CreateProvider();
-        return CreateSigning(provider).Credentials;
-    }
+    /// <summary>
+    /// Creates HS256 credentials over a new key from <paramref name="provider"/>, which the test owns and disposes.
+    /// </summary>
+    /// <param name="provider">The provider that holds the key factory and the algorithms.</param>
+    /// <returns>The new credentials.</returns>
+    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider) =>
+        CreateSigning(provider).Credentials;
 
     private static Dictionary<string, object> CreateResponse() =>
         new(StringComparer.Ordinal) { ["active"] = true, ["scope"] = "orders.read" };
@@ -88,9 +90,10 @@ public sealed class IntrospectionResponseBuilderTests
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_WhenTheResponseHasNoActiveMember_ThrowsArgumentException()
+    public async Task Constructor_WhenTheResponseHasNoActiveMember_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["scope"] = "orders.read",
@@ -104,9 +107,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenAnInactiveResponseHoldsAnotherMember_ThrowsArgumentException()
+    public async Task Constructor_WhenAnInactiveResponseHoldsAnotherMember_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["active"] = false,
@@ -121,9 +125,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheActiveMemberIsNotABoolean_ThrowsArgumentException()
+    public async Task Constructor_WhenTheActiveMemberIsNotABoolean_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var response = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["active"] = "true",
@@ -137,9 +142,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheResponseIsNull_ThrowsArgumentNullException()
+    public async Task Constructor_WhenTheResponseIsNull_ThrowsArgumentNullException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, null!)
@@ -161,9 +167,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -174,9 +181,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    public async Task Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -187,9 +195,10 @@ public sealed class IntrospectionResponseBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = CreateProvider();
+        var credentials = CreateCredentials(provider);
         var response = CreateResponse();
         var audience = new StringValues([Audience, ""]);
 
@@ -205,10 +214,11 @@ public sealed class IntrospectionResponseBuilderTests
     #region Build Tests
 
     [Fact]
-    public void Build_WhenCalled_SetsTheIntrospectionTypeAndNoLifetime()
+    public async Task Build_WhenCalled_SetsTheIntrospectionTypeAndNoLifetime()
     {
+        await using var provider = CreateProvider();
         var parameters = new IntrospectionResponseBuilder(
-            CreateCredentials(),
+            CreateCredentials(provider),
             Issuer,
             Audience,
             UtcNow,

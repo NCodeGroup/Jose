@@ -145,8 +145,12 @@ public sealed class X509AnchoredChainTests : IDisposable
     [Theory]
     [InlineData(X509VerificationFlags.NoFlag)]
     [InlineData(X509VerificationFlags.IgnoreEndRevocationUnknown)]
+    [InlineData(X509VerificationFlags.IgnoreCertificateAuthorityRevocationUnknown)]
+    [InlineData(X509VerificationFlags.IgnoreRootRevocationUnknown)]
+    [InlineData(X509VerificationFlags.IgnoreCtlSignerRevocationUnknown)]
     [InlineData(X509VerificationFlags.IgnoreInvalidName)]
     [InlineData(X509VerificationFlags.IgnoreWrongUsage)]
+    [InlineData(X509VerificationFlags.IgnoreCtlNotTimeValid)]
     public void ThrowIfUnsafe_WhenAFlagKeepsTheAnchorsAndValidity_DoesNotThrow(
         X509VerificationFlags flag
     )

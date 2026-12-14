@@ -3,7 +3,6 @@
 
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
@@ -22,11 +21,6 @@ namespace NCode.Jwt.Profiles;
 public sealed class ClientAssertionBuilder
 {
     /// <summary>
-    /// The number of random bytes of a generated <c>jti</c>.
-    /// </summary>
-    private const int TokenIdSizeBytes = 16;
-
-    /// <summary>
     /// Gets the lifetime of an assertion when <see cref="Lifetime"/> is not set.
     /// </summary>
     private static TimeSpan DefaultLifetime { get; } = TimeSpan.FromMinutes(1);
@@ -44,41 +38,6 @@ public sealed class ClientAssertionBuilder
         JoseClaimNames.Payload.Exp,
         JoseClaimNames.Payload.Jti,
     ];
-
-    /// <summary>
-    /// Creates a random <c>jti</c>.
-    /// </summary>
-    /// <returns>The base64url text, without padding, of <see cref="TokenIdSizeBytes"/> random bytes, which are not
-    /// sensitive because the assertion publishes them.</returns>
-    // See ADR-1557 decision 1, which puts builders over NCode.Buffers in an abstractions package, and ADR-1567,
-    // which takes random bytes from BufferFactory.RentRandom.
-    private static string CreateTokenId()
-    {
-        using var lease = BufferFactory.RentRandom(
-            TokenIdSizeBytes,
-            isSensitive: false,
-            out Span<byte> bytes
-        );
-        return BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.Base64UrlStrict);
-    }
-
-    /// <summary>
-    /// Throws when <paramref name="claims"/> holds a claim that this builder writes, so that no extra claim replaces
-    /// the client, the audience, the times or the <c>jti</c> of the assertion.
-    /// </summary>
-    /// <param name="claims">The copy of <see cref="ExtraPayloadClaims"/> that the assertion is built from.</param>
-    /// <exception cref="InvalidOperationException"><paramref name="claims"/> holds a claim that this builder
-    /// writes.</exception>
-    private static void ThrowIfAnyBuilderClaim(Dictionary<string, object> claims)
-    {
-        foreach (var claimName in BuilderClaimNames)
-        {
-            if (claims.ContainsKey(claimName))
-                throw new InvalidOperationException(
-                    $"The extra payload claims hold the '{claimName}' claim, which the builder writes."
-                );
-        }
-    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ClientAssertionBuilder"/> class with the credentials and the
@@ -168,17 +127,8 @@ public sealed class ClientAssertionBuilder
     public JwtEncodingParameters Build()
     {
         var expires = GetExpires();
-        var tokenId = TokenId switch
-        {
-            null => CreateTokenId(),
-            { Length: 0 } => throw new InvalidOperationException("The token identifier is empty."),
-            { } value => value,
-        };
-
-        var claims = ExtraPayloadClaims is null
-            ? new Dictionary<string, object>(StringComparer.Ordinal)
-            : new Dictionary<string, object>(ExtraPayloadClaims, StringComparer.Ordinal);
-        ThrowIfAnyBuilderClaim(claims);
+        var tokenId = TokenProfileClaims.GetTokenId(TokenId);
+        var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
         claims[JoseClaimNames.Payload.Sub] = ClientId;
         claims[JoseClaimNames.Payload.Jti] = tokenId;

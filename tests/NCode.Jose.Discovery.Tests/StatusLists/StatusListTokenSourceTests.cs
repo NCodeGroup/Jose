@@ -316,7 +316,7 @@ public class StatusListTokenSourceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetTokenAsync_WhenTheTokenIsPastItsExp_AnswersForTheCooldownThenFetchesAgain()
+    public async Task GetTokenAsync_WhenTheCopyPassesItsExpWithinTheCooldown_FetchesAgain()
     {
         var exp = Start.AddSeconds(10).ToUnixTimeSeconds();
         var shortLived = StatusListTestTokens.Jwt($$"""{"exp":{{exp}}}""");
@@ -324,19 +324,47 @@ public class StatusListTokenSourceTests : IAsyncLifetime
         var source = CreateSource();
         await source.GetTokenAsync(CancellationToken.None);
         Time.Advance(TimeSpan.FromSeconds(15));
-
-        var during = await source.GetTokenAsync(CancellationToken.None);
-
-        Assert.Equal(shortLived, during.ToArray());
-        Assert.Single(Stub.Requests);
-
-        Time.Advance(TimeSpan.FromSeconds(20));
         Stub.Enqueue(StatusListTestTokens.Response(LongTtlToken));
 
-        var after = await source.GetTokenAsync(CancellationToken.None);
+        var token = await source.GetTokenAsync(CancellationToken.None);
 
-        Assert.Equal(LongTtlToken, after.ToArray());
+        Assert.Equal(LongTtlToken, token.ToArray());
         Assert.Equal(2, Stub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenTheTokenArrivesPastItsExp_ThrowsDocumentInvalid()
+    {
+        var exp = Start.AddSeconds(-10).ToUnixTimeSeconds();
+        var expired = StatusListTestTokens.Jwt($$"""{"exp":{{exp}}}""");
+        Stub.Enqueue(StatusListTestTokens.Response(expired));
+        var source = CreateSource();
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task GetTokenAsync_WhenAnExpiredTokenArrivedWithinTheCooldown_ThrowsWithoutARequest()
+    {
+        var exp = Start.AddSeconds(-10).ToUnixTimeSeconds();
+        var expired = StatusListTestTokens.Jwt($$"""{"exp":{{exp}}}""");
+        Stub.Enqueue(StatusListTestTokens.Response(expired));
+        var source = CreateSource();
+        _ = await Record.ExceptionAsync(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+        Time.Advance(TimeSpan.FromSeconds(5));
+
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetTokenAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+        Assert.Single(Stub.Requests);
     }
 
     [Fact]

@@ -13,6 +13,9 @@ key, type and lifetime policy. A token signs and verifies with post-quantum ML-D
 Its handlers judge every requirement the token profiles of `NCode.Jwt.Abstractions` add, so `AddJwtLibrary()` is all a
 host registers to validate a JWT access token, a JWT introspection response or an ID token.
 
+Its handlers also check a token's status in its Token Status List, and its `IJwtStatusListTokenReader` reads a status
+list token, both registered by `AddJwtLibrary()`.
+
 ## Registration
 
 `builder.AddJwtLibrary()` extends the `IServiceBuilder<JoseLibrary>` that `AddJoseLibrary()` returns, registers

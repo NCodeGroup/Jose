@@ -131,6 +131,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Selective disclosure](https://jose.ncode.io/guides/sd-jwt/): issue an SD-JWT, present some of its claims, and verify the presentation.
 
+### Token status lists
+
+[Token status lists](https://jose.ncode.io/guides/token-status-lists/): publish the revocation and suspension status of tokens as a signed JWT or CWT status list token, and refuse a revoked or suspended JWT or SD-JWT through a resolver you supply.
+
 ### Authenticate bearer tokens
 
 [Authenticate bearer tokens](https://jose.ncode.io/guides/authenticate-bearer-tokens/) in ASP.NET Core with `IJwtValidator` under a policy you state, and answer a failed token with `invalid_token` alone.

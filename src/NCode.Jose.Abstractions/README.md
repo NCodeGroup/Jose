@@ -12,6 +12,11 @@ their server-side checks (`IDPoPRequestValidator` and `IDPoPNonceService`), a ke
 exceptions. `AlgorithmCodes.DigitalSignature` names the post-quantum ML-DSA signatures, `ML-DSA-44`, `ML-DSA-65` and
 `ML-DSA-87` (FIPS 204, RFC 9964), beside the classical ones.
 
+The Token Status List of `NCode.Jose.StatusLists` (draft-ietf-oauth-status-list-21) is here too: `TokenStatusList` packs
+each token's status in 1, 2, 4 or 8 bits and compresses the list, `TokenStatuses` names the registered statuses, and
+`StatusListReference`, `StatusListToken` and `IStatusListTokenResolver` carry a token's reference, a verified list token
+and the caller's way to fetch one.
+
 ## Registration
 
 The package holds contracts only and registers nothing: `AddJoseLibrary()` from `NCode.Jose` registers their

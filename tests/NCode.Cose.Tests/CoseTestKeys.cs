@@ -21,6 +21,10 @@ public static class CoseTestKeys
         "20138BF82DC1B6D562BE0FA54AB7804A3A64B6D72CCFED6B6FB6ED28BBFC117E";
     public const string EcP256D =
         "57C92077664146E876760C9520D054AA93C3AFB04E306705DB6090308507B4D3";
+    public const string EcP521X =
+        "0072992CB3AC08ECF3E5C63DEDEC0D51A8C1F79EF2F82F94F3C737BF5DE7986671EAC625FE8257BBD0394644CAAA3AAF8F27A4585FBBCAD0F2457620085E5C8F42AD";
+    public const string EcP521Y =
+        "01DCA6947BCE88BC5790485AC97427342BC35F887D86D65A089377E247E60BAA55E4E8501E2ADA5724AC51D6909008033EBC10AC999B9D7F5CC2519F3FE1EA1D9475";
 
     public const string CwtX = "143329CCE7868E416927599CF65A34F3CE2FFDA55A7ECA69ED8919A394D42F0F";
     public const string CwtY = "60F7F1A780D8A783BFB7A2DD6B2796E8128DBBCEF9D3D168DB9529971A36E7B9";
@@ -81,6 +85,20 @@ public static class CoseTestKeys
         return d is null
             ? factory.CreateEccPublicKey(metadata, key)
             : factory.CreateEcc(metadata, key);
+    }
+
+    /// <summary>
+    /// Creates the public P-521 key <c>bilbo.baggins@hobbiton.example</c> of the COSE working group examples.
+    /// </summary>
+    public static EccSecretKey CreateEcP521Public(ISecretKeyFactory factory, string? keyId = null)
+    {
+        var parameters = new ECParameters
+        {
+            Curve = ECCurve.NamedCurves.nistP521,
+            Q = new ECPoint { X = Hex(EcP521X), Y = Hex(EcP521Y) },
+        };
+        var key = ECDsa.Create(parameters);
+        return factory.CreateEccPublicKey(new KeyMetadata { KeyId = keyId }, key);
     }
 
     public static RsaSecretKey CreateRsaPublic(

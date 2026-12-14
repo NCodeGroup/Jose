@@ -141,7 +141,11 @@ public sealed class AccessTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
 
-        Assert.Throws<ArgumentException>(() => parameters.ValidateAccessToken("", Audience));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateAccessToken("", Audience)
+        );
+
+        Assert.Equal("issuer", exception.ParamName);
     }
 
     [Fact]
@@ -149,7 +153,11 @@ public sealed class AccessTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
 
-        Assert.Throws<ArgumentException>(() => parameters.ValidateAccessToken(Issuer));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateAccessToken(Issuer)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
     }
 
     [Fact]
@@ -157,9 +165,11 @@ public sealed class AccessTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateAccessToken(Issuer, Audience, "")
         );
+
+        Assert.Equal("validAudiences", exception.ParamName);
     }
 
     [Fact]
@@ -167,7 +177,11 @@ public sealed class AccessTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters();
 
-        Assert.Throws<ArgumentException>(() => parameters.ValidateAccessToken(Issuer, Audience));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateAccessToken(Issuer, Audience)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -175,7 +189,23 @@ public sealed class AccessTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = [] };
 
-        Assert.Throws<ArgumentException>(() => parameters.ValidateAccessToken(Issuer, Audience));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateAccessToken(Issuer, Audience)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateAccessToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAccessToken(Issuer, Audience)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -227,6 +257,8 @@ public sealed class AccessTokenProfileExtensionsTests
         var claims = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["sub"] = "alice",
+            ["client_id"] = "s6BhdRkqt3",
+            ["jti"] = "dbe39bf3a3ba4238",
             ["nonce"] = "n-0S6_WzA2Mj",
             ["auth_time"] = UtcNow.ToUnixTimeSeconds(),
             ["azp"] = "s6BhdRkqt3",

@@ -26,5 +26,19 @@ public class DiscoveryMetricsTests
         Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
     }
 
+    [Fact]
+    public void StartFetch_WhenTheDocumentIsAStatusList_TagsTheSpanWithIt()
+    {
+        var metrics = new DiscoveryMetrics(meterFactory: null);
+        using var spans = new SpanCapture(DiscoveryTelemetry.ActivitySourceName);
+
+        var measurement = metrics.StartFetch(DiscoveryMetrics.StatusListDocument);
+        measurement.RecordSuccess();
+
+        var span = spans.Single(spans.Parent, "ncode.jose.discovery.fetch");
+        Assert.Equal("status_list", span.GetTagItem("ncode.jose.discovery.document"));
+        Assert.Equal("success", span.GetTagItem("ncode.jose.outcome"));
+    }
+
     #endregion
 }

@@ -209,7 +209,10 @@ public sealed class CoseTestCertificates : IDisposable
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1
         );
-        using var issuerKey = issuer.GetECDsaPrivateKey()!;
+        using var issuerKey = issuer.GetECDsaPrivateKey()
+            ?? throw new InvalidOperationException(
+                "The issuer holds no elliptic-curve private key."
+            );
         var generator = X509SignatureGenerator.CreateForECDsa(issuerKey);
         var serialNumber = RandomNumberGenerator.GetBytes(8);
         using var issued = request.Create(

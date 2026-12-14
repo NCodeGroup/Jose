@@ -29,8 +29,9 @@ public sealed class CwtValidationParameters
     public required IReadOnlyCollection<string> ValidIssuers { get; init; }
 
     /// <summary>
-    /// Gets the keys that verify the token. Either the keys or <see cref="ResolveValidationKeysAsync"/> is required;
-    /// the validator never falls back to the keys of the server itself.
+    /// Gets the keys that verify the token. Either the keys, <see cref="ResolveValidationKeysAsync"/> or
+    /// <see cref="CertificateChainPolicy"/> is required; the validator never falls back to the keys of the server
+    /// itself.
     /// </summary>
     public IReadOnlyCollection<SecretKey>? ValidationKeys { get; init; }
 

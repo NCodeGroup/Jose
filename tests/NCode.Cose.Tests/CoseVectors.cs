@@ -246,19 +246,26 @@ public static class CoseVectors
         "D18443A10105A10C5840CDD419F4D5DCEE999C16F30D3BFA07921D3E55B92E272D65DB07176EE4425CC255833A728C4FBA731ABF97192B4AD0F231E8397EF3024A56B9C5E9EAE3767E0A54546869732069732074686520636F6E74656E742E5820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58";
 
     /// <summary>
-    /// The countersignature of <see cref="CountersignedEncrypt0"/> alone, under tag 19 (RFC 9338 §3.1).
+    /// RFC 9338 A.4.1's countersignature of <see cref="V11Encrypt0"/>, the <c>COSE_Countersignature</c> in
+    /// <see cref="CountersignedEncrypt0"/>, alone under tag 19 (RFC 9338 §3.1).
     /// </summary>
+    // RFC 9338 publishes no standalone example, so each standalone vector is a published countersignature's bytes,
+    // unchanged, behind D3, the one-byte head of tag 19. Ed25519 (RFC 8032) is deterministic, so
+    // CountersignStandaloneAsync with the Ed25519 key 11 writes the same bytes.
     public const string StandaloneEncrypt0Countersignature =
         "D38343A10127A1044231315840E10439154CC75C7A3A5391491F88651E0292FD0FE0E02CF740547EAF6677B4A4040B8ECA16DB592881262F77B14C1A086C02268B17171CA16BE4B8595F8C0A08";
 
     /// <summary>
-    /// The countersignature of <see cref="CountersignedMac"/> alone, under tag 19 (RFC 9338 §3.1).
+    /// RFC 9338 A.5.1's countersignature of <see cref="V8Mac"/>, the <c>COSE_Countersignature</c> in
+    /// <see cref="CountersignedMac"/>, alone under tag 19 (RFC 9338 §3.1).
     /// </summary>
     public const string StandaloneMacCountersignature =
         "D38343A10127A1044231315840602566F4A311DC860740D2DF54D4864555E85BC036EA5A6CF7905B96E499C5F66B01C4997F6A20C37C37543ADEA1D705347D38A5B13594B29583DD741F455101";
 
     /// <summary>
-    /// The countersignature of <see cref="CountersignedSignature"/> alone, under tag 19 (RFC 9338 §3.1).
+    /// The cose-wg Examples <c>countersign/signed-01.json</c> countersignature of signature 0 of
+    /// <see cref="SignForCountersignature"/>, the <c>COSE_Countersignature</c> in <see cref="CountersignedSignature"/>,
+    /// alone under tag 19 (RFC 9338 §3.1).
     /// </summary>
     public const string StandaloneSignatureCountersignature =
         "D38343A10127A10442313158408E1BE2F9453D264812E590499132BEF3FBF9EE9DB27C2C168788E3B7EBE506C04FD3D19FAA9F51232AF5C959E4EF47928834647F56DFBE939112884D08EF2505";

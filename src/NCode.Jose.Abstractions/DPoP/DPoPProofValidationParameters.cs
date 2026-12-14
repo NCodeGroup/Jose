@@ -17,8 +17,8 @@ public sealed class DPoPProofValidationParameters
     public required string HttpMethod { get; init; }
 
     /// <summary>
-    /// Gets the HTTP URI of the request, which the proof's <c>htu</c> claim must equal, ignoring any query and
-    /// fragment.
+    /// Gets the HTTP URI of the request, which the proof's <c>htu</c> claim must equal, ignoring the query and fragment
+    /// of both and the userinfo of this URI. A proof whose <c>htu</c> claim carries userinfo is refused.
     /// </summary>
     public required string HttpUri { get; init; }
 

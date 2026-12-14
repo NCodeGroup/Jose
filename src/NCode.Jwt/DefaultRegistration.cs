@@ -104,6 +104,10 @@ public static class DefaultRegistration
                 IJwtValidationHandler,
                 StatusListTokenRequirementHandler
             >();
+            var tokenStatusHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                TokenStatusRequirementHandler
+            >();
             serviceCollection.TryAddEnumerable([
                 claimValueHandler,
                 tokenTypeHandler,
@@ -117,6 +121,7 @@ public static class DefaultRegistration
                 authenticationTimeHandler,
                 tokenHashHandler,
                 statusListTokenHandler,
+                tokenStatusHandler,
             ]);
 
             return newBuilder;

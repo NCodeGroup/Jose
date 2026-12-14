@@ -4,19 +4,18 @@
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Jose;
-using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.SdJwt.Verification;
+namespace NCode.Jwt.Validation;
 
 /// <summary>
-/// Resolves the key of an issuer-signed JWT from its <c>x5c</c> header parameter: the end-entity certificate's key,
-/// once its chain builds to a trust anchor the caller names, and never to the platform's trust store. It is the Inline
-/// X.509 Certificates mechanism of draft-ietf-oauth-sd-jwt-vc-28 §2.5, which <c>UseX509CertificateChain</c> binds to a
-/// validation.
+/// Resolves the key of a JWT from its <c>x5c</c> header parameter (RFC 7515 §4.1.6): the end-entity certificate's key,
+/// once its chain builds to a trust anchor the caller names, and never to the platform's trust store. It serves any
+/// JWT, such as a client assertion, and is the Inline X.509 Certificates mechanism of an SD-JWT VC's issuer
+/// (draft-ietf-oauth-sd-jwt-vc-28 §2.5). <c>UseX509CertificateChain</c> binds it to a validation.
 /// </summary>
-// See ADR-1652 decisions 3 and 4.
+// See ADR-1652 decisions 3 and 4 and ADR-1677.
 [PublicAPI]
 public interface IX509ChainKeyResolver
 {

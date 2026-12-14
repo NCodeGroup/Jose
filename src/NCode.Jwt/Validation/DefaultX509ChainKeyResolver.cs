@@ -9,12 +9,11 @@ using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Certificates;
-using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.SdJwt.Verification;
+namespace NCode.Jwt.Validation;
 
 /// <summary>
 /// Provides the default implementation of <see cref="IX509ChainKeyResolver"/>, which builds the chain through
@@ -24,7 +23,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// </summary>
 /// <param name="keyFactory">The factory that builds the key of the end-entity certificate.</param>
 /// <param name="timeProvider">The clock that gives the time the chain is built at.</param>
-// See ADR-1652 decisions 3 and 4.
+// See ADR-1652 decisions 3 and 4 and ADR-1677.
 internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimeProvider timeProvider)
     : IX509ChainKeyResolver
 {

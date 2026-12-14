@@ -1,6 +1,6 @@
 # 1664. A JWT whose key comes from an x5c chain has its iss bound to the certificate by a requirement of the JWT validator
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1677)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1652

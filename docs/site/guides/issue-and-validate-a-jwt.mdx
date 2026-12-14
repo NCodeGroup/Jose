@@ -47,7 +47,10 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `AddRequirement(new AnyRequiredClaimRequirement(…))` | At least one of the payload claims the requirement names, else `missing_required_claim`, each it carries neither `null` nor empty and of the JSON kind its `ValueKind` names, else `invalid_claim` |
 | `AddRequirement(new ProhibitedClaimRequirement(…))` | No payload claim of the name the requirement holds, whatever its value, else `prohibited_claim` |
 | `AddRequirement(new SecurityEventsRequirement(…))` | An `events` object of at least one event, each named once with a JSON object as its value, that holds each event type the requirement names, else `invalid_events` |
+| `UseX509CertificateChain(…)` | An `x5c` whose chain builds to the trust anchors the call names, else `key_not_found` or `invalid_certificate`, and no `iss` or one of the end-entity certificate's URI names, else `invalid_issuer` |
 | `RequireAssertion(…)` | Whatever your delegate decides |
+
+`UseX509CertificateChain` takes the key that verifies the token from its `x5c` header parameter, through the `IX509ChainKeyResolver` that `AddJwtLibrary` registers, once the chain builds to the trust anchors you pass, never the platform's store: a certificate in `x5c` is no anchor by being there. The chain is built at the validator's clock without downloading a certificate, and its revocation is checked only when you pass an `X509RevocationMode` other than `NoCheck`. [SD-JWT](/guides/sd-jwt/) shows it for an SD-JWT VC's issuer.
 
 A JWT access token or a JWT introspection response takes its requirements in one call, as [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/) shows.
 

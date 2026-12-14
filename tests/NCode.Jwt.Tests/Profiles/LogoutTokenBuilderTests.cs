@@ -102,7 +102,7 @@ public sealed class LogoutTokenBuilderTests
     #region Build Tests
 
     [Fact]
-    public async Task Build_WhenCalled_SetsTheLogoutTypeAndTheClientAsAudience()
+    public async Task Build_WhenCalled_SetsTheLogoutType()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);
@@ -114,10 +114,66 @@ public sealed class LogoutTokenBuilderTests
         var parameters = builder.Build();
 
         Assert.Equal("logout+jwt", parameters.TokenType);
-        Assert.False(parameters.EnsureTokenLifetime);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheIssuer()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
+        };
+
+        var parameters = builder.Build();
+
         Assert.Equal(Issuer, parameters.Issuer);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheClientAsTheSoleAudience()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
+        };
+
+        var parameters = builder.Build();
+
         Assert.Equal(ClientId, Assert.Single(parameters.Audience));
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheIssueTime()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
+        };
+
+        var parameters = builder.Build();
+
         Assert.Equal(UtcNow, parameters.IssuedAt);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_WritesNoNotBefore()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
+        };
+
+        var parameters = builder.Build();
+
+        Assert.False(parameters.EnsureTokenLifetime);
         Assert.Null(parameters.NotBefore);
     }
 
@@ -172,22 +228,35 @@ public sealed class LogoutTokenBuilderTests
         Assert.Equal("A logout token needs a subject, a session or both.", exception.Message);
     }
 
-    [Theory]
-    [InlineData("subject")]
-    [InlineData("session")]
-    public async Task Build_WhenTheSubjectOrSessionIsEmpty_ThrowsInvalidOperationException(
-        string which
-    )
+    [Fact]
+    public async Task Build_WhenTheSubjectIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
-            Subject = which == "subject" ? "" : "248289761001",
-            SessionId = which == "session" ? "" : null,
+            Subject = "",
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The subject is empty.", exception.Message);
+    }
+
+    [Fact]
+    public async Task Build_WhenTheSessionIsEmpty_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            Subject = "248289761001",
+            SessionId = "",
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The session identifier is empty.", exception.Message);
     }
 
     [Fact]
@@ -255,7 +324,9 @@ public sealed class LogoutTokenBuilderTests
             Lifetime = TimeSpan.FromSeconds(seconds),
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The lifetime is not positive.", exception.Message);
     }
 
     [Fact]
@@ -303,7 +374,9 @@ public sealed class LogoutTokenBuilderTests
             TokenId = "",
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The token identifier is empty.", exception.Message);
     }
 
     [Theory]
@@ -355,7 +428,7 @@ public sealed class LogoutTokenBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenSignedAndValidated_IsValidUnderTheLogoutTokenProfile()
+    public async Task Build_WhenSignedAndValidated_IsValidAndReadsBackTheClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var key = provider

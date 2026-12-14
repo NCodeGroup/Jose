@@ -358,20 +358,40 @@ public sealed class AuthorizationResponseBuilderTests
     #region Build Tests
 
     [Fact]
-    public async Task Build_WhenCalled_SetsTheJwtTypeAndLeavesTheLifetimeToTheBuilder()
+    public async Task Build_WhenCalled_SetsTheJwtType()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
 
         var parameters = builder.Build();
 
-        Assert.Equal(JoseTokenTypes.Jwt, parameters.TokenType);
+        Assert.Equal("JWT", parameters.TokenType);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_KeepsTheEncoderFromAddingTimes()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+
+        var parameters = builder.Build();
+
         Assert.False(parameters.EnsureTokenLifetime);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsNoNotBefore()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+
+        var parameters = builder.Build();
+
         Assert.Null(parameters.NotBefore);
     }
 
     [Fact]
-    public async Task Build_WhenCalled_SetsTheServerAsIssuerAndTheClientAsTheSoleAudience()
+    public async Task Build_WhenCalled_SetsTheServerAsIssuer()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
@@ -379,6 +399,16 @@ public sealed class AuthorizationResponseBuilderTests
         var parameters = builder.Build();
 
         Assert.Equal(Issuer, parameters.Issuer);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheClientAsTheSoleAudience()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var builder = CreateBuilder(CreateCredentials(provider, CreateSigningKey(provider)));
+
+        var parameters = builder.Build();
+
         Assert.Equal(ClientId, Assert.Single(parameters.Audience));
     }
 
@@ -455,7 +485,7 @@ public sealed class AuthorizationResponseBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenTheResponseExpiresAtTheLargestTime_ExpiresThen()
+    public async Task Build_WhenTheResponseExpiresAtTheLargestTime_SetsExpiresToMaxValue()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider, CreateSigningKey(provider));

@@ -354,7 +354,7 @@ public sealed class RequestObjectBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(JoseTokenTypes.AuthorizationRequestJwt, parameters.TokenType);
+        Assert.Equal("oauth-authz-req+jwt", parameters.TokenType);
     }
 
     [Fact]
@@ -466,7 +466,7 @@ public sealed class RequestObjectBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenTheRequestObjectExpiresAtTheLargestTime_ExpiresThen()
+    public async Task Build_WhenTheRequestObjectExpiresAtTheLargestTime_SetsExpiresToMaxValue()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider, CreateSigningKey(provider));

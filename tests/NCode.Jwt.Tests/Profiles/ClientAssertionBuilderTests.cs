@@ -263,7 +263,7 @@ public sealed class ClientAssertionBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenTheAssertionExpiresAtTheLargestTime_ExpiresThen()
+    public async Task Build_WhenTheAssertionExpiresAtTheLargestTime_SetsExpiresToMaxValue()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);

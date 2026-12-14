@@ -21,8 +21,8 @@ public sealed class CoseRecipient(CoseCredentials credentials)
         credentials ?? throw new ArgumentNullException(nameof(credentials));
 
     /// <summary>
-    /// Gets the extra parameters of the unprotected header bucket of the recipient. The library owns <c>alg</c>. The
-    /// protected bucket of a recipient is always empty.
+    /// Gets the extra parameters of the unprotected header bucket of the recipient. The library owns <c>alg</c> and the
+    /// countersignature parameters (RFC 9338). The protected bucket of a recipient is always empty.
     /// </summary>
     public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders { get; init; } =
         FrozenDictionary<CoseLabel, CoseValue>.Empty;

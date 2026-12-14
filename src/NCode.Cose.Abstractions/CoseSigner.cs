@@ -26,7 +26,8 @@ public sealed class CoseSigner(CoseCredentials credentials)
         FrozenDictionary<CoseLabel, CoseValue>.Empty;
 
     /// <summary>
-    /// Gets the parameters of the unprotected header bucket of the signature.
+    /// Gets the parameters of the unprotected header bucket of the signature. The library owns the countersignature
+    /// parameters (RFC 9338).
     /// </summary>
     public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders { get; init; } =
         FrozenDictionary<CoseLabel, CoseValue>.Empty;

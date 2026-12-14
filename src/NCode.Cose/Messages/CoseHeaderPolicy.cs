@@ -56,6 +56,13 @@ internal static class CoseHeaderPolicy
         )
             throw Invalid("A Partial IV needs a Base IV, which this library does not support.");
 
+        // RFC 9338 §2; see ADR-1655 decision 4.
+        if (
+            protectedHeaders.ContainsKey(CoseHeaderLabels.Countersignature)
+            || protectedHeaders.ContainsKey(CoseHeaderLabels.Countersignature0)
+        )
+            throw Invalid("A countersignature parameter is not in the unprotected header bucket.");
+
         if (unprotectedHeaders.ContainsKey(CoseHeaderLabels.Critical))
             throw Invalid("The crit parameter is not in the protected header bucket.");
 
@@ -96,9 +103,9 @@ internal static class CoseHeaderPolicy
     }
 
     /// <summary>
-    /// Checks the header parameters a caller supplies for a message to encode: the library owns <c>alg</c>, <c>IV</c>
-    /// and <c>Partial IV</c>, every value is a bounded definite-length item, and the buckets obey the rules of a
-    /// received message.
+    /// Checks the header parameters a caller supplies for a message to encode: the library owns <c>alg</c>, <c>IV</c>,
+    /// <c>Partial IV</c> and the countersignature parameters, every value is a bounded definite-length item, and the
+    /// buckets obey the rules of a received message.
     /// </summary>
     /// <exception cref="ArgumentException">A parameter is owned by the library or invalid.</exception>
     public static void ValidateWrite(
@@ -120,9 +127,11 @@ internal static class CoseHeaderPolicy
                         is CoseHeaderLabels.Algorithm
                             or CoseHeaderLabels.InitializationVector
                             or CoseHeaderLabels.PartialInitializationVector
+                            or CoseHeaderLabels.Countersignature
+                            or CoseHeaderLabels.Countersignature0
                 )
                     throw new ArgumentException(
-                        "The alg, IV and Partial IV header parameters are set by the library.",
+                        "The alg, IV, Partial IV and countersignature header parameters are set by the library.",
                         nameof(protectedHeaders)
                     );
 
@@ -253,6 +262,19 @@ internal static class CoseHeaderPolicy
             case CoseHeaderLabels.PartialInitializationVector:
                 if (!value.TryGetByteString(out _))
                     throw Invalid("A kid, IV or Partial IV parameter is not a byte string.");
+
+                break;
+            // RFC 9338 §2; see ADR-1655 decision 4.
+            case CoseHeaderLabels.Countersignature:
+                if (!CoseCountersignatures.IsFullValue(value))
+                    throw Invalid(
+                        "The countersignature parameter is neither a COSE_Countersignature nor an array of them."
+                    );
+
+                break;
+            case CoseHeaderLabels.Countersignature0:
+                if (!value.TryGetByteString(out _))
+                    throw Invalid("The countersignature0 parameter is not a byte string.");
 
                 break;
             // RFC 9360 §2; see ADR-1654.

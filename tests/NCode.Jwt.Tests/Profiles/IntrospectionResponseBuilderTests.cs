@@ -220,6 +220,65 @@ public sealed class IntrospectionResponseBuilderTests
         Assert.Null(parameters.Expires);
     }
 
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Aud)]
+    [InlineData(JoseClaimNames.Payload.Iat)]
+    [InlineData(JoseClaimNames.Payload.TokenIntrospection)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Nbf)]
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWritesOrProhibits_ThrowsInvalidOperationException(
+        string claimName
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new IntrospectionResponseBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateResponse()
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsAnother_WritesIt()
+    {
+        const string claimName = "https://issuer.example/tenant";
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new IntrospectionResponseBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateResponse()
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "tenant-1" },
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal("tenant-1", parameters.ExtraPayloadClaims[claimName]);
+        Assert.True(
+            parameters.ExtraPayloadClaims.ContainsKey(JoseClaimNames.Payload.TokenIntrospection)
+        );
+    }
+
     [Fact]
     public async Task Build_WhenTheResponseIsEncoded_ValidatesUnderTheIntrospectionResponseProfile()
     {

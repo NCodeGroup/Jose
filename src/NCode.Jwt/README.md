@@ -11,7 +11,7 @@ key, type and lifetime policy. A token signs and verifies with post-quantum ML-D
 `ML-DSA-87`, FIPS 204, RFC 9964) as with RSA, ECDSA and HMAC, wherever the platform supports ML-DSA.
 
 Its handlers judge every requirement the token profiles of `NCode.Jwt.Abstractions` add, so `AddJwtLibrary()` is all a
-host registers to validate a JWT access token, a JWT introspection response or an ID token.
+host registers to validate a JWT access token, a JWT introspection response, an ID token or a JWT client assertion.
 
 ## Registration
 

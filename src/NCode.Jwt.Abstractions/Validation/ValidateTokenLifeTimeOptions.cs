@@ -18,7 +18,8 @@ public sealed class ValidateTokenLifeTimeOptions
 
     /// <summary>
     /// Gets or sets the longest lifetime the token may have, or <see langword="null"/> (the default) for no maximum.
-    /// See <see cref="TokenLifetimeRequirement.MaxLifetime"/> for how the lifetime is measured.
+    /// See <see cref="TokenLifetimeRequirement.MaxLifetime"/> for how the lifetime is measured. When set, it must be
+    /// more than zero.
     /// </summary>
     public TimeSpan? MaxLifetime { get; set; }
 

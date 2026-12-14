@@ -155,6 +155,42 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         Assert.Contains("ValidateIssuer", failure);
     }
 
+    [Fact]
+    public void Validate_WhenASignatureAlgorithmIsNotRegistered_FailsNamingTheDPoPScheme()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ValidSignatureAlgorithms = ["HS265"];
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'DPoP' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms, which are [",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenTheMaxAgeIsNegative_FailsNamingTheDPoPScheme()
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.Requirements.Add(
+            new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
+        );
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'DPoP' states an AuthenticationTimeRequirement whose MaxAge is ",
+            failure,
+            StringComparison.Ordinal
+        );
+    }
+
     [Theory]
     [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
     [InlineData(AlgorithmCodes.DigitalSignature.None)]

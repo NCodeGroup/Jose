@@ -7,7 +7,7 @@ description: Authenticate DPoP-bound access tokens in ASP.NET Core, validating t
 
 ## Register the scheme
 
-`AddDPoPAuthentication` takes the builder `AddJwtLibrary()` returns. The host refuses to start unless `ValidationParameters` states the signature algorithms, issuer, audience and a lifetime that requires an `exp`, with no negative clock skew, and `ProofAlgorithms` the algorithms a proof may be signed with:
+`AddDPoPAuthentication` takes the builder `AddJwtLibrary()` returns. The host refuses to start unless `ValidationParameters` states the signature algorithms, issuer, audience and a lifetime that requires an `exp`, with no negative clock skew or `MaxAge`, no `MaxLifetime` of zero or less and no algorithm that isn't registered, and `ProofAlgorithms` the algorithms a proof may be signed with:
 
 ```cs snippet=SiteDPoPServices
 ```

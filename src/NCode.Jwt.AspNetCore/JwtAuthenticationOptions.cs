@@ -40,7 +40,9 @@ public sealed class JwtAuthenticationOptions : AuthenticationSchemeOptions
 
     /// <summary>
     /// Gets the parameters each bearer token is validated under. The host fails to start unless they state the
-    /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time.
+    /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time, or when
+    /// they hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm that isn't
+    /// registered.
     /// </summary>
     public JwtValidationParameters ValidationParameters { get; } = new();
 

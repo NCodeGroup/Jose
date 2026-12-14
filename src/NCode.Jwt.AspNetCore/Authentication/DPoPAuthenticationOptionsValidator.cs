@@ -32,11 +32,13 @@ internal class DPoPAuthenticationOptionsValidator(
     public ValidateOptionsResult Validate(string? name, DPoPAuthenticationOptions options)
     {
         var failures = new List<string>();
+        var algorithms = AlgorithmCollectionProvider.Collection;
 
         JwtAuthenticationOptionsValidator.AddPolicyFailures(
             "DPoP",
             name,
             options.ValidationParameters,
+            algorithms,
             failures
         );
 

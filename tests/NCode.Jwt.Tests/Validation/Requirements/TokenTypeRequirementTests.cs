@@ -18,6 +18,15 @@ public sealed class TokenTypeRequirementTests
         Assert.Equal("validTokenTypes", exception.ParamName);
     }
 
+    [Fact]
+    public void Constructor_WhenTheTokenTypesAreEmpty_ThrowsArgumentException()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => new TokenTypeRequirement([]));
+
+        Assert.Equal("validTokenTypes", exception.ParamName);
+        Assert.StartsWith("No token type is given.", exception.Message);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

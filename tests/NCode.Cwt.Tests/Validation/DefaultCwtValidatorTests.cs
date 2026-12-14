@@ -1368,6 +1368,34 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenTheTokenStatusIsValid_ReturnsTheClaims()
+    {
+        await using var host = new CwtTestHost();
+        var listToken = await StatusListTestTokens.IssueListAsync(
+            host,
+            1,
+            [TokenStatuses.Valid],
+            CancellationToken.None
+        );
+        var resolver = new CountingStatusListTokenResolver(listToken);
+        var check = new CwtTokenStatusCheck(resolver, StatusListTestTokens.ListParameters(host));
+        var token = await IssueReferencingAsync(host, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            StatusChecked(host, Issuer, check),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.NotNull(result.Claims);
+        Assert.Equal(Issuer, result.Claims.Issuer);
+        Assert.True(result.Claims.Claims.ContainsKey(CwtClaimKeys.Status));
+        Assert.Equal(1, resolver.Calls);
+    }
+
+    [Fact]
     public async Task ValidateAsync_WhenTheTokenFailsItsOwnRules_FetchesNoStatusList()
     {
         await using var host = new CwtTestHost();

@@ -569,6 +569,34 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenTheMaxLifetimeIsOneTick_ReadsTheToken()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                x.UseValidationKeys([SigningKey]);
+                x.Requirements.Add(
+                    new TokenLifetimeRequirement(true, TimeSpan.Zero)
+                    {
+                        MaxLifetime = TimeSpan.FromTicks(1),
+                    }
+                );
+            },
+            CancellationToken.None
+        );
+
+        // The token lives five minutes, so a result that names its lifetime shows the one-tick maximum was accepted.
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
     public void ValidateAsync_WhenARequirementTypeHasAClockSkew_ChecksIt()
     {
         var types = typeof(IJwtValidationRequirement)

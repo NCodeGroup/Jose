@@ -7,9 +7,15 @@ const NCode.Cwt.CwtClaimKeys.Status = 65535 -> long
 const NCode.Cwt.CwtClaimKeys.StatusList = 65533 -> long
 const NCode.Cwt.CwtClaimKeys.TimeToLive = 65534 -> long
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusReference = "invalid_status_reference" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidSubject = "invalid_subject" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenRevoked = "token_revoked" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenSuspended = "token_suspended" -> string!
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.ConfirmationKey.get -> NCode.Secrets.Keys.SecretKey?

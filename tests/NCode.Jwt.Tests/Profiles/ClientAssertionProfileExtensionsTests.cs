@@ -32,12 +32,12 @@ public sealed class ClientAssertionProfileExtensionsTests
     private static Dictionary<string, object> CreateClaims() =>
         new(StringComparer.Ordinal)
         {
-            ["iss"] = ClientId,
-            ["sub"] = ClientId,
-            ["aud"] = ServerIssuer,
-            ["jti"] = "dbe39bf3a3ba4238",
-            ["iat"] = UtcNow.ToUnixTimeSeconds(),
-            ["exp"] = UtcNow.AddMinutes(1).ToUnixTimeSeconds(),
+            [JoseClaimNames.Payload.Iss] = ClientId,
+            [JoseClaimNames.Payload.Sub] = ClientId,
+            [JoseClaimNames.Payload.Aud] = ServerIssuer,
+            [JoseClaimNames.Payload.Jti] = "dbe39bf3a3ba4238",
+            [JoseClaimNames.Payload.Iat] = UtcNow.ToUnixTimeSeconds(),
+            [JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(1).ToUnixTimeSeconds(),
         };
 
     /// <summary>
@@ -98,7 +98,14 @@ public sealed class ClientAssertionProfileExtensionsTests
         string tokenType,
         IReadOnlyDictionary<string, object> claims,
         CancellationToken cancellationToken
-    ) => IssueAndValidateAsync("HS256", tokenType, claims, static _ => { }, cancellationToken);
+    ) =>
+        IssueAndValidateAsync(
+            AlgorithmCodes.DigitalSignature.HmacSha256,
+            tokenType,
+            claims,
+            static _ => { },
+            cancellationToken
+        );
 
     /// <summary>
     /// Issues a token and validates it with the client assertion profile, which allows only <c>HS256</c>.
@@ -129,7 +136,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = ["HS256"],
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateClientAssertion(ClientId, ServerIssuer, configureOptions);
@@ -144,7 +151,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     /// </summary>
     /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
     private static JwtValidationParameters CreateParameters() =>
-        new() { ValidSignatureAlgorithms = ["ES256"] };
+        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
 
     /// <summary>
     /// Finds the single <see cref="ClaimValueRequirement"/> of a claim.
@@ -230,7 +237,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         Assert.Equal([ClientId], issuer.ValidValues);
         Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, issuer.FailureCode);
         Assert.Equal([ClientId], subject.ValidValues);
-        Assert.Equal("invalid_subject", subject.FailureCode);
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, subject.FailureCode);
     }
 
     [Fact]
@@ -379,10 +386,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheAudienceIsAnArrayOfTheServerIssuerAlone_IsValid()
     {
         var claims = CreateClaims();
-        claims["aud"] = new[] { ServerIssuer };
+        claims[JoseClaimNames.Payload.Aud] = new[] { ServerIssuer };
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -398,7 +405,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     )
     {
         var result = await IssueAndValidateAsync(
-            "HS256",
+            AlgorithmCodes.DigitalSignature.HmacSha256,
             tokenType,
             CreateClaims(),
             static options => options.AllowUntypedToken = false,
@@ -420,10 +427,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheIssuerIsAnotherClient_FailsWithInvalidIssuer()
     {
         var claims = CreateClaims();
-        claims["iss"] = "other-client";
+        claims[JoseClaimNames.Payload.Iss] = "other-client";
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -435,10 +442,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheSubjectDiffersFromTheIssuer_FailsWithInvalidSubject()
     {
         var claims = CreateClaims();
-        claims["sub"] = "other-client";
+        claims[JoseClaimNames.Payload.Sub] = "other-client";
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -450,10 +457,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheSubjectIsMissing_FailsWithInvalidSubject()
     {
         var claims = CreateClaims();
-        claims.Remove("sub");
+        claims.Remove(JoseClaimNames.Payload.Sub);
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -465,10 +472,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheAudienceIsTheTokenEndpoint_FailsWithInvalidAudience()
     {
         var claims = CreateClaims();
-        claims["aud"] = TokenEndpoint;
+        claims[JoseClaimNames.Payload.Aud] = TokenEndpoint;
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -480,10 +487,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheAudienceHoldsTheTokenEndpointBesideTheServerIssuer_FailsWithInvalidAudience()
     {
         var claims = CreateClaims();
-        claims["aud"] = new[] { ServerIssuer, TokenEndpoint };
+        claims[JoseClaimNames.Payload.Aud] = new[] { ServerIssuer, TokenEndpoint };
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -492,13 +499,31 @@ public sealed class ClientAssertionProfileExtensionsTests
     }
 
     [Fact]
-    public async Task ValidateClientAssertion_WhenTheLifetimeIsPastTheMaximum_FailsWithInvalidLifetime()
+    public async Task ValidateClientAssertion_WhenTheLifetimeIsTheMaximum_IsValid()
     {
         var claims = CreateClaims();
-        claims["exp"] = UtcNow.AddMinutes(11).ToUnixTimeSeconds();
+        claims[JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(10).ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheLifetimeIsOneSecondPastTheMaximum_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims[JoseClaimNames.Payload.Exp] = UtcNow
+            .AddMinutes(10)
+            .AddSeconds(1)
+            .ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -507,14 +532,14 @@ public sealed class ClientAssertionProfileExtensionsTests
     }
 
     [Fact]
-    public async Task ValidateClientAssertion_WhenTheLifetimeIsWithinARaisedMaximum_IsValid()
+    public async Task ValidateClientAssertion_WhenTheLifetimeIsARaisedMaximum_IsValid()
     {
         var claims = CreateClaims();
-        claims["exp"] = UtcNow.AddMinutes(11).ToUnixTimeSeconds();
+        claims[JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(15).ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            "HS256",
-            "client-authentication+jwt",
+            AlgorithmCodes.DigitalSignature.HmacSha256,
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             static options => options.MaxLifetime = TimeSpan.FromMinutes(15),
             CancellationToken.None
@@ -524,14 +549,34 @@ public sealed class ClientAssertionProfileExtensionsTests
     }
 
     [Fact]
+    public async Task ValidateClientAssertion_WhenTheLifetimeIsOneSecondPastARaisedMaximum_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims[JoseClaimNames.Payload.Exp] = UtcNow
+            .AddMinutes(15)
+            .AddSeconds(1)
+            .ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            AlgorithmCodes.DigitalSignature.HmacSha256,
+            JoseTokenTypes.ClientAuthenticationJwt,
+            claims,
+            static options => options.MaxLifetime = TimeSpan.FromMinutes(15),
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
     public async Task ValidateClientAssertion_WhenThereIsNoIssuedAtAndTheExpirationIsPastTheMaximum_FailsWithInvalidLifetime()
     {
         var claims = CreateClaims();
-        claims.Remove("iat");
-        claims["exp"] = UtcNow.AddMinutes(20).ToUnixTimeSeconds();
+        claims.Remove(JoseClaimNames.Payload.Iat);
+        claims[JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(20).ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -543,10 +588,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheExpirationIsMissing_FailsWithInvalidLifetime()
     {
         var claims = CreateClaims();
-        claims.Remove("exp");
+        claims.Remove(JoseClaimNames.Payload.Exp);
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -558,11 +603,11 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheAssertionHasExpired_FailsWithExpired()
     {
         var claims = CreateClaims();
-        claims["iat"] = UtcNow.AddMinutes(-20).ToUnixTimeSeconds();
-        claims["exp"] = UtcNow.AddMinutes(-10).ToUnixTimeSeconds();
+        claims[JoseClaimNames.Payload.Iat] = UtcNow.AddMinutes(-20).ToUnixTimeSeconds();
+        claims[JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(-10).ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -574,10 +619,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheTokenIdIsMissing_FailsWithMissingRequiredClaim()
     {
         var claims = CreateClaims();
-        claims.Remove("jti");
+        claims.Remove(JoseClaimNames.Payload.Jti);
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -589,10 +634,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheTokenIdIsEmpty_FailsWithMissingRequiredClaim()
     {
         var claims = CreateClaims();
-        claims["jti"] = "";
+        claims[JoseClaimNames.Payload.Jti] = "";
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -604,10 +649,10 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheTokenIdIsNotAString_FailsWithInvalidClaim()
     {
         var claims = CreateClaims();
-        claims["jti"] = 42;
+        claims[JoseClaimNames.Payload.Jti] = 42;
 
         var result = await IssueAndValidateAsync(
-            "client-authentication+jwt",
+            JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             CancellationToken.None
         );
@@ -619,8 +664,8 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
     {
         var result = await IssueAndValidateAsync(
-            "HS384",
-            "client-authentication+jwt",
+            AlgorithmCodes.DigitalSignature.HmacSha384,
+            JoseTokenTypes.ClientAuthenticationJwt,
             CreateClaims(),
             static _ => { },
             CancellationToken.None
@@ -637,14 +682,14 @@ public sealed class ClientAssertionProfileExtensionsTests
         var token = await IssueAsync(
             provider,
             key,
-            "HS256",
-            "client-authentication+jwt",
+            AlgorithmCodes.DigitalSignature.HmacSha256,
+            JoseTokenTypes.ClientAuthenticationJwt,
             CreateClaims(),
             CancellationToken.None
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = ["HS256"],
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateClientAssertion(ClientId, ServerIssuer)

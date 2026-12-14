@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
@@ -17,6 +18,28 @@ namespace NCode.Jwt.Profiles;
 [PublicAPI]
 public sealed class AccessTokenBuilder
 {
+    /// <summary>
+    /// Gets the names of the claims that this builder writes or has a property for, which
+    /// <see cref="ExtraPayloadClaims"/> must not hold.
+    /// </summary>
+    private static ImmutableArray<string> BuilderClaimNames { get; } =
+    [
+        JoseClaimNames.Payload.Iss,
+        JoseClaimNames.Payload.Sub,
+        JoseClaimNames.Payload.Aud,
+        JoseClaimNames.Payload.Iat,
+        JoseClaimNames.Payload.Exp,
+        JoseClaimNames.Payload.Jti,
+        JoseClaimNames.Payload.ClientId,
+        JoseClaimNames.Payload.Scope,
+        JoseClaimNames.Payload.AuthTime,
+        JoseClaimNames.Payload.Acr,
+        JoseClaimNames.Payload.Amr,
+        JoseClaimNames.Payload.Roles,
+        JoseClaimNames.Payload.Groups,
+        JoseClaimNames.Payload.Entitlements,
+    ];
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AccessTokenBuilder"/> class with the credentials and the seven
     /// claims that <c>RFC 9068</c> §2.2 requires.
@@ -159,7 +182,10 @@ public sealed class AccessTokenBuilder
     public IReadOnlyCollection<string>? Entitlements { get; init; }
 
     /// <summary>
-    /// Gets other claims to write, such as <c>cnf</c>. A claim that this builder writes takes the builder's value.
+    /// Gets other claims to write, such as <c>cnf</c>, or <see langword="null"/> (the default) for none. They must
+    /// not hold a claim that this builder writes or has a property for, whether that property is set or not:
+    /// <c>iss</c>, <c>sub</c>, <c>aud</c>, <c>iat</c>, <c>exp</c>, <c>jti</c>, <c>client_id</c>, <c>scope</c>,
+    /// <c>auth_time</c>, <c>acr</c>, <c>amr</c>, <c>roles</c>, <c>groups</c> or <c>entitlements</c>.
     /// </summary>
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
@@ -168,13 +194,12 @@ public sealed class AccessTokenBuilder
     /// </summary>
     /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="Scopes"/> holds an empty scope or one with a space.
+    /// <see cref="Scopes"/> holds an empty scope or one with a space, or <see cref="ExtraPayloadClaims"/> holds a
+    /// claim that this builder writes or has a property for.
     /// </exception>
     public JwtEncodingParameters Build()
     {
-        var claims = ExtraPayloadClaims is null
-            ? new Dictionary<string, object>(StringComparer.Ordinal)
-            : new Dictionary<string, object>(ExtraPayloadClaims, StringComparer.Ordinal);
+        var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
         AddOptionalClaims(claims);
 

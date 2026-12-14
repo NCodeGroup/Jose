@@ -197,6 +197,31 @@ public sealed class AccessTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateAccessToken_WhenTheIssuerIsNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAccessToken(null!, Audience)
+        );
+
+        Assert.Equal("issuer", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateAccessToken_WhenTheAudiencesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validAudiences = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateAccessToken(Issuer, validAudiences)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateAccessToken_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;

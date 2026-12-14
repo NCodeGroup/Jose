@@ -67,6 +67,8 @@ With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and s
 ```cs snippet=SiteSdJwtVcCertificateChain
 ```
 
+`UseX509CertificateChain` serves any `JwtValidationParameters`: it adds an `X509ChainIssuerRequirement`, so `IJwtValidator` binds the `iss` of every JWT whose key comes from `x5c`, an SD-JWT's or any other, and fails one whose `iss` isn't a URI name of the certificate with `invalid_issuer`. A resolver of your own records the certificate's names as an `X509ChainIssuer` under `X509ChainIssuer.PropertyKey`, or the token fails with `invalid_certificate`.
+
 ## Check the credential's type
 
 `result.CredentialType` is the `vct` and `result.CredentialTypeAliases` the `aka_vcts`: compare the type you asked for with each, ordinally. The library neither fetches nor applies Type Metadata; when you hold the document for the `vct`, pass its octets as `TypeMetadataDocument`, and the verifier hashes them with the strongest of `sha512`, `sha384` and `sha256` that `vct#integrity` names and compares in fixed time:
@@ -85,7 +87,7 @@ With an `x5c` certificate chain, the issuer sets `IncludeCertificateChain` and s
 | `invalid_vct_integrity` | Has a `vct#integrity` that isn't hash expressions, such as `sha256-<base64 digest>`, separated by spaces |
 | `vct_integrity_mismatch` | Has a `vct#integrity` the `TypeMetadataDocument` you passed doesn't match |
 | `key_not_found` | Has no `x5c` while you resolve keys from one, or no key the metadata names |
-| `invalid_certificate` | Has an `x5c` that is malformed or doesn't build to your anchors |
+| `invalid_certificate` | Has an `x5c` that is malformed or doesn't build to your anchors, or a key whose resolution recorded no certificate |
 | `invalid_issuer` | Has an `iss` that isn't a URI name of its `x5c` certificate, or names no issuer you configured |
 | `issuer_mismatch` | Comes from metadata that names another `issuer` |
 | `document_invalid` | Comes from metadata that holds both or neither of `jwks` and `jwks_uri` |

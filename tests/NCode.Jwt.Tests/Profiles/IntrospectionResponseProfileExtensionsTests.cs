@@ -138,6 +138,31 @@ public sealed class IntrospectionResponseProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateIntrospectionResponse_WhenTheIssuerIsNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIntrospectionResponse(null!, Audience)
+        );
+
+        Assert.Equal("issuer", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateIntrospectionResponse_WhenTheAudiencesAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validAudiences = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateIntrospectionResponse(Issuer, validAudiences)
+        );
+
+        Assert.Equal("validAudiences", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateIntrospectionResponse_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;

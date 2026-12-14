@@ -169,6 +169,8 @@ public partial class ApiMapTests
             ["NCode.Jwt.SdJwt.SdJwtTelemetry"] = TelemetryPage,
             ["NCode.Jwt.Validation.StatusListTokenRequirement"] = StatusListsPage,
             ["NCode.Jwt.Validation.TokenStatusRequirement"] = StatusListsPage,
+            ["NCode.Jwt.Validation.X509ChainIssuer"] = SdJwtPage,
+            ["NCode.Jwt.Validation.X509ChainIssuerRequirement"] = SdJwtPage,
         };
 
     private static Dictionary<Type, string> Keywords { get; } =

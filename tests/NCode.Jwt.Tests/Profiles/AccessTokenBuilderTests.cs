@@ -1,19 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
-using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -26,36 +21,17 @@ public sealed class AccessTokenBuilderTests
     private const string ClientId = "s6BhdRkqt3";
     private const string TokenId = "dbe39bf3a3ba4238";
 
-    private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+    /// <summary>
+    /// Gets the time the fake clock of the validation reports, which the builders issue the tokens at.
+    /// </summary>
+    private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
 
-    private static ServiceProvider CreateProvider()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
-        return serviceCollection.BuildServiceProvider();
-    }
-
-    private static (SecretKey Key, JoseSigningCredentials Credentials) CreateSigning(
-        ServiceProvider provider
-    )
-    {
-        var keyBytes = RandomNumberGenerator.GetBytes(32);
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        return (key, new JoseSigningCredentials(key, hs256));
-    }
-
-    private static JoseSigningCredentials CreateCredentials()
-    {
-        using var provider = CreateProvider();
-        return CreateSigning(provider).Credentials;
-    }
-
+    /// <summary>
+    /// Creates a builder of an access token with the required claims alone, issued at <see cref="UtcNow"/> and
+    /// expiring five minutes later.
+    /// </summary>
+    /// <param name="credentials">The credentials that sign the token.</param>
+    /// <returns>The new builder.</returns>
     private static AccessTokenBuilder CreateBuilder(JoseSigningCredentials credentials) =>
         new(
             credentials,
@@ -68,19 +44,28 @@ public sealed class AccessTokenBuilderTests
             UtcNow.AddMinutes(5)
         );
 
+    /// <summary>
+    /// Signs the token a builder builds with a new key from <paramref name="provider"/>, and validates it with the
+    /// access token profile.
+    /// </summary>
+    /// <param name="provider">The provider that holds the key factory, the encoder and the validator.</param>
+    /// <param name="createBuilder">Creates the builder from the credentials that sign the token.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns>The validation result.</returns>
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        ServiceProvider provider,
         Func<JoseSigningCredentials, AccessTokenBuilder> createBuilder,
         CancellationToken cancellationToken
     )
     {
-        await using var provider = CreateProvider();
-        var (key, credentials) = CreateSigning(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var token = await provider
             .GetRequiredService<IJwtEncoder>()
             .EncodeAsync(createBuilder(credentials).Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = ["HS256"],
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateAccessToken(Issuer, Audience);
@@ -93,9 +78,10 @@ public sealed class AccessTokenBuilderTests
     #region Constructor Tests
 
     [Fact]
-    public void Constructor_WhenTheSubjectIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheSubjectIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -114,9 +100,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
+    public async Task Constructor_WhenNoAudienceIsGiven_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -135,9 +122,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheTokenExpiresWhenItIsIssued_ThrowsArgumentException()
+    public async Task Constructor_WhenTheTokenExpiresWhenItIsIssued_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -175,9 +163,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -196,9 +185,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -217,9 +207,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheTokenIdIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheTokenIdIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
@@ -238,9 +229,10 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenAnAudienceIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var audience = new StringValues([Audience, ""]);
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -264,17 +256,23 @@ public sealed class AccessTokenBuilderTests
     #region Build Tests
 
     [Fact]
-    public void Build_WhenCalled_SetsTheAccessTokenType()
+    public async Task Build_WhenCalled_SetsTheAccessTokenType()
     {
-        var parameters = CreateBuilder(CreateCredentials()).Build();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials).Build();
 
         Assert.Equal(JoseTokenTypes.AccessTokenJwt, parameters.TokenType);
     }
 
     [Fact]
-    public void Build_WhenCalled_SetsTheRequiredClaims()
+    public async Task Build_WhenCalled_SetsTheRequiredClaims()
     {
-        var parameters = CreateBuilder(CreateCredentials()).Build();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials).Build();
 
         Assert.Equal(Issuer, parameters.Issuer);
         Assert.Equal(Audience, parameters.Audience.ToString());
@@ -287,10 +285,12 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenScopesAreSet_JoinsThemWithSpaces()
+    public async Task Build_WhenScopesAreSet_JoinsThemWithSpaces()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             Subject,
@@ -312,10 +312,14 @@ public sealed class AccessTokenBuilderTests
     [Theory]
     [InlineData("")]
     [InlineData("orders.read orders.write")]
-    public void Build_WhenAScopeIsEmptyOrHoldsASpace_ThrowsInvalidOperationException(string scope)
+    public async Task Build_WhenAScopeIsEmptyOrHoldsASpace_ThrowsInvalidOperationException(
+        string scope
+    )
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             Subject,
@@ -332,10 +336,12 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenTheScopesAreEmpty_WritesNoScopeClaim()
+    public async Task Build_WhenTheScopesAreEmpty_WritesNoScopeClaim()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             Subject,
@@ -355,10 +361,12 @@ public sealed class AccessTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenTheRolesAreEmpty_WritesNoRolesClaim()
+    public async Task Build_WhenTheRolesAreEmpty_WritesNoRolesClaim()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             Subject,
@@ -377,11 +385,29 @@ public sealed class AccessTokenBuilderTests
         Assert.DoesNotContain("roles", parameters.ExtraPayloadClaims);
     }
 
-    [Fact]
-    public void Build_WhenAnExtraClaimIsTheSubject_KeepsTheBuildersSubject()
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Aud)]
+    [InlineData(JoseClaimNames.Payload.Iat)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Jti)]
+    [InlineData(JoseClaimNames.Payload.ClientId)]
+    [InlineData(JoseClaimNames.Payload.Scope)]
+    [InlineData(JoseClaimNames.Payload.AuthTime)]
+    [InlineData(JoseClaimNames.Payload.Acr)]
+    [InlineData(JoseClaimNames.Payload.Amr)]
+    [InlineData(JoseClaimNames.Payload.Roles)]
+    [InlineData(JoseClaimNames.Payload.Groups)]
+    [InlineData(JoseClaimNames.Payload.Entitlements)]
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+        string claimName
+    )
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new AccessTokenBuilder(
-            CreateCredentials(),
+            credentials,
             Issuer,
             Audience,
             Subject,
@@ -391,19 +417,56 @@ public sealed class AccessTokenBuilderTests
             UtcNow.AddMinutes(5)
         )
         {
-            ExtraPayloadClaims = new Dictionary<string, object> { ["sub"] = "mallory" },
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsAnother_WritesIt()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var confirmation = new Dictionary<string, object>
+        {
+            ["jkt"] = "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I",
+        };
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Cnf] = confirmation,
+            },
         };
 
         var parameters = builder.Build();
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
-        Assert.Equal(Subject, parameters.ExtraPayloadClaims["sub"]);
+        Assert.Same(confirmation, parameters.ExtraPayloadClaims[JoseClaimNames.Payload.Cnf]);
     }
 
     [Fact]
     public async Task Build_WhenTheTokenIsEncoded_ValidatesUnderTheAccessTokenProfile()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+
         var result = await IssueAndValidateAsync(
+            provider,
             credentials => new AccessTokenBuilder(
                 credentials,
                 Issuer,
@@ -431,7 +494,10 @@ public sealed class AccessTokenBuilderTests
     [Fact]
     public async Task Build_WhenRolesAreSet_WritesThemAsAJsonArray()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+
         var result = await IssueAndValidateAsync(
+            provider,
             credentials => new AccessTokenBuilder(
                 credentials,
                 Issuer,

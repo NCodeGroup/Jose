@@ -150,6 +150,8 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extens
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.init -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.IntrospectionResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! tokenIntrospection) -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Issuer.get -> string!
@@ -387,6 +389,19 @@ NCode.Jwt.Validation.TrustedAudienceRequirement.<Clone>$() -> NCode.Jwt.Validati
 NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(NCode.Jwt.Validation.TrustedAudienceRequirement? other) -> bool
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudienceRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! trustedAudiences) -> void
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.get -> System.Collections.Frozen.FrozenSet<string!>!
+NCode.Jwt.Validation.X509ChainIssuer
+NCode.Jwt.Validation.X509ChainIssuer.<Clone>$() -> NCode.Jwt.Validation.X509ChainIssuer!
+NCode.Jwt.Validation.X509ChainIssuer.Deconstruct(out string! Subject, out System.Collections.Immutable.ImmutableArray<string!> UriNames) -> void
+NCode.Jwt.Validation.X509ChainIssuer.Equals(NCode.Jwt.Validation.X509ChainIssuer? other) -> bool
+NCode.Jwt.Validation.X509ChainIssuer.Subject.get -> string!
+NCode.Jwt.Validation.X509ChainIssuer.Subject.init -> void
+NCode.Jwt.Validation.X509ChainIssuer.UriNames.get -> System.Collections.Immutable.ImmutableArray<string!>
+NCode.Jwt.Validation.X509ChainIssuer.UriNames.init -> void
+NCode.Jwt.Validation.X509ChainIssuer.X509ChainIssuer(string! Subject, System.Collections.Immutable.ImmutableArray<string!> UriNames) -> void
+NCode.Jwt.Validation.X509ChainIssuerRequirement
+NCode.Jwt.Validation.X509ChainIssuerRequirement.<Clone>$() -> NCode.Jwt.Validation.X509ChainIssuerRequirement!
+NCode.Jwt.Validation.X509ChainIssuerRequirement.Equals(NCode.Jwt.Validation.X509ChainIssuerRequirement? other) -> bool
+NCode.Jwt.Validation.X509ChainIssuerRequirement.X509ChainIssuerRequirement() -> void
 override NCode.Jwt.Validation.AnyRequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.AnyRequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.AnyRequiredClaimRequirement.ToString() -> string!
@@ -417,6 +432,12 @@ override NCode.Jwt.Validation.TokenReplayRequirement.ToString() -> string!
 override NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.TrustedAudienceRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.TrustedAudienceRequirement.ToString() -> string!
+override NCode.Jwt.Validation.X509ChainIssuer.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.X509ChainIssuer.GetHashCode() -> int
+override NCode.Jwt.Validation.X509ChainIssuer.ToString() -> string!
+override NCode.Jwt.Validation.X509ChainIssuerRequirement.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.X509ChainIssuerRequirement.GetHashCode() -> int
+override NCode.Jwt.Validation.X509ChainIssuerRequirement.ToString() -> string!
 static NCode.Jwt.Profiles.AccessTokenClaimExtensions.GetScopes(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Profiles.AccessTokenProfileExtensions.ValidateAccessToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetAuthorizationParameter(this NCode.Jwt.DecodedJwt! decodedJwt, string! parameterName) -> string?
@@ -471,4 +492,9 @@ static NCode.Jwt.Validation.TokenReplayRequirement.operator !=(NCode.Jwt.Validat
 static NCode.Jwt.Validation.TokenReplayRequirement.operator ==(NCode.Jwt.Validation.TokenReplayRequirement? left, NCode.Jwt.Validation.TokenReplayRequirement? right) -> bool
 static NCode.Jwt.Validation.TrustedAudienceRequirement.operator !=(NCode.Jwt.Validation.TrustedAudienceRequirement? left, NCode.Jwt.Validation.TrustedAudienceRequirement? right) -> bool
 static NCode.Jwt.Validation.TrustedAudienceRequirement.operator ==(NCode.Jwt.Validation.TrustedAudienceRequirement? left, NCode.Jwt.Validation.TrustedAudienceRequirement? right) -> bool
+static NCode.Jwt.Validation.X509ChainIssuer.operator !=(NCode.Jwt.Validation.X509ChainIssuer? left, NCode.Jwt.Validation.X509ChainIssuer? right) -> bool
+static NCode.Jwt.Validation.X509ChainIssuer.operator ==(NCode.Jwt.Validation.X509ChainIssuer? left, NCode.Jwt.Validation.X509ChainIssuer? right) -> bool
+static NCode.Jwt.Validation.X509ChainIssuer.PropertyKey.get -> NCode.PropertyBag.PropertyBagKey<NCode.Jwt.Validation.X509ChainIssuer!>
+static NCode.Jwt.Validation.X509ChainIssuerRequirement.operator !=(NCode.Jwt.Validation.X509ChainIssuerRequirement? left, NCode.Jwt.Validation.X509ChainIssuerRequirement? right) -> bool
+static NCode.Jwt.Validation.X509ChainIssuerRequirement.operator ==(NCode.Jwt.Validation.X509ChainIssuerRequirement? left, NCode.Jwt.Validation.X509ChainIssuerRequirement? right) -> bool
 virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!>

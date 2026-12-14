@@ -183,6 +183,16 @@ internal static class DefaultValidationKeyResolver
         }
     }
 
+    /// <summary>
+    /// Determines whether a certificate's hash under the given algorithm is the thumbprint a token's header names.
+    /// </summary>
+    /// <param name="certificate">The certificate of a candidate key.</param>
+    /// <param name="hashAlgorithmName">The hash algorithm of the thumbprint, SHA-1 for <c>x5t</c> and SHA-256 for
+    /// <c>x5t#S256</c>.</param>
+    /// <param name="expected">The thumbprint the header names, or an empty span when the header names none.</param>
+    /// <param name="actual">The buffer that receives the certificate's hash.</param>
+    /// <returns><see langword="true"/> when the certificate's hash equals <paramref name="expected"/>; otherwise,
+    /// <see langword="false"/>.</returns>
     private static bool VerifyCertificateHash(
         X509Certificate certificate,
         HashAlgorithmName hashAlgorithmName,
@@ -195,8 +205,9 @@ internal static class DefaultValidationKeyResolver
 
         var result = certificate.TryGetCertHash(hashAlgorithmName, actual, out var bytesWritten);
 
+        // A thumbprint is a hash, so its bytes are compared in fixed time; its length is no secret.
         return result
             && bytesWritten == expected.Length
-            && expected.SequenceEqual(actual[..bytesWritten]);
+            && CryptographicOperations.FixedTimeEquals(expected, actual[..bytesWritten]);
     }
 }

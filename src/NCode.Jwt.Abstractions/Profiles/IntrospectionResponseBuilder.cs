@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
@@ -23,6 +24,24 @@ public sealed class IntrospectionResponseBuilder
     /// The name of the member that states whether the token is active (<c>RFC 7662</c> §2.2).
     /// </summary>
     private const string ActiveMember = "active";
+
+    /// <summary>
+    /// Gets the names of the claims that this builder writes, which <see cref="ExtraPayloadClaims"/> must not hold.
+    /// </summary>
+    private static ImmutableArray<string> BuilderClaimNames { get; } =
+    [
+        JoseClaimNames.Payload.Iss,
+        JoseClaimNames.Payload.Aud,
+        JoseClaimNames.Payload.Iat,
+        JoseClaimNames.Payload.TokenIntrospection,
+    ];
+
+    /// <summary>
+    /// Gets the names of the claims that this builder never writes and <see cref="ExtraPayloadClaims"/> must not hold,
+    /// so that the response can't pass for an access token.
+    /// </summary>
+    private static ImmutableArray<string> ProhibitedClaimNames { get; } =
+    [JoseClaimNames.Payload.Sub, JoseClaimNames.Payload.Exp, JoseClaimNames.Payload.Nbf];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IntrospectionResponseBuilder"/> class with the credentials and the
@@ -96,18 +115,33 @@ public sealed class IntrospectionResponseBuilder
     public JoseEncryptionCredentials? EncryptionCredentials { get; init; }
 
     /// <summary>
+    /// Gets other claims to write, or <see langword="null"/> (the default) for none. They must not hold a claim that
+    /// this builder writes, <c>iss</c>, <c>aud</c>, <c>iat</c> or <c>token_introspection</c>, nor <c>sub</c>,
+    /// <c>exp</c> or <c>nbf</c>, which it never writes, so that the response can't pass for an access token.
+    /// </summary>
+    public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
+
+    /// <summary>
     /// Builds the <see cref="JwtEncodingParameters"/> of the introspection response.
     /// </summary>
     /// <returns>The parameters that encode the response with <c>IJwtEncoder</c>.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits.
+    /// </exception>
     public JwtEncodingParameters Build()
     {
-        var claims = new Dictionary<string, object>(StringComparer.Ordinal)
-        {
-            [JoseClaimNames.Payload.TokenIntrospection] = new Dictionary<string, object>(
-                TokenIntrospection,
-                StringComparer.Ordinal
-            ),
-        };
+        var claims = TokenProfileClaims.CopyExtraClaims(
+            ExtraPayloadClaims,
+            BuilderClaimNames,
+            ProhibitedClaimNames,
+            "an introspection response"
+        );
+        var tokenIntrospection = new Dictionary<string, object>(
+            TokenIntrospection,
+            StringComparer.Ordinal
+        );
+
+        claims[JoseClaimNames.Payload.TokenIntrospection] = tokenIntrospection;
 
         return new JwtEncodingParameters
         {

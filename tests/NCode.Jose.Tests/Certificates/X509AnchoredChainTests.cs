@@ -163,6 +163,109 @@ public sealed class X509AnchoredChainTests : IDisposable
 
     #endregion
 
+    #region TryBuild Tests
+
+    [Fact]
+    public void TryBuild_WhenTheChainReachesTheAnchor_ReturnsTrue()
+    {
+        var policy = CreatePolicy(Root);
+
+        var built = X509AnchoredChain.TryBuild(
+            [Leaf, Intermediate],
+            policy,
+            StartTime,
+            CancellationToken.None
+        );
+
+        Assert.True(built);
+    }
+
+    [Fact]
+    public void TryBuild_WhenTheAnchorIsAnotherRoot_ReturnsFalse()
+    {
+        var policy = CreatePolicy(OtherRoot);
+
+        var built = X509AnchoredChain.TryBuild(
+            [Leaf, Intermediate],
+            policy,
+            StartTime,
+            CancellationToken.None
+        );
+
+        Assert.False(built);
+    }
+
+    [Fact]
+    public void TryBuild_WhenTheIntermediateIsMissing_ReturnsFalse()
+    {
+        var policy = CreatePolicy(Root);
+
+        var built = X509AnchoredChain.TryBuild([Leaf], policy, StartTime, CancellationToken.None);
+
+        Assert.False(built);
+    }
+
+    [Fact]
+    public void TryBuild_WhenTheTimeIsAfterTheLeafExpires_ReturnsFalse()
+    {
+        var policy = CreatePolicy(Root);
+        policy.VerificationTime = StartTime.UtcDateTime;
+        policy.VerificationTimeIgnored = false;
+
+        var built = X509AnchoredChain.TryBuild(
+            [Leaf, Intermediate],
+            policy,
+            StartTime.AddDays(2),
+            CancellationToken.None
+        );
+
+        Assert.False(built);
+    }
+
+    [Fact]
+    public void TryBuild_WhenThePolicyTrustsTheSystemStore_ThrowsArgumentException()
+    {
+        var policy = CreatePolicy(Root);
+        policy.TrustMode = X509ChainTrustMode.System;
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            X509AnchoredChain.TryBuild(
+                [Leaf, Intermediate],
+                policy,
+                StartTime,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("policy", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryBuild_WhenNoCertificateIsGiven_ThrowsArgumentException()
+    {
+        var policy = CreatePolicy(Root);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            X509AnchoredChain.TryBuild([], policy, StartTime, CancellationToken.None)
+        );
+
+        Assert.Equal("certificates", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryBuild_WhenTheTokenIsCanceled_ThrowsOperationCanceledException()
+    {
+        var policy = CreatePolicy(Root);
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            X509AnchoredChain.TryBuild([Leaf, Intermediate], policy, StartTime, source.Token)
+        );
+    }
+
+    #endregion
+
     #region CreateChainPolicies Tests
 
     [Fact]

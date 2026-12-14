@@ -526,6 +526,13 @@ public static class JoseClaimNames
         public const string Sid = "sid";
 
         /// <summary>
+        /// Contains a constant with the value: <c>status_list</c>, the object that holds the <c>bits</c> and the
+        /// compressed <c>lst</c> of a status list token.
+        /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
+        /// </summary>
+        public const string StatusList = "status_list";
+
+        /// <summary>
         /// Contains a constant with the value: <c>status</c>, the status mechanisms of an SD-JWT-based Verifiable
         /// Credential, such as a Token Status List reference.
         /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc
@@ -548,6 +555,12 @@ public static class JoseClaimNames
         /// https://datatracker.ietf.org/doc/html/rfc9701#section-5
         /// </summary>
         public const string TokenIntrospection = "token_introspection";
+
+        /// <summary>
+        /// Contains a constant with the value: <c>ttl</c>, the number of seconds a consumer may cache a status list
+        /// token. https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
+        /// </summary>
+        public const string Ttl = "ttl";
 
         /// <summary>
         /// Contains a constant with the value: <c>updated_at</c>

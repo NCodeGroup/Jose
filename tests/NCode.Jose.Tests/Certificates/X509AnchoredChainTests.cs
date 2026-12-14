@@ -397,16 +397,21 @@ public sealed class X509AnchoredChainTests : IDisposable
             StartTime
         );
 
-        Assert.True(
-            policies.Count == 2,
-            "The chain is not built offline before its revocation is checked."
+        Assert.Collection(
+            policies,
+            offline =>
+            {
+                Assert.Equal(X509RevocationMode.NoCheck, offline.RevocationMode);
+                Assert.True(offline.DisableCertificateDownloads);
+            },
+            revocation =>
+            {
+                Assert.Equal(X509RevocationMode.Online, revocation.RevocationMode);
+                Assert.Equal(X509RevocationFlag.EntireChain, revocation.RevocationFlag);
+                Assert.Equal(TimeSpan.FromSeconds(3), revocation.UrlRetrievalTimeout);
+                Assert.True(revocation.DisableCertificateDownloads);
+            }
         );
-        Assert.Equal(X509RevocationMode.NoCheck, policies[0].RevocationMode);
-        Assert.True(policies[0].DisableCertificateDownloads);
-        Assert.Equal(X509RevocationMode.Online, policies[1].RevocationMode);
-        Assert.Equal(X509RevocationFlag.EntireChain, policies[1].RevocationFlag);
-        Assert.Equal(TimeSpan.FromSeconds(3), policies[1].UrlRetrievalTimeout);
-        Assert.True(policies[1].DisableCertificateDownloads);
         Assert.Equal(X509RevocationMode.Online, policy.RevocationMode);
     }
 

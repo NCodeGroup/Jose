@@ -26,5 +26,8 @@ implementations.
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1410](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md):
   a CWT is validated fail-closed.
+- [ADR-1670](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1670-a-standalone-cose-countersignature-carries-tag-19-and-a-cwt-is-countersigned-and-its-countersignatures-required-through-ncode-cwt.md):
+  a standalone COSE countersignature carries tag 19, and a CWT is countersigned and its countersignatures required
+  through NCode.Cwt.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

@@ -9,6 +9,9 @@ optionally inside `COSE_Encrypt0` or `COSE_Encrypt`, and fail-closed validation 
 lifetime and token type. A token's claims are read only after its COSE layer verifies. A `COSE_Sign1` token signs with
 post-quantum ML-DSA (FIPS 204, RFC 9964) as with a classical algorithm, wherever the platform supports ML-DSA.
 
+A second party countersigns a token with an RFC 9338 countersignature, carried in the token or standalone, and a
+validator whose policy names the countersigners refuses a token that none of them countersigned.
+
 `AddCwtLibrary()` also registers `ICwtStatusListTokenService`, which issues and reads a Token Status List's token in CWT
 form, typed `application/statuslist+cwt`.
 
@@ -33,5 +36,8 @@ services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1410](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md):
   a CWT is validated fail-closed and its claims are read only after its COSE layer verifies.
+- [ADR-1670](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1670-a-standalone-cose-countersignature-carries-tag-19-and-a-cwt-is-countersigned-and-its-countersignatures-required-through-ncode-cwt.md):
+  a standalone COSE countersignature carries tag 19, and a CWT is countersigned and its countersignatures required
+  through NCode.Cwt.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

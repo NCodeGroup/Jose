@@ -122,6 +122,53 @@ public class CachedDocumentSourceTests
         Assert.Null(Source.StaleUntil);
     }
 
+    [Fact]
+    public async Task GetValueAsync_WhenTheFirstFetchFailedWithinTheCooldown_ThrowsTheRememberedFailure()
+    {
+        Source.Answers.Enqueue(() => throw Failure(DiscoveryFailureCodes.FetchFailed));
+
+        var first = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Source.GetAsync(keyId: null, CancellationToken.None)
+        );
+        Time.Advance(TimeSpan.FromSeconds(29));
+        var second = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Source.GetAsync(keyId: null, CancellationToken.None)
+        );
+
+        Assert.Same(first, second.InnerException);
+        Assert.Single(Source.ETags);
+    }
+
+    [Fact]
+    public async Task GetValueAsync_WhenTheFirstFetchFailedAndTheCooldownHasPassed_FetchesAgain()
+    {
+        Source.Answers.Enqueue(() => throw Failure(DiscoveryFailureCodes.FetchFailed));
+        Source.Answers.Enqueue(() => Answer(1));
+
+        await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await Source.GetAsync(keyId: null, CancellationToken.None)
+        );
+        Time.Advance(TimeSpan.FromSeconds(30));
+        var value = await Source.GetAsync(keyId: null, CancellationToken.None);
+
+        Assert.Equal("value-1", value);
+        Assert.Equal(2, Source.ETags.Count);
+    }
+
+    [Fact]
+    public async Task GetValueAsync_WhenTheCallersTokenIsAlreadyCancelled_ThrowsOperationCanceled()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Source.Held = gate.Task;
+        Source.Answers.Enqueue(() => Answer(1));
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await Source.GetAsync(keyId: null, cancellation.Token)
+        );
+    }
+
     #endregion
 
     #region StaleUntil Property Tests
@@ -169,6 +216,11 @@ public class CachedDocumentSourceTests
         /// </summary>
         public List<string> Logged { get; } = [];
 
+        /// <summary>
+        /// Gets or sets the task each fetch waits for before it answers: complete, unless a test holds the fetch back.
+        /// </summary>
+        public Task Held { get; set; } = Task.CompletedTask;
+
         /// <inheritdoc />
         protected override TimeSpan RefreshCooldown => TimeSpan.FromSeconds(30);
 
@@ -185,7 +237,7 @@ public class CachedDocumentSourceTests
             GetValueAsync(Address, keyId, cancellationToken);
 
         /// <inheritdoc />
-        protected override ValueTask<FetchedContent<int>> FetchAsync(
+        protected override async ValueTask<FetchedContent<int>> FetchAsync(
             Uri address,
             string? etag,
             CancellationToken cancellationToken
@@ -193,7 +245,8 @@ public class CachedDocumentSourceTests
         {
             ETags.Add(etag);
             var answer = Answers.Dequeue();
-            return ValueTask.FromResult(answer());
+            await Held;
+            return answer();
         }
 
         /// <inheritdoc />

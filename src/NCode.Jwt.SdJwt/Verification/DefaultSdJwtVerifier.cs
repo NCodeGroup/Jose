@@ -297,6 +297,23 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
                 "The issuer-signed JWT payload must be a JSON object."
             );
 
+        string? issuerCertificateSubject = null;
+        if (
+            issuerResult.PropertyBag.TryGetValue(
+                X509ChainIssuer.PropertyKey,
+                out var certificateIssuer
+            ) && certificateIssuer is not null
+        )
+        {
+            if (!IsBoundToCertificate(payload, certificateIssuer))
+                return SdJwtVerificationResult.Fail(
+                    JwtValidationFailureCodes.InvalidIssuer,
+                    "The issuer-signed JWT 'iss' claim is not a URI Subject Alternative Name of its 'x5c' certificate."
+                );
+
+            issuerCertificateSubject = certificateIssuer.Subject;
+        }
+
         var profile = parameters.Profile;
         if (profile is not null)
         {
@@ -375,8 +392,30 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             keyBinding,
             credentialType,
             credentialTypeAliases,
-            issuerCertificateSubject: null
+            issuerCertificateSubject
         );
+    }
+
+    /// <summary>
+    /// Determines whether the credential's <c>iss</c> claim is bound to the certificate whose key verified it.
+    /// </summary>
+    /// <param name="payload">The issuer-signed payload.</param>
+    /// <param name="certificateIssuer">The names of the <c>x5c</c> end-entity certificate.</param>
+    /// <returns><c>true</c> when the payload has no <c>iss</c> claim, or it is a string that is one of the
+    /// certificate's URI names; otherwise, <c>false</c>.</returns>
+    private static bool IsBoundToCertificate(JsonElement payload, X509ChainIssuer certificateIssuer)
+    {
+        // Under the x5c mechanism the issuer is the end-entity certificate's subject, and an 'iss' claim, when
+        // present, must be bound to it by a URI Subject Alternative Name, compared ordinally. See ADR-1652 decision 4.
+        if (!payload.TryGetProperty(JoseClaimNames.Payload.Iss, out var claim))
+            return true;
+
+        if (claim.ValueKind != JsonValueKind.String)
+            return false;
+
+        var issuer = claim.GetString();
+        return issuer is not null
+            && certificateIssuer.UriNames.Contains(issuer, StringComparer.Ordinal);
     }
 
     /// <summary>

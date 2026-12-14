@@ -96,7 +96,7 @@ public sealed class AccessTokenBuilderTests
     {
         var credentials = CreateCredentials();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
@@ -108,6 +108,8 @@ public sealed class AccessTokenBuilderTests
                 UtcNow.AddMinutes(5)
             )
         );
+
+        Assert.Equal("subject", exception.ParamName);
     }
 
     [Fact]
@@ -115,7 +117,7 @@ public sealed class AccessTokenBuilderTests
     {
         var credentials = CreateCredentials();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
@@ -127,6 +129,8 @@ public sealed class AccessTokenBuilderTests
                 UtcNow.AddMinutes(5)
             )
         );
+
+        Assert.Equal("audience", exception.ParamName);
     }
 
     [Fact]
@@ -134,7 +138,7 @@ public sealed class AccessTokenBuilderTests
     {
         var credentials = CreateCredentials();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
@@ -146,6 +150,48 @@ public sealed class AccessTokenBuilderTests
                 UtcNow
             )
         );
+
+        Assert.Equal("expires", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheSigningCredentialsAreNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new AccessTokenBuilder(
+                null!,
+                Issuer,
+                Audience,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+
+        Assert.Equal("signingCredentials", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    {
+        var credentials = CreateCredentials();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                "",
+                Audience,
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+        );
+
+        Assert.Equal("issuer", exception.ParamName);
     }
 
     #endregion

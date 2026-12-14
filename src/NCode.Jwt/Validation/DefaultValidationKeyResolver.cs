@@ -197,6 +197,6 @@ internal static class DefaultValidationKeyResolver
 
         return result
             && bytesWritten == expected.Length
-            && expected.SequenceEqual(actual[..bytesWritten]);
+            && CryptographicOperations.FixedTimeEquals(expected, actual[..bytesWritten]);
     }
 }

@@ -130,4 +130,188 @@ public class CoseStandaloneCountersignatureTests
     }
 
     #endregion
+
+    #region VerifyStandaloneCountersignature Tests
+
+    /// <summary>
+    /// Creates verification parameters that permit the algorithms and trust the keys.
+    /// </summary>
+    private static CoseCountersignatureParameters Parameters(
+        int[] algorithms,
+        params SecretKey[] keys
+    ) => new() { ValidAlgorithms = algorithms, Keys = keys };
+
+    /// <summary>
+    /// Verifies a standalone countersignature with the Ed25519 key and EdDSA.
+    /// </summary>
+    private static CoseCountersignatureResult VerifyEd25519(
+        CoseTestHost host,
+        string message,
+        string countersignature,
+        CoseCountersignatureTarget target
+    ) =>
+        host.Serializer.VerifyStandaloneCountersignature(
+            Hex(message),
+            Hex(countersignature),
+            target,
+            Parameters([CoseAlgorithmIdentifiers.EdDsa], Ed25519(host))
+        );
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_RfcEncrypt0Countersignature_Verifies()
+    {
+        await using var host = new CoseTestHost();
+
+        var result = VerifyEd25519(
+            host,
+            CoseVectors.V11Encrypt0,
+            CoseVectors.StandaloneEncrypt0Countersignature,
+            CoseCountersignatureTarget.Message
+        );
+
+        Assert.True(result.IsVerified, result.FailureCode);
+        Assert.Equal(CoseCountersignatureTarget.Message, result.Target);
+        Assert.Equal(0, result.Index);
+        Assert.False(result.IsAbbreviated);
+        Assert.Equal(CoseAlgorithmIdentifiers.EdDsa, result.Algorithm?.Identifier);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_SignatureCountersignature_VerifiesAgainstTheSignature()
+    {
+        await using var host = new CoseTestHost();
+
+        var result = VerifyEd25519(
+            host,
+            CoseVectors.SignForCountersignature,
+            CoseVectors.StandaloneSignatureCountersignature,
+            CoseCountersignatureTarget.Signature(0)
+        );
+
+        Assert.True(result.IsVerified, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_OtherMessage_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+
+        var result = VerifyEd25519(
+            host,
+            CoseVectors.V7Mac0,
+            CoseVectors.StandaloneEncrypt0Countersignature,
+            CoseCountersignatureTarget.Message
+        );
+
+        Assert.False(result.IsVerified);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_OtherLayer_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+
+        var result = VerifyEd25519(
+            host,
+            CoseVectors.SignForCountersignature,
+            CoseVectors.StandaloneSignatureCountersignature,
+            CoseCountersignatureTarget.Message
+        );
+
+        Assert.False(result.IsVerified);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_KeyNotTrusted_ReportsKeyNotFound()
+    {
+        await using var host = new CoseTestHost();
+        var other = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y
+        );
+
+        var result = host.Serializer.VerifyStandaloneCountersignature(
+            Hex(CoseVectors.V11Encrypt0),
+            Hex(CoseVectors.StandaloneEncrypt0Countersignature),
+            CoseCountersignatureTarget.Message,
+            Parameters([CoseAlgorithmIdentifiers.EdDsa], other)
+        );
+
+        Assert.False(result.IsVerified);
+        Assert.Equal(CoseFailureCodes.KeyNotFound, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_TargetNotInTheMessage_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            VerifyEd25519(
+                host,
+                CoseVectors.V11Encrypt0,
+                CoseVectors.StandaloneEncrypt0Countersignature,
+                CoseCountersignatureTarget.Signature(0)
+            )
+        );
+
+        Assert.Equal("target", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_Untagged_ThrowsUntaggedMessage()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<CoseException>(() =>
+            VerifyEd25519(
+                host,
+                CoseVectors.V11Encrypt0,
+                CoseVectors.StandaloneEncrypt0Countersignature[2..],
+                CoseCountersignatureTarget.Message
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.UntaggedMessage, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyStandaloneCountersignature_Es256Countersignature_Verifies()
+    {
+        await using var host = new CoseTestHost();
+        var privateKey = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D,
+            "notary"
+        );
+        var publicKey = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            keyId: "notary"
+        );
+        var countersigner = new CoseSigner(new CoseCredentials(privateKey, CoseAlgorithms.Es256));
+        var countersignature = await host.Serializer.CountersignStandaloneAsync(
+            Hex(CoseVectors.V7Mac0),
+            countersigner,
+            new CoseCountersigningOptions(),
+            CancellationToken.None
+        );
+
+        var result = host.Serializer.VerifyStandaloneCountersignature(
+            Hex(CoseVectors.V7Mac0),
+            countersignature,
+            CoseCountersignatureTarget.Message,
+            Parameters([CoseAlgorithmIdentifiers.Es256], publicKey)
+        );
+
+        Assert.True(result.IsVerified, result.FailureCode);
+    }
+
+    #endregion
 }

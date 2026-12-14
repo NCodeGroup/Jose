@@ -229,6 +229,27 @@ public interface ICoseSerializer
     );
 
     /// <summary>
+    /// Verifies a standalone version 2 countersignature (RFC 9338), a <c>COSE_Countersignature</c> under CBOR tag 19,
+    /// against the layer of a message that the verifier names, and reports it as verified or failed. It verifies nothing
+    /// of the message.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersignature">The encoded standalone countersignature.</param>
+    /// <param name="target">The layer the countersignature counters, which it doesn't carry.</param>
+    /// <param name="parameters">What the verifier accepts of the countersignature.</param>
+    /// <returns>The result, at index 0.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid, or the message lacks the target.</exception>
+    /// <exception cref="CoseException">The message or the countersignature is malformed or exceeds a limit, or the
+    /// content of the message is detached and missing, or supplied twice.</exception>
+    // See ADR-1670.
+    CoseCountersignatureResult VerifyStandaloneCountersignature(
+        ReadOnlyMemory<byte> message,
+        ReadOnlyMemory<byte> countersignature,
+        CoseCountersignatureTarget target,
+        CoseCountersignatureParameters parameters
+    );
+
+    /// <summary>
     /// Decodes a CBOR map with integer and text labels, such as a CBOR Web Token claims set, under the size, depth and
     /// strictness rules of the library.
     /// </summary>

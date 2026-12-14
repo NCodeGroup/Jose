@@ -90,6 +90,7 @@ NCode.Cose.ICoseSerializer.CountersignAbbreviatedAsync(System.ReadOnlyMemory<byt
 NCode.Cose.ICoseSerializer.CountersignAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseSigner! countersigner, NCode.Cose.CoseCountersigningOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseSigner! countersigner, NCode.Cose.CoseCountersigningOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.VerifyCountersignatures(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseCountersignatureParameters! parameters) -> System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>!
+NCode.Cose.ICoseSerializer.VerifyStandaloneCountersignature(System.ReadOnlyMemory<byte> message, System.ReadOnlyMemory<byte> countersignature, NCode.Cose.CoseCountersignatureTarget! target, NCode.Cose.CoseCountersignatureParameters! parameters) -> NCode.Cose.CoseCountersignatureResult!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!

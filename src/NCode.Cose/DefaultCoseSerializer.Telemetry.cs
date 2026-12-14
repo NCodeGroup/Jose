@@ -471,6 +471,49 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <inheritdoc />
+    // See ADR-1670 decision 6.
+    public CoseCountersignatureResult VerifyStandaloneCountersignature(
+        ReadOnlyMemory<byte> message,
+        ReadOnlyMemory<byte> countersignature,
+        CoseCountersignatureTarget target,
+        CoseCountersignatureParameters parameters
+    )
+    {
+        var recorder = Metrics.VerifyCountersignatures;
+        if (!recorder.IsEnabled)
+        {
+            return VerifyStandaloneCountersignatureMessage(
+                message,
+                countersignature,
+                target,
+                parameters
+            );
+        }
+
+        var (algorithm, messageType) = GetMessageTags(message, parameters);
+        var measurement = recorder.Start(algorithm, messageType);
+        CoseCountersignatureResult result;
+        try
+        {
+            result = VerifyStandaloneCountersignatureMessage(
+                message,
+                countersignature,
+                target,
+                parameters
+            );
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return result;
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<CoseCountersignatureResult> VerifyCountersignatures(
         ReadOnlyMemory<byte> message,
         CoseCountersignatureParameters parameters

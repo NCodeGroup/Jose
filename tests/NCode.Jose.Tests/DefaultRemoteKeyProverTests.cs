@@ -416,7 +416,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
         await Prover.ProveAsync(remoteKey, CancellationToken.None);
     }
 
-    [PlatformFact("ML-DSA")]
+    [MlDsaFact]
     public async Task ProveAsync_WhenTheServiceReturnsAnMlDsaSignatureThatDoesNotVerify_ThrowsRefused()
     {
         using var held = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);

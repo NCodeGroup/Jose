@@ -150,8 +150,9 @@ internal sealed class DefaultJwtValidator(
     }
 
     /// <summary>
-    /// Validates a JWT: refuses a negative clock skew and a replay check without a required <c>exp</c>, decodes the
-    /// token and runs every handler, and reports any exception the decoding or a handler throws in the result.
+    /// Validates a JWT: refuses a negative clock skew, a negative maximum age, a maximum lifetime of zero or less and
+    /// a replay check without a required <c>exp</c>, decodes the token and runs every handler, and reports any
+    /// exception the decoding or a handler throws in the result.
     /// </summary>
     /// <param name="token">The token to validate.</param>
     /// <param name="parameters">The policy the token must satisfy.</param>
@@ -164,6 +165,7 @@ internal sealed class DefaultJwtValidator(
     )
     {
         CheckClockSkew(parameters);
+        CheckMaximums(parameters);
         CheckReplayLifetime(parameters);
 
         var propertyBag = parameters.PropertyBag.CreateChild();
@@ -260,6 +262,39 @@ internal sealed class DefaultJwtValidator(
 
         if (negative)
             throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
+    }
+
+    /// <summary>
+    /// Refuses an <see cref="AuthenticationTimeRequirement"/> whose <c>MaxAge</c> is negative, and a
+    /// <see cref="TokenLifetimeRequirement"/> whose <c>MaxLifetime</c> is zero or less, among the parameters'
+    /// requirements, before the token is read: each refuses every token.
+    /// </summary>
+    /// <param name="parameters">The parameters whose requirements are checked.</param>
+    /// <exception cref="ArgumentException">A maximum age is negative, or a maximum lifetime isn't
+    /// positive.</exception>
+    // See ADR-1671 decision 1.
+    private static void CheckMaximums(JwtValidationParameters parameters)
+    {
+        foreach (var requirement in parameters.Requirements)
+        {
+            if (
+                requirement is AuthenticationTimeRequirement { MaxAge: var maxAge }
+                && maxAge < TimeSpan.Zero
+            )
+                throw new ArgumentException(
+                    "The maximum age must not be negative.",
+                    nameof(parameters)
+                );
+
+            if (
+                requirement is TokenLifetimeRequirement { MaxLifetime: { } maxLifetime }
+                && maxLifetime <= TimeSpan.Zero
+            )
+                throw new ArgumentException(
+                    "The maximum lifetime must be positive.",
+                    nameof(parameters)
+                );
+        }
     }
 
     // Without exp a replay entry has no end. See ADR-1629 decision 8.

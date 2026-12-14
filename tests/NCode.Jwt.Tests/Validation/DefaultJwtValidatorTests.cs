@@ -493,6 +493,82 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task ValidateAsync_WhenTheMaxAgeIsNegative_ThrowsNamingTheRule()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(
+                token,
+                x =>
+                    x.Requirements.Add(
+                        new AuthenticationTimeRequirement(TimeSpan.FromTicks(-1), TimeSpan.Zero)
+                    ),
+                CancellationToken.None
+            )
+        );
+
+        Assert.StartsWith("The maximum age must not be negative.", exception.Message);
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheMaxAgeIsZero_ReadsTheToken()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                x.UseValidationKeys([SigningKey]);
+                x.Requirements.Add(new AuthenticationTimeRequirement(TimeSpan.Zero, TimeSpan.Zero));
+            },
+            CancellationToken.None
+        );
+
+        // The token carries no auth_time, so a result that names it shows the zero maximum age was accepted.
+        Assert.Equal(JwtValidationFailureCodes.InvalidAuthTime, result.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public async Task ValidateAsync_WhenTheMaxLifetimeIsNotPositive_ThrowsNamingTheRule(long ticks)
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await ValidateAsync(
+                token,
+                x =>
+                    x.Requirements.Add(
+                        new TokenLifetimeRequirement(true, TimeSpan.Zero)
+                        {
+                            MaxLifetime = TimeSpan.FromTicks(ticks),
+                        }
+                    ),
+                CancellationToken.None
+            )
+        );
+
+        Assert.StartsWith("The maximum lifetime must be positive.", exception.Message);
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
     public void ValidateAsync_WhenARequirementTypeHasAClockSkew_ChecksIt()
     {
         var types = typeof(IJwtValidationRequirement)

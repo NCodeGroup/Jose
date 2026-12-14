@@ -1623,6 +1623,72 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    public async Task ValidateAsync_FailingCountersignatureBesideOneThatVerifies_IsValidWithBothResults()
+    {
+        await using var host = new CwtTestHost();
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var otherKey = host.KeyFactory.CreateEcc(new KeyMetadata { KeyId = "notary" }, ecdsa);
+        var token = await IssueNotarizedAsync(host, CancellationToken.None);
+        var otherCountersignature = await host.Issuer.CountersignStandaloneAsync(
+            token,
+            Notarizing(otherKey),
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            RequiringNotary(host, [otherCountersignature]),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureCode);
+        Assert.Equal(2, result.Countersignatures.Count);
+        Assert.True(result.Countersignatures[0].IsVerified);
+        Assert.False(result.Countersignatures[1].IsVerified);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_NotCountersignedAndMissingAClaim_ReportsInvalidCountersignature()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(
+            Issuance(host, CwtTestHost.StartTime),
+            CancellationToken.None
+        );
+        var requiring = RequiringNotary(host);
+        var claimRequiring = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            RequiredClaims = [CwtClaimKeys.Scope],
+        };
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = requiring.ValidAlgorithms,
+            ValidIssuers = requiring.ValidIssuers,
+            ValidAudiences = requiring.ValidAudiences,
+            ValidationKeys = requiring.ValidationKeys,
+            RequiredClaims = [CwtClaimKeys.Scope],
+            Countersignatures = requiring.Countersignatures,
+        };
+        var withoutPolicy = await ValidateAsync(
+            host,
+            token,
+            claimRequiring,
+            CancellationToken.None
+        );
+        Assert.Equal(CwtValidationFailureCodes.MissingClaim, withoutPolicy.FailureCode);
+
+        var result = await ValidateAsync(host, token, parameters, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CwtValidationFailureCodes.InvalidCountersignature, result.FailureCode);
+    }
+
+    [Fact]
     public async Task ValidateAsync_CountersignedWithoutAPolicy_IsValidWithNoResult()
     {
         await using var host = new CwtTestHost();

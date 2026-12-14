@@ -2599,6 +2599,19 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
+      "id": "ncode-cose-cosecertificatechainpolicy",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCertificateChainPolicy",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public static class CoseCertificateChainPolicy"
+      ],
+      "summary": "Holds the rule that an `X509ChainPolicy` which builds the chain of an `x5chain` header parameter obeys, so that every `ICoseSerializer`, and every validator that hands such a policy to one, applies the same rule: the policy trusts only the anchors it names and keeps the checks of the chain.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
       "id": "ncode-cose-cosecertificateheaders",
       "group": "ncode-cose-abstractions",
       "type": "CoseCertificateHeaders",

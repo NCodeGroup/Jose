@@ -99,6 +99,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Issue and validate a JWT](https://jose.ncode.io/guides/issue-and-validate-a-jwt/) under a policy you state, and add a requirement of your own.
 
+### Issue and validate access tokens
+
+[Issue and validate access tokens](https://jose.ncode.io/guides/issue-and-validate-access-tokens/): JWT access tokens (RFC 9068) and JWT introspection responses (RFC 9701), each with one builder and one validation call, and an access token's scopes.
+
 ### Fetch a remote key set
 
 [Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.

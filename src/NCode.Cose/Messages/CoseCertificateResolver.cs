@@ -1,0 +1,191 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using NCode.Cose.Algorithms;
+using NCode.Jose.Algorithms;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cose.Messages;
+
+/// <summary>
+/// Resolves the key of a COSE layer from its <c>x5chain</c> header parameter: the end-entity certificate's key, once
+/// the chain builds to the anchors of the caller's <see cref="X509ChainPolicy"/>.
+/// </summary>
+// See ADR-1654.
+internal static class CoseCertificateResolver
+{
+    /// <summary>
+    /// Resolves the key of a layer from its <c>x5chain</c> header parameter.
+    /// </summary>
+    /// <param name="layer">The layer.</param>
+    /// <param name="binding">The algorithm of the layer.</param>
+    /// <param name="policy">The caller's chain policy, which trusts only its own anchors.</param>
+    /// <param name="now">The verification time unless <paramref name="policy"/> names one.</param>
+    /// <param name="keyFactory">The factory that builds the key of the end-entity certificate.</param>
+    /// <returns>The key of the end-entity certificate, or <c>null</c> when the layer carries no
+    /// <c>x5chain</c>.</returns>
+    /// <exception cref="CoseException">The <c>x5chain</c> is unprotected and no protected <c>x5t</c> names its
+    /// end-entity certificate, a certificate is not DER, the end-entity certificate's key cannot be read or does not
+    /// suit the algorithm, or the chain does not build to a trust anchor.</exception>
+    public static SecretKey? Resolve(
+        ParsedCoseLayer layer,
+        CoseAlgorithmBinding binding,
+        X509ChainPolicy policy,
+        DateTimeOffset now,
+        ISecretKeyFactory keyFactory
+    )
+    {
+        var isProtected = true;
+        if (!layer.Protected.TryGetValue(CoseHeaderLabels.X509Chain, out var chain))
+        {
+            isProtected = false;
+            if (!layer.Unprotected.TryGetValue(CoseHeaderLabels.X509Chain, out chain))
+                return null;
+        }
+
+        if (!isProtected && !layer.Protected.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256))
+        {
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "The end-entity certificate is not protected: x5chain is unprotected and no protected x5t names it."
+            );
+        }
+
+        var verificationTime = now;
+        if (!policy.VerificationTimeIgnored)
+        {
+            var policyTime = policy.VerificationTime.ToUniversalTime();
+            verificationTime = new DateTimeOffset(policyTime);
+        }
+
+        var certificates = new List<X509Certificate2>();
+        try
+        {
+            foreach (var der in CoseX509Headers.ReadChain(chain))
+            {
+                var certificate = LoadCertificate(der);
+                certificates.Add(certificate);
+            }
+
+            var leaf = certificates[0];
+            var key = CreateKey(leaf, binding, keyFactory);
+            BuildChain(certificates, policy, verificationTime);
+            return key;
+        }
+        finally
+        {
+            foreach (var certificate in certificates)
+                certificate.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Loads one DER certificate of an <c>x5chain</c> header parameter.
+    /// </summary>
+    /// <param name="der">The DER certificate.</param>
+    /// <returns>The certificate.</returns>
+    /// <exception cref="CoseException">The bytes are not a DER certificate.</exception>
+    private static X509Certificate2 LoadCertificate(ReadOnlyMemory<byte> der)
+    {
+        try
+        {
+            return X509CertificateLoader.LoadCertificate(der.Span);
+        }
+        catch (CryptographicException exception)
+        {
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "A certificate of the x5chain parameter is not a DER certificate.",
+                exception
+            );
+        }
+    }
+
+    /// <summary>
+    /// Creates the key of the end-entity certificate and checks it against the algorithm of the layer.
+    /// </summary>
+    /// <param name="leaf">The end-entity certificate.</param>
+    /// <param name="binding">The algorithm of the layer.</param>
+    /// <param name="keyFactory">The factory that builds the key.</param>
+    /// <returns>The key.</returns>
+    /// <exception cref="CoseException">The key cannot be read or does not suit the algorithm.</exception>
+    private static SecretKey CreateKey(
+        X509Certificate2 leaf,
+        CoseAlgorithmBinding binding,
+        ISecretKeyFactory keyFactory
+    )
+    {
+        var metadata = new KeyMetadata();
+        SecretKey key;
+        try
+        {
+            key = keyFactory.Create(metadata, leaf);
+        }
+        catch (Exception exception)
+            when (exception is ArgumentException or CryptographicException or NotSupportedException)
+        {
+            throw new CoseException(
+                CoseFailureCodes.CertificateKeyMismatch,
+                "The key of the end-entity certificate cannot be read.",
+                exception
+            );
+        }
+
+        if (binding.JoseAlgorithm is not KeyedAlgorithm keyed || !keyed.IsKeyCompatible(key))
+        {
+            throw new CoseException(
+                CoseFailureCodes.CertificateKeyMismatch,
+                "The key of the end-entity certificate does not suit the algorithm."
+            );
+        }
+
+        return key;
+    }
+
+    /// <summary>
+    /// Builds the chain of the end-entity certificate with a copy of the caller's policy.
+    /// </summary>
+    /// <param name="certificates">The certificates of the <c>x5chain</c> header parameter, the end-entity certificate
+    /// first.</param>
+    /// <param name="policy">The caller's chain policy, which the method leaves unchanged.</param>
+    /// <param name="verificationTime">The time to build the chain at.</param>
+    /// <exception cref="CoseException">The chain does not build to a trust anchor.</exception>
+    private static void BuildChain(
+        List<X509Certificate2> certificates,
+        X509ChainPolicy policy,
+        DateTimeOffset verificationTime
+    )
+    {
+        var chainPolicy = policy.Clone();
+        chainPolicy.VerificationTime = verificationTime.UtcDateTime;
+        chainPolicy.VerificationTimeIgnored = false;
+        for (var index = 1; index < certificates.Count; index++)
+            chainPolicy.ExtraStore.Add(certificates[index]);
+
+        using var chain = new X509Chain();
+        chain.ChainPolicy = chainPolicy;
+        try
+        {
+            if (chain.Build(certificates[0]))
+                return;
+        }
+        catch (CryptographicException)
+        {
+            // Reported below as an untrusted chain.
+        }
+        finally
+        {
+            // The chain's elements are new instances, never the caller's certificates.
+            foreach (var element in chain.ChainElements)
+                element.Certificate.Dispose();
+        }
+
+        throw new CoseException(
+            CoseFailureCodes.UntrustedCertificate,
+            "The certificate chain does not build to a trust anchor."
+        );
+    }
+}

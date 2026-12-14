@@ -179,7 +179,8 @@ public class SynchronousDisposalAnalyzerTests
     }
 
     /// <summary>
-    /// Verifies that a type that implements <see cref="IAsyncDisposable" /> through its base type is reported.
+    /// Verifies that a type that implements <see cref="IAsyncDisposable" /> through its base type is reported:
+    /// <see cref="MemoryStream" /> takes the interface from <see cref="Stream" /> and does not declare it again.
     /// </summary>
     [Fact]
     public async Task Initialize_UsingDeclarationOfAStream_ReportsDeclarator()

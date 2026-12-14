@@ -1,8 +1,15 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -11,6 +18,126 @@ public sealed class ClientAssertionProfileExtensionsTests
 {
     private const string ClientId = "s6BhdRkqt3";
     private const string ServerIssuer = "https://server.example.com";
+    private const string TokenEndpoint = "https://server.example.com/token";
+
+    /// <summary>
+    /// Gets the time the fake clock of the validation reports.
+    /// </summary>
+    private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
+
+    /// <summary>
+    /// Creates the claims of a valid client assertion, for a test to change one of.
+    /// </summary>
+    /// <returns>The claims, in an ordinal dictionary.</returns>
+    private static Dictionary<string, object> CreateClaims() =>
+        new(StringComparer.Ordinal)
+        {
+            ["iss"] = ClientId,
+            ["sub"] = ClientId,
+            ["aud"] = ServerIssuer,
+            ["jti"] = "dbe39bf3a3ba4238",
+            ["iat"] = UtcNow.ToUnixTimeSeconds(),
+            ["exp"] = UtcNow.AddMinutes(1).ToUnixTimeSeconds(),
+        };
+
+    /// <summary>
+    /// Creates an HMAC key of 64 random bytes.
+    /// </summary>
+    /// <param name="provider">The provider that holds the key factory.</param>
+    /// <returns>The new key.</returns>
+    private static SecretKey CreateKey(ServiceProvider provider) =>
+        provider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateSymmetric(
+                new KeyMetadata { KeyId = "hmac-1" },
+                RandomNumberGenerator.GetBytes(64)
+            );
+
+    /// <summary>
+    /// Encodes and signs a token that carries exactly the given claims.
+    /// </summary>
+    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="key">The key to sign with.</param>
+    /// <param name="signatureAlgorithm">The signature algorithm to sign with.</param>
+    /// <param name="tokenType">The <c>typ</c> header to write, or empty to write none.</param>
+    /// <param name="claims">The payload claims.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns>The compact token.</returns>
+    private static async ValueTask<string> IssueAsync(
+        ServiceProvider provider,
+        SecretKey key,
+        string signatureAlgorithm,
+        string tokenType,
+        IReadOnlyDictionary<string, object> claims,
+        CancellationToken cancellationToken
+    )
+    {
+        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
+        var encodingParameters = new JwtEncodingParameters
+        {
+            TokenType = tokenType,
+            EnsureTokenLifetime = false,
+            SigningCredentials = new JoseSigningCredentials(key, algorithm),
+            ExtraPayloadClaims = claims,
+        };
+
+        return await provider
+            .GetRequiredService<IJwtEncoder>()
+            .EncodeAsync(encodingParameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Issues a token signed with <c>HS256</c> and validates it with the default options.
+    /// </summary>
+    /// <param name="tokenType">The <c>typ</c> header to write, or empty to write none.</param>
+    /// <param name="claims">The payload claims.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns>The validation result.</returns>
+    private static ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        string tokenType,
+        IReadOnlyDictionary<string, object> claims,
+        CancellationToken cancellationToken
+    ) => IssueAndValidateAsync("HS256", tokenType, claims, static _ => { }, cancellationToken);
+
+    /// <summary>
+    /// Issues a token and validates it with the client assertion profile, which allows only <c>HS256</c>.
+    /// </summary>
+    /// <param name="signatureAlgorithm">The signature algorithm to sign with.</param>
+    /// <param name="tokenType">The <c>typ</c> header to write, or empty to write none.</param>
+    /// <param name="claims">The payload claims.</param>
+    /// <param name="configureOptions">The action that sets the options of the profile.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns>The validation result.</returns>
+    private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
+        string signatureAlgorithm,
+        string tokenType,
+        IReadOnlyDictionary<string, object> claims,
+        Action<ValidateClientAssertionOptions> configureOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = CreateKey(provider);
+        var token = await IssueAsync(
+            provider,
+            key,
+            signatureAlgorithm,
+            tokenType,
+            claims,
+            cancellationToken
+        );
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateClientAssertion(ClientId, ServerIssuer, configureOptions);
+
+        return await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(token, validationParameters, cancellationToken);
+    }
 
     /// <summary>
     /// Creates validation parameters that state the one signature algorithm the tests use.
@@ -214,6 +341,296 @@ public sealed class ClientAssertionProfileExtensionsTests
         );
 
         Assert.Equal("configureOptions", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData("client-authentication+jwt")]
+    [InlineData("application/client-authentication+jwt")]
+    [InlineData("JWT")]
+    [InlineData("")]
+    public async Task ValidateClientAssertion_WhenTheTypeIsAcceptedOrAbsent_IsValid(
+        string tokenType
+    )
+    {
+        var result = await IssueAndValidateAsync(tokenType, CreateClaims(), CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheAudienceIsAnArrayOfTheServerIssuerAlone_IsValid()
+    {
+        var claims = CreateClaims();
+        claims["aud"] = new[] { ServerIssuer };
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("JWT")]
+    public async Task ValidateClientAssertion_WhenUntypedTokensAreNotAllowedAndTheAssertionIsUntyped_FailsWithInvalidTokenType(
+        string tokenType
+    )
+    {
+        var result = await IssueAndValidateAsync(
+            "HS256",
+            tokenType,
+            CreateClaims(),
+            static options => options.AllowUntypedToken = false,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheTypeIsAnotherKind_FailsWithInvalidTokenType()
+    {
+        var result = await IssueAndValidateAsync("at+jwt", CreateClaims(), CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheIssuerIsAnotherClient_FailsWithInvalidIssuer()
+    {
+        var claims = CreateClaims();
+        claims["iss"] = "other-client";
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheSubjectDiffersFromTheIssuer_FailsWithInvalidSubject()
+    {
+        var claims = CreateClaims();
+        claims["sub"] = "other-client";
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheSubjectIsMissing_FailsWithInvalidSubject()
+    {
+        var claims = CreateClaims();
+        claims.Remove("sub");
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheAudienceIsTheTokenEndpoint_FailsWithInvalidAudience()
+    {
+        var claims = CreateClaims();
+        claims["aud"] = TokenEndpoint;
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheAudienceHoldsTheTokenEndpointBesideTheServerIssuer_FailsWithInvalidAudience()
+    {
+        var claims = CreateClaims();
+        claims["aud"] = new[] { ServerIssuer, TokenEndpoint };
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheLifetimeIsPastTheMaximum_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims["exp"] = UtcNow.AddMinutes(11).ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheLifetimeIsWithinARaisedMaximum_IsValid()
+    {
+        var claims = CreateClaims();
+        claims["exp"] = UtcNow.AddMinutes(11).ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            "HS256",
+            "client-authentication+jwt",
+            claims,
+            static options => options.MaxLifetime = TimeSpan.FromMinutes(15),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenThereIsNoIssuedAtAndTheExpirationIsPastTheMaximum_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims.Remove("iat");
+        claims["exp"] = UtcNow.AddMinutes(20).ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheExpirationIsMissing_FailsWithInvalidLifetime()
+    {
+        var claims = CreateClaims();
+        claims.Remove("exp");
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheAssertionHasExpired_FailsWithExpired()
+    {
+        var claims = CreateClaims();
+        claims["iat"] = UtcNow.AddMinutes(-20).ToUnixTimeSeconds();
+        claims["exp"] = UtcNow.AddMinutes(-10).ToUnixTimeSeconds();
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.Expired, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheTokenIdIsMissing_FailsWithMissingRequiredClaim()
+    {
+        var claims = CreateClaims();
+        claims.Remove("jti");
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.MissingRequiredClaim, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheTokenIdIsNotAString_FailsWithInvalidClaim()
+    {
+        var claims = CreateClaims();
+        claims["jti"] = 42;
+
+        var result = await IssueAndValidateAsync(
+            "client-authentication+jwt",
+            claims,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
+    {
+        var result = await IssueAndValidateAsync(
+            "HS384",
+            "client-authentication+jwt",
+            CreateClaims(),
+            static _ => { },
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.AlgorithmNotPermitted, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateClientAssertion_WhenTheCallerAddsTheReplayRequirement_RefusesTheSecondPresentation()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = CreateKey(provider);
+        var token = await IssueAsync(
+            provider,
+            key,
+            "HS256",
+            "client-authentication+jwt",
+            CreateClaims(),
+            CancellationToken.None
+        );
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateClientAssertion(ClientId, ServerIssuer)
+            .ValidateTokenReplay();
+        var validator = provider.GetRequiredService<IJwtValidator>();
+
+        var first = await validator.ValidateAsync(
+            token,
+            validationParameters,
+            CancellationToken.None
+        );
+        var second = await validator.ValidateAsync(
+            token,
+            validationParameters,
+            CancellationToken.None
+        );
+
+        Assert.True(first.IsValid, first.Exception?.Message);
+        Assert.Equal(JwtValidationFailureCodes.TokenReplayed, second.FailureCode);
     }
 
     #endregion

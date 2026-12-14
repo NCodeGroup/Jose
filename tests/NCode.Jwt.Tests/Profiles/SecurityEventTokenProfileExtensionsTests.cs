@@ -227,6 +227,36 @@ public sealed class SecurityEventTokenProfileExtensionsTests
         Assert.Equal("configureOptions", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(null, Audience, "issuer")]
+    [InlineData(Issuer, null, "audience")]
+    public void ValidateSecurityEventToken_WhenTheOptionsAreGivenAndTheIssuerOrAudienceIsNull_ThrowsArgumentNullException(
+        string? issuer,
+        string? audience,
+        string paramName
+    )
+    {
+        var parameters = ProfileTestParameters.Create();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateSecurityEventToken(issuer!, audience!, static _ => { })
+        );
+
+        Assert.Equal(paramName, exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateSecurityEventToken_WhenTheOptionsAreGivenAndTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateSecurityEventToken(Issuer, Audience, static _ => { })
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     [Fact]
     public void ValidateSecurityEventToken_WhenNoSignatureAlgorithmIsStated_ThrowsArgumentException()
     {

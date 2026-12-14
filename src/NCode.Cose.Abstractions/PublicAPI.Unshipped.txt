@@ -16,6 +16,7 @@ const NCode.Cose.CoseFailureCodes.UntrustedCertificate = "untrusted_certificate"
 const NCode.Cose.CoseHeaderLabels.Countersignature = 11 -> long
 const NCode.Cose.CoseHeaderLabels.Countersignature0 = 12 -> long
 const NCode.Cose.CoseHeaderLabels.X509Thumbprint = 34 -> long
+const NCode.Cose.CoseTags.Countersignature = 19 -> ulong
 NCode.Cose.CoseCertificateChainPolicy
 NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders

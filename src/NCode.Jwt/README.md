@@ -20,8 +20,10 @@ list token, both registered by `AddJwtLibrary()`.
 ## Registration
 
 `builder.AddJwtLibrary()` extends the `IServiceBuilder<JoseLibrary>` that `AddJoseLibrary()` returns, registers
-`IJwtEncoder`, `IJwtValidator` and the built-in validation handlers, and returns `IServiceBuilder<JwtLibrary>`.
-`AddJwtValidationHandler<THandler>()` on that builder adds a handler of a requirement of your own.
+`IJwtEncoder`, `IJwtValidator`, the built-in validation handlers and `IX509ChainKeyResolver`, which takes a token's
+key from its `x5c` certificate chain once the chain builds to the trust anchors `UseX509CertificateChain` names, and
+returns `IServiceBuilder<JwtLibrary>`. `AddJwtValidationHandler<THandler>()` on that builder adds a handler of a
+requirement of your own.
 
 <!-- snippet: JwtRegistration -->
 ```cs
@@ -39,5 +41,7 @@ services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
   JWTs are validated only as signed tokens by requirements and handlers under the caller's stated policy.
+- [ADR-1677](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1677-the-x5c-key-resolver-is-a-service-of-the-jwt-library-that-addjwtlibrary-registers.md):
+  the x5c key resolver is a service of the JWT library that AddJwtLibrary registers.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

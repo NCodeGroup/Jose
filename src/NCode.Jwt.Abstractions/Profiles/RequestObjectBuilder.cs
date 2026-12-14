@@ -4,7 +4,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
@@ -22,11 +21,6 @@ namespace NCode.Jwt.Profiles;
 [PublicAPI]
 public sealed class RequestObjectBuilder
 {
-    /// <summary>
-    /// The number of random bytes of a generated <c>jti</c>.
-    /// </summary>
-    private const int TokenIdSizeBytes = 16;
-
     /// <summary>
     /// Gets the lifetime of a request object when <see cref="Lifetime"/> is not set.
     /// </summary>
@@ -53,23 +47,6 @@ public sealed class RequestObjectBuilder
     [AuthorizationParameterNames.Request, AuthorizationParameterNames.RequestUri];
 
     /// <summary>
-    /// Creates a random <c>jti</c>.
-    /// </summary>
-    /// <returns>The base64url text, without padding, of <see cref="TokenIdSizeBytes"/> random bytes, which are not
-    /// sensitive because the request object publishes them.</returns>
-    // See ADR-1557 decision 1, which puts builders over NCode.Buffers in an abstractions package, and ADR-1567,
-    // which takes random bytes from BufferFactory.RentRandom.
-    private static string CreateTokenId()
-    {
-        using var lease = BufferFactory.RentRandom(
-            TokenIdSizeBytes,
-            isSensitive: false,
-            out Span<byte> bytes
-        );
-        return BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.Base64UrlStrict);
-    }
-
-    /// <summary>
     /// Copies the request parameters and checks the copy.
     /// </summary>
     /// <param name="requestParameters">The parameters to copy.</param>
@@ -83,32 +60,12 @@ public sealed class RequestObjectBuilder
         IReadOnlyDictionary<string, object> requestParameters
     )
     {
-        ArgumentNullException.ThrowIfNull(requestParameters);
-
-        var copy = requestParameters.ToFrozenDictionary(StringComparer.Ordinal);
-        foreach (var (name, value) in copy)
-        {
-            if (name.Length == 0)
-                throw new ArgumentException(
-                    "A request parameter name is empty.",
-                    nameof(requestParameters)
-                );
-
-            if (value is null)
-                throw new ArgumentException(
-                    $"The request parameter '{name}' is null.",
-                    nameof(requestParameters)
-                );
-        }
-
-        foreach (var claimName in BuilderClaimNames)
-        {
-            if (copy.ContainsKey(claimName))
-                throw new ArgumentException(
-                    $"The request parameters hold the '{claimName}' claim, which the builder writes.",
-                    nameof(requestParameters)
-                );
-        }
+        var copy = TokenProfileClaims.CopyParameters(
+            requestParameters,
+            "request",
+            BuilderClaimNames,
+            nameof(requestParameters)
+        );
 
         foreach (var parameterName in ProhibitedParameterNames)
         {
@@ -220,13 +177,8 @@ public sealed class RequestObjectBuilder
     /// </exception>
     public JwtEncodingParameters Build()
     {
-        var expires = GetExpires();
-        var tokenId = TokenId switch
-        {
-            null => CreateTokenId(),
-            { Length: 0 } => throw new InvalidOperationException("The token identifier is empty."),
-            { } value => value,
-        };
+        var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "request object");
+        var tokenId = TokenProfileClaims.GetTokenId(TokenId);
 
         var claims = new Dictionary<string, object>(RequestParameters, StringComparer.Ordinal)
         {
@@ -246,25 +198,5 @@ public sealed class RequestObjectBuilder
             Expires = expires,
             ExtraPayloadClaims = claims,
         };
-    }
-
-    /// <summary>
-    /// Computes the time the request object expires.
-    /// </summary>
-    /// <returns>The <see cref="IssuedAt"/> time plus the <see cref="Lifetime"/>.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="Lifetime"/> is not positive or runs past the largest time.
-    /// </exception>
-    private DateTimeOffset GetExpires()
-    {
-        if (Lifetime <= TimeSpan.Zero)
-            throw new InvalidOperationException("The lifetime is not positive.");
-
-        if (Lifetime > DateTimeOffset.MaxValue - IssuedAt)
-            throw new InvalidOperationException(
-                "The request object would expire past the largest time."
-            );
-
-        return IssuedAt + Lifetime;
     }
 }

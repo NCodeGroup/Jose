@@ -26,6 +26,8 @@ A token of another type fails with `invalid_token_type`, so an ID token, which c
 ```cs snippet=SiteAccessTokenRefused
 ```
 
+`ValidateAccessToken` fails a token with one of these codes:
+
 | Failure code | The token |
 | --- | --- |
 | `invalid_token_type` | Has a `typ` other than `at+jwt` or `application/at+jwt`, or none |

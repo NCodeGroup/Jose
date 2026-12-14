@@ -18,8 +18,9 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Issues an SD-JWT with two disclosable claims and a holder key, presents one of them with a Key Binding JWT, and
-/// verifies the presentation (ADR-1647).
+/// verifies the presentation.
 /// </summary>
+// See ADR-1647.
 internal static class SdJwtRoundTrip
 {
     /// <summary>

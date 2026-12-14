@@ -22,8 +22,9 @@ namespace NCode.Jose.AotSmoke;
 /// <summary>
 /// Builds a Token Status List, issues it as a JWT status list token signed with HS256, and validates two JWTs that
 /// reference it under a token status check, one valid and one revoked; then issues and reads the CWT form signed with
-/// ES256 (ADR-1647).
+/// ES256.
 /// </summary>
+// See ADR-1647.
 internal static class StatusListRoundTrip
 {
     private const string Issuer = "https://issuer.example";

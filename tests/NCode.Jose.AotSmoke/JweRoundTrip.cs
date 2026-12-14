@@ -11,9 +11,9 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.AotSmoke;
 
 /// <summary>
-/// Encrypts a payload as a JWE with ECDH-ES key agreement, A256GCM and DEFLATE compression, and decrypts it
-/// (ADR-1647).
+/// Encrypts a payload as a JWE with ECDH-ES key agreement, A256GCM and DEFLATE compression, and decrypts it.
 /// </summary>
+// See ADR-1647.
 internal static class JweRoundTrip
 {
     private const string Payload = """{"ssn":"123-45-6789"}""";

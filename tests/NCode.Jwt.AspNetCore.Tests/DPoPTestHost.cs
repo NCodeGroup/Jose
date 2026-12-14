@@ -203,18 +203,25 @@ internal sealed class DPoPTestHost(
         string? jkt,
         TimeSpan expiresIn,
         CancellationToken cancellationToken
-    ) => IssueAsync(jkt, expiresIn, null, cancellationToken);
+    ) => IssueAsync(jkt, expiresIn, null, null, cancellationToken);
 
     public ValueTask<string> IssueAsync(
         string? jkt,
         string jti,
         CancellationToken cancellationToken
-    ) => IssueAsync(jkt, TimeSpan.FromMinutes(5), jti, cancellationToken);
+    ) => IssueAsync(jkt, TimeSpan.FromMinutes(5), jti, null, cancellationToken);
+
+    public ValueTask<string> IssueAsync(
+        string? jkt,
+        IReadOnlyDictionary<string, object> claims,
+        CancellationToken cancellationToken
+    ) => IssueAsync(jkt, TimeSpan.FromMinutes(5), null, claims, cancellationToken);
 
     private async ValueTask<string> IssueAsync(
         string? jkt,
         TimeSpan expiresIn,
         string? jti,
+        IReadOnlyDictionary<string, object>? claims,
         CancellationToken cancellationToken
     )
     {
@@ -234,6 +241,12 @@ internal sealed class DPoPTestHost(
 
         if (jti is not null)
             extraPayloadClaims["jti"] = jti;
+
+        if (claims is not null)
+        {
+            foreach (var (name, value) in claims)
+                extraPayloadClaims[name] = value;
+        }
 
         var parameters = new JwtEncodingParameters
         {

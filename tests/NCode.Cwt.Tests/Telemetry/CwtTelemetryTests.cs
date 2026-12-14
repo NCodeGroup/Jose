@@ -80,6 +80,14 @@ public class CwtTelemetryTests
             ),
         };
 
+    /// <summary>
+    /// Creates the parameters that encrypt a token with an <c>A128GCM</c> key.
+    /// </summary>
+    /// <param name="host">The host that holds the keys.</param>
+    /// <returns>The parameters.</returns>
+    private static CwtEncryptionParameters CreateEncryption(CwtTestHost host) =>
+        new() { Credentials = new CoseCredentials(host.Aes(), CoseAlgorithms.A128Gcm) };
+
     #region IssueAsync Tests
 
     [Fact]
@@ -229,6 +237,33 @@ public class CwtTelemetryTests
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
         Assert.Equal("System.ArgumentException", tags["error.type"]);
+    }
+
+    #endregion
+
+    #region Encrypt Tests
+
+    [Fact]
+    public async Task Encrypt_WhenATokenIsEncrypted_RecordsTheEncryptDurationAndSpan()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(CreateIssuance(host), CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cwt.encrypt.duration");
+        using var spans = new SpanCapture(
+            CwtTelemetry.ActivitySourceName,
+            CoseTelemetry.ActivitySourceName
+        );
+
+        host.Issuer.Encrypt(token, CreateEncryption(host));
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cwt.encrypt");
+        var coseSpan = spans.Single(span, "ncode.cose.encrypt");
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("A128GCM", span.GetTagItem("ncode.cose.algorithm"));
+        Assert.Equal("encrypt0", coseSpan.GetTagItem("ncode.cose.message_type"));
     }
 
     #endregion

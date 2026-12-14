@@ -32,12 +32,15 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
 
         var (algorithm, binding) = GetSigningAlgorithm(credentials, nameof(credentials));
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            credentials.SecretKey,
-            credentials.Algorithm.Identifier,
             nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
+            credentials.SecretKey,
+            credentials.Algorithm.Identifier
         );
         AddCertificateHeaders(
             protectedHeaders,
@@ -102,13 +105,12 @@ internal partial class DefaultCoseSerializer
                 nameof(signers)
             );
 
-        var (bodyProtectedHeaders, bodyUnprotectedHeaders) = BuildHeaders(
+        var bodyHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            null,
-            null,
             nameof(options)
         );
+        var (bodyProtectedHeaders, bodyUnprotectedHeaders) = BuildHeaders(bodyHeaders, null, null);
         var bodyProtected = CborMapWriter.EncodeProtected(bodyProtectedHeaders);
 
         var entries = new List<CoseLayerEntry>(signers.Count);
@@ -118,12 +120,15 @@ internal partial class DefaultCoseSerializer
 
             var credentials = signer.Credentials;
             var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(signers));
-            var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            var signerHeaders = new CoseHeaderArgument(
                 signer.ProtectedHeaders,
                 signer.UnprotectedHeaders,
-                credentials.SecretKey,
-                credentials.Algorithm.Identifier,
                 nameof(signers)
+            );
+            var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+                signerHeaders,
+                credentials.SecretKey,
+                credentials.Algorithm.Identifier
             );
             AddCertificateHeaders(
                 protectedHeaders,
@@ -405,34 +410,24 @@ internal partial class DefaultCoseSerializer
     /// Checks the header parameters a caller supplies for a layer and copies them into the buckets to write, with the
     /// algorithm in the protected bucket and the key's identifier in the unprotected one unless the caller set it.
     /// </summary>
-    /// <param name="callerProtected">The caller's protected header parameters.</param>
-    /// <param name="callerUnprotected">The caller's unprotected header parameters.</param>
+    /// <param name="callerHeaders">The header parameters the caller supplies for the layer, with the name of the
+    /// argument that carries them.</param>
     /// <param name="key">The key whose identifier the layer names, or <c>null</c>.</param>
     /// <param name="algorithm">The identifier of the layer's algorithm, or <c>null</c>.</param>
-    /// <param name="parameterName">The name of the caller's argument that carries the header parameters.</param>
     /// <returns>The protected and unprotected buckets to write.</returns>
     /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A header parameter is owned by the library or invalid.</exception>
     private (
         Dictionary<CoseLabel, CoseValue> Protected,
         Dictionary<CoseLabel, CoseValue> Unprotected
-    ) BuildHeaders(
-        IReadOnlyDictionary<CoseLabel, CoseValue> callerProtected,
-        IReadOnlyDictionary<CoseLabel, CoseValue> callerUnprotected,
-        SecretKey? key,
-        int? algorithm,
-        string parameterName
-    )
+    ) BuildHeaders(CoseHeaderArgument callerHeaders, SecretKey? key, int? algorithm)
     {
-        var callerHeaders = new CoseHeaderArgument(
-            callerProtected,
-            callerUnprotected,
-            parameterName
-        );
         CoseHeaderPolicy.ValidateWrite(callerHeaders, Options.MaxNestingDepth);
 
-        var protectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerProtected);
-        var unprotectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerUnprotected);
+        var protectedHeaders = new Dictionary<CoseLabel, CoseValue>(callerHeaders.ProtectedHeaders);
+        var unprotectedHeaders = new Dictionary<CoseLabel, CoseValue>(
+            callerHeaders.UnprotectedHeaders
+        );
         if (algorithm is { } identifier)
             protectedHeaders[CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(identifier);
 

@@ -93,12 +93,15 @@ internal partial class DefaultCoseSerializer
 
         var credentials = countersigner.Credentials;
         var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(countersigner));
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var countersignerHeaders = new CoseHeaderArgument(
             countersigner.ProtectedHeaders,
             countersigner.UnprotectedHeaders,
-            credentials.SecretKey,
-            credentials.Algorithm.Identifier,
             nameof(countersigner)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            countersignerHeaders,
+            credentials.SecretKey,
+            credentials.Algorithm.Identifier
         );
         AddCertificateHeaders(
             protectedHeaders,

@@ -43,12 +43,15 @@ internal partial class DefaultCoseSerializer
                 nameof(credentials)
             );
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            credentials.SecretKey,
-            credentials.Algorithm.Identifier,
             nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
+            credentials.SecretKey,
+            credentials.Algorithm.Identifier
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
         var structure = CoseStructures.Mac(
@@ -90,12 +93,15 @@ internal partial class DefaultCoseSerializer
         var macAlgorithm = (SignatureAlgorithm)binding.JoseAlgorithm;
         var algorithms = GetRecipientAlgorithms(recipients);
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            null,
-            recipients.ContentAlgorithm.Identifier,
             nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
+            null,
+            recipients.ContentAlgorithm.Identifier
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 

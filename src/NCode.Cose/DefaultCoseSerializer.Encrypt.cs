@@ -43,12 +43,15 @@ internal partial class DefaultCoseSerializer
                 nameof(credentials)
             );
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            key,
-            credentials.Algorithm.Identifier,
             nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
+            key,
+            credentials.Algorithm.Identifier
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 
@@ -99,12 +102,15 @@ internal partial class DefaultCoseSerializer
         var (_, algorithm) = GetEncryptionBinding(recipients.ContentAlgorithm, nameof(recipients));
         var algorithms = GetRecipientAlgorithms(recipients);
 
-        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+        var callerHeaders = new CoseHeaderArgument(
             options.ProtectedHeaders,
             options.UnprotectedHeaders,
-            null,
-            recipients.ContentAlgorithm.Identifier,
             nameof(options)
+        );
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            callerHeaders,
+            null,
+            recipients.ContentAlgorithm.Identifier
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 

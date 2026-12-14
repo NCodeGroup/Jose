@@ -18,7 +18,7 @@ public sealed record SecurityEventsRequirement : IJwtValidationRequirement
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="SecurityEventsRequirement"/> record with the event types the token
-    /// must hold, which it copies once into <see cref="RequiredEventTypes"/>.
+    /// must hold, which it reads once into a copy that it checks and keeps as <see cref="RequiredEventTypes"/>.
     /// </summary>
     /// <param name="requiredEventTypes">The event type URIs the <c>events</c> claim must hold, or an empty collection to
     /// accept any one event.</param>
@@ -30,13 +30,16 @@ public sealed record SecurityEventsRequirement : IJwtValidationRequirement
     {
         ArgumentNullException.ThrowIfNull(requiredEventTypes);
 
-        if (requiredEventTypes.Any(string.IsNullOrEmpty))
+        // One read of the caller's collection is checked and kept, so a collection that changes between two reads
+        // can't leave the requirement with an event type the check didn't see, or without one it did.
+        string[] eventTypes = [.. requiredEventTypes];
+        if (eventTypes.Any(string.IsNullOrEmpty))
             throw new ArgumentException(
                 "An event type is null or empty.",
                 nameof(requiredEventTypes)
             );
 
-        RequiredEventTypes = requiredEventTypes.ToFrozenSet(StringComparer.Ordinal);
+        RequiredEventTypes = eventTypes.ToFrozenSet(StringComparer.Ordinal);
     }
 
     /// <summary>

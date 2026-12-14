@@ -299,6 +299,37 @@ public sealed class IdTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateIdToken_WhenTheAcceptedAcrValuesEmptyAfterOneRead_AcceptsTheValuesOfThatRead()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+        var acrValues = new EmptiedAfterOneReadCollection(Acr);
+
+        parameters.ValidateIdToken(Issuer, ClientId, options =>
+            options.AcceptedAcrValues = acrValues
+        );
+
+        var acr = Assert.Single(
+            parameters.Requirements.OfType<ClaimValueRequirement>(),
+            requirement => requirement.ClaimName == JoseClaimNames.Payload.Acr
+        );
+        Assert.Equal([Acr], acr.ValidValues);
+    }
+
+    [Fact]
+    public void ValidateIdToken_WhenTheTrustedAudiencesEmptyAfterOneRead_TrustsTheAudiencesOfThatRead()
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+        var audiences = new EmptiedAfterOneReadCollection(OtherAudience);
+
+        parameters.ValidateIdToken(Issuer, ClientId, options =>
+            options.TrustedAudiences = audiences
+        );
+
+        var trusted = Assert.Single(parameters.Requirements.OfType<TrustedAudienceRequirement>());
+        Assert.Equal([ClientId, OtherAudience], trusted.TrustedAudiences);
+    }
+
+    [Fact]
     public async Task ValidateIdToken_WhenTheTokenMeetsEveryRule_IsValid()
     {
         var claims = CreateClaims();

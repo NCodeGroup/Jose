@@ -13,8 +13,10 @@ namespace NCode.Jose.StatusLists;
 public static class StatusListMemberNames
 {
     /// <summary>
-    /// The name of the member of a token's <c>status</c> claim that holds its status list reference, and of the claim
-    /// that holds the list in a status list token: the value of <see cref="JoseClaimNames.Payload.StatusList"/>.
+    /// The name of the member of a token's <c>status</c> claim that holds its status list reference
+    /// (draft-ietf-oauth-status-list-21 §6.2 and §6.3), in the JSON and the CBOR forms alike. The claim of a JWT
+    /// status list token that holds the list is <see cref="JoseClaimNames.Payload.StatusList"/>, whose value this one
+    /// takes.
     /// </summary>
     public const string StatusList = JoseClaimNames.Payload.StatusList;
 

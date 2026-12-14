@@ -526,8 +526,9 @@ public static class JoseClaimNames
         public const string Sid = "sid";
 
         /// <summary>
-        /// Contains a constant with the value: <c>status_list</c>, the object that holds the <c>bits</c> and the
-        /// compressed <c>lst</c> of a status list token.
+        /// Contains a constant with the value: <c>status_list</c>, the claim of a JWT status list token that holds the
+        /// <c>bits</c> and the compressed <c>lst</c> of its list. A token's <c>status</c> claim names its reference
+        /// with the same name, <see cref="StatusLists.StatusListMemberNames.StatusList"/>.
         /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
         /// </summary>
         public const string StatusList = "status_list";

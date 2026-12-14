@@ -36,6 +36,7 @@ public class CwtValidationFailureCodesTests
     [InlineData(CoseFailureCodes.KeyNotFound, JwtValidationFailureCodes.KeyNotFound)]
     [InlineData(CoseFailureCodes.InvalidSignature, JwtValidationFailureCodes.InvalidSignature)]
     [InlineData(CoseFailureCodes.DecryptionFailed, JwtValidationFailureCodes.DecryptionFailed)]
+    [InlineData(CoseFailureCodes.InvalidCertificate, JwtValidationFailureCodes.InvalidCertificate)]
     public void SharedCode_EqualsTheJwtValidatorCode(string cwtOrCoseCode, string jwtCode)
     {
         Assert.Equal(jwtCode, cwtOrCoseCode);

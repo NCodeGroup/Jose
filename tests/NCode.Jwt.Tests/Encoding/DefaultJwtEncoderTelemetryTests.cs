@@ -9,12 +9,13 @@ using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Telemetry;
+using NCode.Jwt.Encoding;
+using NCode.Jwt.Tests.Telemetry;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Encoding;
+namespace NCode.Jwt.Tests.Encoding;
 
 // Each test reads its own container's measurements, and the spans under a parent activity it starts (ADR-1635).
 public class DefaultJwtEncoderTelemetryTests

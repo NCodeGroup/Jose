@@ -25,7 +25,7 @@ To accept bearer and DPoP tokens, register both schemes, as above, and name both
 | A token the validator refuses, or one bound to no key or to another key than the proof's | 401 with `error="invalid_token"` |
 | No `DPoP` header, two of them, or a proof that is invalid or was used before | 401 with `error="invalid_dpop_proof"` |
 | A proof without the nonce `RequireNonce` asks for | 401 with `error="use_dpop_nonce"` and the nonce in `DPoP-Nonce` |
-| A replay cache, nonce service or key source that can't answer | 503 with an `application/problem+json` body whose `code` is the failure code, and no `WWW-Authenticate` |
+| A replay cache, nonce service, status list or key source that can't answer | 503 with an `application/problem+json` body whose `code` is the failure code, and no `WWW-Authenticate` |
 
 Every challenge lists `ProofAlgorithms` as `algs`. An answer with a nonce, a success too, sends it in one `DPoP-Nonce` header with `Cache-Control: no-store`. No answer says why a token or a proof failed: the failure code is logged, never the token or the proof. `OnTokenValidated`, `OnAuthenticationFailed`, `OnChallenge` and `OnForbidden` work as the `Bearer` scheme's do.
 
@@ -35,4 +35,4 @@ Every challenge lists `ProofAlgorithms` as `algs`. An answer with a nonce, a suc
 - Name in `ProofAlgorithms` only registered asymmetric signature algorithms, such as `ES256`, `PS256` or `ML-DSA-65`: the host refuses to start for one that no proof can be signed with, such as `HS256`, `none`, or `EdDSA` while `NCode.Jose.EdDsa` isn't registered.
 - The in-memory replay cache and nonce service serve one instance: behind several, register your own `IReplayCache` and `IDPoPNonceService` over shared state.
 - A browser reads `WWW-Authenticate` and `DPoP-Nonce` only when CORS exposes them in `Access-Control-Expose-Headers`.
-- An outage of the replay cache or the nonce service is answered with 503, never 401, so a client keeps its token and retries. The 503 carries no scheme's `WWW-Authenticate`, also on an endpoint that names several schemes, whichever challenges first.
+- An outage of the replay cache, the nonce service or a status list is answered with 503, never 401, so a client keeps its token and retries. The 503 carries no scheme's `WWW-Authenticate`, also on an endpoint that names several schemes, whichever challenges first.

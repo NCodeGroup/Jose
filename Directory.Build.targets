@@ -100,6 +100,23 @@
     />
   </Target>
 
+  <!-- Every package under src/ is trim and native AOT compatible, unless its README.md says otherwise in a section
+       headed "## Trimming and Native AOT", so a package added later can't leave the trim and AOT analyzers off unseen
+       (ADR-1647). -->
+  <Target Name="RequireAotCompatibility" AfterTargets="ResolveReferences">
+    <PropertyGroup>
+      <_AotProjectFolderFromRoot>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_AotProjectFolderFromRoot>
+      <_AotReadmePath>$(MSBuildProjectDirectory)/README.md</_AotReadmePath>
+      <_AotReadmeText></_AotReadmeText>
+      <_AotReadmeText Condition="Exists('$(_AotReadmePath)')"
+        >$([System.IO.File]::ReadAllText('$(_AotReadmePath)'))</_AotReadmeText>
+    </PropertyGroup>
+    <Error
+      Condition="$(_AotProjectFolderFromRoot.StartsWith('src/')) And '$(IsAotCompatible)' != 'true' And !$(_AotReadmeText.Contains('## Trimming and Native AOT'))"
+      Text="$(MSBuildProjectName) is under src/, so it ships, and every package is trim and native AOT compatible: set IsAotCompatible to true in the project file and fix each trim or AOT finding in code, or say why the package isn't in a '## Trimming and Native AOT' section of its README.md (ADR-1647)."
+    />
+  </Target>
+
   <!-- The product's allowed packages and namespaces (ADR-1549, ADR-1538). -->
   <Import Project="$(MSBuildThisFileDirectory)build/NCode.Jose.Boundary.targets" />
 </Project>

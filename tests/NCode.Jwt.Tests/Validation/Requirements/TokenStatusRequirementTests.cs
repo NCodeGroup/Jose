@@ -3,8 +3,9 @@
 
 using Moq;
 using NCode.Jose.StatusLists;
+using NCode.Jwt.Validation;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 // See ADR-1651 decision 4.
 public sealed class TokenStatusRequirementTests : IDisposable

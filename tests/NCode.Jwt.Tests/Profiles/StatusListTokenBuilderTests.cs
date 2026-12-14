@@ -5,9 +5,10 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Validation;
+using NCode.Jwt.Profiles;
+using NCode.Jwt.Tests.Validation;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 // See ADR-1650 decision 6.
 public sealed class StatusListTokenBuilderTests

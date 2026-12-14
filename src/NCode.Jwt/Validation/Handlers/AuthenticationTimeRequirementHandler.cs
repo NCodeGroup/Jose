@@ -11,7 +11,7 @@ namespace NCode.Jwt.Validation;
 /// older than the maximum age plus the clock skew.
 /// </summary>
 // See ADR-1643 decision 5, ADR-1644 and ADR-1646 decision 2.
-internal sealed class AuthenticationTimeRequirementHandler
+internal class AuthenticationTimeRequirementHandler
     : JwtValidationHandler<AuthenticationTimeRequirement>
 {
     /// <inheritdoc />

@@ -115,6 +115,21 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    /// Creates a JWT VC Issuer Metadata document whose <c>jwks</c> holds a signing key for each identifier.
+    /// </summary>
+    /// <param name="keyIds">The <c>kid</c> of each key.</param>
+    /// <returns>The response that carries the document.</returns>
+    private HttpResponseMessage CreateJwtVcIssuerMetadata(params string[] keyIds)
+    {
+        var keys = keyIds.Select(keyId => DiscoveryTestKeys.CreateSigningKey(Services, keyId));
+        var keySet = DiscoveryTestKeys.CreateKeySet(Services, keys);
+        return StubHttpMessageHandler.Json(
+            $$"""{"issuer":"{{Issuer}}","jwks":{{keySet}}}""",
+            "application/json"
+        );
+    }
+
     private static void EnqueueStatus(StubHttpMessageHandler stub, HttpStatusCode status)
     {
         stub.Enqueue(new HttpResponseMessage(status));
@@ -437,6 +452,58 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
             "https://issuer.example/.well-known/jwt-vc-issuer",
             request.RequestUri?.OriginalString
         );
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheJwksLacksTheKeyIdAfterTheCooldown_FetchesTheDocumentAgain()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1", "key-2"));
+
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(Settings.RefreshCooldown);
+        var keys = await source.GetKeysAsync("key-2", CancellationToken.None);
+
+        Assert.Equal(["key-1", "key-2"], keys.Select(found => found.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheJwksLacksTheKeyIdAgainWithinTheCooldown_DoesNotFetchAThirdTime()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(Settings.RefreshCooldown);
+        await source.GetKeysAsync("key-2", CancellationToken.None);
+        Time.Advance(Settings.RefreshCooldown - TimeSpan.FromSeconds(1));
+        var keys = await source.GetKeysAsync("key-2", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(found => found.KeyId));
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheJwksHoldsTheKeyId_AnswersFromTheCopy()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(Settings.RefreshCooldown);
+        var keys = await source.GetKeysAsync("key-1", CancellationToken.None);
+
+        Assert.Equal(["key-1"], keys.Select(found => found.KeyId));
+        Assert.Single(DefaultStub.Requests);
     }
 
     [Fact]

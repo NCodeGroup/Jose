@@ -85,8 +85,8 @@ internal sealed class DPoPAuthenticationHandler(
     private string? ProofError { get; set; }
 
     /// <summary>
-    /// Gets or sets the failure code of a request that an outage of the key source, the replay cache or the nonce
-    /// service failed, or <see langword="null"/> when no outage failed the request.
+    /// Gets or sets the failure code of a request that an outage of the key source, the replay cache, the nonce
+    /// service or a status list failed, or <see langword="null"/> when no outage failed the request.
     /// </summary>
     private string? OutageCode { get; set; }
 
@@ -392,8 +392,8 @@ internal sealed class DPoPAuthenticationHandler(
             && challenge.StatusCode == StatusCodes.Status503ServiceUnavailable
         )
         {
-            // An outage of the key source, the replay cache or the nonce service is no refused credential: it gets no
-            // challenge, and its code rides in a problem details body.
+            // An outage of the key source, the replay cache, the nonce service or a status list is no refused
+            // credential: it gets no challenge, and its code rides in a problem details body.
             await KeySourceOutage.WriteProblemAsync(Response, OutageCode, Context.RequestAborted);
             return;
         }

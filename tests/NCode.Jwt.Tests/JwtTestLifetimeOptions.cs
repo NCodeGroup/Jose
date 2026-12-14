@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 /// <summary>
 /// Provides the optional inputs of a lifetime validation that a test runs.

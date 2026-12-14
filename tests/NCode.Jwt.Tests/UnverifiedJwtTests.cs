@@ -3,7 +3,7 @@
 
 using NCode.Buffers;
 
-namespace NCode.Jwt;
+namespace NCode.Jwt.Tests;
 
 public class UnverifiedJwtTests
 {

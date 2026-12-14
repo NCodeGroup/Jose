@@ -57,8 +57,8 @@ function Pass([string]$Name) {
     Write-Host "PASS: $Name"
 }
 
-function Assert-Passes([string]$Name, [string]$Target, [string]$Folder, [string[]]$Lines, [string]$ProjectName = '') {
-    $path = New-GuardProject $Folder $Lines $ProjectName
+function Assert-Passes([string]$Name, [string]$Target, [string]$Folder, [string[]]$Lines, [string]$ProjectName = '', [string]$ProjectFolder = 'Guard') {
+    $path = New-GuardProject $Folder $Lines $ProjectName $ProjectFolder
     $run = Invoke-Guard $path $Target
     if ($run.ExitCode -ne 0) {
         throw "Test '$Name' expected $Target to pass, got exit code $($run.ExitCode): $($run.Output)"
@@ -201,6 +201,19 @@ try {
     Assert-Passes 'a test project declares block namespaces under its package ID' $target 'tests' @($notPackable, $blockNamespace) 'NCode.Jose.Tests'
     Assert-Passes 'the benchmark project declares namespaces under its name' $target 'benchmarks' @($notPackable, $benchmarkNamespace) 'NCode.Jose.EdDsa.Benchmarks'
     Assert-Passes 'the analyzer tests, whose sources hold other namespaces as test input, pass' $target 'tests' @($notPackable, $identityNamespace) 'NCode.Jose.Analyzers.Tests'
+
+    # src/Guard/README.md, written for the packing cases, has no trimming section; src/AotReadme's README.md has one.
+    $aotCompatible = '<PropertyGroup><IsAotCompatible>true</IsAotCompatible></PropertyGroup>'
+    $notAotCompatible = '<PropertyGroup><IsAotCompatible>false</IsAotCompatible></PropertyGroup>'
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $fixtureRoot 'src' 'AotReadme')
+    Set-Content -LiteralPath (Join-Path $fixtureRoot 'src' 'AotReadme' 'README.md') -Value "# Guard`n`n## Trimming and Native AOT`n`nIt reads types by reflection.`n" -NoNewline -Encoding utf8NoBOM
+    $target = 'RequireAotCompatibility'
+    Assert-Refuses 'a src project that leaves IsAotCompatible unset is refused' $target 'src' @() 'ADR-1647'
+    Assert-Refuses 'a src project that sets IsAotCompatible to false without a trimming section is refused' $target 'src' @($notAotCompatible) 'ADR-1647'
+    Assert-Refuses 'a src project without a README.md that leaves IsAotCompatible unset is refused' $target 'src' @() 'ADR-1647' 'NoAotReadme'
+    Assert-Passes 'a src project that sets IsAotCompatible to true passes' $target 'src' @($aotCompatible)
+    Assert-Passes 'a src project whose README.md has a trimming section passes' $target 'src' @($notAotCompatible) '' 'AotReadme'
+    Assert-Passes 'a tests project that leaves IsAotCompatible unset passes' $target 'tests' @($notPackable)
 }
 catch {
     # The failed case is printed and the exit code is 1, so a caller that runs this script in its own session, as

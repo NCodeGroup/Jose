@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -13,7 +15,7 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Site.Guides;
 
-public class SignAndVerifyAJwsSamples
+public partial class SignAndVerifyAJwsSamples
 {
     private const string Payload = """{"sub":"alice"}""";
 
@@ -252,4 +254,49 @@ public class SignAndVerifyAJwsSamples
             await serializer.DecodeAsync(token, wrongKey, CancellationToken.None)
         );
     }
+
+    [Fact]
+    public async Task SiteJwsOwnPayloadTypeSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<IJoseSerializer>();
+        var key = CreateHmacKey(provider);
+        var hs256 = GetSignatureAlgorithm(provider, "HS256");
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteJwsOwnPayloadType
+        var jsonOptions = new JsonSerializerOptions();
+        jsonOptions.TypeInfoResolverChain.Add(OrderJsonContext.Default);
+
+        var encoder = serializer.CreateEncoder(
+            new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+            {
+                JsonOptions = jsonOptions,
+            }
+        );
+        var token = await encoder.EncodeAsync(new Order("o-1", 3), cancellationToken);
+
+        var order = await serializer.DeserializeAsync<Order>(
+            token,
+            key,
+            jsonOptions,
+            cancellationToken
+        );
+        // end-snippet
+
+        Assert.Equal(new Order("o-1", 3), order);
+    }
+
+    /// <summary>
+    /// An order, the sample's own payload type.
+    /// </summary>
+    /// <param name="Id">The identifier of the order.</param>
+    /// <param name="Quantity">How many items the order holds.</param>
+    private sealed record Order(string Id, int Quantity);
+
+    /// <summary>
+    /// The source-generated context that supplies the sample's <see cref="Order"/> type.
+    /// </summary>
+    [JsonSerializable(typeof(Order))]
+    private sealed partial class OrderJsonContext : JsonSerializerContext;
 }

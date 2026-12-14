@@ -14,8 +14,7 @@ namespace NCode.Jwt.Validation;
 /// claims are valid. Each claim, when present, must be an RFC 7519 <c>NumericDate</c>; a present claim that is not
 /// fails validation rather than being treated as absent.
 /// </summary>
-internal sealed class TokenLifetimeRequirementHandler
-    : JwtValidationHandler<TokenLifetimeRequirement>
+internal class TokenLifetimeRequirementHandler : JwtValidationHandler<TokenLifetimeRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

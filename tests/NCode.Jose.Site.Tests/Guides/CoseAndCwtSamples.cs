@@ -201,6 +201,58 @@ public class CoseAndCwtSamples
     }
 
     [Fact]
+    public async Task SiteCoseCountersignSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var serializer = provider.GetRequiredService<ICoseSerializer>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var cancellationToken = CancellationToken.None;
+
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var message = await serializer.EncodeSign1Async(
+            "Hello"u8.ToArray(),
+            new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+            new CoseEncodingOptions(),
+            cancellationToken
+        );
+
+        // begin-snippet: SiteCoseCountersign
+        using var notaryEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var notaryKey = keyFactory.CreateEcc(
+            new KeyMetadata { KeyId = "notary-1" },
+            notaryEcdsa
+        );
+        var notaryPublicKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "notary-1" },
+            notaryEcdsa
+        );
+
+        // The message keeps its signature, and the notary's countersignature is added to it.
+        var countersigned = await serializer.CountersignAsync(
+            message,
+            new CoseSigner(new CoseCredentials(notaryKey, CoseAlgorithms.Es256)),
+            new CoseCountersigningOptions(),
+            cancellationToken
+        );
+
+        // Each countersignature is verified and reported on its own.
+        var results = serializer.VerifyCountersignatures(
+            countersigned,
+            new CoseCountersignatureParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                Keys = [notaryPublicKey],
+            }
+        );
+        // end-snippet
+
+        var result = Assert.Single(results);
+        Assert.True(result.IsVerified);
+        Assert.Equal(CoseCountersignatureTarget.Message, result.Target);
+    }
+
+    [Fact]
     public async Task SiteCwtIssueAndValidateSample_Runs()
     {
         await using var provider = CreateProvider();

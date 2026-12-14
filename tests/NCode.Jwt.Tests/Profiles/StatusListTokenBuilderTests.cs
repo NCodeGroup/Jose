@@ -52,7 +52,7 @@ public sealed class StatusListTokenBuilderTests
     }
 
     private static StatusListTokenBuilder CreateBuilder(TokenStatusList list) =>
-        new(CreateCredentials(), Issuer, Uri, list, UtcNow, Expires);
+        new(CreateCredentials(), Issuer, Uri, list, Expires) { IssuedAt = UtcNow };
 
     #region Constructor Tests
 
@@ -62,7 +62,7 @@ public sealed class StatusListTokenBuilderTests
         var list = CreateList();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new StatusListTokenBuilder(null!, Issuer, Uri, list, UtcNow, Expires)
+            new StatusListTokenBuilder(null!, Issuer, Uri, list, Expires)
         );
 
         Assert.Equal("signingCredentials", exception.ParamName);
@@ -74,7 +74,7 @@ public sealed class StatusListTokenBuilderTests
         var credentials = CreateCredentials();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new StatusListTokenBuilder(credentials, Issuer, Uri, null!, UtcNow, Expires)
+            new StatusListTokenBuilder(credentials, Issuer, Uri, null!, Expires)
         );
 
         Assert.Equal("statusList", exception.ParamName);
@@ -87,7 +87,7 @@ public sealed class StatusListTokenBuilderTests
         var list = CreateList();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new StatusListTokenBuilder(credentials, "", Uri, list, UtcNow, Expires)
+            new StatusListTokenBuilder(credentials, "", Uri, list, Expires)
         );
 
         Assert.Equal("issuer", exception.ParamName);
@@ -100,23 +100,30 @@ public sealed class StatusListTokenBuilderTests
         var list = CreateList();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new StatusListTokenBuilder(credentials, Issuer, "", list, UtcNow, Expires)
+            new StatusListTokenBuilder(credentials, Issuer, "", list, Expires)
         );
 
         Assert.Equal("uri", exception.ParamName);
     }
 
+    #endregion
+
+    #region IssuedAt Property Tests
+
     [Fact]
-    public void Constructor_WhenTheTokenExpiresWhenItIsIssued_ThrowsArgumentException()
+    public void IssuedAt_WhenNotBeforeTheExpiry_ThrowsArgumentOutOfRangeException()
     {
         var credentials = CreateCredentials();
         var list = CreateList();
 
-        var exception = Assert.Throws<ArgumentException>(() =>
-            new StatusListTokenBuilder(credentials, Issuer, Uri, list, UtcNow, UtcNow)
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new StatusListTokenBuilder(credentials, Issuer, Uri, list, Expires)
+            {
+                IssuedAt = Expires,
+            }
         );
 
-        Assert.Equal("expires", exception.ParamName);
+        Assert.Equal("value", exception.ParamName);
     }
 
     #endregion
@@ -136,8 +143,9 @@ public sealed class StatusListTokenBuilderTests
         var timeToLive = TimeSpan.FromSeconds(seconds);
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new StatusListTokenBuilder(credentials, Issuer, Uri, list, UtcNow, Expires)
+            new StatusListTokenBuilder(credentials, Issuer, Uri, list, Expires)
             {
+                IssuedAt = UtcNow,
                 TimeToLive = timeToLive,
             }
         );
@@ -155,10 +163,27 @@ public sealed class StatusListTokenBuilderTests
         var parameters = CreateBuilder(CreateList()).Build();
 
         Assert.Equal(JoseTokenTypes.StatusListJwt, parameters.TokenType);
-        Assert.False(parameters.EnsureTokenLifetime);
+        Assert.True(parameters.EnsureTokenLifetime);
         Assert.Equal(Issuer, parameters.Issuer);
         Assert.Equal(UtcNow, parameters.IssuedAt);
         Assert.Equal(Expires, parameters.Expires);
+    }
+
+    [Fact]
+    public void Build_WhenNoIssuedAtIsSet_LeavesItToTheEncoder()
+    {
+        var builder = new StatusListTokenBuilder(
+            CreateCredentials(),
+            Issuer,
+            Uri,
+            CreateList(),
+            Expires
+        );
+
+        var parameters = builder.Build();
+
+        Assert.Null(parameters.IssuedAt);
+        Assert.True(parameters.EnsureTokenLifetime);
     }
 
     [Fact]
@@ -216,10 +241,10 @@ public sealed class StatusListTokenBuilderTests
             Issuer,
             Uri,
             CreateList(),
-            UtcNow,
             Expires
         )
         {
+            IssuedAt = UtcNow,
             TimeToLive = TimeSpan.FromHours(12),
         };
 

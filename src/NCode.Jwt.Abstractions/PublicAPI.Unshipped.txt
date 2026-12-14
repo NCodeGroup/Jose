@@ -92,10 +92,11 @@ NCode.Jwt.Profiles.StatusListTokenBuilder.Bits.get -> int
 NCode.Jwt.Profiles.StatusListTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.StatusListTokenBuilder.CompressedStatusList.get -> System.ReadOnlyMemory<byte>
 NCode.Jwt.Profiles.StatusListTokenBuilder.Expires.get -> System.DateTimeOffset
-NCode.Jwt.Profiles.StatusListTokenBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.StatusListTokenBuilder.IssuedAt.get -> System.DateTimeOffset?
+NCode.Jwt.Profiles.StatusListTokenBuilder.IssuedAt.init -> void
 NCode.Jwt.Profiles.StatusListTokenBuilder.Issuer.get -> string!
 NCode.Jwt.Profiles.StatusListTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
-NCode.Jwt.Profiles.StatusListTokenBuilder.StatusListTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! uri, NCode.Jose.StatusLists.TokenStatusList! statusList, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
+NCode.Jwt.Profiles.StatusListTokenBuilder.StatusListTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! uri, NCode.Jose.StatusLists.TokenStatusList! statusList, System.DateTimeOffset expires) -> void
 NCode.Jwt.Profiles.StatusListTokenBuilder.TimeToLive.get -> System.TimeSpan?
 NCode.Jwt.Profiles.StatusListTokenBuilder.TimeToLive.init -> void
 NCode.Jwt.Profiles.StatusListTokenBuilder.Uri.get -> string!

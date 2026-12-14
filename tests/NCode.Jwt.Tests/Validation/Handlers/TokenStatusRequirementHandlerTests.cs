@@ -103,9 +103,11 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
                 Issuer,
                 uri,
                 list,
-                UtcNow,
                 UtcNow.AddDays(1)
-            );
+            )
+            {
+                IssuedAt = UtcNow,
+            };
             return await Provider
                 .GetRequiredService<IJwtEncoder>()
                 .EncodeAsync(builder.Build(), cancellationToken);

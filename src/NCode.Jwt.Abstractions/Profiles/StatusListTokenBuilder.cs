@@ -22,20 +22,19 @@ public sealed class StatusListTokenBuilder
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="StatusListTokenBuilder"/> class with the credentials and the claims
-    /// that draft 21 §5.1 requires; this library always writes an <c>exp</c> claim.
+    /// that draft 21 §5.1 requires but <c>iat</c>, which <see cref="IssuedAt"/> sets; this library always writes an
+    /// <c>exp</c> claim.
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the issuer of the status list.</param>
     /// <param name="uri">The value of the <c>sub</c> claim, the URI the list is served at.</param>
     /// <param name="statusList">The status list, which is compressed here: a later change to it is not written.</param>
-    /// <param name="issuedAt">The value of the <c>iat</c> claim, when the token is issued.</param>
     /// <param name="expires">The value of the <c>exp</c> claim, when the token expires.</param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="signingCredentials"/> or <paramref name="statusList"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="issuer"/> or <paramref name="uri"/> is <see langword="null"/> or empty, or
-    /// <paramref name="expires"/> is not later than <paramref name="issuedAt"/>.
+    /// <paramref name="issuer"/> or <paramref name="uri"/> is <see langword="null"/> or empty.
     /// </exception>
     // See ADR-1650 decision 6.
     public StatusListTokenBuilder(
@@ -43,7 +42,6 @@ public sealed class StatusListTokenBuilder
         string issuer,
         string uri,
         TokenStatusList statusList,
-        DateTimeOffset issuedAt,
         DateTimeOffset expires
     )
     {
@@ -52,12 +50,6 @@ public sealed class StatusListTokenBuilder
         ArgumentException.ThrowIfNullOrEmpty(uri);
         ArgumentNullException.ThrowIfNull(statusList);
 
-        if (expires <= issuedAt)
-            throw new ArgumentException(
-                "The token must expire after it is issued.",
-                nameof(expires)
-            );
-
         // A status list holds no secret, so its scratch writer isn't sensitive.
         using var compressedWriter = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
         statusList.Compress(compressedWriter);
@@ -65,7 +57,6 @@ public sealed class StatusListTokenBuilder
         SigningCredentials = signingCredentials;
         Issuer = issuer;
         Uri = uri;
-        IssuedAt = issuedAt;
         Expires = expires;
         Bits = statusList.Bits;
         CompressedStatusList = compressedWriter.WrittenSpan.ToArray();
@@ -87,9 +78,26 @@ public sealed class StatusListTokenBuilder
     public string Uri { get; }
 
     /// <summary>
-    /// Gets the value of the <c>iat</c> claim.
+    /// Gets the value of the <c>iat</c> claim, when the token is issued. When it is <see langword="null"/> (the
+    /// default), the encoder writes the current time of its <see cref="TimeProvider"/>.
     /// </summary>
-    public DateTimeOffset IssuedAt { get; }
+    /// <exception cref="ArgumentOutOfRangeException">The value is not before <see cref="Expires"/>.</exception>
+    // See ADR-1650 decision 6.
+    public DateTimeOffset? IssuedAt
+    {
+        get;
+        init
+        {
+            if (value is { } issuedAt && Expires <= issuedAt)
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    "The token must expire after it is issued."
+                );
+
+            field = value;
+        }
+    }
 
     /// <summary>
     /// Gets the value of the <c>exp</c> claim.
@@ -159,10 +167,10 @@ public sealed class StatusListTokenBuilder
             claims[JoseClaimNames.Payload.Ttl] = (long)timeToLive.TotalSeconds;
         }
 
+        // See ADR-1643 decision 6: the token carries exp, so the encoder supplies iat when IssuedAt is null.
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.StatusListJwt,
-            EnsureTokenLifetime = false,
             SigningCredentials = SigningCredentials,
             Issuer = Issuer,
             IssuedAt = IssuedAt,

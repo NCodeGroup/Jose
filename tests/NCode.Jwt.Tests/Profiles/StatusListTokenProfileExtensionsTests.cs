@@ -196,14 +196,10 @@ public sealed class StatusListTokenProfileExtensionsTests
 
         var result = await IssueAndValidateAsync(
             credentials =>
-                new StatusListTokenBuilder(
-                    credentials,
-                    Issuer,
-                    Uri,
-                    list,
-                    UtcNow,
-                    UtcNow.AddDays(1)
-                ).Build(),
+                new StatusListTokenBuilder(credentials, Issuer, Uri, list, UtcNow.AddDays(1))
+                {
+                    IssuedAt = UtcNow,
+                }.Build(),
             static parameters => parameters.ValidateStatusListToken(Issuer),
             CancellationToken.None
         );

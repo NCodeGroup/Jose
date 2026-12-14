@@ -18,7 +18,7 @@ A status that needs more bits than the list has, and an index outside the list, 
 
 ## Issue a status list token
 
-`StatusListTokenBuilder` takes the signing credentials, the issuer, the URI the list is served at, the list, and the times it is issued and expires. The URI becomes the token's `sub` claim, and the library always writes `exp`, so a list that you stop updating stops being trusted. The builder compresses the list when you create it, so `Build()` is a snapshot, and a later change to the list isn't in the token. `TimeToLive` writes the `ttl` claim, in whole seconds: a hint of how long a verifier may cache the token, never enforced. The token has the `typ` `statuslist+jwt`:
+`StatusListTokenBuilder` takes the signing credentials, the issuer, the URI the list is served at, the list, and the time it expires. The URI becomes the token's `sub` claim, and the library always writes `exp`, so a list that you stop updating stops being trusted. `IssuedAt` sets the `iat` claim; left unset, the encoder writes the current time of its `TimeProvider`, as the CWT form does. The builder compresses the list when you create it, so `Build()` is a snapshot, and a later change to the list isn't in the token. `TimeToLive` writes the `ttl` claim, in whole seconds: a hint of how long a verifier may cache the token, never enforced. The token has the `typ` `statuslist+jwt`:
 
 ```cs snippet=SiteStatusListTokenIssue
 ```

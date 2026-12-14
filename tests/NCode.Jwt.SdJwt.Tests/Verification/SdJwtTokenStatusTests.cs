@@ -46,9 +46,11 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             Issuer,
             StatusListUri,
             list,
-            issuedAt,
             issuedAt.AddDays(1)
-        );
+        )
+        {
+            IssuedAt = issuedAt,
+        };
         return await Host
             .ServiceProvider.GetRequiredService<IJwtEncoder>()
             .EncodeAsync(builder.Build(), cancellationToken);

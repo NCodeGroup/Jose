@@ -75,14 +75,10 @@ internal static class StatusListRoundTrip
         var list = new TokenStatusList(1);
         list.Add(TokenStatuses.Valid);
         list.Add(TokenStatuses.Invalid);
-        var builder = new StatusListTokenBuilder(
-            credentials,
-            Issuer,
-            Uri,
-            list,
-            now,
-            now.AddMinutes(5)
-        );
+        var builder = new StatusListTokenBuilder(credentials, Issuer, Uri, list, now.AddMinutes(5))
+        {
+            IssuedAt = now,
+        };
         var listToken = await encoder.EncodeAsync(builder.Build(), cancellationToken);
 
         var resolver = new StoredTokenResolver(listToken);

@@ -73,17 +73,27 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
             CancellationToken cancellationToken
         )
         {
+            var builder = new StatusListTokenBuilder(Credentials, Issuer, Uri, list, Expires)
+            {
+                IssuedAt = UtcNow,
+                TimeToLive = timeToLive,
+            };
+            return await Provider
+                .GetRequiredService<IJwtEncoder>()
+                .EncodeAsync(builder.Build(), cancellationToken);
+        }
+
+        public async ValueTask<string> EncodeWithoutIssuedAtAsync(
+            CancellationToken cancellationToken
+        )
+        {
             var builder = new StatusListTokenBuilder(
                 Credentials,
                 Issuer,
                 Uri,
-                list,
-                UtcNow,
+                CreateList(),
                 Expires
-            )
-            {
-                TimeToLive = timeToLive,
-            };
+            );
             return await Provider
                 .GetRequiredService<IJwtEncoder>()
                 .EncodeAsync(builder.Build(), cancellationToken);
@@ -481,6 +491,24 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         );
 
         Assert.Null(statusListToken.TimeToLive);
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheBuilderSetsNoIssuedAt_ReadsTheEncodersTime()
+    {
+        await using var fixture = new Fixture();
+        fixture.TimeProvider.Advance(TimeSpan.FromMinutes(10));
+        var token = await fixture.EncodeWithoutIssuedAtAsync(CancellationToken.None);
+
+        var statusListToken = await fixture.Reader.ReadAsync(
+            token,
+            Uri,
+            fixture.CreateParameters(),
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            CancellationToken.None
+        );
+
+        Assert.Equal(UtcNow.AddMinutes(10), statusListToken.IssuedAt);
     }
 
     [Fact]

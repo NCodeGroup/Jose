@@ -70,7 +70,6 @@ public class TokenStatusListsSamples
             "https://issuer.example",
             ListUri,
             list,
-            now,
             now.AddHours(1)
         );
         return provider
@@ -161,7 +160,6 @@ public class TokenStatusListsSamples
             issuer: "https://issuer.example",
             uri: "https://issuer.example/statuslists/1",
             statusList: list,
-            issuedAt: now,
             expires: now.AddHours(1)
         )
         {

@@ -60,6 +60,12 @@ public static class CwtValidationFailureCodes
     public const string InvalidLifetime = "invalid_lifetime";
 
     /// <summary>
+    /// No countersignature of the token verifies with a key of the countersignature policy the validator names.
+    /// </summary>
+    // See ADR-1670 decision 5.
+    public const string InvalidCountersignature = "invalid_countersignature";
+
+    /// <summary>
     /// The <c>sub</c> claim is not the expected value, such as a status list token's that is not the URI the
     /// referencing token names.
     /// </summary>

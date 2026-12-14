@@ -6,6 +6,7 @@
 const NCode.Cwt.CwtClaimKeys.Status = 65535 -> long
 const NCode.Cwt.CwtClaimKeys.StatusList = 65533 -> long
 const NCode.Cwt.CwtClaimKeys.TimeToLive = 65534 -> long
+const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidCountersignature = "invalid_countersignature" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidSubject = "invalid_subject" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
@@ -42,8 +43,26 @@ NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Uri.init -> void
 NCode.Cwt.StatusLists.ICwtStatusListTokenService
 NCode.Cwt.StatusLists.ICwtStatusListTokenService.IssueAsync(NCode.Cwt.StatusLists.CwtStatusListTokenParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cwt.StatusLists.ICwtStatusListTokenService.ReadAsync(System.ReadOnlyMemory<byte> token, string! uri, NCode.Cwt.Validation.CwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
+NCode.Cwt.Validation.CwtCountersignaturePolicy
+NCode.Cwt.Validation.CwtCountersignaturePolicy.AbbreviatedAlgorithm.get -> int?
+NCode.Cwt.Validation.CwtCountersignaturePolicy.AbbreviatedAlgorithm.init -> void
+NCode.Cwt.Validation.CwtCountersignaturePolicy.CertificateChainPolicy.get -> System.Security.Cryptography.X509Certificates.X509ChainPolicy?
+NCode.Cwt.Validation.CwtCountersignaturePolicy.CertificateChainPolicy.init -> void
+NCode.Cwt.Validation.CwtCountersignaturePolicy.CwtCountersignaturePolicy() -> void
+NCode.Cwt.Validation.CwtCountersignaturePolicy.ExternalAad.get -> System.ReadOnlyMemory<byte>
+NCode.Cwt.Validation.CwtCountersignaturePolicy.ExternalAad.init -> void
+NCode.Cwt.Validation.CwtCountersignaturePolicy.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cwt.Validation.CwtCountersignaturePolicy.Keys.init -> void
+NCode.Cwt.Validation.CwtCountersignaturePolicy.StandaloneCountersignatures.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>!
+NCode.Cwt.Validation.CwtCountersignaturePolicy.StandaloneCountersignatures.init -> void
+NCode.Cwt.Validation.CwtCountersignaturePolicy.ValidAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<int>!
+NCode.Cwt.Validation.CwtCountersignaturePolicy.ValidAlgorithms.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.CertificateChainPolicy.get -> System.Security.Cryptography.X509Certificates.X509ChainPolicy?
 NCode.Cwt.Validation.CwtValidationParameters.CertificateChainPolicy.init -> void
+NCode.Cwt.Validation.CwtValidationParameters.Countersignatures.get -> NCode.Cwt.Validation.CwtCountersignaturePolicy?
+NCode.Cwt.Validation.CwtValidationParameters.Countersignatures.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.DecryptionKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
 NCode.Cwt.Validation.CwtValidationParameters.ValidationKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
+NCode.Cwt.Validation.CwtValidationResult.Countersignatures.get -> System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>!
+static NCode.Cwt.Validation.CwtValidationResult.Success(NCode.Cwt.CwtClaimsSet! claims, NCode.Cose.CoseVerifiedMessage! message, NCode.Cose.CoseVerifiedMessage? decryption, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>! countersignatures) -> NCode.Cwt.Validation.CwtValidationResult!
 virtual NCode.Cwt.Validation.ResolveCwtValidationKeysAsync.Invoke(NCode.Cose.CoseMessageInfo! message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>

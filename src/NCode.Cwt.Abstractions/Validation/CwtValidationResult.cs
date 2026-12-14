@@ -50,6 +50,13 @@ public sealed class CwtValidationResult
     public CoseVerifiedMessage? Decryption { get; private init; }
 
     /// <summary>
+    /// Gets the result of each countersignature of a valid token that its countersignature policy checked: those the
+    /// token carries, then the standalone ones; none when no countersignature was checked.
+    /// </summary>
+    // See ADR-1670 decision 5.
+    public IReadOnlyList<CoseCountersignatureResult> Countersignatures { get; private init; } = [];
+
+    /// <summary>
     /// Creates the result of a valid token.
     /// </summary>
     /// <param name="claims">The claims of the token.</param>
@@ -71,6 +78,36 @@ public sealed class CwtValidationResult
             Claims = claims,
             Message = message,
             Decryption = decryption,
+        };
+    }
+
+    /// <summary>
+    /// Creates the result of a valid token whose countersignatures were checked.
+    /// </summary>
+    /// <param name="claims">The claims of the token.</param>
+    /// <param name="message">The verified authenticated message.</param>
+    /// <param name="decryption">The decrypted message, or <c>null</c> when the token is not encrypted.</param>
+    /// <param name="countersignatures">The result of each countersignature that was checked.</param>
+    /// <returns>The result.</returns>
+    // See ADR-1670 decision 5.
+    public static CwtValidationResult Success(
+        CwtClaimsSet claims,
+        CoseVerifiedMessage message,
+        CoseVerifiedMessage? decryption,
+        IReadOnlyList<CoseCountersignatureResult> countersignatures
+    )
+    {
+        ArgumentNullException.ThrowIfNull(claims);
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(countersignatures);
+
+        return new CwtValidationResult
+        {
+            IsValid = true,
+            Claims = claims,
+            Message = message,
+            Decryption = decryption,
+            Countersignatures = [.. countersignatures],
         };
     }
 

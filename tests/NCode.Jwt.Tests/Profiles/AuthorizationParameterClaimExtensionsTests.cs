@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.DependencyInjection;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -52,11 +53,11 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     /// <summary>
     /// Creates the <see cref="DecodedJwt"/> of a token whose payload is the given JSON.
     /// </summary>
+    /// <param name="provider">The service provider the test owns, which creates the token's key.</param>
     /// <param name="payloadJson">The JSON of the payload.</param>
-    /// <returns>The decoded token.</returns>
-    private static DecodedJwt Decode(string payloadJson)
+    /// <returns>The decoded token, whose key is valid while <paramref name="provider"/> is.</returns>
+    private static DecodedJwt Decode(ServiceProvider provider, string payloadJson)
     {
-        using var provider = ValidationContexts.CreateProvider();
         var requirement = new RequiredClaimRequirement(AuthorizationParameterNames.Code);
         return ValidationContexts
             .Create(provider, requirement, """{"alg":"HS256"}""", payloadJson)
@@ -66,9 +67,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetAuthorizationParameter Tests
 
     [Fact]
-    public void GetAuthorizationParameter_WhenTheClaimIsAString_ReadsIt()
+    public async Task GetAuthorizationParameter_WhenTheClaimIsAString_ReadsIt()
     {
-        var decodedJwt = Decode("""{"access_token":"2YotnFZFEjr1zCsicMWpAA"}""");
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, """{"access_token":"2YotnFZFEjr1zCsicMWpAA"}""");
 
         var value = decodedJwt.GetAuthorizationParameter("access_token");
 
@@ -76,9 +78,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetAuthorizationParameter_WhenTheClaimIsAbsent_ReturnsNull()
+    public async Task GetAuthorizationParameter_WhenTheClaimIsAbsent_ReturnsNull()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var value = decodedJwt.GetAuthorizationParameter("access_token");
 
@@ -89,11 +92,12 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     [InlineData("""{"expires_in":3600}""")]
     [InlineData("""{"expires_in":null}""")]
     [InlineData("""{"expires_in":["3600"]}""")]
-    public void GetAuthorizationParameter_WhenTheClaimIsNotAString_ThrowsInvalidOperationException(
+    public async Task GetAuthorizationParameter_WhenTheClaimIsNotAString_ThrowsInvalidOperationException(
         string payloadJson
     )
     {
-        var decodedJwt = Decode(payloadJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, payloadJson);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
             decodedJwt.GetAuthorizationParameter("expires_in")
@@ -103,9 +107,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetAuthorizationParameter_WhenTheNameIsNull_ThrowsArgumentNullException()
+    public async Task GetAuthorizationParameter_WhenTheNameIsNull_ThrowsArgumentNullException()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             decodedJwt.GetAuthorizationParameter(null!)
@@ -115,9 +120,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetAuthorizationParameter_WhenTheNameIsEmpty_ThrowsArgumentException()
+    public async Task GetAuthorizationParameter_WhenTheNameIsEmpty_ThrowsArgumentException()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             decodedJwt.GetAuthorizationParameter("")
@@ -143,9 +149,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetResponseType Tests
 
     [Fact]
-    public void GetResponseType_WhenTheRequestObjectHasOne_ReadsIt()
+    public async Task GetResponseType_WhenTheRequestObjectHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(RequestObjectJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, RequestObjectJson);
 
         var value = decodedJwt.GetResponseType();
 
@@ -153,9 +160,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetResponseType_WhenTheClaimIsAnArray_ThrowsInvalidOperationException()
+    public async Task GetResponseType_WhenTheClaimIsAnArray_ThrowsInvalidOperationException()
     {
-        var decodedJwt = Decode("""{"response_type":["code"]}""");
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, """{"response_type":["code"]}""");
 
         Assert.Throws<InvalidOperationException>(() => decodedJwt.GetResponseType());
     }
@@ -165,9 +173,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetRedirectUri Tests
 
     [Fact]
-    public void GetRedirectUri_WhenTheRequestObjectHasOne_ReadsIt()
+    public async Task GetRedirectUri_WhenTheRequestObjectHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(RequestObjectJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, RequestObjectJson);
 
         var value = decodedJwt.GetRedirectUri();
 
@@ -175,9 +184,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetRedirectUri_WhenTheClaimIsAbsent_ReturnsNull()
+    public async Task GetRedirectUri_WhenTheClaimIsAbsent_ReturnsNull()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var value = decodedJwt.GetRedirectUri();
 
@@ -189,9 +199,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetCode Tests
 
     [Fact]
-    public void GetCode_WhenTheResponseHasOne_ReadsIt()
+    public async Task GetCode_WhenTheResponseHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var value = decodedJwt.GetCode();
 
@@ -199,9 +210,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetCode_WhenTheResponseIsAnError_ReturnsNull()
+    public async Task GetCode_WhenTheResponseIsAnError_ReturnsNull()
     {
-        var decodedJwt = Decode(ErrorResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, ErrorResponseJson);
 
         var value = decodedJwt.GetCode();
 
@@ -209,9 +221,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetCode_WhenTheClaimIsANumber_ThrowsInvalidOperationException()
+    public async Task GetCode_WhenTheClaimIsANumber_ThrowsInvalidOperationException()
     {
-        var decodedJwt = Decode("""{"code":42}""");
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, """{"code":42}""");
 
         Assert.Throws<InvalidOperationException>(() => decodedJwt.GetCode());
     }
@@ -231,9 +244,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetState Tests
 
     [Fact]
-    public void GetState_WhenTheResponseHasOne_ReadsIt()
+    public async Task GetState_WhenTheResponseHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var value = decodedJwt.GetState();
 
@@ -241,9 +255,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetState_WhenTheRequestObjectHasOne_ReadsIt()
+    public async Task GetState_WhenTheRequestObjectHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(RequestObjectJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, RequestObjectJson);
 
         var value = decodedJwt.GetState();
 
@@ -251,9 +266,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetState_WhenTheClaimIsAbsent_ReturnsNull()
+    public async Task GetState_WhenTheClaimIsAbsent_ReturnsNull()
     {
-        var decodedJwt = Decode("""{"code":"abc"}""");
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, """{"code":"abc"}""");
 
         var value = decodedJwt.GetState();
 
@@ -261,9 +277,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetState_WhenTheClaimIsAnObject_ThrowsInvalidOperationException()
+    public async Task GetState_WhenTheClaimIsAnObject_ThrowsInvalidOperationException()
     {
-        var decodedJwt = Decode("""{"state":{}}""");
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, """{"state":{}}""");
 
         Assert.Throws<InvalidOperationException>(() => decodedJwt.GetState());
     }
@@ -273,9 +290,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetError Tests
 
     [Fact]
-    public void GetError_WhenTheResponseIsAnError_ReadsIt()
+    public async Task GetError_WhenTheResponseIsAnError_ReadsIt()
     {
-        var decodedJwt = Decode(ErrorResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, ErrorResponseJson);
 
         var value = decodedJwt.GetError();
 
@@ -283,9 +301,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     }
 
     [Fact]
-    public void GetError_WhenTheResponseHasACode_ReturnsNull()
+    public async Task GetError_WhenTheResponseHasACode_ReturnsNull()
     {
-        var decodedJwt = Decode(CodeResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, CodeResponseJson);
 
         var value = decodedJwt.GetError();
 
@@ -297,9 +316,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetErrorDescription Tests
 
     [Fact]
-    public void GetErrorDescription_WhenTheResponseHasOne_ReadsIt()
+    public async Task GetErrorDescription_WhenTheResponseHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(ErrorResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, ErrorResponseJson);
 
         var value = decodedJwt.GetErrorDescription();
 
@@ -311,9 +331,10 @@ public sealed class AuthorizationParameterClaimExtensionsTests
     #region GetErrorUri Tests
 
     [Fact]
-    public void GetErrorUri_WhenTheResponseHasOne_ReadsIt()
+    public async Task GetErrorUri_WhenTheResponseHasOne_ReadsIt()
     {
-        var decodedJwt = Decode(ErrorResponseJson);
+        await using var provider = ValidationContexts.CreateProvider();
+        var decodedJwt = Decode(provider, ErrorResponseJson);
 
         var value = decodedJwt.GetErrorUri();
 

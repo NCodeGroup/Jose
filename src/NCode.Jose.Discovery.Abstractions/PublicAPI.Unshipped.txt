@@ -112,3 +112,19 @@ NCode.Jose.Discovery.ProviderMetadataSourceOptions.Kind.set -> void
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.get -> string?
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.set -> void
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.ProviderMetadataSourceOptions() -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxCachedTokens.get -> int
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxCachedTokens.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaximumLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaximumLifetime.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxRedirects.get -> int
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxRedirects.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxResponseSizeBytes.get -> int
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxResponseSizeBytes.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MinimumLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.StatusListTokenResolverOptions.MinimumLifetime.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.RefreshCooldown.get -> System.TimeSpan
+NCode.Jose.Discovery.StatusListTokenResolverOptions.RefreshCooldown.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.StaleLifetime.get -> System.TimeSpan
+NCode.Jose.Discovery.StatusListTokenResolverOptions.StaleLifetime.set -> void
+NCode.Jose.Discovery.StatusListTokenResolverOptions.StatusListTokenResolverOptions() -> void

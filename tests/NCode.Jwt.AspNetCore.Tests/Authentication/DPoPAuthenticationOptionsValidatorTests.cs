@@ -53,6 +53,24 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
     private DPoPAuthenticationOptionsValidator CreateValidator() =>
         new(Services.GetRequiredService<IAlgorithmCollectionProvider>());
 
+    /// <summary>
+    /// Lists the codes of the registered signature algorithms that accept only asymmetric keys, ordered ordinally,
+    /// separated by commas and enclosed in brackets, as a failure names them.
+    /// </summary>
+    /// <returns>The list.</returns>
+    private string ListAsymmetricSignatureAlgorithms()
+    {
+        var algorithms = Services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        var codes = algorithms
+            .Where(algorithm =>
+                algorithm.Type == AlgorithmType.DigitalSignature
+                && algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm.Code, out _)
+            )
+            .Select(static algorithm => algorithm.Code)
+            .Order(StringComparer.Ordinal);
+        return $"[{string.Join(", ", codes)}]";
+    }
+
     #region Validate Tests
 
     [Fact]
@@ -208,7 +226,7 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
         Assert.Equal(
-            $"The DPoP authentication scheme 'DPoP' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to algorithms a proof can be signed with, such as ES256.",
+            $"The DPoP authentication scheme 'DPoP' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to registered asymmetric signature algorithms, which are {ListAsymmetricSignatureAlgorithms()}.",
             failure
         );
     }
@@ -232,6 +250,27 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
             failure => Assert.Contains("'HS256'", failure, StringComparison.Ordinal),
             failure => Assert.Contains("'HS512'", failure, StringComparison.Ordinal)
         );
+    }
+
+    [Fact]
+    public void Validate_WhenAProofAlgorithmIsNotRegistered_ListsOnlyTheAlgorithmsAProofCanBeSignedWith()
+    {
+        var options = CreateStatedOptions();
+        options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256];
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        const string listStart = "which are [";
+        var start = failure.IndexOf(listStart, StringComparison.Ordinal) + listStart.Length;
+        var end = failure.LastIndexOf(']');
+        var listed = failure[start..end].Split(", ");
+        Assert.Contains(AlgorithmCodes.DigitalSignature.EcdsaSha256, listed);
+        Assert.Contains(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, listed);
+        Assert.DoesNotContain(AlgorithmCodes.DigitalSignature.HmacSha256, listed);
+        Assert.DoesNotContain(AlgorithmCodes.DigitalSignature.None, listed);
+        Assert.Equal(listed.Order(StringComparer.Ordinal), listed);
     }
 
     #endregion

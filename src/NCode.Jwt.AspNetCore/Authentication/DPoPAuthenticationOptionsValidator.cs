@@ -23,6 +23,28 @@ internal class DPoPAuthenticationOptionsValidator(
     private static TimeSpan MaxProofLifetime { get; } = TimeSpan.FromHours(1);
 
     /// <summary>
+    /// Lists the codes of the registered signature algorithms that accept only asymmetric keys, the ones a proof can be
+    /// signed with, as <see cref="JwtAuthenticationOptionsValidator.FormatAlgorithmCodes"/> lists algorithm codes.
+    /// </summary>
+    /// <param name="algorithms">The registered algorithms.</param>
+    /// <returns>The list, which is <c>[]</c> when no such algorithm is registered.</returns>
+    // See ADR-1661 decision 3.
+    private static string ListAsymmetricSignatureAlgorithms(IAlgorithmCollection algorithms)
+    {
+        var codes = new List<string>();
+        foreach (var algorithm in algorithms)
+        {
+            if (
+                algorithm.Type == AlgorithmType.DigitalSignature
+                && algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm.Code, out _)
+            )
+                codes.Add(algorithm.Code);
+        }
+
+        return JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+    }
+
+    /// <summary>
     /// Gets the provider of the registered algorithms.
     /// </summary>
     private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
@@ -75,7 +97,7 @@ internal class DPoPAuthenticationOptionsValidator(
 
     /// <summary>
     /// Adds a failure for each proof algorithm that is not a registered signature algorithm that accepts only
-    /// asymmetric keys, since the proof service refuses every proof signed with it.
+    /// asymmetric keys, since the proof service refuses every proof signed with it, listing the ones that are.
     /// </summary>
     /// <param name="name">The name of the scheme that the failures name.</param>
     /// <param name="proofAlgorithms">The proof algorithms, each fit for a quoted <c>algs</c> parameter.</param>
@@ -93,8 +115,9 @@ internal class DPoPAuthenticationOptionsValidator(
             if (algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm, out _))
                 continue;
 
+            var accepted = ListAsymmetricSignatureAlgorithms(algorithms);
             failures.Add(
-                $"The DPoP authentication scheme '{name}' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to algorithms a proof can be signed with, such as ES256."
+                $"The DPoP authentication scheme '{name}' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to registered asymmetric signature algorithms, which are {accepted}."
             );
         }
     }

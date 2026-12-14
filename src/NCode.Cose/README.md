@@ -9,6 +9,11 @@ Opt-in CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053) for NCode.Jose
 and secret keys, and public `COSE_Key` and `COSE_KeySet` conversion. Its signatures include post-quantum ML-DSA
 (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) with `AKP` keys, wherever the platform supports ML-DSA.
 
+A signer carries its key's X.509 certificate chain in the `x5chain` header parameter (RFC 9360), and a verifier that
+sets an `X509ChainPolicy` builds that chain to its own trust anchors and verifies with the certificate's key; an
+untrusted chain, a certificate outside its validity, a key that doesn't suit the algorithm and an `x5t` that doesn't
+match each fail with a code of their own, and `x5u` is never fetched.
+
 ## Registration
 
 `builder.AddCoseLibrary()`, or `builder.AddCoseLibrary(options => …)` to configure `CoseOptions`, extends the
@@ -26,5 +31,8 @@ returns `IServiceBuilder<CoseLibrary>`. `AddCoseAlgorithm(…)` on that builder 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1409](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
   COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms.
+- [ADR-1654](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md):
+  a COSE signer's x5chain supplies its key only once the caller's X509ChainPolicy builds it to the caller's own trust
+  anchors.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

@@ -15,6 +15,11 @@ revocation only once the chain has built, and verifies with the certificate's ke
 outside its validity, a key that doesn't suit the algorithm and an `x5t` that doesn't match each fail with a code of
 their own, and `x5u` is never fetched.
 
+A second party countersigns a message's body, a `COSE_Sign` signature or another countersignature with RFC 9338's
+version 2 countersignatures, full or abbreviated, without changing the message, and a verifier checks each
+countersignature against the layer it sits in and learns which failed; `CoseOptions.MaxCountersignatures` bounds how
+many a message may carry.
+
 ## Registration
 
 `builder.AddCoseLibrary()`, or `builder.AddCoseLibrary(options => …)` to configure `CoseOptions`, extends the
@@ -35,5 +40,8 @@ returns `IServiceBuilder<CoseLibrary>`. `AddCoseAlgorithm(…)` on that builder 
 - [ADR-1654](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md):
   a COSE signer's x5chain supplies its key only once the caller's X509ChainPolicy builds it to the caller's own trust
   anchors.
+- [ADR-1655](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1655-a-cose-countersignature-is-rfc-9338s-version-2-written-into-an-encoded-message-and-verified-one-by-one-against-the-layer-it-counters.md):
+  a COSE countersignature is RFC 9338's version 2, written into an encoded message and verified one by one against
+  the layer it counters.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

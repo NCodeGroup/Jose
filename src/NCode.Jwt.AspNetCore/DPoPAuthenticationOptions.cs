@@ -51,7 +51,8 @@ public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
     /// <summary>
     /// Gets or sets the <c>alg</c> values a proof may use, which each challenge lists as <c>algs</c> in this order.
     /// The host must state at least one, and fails to start unless each is a registered signature algorithm that
-    /// accepts only asymmetric keys, such as <c>ES256</c>: there is no default.
+    /// accepts only asymmetric keys, such as <c>ES256</c>, with a failure that lists the registered ones: there is no
+    /// default.
     /// </summary>
     public IReadOnlyCollection<string>? ProofAlgorithms { get; set; }
 

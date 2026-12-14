@@ -57,4 +57,29 @@ public static class CwtValidationFailureCodes
     /// The lifetime of the token is inconsistent or exceeds the maximum.
     /// </summary>
     public const string InvalidLifetime = "invalid_lifetime";
+
+    /// <summary>
+    /// The <c>sub</c> claim is not the expected value, such as a status list token's that is not the URI the
+    /// referencing token names.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidSubject = "invalid_subject";
+
+    /// <summary>
+    /// The status list, or the token that holds it, is malformed.
+    /// </summary>
+    // See ADR-1650.
+    public const string InvalidStatusList = "invalid_status_list";
+
+    /// <summary>
+    /// The status list decompresses to more bytes than the limit allows.
+    /// </summary>
+    // See ADR-1650.
+    public const string StatusListTooLarge = "status_list_too_large";
+
+    /// <summary>
+    /// The index of the token's status is past the end of its status list.
+    /// </summary>
+    // See ADR-1650.
+    public const string StatusIndexOutOfRange = "status_index_out_of_range";
 }

@@ -16,8 +16,8 @@ namespace NCode.Jose.Discovery.Providers;
 /// <summary>
 /// Provides the metadata of one configured issuer from a cached copy, and the public keys of the key set its
 /// <c>jwks_uri</c> names or, for JWT VC Issuer Metadata, of its <c>jwks</c>. The source refreshes the metadata when it
-/// expires, at most once per refresh cooldown, shares one fetch among the callers that wait for it, and lets a stale
-/// copy answer when a refresh fails.
+/// expires, or when its <c>jwks</c> lacks a <c>kid</c> a caller asks for, at most once per refresh cooldown, shares one
+/// fetch among the callers that wait for it, and lets a stale copy answer when a refresh fails.
 /// </summary>
 /// <param name="sourceOptions">The options of this source: its issuer, kind, address and private network.</param>
 /// <param name="fetcher">The fetcher that gets and checks the document.</param>
@@ -134,7 +134,22 @@ internal class DefaultProviderMetadataSource(
     // Each answer is counted by how the cache gave it; a lookup its caller's token cancels is not counted, since no
     // document failed to answer it (ADR-1637 decision 7).
     /// <inheritdoc />
-    public virtual async ValueTask<ProviderMetadata> GetMetadataAsync(
+    public virtual ValueTask<ProviderMetadata> GetMetadataAsync(
+        CancellationToken cancellationToken
+    ) => LookupAsync(keyId: null, cancellationToken);
+
+    /// <summary>
+    /// Answers the metadata from the cached copy, or fetches the document when the copy has expired or, outside the
+    /// refresh cooldown, when its <c>jwks</c> lacks <paramref name="keyId"/>.
+    /// </summary>
+    /// <param name="keyId">The <c>kid</c> the caller asks for, or <see langword="null"/> when it asks for none.</param>
+    /// <param name="cancellationToken">The caller's token, which stops its wait but never the shared fetch.</param>
+    /// <returns>The metadata.</returns>
+    /// <exception cref="DiscoveryException">The address is refused, or the fetch failed and no copy may answer.</exception>
+    // A rotated key of a JWT VC Issuer Metadata document's jwks is found as a jwks_uri set's is: by a fetch once per
+    // cooldown. See ADR-1616 and ADR-1652 decision 2.
+    private async ValueTask<ProviderMetadata> LookupAsync(
+        string? keyId,
         CancellationToken cancellationToken
     )
     {
@@ -160,7 +175,11 @@ internal class DefaultProviderMetadataSource(
             var coolingDown = LastFetchEnd is { } end && now - end < settings.RefreshCooldown;
             var current = Current;
 
-            if (current is not null && now < current.ExpiresAt)
+            if (
+                current is not null
+                && now < current.ExpiresAt
+                && (keyId is null || coolingDown || !current.LacksJwksKey(keyId))
+            )
             {
                 Metrics.RecordLookup(
                     DiscoveryMetrics.ProviderMetadataDocument,
@@ -221,7 +240,7 @@ internal class DefaultProviderMetadataSource(
     )
     {
         var address = RequireAddress();
-        var metadata = await GetMetadataAsync(cancellationToken).ConfigureAwait(false);
+        var metadata = await LookupAsync(keyId, cancellationToken).ConfigureAwait(false);
 
         // A JWT VC Issuer Metadata document's jwks is the key set, kept with its document. See ADR-1652 decision 2.
         if (metadata.Jwks is { } jwks)

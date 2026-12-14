@@ -53,6 +53,13 @@ internal sealed class DefaultRemoteKeyProver(
             return;
         }
 
+        // No registered signature algorithm verifies an SLH-DSA signature, so the proof verifies it itself.
+        if (secretKey is SlhDsaSecretKey slhDsaKey)
+        {
+            await ProveSlhDsaAsync(slhDsaKey, remoteKey, reference, cancellationToken);
+            return;
+        }
+
         // See ADR-1604 decision 8 in NCodeGroup/Secrets.
         if (secretKey is AkpSecretKey && !MLDsa.IsSupported)
         {
@@ -126,12 +133,73 @@ internal sealed class DefaultRemoteKeyProver(
         }
         catch (Exception exception) when (exception is JoseException or CryptographicException)
         {
-            throw new RemoteKeyRefusedException(
-                $"The key '{reference.KeyId}' of the remote key provider '{reference.Provider}' does not sign with the private half of the public key the service returned.",
-                exception
-            );
+            var refusalMessage = SigningRefusalMessage(reference);
+            throw new RemoteKeyRefusedException(refusalMessage, exception);
         }
     }
+
+    /// <summary>
+    /// Gets the message of the refusal of a key whose signature does not prove that it holds the private half.
+    /// </summary>
+    private static string SigningRefusalMessage(RemoteKeyReference reference) =>
+        $"The key '{reference.KeyId}' of the remote key provider '{reference.Provider}' does not sign with the private half of the public key the service returned.";
+
+    // .NET's SlhDsa and SlhDsaAlgorithm types are [Experimental] (SYSLIB5006) as a whole, but FIPS 205 fixes the
+    // algorithm and RFC 9909 its encodings, as ADR-1597 in NCodeGroup/Secrets says of the key type.
+#pragma warning disable SYSLIB5006
+    /// <summary>
+    /// Proves an SLH-DSA key: has the service sign 32 random bytes and verifies the signature with the key's public
+    /// half.
+    /// </summary>
+    // See ADR-1604 decisions 7 and 8 in NCodeGroup/Secrets.
+    private static async ValueTask ProveSlhDsaAsync(
+        SlhDsaSecretKey key,
+        IRemoteSecretKey remoteKey,
+        RemoteKeyReference reference,
+        CancellationToken cancellationToken
+    )
+    {
+        // Exporting the public half first throws PlatformNotSupportedException before the service is called.
+        using var publicKey = key.ExportSlhDsa();
+        var signatureSizeBytes = publicKey.Algorithm.SignatureSizeInBytes;
+
+        using var challengeLease = BufferFactory.RentRandom(
+            ChallengeSizeBytes,
+            isSensitive: false,
+            out Memory<byte> challenge
+        );
+        using var signatureLease = BufferFactory.Rent(
+            signatureSizeBytes,
+            isSensitive: false,
+            out Memory<byte> signature
+        );
+
+        var refusalMessage = SigningRefusalMessage(reference);
+
+        int bytesWritten;
+        try
+        {
+            bytesWritten = await remoteKey.SignAsync(
+                remoteKey.Binding.Algorithm.Algorithm,
+                challenge,
+                signature,
+                cancellationToken
+            );
+        }
+        catch (Exception exception) when (exception is JoseException or CryptographicException)
+        {
+            throw new RemoteKeyRefusedException(refusalMessage, exception);
+        }
+
+        var isSignatureValid =
+            bytesWritten == signatureSizeBytes
+            && publicKey.VerifyData(challenge.Span, signature.Span);
+        if (!isSignatureValid)
+        {
+            throw new RemoteKeyRefusedException(refusalMessage);
+        }
+    }
+#pragma warning restore SYSLIB5006
 
     // See ADR-1575.
     private async ValueTask ProveDecryptionAsync(

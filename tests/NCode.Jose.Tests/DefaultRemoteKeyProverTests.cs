@@ -55,6 +55,18 @@ public class DefaultRemoteKeyProverTests : BaseTests
             KeyEncapsulationAlgorithm = "ML_KEM",
         };
 
+    private static RemoteSigningAlgorithm SlhDsaSha2128sRow { get; } =
+        new()
+        {
+            Provider = RemoteKeyProviderNames.GoogleCloudKms,
+            Algorithm = "SLH-DSA-SHA2-128s",
+            SecretType = SecretKeyTypes.SlhDsa,
+            KeySizeBits = 256,
+            Curve = "SLH-DSA-SHA2-128s",
+            KeySpec = "PQ_SIGN_SLH_DSA_SHA2_128S",
+            SigningAlgorithm = "PQ_SIGN_SLH_DSA_SHA2_128S",
+        };
+
     private static RemoteSigningAlgorithm UnregisteredRow { get; } =
         new()
         {
@@ -162,6 +174,13 @@ public class DefaultRemoteKeyProverTests : BaseTests
             CreateMetadata(),
             subjectPublicKeyInfo,
             CreateBinding(MlKem768Row)
+        );
+
+    private SecretKey CreateRemoteSlhDsaKey(byte[] subjectPublicKeyInfo) =>
+        SecretKeyFactory.CreateSlhDsaRemote(
+            CreateMetadata(),
+            subjectPublicKeyInfo,
+            CreateBinding(SlhDsaSha2128sRow)
         );
 
     // A SubjectPublicKeyInfo that names a post-quantum algorithm and holds a public key of zeros, for a key a
@@ -433,6 +452,18 @@ public class DefaultRemoteKeyProverTests : BaseTests
                 "2.16.840.1.101.3.4.4.2",
                 MLKemAlgorithm.MLKem768.EncapsulationKeySizeInBytes
             )
+        );
+
+        await Assert.ThrowsAsync<PlatformNotSupportedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+    }
+
+    [PlatformFact("SLH-DSA", requiresSupport: false)]
+    public async Task ProveAsync_WhenThePlatformLacksSlhDsa_ThrowsPlatformNotSupported()
+    {
+        var remoteKey = CreateRemoteSlhDsaKey(
+            CreateSubjectPublicKeyInfo("2.16.840.1.101.3.4.3.20", 32)
         );
 
         await Assert.ThrowsAsync<PlatformNotSupportedException>(async () =>

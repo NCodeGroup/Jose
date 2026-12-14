@@ -39,6 +39,10 @@ public interface IDPoPProofService
     /// <param name="error">When this method returns <see langword="false"/>, a description of why the proof is invalid,
     /// suitable for an <c>error_description</c>.</param>
     /// <returns><see langword="true"/> when the proof is valid; otherwise <see langword="false"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="proofJwt"/> or <paramref name="parameters"/> is
+    /// <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The <see cref="DPoPProofValidationParameters.Lifetime"/> of
+    /// <paramref name="parameters"/> is negative.</exception>
     bool TryValidateProof(
         string proofJwt,
         DPoPProofValidationParameters parameters,

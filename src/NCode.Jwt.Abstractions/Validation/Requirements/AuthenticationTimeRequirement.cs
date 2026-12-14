@@ -13,7 +13,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
 /// <param name="MaxAge">The <c>max_age</c> the caller sent: the longest time since the end-user authenticated.</param>
-/// <param name="ClockSkew">The clock skew the check allows.</param>
+/// <param name="ClockSkew">The clock skew the check allows. It must not be negative.</param>
 // See ADR-1643 decision 5, ADR-1644 and ADR-1646 decision 2.
 [PublicAPI]
 public sealed record AuthenticationTimeRequirement(TimeSpan MaxAge, TimeSpan ClockSkew)

@@ -21,6 +21,10 @@ public interface IDPoPRequestValidator
     /// <param name="parameters">The request, the policy and the expectations the proof is validated against.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The validated proof, or the code and reason of the first check that failed.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="proofJwt"/> or <paramref name="parameters"/> is
+    /// <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The <see cref="DPoPProofValidationParameters.Lifetime"/> of the
+    /// <see cref="DPoPRequestValidationParameters.Proof"/> of <paramref name="parameters"/> is negative.</exception>
     /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
     ValueTask<DPoPRequestValidationResult> ValidateAsync(
         string proofJwt,

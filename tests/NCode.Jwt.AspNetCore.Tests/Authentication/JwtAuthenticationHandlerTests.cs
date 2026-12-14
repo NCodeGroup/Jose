@@ -756,6 +756,25 @@ public class JwtAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task HandleChallengeAsync_WhenTheAuthorizationValueIsBlank_AnswersInvalidRequest()
+    {
+        // HttpClient sends no header for an empty value, so BearerTokenReaderTests covers that one.
+        await using var host = await BearerTestHost.StartAsync(_ => { }, CancellationToken.None);
+
+        using var response = await host.GetWithAuthorizationAsync(
+            "/orders",
+            ["   "],
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            ["Bearer error=\"invalid_request\""],
+            response.Headers.GetValues(WwwAuthenticate)
+        );
+    }
+
+    [Fact]
     public async Task HandleChallengeAsync_WhenOnChallengeHandlesTheResponse_WritesNothing()
     {
         await using var host = await BearerTestHost.StartAsync(

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Cose;
 using NCode.Secrets.Keys;
@@ -112,4 +113,12 @@ public sealed class CwtValidationParameters
     /// Gets the type of the message when it carries no tag, or <c>null</c> to refuse an untagged message.
     /// </summary>
     public CoseMessageType? UntaggedMessageType { get; init; }
+
+    /// <summary>
+    /// Gets the policy that builds the chain of the token's <c>x5chain</c> header parameter, whose end-entity
+    /// certificate's key then verifies the token, or <c>null</c> when a certificate in the token supplies no key. With
+    /// a policy, <see cref="ValidationKeys"/> and <see cref="ResolveValidationKeysAsync"/> may both be <c>null</c>; the
+    /// policy obeys the rules of <see cref="CoseVerificationParameters.CertificateChainPolicy"/>.
+    /// </summary>
+    public X509ChainPolicy? CertificateChainPolicy { get; init; }
 }

@@ -163,6 +163,11 @@ internal static class CoseMessageWriter
         }
     }
 
+    /// <summary>
+    /// Gets the CBOR tag of a message type.
+    /// </summary>
+    /// <param name="messageType">The message type.</param>
+    /// <returns>The tag.</returns>
     private static ulong TagOf(CoseMessageType messageType) =>
         messageType switch
         {
@@ -174,6 +179,14 @@ internal static class CoseMessageWriter
             _ => CoseTags.Mac0,
         };
 
+    /// <summary>
+    /// Copies parsed layers as entries to write, replacing the unprotected bucket of one of them.
+    /// </summary>
+    /// <param name="layers">The parsed layers.</param>
+    /// <param name="replacedIndex">The position of the layer whose unprotected bucket is replaced, or <c>null</c>.
+    /// </param>
+    /// <param name="replacement">The new unprotected bucket.</param>
+    /// <returns>The entries.</returns>
     private static List<CoseLayerEntry> ToEntries(
         IReadOnlyList<ParsedCoseLayer> layers,
         int? replacedIndex,

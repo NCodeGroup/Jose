@@ -9,14 +9,26 @@ namespace NCode.Cose.Tests.Messages;
 
 public class CoseCountersignTests
 {
+    /// <summary>
+    /// Decodes hexadecimal text into bytes.
+    /// </summary>
     private static byte[] Hex(string hex) => CoseTestKeys.Hex(hex);
 
+    /// <summary>
+    /// Encodes bytes as upper-case hexadecimal text.
+    /// </summary>
     private static string ToHex(byte[] bytes) =>
         BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.HexUpper);
 
+    /// <summary>
+    /// Creates the Ed25519 key of the COSE working group examples, whose key identifier is <c>11</c>.
+    /// </summary>
     private static SecretKey Ed25519(CoseTestHost host) =>
         CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
 
+    /// <summary>
+    /// Creates the private P-256 key of the test vectors with a key identifier.
+    /// </summary>
     private static SecretKey EcPrivate(CoseTestHost host, string keyId) =>
         CoseTestKeys.CreateEcP256(
             host.KeyFactory,
@@ -26,9 +38,15 @@ public class CoseCountersignTests
             keyId
         );
 
+    /// <summary>
+    /// Creates a countersigner that signs with the Ed25519 key and EdDSA.
+    /// </summary>
     private static CoseSigner Ed25519Signer(CoseTestHost host) =>
         new(new CoseCredentials(Ed25519(host), CoseAlgorithms.EdDsa));
 
+    /// <summary>
+    /// Countersigns an encoded message, given as hexadecimal text, with the Ed25519 key and EdDSA.
+    /// </summary>
     private static ValueTask<byte[]> CountersignEd25519Async(
         CoseTestHost host,
         string hex,
@@ -37,6 +55,9 @@ public class CoseCountersignTests
     ) =>
         host.Serializer.CountersignAsync(Hex(hex), Ed25519Signer(host), options, cancellationToken);
 
+    /// <summary>
+    /// Creates verification parameters that permit the algorithms and trust the keys.
+    /// </summary>
     private static CoseCountersignatureParameters Parameters(
         int[] algorithms,
         params SecretKey[] keys

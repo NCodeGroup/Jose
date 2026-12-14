@@ -15,6 +15,11 @@ namespace NCode.Cose;
 [PublicAPI]
 public sealed class CoseCountersignatureTarget : IEquatable<CoseCountersignatureTarget>
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CoseCountersignatureTarget"/> class.
+    /// </summary>
+    /// <param name="signatureIndex">The position of the signature, or <c>null</c> for the message body.</param>
+    /// <param name="countersignatureIndexes">The position of each full countersignature on the way down.</param>
     private CoseCountersignatureTarget(int? signatureIndex, int[] countersignatureIndexes)
     {
         SignatureIndex = signatureIndex;

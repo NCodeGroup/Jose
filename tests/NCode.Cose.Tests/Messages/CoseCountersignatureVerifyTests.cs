@@ -9,15 +9,27 @@ namespace NCode.Cose.Tests.Messages;
 
 public class CoseCountersignatureVerifyTests
 {
+    /// <summary>
+    /// The key identifier of the P-521 key of the COSE working group examples.
+    /// </summary>
     private const string Es512KeyId = "bilbo.baggins@hobbiton.example";
 
+    /// <summary>
+    /// Decodes hexadecimal text into bytes.
+    /// </summary>
     private static byte[] Hex(string hex) => CoseTestKeys.Hex(hex);
 
+    /// <summary>
+    /// Creates verification parameters that permit one algorithm and trust the keys.
+    /// </summary>
     private static CoseCountersignatureParameters Parameters(
         int algorithm,
         params SecretKey[] keys
     ) => new() { ValidAlgorithms = [algorithm], Keys = keys };
 
+    /// <summary>
+    /// Creates the public P-256 key of the test vectors with the key identifier <c>11</c>.
+    /// </summary>
     private static SecretKey EcPublic(CoseTestHost host) =>
         CoseTestKeys.CreateEcP256(
             host.KeyFactory,
@@ -26,9 +38,15 @@ public class CoseCountersignatureVerifyTests
             keyId: "11"
         );
 
+    /// <summary>
+    /// Creates the Ed25519 key of the COSE working group examples, whose key identifier is <c>11</c>.
+    /// </summary>
     private static SecretKey Ed25519(CoseTestHost host) =>
         CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
 
+    /// <summary>
+    /// Creates verification parameters that trust the Ed25519 key and name EdDSA for an abbreviated countersignature.
+    /// </summary>
     private static CoseCountersignatureParameters AbbreviatedParameters(CoseTestHost host) =>
         new()
         {
@@ -37,9 +55,15 @@ public class CoseCountersignatureVerifyTests
             AbbreviatedAlgorithm = CoseAlgorithmIdentifiers.EdDsa,
         };
 
+    /// <summary>
+    /// Runs an action that must throw a <see cref="CoseException"/> and returns its failure code.
+    /// </summary>
     private static string FailureCode(Action action) =>
         Assert.Throws<CoseException>(action).FailureCode;
 
+    /// <summary>
+    /// Asserts that there is one result, which failed with the code on the message body.
+    /// </summary>
     private static void AssertFailedOnTheBody(
         IReadOnlyList<CoseCountersignatureResult> results,
         string failureCode
@@ -52,6 +76,9 @@ public class CoseCountersignatureVerifyTests
         Assert.Null(result.Key);
     }
 
+    /// <summary>
+    /// Asserts that there is one result, an abbreviated countersignature that verified with EdDSA.
+    /// </summary>
     private static void AssertAbbreviatedVerified(IReadOnlyList<CoseCountersignatureResult> results)
     {
         var result = Assert.Single(results);
@@ -63,6 +90,9 @@ public class CoseCountersignatureVerifyTests
         Assert.Equal(CoseAlgorithmIdentifiers.EdDsa, result.Algorithm.Identifier);
     }
 
+    /// <summary>
+    /// Asserts that there is one result, which verified with the algorithm on the message body.
+    /// </summary>
     private static void AssertVerifiedOnTheBody(
         IReadOnlyList<CoseCountersignatureResult> results,
         int algorithm

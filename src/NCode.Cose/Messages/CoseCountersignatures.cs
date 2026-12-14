@@ -140,6 +140,12 @@ internal static class CoseCountersignatures
         return count;
     }
 
+    /// <summary>
+    /// Counts the countersignatures of one layer: its abbreviated one, and each full one with its own count.
+    /// </summary>
+    /// <param name="layer">The layer.</param>
+    /// <param name="options">The limits.</param>
+    /// <returns>The number of countersignatures.</returns>
     private static int CountLayer(ParsedCoseLayer layer, CoseOptions options)
     {
         var count = 0;
@@ -156,12 +162,24 @@ internal static class CoseCountersignatures
         return count;
     }
 
+    /// <summary>
+    /// Determines whether the elements of an array are those of one <c>COSE_Countersignature</c>.
+    /// </summary>
+    /// <param name="parts">The elements.</param>
+    /// <returns><c>true</c> when they are a byte string, a map and a byte string; otherwise, <c>false</c>.</returns>
     private static bool IsOne(IReadOnlyList<CoseValue> parts) =>
         parts.Count == 3
         && parts[0].TryGetByteString(out _)
         && parts[1].IsMap
         && parts[2].TryGetByteString(out _);
 
+    /// <summary>
+    /// Reads one <c>COSE_Countersignature</c> as a layer.
+    /// </summary>
+    /// <param name="parts">The three elements of the countersignature.</param>
+    /// <param name="options">The limits.</param>
+    /// <returns>The countersignature as a layer.</returns>
+    /// <exception cref="CoseException">An element is not of its type, or a bucket is invalid.</exception>
     private static ParsedCoseLayer ReadOne(IReadOnlyList<CoseValue> parts, CoseOptions options)
     {
         if (!parts[0].TryGetByteString(out var protectedBytes))
@@ -199,6 +217,11 @@ internal static class CoseCountersignatures
         };
     }
 
+    /// <summary>
+    /// Writes one <c>COSE_Countersignature</c>.
+    /// </summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="entry">The countersignature's protected bucket, unprotected bucket and signature.</param>
     private static void WriteOne(CborWriter writer, CoseLayerEntry entry)
     {
         writer.WriteStartArray(3);

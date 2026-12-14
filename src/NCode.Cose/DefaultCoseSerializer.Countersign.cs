@@ -564,6 +564,14 @@ internal partial class DefaultCoseSerializer
         }
     }
 
+    /// <summary>
+    /// Builds the result of a countersignature that failed.
+    /// </summary>
+    /// <param name="target">The layer the countersignature counters.</param>
+    /// <param name="index">The position of the countersignature in its layer.</param>
+    /// <param name="headers">The buckets of a full countersignature, or <c>null</c> when it is abbreviated.</param>
+    /// <param name="failureCode">The <see cref="CoseFailureCodes"/> code that says why it failed.</param>
+    /// <returns>The failed result.</returns>
     private static CoseCountersignatureResult Failed(
         CoseCountersignatureTarget target,
         int index,

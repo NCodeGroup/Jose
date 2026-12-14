@@ -9,13 +9,23 @@ namespace NCode.Cose.Tests.Messages;
 
 public class CoseCountersignaturesTests
 {
+    /// <summary>
+    /// One <c>COSE_Countersignature</c> as hexadecimal text: the protected bucket holds EdDSA, the unprotected one the
+    /// key identifier <c>11</c>, and the signature is <c>0102</c>.
+    /// </summary>
     private const string OneCountersignature = "8343A10127A104423131420102";
 
+    /// <summary>
+    /// Decodes hexadecimal text into an encoded value.
+    /// </summary>
     private static CoseValue Value(string hex) =>
         CoseValue.FromEncodedValue(
             BinaryTextEncoding.DecodeToArray(hex, BinaryTextFormat.HexUpper)
         );
 
+    /// <summary>
+    /// Creates an unprotected bucket with one parameter whose value is hexadecimal text.
+    /// </summary>
     private static Dictionary<CoseLabel, CoseValue> Unprotected(long label, string hex) =>
         new() { [label] = Value(hex) };
 

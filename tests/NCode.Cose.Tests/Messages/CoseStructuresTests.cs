@@ -8,13 +8,26 @@ namespace NCode.Cose.Tests.Messages;
 
 public class CoseStructuresTests
 {
+    /// <summary>
+    /// The 64-byte signature of the countersignature in the COSE working group's <c>signed-01</c> example, as
+    /// hexadecimal text.
+    /// </summary>
     private const string Signature =
         "77F3EACD11852C4BF9CB1D72FABE6B26FBA1D76092B2B5B7EC83B83557652264E69690DBC1172DDC0BF88411C0D25A507FDB247A20C40D5E245FABD3FC9EC106";
 
+    /// <summary>
+    /// The tag of the <c>COSE_Mac0</c> message of RFC 9338 Appendix A.6, as hexadecimal text.
+    /// </summary>
     private const string Tag = "A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58";
 
+    /// <summary>
+    /// Decodes hexadecimal text into bytes.
+    /// </summary>
     private static byte[] Hex(string hex) => CoseTestKeys.Hex(hex);
 
+    /// <summary>
+    /// Encodes bytes as upper-case hexadecimal text.
+    /// </summary>
     private static string ToHex(byte[] bytes) =>
         BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.HexUpper);
 

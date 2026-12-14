@@ -187,6 +187,62 @@ public sealed class ClaimValueRequirementHandlerTests
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
     }
 
+    [Theory]
+    [InlineData("""{"sub":24400320}""", "24400320")]
+    [InlineData("""{"sub":true}""", "True")]
+    [InlineData("""{"sub":{"id":"24400320"}}""", """{"id":"24400320"}""")]
+    public async Task HandleRequirementAsync_WhenTheValueIsNotAStringButItsTextIsValid_FailsWithTheFailureCode(
+        string payloadJson,
+        string validValue
+    )
+    {
+        var requirement = new ClaimValueRequirement(
+            JoseClaimNames.Payload.Sub,
+            usePayload: true,
+            allowCollection: false,
+            [validValue]
+        )
+        {
+            FailureCode = JwtValidationFailureCodes.InvalidSubject,
+        };
+
+        var context = await HandleAsync(
+            requirement,
+            """{"alg":"HS256"}""",
+            payloadJson,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidSubject, context.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("""{"aud":[42]}""")]
+    [InlineData("""{"aud":["https://api.example",42]}""")]
+    public async Task HandleRequirementAsync_WhenACollectionHoldsAValueThatIsNotAString_FailsWithTheFailureCode(
+        string payloadJson
+    )
+    {
+        var requirement = new ClaimValueRequirement(
+            JoseClaimNames.Payload.Aud,
+            usePayload: true,
+            allowCollection: true,
+            [Audience, "42"]
+        )
+        {
+            FailureCode = JwtValidationFailureCodes.InvalidAudience,
+        };
+
+        var context = await HandleAsync(
+            requirement,
+            """{"alg":"HS256"}""",
+            payloadJson,
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidAudience, context.FailureCode);
+    }
+
     [Fact]
     public async Task HandleRequirementAsync_WhenCancelled_ThrowsOperationCanceledException()
     {

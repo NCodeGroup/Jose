@@ -22,11 +22,17 @@ public sealed record TokenTypeRequirement : IJwtValidationRequirement
     /// </summary>
     /// <param name="validTokenTypes">The allowable values for the <c>typ</c> header.</param>
     /// <exception cref="ArgumentNullException"><paramref name="validTokenTypes"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="validTokenTypes"/> holds a <see langword="null"/> or empty
-    /// value.</exception>
+    /// <exception cref="ArgumentException"><paramref name="validTokenTypes"/> is empty or holds a
+    /// <see langword="null"/> or empty value.</exception>
     public TokenTypeRequirement(IReadOnlyCollection<string> validTokenTypes)
     {
         ArgumentNullException.ThrowIfNull(validTokenTypes);
+
+        // See ADR-1671 decision 3.
+        if (validTokenTypes.Count == 0)
+        {
+            throw new ArgumentException("No token type is given.", nameof(validTokenTypes));
+        }
 
         if (validTokenTypes.Any(string.IsNullOrEmpty))
         {

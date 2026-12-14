@@ -4,18 +4,15 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
-using NCode.Jose;
 using NCode.Jwt.Validation;
-using NCode.PropertyBag;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.SdJwt.Verification;
 
 /// <summary>
-/// Provides extension methods for <see cref="JwtValidationParameters"/> that resolve the issuer's key from the
-/// <c>x5c</c> header parameter of an SD-JWT VC's issuer-signed JWT.
+/// Provides extension methods for <see cref="JwtValidationParameters"/> that resolve a token's key from its <c>x5c</c>
+/// header parameter, such as the issuer-signed JWT of an SD-JWT VC, and bind its <c>iss</c> claim to the certificate.
 /// </summary>
-// See ADR-1652 decisions 3 and 5.
+// See ADR-1652 decisions 3 and 5 and ADR-1664.
 [PublicAPI]
 public static class X509ChainKeyResolverExtensions
 {
@@ -28,7 +25,9 @@ public static class X509ChainKeyResolverExtensions
         /// <paramref name="trustAnchors"/>, without downloading a certificate and with no revocation check, so the
         /// build reaches no network. The parameters then use no other key: a token without <c>x5c</c> fails with
         /// <c>key_not_found</c>. A key whose resolution records no end-entity certificate fails with
-        /// <c>invalid_certificate</c>. The anchors stay the caller's to dispose.
+        /// <c>invalid_certificate</c>. It adds an <see cref="X509ChainIssuerRequirement"/>, so an <c>iss</c> that
+        /// isn't a URI Subject Alternative Name of the certificate fails with <c>invalid_issuer</c>. The anchors stay
+        /// the caller's to dispose.
         /// </summary>
         /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
         /// <param name="trustAnchors">The certificates the chain must build to.</param>
@@ -48,7 +47,9 @@ public static class X509ChainKeyResolverExtensions
         /// <paramref name="revocationMode"/> says, which with <see cref="X509RevocationMode.Online"/> may fetch the CRLs
         /// and OCSP responses the certificates name. The parameters then use no other key: a token without <c>x5c</c>
         /// fails with <c>key_not_found</c>. A key whose resolution records no end-entity certificate fails with
-        /// <c>invalid_certificate</c>. The anchors stay the caller's to dispose.
+        /// <c>invalid_certificate</c>. It adds an <see cref="X509ChainIssuerRequirement"/>, so an <c>iss</c> that
+        /// isn't a URI Subject Alternative Name of the certificate fails with <c>invalid_issuer</c>. The anchors stay
+        /// the caller's to dispose.
         /// </summary>
         /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
         /// <param name="trustAnchors">The certificates the chain must build to.</param>
@@ -89,54 +90,21 @@ public static class X509ChainKeyResolverExtensions
                 );
 
             parameters.ResolveValidationKeysAsync = (token, propertyBag, _, cancellationToken) =>
-                ResolveAsync(
-                    resolver,
+                resolver.ResolveAsync(
                     token,
                     anchors,
                     revocationMode,
                     propertyBag,
                     cancellationToken
                 );
+
+            // The requirement binds the 'iss' claim to the certificate the resolution records, and refuses a
+            // resolution that records none, so the binding has one implementation. See ADR-1664 decision 3.
+            var requirement = new X509ChainIssuerRequirement();
+            if (!parameters.Requirements.Contains(requirement))
+                parameters.Requirements.Add(requirement);
+
             return parameters;
         }
-    }
-
-    /// <summary>
-    /// Resolves the key of a token with the resolver, and refuses it when the resolution recorded no end-entity
-    /// certificate to bind the credential's <c>iss</c> claim to.
-    /// </summary>
-    /// <param name="resolver">The <see cref="IX509ChainKeyResolver"/> that builds the chain.</param>
-    /// <param name="token">The token whose header names the chain.</param>
-    /// <param name="anchors">The certificates the chain must build to.</param>
-    /// <param name="revocationMode">How the chain's revocation is checked once it has built.</param>
-    /// <param name="propertyBag">The property bag of the validation, which receives the certificate's names.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The keys the resolver gave.</returns>
-    /// <exception cref="JwtValidationException">The resolver refused the token, or it recorded no end-entity
-    /// certificate (<see cref="JwtValidationFailureCodes.InvalidCertificate"/>).</exception>
-    private static async ValueTask<IEnumerable<SecretKey>> ResolveAsync(
-        IX509ChainKeyResolver resolver,
-        JoseToken token,
-        ImmutableArray<X509Certificate2> anchors,
-        X509RevocationMode revocationMode,
-        IPropertyBag propertyBag,
-        CancellationToken cancellationToken
-    )
-    {
-        var keys = await resolver
-            .ResolveAsync(token, anchors, revocationMode, propertyBag, cancellationToken)
-            .ConfigureAwait(false);
-
-        // The verifier binds the 'iss' claim to the record, so a resolution that records none fails closed rather
-        // than skip the binding. See ADR-1652 decision 4.
-        if (!propertyBag.TryGetValue(X509ChainIssuer.PropertyKey, out var issuer) || issuer is null)
-            throw new JwtValidationException(
-                "The x5c key resolver recorded no end-entity certificate to bind the 'iss' claim to."
-            )
-            {
-                FailureCode = JwtValidationFailureCodes.InvalidCertificate,
-            };
-
-        return keys;
     }
 }

@@ -120,6 +120,10 @@ public static class DefaultRegistration
                 IJwtValidationHandler,
                 SecurityEventsRequirementHandler
             >();
+            var x509ChainIssuerHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                X509ChainIssuerRequirementHandler
+            >();
             serviceCollection.TryAddEnumerable([
                 claimValueHandler,
                 tokenTypeHandler,
@@ -137,6 +141,7 @@ public static class DefaultRegistration
                 prohibitedClaimHandler,
                 anyRequiredClaimHandler,
                 securityEventsHandler,
+                x509ChainIssuerHandler,
             ]);
 
             return newBuilder;

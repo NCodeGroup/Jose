@@ -36,6 +36,7 @@ public static class TokenHash
     /// reuse one buffer for several values.
     /// </param>
     /// <returns>The value of the token hash claim.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="hashFunction"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="hashBuffer"/> is empty, or <paramref name="value"/> contains a character that is not ASCII.
     /// </exception>
@@ -75,6 +76,7 @@ public static class TokenHash
     /// <c>true</c> if <paramref name="tokenHash"/> is the token hash of <paramref name="value"/>; otherwise,
     /// <c>false</c>, including when <paramref name="hashBuffer"/> is empty or either argument is not ASCII.
     /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="hashFunction"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="hashFunction"/> failed or did not produce as many bytes as the length of
     /// <paramref name="hashBuffer"/>.
@@ -102,46 +104,27 @@ public static class TokenHash
 
         HashAscii(hashFunction, value, hashBuffer);
 
-        IDisposable? expectedLease = null;
-        IDisposable? claimLease = null;
-        try
-        {
-            scoped Span<byte> expectedBuffer;
-            scoped Span<byte> claimBuffer;
+        // The two encodings share one buffer, on the stack within the limit and rented past it. Neither holds a
+        // secret: a token hash is a claim the token carries.
+        var bufferLength = 2 * encodedLength;
+        Span<byte> rented = default;
+        using var lease =
+            encodedLength <= StackAllocLimit
+                ? null
+                : BufferFactory.Rent(bufferLength, isSensitive: false, out rented);
+        Span<byte> buffer = lease is null ? stackalloc byte[bufferLength] : rented;
 
-            if (encodedLength <= StackAllocLimit)
-            {
-                expectedBuffer = stackalloc byte[StackAllocLimit];
-                claimBuffer = stackalloc byte[StackAllocLimit];
-            }
-            else
-            {
-                expectedLease = BufferFactory.Rent(
-                    encodedLength,
-                    isSensitive: false,
-                    out expectedBuffer
-                );
-                claimLease = BufferFactory.Rent(encodedLength, isSensitive: false, out claimBuffer);
-            }
+        var expected = buffer[..encodedLength];
+        var claim = buffer[encodedLength..];
+        _ = BinaryTextEncoding.TryEncodeUtf8(
+            hashBuffer[..halfLength],
+            BinaryTextFormat.Base64UrlStrict,
+            expected,
+            out _
+        );
+        Ascii.FromUtf16(tokenHash, claim, out _);
 
-            var expected = expectedBuffer[..encodedLength];
-            _ = BinaryTextEncoding.TryEncodeUtf8(
-                hashBuffer[..halfLength],
-                BinaryTextFormat.Base64UrlStrict,
-                expected,
-                out _
-            );
-
-            var claim = claimBuffer[..encodedLength];
-            Ascii.FromUtf16(tokenHash, claim, out _);
-
-            return CryptographicOperations.FixedTimeEquals(expected, claim);
-        }
-        finally
-        {
-            claimLease?.Dispose();
-            expectedLease?.Dispose();
-        }
+        return CryptographicOperations.FixedTimeEquals(expected, claim);
     }
 
     private static void HashAscii(
@@ -153,38 +136,27 @@ public static class TokenHash
         if (hashBuffer.IsEmpty)
             throw new ArgumentException("The hash buffer must not be empty.", nameof(hashBuffer));
 
-        IDisposable? lease = null;
-        try
-        {
-            scoped Span<byte> source;
+        // A value within the stack limit is transcoded on the stack; a longer one into a rented buffer.
+        Span<byte> rented = default;
+        using var lease =
+            value.Length <= StackAllocLimit
+                ? null
+                : BufferFactory.Rent(value.Length, isSensitive: false, out rented);
+        Span<byte> source = lease is null ? stackalloc byte[value.Length] : rented;
 
-            if (value.Length <= StackAllocLimit)
-            {
-                source = stackalloc byte[StackAllocLimit];
-            }
-            else
-            {
-                lease = BufferFactory.Rent(value.Length, isSensitive: false, out source);
-            }
+        var status = Ascii.FromUtf16(value, source, out var written);
+        if (status != OperationStatus.Done)
+            throw new ArgumentException(
+                "The value must contain only ASCII characters.",
+                nameof(value)
+            );
 
-            var status = Ascii.FromUtf16(value, source, out var written);
-            if (status != OperationStatus.Done)
-                throw new ArgumentException(
-                    "The value must contain only ASCII characters.",
-                    nameof(value)
-                );
-
-            if (
-                !hashFunction(source[..written], hashBuffer, out var bytesWritten)
-                || bytesWritten != hashBuffer.Length
-            )
-                throw new InvalidOperationException(
-                    "The hash function did not produce the expected number of bytes."
-                );
-        }
-        finally
-        {
-            lease?.Dispose();
-        }
+        if (
+            !hashFunction(source[..written], hashBuffer, out var bytesWritten)
+            || bytesWritten != hashBuffer.Length
+        )
+            throw new InvalidOperationException(
+                "The hash function did not produce the expected number of bytes."
+            );
     }
 }

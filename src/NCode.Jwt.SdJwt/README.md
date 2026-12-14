@@ -33,5 +33,7 @@ confirmation-key resolver, with options validated when the host starts. It is sa
   and
   [ADR-1653](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1653-sd-jwt-vc-type-metadata-is-neither-fetched-nor-applied-and-vct-integrity-is-checked-against-a-document-only-the-caller-supplies.md):
   an SD-JWT VC issuer's key, and the credential's type and its integrity.
+- [ADR-1664](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1664-a-jwt-whose-key-comes-from-an-x5c-chain-has-its-iss-bound-to-the-certificate-by-a-requirement-of-the-jwt-validator.md):
+  a JWT whose key comes from an x5c chain has its iss bound to the certificate by a requirement of the JWT validator.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

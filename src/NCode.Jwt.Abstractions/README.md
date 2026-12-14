@@ -30,6 +30,10 @@ For the Token Status List, `StatusListTokenBuilder` and `ValidateStatusListToken
 in JWT form and `IJwtStatusListTokenReader` reads its list, and `ValidateTokenStatus` adds `TokenStatusRequirement`,
 which refuses a token whose status in its list isn't accepted.
 
+For a key from an `x5c` certificate chain, `X509ChainIssuer` holds the end-entity certificate's subject and URI names
+that the key resolution records, and `X509ChainIssuerRequirement` binds the token's `iss` to one of those names;
+`UseX509CertificateChain` of `NCode.Jwt.SdJwt` adds it.
+
 ## Registration
 
 The package holds contracts only and registers nothing: `AddJwtLibrary()` from `NCode.Jwt` registers their

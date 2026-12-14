@@ -85,12 +85,12 @@ public sealed class DefaultValidationKeyResolverTests : IAsyncLifetime, IDisposa
         Assert.Same(CertificateKey, Assert.Single(Resolve(name, thumbprint)));
     }
 
-    // A thumbprint that is a digest of the right size but of no certificate resolves no key by thumbprint, so the
-    // resolver falls back to every key, which only that fallback returns with the symmetric key.
+    // A thumbprint that differs from the certificate's hash in its last byte alone selects no certificate's key, so
+    // the resolver falls back to every key the header's algorithm allows.
     [Theory]
     [InlineData(JoseClaimNames.Header.X5t, "SHA1")]
     [InlineData(JoseClaimNames.Header.X5tS256, "SHA256")]
-    public void ResolveValidationKeys_WhenThumbprintMatchesNoCertificate_FallsBackToTheOtherKeys(
+    public void ResolveValidationKeys_WhenThumbprintDiffersInItsLastByte_FallsBackToEveryKey(
         string name,
         string hashAlgorithm
     )
@@ -99,11 +99,9 @@ public sealed class DefaultValidationKeyResolverTests : IAsyncLifetime, IDisposa
         hash[^1] ^= 0x01;
         var thumbprint = BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
 
-        var keys = Resolve(name, thumbprint).ToList();
+        var keys = Resolve(name, thumbprint);
 
-        Assert.Equal(2, keys.Count);
-        Assert.Contains(OtherKey, keys);
-        Assert.Contains(CertificateKey, keys);
+        Assert.Equal<SecretKey>([OtherKey, CertificateKey], keys);
     }
 
     // A thumbprint is read from the token's header: one that is not base64url, or that decodes to a digest of another

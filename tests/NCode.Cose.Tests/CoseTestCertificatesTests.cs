@@ -30,6 +30,19 @@ public sealed class CoseTestCertificatesTests : IDisposable
 
     #endregion
 
+    #region UnreadableKeyLeaf Property Tests
+
+    [Fact]
+    public void UnreadableKeyLeaf_WhenRead_NamesTheIntermediateAndAnUnknownKeyAlgorithm()
+    {
+        var leaf = Certificates.UnreadableKeyLeaf;
+
+        Assert.Equal(Certificates.Intermediate.SubjectName.Name, leaf.IssuerName.Name);
+        Assert.Equal("1.2.3.4", leaf.PublicKey.Oid.Value);
+    }
+
+    #endregion
+
     #region CreateSigningKey Tests
 
     [Fact]

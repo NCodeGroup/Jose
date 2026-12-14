@@ -47,6 +47,13 @@ public sealed class CoseTestCertificates : IDisposable
             start + TimeSpan.FromDays(1)
         );
 
+        UnreadableKeyLeaf = IssueUnreadable(
+            "CN=Test Unreadable Leaf",
+            intermediateWithKey,
+            start - TimeSpan.FromDays(1),
+            start + TimeSpan.FromDays(1)
+        );
+
         using var selfIssuedKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var selfIssuedRequest = new CertificateRequest(
             "CN=Test Self-Issued Leaf",
@@ -84,6 +91,12 @@ public sealed class CoseTestCertificates : IDisposable
     /// Gets an RSA 2048 end-entity certificate the intermediate issued, with its private key.
     /// </summary>
     public X509Certificate2 RsaLeaf { get; }
+
+    /// <summary>
+    /// Gets an end-entity certificate the intermediate issued, without a private key, whose public key has an algorithm
+    /// no key type reads.
+    /// </summary>
+    public X509Certificate2 UnreadableKeyLeaf { get; }
 
     /// <summary>
     /// Gets a self-signed P-256 certificate with its private key, which no chain to the root reaches.
@@ -133,6 +146,7 @@ public sealed class CoseTestCertificates : IDisposable
         Leaf.Dispose();
         ExpiredLeaf.Dispose();
         RsaLeaf.Dispose();
+        UnreadableKeyLeaf.Dispose();
         SelfIssuedLeaf.Dispose();
     }
 
@@ -223,5 +237,35 @@ public sealed class CoseTestCertificates : IDisposable
             serialNumber
         );
         return issued.CopyWithPrivateKey(key);
+    }
+
+    /// <summary>
+    /// Creates an end-entity certificate that the elliptic-curve <paramref name="issuer"/> issued for a public key whose
+    /// algorithm, the object identifier <c>1.2.3.4</c>, no key type reads.
+    /// </summary>
+    private static X509Certificate2 IssueUnreadable(
+        string subject,
+        X509Certificate2 issuer,
+        DateTimeOffset notBefore,
+        DateTimeOffset notAfter
+    )
+    {
+        var publicKey = new PublicKey(
+            new Oid("1.2.3.4"),
+            new AsnEncodedData(new byte[] { 0x05, 0x00 }),
+            new AsnEncodedData(new byte[32])
+        );
+        var request = new CertificateRequest(
+            new X500DistinguishedName(subject),
+            publicKey,
+            HashAlgorithmName.SHA256
+        );
+        using var issuerKey = issuer.GetECDsaPrivateKey()
+            ?? throw new InvalidOperationException(
+                "The issuer holds no elliptic-curve private key."
+            );
+        var generator = X509SignatureGenerator.CreateForECDsa(issuerKey);
+        var serialNumber = RandomNumberGenerator.GetBytes(8);
+        return request.Create(issuer.SubjectName, generator, notBefore, notAfter, serialNumber);
     }
 }

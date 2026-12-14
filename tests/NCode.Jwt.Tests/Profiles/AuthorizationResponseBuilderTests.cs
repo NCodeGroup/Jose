@@ -17,6 +17,7 @@ public sealed class AuthorizationResponseBuilderTests
     private const string ClientId = "s6BhdRkqt3";
     private const string Code = "PyyFaux2o7Q0YfXBU32jhw.5FXSQpvr8akv9CeRDSd0QA";
     private const string State = "S8NJ7uqk5fY4EjNvP_G_FtyJu6pUsvH9jsYni9dMAJw";
+    private const string Error = "access_denied";
 
     /// <summary>
     /// Gets the time the fake clock of the validation reports, which the builders issue the responses at.
@@ -549,7 +550,7 @@ public sealed class AuthorizationResponseBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var responseParameters = new Dictionary<string, object>
         {
-            [AuthorizationParameterNames.Error] = "access_denied",
+            [AuthorizationParameterNames.Error] = Error,
             [AuthorizationParameterNames.State] = State,
         };
         var builder = new AuthorizationResponseBuilder(
@@ -568,7 +569,7 @@ public sealed class AuthorizationResponseBuilderTests
         );
 
         Assert.True(result.IsValid, result.Exception?.Message);
-        Assert.Equal("access_denied", result.DecodedJwt.GetError());
+        Assert.Equal(Error, result.DecodedJwt.GetError());
         Assert.Null(result.DecodedJwt.GetCode());
     }
 

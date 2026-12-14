@@ -16,6 +16,7 @@ public sealed class RequestObjectBuilderTests
 {
     private const string ClientId = "s6BhdRkqt3";
     private const string ServerIssuer = "https://server.example.com";
+    private const string MaxAgeParameterName = "max_age";
 
     /// <summary>
     /// Gets the time the fake clock of the validation reports, which the builders issue the request objects at.
@@ -32,10 +33,10 @@ public sealed class RequestObjectBuilderTests
         {
             [AuthorizationParameterNames.ResponseType] = "code id_token",
             [AuthorizationParameterNames.RedirectUri] = "https://client.example.org/cb",
-            ["scope"] = "openid",
+            [JoseClaimNames.Payload.Scope] = "openid",
             [AuthorizationParameterNames.State] = "af0ifjsldkj",
-            ["nonce"] = "n-0S6_WzA2Mj",
-            ["max_age"] = 86400,
+            [JoseClaimNames.Payload.Nonce] = "n-0S6_WzA2Mj",
+            [MaxAgeParameterName] = 86400,
         };
 
     /// <summary>
@@ -329,7 +330,7 @@ public sealed class RequestObjectBuilderTests
             "af0ifjsldkj",
             parameters.ExtraPayloadClaims[AuthorizationParameterNames.State]
         );
-        Assert.Equal(86400, parameters.ExtraPayloadClaims["max_age"]);
+        Assert.Equal(86400, parameters.ExtraPayloadClaims[MaxAgeParameterName]);
     }
 
     [Fact]

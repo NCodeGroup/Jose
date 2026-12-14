@@ -34,9 +34,9 @@ public sealed class RequestObjectProfileExtensionsTests
             [AuthorizationParameterNames.ResponseType] = "code id_token",
             [JoseClaimNames.Payload.ClientId] = ClientId,
             [AuthorizationParameterNames.RedirectUri] = "https://client.example.org/cb",
-            ["scope"] = "openid",
+            [JoseClaimNames.Payload.Scope] = "openid",
             [AuthorizationParameterNames.State] = "af0ifjsldkj",
-            ["nonce"] = "n-0S6_WzA2Mj",
+            [JoseClaimNames.Payload.Nonce] = "n-0S6_WzA2Mj",
             ["max_age"] = 86400,
         };
 

@@ -302,6 +302,34 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     }
 
     [Theory]
+    [InlineData("\"tomorrow\"")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public async Task ReadAsync_WhenExpIsNotANumericDate_FailsWithInvalidLifetime(string json)
+    {
+        var payload = CreatePayload();
+        Apply(payload, JoseClaimNames.Payload.Exp, json);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData("\"tomorrow\"")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public async Task ReadAsync_WhenIatIsNotANumericDate_FailsWithInvalidLifetime(string json)
+    {
+        var payload = CreatePayload();
+        Apply(payload, JoseClaimNames.Payload.Iat, json);
+
+        var exception = await ReadHandMadeFailureAsync(payload, CancellationToken.None);
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidLifetime, exception.FailureCode);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("\"x\"")]
     [InlineData("5")]

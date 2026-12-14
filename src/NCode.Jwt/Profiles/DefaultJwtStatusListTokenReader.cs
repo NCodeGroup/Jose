@@ -20,6 +20,30 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
     : IJwtStatusListTokenReader
 {
     /// <summary>
+    /// Reads a NumericDate claim of the status list token that may be absent.
+    /// </summary>
+    /// <param name="payload">The payload of the status list token.</param>
+    /// <param name="claimName">The name of the claim.</param>
+    /// <returns>The instant, or <see langword="null"/> when the token has no such claim.</returns>
+    /// <exception cref="StatusListException">The claim is present but isn't a NumericDate.</exception>
+    // See ADR-1650 decision 6: a present claim that isn't a NumericDate fails closed.
+    private static DateTimeOffset? ReadOptionalNumericDate(JsonElement payload, string claimName)
+    {
+        if (!payload.TryGetProperty(claimName, out var element))
+            return null;
+
+        if (element.TryGetNumericDate(out var instant))
+            return instant;
+
+        throw new StatusListException(
+            $"The '{claimName}' claim of the status list token is not a valid NumericDate."
+        )
+        {
+            FailureCode = JwtValidationFailureCodes.InvalidLifetime,
+        };
+    }
+
+    /// <summary>
     /// Reads the <c>ttl</c> claim of the status list token.
     /// </summary>
     /// <param name="payload">The payload of the status list token.</param>
@@ -171,7 +195,8 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             };
         }
 
-        if (!payload.TryGetPropertyNumericDate(JoseClaimNames.Payload.Iat, out var issuedAt))
+        var issuedAt = ReadOptionalNumericDate(payload, JoseClaimNames.Payload.Iat);
+        if (issuedAt is not { } issuedAtValue)
         {
             throw new StatusListException("The status list token has no 'iat' claim.")
             {
@@ -179,11 +204,7 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
             };
         }
 
-        DateTimeOffset? expiresAt = null;
-        if (payload.TryGetPropertyNumericDate(JoseClaimNames.Payload.Exp, out var expires))
-        {
-            expiresAt = expires;
-        }
+        var expiresAt = ReadOptionalNumericDate(payload, JoseClaimNames.Payload.Exp);
 
         var timeToLive = ReadTimeToLive(payload);
         var statusList = ReadStatusList(payload, maxDecompressedSizeBytes);
@@ -192,7 +213,7 @@ internal sealed class DefaultJwtStatusListTokenReader(IJwtValidator validator)
         {
             Issuer = issuer,
             Subject = subject,
-            IssuedAt = issuedAt,
+            IssuedAt = issuedAtValue,
             ExpiresAt = expiresAt,
             TimeToLive = timeToLive,
             StatusList = statusList,

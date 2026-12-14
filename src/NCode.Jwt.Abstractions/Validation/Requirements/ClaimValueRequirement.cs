@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using JetBrains.Annotations;
 
 namespace NCode.Jwt.Validation;
@@ -8,19 +9,66 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// A requirement that asserts a claim exists in the JSON Web Token (JWT) with any value from <see cref="ValidValues"/>.
 /// </summary>
-/// <param name="ClaimName">The name of the claim to validate.</param>
-/// <param name="UsePayload"><c>true</c> to check the payload claims; <c>false</c> to check the header claims.</param>
-/// <param name="AllowCollection"><c>true</c> if the claim allows multiple values; <c>false</c> if it must be a single
-/// value.</param>
-/// <param name="ValidValues">The collection of allowable values for the claim.</param>
 [PublicAPI]
-public sealed record ClaimValueRequirement(
-    string ClaimName,
-    bool UsePayload,
-    bool AllowCollection,
-    IReadOnlyCollection<string> ValidValues
-) : IJwtValidationRequirement
+public sealed record ClaimValueRequirement : IJwtValidationRequirement
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ClaimValueRequirement"/> record with the claim to check and its
+    /// allowable values, which it copies once into <see cref="ValidValues"/>.
+    /// </summary>
+    /// <param name="claimName">The name of the claim to validate.</param>
+    /// <param name="usePayload"><see langword="true"/> to check the payload claims; <see langword="false"/> to check
+    /// the header claims.</param>
+    /// <param name="allowCollection"><see langword="true"/> if the claim may be an array of values;
+    /// <see langword="false"/> if it must be a single value.</param>
+    /// <param name="validValues">The allowable values for the claim.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="claimName"/> or <paramref name="validValues"/> is
+    /// <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="claimName"/> is empty, or <paramref name="validValues"/>
+    /// holds a <see langword="null"/> value.</exception>
+    public ClaimValueRequirement(
+        string claimName,
+        bool usePayload,
+        bool allowCollection,
+        IReadOnlyCollection<string> validValues
+    )
+    {
+        ArgumentException.ThrowIfNullOrEmpty(claimName);
+        ArgumentNullException.ThrowIfNull(validValues);
+
+        if (validValues.Any(static value => value is null))
+        {
+            throw new ArgumentException("A valid value is null.", nameof(validValues));
+        }
+
+        ClaimName = claimName;
+        UsePayload = usePayload;
+        AllowCollection = allowCollection;
+        ValidValues = validValues.ToFrozenSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Gets the name of the claim to validate.
+    /// </summary>
+    public string ClaimName { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the requirement checks the payload claims (<see langword="true"/>) or the
+    /// header claims (<see langword="false"/>).
+    /// </summary>
+    public bool UsePayload { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the claim may be an array of values (<see langword="true"/>) or must be a
+    /// single value (<see langword="false"/>).
+    /// </summary>
+    public bool AllowCollection { get; }
+
+    /// <summary>
+    /// Gets the allowable values for the claim, compared ordinally.
+    /// </summary>
+    public FrozenSet<string> ValidValues { get; }
+
     /// <summary>
     /// Gets the machine-readable code the requirement fails with. The default is
     /// <see cref="JwtValidationFailureCodes.InvalidClaim"/>.

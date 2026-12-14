@@ -111,8 +111,8 @@ public static class JwtValidationParametersExtensions
         {
             var requirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Iss,
-                UsePayload: true,
-                AllowCollection: false,
+                usePayload: true,
+                allowCollection: false,
                 validIssuers as IReadOnlyCollection<string> ?? [.. validIssuers]
             )
             {
@@ -132,8 +132,8 @@ public static class JwtValidationParametersExtensions
         {
             var requirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Aud,
-                UsePayload: true,
-                AllowCollection: true,
+                usePayload: true,
+                allowCollection: true,
                 validAudiences as IReadOnlyCollection<string> ?? [.. validAudiences]
             )
             {

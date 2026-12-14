@@ -152,8 +152,8 @@ public static class IdTokenProfileExtensions
         {
             var nonceRequirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Nonce,
-                UsePayload: true,
-                AllowCollection: false,
+                usePayload: true,
+                allowCollection: false,
                 [nonce]
             )
             {
@@ -173,12 +173,11 @@ public static class IdTokenProfileExtensions
 
         if (options.AcceptedAcrValues is { } acceptedAcrValues)
         {
-            string[] acrValues = [.. acceptedAcrValues];
             var acrRequirement = new ClaimValueRequirement(
                 JoseClaimNames.Payload.Acr,
-                UsePayload: true,
-                AllowCollection: false,
-                acrValues
+                usePayload: true,
+                allowCollection: false,
+                acceptedAcrValues
             )
             {
                 FailureCode = JwtValidationFailureCodes.InvalidAcr,

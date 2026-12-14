@@ -352,9 +352,10 @@ public class SynchronousDisposalAnalyzerTests
         var diagnostics = await AnalyzeAsync(source, CancellationToken.None);
 
         var diagnostic = Assert.Single(diagnostics);
+        var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         Assert.Equal(
             "'Provider' implements IAsyncDisposable; dispose it with await using or DisposeAsync",
-            diagnostic.GetMessage(CultureInfo.InvariantCulture)
+            message
         );
     }
 

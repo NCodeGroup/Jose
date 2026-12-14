@@ -225,6 +225,29 @@ public sealed class IdTokenProfileExtensionsTests
         Assert.Equal("configureOptions", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void ValidateIdToken_WhenAnAcceptedAcrValueIsNullOrEmpty_ThrowsArgumentException(
+        string? acrValue
+    )
+    {
+        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            parameters.ValidateIdToken(Issuer, ClientId, options =>
+                options.AcceptedAcrValues = [Acr, acrValue!]
+            )
+        );
+
+        Assert.Equal("configureOptions", exception.ParamName);
+        Assert.StartsWith(
+            "An accepted acr value is null or empty.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
     [Fact]
     public async Task ValidateIdToken_WhenTheTokenMeetsEveryRule_IsValid()
     {

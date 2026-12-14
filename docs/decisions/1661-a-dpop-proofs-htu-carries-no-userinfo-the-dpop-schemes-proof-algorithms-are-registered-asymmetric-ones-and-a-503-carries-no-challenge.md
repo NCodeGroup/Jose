@@ -55,6 +55,7 @@ signed with, and the 503 that answers an outage carries no scheme's challenge.**
 - No proof carries a URI's credentials, a host learns at start that it advertises an unusable algorithm, and an
   endpoint that names several schemes answers an outage with one 503.
 - Smell: an `htu` with userinfo, a second rule for a proof's algorithms, or a `WWW-Authenticate` on a 503.
+
 ## References
 
 - ADR-1580, ADR-1624 and ADR-1640 (amended), linked above

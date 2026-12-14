@@ -130,11 +130,16 @@ internal class DefaultCwtValidator(
     {
         cancellationToken.ThrowIfCancellationRequested();
         CheckParameters(parameters);
-        CheckCountersignaturePolicy(parameters);
+        var countersignaturePolicy = ReadCountersignaturePolicy(parameters);
 
         try
         {
-            return await ValidateCoreAsync(token, parameters, cancellationToken)
+            return await ValidateCoreAsync(
+                    token,
+                    parameters,
+                    countersignaturePolicy,
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
         }
         catch (CoseException exception)
@@ -143,9 +148,20 @@ internal class DefaultCwtValidator(
         }
     }
 
+    /// <summary>
+    /// Validates a token whose parameters were checked, in the fixed order this class gives.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">What the validator accepts.</param>
+    /// <param name="countersignaturePolicy">The checked copy of the countersignature policy, or
+    /// <see langword="null"/> to check no countersignature.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The result of the validation.</returns>
+    /// <exception cref="CoseException">The token is malformed or fails its COSE verification.</exception>
     private async ValueTask<CwtValidationResult> ValidateCoreAsync(
         ReadOnlyMemory<byte> token,
         CwtValidationParameters parameters,
+        CwtCountersignaturePolicy? countersignaturePolicy,
         CancellationToken cancellationToken
     )
     {
@@ -231,16 +247,16 @@ internal class DefaultCwtValidator(
             );
 
         IReadOnlyList<CoseCountersignatureResult> countersignatures = [];
-        if (parameters.Countersignatures is { } policy)
+        if (countersignaturePolicy is not null)
         {
             var countersignatureParameters = CreateCountersignatureParameters(
-                policy,
+                countersignaturePolicy,
                 parameters,
                 verificationParameters.UntaggedMessageType
             );
             countersignatures = VerifyCountersignatures(
                 message,
-                policy.StandaloneCountersignatures,
+                countersignaturePolicy.StandaloneCountersignatures,
                 countersignatureParameters
             );
             if (!HasVerifiedBodyCountersignature(countersignatures))
@@ -304,16 +320,18 @@ internal class DefaultCwtValidator(
     /// </summary>
     /// <param name="parameters">What the validator accepts.</param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="parameters"/>, its valid algorithms or its valid issuers are <see langword="null"/>.
+    /// <paramref name="parameters"/>, its valid algorithms or its valid issuers are <see langword="null"/>, or a
+    /// collection of the countersignature policy of the token status check's parameters is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
     /// No valid algorithm or issuer is named, or a valid issuer is empty; no validation keys, callback that resolves
     /// them or certificate chain policy is given; the certificate chain policy breaks the rule of
     /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>; the clock skew is negative; the maximum lifetime is not
     /// positive; valid audiences are given and none is named; decryption keys are given with no valid content
-    /// encryption algorithm; or the parameters of the token status check break one of these rules.
+    /// encryption algorithm; or the parameters of the token status check, or their countersignature policy, break one
+    /// of these rules.
     /// </exception>
-    private static void CheckParameters(CwtValidationParameters parameters)
+    private void CheckParameters(CwtValidationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(parameters.ValidAlgorithms);
@@ -381,28 +399,34 @@ internal class DefaultCwtValidator(
 
         // See ADR-1666 decision 1: a list policy the validator refuses is refused before the token is read.
         if (parameters.TokenStatusCheck is { } tokenStatusCheck)
-            CheckParameters(tokenStatusCheck.StatusListTokenParameters);
+        {
+            var statusListParameters = tokenStatusCheck.StatusListTokenParameters;
+            CheckParameters(statusListParameters);
+            // The list's own validation reads its policy again; this read only refuses it before the token is read.
+            _ = ReadCountersignaturePolicy(statusListParameters);
+        }
     }
 
     /// <summary>
-    /// Refuses a countersignature policy that states no usable rule, before the token is read.
+    /// Copies the countersignature policy of validation parameters and refuses the copy when it states no usable rule,
+    /// before the token is read, so a collection the caller changes afterwards changes nothing the validator applies.
     /// </summary>
     /// <param name="parameters">What the validator accepts.</param>
+    /// <returns>The checked copy of the policy, or <see langword="null"/> when the parameters name none.</returns>
     /// <exception cref="ArgumentNullException">The policy's valid algorithms, keys or standalone countersignatures are
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The policy names no valid algorithm, names an abbreviated algorithm that is
     /// not a registered COSE signature algorithm, or has a certificate chain policy that breaks the rule of
     /// <see cref="CoseCertificateChainPolicy.ThrowIfUnsafe"/>.</exception>
     // See ADR-1670 decision 5.
-    private void CheckCountersignaturePolicy(CwtValidationParameters parameters)
+    private CwtCountersignaturePolicy? ReadCountersignaturePolicy(
+        CwtValidationParameters parameters
+    )
     {
-        if (parameters.Countersignatures is not { } policy)
-            return;
+        if (parameters.Countersignatures is not { } given)
+            return null;
 
-        ArgumentNullException.ThrowIfNull(policy.ValidAlgorithms);
-        ArgumentNullException.ThrowIfNull(policy.Keys);
-        ArgumentNullException.ThrowIfNull(policy.StandaloneCountersignatures);
-
+        var policy = CopyCountersignaturePolicy(given);
         if (policy.ValidAlgorithms.Count == 0)
             throw new ArgumentException(
                 "At least one valid countersignature algorithm must be named.",
@@ -422,6 +446,33 @@ internal class DefaultCwtValidator(
             );
 
         CoseCertificateChainPolicy.ThrowIfUnsafe(policy.CertificateChainPolicy, nameof(parameters));
+        return policy;
+    }
+
+    /// <summary>
+    /// Copies a countersignature policy, each of its collections into a new one.
+    /// </summary>
+    /// <param name="policy">The caller's policy.</param>
+    /// <returns>The copy.</returns>
+    /// <exception cref="ArgumentNullException">The policy's valid algorithms, keys or standalone countersignatures are
+    /// <see langword="null"/>.</exception>
+    private static CwtCountersignaturePolicy CopyCountersignaturePolicy(
+        CwtCountersignaturePolicy policy
+    )
+    {
+        ArgumentNullException.ThrowIfNull(policy.ValidAlgorithms);
+        ArgumentNullException.ThrowIfNull(policy.Keys);
+        ArgumentNullException.ThrowIfNull(policy.StandaloneCountersignatures);
+
+        return new CwtCountersignaturePolicy
+        {
+            ValidAlgorithms = [.. policy.ValidAlgorithms],
+            Keys = [.. policy.Keys],
+            StandaloneCountersignatures = [.. policy.StandaloneCountersignatures],
+            AbbreviatedAlgorithm = policy.AbbreviatedAlgorithm,
+            ExternalAad = policy.ExternalAad,
+            CertificateChainPolicy = policy.CertificateChainPolicy,
+        };
     }
 
     /// <summary>

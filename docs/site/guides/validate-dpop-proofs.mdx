@@ -53,6 +53,7 @@ An authorization server answers `use_dpop_nonce` with 400, the error `use_dpop_n
 
 - The in-memory replay cache and nonce service serve one instance. Behind several instances, register your own `IReplayCache` over a shared store with an atomic add-if-absent, and your own `IDPoPNonceService` over shared state, or each instance accepts a proof once and refuses the nonces the others issued.
 - While `RequireNonce` is `false`, the proof's `nonce` isn't checked: once you have sent a client a nonce, require it.
+- `htu` must equal `HttpUri` without the query and fragment of either, or the userinfo of `HttpUri`. A proof whose `htu` carries userinfo, such as `user:pass@`, fails: a client never sends one.
 - The validator doesn't read the access token: validate it first and pass its `cnf.jkt`. A proof with an access token and no `ExpectedJwkThumbprint` always fails.
 - `Lifetime` bounds the proof's `iat` both ways and how long its replay entry is kept: a longer one accepts older proofs and fills the cache faster. A negative one throws `ArgumentException` before the proof is read.
 - Answer `replay_cache_unavailable` and `nonce_service_unavailable` as an outage, with 503, never as a bad proof with 401.

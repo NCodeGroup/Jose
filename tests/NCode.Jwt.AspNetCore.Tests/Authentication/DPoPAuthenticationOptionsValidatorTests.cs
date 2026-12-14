@@ -1,12 +1,16 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.Validation;
+using NCode.Secrets;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
 
-public class DPoPAuthenticationOptionsValidatorTests
+public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
 {
     private static DPoPAuthenticationOptions CreateStatedOptions()
     {
@@ -19,6 +23,36 @@ public class DPoPAuthenticationOptionsValidatorTests
         return options;
     }
 
+    /// <summary>
+    /// Creates the services that register the JOSE library's algorithms, which the validator reads.
+    /// </summary>
+    /// <returns>The service provider.</returns>
+    private static ServiceProvider CreateServices()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSecretsLibrary().AddJoseLibrary();
+        return services.BuildServiceProvider();
+    }
+
+    /// <summary>
+    /// Gets the services that register the JOSE library's algorithms.
+    /// </summary>
+    private ServiceProvider Services { get; } = CreateServices();
+
+    /// <inheritdoc />
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task DisposeAsync() => await Services.DisposeAsync();
+
+    /// <summary>
+    /// Creates the validator under test, over the registered algorithms.
+    /// </summary>
+    /// <returns>The validator.</returns>
+    private DPoPAuthenticationOptionsValidator CreateValidator() =>
+        new(Services.GetRequiredService<IAlgorithmCollectionProvider>());
+
     #region Validate Tests
 
     [Fact]
@@ -26,7 +60,7 @@ public class DPoPAuthenticationOptionsValidatorTests
     {
         var options = CreateStatedOptions();
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.True(result.Succeeded);
     }
@@ -36,7 +70,7 @@ public class DPoPAuthenticationOptionsValidatorTests
     {
         var options = new DPoPAuthenticationOptions();
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.True(result.Failed);
         Assert.Equal(5, result.Failures.Count());
@@ -51,7 +85,7 @@ public class DPoPAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ProofAlgorithms = [];
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -72,7 +106,7 @@ public class DPoPAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ProofAlgorithms = [algorithm, "ES256"];
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -88,7 +122,7 @@ public class DPoPAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ProofLifetime = TimeSpan.FromSeconds(seconds);
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
@@ -101,7 +135,7 @@ public class DPoPAuthenticationOptionsValidatorTests
         var options = CreateStatedOptions();
         options.ProofLifetime = TimeSpan.FromHours(1);
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.True(result.Succeeded);
     }
@@ -114,11 +148,54 @@ public class DPoPAuthenticationOptionsValidatorTests
             r is ClaimValueRequirement { ClaimName: "iss" }
         );
 
-        var result = new DPoPAuthenticationOptionsValidator().Validate("DPoP", options);
+        var result = CreateValidator().Validate("DPoP", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
         Assert.Contains("ValidateIssuer", failure);
+    }
+
+    [Theory]
+    [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
+    [InlineData(AlgorithmCodes.DigitalSignature.None)]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSecp256k1Sha256)]
+    [InlineData(AlgorithmCodes.KeyManagement.RsaOaep)]
+    public void Validate_WhenAProofAlgorithmIsNotARegisteredAsymmetricSignatureAlgorithm_FailsNamingIt(
+        string algorithm
+    )
+    {
+        var options = CreateStatedOptions();
+        options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256, algorithm];
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            $"The DPoP authentication scheme 'DPoP' states the proof algorithm '{algorithm}', which is not a registered asymmetric signature algorithm: set ProofAlgorithms to algorithms a proof can be signed with, such as ES256.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenTwoProofAlgorithmsAreNotRegistered_FailsNamingEach()
+    {
+        var options = CreateStatedOptions();
+        options.ProofAlgorithms =
+        [
+            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmCodes.DigitalSignature.HmacSha512,
+        ];
+
+        var result = CreateValidator().Validate("DPoP", options);
+
+        Assert.NotNull(result.Failures);
+        Assert.Collection(
+            result.Failures,
+            failure => Assert.Contains("'HS256'", failure, StringComparison.Ordinal),
+            failure => Assert.Contains("'HS512'", failure, StringComparison.Ordinal)
+        );
     }
 
     #endregion

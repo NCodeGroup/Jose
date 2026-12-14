@@ -35,6 +35,24 @@ internal class DefaultDPoPProofService(
     private const string InvalidJwkError =
         "The DPoP proof 'jwk' header is not a valid JSON Web Key.";
 
+    /// <summary>
+    /// The reason a proof whose <c>htu</c> claim is not the request's target URI is refused.
+    /// </summary>
+    private const string HtuMismatchError =
+        "The DPoP proof 'htu' claim does not match the request URI.";
+
+    /// <summary>
+    /// The parts of a URI that make its target URI: its scheme, host, port and path.
+    /// </summary>
+    private const UriComponents TargetUriComponents =
+        UriComponents.SchemeAndServer | UriComponents.Path;
+
+    /// <summary>
+    /// The userinfo of a URI with its <c>@</c> delimiter, so that an empty userinfo still shows.
+    /// </summary>
+    private const UriComponents UserInfoComponents =
+        UriComponents.UserInfo | UriComponents.KeepDelimiter;
+
     private TimeProvider TimeProvider { get; } = timeProvider;
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
     private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =
@@ -70,7 +88,7 @@ internal class DefaultDPoPProofService(
             );
         }
 
-        if (!TryGetRequestUri(options.HttpUri, out var htu))
+        if (!TryGetTargetUri(options.HttpUri, out var htu, out _))
         {
             throw new ArgumentException(
                 "The DPoP proof's HTTP URI must be an absolute HTTP or HTTPS URI.",
@@ -106,7 +124,7 @@ internal class DefaultDPoPProofService(
 
         var signingOptions = new JoseSigningOptions(signature);
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
-        return await encoder.EncodeAsync(payload, cancellationToken);
+        return await encoder.EncodeAsync(payload, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -175,13 +193,11 @@ internal class DefaultDPoPProofService(
             return false;
         }
 
+        // The DPoP scheme's options are checked by the same rule when the host starts. See ADR-1661 decision 3.
+        var algorithms = AlgorithmCollectionProvider.Collection;
         if (
             !parameters.AllowedAlgorithms.Contains(alg, StringComparer.Ordinal)
-            || !AlgorithmCollectionProvider.Collection.TryGetSignatureAlgorithm(
-                alg,
-                out var signatureAlgorithm
-            )
-            || !signatureAlgorithm.AcceptsOnly<AsymmetricSecretKey>()
+            || !algorithms.TryGetAsymmetricSignatureAlgorithm(alg, out var signatureAlgorithm)
         )
         {
             error = $"The DPoP proof 'alg' header '{alg}' is not supported.";
@@ -367,6 +383,16 @@ internal class DefaultDPoPProofService(
         return verified;
     }
 
+    /// <summary>
+    /// Validates the claims of a proof against the request: its <c>htm</c>, its <c>htu</c>, its <c>ath</c> when the
+    /// request carries an access token, its <c>jti</c> and its <c>iat</c>.
+    /// </summary>
+    /// <param name="payload">The decoded payload of the proof.</param>
+    /// <param name="parameters">The request and policy the proof is validated against.</param>
+    /// <param name="jti">When this method returns <see langword="true"/>, the proof's <c>jti</c>.</param>
+    /// <param name="issuedAt">When this method returns <see langword="true"/>, the proof's <c>iat</c>.</param>
+    /// <param name="error">When this method returns <see langword="false"/>, why the proof is refused.</param>
+    /// <returns><see langword="true"/> when every claim is valid; otherwise, <see langword="false"/>.</returns>
     private bool TryValidateClaims(
         JsonElement payload,
         DPoPProofValidationParameters parameters,
@@ -388,15 +414,30 @@ internal class DefaultDPoPProofService(
             return false;
         }
 
-        // htu MUST equal the request URI with any query and fragment removed (RFC 9449 §4.3).
+        // htu MUST equal the request's target URI, without its query and fragment (RFC 9449 §4.3).
         if (
             !payload.TryGetPropertyValue<string>(JoseClaimNames.Payload.Htu, out var htu)
-            || !TryGetRequestUri(htu, out var proofUri)
-            || !TryGetRequestUri(parameters.HttpUri, out var requestUri)
+            || !TryGetTargetUri(htu, out var proofUri, out var proofHasUserInfo)
+        )
+        {
+            error = HtuMismatchError;
+            return false;
+        }
+
+        // A sender never writes userinfo in a target URI (RFC 9110 §4.2.4), so a proof that does is refused. See
+        // ADR-1661 decision 2.
+        if (proofHasUserInfo)
+        {
+            error = "The DPoP proof 'htu' claim must not carry userinfo.";
+            return false;
+        }
+
+        if (
+            !TryGetTargetUri(parameters.HttpUri, out var requestUri, out _)
             || !string.Equals(proofUri, requestUri, StringComparison.Ordinal)
         )
         {
-            error = "The DPoP proof 'htu' claim does not match the request URI.";
+            error = HtuMismatchError;
             return false;
         }
 
@@ -475,8 +516,22 @@ internal class DefaultDPoPProofService(
         return BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }
 
-    // Scheme, authority, and path, ignoring query and fragment (RFC 9449 §4.2, §4.3).
-    private static bool TryGetRequestUri(string? value, [NotNullWhen(true)] out string? requestUri)
+    /// <summary>
+    /// Reads the target URI of an absolute HTTP or HTTPS URI: its scheme, host, port unless it is the scheme's default,
+    /// and path, without its userinfo, query and fragment.
+    /// </summary>
+    /// <param name="value">The URI to read, or <see langword="null"/>.</param>
+    /// <param name="targetUri">When this method returns <see langword="true"/>, the target URI.</param>
+    /// <param name="hasUserInfo">When this method returns <see langword="true"/>, whether the URI carries userinfo, an
+    /// empty one before an <c>@</c> included.</param>
+    /// <returns><see langword="true"/> when the value is an absolute HTTP or HTTPS URI; otherwise,
+    /// <see langword="false"/>.</returns>
+    // RFC 9449 §4.2 and §4.3, and RFC 9110 §4.2.4 and §7.1. See ADR-1661 decisions 1 and 2.
+    private static bool TryGetTargetUri(
+        string? value,
+        [NotNullWhen(true)] out string? targetUri,
+        out bool hasUserInfo
+    )
     {
         // On Unix a rooted path such as "/token" parses as an absolute file URI, so the scheme is checked too.
         if (
@@ -484,11 +539,14 @@ internal class DefaultDPoPProofService(
             || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
         )
         {
-            requestUri = null;
+            targetUri = null;
+            hasUserInfo = false;
             return false;
         }
 
-        requestUri = uri.GetLeftPart(UriPartial.Path);
+        var userInfo = uri.GetComponents(UserInfoComponents, UriFormat.UriEscaped);
+        hasUserInfo = userInfo.Length > 0;
+        targetUri = uri.GetComponents(TargetUriComponents, UriFormat.UriEscaped);
         return true;
     }
 

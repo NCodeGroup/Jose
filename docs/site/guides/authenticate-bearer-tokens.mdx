@@ -65,4 +65,4 @@ The scheme reads the `Authorization` header only, never a form body or a query s
 - `SaveToken` is off, so the ticket keeps no token. Set it only when the host forwards the token, which `GetTokenAsync("access_token")` then reads.
 - A query string reaches logs and `Referer` headers: take a token from one only on the paths that need it.
 - The options bind no configuration: set them in code, which a native AOT application needs anyway.
-- An outage of the authority is answered with 503, never 401, so a client keeps its token and retries. A key set that can't be refreshed keeps answering for an hour past its lifetime, so a short outage refuses no token.
+- An outage of the authority is answered with 503, never 401, so a client keeps its token and retries. The 503 carries no scheme's `WWW-Authenticate`, also on an endpoint that names several schemes, whichever challenges first. A key set that can't be refreshed keeps answering for an hour past its lifetime, so a short outage refuses no token.

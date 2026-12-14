@@ -893,6 +893,97 @@ public class DPoPAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task HandleChallengeAsync_WhenTheBearerSchemeChallengedFirst_Answers503WithoutItsChallenge()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            _ => { },
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/both",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(
+            response.Headers.Contains(WwwAuthenticate),
+            "The 503 carries another scheme's challenge."
+        );
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheBearerSchemeChallengesAfterIt_Answers503WithoutItsChallenge()
+    {
+        await using var host = await DPoPTestHost.StartAsync(
+            _ => { },
+            services => services.AddSingleton<IReplayCache, ThrowingReplayCache>(),
+            CancellationToken.None
+        );
+
+        using var response = await SendBoundAsync(
+            host,
+            HttpMethod.Get,
+            "/dpop-first",
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenAnotherSchemeAnswered503_WritesNothing()
+    {
+        var challengeRaised = false;
+        var services = new ServiceCollection();
+        services
+            .AddOptions<DPoPAuthenticationOptions>(DPoPAuthenticationDefaults.AuthenticationScheme)
+            .Configure(options =>
+                options.Events.OnChallenge = (_, _) =>
+                {
+                    challengeRaised = true;
+                    return ValueTask.CompletedTask;
+                }
+            );
+        await using var provider = services.BuildServiceProvider();
+        var handler = new DPoPAuthenticationHandler(
+            provider.GetRequiredService<IOptionsMonitor<DPoPAuthenticationOptions>>(),
+            NullLoggerFactory.Instance,
+            UrlEncoder.Default,
+            new RefusingValidator(new InvalidOperationException("The token is refused.")),
+            new UnreachableRequestValidator()
+        );
+        var scheme = new AuthenticationScheme(
+            DPoPAuthenticationDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(DPoPAuthenticationHandler)
+        );
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers.Authorization = "DPoP a.b.c";
+        httpContext.Request.Headers["DPoP"] = "d.e.f";
+        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await handler.InitializeAsync(scheme, httpContext);
+
+        await handler.ChallengeAsync(null);
+
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, httpContext.Response.StatusCode);
+        Assert.False(httpContext.Response.Headers.ContainsKey(WwwAuthenticate));
+        Assert.False(challengeRaised);
+    }
+
+    [Fact]
     public async Task HandleChallengeAsync_WhenTheNonceServiceCannotAnswer_Answers503WithItsCode()
     {
         await using var host = await DPoPTestHost.StartAsync(

@@ -22,8 +22,8 @@ public interface IDPoPProofService
     /// <param name="options">The signing credentials and the request the proof is bound to.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The compact <c>dpop+jwt</c> proof.</returns>
-    /// <exception cref="ArgumentException">The signing key is not an asymmetric key, or its public key cannot be
-    /// exported as a JSON Web Key.</exception>
+    /// <exception cref="ArgumentException">The signing key is not an asymmetric key, its public key cannot be exported
+    /// as a JSON Web Key, or the HTTP URI is not an absolute HTTP or HTTPS URI.</exception>
     // See ADR-1565.
     ValueTask<string> CreateProofAsync(
         DPoPProofCreationOptions options,

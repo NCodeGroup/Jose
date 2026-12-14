@@ -230,6 +230,24 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
+    public async Task CreateProofAsync_WhenTheUriHasUserInfo_LeavesItOutOfHtu()
+    {
+        var proof = await CreateProofAsync(
+            CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256),
+            new DPoPProofTestOptions
+            {
+                HttpUri = "https://user:pass@api.example/orders?page=2#top",
+            },
+            CancellationToken.None
+        );
+
+        var payload = DecodeSegment(proof, 1);
+        var htu = payload.GetProperty(JoseClaimNames.Payload.Htu).GetString();
+        Assert.DoesNotContain("user:pass", htu, StringComparison.Ordinal);
+        Assert.Equal("https://api.example/orders", htu);
+    }
+
+    [Fact]
     public async Task CreateProofAsync_WhenCalledTwice_UsesUniqueJti()
     {
         var credentials = CreateCredentials("ES256");
@@ -383,6 +401,50 @@ public class DefaultDPoPProofServiceTests : BaseTests
         );
 
         AssertRejected(proof, CreateParameters(httpUri: "https://op.test/other"), "'htu'");
+    }
+
+    [Fact]
+    public async Task TryValidateProof_WhenTheProofIsForAUriWithUserInfo_Succeeds()
+    {
+        const string httpUri = "https://user:pass@op.test/token?x=1";
+        var proof = await CreateProofAsync(
+            CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256),
+            new DPoPProofTestOptions { HttpUri = httpUri },
+            CancellationToken.None
+        );
+
+        Assert.True(
+            ProofService.TryValidateProof(
+                proof,
+                CreateParameters(httpUri: httpUri),
+                out _,
+                out var error
+            ),
+            error
+        );
+    }
+
+    [Theory]
+    [InlineData("https://user:pass@op.test/token")]
+    [InlineData("https://user@op.test/token")]
+    [InlineData("https://@op.test/token")]
+    public void TryValidateProof_WhenTheHtuHasUserInfo_Fails(string htu)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var header = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.Typ] = JoseTokenTypes.DPoPJwt,
+            [JoseClaimNames.Header.Alg] = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            [JoseClaimNames.Header.Jwk] = CreateEcJwk(ecdsa, includePrivate: false),
+        };
+        var payload = CreatePayload();
+        payload[JoseClaimNames.Payload.Htu] = htu;
+
+        AssertRejected(
+            BuildEs256Proof(ecdsa, header, payload),
+            CreateParameters(),
+            "The DPoP proof 'htu' claim must not carry userinfo."
+        );
     }
 
     [Fact]

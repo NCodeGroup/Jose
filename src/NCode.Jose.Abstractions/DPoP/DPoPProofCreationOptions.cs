@@ -24,8 +24,8 @@ public sealed class DPoPProofCreationOptions
     public required string HttpMethod { get; init; }
 
     /// <summary>
-    /// Gets the HTTP URI of the request the proof accompanies; any query and fragment are removed before it is emitted
-    /// as the <c>htu</c> claim.
+    /// Gets the absolute HTTP or HTTPS URI of the request the proof accompanies; its userinfo, query and fragment are
+    /// removed before it is emitted as the <c>htu</c> claim, so the claim carries no credentials of the URI.
     /// </summary>
     public required string HttpUri { get; init; }
 

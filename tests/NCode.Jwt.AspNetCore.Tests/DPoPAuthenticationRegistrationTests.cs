@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.Validation;
 using NCode.Registration;
@@ -97,6 +98,30 @@ public class DPoPAuthenticationRegistrationTests
 
         var failure = Assert.Single(exception.Failures);
         Assert.StartsWith("The DPoP authentication scheme 'Api' states a ClockSkew of ", failure);
+    }
+
+    [Fact]
+    public async Task AddDPoPAuthentication_WhenAProofAlgorithmIsNotRegistered_FailsTheStartupValidationNamingIt()
+    {
+        await using var provider = BuildProvider(
+            options =>
+            {
+                StatePolicy(options);
+                options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256];
+            },
+            out _
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IStartupValidator>().Validate()
+        );
+
+        var failure = Assert.Single(exception.Failures);
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'Api' states the proof algorithm 'HS256', which is not a registered asymmetric signature algorithm",
+            failure,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using NCode.Buffers;
 using NCode.Jose.Discovery;
 using NCode.Jwt.AspNetCore.Authentication;
@@ -83,7 +84,50 @@ public class KeySourceOutageTests
 
     #endregion
 
+    #region IsAnswered Tests
+
+    [Fact]
+    public void IsAnswered_WhenTheStatusIs503_ReturnsTrue()
+    {
+        var context = new DefaultHttpContext();
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+
+        Assert.True(KeySourceOutage.IsAnswered(context.Response));
+    }
+
+    [Theory]
+    [InlineData(StatusCodes.Status200OK)]
+    [InlineData(StatusCodes.Status401Unauthorized)]
+    [InlineData(StatusCodes.Status502BadGateway)]
+    [InlineData(StatusCodes.Status504GatewayTimeout)]
+    public void IsAnswered_WhenTheStatusIsNot503_ReturnsFalse(int statusCode)
+    {
+        var context = new DefaultHttpContext();
+        context.Response.StatusCode = statusCode;
+
+        Assert.False(KeySourceOutage.IsAnswered(context.Response));
+    }
+
+    #endregion
+
     #region WriteProblemAsync Tests
+
+    [Fact]
+    public async Task WriteProblemAsync_WhenAnotherSchemeChallenged_RemovesItsChallenge()
+    {
+        var context = new DefaultHttpContext();
+        using var body = new MemoryStream();
+        context.Response.Body = body;
+        context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer");
+
+        await KeySourceOutage.WriteProblemAsync(
+            context.Response,
+            "replay_cache_unavailable",
+            CancellationToken.None
+        );
+
+        Assert.False(context.Response.Headers.ContainsKey(HeaderNames.WWWAuthenticate));
+    }
 
     [Fact]
     public async Task WriteProblemAsync_WhenCalled_WritesTheTitleStatusAndCode()

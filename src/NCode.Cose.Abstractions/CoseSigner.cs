@@ -7,7 +7,8 @@ using JetBrains.Annotations;
 namespace NCode.Cose;
 
 /// <summary>
-/// Describes one signer of a <c>COSE_Sign</c> message: its credentials and the header parameters of its signature.
+/// Describes one signer of a <c>COSE_Sign</c> message, or a full countersigner (RFC 9338 §3.1): its credentials and the
+/// header parameters of its signature.
 /// </summary>
 /// <param name="credentials">The credentials of the signer.</param>
 [PublicAPI]

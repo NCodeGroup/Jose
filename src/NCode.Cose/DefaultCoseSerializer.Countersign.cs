@@ -3,6 +3,7 @@
 
 using System.Collections.Frozen;
 using NCode.Cose.Algorithms;
+using NCode.Cose.Cbor;
 using NCode.Cose.Messages;
 using NCode.Jose.Algorithms;
 using NCode.Secrets;
@@ -17,6 +18,184 @@ internal partial class DefaultCoseSerializer
         ReadOnlyMemory<byte> message,
         CoseCountersignatureParameters parameters
     ) => VerifyCountersignaturesMessage(message, parameters);
+
+    /// <inheritdoc />
+    public ValueTask<byte[]> CountersignAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    ) => CountersignMessageAsync(message, countersigner, options, cancellationToken);
+
+    /// <summary>
+    /// Adds a full countersignature to a layer of an encoded message.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The algorithm or key is unsuitable, a header parameter is owned by the
+    /// library or invalid, the message lacks the target, or the message is at the maximum.</exception>
+    /// <exception cref="CoseException">The message is malformed, or its detached content is missing or supplied
+    /// twice.</exception>
+    private async ValueTask<byte[]> CountersignMessageAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(countersigner);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var credentials = countersigner.Credentials;
+        var (algorithm, _) = GetSigningAlgorithm(credentials);
+        var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
+            countersigner.ProtectedHeaders,
+            countersigner.UnprotectedHeaders,
+            credentials.SecretKey,
+            credentials.Algorithm.Identifier
+        );
+        AddCertificateHeaders(
+            protectedHeaders,
+            unprotectedHeaders,
+            credentials.SecretKey,
+            countersigner.CertificateHeaders,
+            nameof(countersigner)
+        );
+        var signProtected = CborMapWriter.EncodeProtected(protectedHeaders);
+
+        var (parsed, chain) = ReadCountersignTarget(message, options);
+        var layer = chain[^1];
+        var fields = GetCountersignedFields(parsed, options.Target, layer, options.DetachedContent);
+        var structure = CoseStructures.Countersignature(
+            false,
+            fields.BodyProtected.Span,
+            signProtected,
+            options.ExternalAad.Span,
+            fields.Payload.Span,
+            fields.OtherField
+        );
+        var signature = await SignAsync(
+                algorithm,
+                credentials.SecretKey,
+                structure,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+
+        var existing = CoseCountersignatures.ReadFull(layer.Unprotected, Options);
+        var entries = new List<CoseLayerEntry>(existing.Count + 1);
+        foreach (var countersignature in existing)
+        {
+            var entry = CoseLayerEntry.From(countersignature);
+            entries.Add(entry);
+        }
+
+        var newEntry = new CoseLayerEntry(signProtected, unprotectedHeaders, signature);
+        entries.Add(newEntry);
+
+        var bucket = new Dictionary<CoseLabel, CoseValue>(layer.Unprotected)
+        {
+            [CoseHeaderLabels.Countersignature] = CoseCountersignatures.WriteFull(entries),
+        };
+        return WriteCountersigned(parsed, options.Target, chain, bucket);
+    }
+
+    /// <summary>
+    /// Reads a message and finds the layer a countersignature is to counter.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="options">The layer to counter.</param>
+    /// <returns>The parsed message and the layers from the body or signature down to the target, which is the
+    /// last.</returns>
+    /// <exception cref="ArgumentException">The message is at the maximum, or lacks the target.</exception>
+    /// <exception cref="CoseException">The message is malformed.</exception>
+    private (ParsedCoseMessage Parsed, List<ParsedCoseLayer> Chain) ReadCountersignTarget(
+        ReadOnlyMemory<byte> message,
+        CoseCountersigningOptions options
+    )
+    {
+        var parsed = CoseMessageReader.Read(message, options.UntaggedMessageType, Options);
+        var count = CoseCountersignatures.Count(parsed, Options);
+        if (count >= Options.MaxCountersignatures)
+            throw new ArgumentException(
+                "The message already carries the configured maximum of countersignatures.",
+                nameof(message)
+            );
+
+        var target = options.Target;
+        var layer = parsed.Body;
+        if (target.SignatureIndex is { } signatureIndex)
+        {
+            if (
+                parsed.MessageType != CoseMessageType.Sign
+                || signatureIndex >= parsed.Signatures.Count
+            )
+                throw new ArgumentException(
+                    "The message has no signature at the position the target names.",
+                    nameof(options)
+                );
+
+            layer = parsed.Signatures[signatureIndex];
+        }
+
+        var chain = new List<ParsedCoseLayer> { layer };
+        foreach (var index in target.CountersignatureIndexes)
+        {
+            var countersignatures = CoseCountersignatures.ReadFull(layer.Unprotected, Options);
+            if (index >= countersignatures.Count)
+                throw new ArgumentException(
+                    "The message has no countersignature at the position the target names.",
+                    nameof(options)
+                );
+
+            layer = countersignatures[index];
+            chain.Add(layer);
+        }
+
+        return (parsed, chain);
+    }
+
+    /// <summary>
+    /// Writes a message with a new unprotected bucket in its target layer, rewriting each full countersignature on the
+    /// way down to it.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="target">The layer whose bucket changes.</param>
+    /// <param name="chain">The layers from the body or signature down to the target.</param>
+    /// <param name="unprotected">The target's new unprotected bucket.</param>
+    /// <returns>The encoded message.</returns>
+    private byte[] WriteCountersigned(
+        ParsedCoseMessage parsed,
+        CoseCountersignatureTarget target,
+        List<ParsedCoseLayer> chain,
+        IReadOnlyDictionary<CoseLabel, CoseValue> unprotected
+    )
+    {
+        var current = unprotected;
+        for (var level = chain.Count - 1; level >= 1; level--)
+        {
+            var parent = chain[level - 1];
+            var position = target.CountersignatureIndexes[level - 1];
+            var siblings = CoseCountersignatures.ReadFull(parent.Unprotected, Options);
+            var entries = new List<CoseLayerEntry>(siblings.Count);
+            foreach (var sibling in siblings)
+            {
+                var entry = CoseLayerEntry.From(sibling);
+                entries.Add(entry);
+            }
+
+            entries[position] = entries[position] with { UnprotectedHeaders = current };
+            current = new Dictionary<CoseLabel, CoseValue>(parent.Unprotected)
+            {
+                [CoseHeaderLabels.Countersignature] = CoseCountersignatures.WriteFull(entries),
+            };
+        }
+
+        return CoseMessageWriter.Rewrite(parsed, target.SignatureIndex, current);
+    }
 
     /// <summary>
     /// Verifies each countersignature of a message and reports each as verified or failed.

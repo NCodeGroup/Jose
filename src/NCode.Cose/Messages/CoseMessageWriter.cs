@@ -113,6 +113,86 @@ internal static class CoseMessageWriter
         return writer.Encode();
     }
 
+    /// <summary>
+    /// Writes a parsed message again, changing only one unprotected header bucket (RFC 9338): every protected bucket,
+    /// the content, the authenticator and the recipients keep their bytes.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="signatureIndex">The position of the signature whose unprotected bucket changes, or <c>null</c> for
+    /// the message body's.</param>
+    /// <param name="layerUnprotected">The new unprotected bucket.</param>
+    /// <returns>The encoded message, tagged when <paramref name="parsed"/> was.</returns>
+    // See ADR-1655.
+    public static byte[] Rewrite(
+        ParsedCoseMessage parsed,
+        int? signatureIndex,
+        IReadOnlyDictionary<CoseLabel, CoseValue> layerUnprotected
+    )
+    {
+        ulong? tag = null;
+        if (parsed.IsTagged)
+            tag = TagOf(parsed.MessageType);
+
+        var protectedBytes = parsed.Body.ProtectedBytes.ToArray();
+        var bodyUnprotected = signatureIndex is null ? layerUnprotected : parsed.Body.Unprotected;
+        var authenticator = parsed.Authenticator.ToArray();
+        var signatures = ToEntries(parsed.Signatures, signatureIndex, layerUnprotected);
+        var recipients = ToEntries(parsed.Recipients, null, layerUnprotected);
+
+        switch (parsed.MessageType)
+        {
+            case CoseMessageType.Sign1:
+                return Sign1(tag, protectedBytes, bodyUnprotected, parsed.Content, authenticator);
+            case CoseMessageType.Sign:
+                return Sign(tag, protectedBytes, bodyUnprotected, parsed.Content, signatures);
+            case CoseMessageType.Mac0:
+                return Mac0(tag, protectedBytes, bodyUnprotected, parsed.Content, authenticator);
+            case CoseMessageType.Mac:
+                return Mac(
+                    tag,
+                    protectedBytes,
+                    bodyUnprotected,
+                    parsed.Content,
+                    authenticator,
+                    recipients
+                );
+            case CoseMessageType.Encrypt0:
+                return Encrypt0(tag, protectedBytes, bodyUnprotected, parsed.Content);
+            default:
+                return Encrypt(tag, protectedBytes, bodyUnprotected, parsed.Content, recipients);
+        }
+    }
+
+    private static ulong TagOf(CoseMessageType messageType) =>
+        messageType switch
+        {
+            CoseMessageType.Sign => CoseTags.Sign,
+            CoseMessageType.Sign1 => CoseTags.Sign1,
+            CoseMessageType.Encrypt => CoseTags.Encrypt,
+            CoseMessageType.Encrypt0 => CoseTags.Encrypt0,
+            CoseMessageType.Mac => CoseTags.Mac,
+            _ => CoseTags.Mac0,
+        };
+
+    private static List<CoseLayerEntry> ToEntries(
+        IReadOnlyList<ParsedCoseLayer> layers,
+        int? replacedIndex,
+        IReadOnlyDictionary<CoseLabel, CoseValue> replacement
+    )
+    {
+        var entries = new List<CoseLayerEntry>(layers.Count);
+        for (var index = 0; index < layers.Count; index++)
+        {
+            var entry = CoseLayerEntry.From(layers[index]);
+            if (index == replacedIndex)
+                entry = entry with { UnprotectedHeaders = replacement };
+
+            entries.Add(entry);
+        }
+
+        return entries;
+    }
+
     private static CborWriter Begin(ulong? tag, int arrayLength)
     {
         var writer = new CborWriter(CborConformanceMode.Strict);

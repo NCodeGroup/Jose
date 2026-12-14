@@ -15,11 +15,12 @@ using NCode.Jose.Replay;
 using NCode.Jose.StatusLists;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Profiles;
+using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 // See ADR-1651 decisions 3, 4 and 6.
 public sealed class TokenStatusRequirementHandlerTests : IDisposable

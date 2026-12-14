@@ -54,8 +54,8 @@ internal sealed class JwtAuthenticationHandler(
     private bool HeaderMalformed { get; set; }
 
     /// <summary>
-    /// Gets or sets the failure code of a token that an outage of the key source failed, or <see langword="null"/>
-    /// when no outage failed the token.
+    /// Gets or sets the failure code of a token that an outage of the key source, the replay cache or a status list
+    /// failed, or <see langword="null"/> when no outage failed the token.
     /// </summary>
     private string? OutageCode { get; set; }
 
@@ -202,8 +202,8 @@ internal sealed class JwtAuthenticationHandler(
             && challenge.StatusCode == StatusCodes.Status503ServiceUnavailable
         )
         {
-            // An outage of the key source is no refused token: it gets no challenge, and its code rides in a problem
-            // details body.
+            // An outage of the key source, the replay cache or a status list is no refused token: it gets no
+            // challenge, and its code rides in a problem details body.
             await KeySourceOutage.WriteProblemAsync(Response, OutageCode, Context.RequestAborted);
             return;
         }

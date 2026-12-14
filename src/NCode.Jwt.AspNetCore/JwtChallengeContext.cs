@@ -31,14 +31,15 @@ public sealed class JwtChallengeContext(
     /// <summary>
     /// Gets or sets the <c>error</c> of the challenge: <c>invalid_token</c> for a failed token,
     /// <c>invalid_request</c> for a malformed header, or <see langword="null"/> for no token, which gets
-    /// <c>Bearer</c> alone, and for a token that an outage of the key source failed, which gets no challenge.
+    /// <c>Bearer</c> alone, and for a token that an outage of the key source, the replay cache or a status list
+    /// failed, which gets no challenge.
     /// </summary>
     public string? Error { get; set; }
 
     /// <summary>
     /// Gets or sets the status code of the challenge: 400 for a malformed header, 503 for a token that an outage of
-    /// the key source failed, such as an unreachable authority, which gets a problem details body with its failure
-    /// code instead of a challenge, else 401.
+    /// the key source, the replay cache or a status list failed, such as an unreachable authority, which gets a
+    /// problem details body with its failure code instead of a challenge, else 401.
     /// </summary>
     public int StatusCode { get; set; }
 

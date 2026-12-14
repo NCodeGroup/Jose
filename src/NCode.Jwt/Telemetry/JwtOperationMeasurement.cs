@@ -10,8 +10,9 @@ namespace NCode.Jwt.Telemetry;
 /// Holds the span and the clock of one operation that started, and records its outcome when it ends.
 /// </summary>
 // See ADR-1637 decision 4 and ADR-1638 decision 3.
-// The other copy of this type is SdJwtOperationMeasurement in the package NCode.Jwt.SdJwt, which adds RecordFailure.
-// A change to one copy is made to both; JwtMetrics says why each package keeps its own.
+// The other copies of this type are SdJwtOperationMeasurement in the package NCode.Jwt.SdJwt, which adds
+// RecordFailure, and JoseOperationMeasurement in NCode.Jose, which adds the encryption algorithm. A change to one copy
+// is made to each; JwtMetrics says why each package keeps its own.
 internal readonly record struct JwtOperationMeasurement
 {
     /// <summary>

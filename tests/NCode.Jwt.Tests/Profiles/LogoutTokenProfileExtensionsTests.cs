@@ -6,10 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
+using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Profiles;
+namespace NCode.Jwt.Tests.Profiles;
 
 // See ADR-1641, ADR-1643, ADR-1644, ADR-1645 and ADR-1646.
 public sealed class LogoutTokenProfileExtensionsTests

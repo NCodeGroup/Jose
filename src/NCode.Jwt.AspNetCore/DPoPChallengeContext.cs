@@ -40,8 +40,8 @@ public sealed class DPoPChallengeContext(
 
     /// <summary>
     /// Gets or sets the status code of the challenge: 400 for a malformed header, 503 for an outage of the key source,
-    /// the replay cache or the nonce service, which gets a problem details body with its failure code instead of a
-    /// challenge, else 401.
+    /// the replay cache, the nonce service or a status list, which gets a problem details body with its failure code
+    /// instead of a challenge, else 401.
     /// </summary>
     public int StatusCode { get; set; }
 

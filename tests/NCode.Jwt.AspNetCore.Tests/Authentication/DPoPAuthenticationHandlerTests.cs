@@ -16,6 +16,7 @@ using NCode.Jose.DPoP;
 using NCode.Jose.Replay;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Jwt.AspNetCore.Logging;
+using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Tests.Authentication;
@@ -1097,6 +1098,62 @@ public class DPoPAuthenticationHandlerTests
         Assert.False(response.Headers.Contains(WwwAuthenticate));
         Assert.Equal(
             """{"title":"Service Unavailable","status":503,"code":"replay_cache_unavailable"}""",
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task HandleChallengeAsync_WhenTheStatusListCannotBeReadForTheToken_Answers503WithItsCode()
+    {
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["ES256"],
+        }.ValidateStatusListToken("https://issuer.example");
+        await using var host = await DPoPTestHost.StartAsync(
+            options =>
+                options.ValidationParameters.ValidateTokenStatus(
+                    new ThrowingStatusListTokenResolver(),
+                    listParameters
+                ),
+            CancellationToken.None
+        );
+        var jkt = await host.GetThumbprintAsync(host.ProofCredentials, CancellationToken.None);
+        var token = await host.IssueAsync(
+            jkt,
+            new Dictionary<string, object>
+            {
+                ["status"] = new Dictionary<string, object>
+                {
+                    ["status_list"] = new Dictionary<string, object>
+                    {
+                        ["idx"] = 0,
+                        ["uri"] = "https://issuer.example/statuslists/1",
+                    },
+                },
+            },
+            CancellationToken.None
+        );
+        var proof = await host.CreateProofAsync(
+            host.ProofCredentials,
+            HttpMethod.Get,
+            "/orders",
+            token,
+            null,
+            CancellationToken.None
+        );
+
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/orders",
+            $"DPoP {token}",
+            [proof],
+            CancellationToken.None
+        );
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False(response.Headers.Contains(WwwAuthenticate));
+        Assert.Equal(
+            """{"title":"Service Unavailable","status":503,"code":"status_list_unavailable"}""",
             await response.Content.ReadAsStringAsync(CancellationToken.None)
         );
     }

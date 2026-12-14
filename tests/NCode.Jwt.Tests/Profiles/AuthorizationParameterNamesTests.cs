@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Jwt.Profiles;
+using NCode.Jwt.Profiles;
+
+namespace NCode.Jwt.Tests.Profiles;
 
 // See ADR-1641 decision 1.
 public sealed class AuthorizationParameterNamesTests

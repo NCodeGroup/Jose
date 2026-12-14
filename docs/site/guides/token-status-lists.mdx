@@ -71,6 +71,6 @@ A refused token or an unreadable list reports one of these codes, as `JwtValidat
 
 - Apply `ValidateStatusListToken` to the parameters of the list token, not to those of the token you check: the reader and `TokenStatusRequirement` refuse parameters without it, and a `TokenStatusRequirement` on the list token's own parameters is refused too.
 - A list token without an `iss` is refused, since keys resolve by issuer, and one without an `exp` is refused unless you turn `RequireExpirationTime` off in the lifetime callback of `ValidateStatusListToken`.
-- `status_list_unavailable` is an outage, like `replay_cache_unavailable`: the status wasn't checked, and the token fails closed. A host can answer it differently from a revoked token.
+- `status_list_unavailable` is an outage, like `replay_cache_unavailable`: the status wasn't checked, and the token fails closed. A host can answer it differently from a revoked token; the `Bearer` and `DPoP` schemes of `NCode.Jwt.AspNetCore` answer it with 503 and a problem details body whose `code` is `status_list_unavailable`.
 - The product ships no HTTP resolver. Check the address a `uri` names before you fetch it, since an attacker who gets a token signed can choose where your resolver goes.
 - The `ttl` claim is only a hint for your cache: a read returns it and never shortens or lengthens the token's validity.

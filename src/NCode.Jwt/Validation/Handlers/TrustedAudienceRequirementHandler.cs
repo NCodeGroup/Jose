@@ -12,8 +12,7 @@ namespace NCode.Jwt.Validation;
 /// audiences the caller trusts.
 /// </summary>
 // See ADR-1641 decision 3 and ADR-1643 decision 5.
-internal sealed class TrustedAudienceRequirementHandler
-    : JwtValidationHandler<TrustedAudienceRequirement>
+internal class TrustedAudienceRequirementHandler : JwtValidationHandler<TrustedAudienceRequirement>
 {
     /// <inheritdoc />
     protected override ValueTask HandleRequirementAsync(

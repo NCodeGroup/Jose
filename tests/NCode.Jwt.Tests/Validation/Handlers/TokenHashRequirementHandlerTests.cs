@@ -7,10 +7,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
+using NCode.Jwt.Validation;
 using NCode.LiveCollections;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 // See ADR-1644.
 public sealed class TokenHashRequirementHandlerTests

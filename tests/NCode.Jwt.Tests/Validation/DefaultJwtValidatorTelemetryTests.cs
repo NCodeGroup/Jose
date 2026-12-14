@@ -10,12 +10,13 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
-using NCode.Jwt.Telemetry;
+using NCode.Jwt.Tests.Telemetry;
+using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 // Each test reads its own container's measurements, and the spans under a parent activity it starts (ADR-1635).
 public class DefaultJwtValidatorTelemetryTests

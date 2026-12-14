@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Jwt.Profiles;
+using NCode.Jwt.Validation;
 
-namespace NCode.Jwt.Validation;
+namespace NCode.Jwt.Tests.Validation;
 
 // See ADR-1643 decision 5 and ADR-1644.
 public sealed class SecurityEventsRequirementHandlerTests

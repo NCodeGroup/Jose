@@ -35,6 +35,16 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     public const string StrangerKeyId = "stranger";
     public const string Es256 = AlgorithmCodes.DigitalSignature.EcdsaSha256;
 
+    /// <summary>
+    /// The audience of the Key Binding JWT the tests present.
+    /// </summary>
+    public const string Audience = "https://verifier.example";
+
+    /// <summary>
+    /// The nonce of the Key Binding JWT the tests present.
+    /// </summary>
+    public const string Nonce = "n-0S6_WzA2Mj";
+
     public static DateTimeOffset StartTime { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
     /// <summary>
@@ -55,6 +65,20 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         >();
         services.TryAddEnumerable(projection);
     }
+
+    /// <summary>
+    /// Creates what the verifier requires of the Key Binding JWT the tests present: <see cref="Audience"/>,
+    /// <see cref="Nonce"/>, <c>ES256</c> and a five-minute age.
+    /// </summary>
+    /// <returns>The requirement.</returns>
+    public static SdJwtKeyBindingRequirement CreateKeyBindingRequirement() =>
+        new()
+        {
+            Audience = Audience,
+            Nonce = Nonce,
+            ValidSignatureAlgorithms = [Es256],
+            MaxAge = TimeSpan.FromMinutes(5),
+        };
 
     public SdJwtTestHost(
         Action<SdJwtOptions>? configureOptions = null,
@@ -124,6 +148,41 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         Assert.NotNull(exported);
         return exported;
     }
+
+    /// <summary>
+    /// Creates the options the holder signs a Key Binding JWT with: its credentials, <see cref="Audience"/> and
+    /// <see cref="Nonce"/>.
+    /// </summary>
+    /// <returns>The options.</returns>
+    public SdJwtKeyBindingOptions CreateKeyBindingOptions() =>
+        new()
+        {
+            SigningCredentials = HolderCredentials,
+            Audience = Audience,
+            Nonce = Nonce,
+        };
+
+    /// <summary>
+    /// Presents an SD-JWT with every disclosure, and with a Key Binding JWT when asked.
+    /// </summary>
+    /// <param name="sdJwt">The issued SD-JWT.</param>
+    /// <param name="withKeyBinding"><c>true</c> to add a Key Binding JWT.</param>
+    /// <param name="cancellationToken">A token to cancel the presentation.</param>
+    /// <returns>The presentation.</returns>
+    public ValueTask<string> PresentAsync(
+        SelectiveDisclosureJwt sdJwt,
+        bool withKeyBinding,
+        CancellationToken cancellationToken
+    ) =>
+        Holder.CreatePresentationAsync(
+            new SdJwtPresentationOptions
+            {
+                SdJwt = sdJwt,
+                Disclosures = [.. sdJwt.Disclosures],
+                KeyBinding = withKeyBinding ? CreateKeyBindingOptions() : null,
+            },
+            cancellationToken
+        );
 
     /// <summary>
     /// The whole policy of the issuer-signed JWT: the issuer's key and <c>ES256</c>.

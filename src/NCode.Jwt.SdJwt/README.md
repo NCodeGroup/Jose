@@ -5,25 +5,33 @@
 <!-- /template:package-header -->
 
 Opt-in Selective Disclosure for JWTs (SD-JWT, RFC 9901) for NCode.Jose: issuance with salted claim digests and decoys,
-holder presentation with Key Binding JWTs, verification with recursive disclosure resolution, and the SD-JWT VC profile
-(`dc+sd-jwt`, `vct`, status) as data.
+holder presentation with Key Binding JWTs, verification with recursive disclosure resolution, and SD-JWT VC
+(draft-ietf-oauth-sd-jwt-vc-28): the profile (`dc+sd-jwt`, `vct`, `aka_vcts`, status) as data, the credential's types
+on the verification result, its `vct#integrity` checked against a Type Metadata document you supply, and the issuer's
+key from an `x5c` chain built to the trust anchors you name.
 
 ## Registration
 
 `builder.AddSdJwt()`, or `builder.AddSdJwt(options => …)` to configure `SdJwtOptions`, extends the
-`IServiceBuilder<JwtLibrary>` that `AddJwtLibrary()` returns. It registers `ISdJwtIssuer`, `ISdJwtHolder` and
-`ISdJwtVerifier`, the `sha-256`, `sha-384` and `sha-512` digest algorithms and the `jwk` confirmation-key resolver, with
-options validated when the host starts. It is safe to call more than once.
+`IServiceBuilder<JwtLibrary>` that `AddJwtLibrary()` returns. It registers `ISdJwtIssuer`, `ISdJwtHolder`,
+`ISdJwtVerifier` and `IX509ChainKeyResolver`, the `sha-256`, `sha-384` and `sha-512` digest algorithms and the `jwk`
+confirmation-key resolver, with options validated when the host starts. It is safe to call more than once.
 
 ## Related Packages
 
 - `NCode.Jwt` is the JWT library whose validator the verifier runs over.
 - `NCode.Jose` signs and verifies the issuer-signed JWT and the Key Binding JWT.
+- `NCode.Jose.Discovery` resolves an SD-JWT VC issuer's keys from its JWT VC Issuer Metadata, through
+  `UseProviderMetadataSources` on the issuer-signed JWT's parameters; this package doesn't reference it.
 
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1405](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
   selective disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator.
+- [ADR-1652](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md)
+  and
+  [ADR-1653](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1653-sd-jwt-vc-type-metadata-is-neither-fetched-nor-applied-and-vct-integrity-is-checked-against-a-document-only-the-caller-supplies.md):
+  an SD-JWT VC issuer's key, and the credential's type and its integrity.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

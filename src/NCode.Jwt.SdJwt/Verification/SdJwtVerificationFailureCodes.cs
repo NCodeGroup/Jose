@@ -125,4 +125,26 @@ public static class SdJwtVerificationFailureCodes
     /// The Key Binding JWT's <c>iat</c> claim is missing, malformed, in the future or older than the maximum age.
     /// </summary>
     public const string KeyBindingNotFresh = "key_binding_not_fresh";
+
+    /// <summary>
+    /// The <c>aka_vcts</c> claim of an SD-JWT VC is not a non-empty array of non-empty strings, or holds the value of
+    /// its <c>vct</c> claim.
+    /// </summary>
+    // See ADR-1653 decision 2.
+    public const string InvalidCredentialType = "invalid_credential_type";
+
+    /// <summary>
+    /// The <c>vct#integrity</c> claim of an SD-JWT VC is not a string of one or more hash expressions, each an
+    /// algorithm, a dash and a base64 digest, with optional options, separated by spaces.
+    /// </summary>
+    // See ADR-1653 decision 3.
+    public const string InvalidVctIntegrity = "invalid_vct_integrity";
+
+    /// <summary>
+    /// The Type Metadata document the verifier was given doesn't match the <c>vct#integrity</c> claim of an SD-JWT VC:
+    /// no digest of the strongest of <c>sha512</c>, <c>sha384</c> and <c>sha256</c> it names is the document's, or it
+    /// names none of them.
+    /// </summary>
+    // See ADR-1653 decision 4.
+    public const string VctIntegrityMismatch = "vct_integrity_mismatch";
 }

@@ -26,4 +26,12 @@ public static class ProviderMetadataKinds
     /// the issuer's host and its path.
     /// </summary>
     public const string OAuthAuthorizationServer = "oauth-authorization-server";
+
+    /// <summary>
+    /// The JWT VC Issuer Metadata of an SD-JWT VC issuer, at <c>/.well-known/jwt-vc-issuer</c> inserted between the
+    /// issuer's host and its path, which holds the issuer's keys in exactly one of <c>jwks_uri</c> and <c>jwks</c>
+    /// (draft-ietf-oauth-sd-jwt-vc-28 §4).
+    /// </summary>
+    // See ADR-1652 decisions 1 and 2.
+    public const string JwtVcIssuer = "jwt-vc-issuer";
 }

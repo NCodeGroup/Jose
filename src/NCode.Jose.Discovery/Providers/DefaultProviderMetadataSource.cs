@@ -15,12 +15,14 @@ namespace NCode.Jose.Discovery.Providers;
 
 /// <summary>
 /// Provides the metadata of one configured issuer from a cached copy, and the public keys of the key set its
-/// <c>jwks_uri</c> names. The source refreshes the metadata when it expires, at most once per refresh cooldown, shares
-/// one fetch among the callers that wait for it, and lets a stale copy answer when a refresh fails.
+/// <c>jwks_uri</c> names or, for JWT VC Issuer Metadata, of its <c>jwks</c>. The source refreshes the metadata when it
+/// expires, at most once per refresh cooldown, shares one fetch among the callers that wait for it, and lets a stale
+/// copy answer when a refresh fails.
 /// </summary>
 /// <param name="sourceOptions">The options of this source: its issuer, kind, address and private network.</param>
 /// <param name="fetcher">The fetcher that gets and checks the document.</param>
 /// <param name="keySetSourceFactory">The factory of the key set source of the <c>jwks_uri</c> the metadata names.</param>
+/// <param name="keySetReader">The reader that screens and imports the keys of a <c>jwks</c> the metadata holds.</param>
 /// <param name="options">The discovery options that hold the cooldown and the stale lifetime.</param>
 /// <param name="timeProvider">The clock that decides when the copy expires.</param>
 /// <param name="logger">The logger of the source.</param>
@@ -30,6 +32,7 @@ internal class DefaultProviderMetadataSource(
     ProviderMetadataSourceOptions sourceOptions,
     DocumentFetcher fetcher,
     JsonWebKeySetSourceFactory keySetSourceFactory,
+    JsonWebKeySetReader keySetReader,
     IOptions<DiscoveryOptions> options,
     TimeProvider timeProvider,
     ILogger<DefaultProviderMetadataSource> logger,
@@ -64,6 +67,11 @@ internal class DefaultProviderMetadataSource(
     /// Gets the factory of the key set source of the <c>jwks_uri</c> the metadata names.
     /// </summary>
     private JsonWebKeySetSourceFactory KeySetSourceFactory { get; } = keySetSourceFactory;
+
+    /// <summary>
+    /// Gets the reader that screens and imports the keys of a <c>jwks</c> the metadata holds.
+    /// </summary>
+    private JsonWebKeySetReader KeySetReader { get; } = keySetReader;
 
     /// <summary>
     /// Gets the discovery options that hold the cooldown and the stale lifetime.
@@ -213,7 +221,14 @@ internal class DefaultProviderMetadataSource(
     )
     {
         var address = RequireAddress();
-        var metadata = await GetMetadataAsync(cancellationToken);
+        var metadata = await GetMetadataAsync(cancellationToken).ConfigureAwait(false);
+
+        // A JWT VC Issuer Metadata document's jwks is the key set, kept with its document. See ADR-1652 decision 2.
+        if (metadata.Jwks is { } jwks)
+        {
+            return jwks;
+        }
+
         if (metadata.JwksUri is not { } jwksUri)
         {
             var redacted = DiscoveryAddress.Redact(address);
@@ -343,7 +358,13 @@ internal class DefaultProviderMetadataSource(
             }
             else
             {
-                var metadata = ProviderMetadataReader.Read(fetched.Document, address, Issuer);
+                var metadata = ProviderMetadataReader.Read(
+                    fetched.Document,
+                    address,
+                    Issuer,
+                    SourceOptions.Kind,
+                    KeySetReader
+                );
                 next = new CachedMetadata(metadata, expiresAt, fetched.ETag);
             }
 

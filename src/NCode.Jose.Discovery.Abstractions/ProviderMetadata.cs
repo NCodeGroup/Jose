@@ -4,6 +4,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using JetBrains.Annotations;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Discovery;
 
@@ -29,6 +30,14 @@ public sealed class ProviderMetadata
     /// Gets the <c>jwks_uri</c> member, or <see langword="null"/> when the document omits it.
     /// </summary>
     public Uri? JwksUri { get; init; }
+
+    /// <summary>
+    /// Gets the importable public keys of the <c>jwks</c> member that a document of the kind
+    /// <see cref="ProviderMetadataKinds.JwtVcIssuer"/> holds in place of <c>jwks_uri</c>, or <see langword="null"/>
+    /// when the document omits it or is of another kind.
+    /// </summary>
+    // See ADR-1652 decision 2.
+    public IReadOnlyCollection<SecretKey>? Jwks { get; init; }
 
     /// <summary>
     /// Gets the <c>authorization_endpoint</c> member, or <see langword="null"/> when the document omits it.

@@ -222,6 +222,31 @@ public sealed class StatusListTokenProfileExtensionsTests
     }
 
     [Fact]
+    public void ValidateStatusListToken_WhenTheCallbackIsGivenAndTheIssuersAreNull_ThrowsArgumentNullException()
+    {
+        var parameters = ProfileTestParameters.Create();
+        IEnumerable<string> validIssuers = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(static _ => { }, validIssuers)
+        );
+
+        Assert.Equal("validIssuers", exception.ParamName);
+    }
+
+    [Fact]
+    public void ValidateStatusListToken_WhenTheCallbackIsGivenAndTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateStatusListToken(static _ => { }, Issuer)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
     public async Task ValidateStatusListToken_WhenTheTokenComesFromTheBuilder_IsValid()
     {
         var list = new TokenStatusList(1, 16);

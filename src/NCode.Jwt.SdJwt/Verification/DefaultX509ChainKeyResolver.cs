@@ -41,8 +41,14 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     /// </summary>
     private const int UriTagNumber = 6;
 
+    /// <summary>
+    /// Gets the factory that builds the key of the end-entity certificate.
+    /// </summary>
     private ISecretKeyFactory KeyFactory { get; } = keyFactory;
 
+    /// <summary>
+    /// Gets the clock that gives the time the chain is built at.
+    /// </summary>
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <inheritdoc />
@@ -58,13 +64,14 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
         ArgumentNullException.ThrowIfNull(trustAnchors);
         ArgumentNullException.ThrowIfNull(propertyBag);
 
-        var encodedCertificates = ReadChain(token.Header);
-        var certificates = new List<X509Certificate2>(encodedCertificates.Count);
+        var chain = ReadChain(token.Header);
+        var count = chain.GetArrayLength();
+        var certificates = new List<X509Certificate2>(count);
         try
         {
-            foreach (var der in encodedCertificates)
+            foreach (var element in chain.EnumerateArray())
             {
-                var certificate = LoadCertificate(der);
+                var certificate = LoadCertificate(element);
                 certificates.Add(certificate);
             }
 
@@ -89,10 +96,10 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     /// Reads the <c>x5c</c> header parameter of a token.
     /// </summary>
     /// <param name="header">The token's header.</param>
-    /// <returns>The DER of each certificate, the end-entity certificate first.</returns>
+    /// <returns>The <c>x5c</c> array, of one to ten elements, the end-entity certificate first.</returns>
     /// <exception cref="JwtValidationException">The header has no <c>x5c</c>, or it is not an array of one to ten
-    /// non-empty base64 strings.</exception>
-    private static List<byte[]> ReadChain(JsonElement header)
+    /// elements.</exception>
+    private static JsonElement ReadChain(JsonElement header)
     {
         if (
             header.ValueKind != JsonValueKind.Object
@@ -114,33 +121,33 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
                 "The 'x5c' header parameter must carry between one and ten certificates."
             );
 
-        var certificates = new List<byte[]>(length);
-        foreach (var element in chain.EnumerateArray())
-        {
-            var text = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
-            if (
-                string.IsNullOrEmpty(text)
-                || !BinaryTextEncoding.IsValid(text, BinaryTextFormat.Base64)
-            )
-                throw CreateFailure(
-                    "A certificate of the 'x5c' header parameter is not a base64 string."
-                );
-
-            var der = BinaryTextEncoding.DecodeToArray(text, BinaryTextFormat.Base64);
-            certificates.Add(der);
-        }
-
-        return certificates;
+        return chain;
     }
 
     /// <summary>
-    /// Loads one DER certificate of the <c>x5c</c> header parameter.
+    /// Loads one certificate of the <c>x5c</c> header parameter from its base64 DER.
     /// </summary>
-    /// <param name="der">The DER certificate.</param>
+    /// <param name="element">The element of the <c>x5c</c> array.</param>
     /// <returns>The certificate.</returns>
-    /// <exception cref="JwtValidationException">The bytes are not a DER certificate.</exception>
-    private static X509Certificate2 LoadCertificate(byte[] der)
+    /// <exception cref="JwtValidationException">The element is not a base64 string, or its bytes are not a DER
+    /// certificate.</exception>
+    private static X509Certificate2 LoadCertificate(JsonElement element)
     {
+        var text = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+        if (
+            string.IsNullOrEmpty(text) || !BinaryTextEncoding.IsValid(text, BinaryTextFormat.Base64)
+        )
+            throw CreateFailure(
+                "A certificate of the 'x5c' header parameter is not a base64 string."
+            );
+
+        // A certificate holds no secret, so its buffer isn't sensitive.
+        using var lease = BinaryTextEncoding.RentDecoded(
+            text,
+            BinaryTextFormat.Base64,
+            isSensitive: false,
+            out Span<byte> der
+        );
         try
         {
             return X509CertificateLoader.LoadCertificate(der);

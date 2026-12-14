@@ -83,6 +83,21 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     private JwtAuthenticationOptionsValidator CreateValidator() =>
         new(Services.GetRequiredService<IAlgorithmCollectionProvider>());
 
+    /// <summary>
+    /// Lists the codes of the registered algorithms of a type, ordered ordinally and separated by commas, as a failure
+    /// names them.
+    /// </summary>
+    /// <param name="algorithmType">The type of the algorithms to list.</param>
+    /// <returns>The codes.</returns>
+    private string ListRegisteredAlgorithms(AlgorithmType algorithmType) =>
+        string.Join(
+            ", ",
+            Algorithms
+                .Where(algorithm => algorithm.Type == algorithmType)
+                .Select(static algorithm => algorithm.Code)
+                .Order(StringComparer.Ordinal)
+        );
+
     #region Validate Tests
 
     [Fact]
@@ -341,7 +356,25 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
         Assert.Equal(
-            "The JWT authentication scheme 'Bearer' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms.",
+            $"The JWT authentication scheme 'Bearer' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms, which are [{ListRegisteredAlgorithms(AlgorithmType.DigitalSignature)}].",
+            failure
+        );
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Validate_WhenASignatureAlgorithmIsNullOrEmpty_FailsNamingTheList(string? algorithm)
+    {
+        var options = CreateStatedOptions();
+        options.ValidationParameters.ValidSignatureAlgorithms = ["HS256", algorithm!];
+
+        var result = CreateValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            "The JWT authentication scheme 'Bearer' states a null or empty signature algorithm in ValidationParameters.ValidSignatureAlgorithms: remove it.",
             failure
         );
     }
@@ -360,15 +393,25 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(nameof(JwtValidationParameters.ValidKeyManagementAlgorithms), "key management")]
+    [InlineData(
+        nameof(JwtValidationParameters.ValidKeyManagementAlgorithms),
+        "key management",
+        AlgorithmType.KeyManagement
+    )]
     [InlineData(
         nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
-        "content encryption"
+        "content encryption",
+        AlgorithmType.AuthenticatedEncryption
     )]
-    [InlineData(nameof(JwtValidationParameters.ValidCompressionAlgorithms), "compression")]
+    [InlineData(
+        nameof(JwtValidationParameters.ValidCompressionAlgorithms),
+        "compression",
+        AlgorithmType.Compression
+    )]
     public void Validate_WhenAnEncryptionAlgorithmIsNotRegistered_FailsNamingIt(
         string listName,
-        string algorithmKind
+        string algorithmKind,
+        AlgorithmType algorithmType
     )
     {
         var options = CreateStatedOptions();
@@ -390,7 +433,43 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
         Assert.Equal(
-            $"The JWT authentication scheme 'Bearer' states the {algorithmKind} algorithm 'XYZ', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms.",
+            $"The JWT authentication scheme 'Bearer' states the {algorithmKind} algorithm 'XYZ', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms, which are [{ListRegisteredAlgorithms(algorithmType)}].",
+            failure
+        );
+    }
+
+    [Theory]
+    [InlineData(nameof(JwtValidationParameters.ValidKeyManagementAlgorithms), "key management")]
+    [InlineData(
+        nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
+        "content encryption"
+    )]
+    [InlineData(nameof(JwtValidationParameters.ValidCompressionAlgorithms), "compression")]
+    public void Validate_WhenAnEncryptionAlgorithmIsNull_FailsNamingTheList(
+        string listName,
+        string algorithmKind
+    )
+    {
+        var options = CreateStatedOptions();
+        switch (listName)
+        {
+            case nameof(JwtValidationParameters.ValidKeyManagementAlgorithms):
+                options.ValidationParameters.ValidKeyManagementAlgorithms = ["RSA-OAEP-256", null!];
+                break;
+            case nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms):
+                options.ValidationParameters.ValidContentEncryptionAlgorithms = ["A256GCM", null!];
+                break;
+            default:
+                options.ValidationParameters.ValidCompressionAlgorithms = ["DEF", null!];
+                break;
+        }
+
+        var result = CreateValidator().Validate("Bearer", options);
+
+        Assert.NotNull(result.Failures);
+        var failure = Assert.Single(result.Failures);
+        Assert.Equal(
+            $"The JWT authentication scheme 'Bearer' states a null or empty {algorithmKind} algorithm in ValidationParameters.{listName}: remove it.",
             failure
         );
     }

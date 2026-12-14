@@ -165,9 +165,10 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Equal(
-            "The DPoP authentication scheme 'DPoP' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms.",
-            failure
+        Assert.StartsWith(
+            "The DPoP authentication scheme 'DPoP' states the signature algorithm 'HS265', which is not registered: set ValidationParameters.ValidSignatureAlgorithms to registered signature algorithms, which are [",
+            failure,
+            StringComparison.Ordinal
         );
     }
 

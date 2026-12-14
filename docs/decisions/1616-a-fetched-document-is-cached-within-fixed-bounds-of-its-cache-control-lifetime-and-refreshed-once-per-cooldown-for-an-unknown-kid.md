@@ -1,6 +1,6 @@
 # 1616. A fetched document is cached within fixed bounds of its Cache-Control lifetime and refreshed once per cooldown for an unknown kid
 
-- **Status:** Accepted (amended by 1665, 1676)
+- **Status:** Accepted (amended by 1665, 1676, 1679)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

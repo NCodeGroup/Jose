@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose;
 using NCode.Jwt.Claims;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
 using NCode.Jwt.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Registration;
@@ -50,6 +51,10 @@ public static class DefaultRegistration
                 DefaultClaimsIdentityFactory
             >();
             serviceCollection.TryAddSingleton<IJwtValidator, DefaultJwtValidator>();
+            serviceCollection.TryAddSingleton<
+                IJwtStatusListTokenReader,
+                DefaultJwtStatusListTokenReader
+            >();
 
             var claimValueHandler = ServiceDescriptor.Singleton<
                 IJwtValidationHandler,

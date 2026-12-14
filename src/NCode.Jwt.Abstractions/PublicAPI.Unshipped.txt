@@ -72,6 +72,8 @@ NCode.Jwt.Profiles.IdTokenProfileExtensions
 NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIdToken(string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateIdTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIdToken(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.IJwtStatusListTokenReader
+NCode.Jwt.Profiles.IJwtStatusListTokenReader.ReadAsync(string! token, string! uri, NCode.Jwt.Validation.JwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
 NCode.Jwt.Profiles.IntrospectionResponseBuilder
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!

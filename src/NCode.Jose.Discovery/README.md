@@ -4,12 +4,14 @@
 [![CI](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FJose%2Fmain%2Fsrc%2FNCode.Jose.Discovery%2FNCode.Jose.Discovery.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Jose.Discovery#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-jose.ncode.io-512BD4)](https://jose.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Jose)](https://github.com/NCodeGroup/Jose/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-Remote JSON Web Key Sets and provider metadata for NCode.Jose: a source fetches a `jwks_uri` over HTTPS, caches its
-public keys, refreshes when a token names a key it lacks, and gives the JWT validator its keys; a provider metadata
-source reads an issuer's OAuth 2.0, OpenID Connect or JWT VC Issuer metadata and resolves a token's keys from the
-`jwks_uri`, or the `jwks` JWT VC Issuer Metadata holds, of the issuer it names. A fetch refuses `http`, every redirect,
-a link-local address, a loopback or private address unless the source allows the private network, an oversized body
-and a body that is not the document it asks for.
+Remote JSON Web Key Sets, provider metadata and Token Status Lists for NCode.Jose: a source fetches a `jwks_uri` over
+HTTPS, caches its public keys, refreshes when a token names a key it lacks, and gives the JWT validator its keys; a
+provider metadata source reads an issuer's OAuth 2.0, OpenID Connect or JWT VC Issuer metadata and resolves a token's
+keys from the `jwks_uri`, or the `jwks` JWT VC Issuer Metadata holds, of the issuer it names; and the status list token
+resolver fetches the status list token a JWT or CWT names in its `status` claim and keeps it for its `ttl`, never past
+its `exp`. A fetch refuses `http`, a link-local address, a loopback or private address unless a key set or metadata
+source allows the private network, an oversized body and a body that is not the document it asks for; a key set or
+metadata fetch follows no redirect, and a status list fetch follows a few, each to an address it vets again.
 
 ## Registration
 
@@ -67,6 +69,40 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES25
 ```
 <!-- endSnippet -->
 
+## Checking a token's status
+
+`AddStatusListTokenResolver()` registers an `IStatusListTokenResolver` that fetches each status list token
+`ValidateTokenStatus` or `CwtTokenStatusCheck` asks for through the `NCode.Jose.Discovery.StatusList` client,
+follows at most `MaxRedirects` redirects, 3 by default, and keeps each token for its `ttl`, else until its `exp`,
+between 1 minute and 1 hour and never past its `exp`. Once a token is no longer fresh, a failed refresh fails the
+check with `status_list_unavailable`, unless `StaleLifetime` lets the last good token answer.
+
+<!-- snippet: DiscoveryStatusListRegistration -->
+```cs
+jose.AddDiscoveryLibrary()
+    .AddJsonWebKeySetSource("issuer", options =>
+        options.Address = "https://issuer.example/.well-known/jwks.json"
+    )
+    .AddStatusListTokenResolver(options => options.MaxRedirects = 1);
+```
+<!-- endSnippet -->
+
+Each check still verifies the list token it gets, under the parameters you pass for list tokens.
+
+<!-- snippet: DiscoveryStatusListValidation -->
+```cs
+var source = provider.GetRequiredKeyedService<IJsonWebKeySetSource>("issuer");
+var resolver = provider.GetRequiredService<IStatusListTokenResolver>();
+var listParameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+    .UseJsonWebKeySetSource(source)
+    .ValidateStatusListToken("https://issuer.example");
+var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+    .UseJsonWebKeySetSource(source)
+    .ValidateIssuer("https://issuer.example")
+    .ValidateTokenStatus(resolver, listParameters);
+```
+<!-- endSnippet -->
+
 ## Related Packages
 
 - `NCode.Jose.Discovery.Abstractions` holds the contracts this package implements.
@@ -82,5 +118,7 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES25
   provider metadata, used only when its issuer is the one configured, and keys by issuer.
 - [ADR-1652](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md):
   JWT VC Issuer Metadata, whose keys are its `jwks` or its `jwks_uri`.
+- [ADR-1676](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md):
+  the status list token resolver, its redirects and its cache.
 - NCode.Jose is pre-release: its API changes without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

@@ -208,6 +208,27 @@ public class DefaultRemoteKeyProverTests : BaseTests
 
     private static byte[] ExportMlKemPublicKey(MLKem key) => key.ExportSubjectPublicKeyInfo();
 
+    private static byte[] ExportSlhDsaPublicKey(SlhDsa key) => key.ExportSubjectPublicKeyInfo();
+
+    private void SetupSignSlhDsa(SlhDsa signer) =>
+        Provider
+            .Setup(x =>
+                x.SignAsync(
+                    It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
+                    It.IsAny<Memory<byte>>(),
+                    CancellationToken.None
+                )
+            )
+            .Returns(
+                (RemoteSignatureRequest request, Memory<byte> destination, CancellationToken _) =>
+                {
+                    var bytes = signer.SignData(request.Data.ToArray());
+                    bytes.CopyTo(destination);
+                    return ValueTask.FromResult(bytes.Length);
+                }
+            )
+            .Verifiable(Times.Once());
+
     // The row has the service sign the message representative μ, so the request carries μ.
     private void SetupSignMessageRepresentative(MLDsa signer) =>
         Provider
@@ -470,6 +491,34 @@ public class DefaultRemoteKeyProverTests : BaseTests
             await Prover.ProveAsync(remoteKey, CancellationToken.None)
         );
     }
+
+    // .NET's SlhDsa type is [Experimental] (SYSLIB5006), but FIPS 205 fixes the algorithm.
+#pragma warning disable SYSLIB5006
+    [PlatformFact("SLH-DSA")]
+    public async Task ProveAsync_WhenTheServiceSignsSlhDsaWithTheKey_Completes()
+    {
+        using var held = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        SetupSignSlhDsa(held);
+        var remoteKey = CreateRemoteSlhDsaKey(ExportSlhDsaPublicKey(held));
+
+        await Prover.ProveAsync(remoteKey, CancellationToken.None);
+    }
+
+    [PlatformFact("SLH-DSA")]
+    public async Task ProveAsync_WhenTheServiceSignsSlhDsaWithAnotherKey_ThrowsRefused()
+    {
+        using var held = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        using var other = SlhDsa.GenerateKey(SlhDsaAlgorithm.SlhDsaSha2_128s);
+        SetupSignSlhDsa(other);
+        var remoteKey = CreateRemoteSlhDsaKey(ExportSlhDsaPublicKey(held));
+
+        var exception = await Assert.ThrowsAsync<RemoteKeyRefusedException>(async () =>
+            await Prover.ProveAsync(remoteKey, CancellationToken.None)
+        );
+
+        Assert.Contains("does not sign with the private half", exception.Message);
+    }
+#pragma warning restore SYSLIB5006
 
     [Fact]
     public async Task ProveAsync_WhenTheServiceDecryptsWithTheKey_Completes()

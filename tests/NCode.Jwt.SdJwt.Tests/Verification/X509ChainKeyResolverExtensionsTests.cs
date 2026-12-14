@@ -182,5 +182,30 @@ public sealed class X509ChainKeyResolverExtensionsTests : BaseTests
         Assert.Equal("resolver", exception.ParamName);
     }
 
+    [Fact]
+    public void UseX509CertificateChain_NullAnchors_Throws()
+    {
+        var resolver = CreateStrictMock<IX509ChainKeyResolver>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new JwtValidationParameters().UseX509CertificateChain(resolver.Object, null!)
+        );
+
+        Assert.Equal("trustAnchors", exception.ParamName);
+    }
+
+    [Fact]
+    public void UseX509CertificateChain_NullParameters_Throws()
+    {
+        var resolver = CreateStrictMock<IX509ChainKeyResolver>();
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.UseX509CertificateChain(resolver.Object, [Certificates.Root])
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     #endregion
 }

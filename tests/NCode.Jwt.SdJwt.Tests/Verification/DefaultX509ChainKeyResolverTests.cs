@@ -4,6 +4,7 @@
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Verification;
@@ -85,7 +86,75 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
         return Host.JoseSerializer.Parse(jwt);
     }
 
+    /// <summary>
+    /// Signs an empty payload with the issuer's key and an <c>x5c</c> header parameter of the given length: the
+    /// end-entity certificate, then the intermediate certificate as many times as the length asks, so that the chain
+    /// builds to the root whatever the length, and parses it.
+    /// </summary>
+    /// <param name="length">The number of certificates of <c>x5c</c>, at least two.</param>
+    /// <param name="cancellationToken">A token to cancel the signing.</param>
+    /// <returns>The parsed JWT.</returns>
+    private ValueTask<JoseToken> SignWithChainOfLengthAsync(
+        int length,
+        CancellationToken cancellationToken
+    )
+    {
+        var leaf = BinaryTextEncoding.EncodeToString(
+            Certificates.Leaf.RawData,
+            BinaryTextFormat.Base64
+        );
+        var intermediate = BinaryTextEncoding.EncodeToString(
+            Certificates.Intermediate.RawData,
+            BinaryTextFormat.Base64
+        );
+        var chain = new List<string>(length) { leaf };
+        while (chain.Count < length)
+            chain.Add(intermediate);
+
+        var headers = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.X5c] = chain.ToArray(),
+        };
+        return SignWithHeadersAsync(headers, cancellationToken);
+    }
+
     #region ResolveAsync Tests
+
+    [Fact]
+    public async Task ResolveAsync_TenCertificates_ReturnsTheKeyOfTheLeaf()
+    {
+        var token = await SignWithChainOfLengthAsync(10, CancellationToken.None);
+
+        var keys = await CreateResolver()
+            .ResolveAsync(
+                token,
+                [Certificates.Root],
+                X509RevocationMode.NoCheck,
+                new PropertyBagDictionary(),
+                CancellationToken.None
+            );
+
+        Assert.Single(keys);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ElevenCertificates_ThrowsInvalidCertificate()
+    {
+        var token = await SignWithChainOfLengthAsync(11, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<JwtValidationException>(async () =>
+            await CreateResolver()
+                .ResolveAsync(
+                    token,
+                    [Certificates.Root],
+                    X509RevocationMode.NoCheck,
+                    new PropertyBagDictionary(),
+                    CancellationToken.None
+                )
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidCertificate, exception.FailureCode);
+    }
 
     [Fact]
     public async Task ResolveAsync_ChainToTheAnchor_ReturnsTheKeyOfTheLeaf()
@@ -243,6 +312,44 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
         );
 
         Assert.Equal("token", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_NullTrustAnchors_ThrowsArgumentNullException()
+    {
+        var token = await SignWithChainAsync(Certificates.Leaf, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await CreateResolver()
+                .ResolveAsync(
+                    token,
+                    null!,
+                    X509RevocationMode.NoCheck,
+                    new PropertyBagDictionary(),
+                    CancellationToken.None
+                )
+        );
+
+        Assert.Equal("trustAnchors", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_NullPropertyBag_ThrowsArgumentNullException()
+    {
+        var token = await SignWithChainAsync(Certificates.Leaf, CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await CreateResolver()
+                .ResolveAsync(
+                    token,
+                    [Certificates.Root],
+                    X509RevocationMode.NoCheck,
+                    null!,
+                    CancellationToken.None
+                )
+        );
+
+        Assert.Equal("propertyBag", exception.ParamName);
     }
 
     #endregion

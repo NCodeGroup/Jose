@@ -32,15 +32,6 @@ public sealed class SdJwtVcVerificationTests : BaseTests
     private static byte[] OtherDocument { get; } =
         SecureEncoding.UTF8.GetBytes("""{"vct":"https://credentials.example/other"}""");
 
-    private SdJwtTestHost Host { get; } = new();
-
-    /// <inheritdoc />
-    protected override async ValueTask DisposeAsyncCore()
-    {
-        await Host.DisposeAsync();
-        await base.DisposeAsyncCore();
-    }
-
     /// <summary>
     /// Writes the <c>sha256</c> hash expression of a document.
     /// </summary>
@@ -50,6 +41,15 @@ public sealed class SdJwtVcVerificationTests : BaseTests
     {
         var hash = SHA256.HashData(document);
         return "sha256-" + BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64);
+    }
+
+    private SdJwtTestHost Host { get; } = new();
+
+    /// <inheritdoc />
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await Host.DisposeAsync();
+        await base.DisposeAsyncCore();
     }
 
     /// <summary>

@@ -17,18 +17,6 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
 {
     private const string CredentialType = "https://credentials.example/identity";
 
-    private SdJwtTestHost Host { get; } = new();
-
-    private SdJwtTestCertificates Certificates { get; } = new();
-
-    /// <inheritdoc />
-    protected override async ValueTask DisposeAsyncCore()
-    {
-        Certificates.Dispose();
-        await Host.DisposeAsync();
-        await base.DisposeAsyncCore();
-    }
-
     /// <summary>
     /// Writes the claims of an SD-JWT VC: its six non-disclosable claims, and <c>given_name</c>.
     /// </summary>
@@ -67,6 +55,18 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
         var segment = jwt[..jwt.IndexOf('.', StringComparison.Ordinal)];
         var bytes = BinaryTextEncoding.DecodeToArray(segment, BinaryTextFormat.Base64UrlStrict);
         return JsonElement.Parse(SecureEncoding.UTF8.GetString(bytes));
+    }
+
+    private SdJwtTestHost Host { get; } = new();
+
+    private SdJwtTestCertificates Certificates { get; } = new();
+
+    /// <inheritdoc />
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        Certificates.Dispose();
+        await Host.DisposeAsync();
+        await base.DisposeAsyncCore();
     }
 
     /// <summary>

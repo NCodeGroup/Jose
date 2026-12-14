@@ -256,7 +256,7 @@ public sealed class SecurityEventTokenBuilderTests
     #region Build Tests
 
     [Fact]
-    public async Task Build_WhenCalled_SetsTheSecurityEventTypeAndLeavesTheLifetimeToTheCaller()
+    public async Task Build_WhenCalled_SetsTheSecurityEventType()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);
@@ -271,10 +271,78 @@ public sealed class SecurityEventTokenBuilderTests
         var parameters = builder.Build();
 
         Assert.Equal("secevent+jwt", parameters.TokenType);
-        Assert.False(parameters.EnsureTokenLifetime);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheIssuer()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        );
+
+        var parameters = builder.Build();
+
         Assert.Equal(Issuer, parameters.Issuer);
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheAudience()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        );
+
+        var parameters = builder.Build();
+
         Assert.Equal(Audience, Assert.Single(parameters.Audience));
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsTheIssueTime()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        );
+
+        var parameters = builder.Build();
+
         Assert.Equal(UtcNow, parameters.IssuedAt);
+    }
+
+    [Fact]
+    public async Task Build_WhenNoExpirationIsSet_WritesNoLifetimeClaims()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        );
+
+        var parameters = builder.Build();
+
+        Assert.False(parameters.EnsureTokenLifetime);
         Assert.Null(parameters.NotBefore);
         Assert.Null(parameters.Expires);
     }
@@ -361,7 +429,9 @@ public sealed class SecurityEventTokenBuilderTests
             TokenId = "",
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The token identifier is empty.", exception.Message);
     }
 
     [Fact]
@@ -400,12 +470,8 @@ public sealed class SecurityEventTokenBuilderTests
         Assert.Equal("email", subjectIdentifier["format"]);
     }
 
-    [Theory]
-    [InlineData("subject")]
-    [InlineData("transaction")]
-    public async Task Build_WhenTheSubjectOrTransactionIdentifierIsEmpty_ThrowsInvalidOperationException(
-        string which
-    )
+    [Fact]
+    public async Task Build_WhenTheSubjectIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);
@@ -417,11 +483,33 @@ public sealed class SecurityEventTokenBuilderTests
             CreateEvents()
         )
         {
-            Subject = which == "subject" ? "" : null,
-            TransactionId = which == "transaction" ? "" : null,
+            Subject = "",
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The subject is empty.", exception.Message);
+    }
+
+    [Fact]
+    public async Task Build_WhenTheTransactionIdentifierIsEmpty_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            UtcNow,
+            CreateEvents()
+        )
+        {
+            TransactionId = "",
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The transaction identifier is empty.", exception.Message);
     }
 
     [Fact]
@@ -522,7 +610,9 @@ public sealed class SecurityEventTokenBuilderTests
             Expires = UtcNow,
         };
 
-        Assert.Throws<InvalidOperationException>(() => builder.Build());
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The token must expire after it is issued.", exception.Message);
     }
 
     [Fact]
@@ -607,7 +697,7 @@ public sealed class SecurityEventTokenBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenEncodedAndValidated_IsValidAndReadsTheEventByItsType()
+    public async Task Build_WhenEncodedAndValidated_IsValidAndReadsBackTheClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var key = provider

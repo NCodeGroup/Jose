@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
@@ -9,8 +8,6 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -75,12 +72,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(64)
-            );
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
         var encodingParameters = new JwtEncodingParameters
@@ -118,7 +110,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         var expires = UtcNow.AddMinutes(5).ToUnixTimeSeconds();
         var headerJson = """{"alg":"none"}""";
         var payloadJson =
-            $$"""{"iss":"https://accounts.example.com","aud":"s6BhdRkqt3","exp":{{expires}},"code":"abc"}""";
+            $$"""{"iss":"{{Issuer}}","aud":"{{ClientId}}","exp":{{expires}},"code":"abc"}""";
         var header = BinaryTextEncoding.EncodeToString(
             SecureEncoding.UTF8.GetBytes(headerJson),
             BinaryTextFormat.Base64UrlStrict
@@ -129,12 +121,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         );
 
         await using var provider = ValidationContexts.CreateProvider();
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(64)
-            );
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms =
@@ -151,33 +138,12 @@ public sealed class AuthorizationResponseProfileExtensionsTests
             .ValidateAsync($"{header}.{payload}.", validationParameters, cancellationToken);
     }
 
-    /// <summary>
-    /// Creates validation parameters that state the one signature algorithm the tests use.
-    /// </summary>
-    /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
-    private static JwtValidationParameters CreateParameters() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
-
-    /// <summary>
-    /// Finds the single <see cref="ClaimValueRequirement"/> of a claim.
-    /// </summary>
-    /// <param name="parameters">The parameters that hold the requirements.</param>
-    /// <param name="claimName">The name of the claim the requirement checks.</param>
-    /// <returns>The requirement.</returns>
-    private static ClaimValueRequirement GetClaimValueRequirement(
-        JwtValidationParameters parameters,
-        string claimName
-    ) =>
-        Assert.Single(parameters.Requirements.OfType<ClaimValueRequirement>(), requirement =>
-            requirement.ClaimName == claimName
-        );
-
     #region ValidateAuthorizationResponse Tests
 
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_AcceptsAnUntypedTokenOrTheJwtType()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
 
@@ -189,11 +155,14 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_RequiresTheServerAsIssuer()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
 
-        var issuer = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Iss);
+        var issuer = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Iss
+        );
         Assert.Equal([Issuer], issuer.ValidValues);
         Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, issuer.FailureCode);
     }
@@ -201,11 +170,14 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_RequiresTheClientAsTheSoleAudience()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
 
-        var audience = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Aud);
+        var audience = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Aud
+        );
         var trusted = Assert.Single(parameters.Requirements.OfType<TrustedAudienceRequirement>());
         Assert.Equal([ClientId], audience.ValidValues);
         Assert.Equal([ClientId], trusted.TrustedAudiences);
@@ -214,7 +186,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_RequiresAnExpirationWithNoMaximumLifetime()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
         parameters.ClockSkew = TimeSpan.FromMinutes(1);
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
@@ -229,7 +201,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_ChangesNoKeyOrAlgorithm()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
         var algorithms = parameters.ValidSignatureAlgorithms;
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
@@ -249,7 +221,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateAuthorizationResponse(issuer, clientId)
@@ -267,7 +239,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateAuthorizationResponse(issuer!, clientId!)

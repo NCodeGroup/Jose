@@ -22,12 +22,22 @@
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseDecryptionKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseValidationKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Jose.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>!>
+const NCode.Jwt.Profiles.AuthorizationParameterNames.Code = "code" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.Error = "error" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.ErrorDescription = "error_description" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.ErrorUri = "error_uri" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.RedirectUri = "redirect_uri" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.Request = "request" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.RequestUri = "request_uri" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.ResponseType = "response_type" -> string!
+const NCode.Jwt.Profiles.AuthorizationParameterNames.State = "state" -> string!
 const NCode.Jwt.Profiles.ClientAssertionTypes.JwtBearer = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer" -> string!
 const NCode.Jwt.Profiles.SecurityEventTypes.BackChannelLogout = "http://schemas.openid.net/event/backchannel-logout" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAccessTokenHash = "invalid_at_hash" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAcr = "invalid_acr" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAuthorizedParty = "invalid_authorized_party" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidAuthTime = "invalid_auth_time" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidClientId = "invalid_client_id" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidCodeHash = "invalid_c_hash" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidEvents = "invalid_events" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidNonce = "invalid_nonce" -> string!
@@ -83,6 +93,32 @@ NCode.Jwt.Profiles.AccessTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).G
 NCode.Jwt.Profiles.AccessTokenProfileExtensions
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAccessToken(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!)
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetAuthorizationParameter(string! parameterName) -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetCode() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetError() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetErrorDescription() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetErrorUri() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetRedirectUri() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetResponseType() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetState() -> string?
+NCode.Jwt.Profiles.AuthorizationParameterNames
+NCode.Jwt.Profiles.AuthorizationResponseBuilder
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.AuthorizationResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! clientId, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! responseParameters) -> void
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Lifetime.get -> System.TimeSpan
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.Lifetime.init -> void
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.ResponseParameters.get -> System.Collections.Frozen.FrozenDictionary<string!, object!>!
+NCode.Jwt.Profiles.AuthorizationResponseBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions
+NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
+NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAuthorizationResponse(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.ClientAssertionBuilder
 NCode.Jwt.Profiles.ClientAssertionBuilder.AuthorizationServerIssuer.get -> string!
 NCode.Jwt.Profiles.ClientAssertionBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
@@ -148,6 +184,24 @@ NCode.Jwt.Profiles.LogoutTokenProfileExtensions
 NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateLogoutToken(string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateLogoutTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateLogoutToken(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.RequestObjectBuilder
+NCode.Jwt.Profiles.RequestObjectBuilder.AuthorizationServerIssuer.get -> string!
+NCode.Jwt.Profiles.RequestObjectBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.RequestObjectBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.RequestObjectBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.RequestObjectBuilder.Lifetime.get -> System.TimeSpan
+NCode.Jwt.Profiles.RequestObjectBuilder.Lifetime.init -> void
+NCode.Jwt.Profiles.RequestObjectBuilder.RequestObjectBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! clientId, string! authorizationServerIssuer, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! requestParameters) -> void
+NCode.Jwt.Profiles.RequestObjectBuilder.RequestParameters.get -> System.Collections.Frozen.FrozenDictionary<string!, object!>!
+NCode.Jwt.Profiles.RequestObjectBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.RequestObjectBuilder.TokenId.get -> string?
+NCode.Jwt.Profiles.RequestObjectBuilder.TokenId.init -> void
+NCode.Jwt.Profiles.RequestObjectProfileExtensions
+NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
+NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer, System.Action<NCode.Jwt.Profiles.ValidateRequestObjectOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
@@ -231,6 +285,12 @@ NCode.Jwt.Profiles.ValidateLogoutTokenOptions.AllowUntypedToken.set -> void
 NCode.Jwt.Profiles.ValidateLogoutTokenOptions.TrustedAudiences.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.ValidateLogoutTokenOptions.TrustedAudiences.set -> void
 NCode.Jwt.Profiles.ValidateLogoutTokenOptions.ValidateLogoutTokenOptions() -> void
+NCode.Jwt.Profiles.ValidateRequestObjectOptions
+NCode.Jwt.Profiles.ValidateRequestObjectOptions.AllowUntypedToken.get -> bool
+NCode.Jwt.Profiles.ValidateRequestObjectOptions.AllowUntypedToken.set -> void
+NCode.Jwt.Profiles.ValidateRequestObjectOptions.MaxLifetime.get -> System.TimeSpan?
+NCode.Jwt.Profiles.ValidateRequestObjectOptions.MaxLifetime.set -> void
+NCode.Jwt.Profiles.ValidateRequestObjectOptions.ValidateRequestObjectOptions() -> void
 NCode.Jwt.Profiles.ValidateSecurityEventTokenOptions
 NCode.Jwt.Profiles.ValidateSecurityEventTokenOptions.RequiredEventTypes.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.ValidateSecurityEventTokenOptions.RequiredEventTypes.set -> void
@@ -359,6 +419,15 @@ override NCode.Jwt.Validation.TrustedAudienceRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.TrustedAudienceRequirement.ToString() -> string!
 static NCode.Jwt.Profiles.AccessTokenClaimExtensions.GetScopes(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Profiles.AccessTokenProfileExtensions.ValidateAccessToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetAuthorizationParameter(this NCode.Jwt.DecodedJwt! decodedJwt, string! parameterName) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetCode(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetError(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetErrorDescription(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetErrorUri(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetRedirectUri(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetResponseType(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.GetState(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
+static NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.ValidateAuthorizationResponse(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.ClientAssertionProfileExtensions.ValidateClientAssertion(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! clientId, string! authorizationServerIssuer, System.Action<NCode.Jwt.Profiles.ValidateClientAssertionOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.ClientAssertionProfileExtensions.ValidateClientAssertion(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.IdTokenProfileExtensions.ValidateIdToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateIdTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
@@ -367,6 +436,8 @@ static NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.ValidateIntrosp
 static NCode.Jwt.Profiles.LogoutTokenClaimExtensions.GetSessionId(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?
 static NCode.Jwt.Profiles.LogoutTokenProfileExtensions.ValidateLogoutToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateLogoutTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.LogoutTokenProfileExtensions.ValidateLogoutToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Profiles.RequestObjectProfileExtensions.ValidateRequestObject(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! clientId, string! authorizationServerIssuer, System.Action<NCode.Jwt.Profiles.ValidateRequestObjectOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Profiles.RequestObjectProfileExtensions.ValidateRequestObject(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions.GetSubjectIdentifier(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.Text.Json.JsonElement?
 static NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions.GetTimeOfEvent(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.DateTimeOffset?
 static NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions.GetTransactionId(this NCode.Jwt.DecodedJwt! decodedJwt) -> string?

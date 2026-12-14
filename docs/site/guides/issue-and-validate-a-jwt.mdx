@@ -57,6 +57,8 @@ A client assertion is created with one builder and validated with one call, as [
 
 A security event token or a logout token is issued with one builder and validated with one call, as [Issue and validate security event tokens](/guides/issue-and-validate-security-event-tokens/) shows.
 
+A request object or an authorization response is created with one builder and validated with one call, as [Secure authorization requests and responses](/guides/secure-authorization-requests-and-responses/) shows.
+
 ## Refuse a replayed token
 
 `ValidateTokenReplay()` accepts a token once. After every other requirement has succeeded, the validator adds a hash of the token's `iss` and `jti` to the registered `IReplayCache` and keeps it until the token's `exp` plus the largest lifetime clock skew and one second, so a second presentation fails with `token_replayed`:

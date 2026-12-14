@@ -1,14 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
@@ -41,19 +38,6 @@ public sealed class ClientAssertionProfileExtensionsTests
         };
 
     /// <summary>
-    /// Creates an HMAC key of 64 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(64)
-            );
-
-    /// <summary>
     /// Encodes and signs a token that carries exactly the given claims.
     /// </summary>
     /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
@@ -72,13 +56,16 @@ public sealed class ClientAssertionProfileExtensionsTests
         CancellationToken cancellationToken
     )
     {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
+            provider,
+            key,
+            signatureAlgorithm
+        );
         var encodingParameters = new JwtEncodingParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
-            SigningCredentials = new JoseSigningCredentials(key, algorithm),
+            SigningCredentials = credentials,
             ExtraPayloadClaims = claims,
         };
 
@@ -125,7 +112,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateKey(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var token = await IssueAsync(
             provider,
             key,
@@ -146,33 +133,12 @@ public sealed class ClientAssertionProfileExtensionsTests
             .ValidateAsync(token, validationParameters, cancellationToken);
     }
 
-    /// <summary>
-    /// Creates validation parameters that state the one signature algorithm the tests use.
-    /// </summary>
-    /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
-    private static JwtValidationParameters CreateParameters() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
-
-    /// <summary>
-    /// Finds the single <see cref="ClaimValueRequirement"/> of a claim.
-    /// </summary>
-    /// <param name="parameters">The parameters that hold the requirements.</param>
-    /// <param name="claimName">The name of the claim the requirement checks.</param>
-    /// <returns>The requirement.</returns>
-    private static ClaimValueRequirement GetClaimValueRequirement(
-        JwtValidationParameters parameters,
-        string claimName
-    ) =>
-        Assert.Single(parameters.Requirements.OfType<ClaimValueRequirement>(), requirement =>
-            requirement.ClaimName == claimName
-        );
-
     #region ValidateClientAssertion Tests
 
     [Fact]
     public void ValidateClientAssertion_WhenCalled_AcceptsTheClientAuthenticationTypeOrAnUntypedToken()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
 
@@ -190,7 +156,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenUntypedTokensAreNotAllowed_RequiresTheClientAuthenticationType()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer, static options =>
             options.AllowUntypedToken = false
@@ -204,7 +170,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenCalled_RequiresAnExpirationWithinTenMinutes()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
         parameters.ClockSkew = TimeSpan.FromMinutes(1);
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
@@ -218,7 +184,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenTheMaximumLifetimeIsSet_CapturesIt()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer, static options =>
             options.MaxLifetime = TimeSpan.FromMinutes(2)
@@ -231,12 +197,18 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenCalled_RequiresTheClientAsIssuerAndSubject()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
 
-        var issuer = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Iss);
-        var subject = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Sub);
+        var issuer = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Iss
+        );
+        var subject = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Sub
+        );
         Assert.Equal([ClientId], issuer.ValidValues);
         Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, issuer.FailureCode);
         Assert.Equal([ClientId], subject.ValidValues);
@@ -246,11 +218,14 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenCalled_RequiresTheServerIssuerAsTheSoleAudience()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
 
-        var audience = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Aud);
+        var audience = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Aud
+        );
         var trusted = Assert.Single(parameters.Requirements.OfType<TrustedAudienceRequirement>());
         Assert.Equal([ServerIssuer], audience.ValidValues);
         Assert.Equal([ServerIssuer], trusted.TrustedAudiences);
@@ -259,7 +234,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenCalled_AddsNoReplayRequirement()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
 
@@ -270,7 +245,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenCalled_ChangesNoKeyOrAlgorithm()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
         var algorithms = parameters.ValidSignatureAlgorithms;
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
@@ -290,7 +265,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateClientAssertion(clientId, authorizationServerIssuer)
@@ -308,7 +283,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateClientAssertion(clientId!, authorizationServerIssuer!)
@@ -332,7 +307,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateClientAssertion(ClientId, ServerIssuer, null!)
@@ -360,7 +335,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         int seconds
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateClientAssertion(ClientId, ServerIssuer, options =>
@@ -681,7 +656,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheCallerAddsTheReplayRequirement_RefusesTheSecondPresentation()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateKey(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var token = await IssueAsync(
             provider,
             key,

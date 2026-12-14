@@ -155,6 +155,13 @@ public static class JwtValidationFailureCodes
     public const string InvalidSubject = "invalid_subject";
 
     /// <summary>
+    /// The <c>client_id</c> claim is missing or is not the expected value, such as a request object's that is not the
+    /// <c>client_id</c> of the authorization request that carries it.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidClientId = "invalid_client_id";
+
+    /// <summary>
     /// A claim the token must not carry is present, whatever its value, such as the <c>nonce</c> of a logout token.
     /// </summary>
     // See ADR-1644.

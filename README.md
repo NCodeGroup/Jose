@@ -115,6 +115,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Issue and validate security event tokens](https://jose.ncode.io/guides/issue-and-validate-security-event-tokens/): a security event token (RFC 8417, with RFC 9493's `sub_id`) or an OpenID Connect back-channel logout token issued with one builder and validated with one call, its events read by their type.
 
+### Secure authorization requests and responses
+
+[Secure authorization requests and responses](https://jose.ncode.io/guides/secure-authorization-requests-and-responses/): a request object (RFC 9101) and a JWT-secured authorization response (JARM), signed and optionally encrypted, each created with one builder and validated with one call.
+
 ### Fetch a remote key set
 
 [Fetch a remote key set](https://jose.ncode.io/guides/fetch-a-remote-key-set/): validate JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.

@@ -1,16 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
 
@@ -24,40 +20,6 @@ public sealed class LogoutTokenBuilderTests
     /// Gets the time the fake clock of the validation reports, which the builders issue the tokens at.
     /// </summary>
     private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
-
-    /// <summary>
-    /// Creates <c>HS256</c> credentials over a key of 32 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory and the algorithms, which the test owns.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider)
-    {
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        return CreateCredentials(provider, key, AlgorithmCodes.DigitalSignature.HmacSha256);
-    }
-
-    /// <summary>
-    /// Creates credentials that sign with a key and a signature algorithm.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to sign with.</param>
-    /// <param name="signatureAlgorithm">The code of the signature algorithm.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(
-        ServiceProvider provider,
-        SecretKey key,
-        string signatureAlgorithm
-    )
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
-        return new JoseSigningCredentials(key, algorithm);
-    }
 
     #region Constructor Tests
 
@@ -75,7 +37,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new LogoutTokenBuilder(credentials, "", ClientId, UtcNow)
@@ -88,7 +50,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new LogoutTokenBuilder(credentials, Issuer, "", UtcNow)
@@ -105,7 +67,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheLogoutType()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
@@ -120,7 +82,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheIssuer()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
@@ -135,7 +97,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheClientAsTheSoleAudience()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
@@ -150,7 +112,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenCalled_SetsTheIssueTime()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
@@ -165,7 +127,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenCalled_WritesNoNotBefore()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
@@ -181,7 +143,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenCalled_WritesOneEmptyLogoutEvent()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -205,7 +167,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenNoLifetimeIsSet_ExpiresTwoMinutesAfterIssue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -220,7 +182,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenNeitherSubjectNorSessionIsSet_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow);
 
         var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
@@ -232,7 +194,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenTheSubjectIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "",
@@ -247,7 +209,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenTheSessionIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -263,7 +225,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenOnlyTheSubjectIsSet_WritesNoSessionIdentifier()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -280,7 +242,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenOnlyTheSessionIsSet_WritesNoSubject()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
@@ -297,7 +259,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenTheLifetimeIsSet_ExpiresAfterIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -317,7 +279,7 @@ public sealed class LogoutTokenBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -333,7 +295,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenTheTokenWouldExpirePastTheLargestTime_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, issuedAt)
         {
@@ -349,7 +311,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenNoTokenIdIsSet_WritesSixteenRandomBytes()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -367,7 +329,7 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenTheTokenIdIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -394,7 +356,7 @@ public sealed class LogoutTokenBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -414,7 +376,7 @@ public sealed class LogoutTokenBuilderTests
     {
         const string claimName = "https://server.example.com/tenant";
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",
@@ -431,17 +393,8 @@ public sealed class LogoutTokenBuilderTests
     public async Task Build_WhenSignedAndValidated_IsValidAndReadsBackTheClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        var credentials = CreateCredentials(
-            provider,
-            key,
-            AlgorithmCodes.DigitalSignature.HmacSha256
-        );
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
         {
             Subject = "248289761001",

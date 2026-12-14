@@ -11,6 +11,9 @@ namespace NCode.Jose.Tests;
 /// </summary>
 public sealed class PlatformFactAttribute : FactAttribute
 {
+    /// <summary>
+    /// The size of the message representative that ML-DSA signs when a caller supplies it, in bytes.
+    /// </summary>
     private const int MessageRepresentativeSizeBytes = 64;
 
     /// <summary>
@@ -35,6 +38,10 @@ public sealed class PlatformFactAttribute : FactAttribute
     // .NET's SlhDsa type and ML-DSA's external-μ signing are [Experimental] (SYSLIB5006), but FIPS 204 and FIPS 205
     // fix the algorithms.
 #pragma warning disable SYSLIB5006
+    /// <summary>
+    /// Gets whether the platform's cryptography supports an algorithm.
+    /// </summary>
+    /// <param name="algorithm">The algorithm: <c>ML-DSA</c>, <c>ML-DSA-MU</c>, <c>ML-KEM</c> or <c>SLH-DSA</c>.</param>
     private static bool IsSupported(string algorithm) =>
         algorithm switch
         {
@@ -49,7 +56,10 @@ public sealed class PlatformFactAttribute : FactAttribute
             ),
         };
 
-    // A platform that supports ML-DSA can still lack signing a message representative, as Windows does.
+    /// <summary>
+    /// Gets whether the platform's ML-DSA signs a message representative. A platform that supports ML-DSA can still
+    /// lack it, as Windows does.
+    /// </summary>
     private static bool IsMessageRepresentativeSigningSupported()
     {
         if (!MLDsa.IsSupported)

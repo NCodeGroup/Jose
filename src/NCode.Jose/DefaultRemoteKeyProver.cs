@@ -49,12 +49,9 @@ internal sealed class DefaultRemoteKeyProver(
         var reference = remoteKey.Binding.Reference;
         var code = remoteKey.Binding.Algorithm.Algorithm;
 
-        // A key encapsulation row selects its proof by its kind, since its algorithm names a parameter set that no
-        // registered algorithm names. See ADR-1604 decision 7 in NCodeGroup/Secrets.
-        if (
-            remoteKey.Binding.Algorithm is RemoteKeyEncapsulationAlgorithm
-            && secretKey is MlKemSecretKey mlKemKey
-        )
+        // An ML-KEM key's row is a key encapsulation row, whose algorithm names a parameter set that no registered
+        // algorithm names, so the key's type selects its proof. See ADR-1604 decision 7 in NCodeGroup/Secrets.
+        if (secretKey is MlKemSecretKey mlKemKey)
         {
             await ProveEncapsulationAsync(mlKemKey, remoteKey, reference, cancellationToken);
             return;

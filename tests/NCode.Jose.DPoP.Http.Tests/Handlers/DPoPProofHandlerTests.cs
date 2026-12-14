@@ -410,7 +410,7 @@ public class DPoPProofHandlerTests
         using var refused = Challenge("use_dpop_nonce", "n-1");
         inner.Enqueue(refused);
         using var invoker = CreateInvoker(services, store, inner);
-        using var stream = new MemoryStream([1, 2, 3]);
+        await using var stream = new MemoryStream([1, 2, 3]);
         using var content = new StreamContent(stream);
         using var request = CreateRequest(HttpMethod.Post, OrdersUri, content);
 

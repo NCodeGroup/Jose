@@ -1,4 +1,5 @@
 #nullable enable
+*REMOVED*const NCode.Cose.CoseHeaderLabels.X509ThumbprintSha256 = 34 -> long
 *REMOVED*NCode.Cose.CoseCredentials.CoseCredentials(NCode.Jose.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
 *REMOVED*NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
 *REMOVED*NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!
@@ -12,6 +13,7 @@ const NCode.Cose.CoseFailureCodes.CertificateKeyMismatch = "certificate_key_mism
 const NCode.Cose.CoseFailureCodes.CertificateThumbprintMismatch = "certificate_thumbprint_mismatch" -> string!
 const NCode.Cose.CoseFailureCodes.InvalidCertificate = "invalid_certificate" -> string!
 const NCode.Cose.CoseFailureCodes.UntrustedCertificate = "untrusted_certificate" -> string!
+const NCode.Cose.CoseHeaderLabels.X509Thumbprint = 34 -> long
 NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.ProtectedChain = 1 -> NCode.Cose.CoseCertificateHeaders

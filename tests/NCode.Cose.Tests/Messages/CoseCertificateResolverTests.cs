@@ -169,7 +169,7 @@ public sealed class CoseCertificateResolverTests : IDisposable
     {
         await using var host = new CoseTestHost();
         var layer = Layer(
-            Map((CoseHeaderLabels.X509ThumbprintSha256, Thumbprint(Certificates.Leaf))),
+            Map((CoseHeaderLabels.X509Thumbprint, Thumbprint(Certificates.Leaf))),
             Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf, Certificates.Intermediate)))
         );
 
@@ -217,7 +217,7 @@ public sealed class CoseCertificateResolverTests : IDisposable
         var layer = Layer(
             Map(
                 (CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf, Certificates.Intermediate)),
-                (CoseHeaderLabels.X509ThumbprintSha256, Thumbprint(Certificates.RsaLeaf))
+                (CoseHeaderLabels.X509Thumbprint, Thumbprint(Certificates.RsaLeaf))
             )
         );
 
@@ -232,7 +232,7 @@ public sealed class CoseCertificateResolverTests : IDisposable
         await using var host = new CoseTestHost();
         var layer = Layer(
             Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf, Certificates.Intermediate))),
-            Map((CoseHeaderLabels.X509ThumbprintSha256, Thumbprint(Certificates.RsaLeaf)))
+            Map((CoseHeaderLabels.X509Thumbprint, Thumbprint(Certificates.RsaLeaf)))
         );
 
         var code = FailureCode(host, layer, Certificates.CreatePolicy());

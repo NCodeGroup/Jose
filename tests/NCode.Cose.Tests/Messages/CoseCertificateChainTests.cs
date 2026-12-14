@@ -99,7 +99,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             Certificates.ChainOf(Certificates.Leaf),
             Chain(info.ProtectedHeaders[CoseHeaderLabels.X509Chain])
         );
-        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256));
+        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Thumbprint));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
         Assert.Equal(
             Encoded(expected),
-            Encoded(info.ProtectedHeaders[CoseHeaderLabels.X509ThumbprintSha256])
+            Encoded(info.ProtectedHeaders[CoseHeaderLabels.X509Thumbprint])
         );
     }
 
@@ -140,7 +140,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         );
 
         var info = host.Serializer.Inspect(message, null);
-        Assert.True(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256));
+        Assert.True(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Thumbprint));
         Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
         Assert.False(info.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain));
     }

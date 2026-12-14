@@ -263,7 +263,7 @@ internal static class CoseHeaderPolicy
                     );
 
                 break;
-            case CoseHeaderLabels.X509ThumbprintSha256:
+            case CoseHeaderLabels.X509Thumbprint:
                 if (!CoseX509Headers.IsThumbprint(value))
                     throw Invalid(
                         "The x5t parameter is not an array of a hash algorithm and a byte string."

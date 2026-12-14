@@ -48,7 +48,7 @@ internal static class CoseCertificateResolver
                 return null;
         }
 
-        if (!isProtected && !layer.Protected.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256))
+        if (!isProtected && !layer.Protected.ContainsKey(CoseHeaderLabels.X509Thumbprint))
         {
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
@@ -117,8 +117,8 @@ internal static class CoseCertificateResolver
     private static void EnsureThumbprint(ParsedCoseLayer layer, X509Certificate2 leaf)
     {
         if (
-            !layer.Protected.TryGetValue(CoseHeaderLabels.X509ThumbprintSha256, out var thumbprint)
-            && !layer.Unprotected.TryGetValue(CoseHeaderLabels.X509ThumbprintSha256, out thumbprint)
+            !layer.Protected.TryGetValue(CoseHeaderLabels.X509Thumbprint, out var thumbprint)
+            && !layer.Unprotected.TryGetValue(CoseHeaderLabels.X509Thumbprint, out thumbprint)
         )
             return;
 

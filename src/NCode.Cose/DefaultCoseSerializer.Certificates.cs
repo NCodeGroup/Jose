@@ -44,9 +44,9 @@ internal partial class DefaultCoseSerializer
 
         if (
             protectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain)
-            || protectedHeaders.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256)
+            || protectedHeaders.ContainsKey(CoseHeaderLabels.X509Thumbprint)
             || unprotectedHeaders.ContainsKey(CoseHeaderLabels.X509Chain)
-            || unprotectedHeaders.ContainsKey(CoseHeaderLabels.X509ThumbprintSha256)
+            || unprotectedHeaders.ContainsKey(CoseHeaderLabels.X509Thumbprint)
         )
             throw new ArgumentException(
                 "The library writes the x5chain and x5t header parameters when certificate headers are asked for.",
@@ -66,12 +66,12 @@ internal partial class DefaultCoseSerializer
 
             case CoseCertificateHeaders.UnprotectedChain:
                 unprotectedHeaders[CoseHeaderLabels.X509Chain] = CoseX509Headers.CreateChain(chain);
-                protectedHeaders[CoseHeaderLabels.X509ThumbprintSha256] =
+                protectedHeaders[CoseHeaderLabels.X509Thumbprint] =
                     CoseX509Headers.CreateThumbprint(certificate.Span);
                 break;
 
             case CoseCertificateHeaders.Thumbprint:
-                protectedHeaders[CoseHeaderLabels.X509ThumbprintSha256] =
+                protectedHeaders[CoseHeaderLabels.X509Thumbprint] =
                     CoseX509Headers.CreateThumbprint(certificate.Span);
                 break;
 

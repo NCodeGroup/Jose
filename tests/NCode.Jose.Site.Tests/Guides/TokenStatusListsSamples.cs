@@ -1,0 +1,311 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
+using NCode.Cose;
+using NCode.Cose.Algorithms;
+using NCode.Cwt;
+using NCode.Cwt.StatusLists;
+using NCode.Cwt.Validation;
+using NCode.Jose.Algorithms;
+using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
+using NCode.Jwt;
+using NCode.Jwt.Encoding;
+using NCode.Jwt.Profiles;
+using NCode.Jwt.Validation;
+using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
+
+namespace NCode.Jose.Site.Guides;
+
+public class TokenStatusListsSamples
+{
+    private const string ListUri = "https://issuer.example/statuslists/1";
+
+    private static ServiceProvider CreateProvider()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        return services.BuildServiceProvider();
+    }
+
+    private static (SecretKey Key, JoseSigningCredentials Credentials) CreateSigning(
+        ServiceProvider provider
+    )
+    {
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
+        var key = provider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
+        var algorithms = provider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
+            Assert.Fail("HS256 is not registered.");
+        return (key, new JoseSigningCredentials(key, hs256));
+    }
+
+    private static TokenStatusList CreateList()
+    {
+        var list = new TokenStatusList(2);
+        list.Add(TokenStatuses.Valid);
+        list.Add(TokenStatuses.Suspended);
+        return list;
+    }
+
+    private static ValueTask<string> IssueListTokenAsync(
+        ServiceProvider provider,
+        JoseSigningCredentials credentials,
+        TokenStatusList list,
+        CancellationToken cancellationToken
+    )
+    {
+        var now = TimeProvider.System.GetUtcNow();
+        var builder = new StatusListTokenBuilder(
+            credentials,
+            "https://issuer.example",
+            ListUri,
+            list,
+            now,
+            now.AddHours(1)
+        );
+        return provider
+            .GetRequiredService<IJwtEncoder>()
+            .EncodeAsync(builder.Build(), cancellationToken);
+    }
+
+    private static ValueTask<string> IssueReferencingTokenAsync(
+        ServiceProvider provider,
+        JoseSigningCredentials credentials,
+        long index,
+        CancellationToken cancellationToken
+    )
+    {
+        var now = TimeProvider.System.GetUtcNow();
+        var claims = new Dictionary<string, object>
+        {
+            ["status"] = new Dictionary<string, object>
+            {
+                ["status_list"] = new Dictionary<string, object>
+                {
+                    ["idx"] = index,
+                    ["uri"] = ListUri,
+                },
+            },
+        };
+        var parameters = new JwtEncodingParameters
+        {
+            SigningCredentials = credentials,
+            Issuer = "https://issuer.example",
+            IssuedAt = now,
+            Expires = now.AddMinutes(5),
+            ExtraPayloadClaims = claims,
+        };
+        return provider
+            .GetRequiredService<IJwtEncoder>()
+            .EncodeAsync(parameters, cancellationToken);
+    }
+
+    private sealed class MyStatusListResolver(IReadOnlyDictionary<string, string> tokens)
+        : IStatusListTokenResolver
+    {
+        public ValueTask<ReadOnlyMemory<byte>> ResolveAsync(
+            string uri,
+            string mediaType,
+            CancellationToken cancellationToken
+        )
+        {
+            if (!tokens.TryGetValue(uri, out var token))
+                throw new InvalidOperationException(
+                    $"No status list token is known for {uri}."
+                );
+
+            ReadOnlyMemory<byte> bytes = SecureEncoding.UTF8.GetBytes(token);
+            return ValueTask.FromResult(bytes);
+        }
+    }
+
+    [Fact]
+    public void SiteStatusListBuildSample_Runs()
+    {
+        // begin-snippet: SiteStatusListBuild
+        var list = new TokenStatusList(2);
+        var first = list.Add(TokenStatuses.Valid);
+        var second = list.Add(TokenStatuses.Valid);
+        list.SetStatus(1, TokenStatuses.Suspended);
+
+        var status = list.GetStatus(second);
+        // end-snippet
+
+        Assert.Equal(0, first);
+        Assert.Equal(TokenStatuses.Suspended, status);
+    }
+
+    [Fact]
+    public async Task SiteStatusListTokenIssueSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var (_, credentials) = CreateSigning(provider);
+        var list = CreateList();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteStatusListTokenIssue
+        var now = TimeProvider.System.GetUtcNow();
+        var builder = new StatusListTokenBuilder(
+            credentials,
+            issuer: "https://issuer.example",
+            uri: "https://issuer.example/statuslists/1",
+            statusList: list,
+            issuedAt: now,
+            expires: now.AddHours(1)
+        )
+        {
+            TimeToLive = TimeSpan.FromMinutes(5),
+        };
+        var token = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        // end-snippet
+
+        var parts = token.Split('.');
+
+        Assert.Equal(3, parts.Length);
+    }
+
+    [Fact]
+    public async Task SiteStatusListTokenReadSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueListTokenAsync(
+            provider,
+            credentials,
+            CreateList(),
+            CancellationToken.None
+        );
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteStatusListTokenRead
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateStatusListToken("https://issuer.example");
+
+        var reader = provider.GetRequiredService<IJwtStatusListTokenReader>();
+        var statusListToken = await reader.ReadAsync(
+            token,
+            uri: "https://issuer.example/statuslists/1",
+            parameters,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            cancellationToken
+        );
+
+        var status = statusListToken.StatusList.GetStatus(1);
+        // end-snippet
+
+        Assert.Equal(TokenStatuses.Suspended, status);
+    }
+
+    [Fact]
+    public async Task SiteTokenStatusCheckSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var (key, credentials) = CreateSigning(provider);
+        var listToken = await IssueListTokenAsync(
+            provider,
+            credentials,
+            CreateList(),
+            CancellationToken.None
+        );
+        var statusListTokens = new Dictionary<string, string> { [ListUri] = listToken };
+        var token = await IssueReferencingTokenAsync(
+            provider,
+            credentials,
+            1,
+            CancellationToken.None
+        );
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteTokenStatusCheck
+        var resolver = new MyStatusListResolver(statusListTokens);
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateStatusListToken("https://issuer.example");
+
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateIssuer("https://issuer.example")
+            .ValidateTokenLifeTime()
+            .ValidateTokenStatus(resolver, listParameters);
+
+        var result = await validator.ValidateAsync(token, parameters, cancellationToken);
+        var refusedAsSuspended =
+            !result.IsValid
+            && result.FailureCode == JwtValidationFailureCodes.TokenSuspended;
+        // end-snippet
+
+        Assert.True(refusedAsSuspended);
+    }
+
+    [Fact]
+    public async Task SiteStatusListCwtSample_Runs()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
+        await using var provider = services.BuildServiceProvider();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var list = CreateList();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteStatusListCwt
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signingKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdsa);
+        var verificationKey = keyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "ec-1" },
+            ecdsa
+        );
+
+        var service = provider.GetRequiredService<ICwtStatusListTokenService>();
+        var token = await service.IssueAsync(
+            new CwtStatusListTokenParameters
+            {
+                Credentials = new CoseCredentials(signingKey, CoseAlgorithms.Es256),
+                Issuer = "https://issuer.example",
+                Uri = "https://issuer.example/statuslists/1",
+                StatusList = list,
+                ExpiresAt = TimeProvider.System.GetUtcNow().AddHours(1),
+            },
+            cancellationToken
+        );
+
+        var statusListToken = await service.ReadAsync(
+            token,
+            uri: "https://issuer.example/statuslists/1",
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                ValidationKeys = [verificationKey],
+                ValidIssuers = ["https://issuer.example"],
+                TokenType = StatusListToken.CwtMediaType,
+            },
+            TokenStatusList.DefaultMaxDecompressedSizeBytes,
+            cancellationToken
+        );
+        var status = statusListToken.StatusList.GetStatus(1);
+        // end-snippet
+
+        Assert.Equal(TokenStatuses.Suspended, status);
+    }
+}

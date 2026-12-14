@@ -38,6 +38,21 @@ public sealed class TokenTypeRequirementHandlerTests
         Assert.True(context.HasSucceeded);
     }
 
+    [Theory]
+    [InlineData("""{"alg":"HS256","typ":"jwt"}""")]
+    [InlineData("""{"alg":"HS256","typ":"application/jwt"}""")]
+    [InlineData("""{"alg":"HS256","typ":"Application/JWT"}""")]
+    public async Task HandleRequirementAsync_WhenTheTypeIsTheSameMediaType_Succeeds(
+        string headerJson
+    )
+    {
+        var requirement = new TokenTypeRequirement([JoseTokenTypes.Jwt]);
+
+        var context = await HandleAsync(requirement, headerJson, CancellationToken.None);
+
+        Assert.True(context.HasSucceeded);
+    }
+
     [Fact]
     public async Task HandleRequirementAsync_WhenTheTypeIsMissing_FailsWithInvalidTokenType()
     {
@@ -76,6 +91,17 @@ public sealed class TokenTypeRequirementHandlerTests
         );
 
         Assert.Equal(JwtValidationFailureCodes.InvalidTokenType, context.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        var requirement = new TokenTypeRequirement([JoseTokenTypes.Jwt]);
+        var cancellationToken = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await HandleAsync(requirement, """{"alg":"HS256","typ":"JWT"}""", cancellationToken)
+        );
     }
 
     #endregion

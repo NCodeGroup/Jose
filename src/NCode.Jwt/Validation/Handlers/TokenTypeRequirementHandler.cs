@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Frozen;
 using NCode.Jose;
 using NCode.Jose.Json;
 
@@ -20,11 +19,6 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-
-        // Normalize the allowable media types once: a frozen set gives O(1) case-insensitive lookups.
-        var validTokenTypeSet = requirement
-            .ValidTokenTypes.Select(JoseTokenTypes.Normalize)
-            .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
         var header = context.DecodedJwt.Header;
         if (
@@ -46,8 +40,8 @@ internal sealed class TokenTypeRequirementHandler : JwtValidationHandler<TokenTy
             return ValueTask.CompletedTask;
         }
 
-        var normalizedTokenType = JoseTokenTypes.Normalize(tokenType);
-        if (!validTokenTypeSet.Contains(normalizedTokenType))
+        // The requirement's set compares its types as media types, so the header's value is looked up as it is.
+        if (!requirement.ValidTokenTypes.Contains(tokenType))
         {
             context.Fail(
                 JwtValidationFailureCodes.InvalidTokenType,

@@ -93,14 +93,15 @@ internal class JwtAuthenticationOptionsValidator(
     }
 
     /// <summary>
-    /// Adds a failure for each algorithm that an algorithm list of the validation parameters of a scheme names and that
-    /// the registered algorithms don't hold for that list's kind, since no token can use it.
+    /// Adds a failure for each null or empty name in an algorithm list of the validation parameters of a scheme, and
+    /// one for each algorithm such a list names that the registered algorithms don't hold for that list's kind, since
+    /// no token can use it.
     /// </summary>
     /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
     /// <param name="name">The name of the scheme that the failures name.</param>
     /// <param name="parameters">The validation parameters to check.</param>
     /// <param name="algorithms">The registered algorithms.</param>
-    /// <param name="failures">The list that receives a failure for each algorithm that isn't registered.</param>
+    /// <param name="failures">The list that receives a failure for each name that no token can use.</param>
     // See ADR-1671 decision 4.
     private static void AddUnregisteredAlgorithmFailures(
         string schemeKind,
@@ -110,85 +111,130 @@ internal class JwtAuthenticationOptionsValidator(
         List<string> failures
     )
     {
+        var scheme = $"The {schemeKind} authentication scheme '{name}'";
+
         foreach (var algorithm in parameters.ValidSignatureAlgorithms ?? [])
         {
-            if (algorithms.TryGetSignatureAlgorithm(algorithm, out _))
+            if (
+                !string.IsNullOrEmpty(algorithm)
+                && algorithms.TryGetSignatureAlgorithm(algorithm, out _)
+            )
                 continue;
 
-            var failure = DescribeUnregisteredAlgorithm(
-                schemeKind,
-                name,
+            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.DigitalSignature);
+            var failure = DescribeRefusedAlgorithm(
+                scheme,
                 algorithm,
                 "signature",
-                nameof(JwtValidationParameters.ValidSignatureAlgorithms)
+                nameof(JwtValidationParameters.ValidSignatureAlgorithms),
+                registered
             );
             failures.Add(failure);
         }
 
         foreach (var algorithm in parameters.ValidKeyManagementAlgorithms ?? [])
         {
-            if (algorithms.TryGetKeyManagementAlgorithm(algorithm, out _))
+            if (
+                !string.IsNullOrEmpty(algorithm)
+                && algorithms.TryGetKeyManagementAlgorithm(algorithm, out _)
+            )
                 continue;
 
-            var failure = DescribeUnregisteredAlgorithm(
-                schemeKind,
-                name,
+            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.KeyManagement);
+            var failure = DescribeRefusedAlgorithm(
+                scheme,
                 algorithm,
                 "key management",
-                nameof(JwtValidationParameters.ValidKeyManagementAlgorithms)
+                nameof(JwtValidationParameters.ValidKeyManagementAlgorithms),
+                registered
             );
             failures.Add(failure);
         }
 
         foreach (var algorithm in parameters.ValidContentEncryptionAlgorithms ?? [])
         {
-            if (algorithms.TryGetAuthenticatedEncryptionAlgorithm(algorithm, out _))
+            if (
+                !string.IsNullOrEmpty(algorithm)
+                && algorithms.TryGetAuthenticatedEncryptionAlgorithm(algorithm, out _)
+            )
                 continue;
 
-            var failure = DescribeUnregisteredAlgorithm(
-                schemeKind,
-                name,
+            var registered = ListRegisteredAlgorithms(
+                algorithms,
+                AlgorithmType.AuthenticatedEncryption
+            );
+            var failure = DescribeRefusedAlgorithm(
+                scheme,
                 algorithm,
                 "content encryption",
-                nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms)
+                nameof(JwtValidationParameters.ValidContentEncryptionAlgorithms),
+                registered
             );
             failures.Add(failure);
         }
 
         foreach (var algorithm in parameters.ValidCompressionAlgorithms ?? [])
         {
-            if (algorithms.TryGetCompressionAlgorithm(algorithm, out _))
+            if (
+                !string.IsNullOrEmpty(algorithm)
+                && algorithms.TryGetCompressionAlgorithm(algorithm, out _)
+            )
                 continue;
 
-            var failure = DescribeUnregisteredAlgorithm(
-                schemeKind,
-                name,
+            var registered = ListRegisteredAlgorithms(algorithms, AlgorithmType.Compression);
+            var failure = DescribeRefusedAlgorithm(
+                scheme,
                 algorithm,
                 "compression",
-                nameof(JwtValidationParameters.ValidCompressionAlgorithms)
+                nameof(JwtValidationParameters.ValidCompressionAlgorithms),
+                registered
             );
             failures.Add(failure);
         }
     }
 
     /// <summary>
-    /// Describes an algorithm that an algorithm list of the validation parameters of a scheme names and that isn't
-    /// registered for that list's kind.
+    /// Lists the codes of the registered algorithms of a type, ordered ordinally and separated by commas.
     /// </summary>
-    /// <param name="schemeKind">The kind of the scheme that the failure names, such as <c>JWT</c>.</param>
-    /// <param name="name">The name of the scheme that the failure names.</param>
-    /// <param name="algorithm">The algorithm that isn't registered.</param>
+    /// <param name="algorithms">The registered algorithms.</param>
+    /// <param name="algorithmType">The type of the algorithms to list.</param>
+    /// <returns>The codes, or an empty string when no algorithm of the type is registered.</returns>
+    private static string ListRegisteredAlgorithms(
+        IAlgorithmCollection algorithms,
+        AlgorithmType algorithmType
+    )
+    {
+        var codes = new List<string>();
+        foreach (var algorithm in algorithms)
+        {
+            if (algorithm.Type == algorithmType)
+                codes.Add(algorithm.Code);
+        }
+
+        codes.Sort(StringComparer.Ordinal);
+        return string.Join(", ", codes);
+    }
+
+    /// <summary>
+    /// Describes a name in an algorithm list of the validation parameters of a scheme that no token can use: one that
+    /// is null or empty, or an algorithm that isn't registered for that list's kind, with the ones that are.
+    /// </summary>
+    /// <param name="scheme">The words that name the scheme, such as <c>The JWT authentication scheme 'Api'</c>.</param>
+    /// <param name="algorithm">The name in the list.</param>
     /// <param name="algorithmKind">The kind of the list, such as <c>signature</c>.</param>
-    /// <param name="listName">The name of the list that names the algorithm.</param>
+    /// <param name="listName">The name of the list.</param>
+    /// <param name="registered">The codes of the algorithms registered for the list's kind.</param>
     /// <returns>The failure.</returns>
-    private static string DescribeUnregisteredAlgorithm(
-        string schemeKind,
-        string? name,
-        string algorithm,
+    private static string DescribeRefusedAlgorithm(
+        string scheme,
+        string? algorithm,
         string algorithmKind,
-        string listName
+        string listName,
+        string registered
     ) =>
-        $"The {schemeKind} authentication scheme '{name}' states the {algorithmKind} algorithm '{algorithm}', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms.";
+        string.IsNullOrEmpty(algorithm)
+            ? $"{scheme} states a null or empty {algorithmKind} algorithm in ValidationParameters.{listName}: remove it."
+            : $"{scheme} states the {algorithmKind} algorithm '{algorithm}', which is not registered: set ValidationParameters.{listName} to registered {algorithmKind} algorithms, which are [{registered}].";
 
     /// <summary>
     /// Adds a failure for each <see cref="AuthenticationTimeRequirement"/> among the validation parameters of a scheme

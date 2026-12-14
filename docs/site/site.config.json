@@ -26,6 +26,7 @@
         { "slug": "guides/validate-id-tokens", "label": "Validate ID tokens" },
         { "slug": "guides/authenticate-clients-with-jwt-assertions", "label": "Authenticate clients with JWT assertions" },
         { "slug": "guides/issue-and-validate-security-event-tokens", "label": "Issue and validate security event tokens" },
+        { "slug": "guides/secure-authorization-requests-and-responses", "label": "Secure authorization requests and responses" },
         { "slug": "guides/fetch-a-remote-key-set", "label": "Fetch a remote key set" },
         { "slug": "guides/discover-a-provider", "label": "Discover a provider" },
         { "slug": "guides/send-dpop-proofs", "label": "Send DPoP proofs" },

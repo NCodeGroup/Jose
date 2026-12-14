@@ -37,7 +37,7 @@ public sealed class TokenHashRequirementTests
 
     #endregion
 
-    #region RequireClaim Tests
+    #region RequireClaim Property Tests
 
     [Fact]
     public void RequireClaim_WhenNotSet_IsTrue()

@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -26,69 +25,6 @@ public sealed class ClientAssertionBuilderTests
     /// Gets the time the fake clock of the validation reports, which the builders issue the assertions at.
     /// </summary>
     private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
-
-    /// <summary>
-    /// Creates <c>HS256</c> credentials over a key of 32 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory and the algorithms, which the test owns.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(ServiceProvider provider)
-    {
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        return CreateCredentials(provider, key, AlgorithmCodes.DigitalSignature.HmacSha256);
-    }
-
-    /// <summary>
-    /// Creates credentials that encrypt with <c>dir</c> and <c>A256GCM</c> over a key of 32 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory and the algorithms, which the test owns.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseEncryptionCredentials CreateEncryptionCredentials(ServiceProvider provider)
-    {
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "aes-1" },
-                RandomNumberGenerator.GetBytes(32)
-            );
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
-                out var direct
-            )
-        );
-        Assert.True(
-            algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
-                out var aes256Gcm
-            )
-        );
-        return new JoseEncryptionCredentials(key, direct, aes256Gcm);
-    }
-
-    /// <summary>
-    /// Creates credentials that sign with a key and a signature algorithm.
-    /// </summary>
-    /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="key">The key to sign with.</param>
-    /// <param name="signatureAlgorithm">The code of the signature algorithm.</param>
-    /// <returns>The new credentials.</returns>
-    private static JoseSigningCredentials CreateCredentials(
-        ServiceProvider provider,
-        SecretKey key,
-        string signatureAlgorithm
-    )
-    {
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
-        return new JoseSigningCredentials(key, algorithm);
-    }
 
     /// <summary>
     /// Encodes what a builder builds, and validates it with the client assertion profile that refuses an untyped
@@ -141,7 +77,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Constructor_WhenTheClientIdIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new ClientAssertionBuilder(credentials, "", ServerIssuer, UtcNow)
@@ -154,7 +90,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Constructor_WhenTheServerIssuerIsEmpty_ThrowsArgumentException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new ClientAssertionBuilder(credentials, ClientId, "", UtcNow)
@@ -171,7 +107,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenCalled_SetsTheClientAuthenticationType()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -183,7 +119,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenCalled_SetsTheClientAsIssuerAndSubject()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -197,7 +133,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenCalled_SetsTheServerIssuerAsTheSoleAudience()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -209,7 +145,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenNoLifetimeIsSet_ExpiresOneMinuteAfterIssue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -222,7 +158,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenCalled_SetsNotBeforeToTheIssueTime()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -234,7 +170,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenTheLifetimeIsSet_ExpiresAfterIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             Lifetime = TimeSpan.FromSeconds(30),
@@ -253,7 +189,7 @@ public sealed class ClientAssertionBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             Lifetime = TimeSpan.FromSeconds(seconds),
@@ -263,10 +199,10 @@ public sealed class ClientAssertionBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenTheAssertionExpiresAtTheLargestTime_ExpiresThen()
+    public async Task Build_WhenTheAssertionExpiresAtTheLargestTime_SetsExpiresToMaxValue()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, issuedAt)
         {
@@ -282,7 +218,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenTheAssertionWouldExpireOneTickPastTheLargestTime_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var issuedAt = DateTimeOffset.MaxValue.AddSeconds(-30);
         var lifetime = DateTimeOffset.MaxValue - issuedAt + TimeSpan.FromTicks(1);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, issuedAt)
@@ -299,7 +235,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenNoTokenIdIsSet_WritesSixteenRandomBytes()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -314,7 +250,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenCalledTwice_WritesAnotherTokenId()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var first = builder.Build();
@@ -329,7 +265,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenTheTokenIdIsSet_WritesIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             TokenId = "dbe39bf3a3ba4238",
@@ -345,7 +281,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenTheTokenIdIsEmpty_ThrowsInvalidOperationException()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             TokenId = "",
@@ -367,7 +303,7 @@ public sealed class ClientAssertionBuilderTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
@@ -386,7 +322,7 @@ public sealed class ClientAssertionBuilderTests
     {
         const string claimName = "https://client.example.com/tenant";
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "tenant-1" },
@@ -402,7 +338,7 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenNoEncryptionCredentialsAreSet_LeavesTheAssertionSignedOnly()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
         var parameters = builder.Build();
@@ -414,8 +350,8 @@ public sealed class ClientAssertionBuilderTests
     public async Task Build_WhenTheEncryptionCredentialsAreSet_PassesThemOn()
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var credentials = CreateCredentials(provider);
-        var encryptionCredentials = CreateEncryptionCredentials(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var encryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
             EncryptionCredentials = encryptionCredentials,
@@ -435,7 +371,7 @@ public sealed class ClientAssertionBuilderTests
         var metadata = new KeyMetadata { KeyId = "client-key-1" };
         var privateKey = keyFactory.CreateEcc(metadata, ecdsa);
         var publicKey = keyFactory.CreateEccPublicKey(metadata, ecdsa);
-        var credentials = CreateCredentials(
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             privateKey,
             AlgorithmCodes.DigitalSignature.EcdsaSha256
@@ -460,7 +396,7 @@ public sealed class ClientAssertionBuilderTests
         var secretKey = provider
             .GetRequiredService<ISecretKeyFactory>()
             .CreateSymmetric(new KeyMetadata { KeyId = ClientId }, ClientSecret.AsSpan());
-        var credentials = CreateCredentials(
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             secretKey,
             AlgorithmCodes.DigitalSignature.HmacSha256
@@ -489,7 +425,7 @@ public sealed class ClientAssertionBuilderTests
             new KeyMetadata { KeyId = ClientId },
             ClientSecret.AsSpan()
         );
-        var credentials = CreateCredentials(
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             bytesKey,
             AlgorithmCodes.DigitalSignature.HmacSha256
@@ -514,7 +450,7 @@ public sealed class ClientAssertionBuilderTests
         var secretKey = provider
             .GetRequiredService<ISecretKeyFactory>()
             .CreateSymmetric(new KeyMetadata { KeyId = ClientId }, "short-secret".AsSpan());
-        var credentials = CreateCredentials(
+        var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             secretKey,
             AlgorithmCodes.DigitalSignature.HmacSha256

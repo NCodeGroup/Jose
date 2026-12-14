@@ -29,8 +29,9 @@ token whose keys can't be fetched, such as from an unreachable authority, is ans
 `AddDPoPAuthentication` registers the `DPoP` scheme of RFC 9449. It validates the token of one `Authorization: DPoP`
 header under the same stated policy, then the proof of one `DPoP` header with `IDPoPRequestValidator`: its key must be
 the one the token's `cnf.jkt` names, its `ath` must hash the token, and it must not have been used before. A failure is
-challenged with `invalid_token`, `invalid_dpop_proof` or `use_dpop_nonce` and the `algs` of `ProofAlgorithms`. The
-`Bearer` scheme refuses a DPoP-bound token.
+challenged with `invalid_token`, `invalid_dpop_proof` or `use_dpop_nonce` and the `algs` of `ProofAlgorithms`, which
+the host must state and which may name only registered signature algorithms that accept only asymmetric keys, or the
+host refuses to start. The `Bearer` scheme refuses a DPoP-bound token.
 
 ## JSON Web Key Set Endpoint
 

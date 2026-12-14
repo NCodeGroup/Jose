@@ -77,6 +77,38 @@ public static class AlgorithmCollectionExtensions
         }
 
         /// <summary>
+        /// Gets the registered signature algorithm with the specified code when every key type it accepts is
+        /// asymmetric, as an algorithm that proves possession of a key, such as a DPoP proof's, must be: never a MAC,
+        /// whose key the verifier holds too.
+        /// </summary>
+        /// <param name="code">The algorithm's code.</param>
+        /// <param name="algorithm">When this method returns <c>true</c>, the algorithm.</param>
+        /// <returns><c>true</c> when a signature algorithm that accepts only asymmetric keys is registered with the
+        /// code; otherwise, <c>false</c>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="code"/> is <see langword="null"/>, or the
+        /// <see cref="IAlgorithmCollection"/> is <see langword="null"/>.</exception>
+        public bool TryGetAsymmetricSignatureAlgorithm(
+            string code,
+            [NotNullWhen(true)] out SignatureAlgorithm? algorithm
+        )
+        {
+            ArgumentNullException.ThrowIfNull(collection);
+            ArgumentNullException.ThrowIfNull(code);
+
+            if (
+                collection.TryGetSignatureAlgorithm(code, out var signatureAlgorithm)
+                && signatureAlgorithm.AcceptsOnly<AsymmetricSecretKey>()
+            )
+            {
+                algorithm = signatureAlgorithm;
+                return true;
+            }
+
+            algorithm = null;
+            return false;
+        }
+
+        /// <summary>
         /// Checks that a key may be declared for an algorithm: the algorithm is a registered signature or
         /// key-management algorithm, the use it implies (<c>sig</c> for a signature algorithm, <c>enc</c> for a
         /// key-management algorithm) agrees with the key's declared use, and the algorithm accepts the key, checked by

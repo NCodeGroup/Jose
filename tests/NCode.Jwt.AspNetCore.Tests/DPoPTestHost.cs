@@ -116,6 +116,11 @@ internal sealed class DPoPTestHost(
             [Authorize(AuthenticationSchemes = "Bearer,DPoP")]
             (ClaimsPrincipal user) => user.FindFirst("sub")?.Value
         );
+        app.MapGet(
+            "/dpop-first",
+            [Authorize(AuthenticationSchemes = "DPoP,Bearer")]
+            (ClaimsPrincipal user) => user.FindFirst("sub")?.Value
+        );
         app.MapGet("/token", [Authorize] async (HttpContext context) =>
         {
             var token = await context.GetTokenAsync(

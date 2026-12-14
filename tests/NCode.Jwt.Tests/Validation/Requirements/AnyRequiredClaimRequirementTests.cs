@@ -40,7 +40,7 @@ public sealed class AnyRequiredClaimRequirementTests
 
     #endregion
 
-    #region ClaimNames Tests
+    #region ClaimNames Property Tests
 
     [Fact]
     public void ClaimNames_WhenTheSourceChangesAfterConstruction_KeepsTheNamesGiven()

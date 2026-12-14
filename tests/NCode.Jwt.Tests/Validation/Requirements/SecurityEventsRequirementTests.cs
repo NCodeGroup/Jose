@@ -32,7 +32,7 @@ public sealed class SecurityEventsRequirementTests
 
     #endregion
 
-    #region RequiredEventTypes Tests
+    #region RequiredEventTypes Property Tests
 
     [Fact]
     public void RequiredEventTypes_WhenTheSourceChangesAfterConstruction_KeepsTheTypesGiven()

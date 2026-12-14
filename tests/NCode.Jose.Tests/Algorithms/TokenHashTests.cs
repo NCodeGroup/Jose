@@ -111,6 +111,33 @@ public class TokenHashTests : BaseTests
     }
 
     [Fact]
+    public void Verify_WhenTheEncodedHashIsLongerThanTheStackLimit_ReturnsTrueForMatchAndFalseForDifference()
+    {
+        const string value = "access-token";
+        // A hash of 512 bytes encodes its left half in 342 characters, past the stack limit of 256.
+        HashFunctionDelegate wideHash = static (
+            ReadOnlySpan<byte> source,
+            Span<byte> destination,
+            out int bytesWritten
+        ) =>
+        {
+            destination.Clear();
+            SHA256.HashData(source, destination);
+            bytesWritten = destination.Length;
+            return true;
+        };
+        var hashBuffer = new byte[512];
+        var tokenHash = TokenHash.Compute(wideHash, value, hashBuffer);
+
+        var matches = TokenHash.Verify(wideHash, value, tokenHash, hashBuffer);
+        var differs = TokenHash.Verify(wideHash, "other", tokenHash, hashBuffer);
+
+        Assert.Equal(342, tokenHash.Length);
+        Assert.True(matches);
+        Assert.False(differs);
+    }
+
+    [Fact]
     public void Verify_WhenTokenHashHasTheWrongLength_ReturnsFalse()
     {
         const string value = "access-token";

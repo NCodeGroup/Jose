@@ -102,24 +102,46 @@ public static class TokenHash
 
         HashAscii(hashFunction, value, hashBuffer);
 
-        Span<byte> expected =
-            encodedLength <= StackAllocLimit
-                ? stackalloc byte[encodedLength]
-                : new byte[encodedLength];
-        _ = BinaryTextEncoding.TryEncodeUtf8(
-            hashBuffer[..halfLength],
-            BinaryTextFormat.Base64UrlStrict,
-            expected,
-            out _
-        );
+        IDisposable? expectedLease = null;
+        IDisposable? claimLease = null;
+        try
+        {
+            scoped Span<byte> expectedBuffer;
+            scoped Span<byte> claimBuffer;
 
-        Span<byte> claim =
-            encodedLength <= StackAllocLimit
-                ? stackalloc byte[encodedLength]
-                : new byte[encodedLength];
-        Ascii.FromUtf16(tokenHash, claim, out _);
+            if (encodedLength <= StackAllocLimit)
+            {
+                expectedBuffer = stackalloc byte[StackAllocLimit];
+                claimBuffer = stackalloc byte[StackAllocLimit];
+            }
+            else
+            {
+                expectedLease = BufferFactory.Rent(
+                    encodedLength,
+                    isSensitive: false,
+                    out expectedBuffer
+                );
+                claimLease = BufferFactory.Rent(encodedLength, isSensitive: false, out claimBuffer);
+            }
 
-        return CryptographicOperations.FixedTimeEquals(expected, claim);
+            var expected = expectedBuffer[..encodedLength];
+            _ = BinaryTextEncoding.TryEncodeUtf8(
+                hashBuffer[..halfLength],
+                BinaryTextFormat.Base64UrlStrict,
+                expected,
+                out _
+            );
+
+            var claim = claimBuffer[..encodedLength];
+            Ascii.FromUtf16(tokenHash, claim, out _);
+
+            return CryptographicOperations.FixedTimeEquals(expected, claim);
+        }
+        finally
+        {
+            claimLease?.Dispose();
+            expectedLease?.Dispose();
+        }
     }
 
     private static void HashAscii(

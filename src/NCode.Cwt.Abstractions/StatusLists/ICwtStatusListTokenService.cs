@@ -49,12 +49,12 @@ public interface ICwtStatusListTokenService
     /// <returns>The status list token that was read.</returns>
     /// <remarks>The method reads <paramref name="token"/> only until the returned task completes and keeps no
     /// reference to it, so a caller may return a pooled buffer then.</remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="parameters"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="uri"/> or <paramref name="parameters"/> is
+    /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDecompressedSizeBytes"/> is less than 1.
     /// </exception>
-    /// <exception cref="ArgumentException"><paramref name="token"/> is empty, <paramref name="uri"/> is
-    /// <see langword="null"/> or empty, or the <c>TokenType</c> of <paramref name="parameters"/> is not
-    /// <c>application/statuslist+cwt</c>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="token"/> is empty, <paramref name="uri"/> is empty, or the
+    /// <c>TokenType</c> of <paramref name="parameters"/> is not <c>application/statuslist+cwt</c>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled.</exception>
     /// <exception cref="StatusListException">The token could not be read; its
     /// <see cref="StatusListException.FailureCode"/> is the failure code of its validation, which

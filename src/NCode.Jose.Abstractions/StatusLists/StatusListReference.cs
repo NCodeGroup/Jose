@@ -20,7 +20,8 @@ public sealed class StatusListReference
     /// <param name="index">The index of the token's status in its list: the <c>idx</c> member.</param>
     /// <param name="uri">The URI of the status list token: the <c>uri</c> member.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is negative.</exception>
-    /// <exception cref="ArgumentException"><paramref name="uri"/> is <see langword="null"/> or empty.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="uri"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="uri"/> is empty.</exception>
     public StatusListReference(long index, string uri)
     {
         if (index < 0)

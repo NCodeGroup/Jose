@@ -29,12 +29,12 @@ public interface IJwtStatusListTokenReader
     /// <see cref="TokenStatusList.DefaultMaxDecompressedSizeBytes"/> is the default of the status list contracts.</param>
     /// <param name="cancellationToken">A token that cancels the read.</param>
     /// <returns>The status list token that was read.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="token"/> or <paramref name="parameters"/> is
-    /// <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="token"/>, <paramref name="uri"/> or
+    /// <paramref name="parameters"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDecompressedSizeBytes"/> is less than 1.
     /// </exception>
-    /// <exception cref="ArgumentException"><paramref name="uri"/> is <see langword="null"/> or empty, or
-    /// <paramref name="parameters"/> has no <see cref="StatusListTokenRequirement"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="uri"/> is empty, or <paramref name="parameters"/> has no
+    /// <see cref="StatusListTokenRequirement"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled.</exception>
     /// <exception cref="StatusListException">The token could not be read; its
     /// <see cref="StatusListException.FailureCode"/> is the failure code of its validation (the validation's

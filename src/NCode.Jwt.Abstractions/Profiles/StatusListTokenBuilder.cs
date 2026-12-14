@@ -31,10 +31,11 @@ public sealed class StatusListTokenBuilder
     /// <param name="statusList">The status list, which is compressed here: a later change to it is not written.</param>
     /// <param name="expires">The value of the <c>exp</c> claim, when the token expires.</param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="signingCredentials"/> or <paramref name="statusList"/> is <see langword="null"/>.
+    /// <paramref name="signingCredentials"/>, <paramref name="issuer"/>, <paramref name="uri"/> or
+    /// <paramref name="statusList"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="issuer"/> or <paramref name="uri"/> is <see langword="null"/> or empty.
+    /// <paramref name="issuer"/> or <paramref name="uri"/> is empty.
     /// </exception>
     // See ADR-1650 decision 6.
     public StatusListTokenBuilder(

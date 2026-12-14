@@ -36,7 +36,12 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(options);
 
         var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(credentials));
-        var (parsed, chain) = ReadCountersignTarget(message, options);
+        var (parsed, chain) = ReadCountersignTarget(
+            message,
+            options.Target,
+            options.UntaggedMessageType,
+            nameof(options)
+        );
         var layer = chain[^1];
         if (layer.Unprotected.ContainsKey(CoseHeaderLabels.Countersignature0))
             throw new ArgumentException(
@@ -182,7 +187,12 @@ internal partial class DefaultCoseSerializer
         );
         var signProtected = CborMapWriter.EncodeProtected(protectedHeaders);
 
-        var (parsed, chain) = ReadCountersignTarget(message, options);
+        var (parsed, chain) = ReadCountersignTarget(
+            message,
+            options.Target,
+            options.UntaggedMessageType,
+            nameof(options)
+        );
         var layer = chain[^1];
         var countered = GetCountersignedLayer(
             parsed,
@@ -240,21 +250,48 @@ internal partial class DefaultCoseSerializer
         return WriteCountersigned(parsed, target, chain, bucket);
     }
 
+    /// <inheritdoc />
+    // Attaching signs and verifies nothing, so it records no telemetry; see ADR-1670 decisions 3 and 6.
+    public byte[] AttachCountersignature(
+        ReadOnlyMemory<byte> message,
+        ReadOnlyMemory<byte> countersignature,
+        CoseCountersignatureTarget target,
+        CoseMessageType? untaggedMessageType
+    )
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        var (parsed, chain) = ReadCountersignTarget(
+            message,
+            target,
+            untaggedMessageType,
+            nameof(target)
+        );
+        var layer = CoseCountersignatures.ReadStandalone(countersignature, Options);
+        var entry = CoseLayerEntry.From(layer);
+        return AppendFullCountersignature(parsed, target, chain, entry);
+    }
+
     /// <summary>
     /// Reads a message and finds the layer a countersignature is to counter.
     /// </summary>
     /// <param name="message">The encoded message.</param>
-    /// <param name="options">The layer to counter.</param>
+    /// <param name="target">The layer to counter.</param>
+    /// <param name="untaggedMessageType">The type to assume when the message carries no tag.</param>
+    /// <param name="targetParameterName">The name of the argument that carries the target, which a failure reports.
+    /// </param>
     /// <returns>The parsed message and the layers from the body or signature down to the target, which is the
     /// last.</returns>
     /// <exception cref="ArgumentException">The message is at the maximum, or lacks the target.</exception>
     /// <exception cref="CoseException">The message is malformed.</exception>
     private (ParsedCoseMessage Parsed, IReadOnlyList<ParsedCoseLayer> Chain) ReadCountersignTarget(
         ReadOnlyMemory<byte> message,
-        CoseCountersigningOptions options
+        CoseCountersignatureTarget target,
+        CoseMessageType? untaggedMessageType,
+        string targetParameterName
     )
     {
-        var parsed = CoseMessageReader.Read(message, options.UntaggedMessageType, Options);
+        var parsed = CoseMessageReader.Read(message, untaggedMessageType, Options);
         var count = CoseCountersignatures.Count(parsed, Options);
         if (count >= Options.MaxCountersignatures)
             throw new ArgumentException(
@@ -262,7 +299,7 @@ internal partial class DefaultCoseSerializer
                 nameof(message)
             );
 
-        var chain = FindCountersignTarget(parsed, options.Target, nameof(options));
+        var chain = FindCountersignTarget(parsed, target, targetParameterName);
         return (parsed, chain);
     }
 

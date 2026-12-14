@@ -314,4 +314,107 @@ public class CoseStandaloneCountersignatureTests
     }
 
     #endregion
+
+    #region AttachCountersignature Tests
+
+    /// <summary>
+    /// Attaches a standalone countersignature, given as hexadecimal text, to a message, given as hexadecimal text.
+    /// </summary>
+    private static byte[] Attach(
+        CoseTestHost host,
+        string message,
+        string countersignature,
+        CoseCountersignatureTarget target
+    ) => host.Serializer.AttachCountersignature(Hex(message), Hex(countersignature), target, null);
+
+    [Fact]
+    public async Task AttachCountersignature_RfcEncrypt0Countersignature_WritesTheRfcExample()
+    {
+        await using var host = new CoseTestHost();
+
+        var attached = Attach(
+            host,
+            CoseVectors.V11Encrypt0,
+            CoseVectors.StandaloneEncrypt0Countersignature,
+            CoseCountersignatureTarget.Message
+        );
+
+        Assert.Equal(CoseVectors.CountersignedEncrypt0, ToHex(attached));
+    }
+
+    [Fact]
+    public async Task AttachCountersignature_SecondCountersignature_WritesAnArray()
+    {
+        await using var host = new CoseTestHost();
+
+        var attached = Attach(
+            host,
+            CoseVectors.CountersignedMac0,
+            CoseVectors.StandaloneMacCountersignature,
+            CoseCountersignatureTarget.Message
+        );
+
+        Assert.Equal(CoseVectors.CountersignedMac0Twice, ToHex(attached));
+    }
+
+    [Fact]
+    public async Task AttachCountersignature_Signature_WritesTheWorkingGroupExample()
+    {
+        await using var host = new CoseTestHost();
+
+        var attached = Attach(
+            host,
+            CoseVectors.SignForCountersignature,
+            CoseVectors.StandaloneSignatureCountersignature,
+            CoseCountersignatureTarget.Signature(0)
+        );
+
+        Assert.Equal(CoseVectors.CountersignedSignature, ToHex(attached));
+    }
+
+    [Fact]
+    public async Task AttachCountersignature_AtTheMaximum_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost(options => options.MaxCountersignatures = 1);
+
+        Assert.Throws<ArgumentException>(() =>
+            Attach(
+                host,
+                CoseVectors.CountersignedMac0,
+                CoseVectors.StandaloneMacCountersignature,
+                CoseCountersignatureTarget.Message
+            )
+        );
+    }
+
+    [Fact]
+    public async Task AttachCountersignature_TargetNotInTheMessage_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Attach(
+                host,
+                CoseVectors.V11Encrypt0,
+                CoseVectors.StandaloneEncrypt0Countersignature,
+                CoseCountersignatureTarget.Signature(0)
+            )
+        );
+
+        Assert.Equal("target", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task AttachCountersignature_MalformedCountersignature_ThrowsInvalidMessage()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<CoseException>(() =>
+            Attach(host, CoseVectors.V11Encrypt0, "D383404040", CoseCountersignatureTarget.Message)
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidMessage, exception.FailureCode);
+    }
+
+    #endregion
 }

@@ -250,6 +250,28 @@ public interface ICoseSerializer
     );
 
     /// <summary>
+    /// Adds a standalone version 2 countersignature (RFC 9338), a <c>COSE_Countersignature</c> under CBOR tag 19, to the
+    /// layer of an encoded message that it counters, and returns the message with only that layer's unprotected header
+    /// bucket changed. It verifies neither the message nor the countersignature.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersignature">The encoded standalone countersignature.</param>
+    /// <param name="target">The layer the countersignature counters, which it doesn't carry.</param>
+    /// <param name="untaggedMessageType">The type to assume when the message carries no tag, or <c>null</c> to refuse
+    /// an untagged message.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    /// <exception cref="ArgumentException">The message lacks the target, or already carries the configured maximum of
+    /// countersignatures.</exception>
+    /// <exception cref="CoseException">The message or the countersignature is malformed or exceeds a limit.</exception>
+    // See ADR-1670.
+    byte[] AttachCountersignature(
+        ReadOnlyMemory<byte> message,
+        ReadOnlyMemory<byte> countersignature,
+        CoseCountersignatureTarget target,
+        CoseMessageType? untaggedMessageType
+    );
+
+    /// <summary>
     /// Decodes a CBOR map with integer and text labels, such as a CBOR Web Token claims set, under the size, depth and
     /// strictness rules of the library.
     /// </summary>

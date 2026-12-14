@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
@@ -60,10 +61,7 @@ public sealed class IntrospectionResponseBuilder
         Issuer = issuer;
         Audience = audience;
         IssuedAt = issuedAt;
-        TokenIntrospection = new Dictionary<string, object>(
-            tokenIntrospection,
-            StringComparer.Ordinal
-        );
+        TokenIntrospection = tokenIntrospection.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -89,7 +87,7 @@ public sealed class IntrospectionResponseBuilder
     /// <summary>
     /// Gets the members of the <c>token_introspection</c> claim, the introspection response of <c>RFC 7662</c> §2.2.
     /// </summary>
-    public IReadOnlyDictionary<string, object> TokenIntrospection { get; }
+    public FrozenDictionary<string, object> TokenIntrospection { get; }
 
     /// <summary>
     /// Gets the credentials that encrypt the response, which makes it a nested JWT, or <see langword="null"/> (the

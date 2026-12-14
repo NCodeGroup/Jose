@@ -61,7 +61,7 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.IntrospectionResponseBuilder(NCo
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Issuer.get -> string!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
-NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>!
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System.Collections.Frozen.FrozenDictionary<string!, object!>!
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!

@@ -1,6 +1,6 @@
 # 1654. A COSE signer's x5chain supplies its key only once the caller's X509ChainPolicy builds it to the caller's own trust anchors
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1668)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 - **Amends:** 1409

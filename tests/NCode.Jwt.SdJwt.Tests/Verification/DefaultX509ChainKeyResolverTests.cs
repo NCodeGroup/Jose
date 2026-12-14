@@ -354,61 +354,41 @@ public sealed class DefaultX509ChainKeyResolverTests : BaseTests
         Assert.Equal("propertyBag", exception.ParamName);
     }
 
-    #endregion
-
-    #region CreateChainPolicies Tests
-
     [Fact]
-    public void CreateChainPolicies_NoRevocationCheck_BuildsOnceOfflineWithoutDownloads()
+    public async Task ResolveAsync_NoTrustAnchor_ThrowsArgumentExceptionBeforeTheHeaderIsRead()
     {
-        List<X509Certificate2> certificates = [Certificates.Leaf, Certificates.Intermediate];
+        var token = await SignWithHeadersAsync(null, CancellationToken.None);
 
-        var policies = DefaultX509ChainKeyResolver.CreateChainPolicies(
-            certificates,
-            [Certificates.Root],
-            X509RevocationMode.NoCheck,
-            SdJwtTestHost.StartTime
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await CreateResolver()
+                .ResolveAsync(
+                    token,
+                    [],
+                    X509RevocationMode.NoCheck,
+                    new PropertyBagDictionary(),
+                    CancellationToken.None
+                )
         );
 
-        var policy = Assert.Single(policies);
-        Assert.True(
-            policy.DisableCertificateDownloads,
-            "The chain policy lets the platform download certificates."
-        );
-        Assert.Equal(X509RevocationMode.NoCheck, policy.RevocationMode);
-        Assert.Equal(X509ChainTrustMode.CustomRootTrust, policy.TrustMode);
-        Assert.Equal(SdJwtTestHost.StartTime.UtcDateTime, policy.VerificationTime);
-        Assert.False(policy.VerificationTimeIgnored);
-        Assert.Equal(Certificates.Root.RawData, Assert.Single(policy.CustomTrustStore).RawData);
-        Assert.Equal(Certificates.Intermediate.RawData, Assert.Single(policy.ExtraStore).RawData);
+        Assert.Equal("trustAnchors", exception.ParamName);
     }
 
+    #endregion
+
+    #region CreateAnchorPolicy Tests
+
     [Fact]
-    public void CreateChainPolicies_RevocationCheck_BuildsOfflineBeforeItChecksRevocation()
+    public void CreateAnchorPolicy_RevocationCheck_TrustsTheAnchorsAloneWithThatMode()
     {
-        List<X509Certificate2> certificates = [Certificates.Leaf, Certificates.Intermediate];
-
-        var policies = DefaultX509ChainKeyResolver.CreateChainPolicies(
-            certificates,
+        var policy = DefaultX509ChainKeyResolver.CreateAnchorPolicy(
             [Certificates.Root],
-            X509RevocationMode.Online,
-            SdJwtTestHost.StartTime
+            X509RevocationMode.Online
         );
 
-        Assert.True(
-            policies.Count == 2,
-            "The chain is not built offline before its revocation is checked."
-        );
-        Assert.Equal(X509RevocationMode.NoCheck, policies[0].RevocationMode);
-        Assert.Equal(X509RevocationMode.Online, policies[1].RevocationMode);
-        foreach (var policy in policies)
-        {
-            Assert.True(
-                policy.DisableCertificateDownloads,
-                "The chain policy lets the platform download certificates."
-            );
-            Assert.Equal(X509ChainTrustMode.CustomRootTrust, policy.TrustMode);
-        }
+        Assert.Equal(X509ChainTrustMode.CustomRootTrust, policy.TrustMode);
+        Assert.Equal(X509RevocationMode.Online, policy.RevocationMode);
+        Assert.Equal(Certificates.Root.RawData, Assert.Single(policy.CustomTrustStore).RawData);
+        Assert.Empty(policy.ExtraStore);
     }
 
     #endregion

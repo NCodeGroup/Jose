@@ -4,6 +4,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
@@ -11,6 +12,7 @@ using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
+using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
@@ -207,15 +209,60 @@ internal class DefaultSdJwtIssuer(
             };
         }
 
+        var protectedHeaders = options.IncludeCertificateChain
+            ? CreateCertificateChainHeader(signingCredentials.SecretKey, nameof(options))
+            : null;
         var signature = new JoseSignatureOptions(signingCredentials)
         {
             TokenType = options.Profile?.TokenType ?? JoseTokenTypes.Jwt,
+            ProtectedHeaders = protectedHeaders,
         };
         var signingOptions = new JoseSigningOptions(signature);
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
         var issuerSignedJwt = await encoder.EncodeAsync<JsonNode>(claims, cancellationToken);
 
         return new SelectiveDisclosureJwt(issuerSignedJwt, walk.Disclosures, keyBindingJwt: null);
+    }
+
+    /// <summary>
+    /// Creates the <c>x5c</c> header parameter of the issuer-signed JWT from the signing key's certificates.
+    /// </summary>
+    /// <param name="secretKey">The signing key, which must carry its certificate.</param>
+    /// <param name="paramName">The name of the argument that carries the options.</param>
+    /// <returns>The header parameters: <c>x5c</c> as an array of base64 DER certificates.</returns>
+    /// <exception cref="ArgumentException">The key carries no certificate.</exception>
+    private static Dictionary<string, object> CreateCertificateChainHeader(
+        SecretKey secretKey,
+        string paramName
+    )
+    {
+        if (
+            secretKey
+            is not AsymmetricSecretKey { CertificateRawData: { } certificate } asymmetricKey
+        )
+            throw new ArgumentException(
+                "The certificate chain needs a signing key that carries its certificate.",
+                paramName
+            );
+
+        // The end-entity certificate comes first, then the certificates of its issuers, each as base64 DER
+        // (RFC 7515 §4.1.6). See ADR-1652 decision 3.
+        var issuerCertificates = asymmetricKey.IssuerCertificatesRawData;
+        var chain = new string[1 + issuerCertificates.Count];
+        chain[0] = BinaryTextEncoding.EncodeToString(certificate.Span, BinaryTextFormat.Base64);
+        for (var index = 0; index < issuerCertificates.Count; index++)
+        {
+            var issuerCertificate = issuerCertificates[index];
+            chain[index + 1] = BinaryTextEncoding.EncodeToString(
+                issuerCertificate.Span,
+                BinaryTextFormat.Base64
+            );
+        }
+
+        return new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            [JoseClaimNames.Header.X5c] = chain,
+        };
     }
 
     // The key type's own private members count too, not only the standard private names, so the key is read under
@@ -320,9 +367,32 @@ internal class DefaultSdJwtIssuer(
                         nameof(options)
                     );
             }
+
+            // The issuer refuses the types the verifier would refuse, so every credential it makes verifies. See
+            // ADR-1653 decisions 2 and 3.
+            if (SdJwtVcClaims.IsCredentialProfile(profile))
+                EnsureCredentialType(element, nameof(options));
         }
 
         return claims;
+    }
+
+    /// <summary>
+    /// Refuses the claims that type an SD-JWT VC when the verifier would refuse them.
+    /// </summary>
+    /// <param name="element">The claims, whose <c>vct</c> the profile has required.</param>
+    /// <param name="paramName">The name of the argument that carries the options.</param>
+    /// <exception cref="ArgumentException">The <c>aka_vcts</c> or the <c>vct#integrity</c> claim is malformed.
+    /// </exception>
+    private static void EnsureCredentialType(JsonElement element, string paramName)
+    {
+        var credentialType = element.GetProperty(JoseClaimNames.Payload.Vct).GetString()
+            ?? string.Empty;
+        if (!SdJwtVcClaims.TryReadAliases(element, credentialType, out _))
+            throw new ArgumentException(SdJwtVcClaims.InvalidAliasesMessage, paramName);
+
+        if (!SdJwtVcClaims.TryReadIntegrity(element, out _))
+            throw new ArgumentException(SdJwtVcClaims.InvalidIntegrityMessage, paramName);
     }
 
     // A reserved member name at any depth is refused, and so are claims that nest deeper than the limit the payload

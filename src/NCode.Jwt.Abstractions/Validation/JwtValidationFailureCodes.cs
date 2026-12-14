@@ -162,11 +162,17 @@ public static class JwtValidationFailureCodes
     public const string InvalidClientId = "invalid_client_id";
 
     /// <summary>
-    /// A claim the token must not carry is present, whatever its value, such as the <c>request</c> or
-    /// <c>request_uri</c> of a request object.
+    /// A claim the token must not carry is present, whatever its value, such as the <c>nonce</c> of a logout token.
     /// </summary>
     // See ADR-1644.
     public const string ProhibitedClaim = "prohibited_claim";
+
+    /// <summary>
+    /// The <c>events</c> claim is missing, is not a JSON object of event objects each named once, is empty, or lacks an
+    /// event the validation requires.
+    /// </summary>
+    // See ADR-1644.
+    public const string InvalidEvents = "invalid_events";
 
     /// <summary>
     /// The token's <c>status</c> claim has no <c>status_list</c>, an <c>idx</c> that is not a non-negative whole

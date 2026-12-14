@@ -7,11 +7,11 @@ namespace NCode.Jwt.Validation;
 public sealed class ProhibitedClaimRequirementHandlerTests
 {
     /// <summary>
-    /// Judges a <see cref="ProhibitedClaimRequirement"/> for the <c>nonce</c> claim on a payload.
+    /// Judges a payload against a requirement that prohibits the <c>nonce</c> claim.
     /// </summary>
-    /// <param name="payloadJson">The JSON of the payload.</param>
-    /// <param name="cancellationToken">A token that cancels the judgment.</param>
-    /// <returns>The context after the handler judged the requirement.</returns>
+    /// <param name="payloadJson">The JWT claims set as JSON.</param>
+    /// <param name="cancellationToken">The token to cancel the operation.</param>
+    /// <returns>The validation context the handler judged.</returns>
     private static async ValueTask<JwtValidationContext> HandleAsync(
         string payloadJson,
         CancellationToken cancellationToken

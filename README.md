@@ -111,6 +111,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 [Authenticate clients with JWT assertions](https://jose.ncode.io/guides/authenticate-clients-with-jwt-assertions/): a `private_key_jwt` or `client_secret_jwt` client assertion created with one builder and validated at the authorization server with one call, under RFC 7523 as RFC 10070 updates it, and used once through the replay requirement.
 
+### Issue and validate security event tokens
+
+[Issue and validate security event tokens](https://jose.ncode.io/guides/issue-and-validate-security-event-tokens/): a security event token (RFC 8417, with RFC 9493's `sub_id`) or an OpenID Connect back-channel logout token issued with one builder and validated with one call, its events read by their type.
+
 ### Secure authorization requests and responses
 
 [Secure authorization requests and responses](https://jose.ncode.io/guides/secure-authorization-requests-and-responses/): a request object (RFC 9101) and a JWT-secured authorization response (JARM), signed and optionally encrypted, each created with one builder and validated with one call.
@@ -137,7 +141,7 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 
 ### SD-JWT
 
-[Selective disclosure](https://jose.ncode.io/guides/sd-jwt/): issue an SD-JWT, present some of its claims, and verify the presentation.
+[Selective disclosure](https://jose.ncode.io/guides/sd-jwt/): issue an SD-JWT, present some of its claims, and verify the presentation, also as an SD-JWT VC whose issuer key comes from its `x5c` certificate chain or its JWT VC Issuer Metadata.
 
 ### Token status lists
 

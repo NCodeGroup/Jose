@@ -18,7 +18,9 @@ public sealed class SdJwtVerificationResult
     private SdJwtVerificationResult() { }
 
     /// <summary>
-    /// Creates the result of a presentation that passed every check.
+    /// Creates the result of a presentation that passed every check, with none of the values of an SD-JWT VC: no
+    /// <see cref="CredentialType"/>, no <see cref="CredentialTypeAliases"/> and no
+    /// <see cref="IssuerCertificateSubject"/>.
     /// </summary>
     /// <param name="sdJwt">The parsed presentation.</param>
     /// <param name="issuerJwt">The decoded issuer-signed JWT.</param>
@@ -33,6 +35,32 @@ public sealed class SdJwtVerificationResult
         JsonElement claims,
         IEnumerable<DisclosedClaim> disclosures,
         SdJwtKeyBinding? keyBinding
+    ) => Success(sdJwt, issuerJwt, claims, disclosures, keyBinding, null, [], null);
+
+    /// <summary>
+    /// Creates the result of a presentation that passed every check.
+    /// </summary>
+    /// <param name="sdJwt">The parsed presentation.</param>
+    /// <param name="issuerJwt">The decoded issuer-signed JWT.</param>
+    /// <param name="claims">The claims with every disclosure resolved into place and the selective disclosure members
+    /// removed.</param>
+    /// <param name="disclosures">Each presented disclosure, resolved to its place in <paramref name="claims"/>.</param>
+    /// <param name="keyBinding">The verified Key Binding JWT, or <c>null</c> when none was required.</param>
+    /// <param name="credentialType">The <c>vct</c> of the credential under a profile that requires it, or
+    /// <c>null</c>.</param>
+    /// <param name="credentialTypeAliases">The <c>aka_vcts</c> of the credential; empty when it has none.</param>
+    /// <param name="issuerCertificateSubject">The subject of the <c>x5c</c> end-entity certificate whose key verified
+    /// the issuer-signed JWT, or <c>null</c>.</param>
+    /// <returns>The result.</returns>
+    public static SdJwtVerificationResult Success(
+        SelectiveDisclosureJwt sdJwt,
+        DecodedJwt issuerJwt,
+        JsonElement claims,
+        IEnumerable<DisclosedClaim> disclosures,
+        SdJwtKeyBinding? keyBinding,
+        string? credentialType,
+        IEnumerable<string> credentialTypeAliases,
+        string? issuerCertificateSubject
     ) =>
         new()
         {
@@ -41,6 +69,9 @@ public sealed class SdJwtVerificationResult
             Claims = claims,
             Disclosures = [.. disclosures],
             KeyBinding = keyBinding,
+            CredentialType = credentialType,
+            CredentialTypeAliases = [.. credentialTypeAliases],
+            IssuerCertificateSubject = issuerCertificateSubject,
         };
 
     /// <summary>
@@ -107,4 +138,22 @@ public sealed class SdJwtVerificationResult
     /// Gets the verified Key Binding JWT, or <c>null</c> when none was required or the presentation is invalid.
     /// </summary>
     public SdJwtKeyBinding? KeyBinding { get; private init; }
+
+    /// <summary>
+    /// Gets the <c>vct</c> of the credential under a profile that requires it, or <c>null</c> when no such profile
+    /// applied or the presentation is invalid.
+    /// </summary>
+    public string? CredentialType { get; private init; }
+
+    /// <summary>
+    /// Gets the <c>aka_vcts</c> of the credential: a credential is of its <see cref="CredentialType"/> and of each of
+    /// these, compared ordinally; empty when it has none or the presentation is invalid.
+    /// </summary>
+    public ImmutableArray<string> CredentialTypeAliases { get; private init; } = [];
+
+    /// <summary>
+    /// Gets the subject of the <c>x5c</c> end-entity certificate whose key verified the issuer-signed JWT, or
+    /// <c>null</c> when the issuer's key did not come from an <c>x5c</c> chain or the presentation is invalid.
+    /// </summary>
+    public string? IssuerCertificateSubject { get; private init; }
 }

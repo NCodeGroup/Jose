@@ -263,6 +263,13 @@ public static class JoseClaimNames
         public const string Address = "address";
 
         /// <summary>
+        /// Contains a constant with the value: <c>aka_vcts</c>, the further types of an SD-JWT-based Verifiable
+        /// Credential beside its <c>vct</c>.
+        /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-28#section-2.2.2.2
+        /// </summary>
+        public const string AkaVcts = "aka_vcts";
+
+        /// <summary>
         /// Contains a constant with the value: <c>amr</c> http://openid.net/specs/openid-connect-core-1_0.html#IDToken
         /// </summary>
         public const string Amr = "amr";
@@ -546,9 +553,21 @@ public static class JoseClaimNames
         public const string Sub = "sub";
 
         /// <summary>
+        /// Contains a constant with the value: <c>sub_id</c>, the subject identifier of a security event token.
+        /// https://datatracker.ietf.org/doc/html/rfc9493#section-4.1
+        /// </summary>
+        public const string SubId = "sub_id";
+
+        /// <summary>
         /// Contains a constant with the value: <c>tid</c> which represents the unique identifier for the tenant.
         /// </summary>
         public const string Tid = "tid";
+
+        /// <summary>
+        /// Contains a constant with the value: <c>toe</c>, the time a security event occurred.
+        /// https://datatracker.ietf.org/doc/html/rfc8417#section-2.2
+        /// </summary>
+        public const string Toe = "toe";
 
         /// <summary>
         /// Contains a constant with the value: <c>token_introspection</c> which represents the token introspection
@@ -562,6 +581,12 @@ public static class JoseClaimNames
         /// token. https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
         /// </summary>
         public const string Ttl = "ttl";
+
+        /// <summary>
+        /// Contains a constant with the value: <c>txn</c>, the transaction identifier.
+        /// https://datatracker.ietf.org/doc/html/rfc8417#section-2.2
+        /// </summary>
+        public const string Txn = "txn";
 
         /// <summary>
         /// Contains a constant with the value: <c>updated_at</c>

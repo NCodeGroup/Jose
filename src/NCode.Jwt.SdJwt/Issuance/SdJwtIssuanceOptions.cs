@@ -64,4 +64,13 @@ public sealed class SdJwtIssuanceOptions
     /// <c>JWT</c>.
     /// </summary>
     public SdJwtProfile? Profile { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the issuer-signed JWT carries the <c>x5c</c> header parameter: the signing key's
+    /// certificate, then those of its issuers, each as base64 DER (RFC 7515 §4.1.6), so a verifier finds the key from
+    /// the chain and a trust anchor it names. The signing key must carry its certificate. The default value is
+    /// <c>false</c>.
+    /// </summary>
+    // See ADR-1652 decision 3.
+    public bool IncludeCertificateChain { get; init; }
 }

@@ -112,6 +112,14 @@ public static class DefaultRegistration
                 IJwtValidationHandler,
                 ProhibitedClaimRequirementHandler
             >();
+            var anyRequiredClaimHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                AnyRequiredClaimRequirementHandler
+            >();
+            var securityEventsHandler = ServiceDescriptor.Singleton<
+                IJwtValidationHandler,
+                SecurityEventsRequirementHandler
+            >();
             serviceCollection.TryAddEnumerable([
                 claimValueHandler,
                 tokenTypeHandler,
@@ -127,6 +135,8 @@ public static class DefaultRegistration
                 statusListTokenHandler,
                 tokenStatusHandler,
                 prohibitedClaimHandler,
+                anyRequiredClaimHandler,
+                securityEventsHandler,
             ]);
 
             return newBuilder;

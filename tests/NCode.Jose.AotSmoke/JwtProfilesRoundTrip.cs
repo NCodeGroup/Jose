@@ -16,8 +16,8 @@ namespace NCode.Jose.AotSmoke;
 
 /// <summary>
 /// Issues a JWT access token and a JWT introspection response with the token profiles' builders, signed with HS256, and
-/// validates each under its profile, then an ID token and a client assertion under theirs, and a request object and an
-/// authorization response under theirs.
+/// validates each under its profile, then an ID token, a client assertion, a security event token, a logout token, a
+/// request object and an authorization response under theirs.
 /// </summary>
 // See ADR-1647.
 internal static class JwtProfilesRoundTrip
@@ -30,8 +30,9 @@ internal static class JwtProfilesRoundTrip
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns><see langword="true"/> when both tokens validate, the access token's scopes are the issued ones and the
     /// introspection response's <c>token_introspection</c> member is a JSON object that holds <c>active</c> as
-    /// <see langword="true"/>, the ID token of <see cref="IdTokenRoundTrip"/> validates, and the client assertion of
-    /// <see cref="ClientAssertionRoundTrip"/> validates once, and the request object and the authorization response of
+    /// <see langword="true"/>, the ID token of <see cref="IdTokenRoundTrip"/> validates, the client assertion of
+    /// <see cref="ClientAssertionRoundTrip"/> validates once, the security event token and the logout token of
+    /// <see cref="SecurityEventTokenRoundTrip"/> validate, and the request object and the authorization response of
     /// <see cref="AuthorizationRoundTrip"/> validate; otherwise, <see langword="false"/>.</returns>
     public static async ValueTask<bool> RunAsync(
         IServiceProvider services,
@@ -114,6 +115,12 @@ internal static class JwtProfilesRoundTrip
             && active.ValueKind == JsonValueKind.True
             && await IdTokenRoundTrip.RunAsync(services, key, credentials, cancellationToken)
             && await ClientAssertionRoundTrip.RunAsync(services, cancellationToken)
+            && await SecurityEventTokenRoundTrip.RunAsync(
+                services,
+                key,
+                credentials,
+                cancellationToken
+            )
             && await AuthorizationRoundTrip.RunAsync(services, cancellationToken);
     }
 }

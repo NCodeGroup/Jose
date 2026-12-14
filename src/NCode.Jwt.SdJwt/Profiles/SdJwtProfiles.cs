@@ -13,13 +13,13 @@ namespace NCode.Jwt.SdJwt.Profiles;
 public static class SdJwtProfiles
 {
     /// <summary>
-    /// Gets the SD-JWT-based Verifiable Credential profile (draft-ietf-oauth-sd-jwt-vc): the issuer-signed JWT is typed
-    /// <c>dc+sd-jwt</c>, carries the credential type <c>vct</c> as a non-empty string, and keeps <c>iss</c>,
-    /// <c>nbf</c>, <c>exp</c>, <c>cnf</c>, <c>vct</c>, <c>vct#integrity</c> and <c>status</c> in its payload, never in
-    /// a disclosure. The <c>status</c> claim, such as a Token Status List reference, passes through to the verified
-    /// claims as the issuer wrote it.
+    /// Gets the SD-JWT-based Verifiable Credential profile (draft-ietf-oauth-sd-jwt-vc-28): the issuer-signed JWT is
+    /// typed <c>dc+sd-jwt</c>, carries the credential type <c>vct</c> as a non-empty string, and keeps <c>iss</c>,
+    /// <c>nbf</c>, <c>exp</c>, <c>cnf</c>, <c>vct</c>, <c>vct#integrity</c>, <c>aka_vcts</c> and <c>status</c> in its
+    /// payload, never in a disclosure. The <c>status</c> claim, such as a Token Status List reference, passes through
+    /// to the verified claims as the issuer wrote it.
     /// </summary>
-    // See ADR-1405.
+    // See ADR-1405 and ADR-1648 decision 4.
     public static SdJwtProfile SdJwtVc { get; } =
         new(
             "SD-JWT VC",
@@ -32,6 +32,7 @@ public static class SdJwtProfiles
                 JoseClaimNames.Payload.Cnf,
                 JoseClaimNames.Payload.Vct,
                 JoseClaimNames.Payload.VctIntegrity,
+                JoseClaimNames.Payload.AkaVcts,
                 JoseClaimNames.Payload.Status,
             ]
         );

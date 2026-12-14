@@ -1611,6 +1611,45 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-logouttokenbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "LogoutTokenBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class LogoutTokenBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a logout token (`OpenID Connect Back-Channel Logout 1.0` §2.4): a `typ` of `logout+jwt` with the `iss`, `aud`, `iat`, `exp`, `jti` and `events` claims, the `sub` and `sid` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-logouttokenclaimextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "LogoutTokenClaimExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class LogoutTokenClaimExtensions"
+      ],
+      "summary": "Provides the readers of a validated logout token's (`OpenID Connect Back-Channel Logout 1.0`) values for `DecodedJwt`.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-logouttokenprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "LogoutTokenProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class LogoutTokenProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the logout token profile (`OpenID Connect Back-Channel Logout 1.0` §2.4 and §2.6) for `JwtValidationParameters`.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-requestobjectbuilder",
       "group": "ncode-jwt-abstractions",
       "type": "RequestObjectBuilder",
@@ -1634,6 +1673,58 @@
       ],
       "summary": "Provides the validation method of the request object profile (`RFC 9101` §4, §5 and §6.3) for `JwtValidationParameters`.",
       "page": "/guides/secure-authorization-requests-and-responses/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-securityeventtokenbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "SecurityEventTokenBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class SecurityEventTokenBuilder"
+      ],
+      "summary": "Builds the `JwtEncodingParameters` of a security event token (`RFC 8417` §2): a `typ` of `secevent+jwt` with the `iss`, `aud`, `iat`, `jti` and `events` claims, the optional `sub`, `sub_id` (`RFC 9493`), `txn`, `toe` and `exp` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-securityeventtokenclaimextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "SecurityEventTokenClaimExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class SecurityEventTokenClaimExtensions"
+      ],
+      "summary": "Provides the readers of a validated security event token's (`RFC 8417`) values for `DecodedJwt`.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-securityeventtokenprofileextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "SecurityEventTokenProfileExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class SecurityEventTokenProfileExtensions"
+      ],
+      "summary": "Provides the validation method of the security event token profile (`RFC 8417` §2) for `JwtValidationParameters`.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-securityeventtypes",
+      "group": "ncode-jwt-abstractions",
+      "type": "SecurityEventTypes",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public static class SecurityEventTypes"
+      ],
+      "summary": "The known event types of a security event token, the names of the members of its `events` claim (`RFC 8417` §2.2). Values are compared ordinally.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
     {
@@ -1689,6 +1780,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-validatelogouttokenoptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "ValidateLogoutTokenOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class ValidateLogoutTokenOptions"
+      ],
+      "summary": "Provides the optional values of a logout token's validation: whether a token without the `logout+jwt` type is accepted, and the audiences that its `aud` claim may hold beside the client.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-validaterequestobjectoptions",
       "group": "ncode-jwt-abstractions",
       "type": "ValidateRequestObjectOptions",
@@ -1702,6 +1806,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-validatesecurityeventtokenoptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "ValidateSecurityEventTokenOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class ValidateSecurityEventTokenOptions"
+      ],
+      "summary": "Provides the optional values of a security event token's validation: the event types the token must hold.",
+      "page": "/guides/issue-and-validate-security-event-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-unverifiedjwt",
       "group": "ncode-jwt-abstractions",
       "type": "UnverifiedJwt",
@@ -1711,6 +1828,19 @@
         "public static class UnverifiedJwt"
       ],
       "summary": "Reads claims of a compact JWT without verifying it, to find the keys or the validator that verify it.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-anyrequiredclaimrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "AnyRequiredClaimRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record AnyRequiredClaimRequirement"
+      ],
+      "summary": "A requirement that asserts the JSON Web Token (JWT) payload carries at least one of several claims, such as the `sub` or the `sid` of a logout token. A token that carries none fails with `MissingRequiredClaim`, and one whose claim is `null`, an empty string or, when `ValueKind` is set, of another JSON kind with `InvalidClaim`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1971,6 +2101,19 @@
         "public delegate ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
       ],
       "summary": "Provides the signature for a delegate that returns a collection of `SecretKey` instances that are to be used to validate a JSON Web Token (JWT).",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-validation-securityeventsrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "SecurityEventsRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record SecurityEventsRequirement"
+      ],
+      "summary": "A requirement that asserts the `events` claim of a security event token (`RFC 8417` §2.2) holds at least one event and each of `RequiredEventTypes`: a JSON object whose members are event type URIs, each named once, whose values are JSON objects. A token whose `events` claim is missing, is not such an object, is empty or lacks a required event fails with `InvalidEvents`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -2391,6 +2534,19 @@
       "package": "NCode.Jwt.SdJwt"
     },
     {
+      "id": "ncode-jwt-sdjwt-verification-ix509chainkeyresolver",
+      "group": "ncode-jwt-sdjwt",
+      "type": "IX509ChainKeyResolver",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.SdJwt.Verification;",
+        "public interface IX509ChainKeyResolver"
+      ],
+      "summary": "Resolves the key of an issuer-signed JWT from its `x5c` header parameter: the end-entity certificate's key, once its chain builds to a trust anchor the caller names, and never to the platform's trust store. It is the Inline X.509 Certificates mechanism of draft-ietf-oauth-sd-jwt-vc-28 §2.5, which `UseX509CertificateChain` binds to a validation.",
+      "page": "/guides/sd-jwt/",
+      "package": "NCode.Jwt.SdJwt"
+    },
+    {
       "id": "ncode-jwt-sdjwt-verification-sdjwtkeybinding",
       "group": "ncode-jwt-sdjwt",
       "type": "SdJwtKeyBinding",
@@ -2452,6 +2608,19 @@
         "public sealed class SdJwtVerificationResult"
       ],
       "summary": "The outcome of verifying a presentation of a Selective Disclosure JWT: the disclosed claims with every disclosure resolved into place, or the code of the rule the presentation failed.",
+      "page": "/guides/sd-jwt/",
+      "package": "NCode.Jwt.SdJwt"
+    },
+    {
+      "id": "ncode-jwt-sdjwt-verification-x509chainkeyresolverextensions",
+      "group": "ncode-jwt-sdjwt",
+      "type": "X509ChainKeyResolverExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.SdJwt.Verification;",
+        "public static class X509ChainKeyResolverExtensions"
+      ],
+      "summary": "Provides extension methods for `JwtValidationParameters` that resolve the issuer's key from the `x5c` header parameter of an SD-JWT VC's issuer-signed JWT.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },
@@ -2529,7 +2698,7 @@
         "namespace NCode.Jose.Discovery;",
         "public interface IProviderMetadataSource"
       ],
-      "summary": "Provides the metadata of one configured issuer and the public keys of the key set its `jwks_uri` names, which the source fetches, caches and refreshes.",
+      "summary": "Provides the metadata of one configured issuer and the public keys of the key set its `jwks_uri` names, which the source fetches, caches and refreshes, or of the `jwks` its JWT VC Issuer Metadata holds.",
       "page": "/guides/discover-a-provider/",
       "package": "NCode.Jose.Discovery.Abstractions"
     },

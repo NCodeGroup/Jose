@@ -39,6 +39,7 @@ internal static class Program
             ("jwt", () => JwtRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("jwt profiles", () => JwtProfilesRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("sd-jwt", () => SdJwtRoundTrip.RunAsync(provider, CancellationToken.None)),
+            ("sd-jwt vc", () => SdJwtVcRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("cose", () => CoseRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("cwt", () => CwtRoundTrip.RunAsync(provider, CancellationToken.None)),
             ("status lists", () => StatusListRoundTrip.RunAsync(provider, CancellationToken.None)),

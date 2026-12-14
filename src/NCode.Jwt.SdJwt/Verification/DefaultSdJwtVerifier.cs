@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -12,6 +13,7 @@ using NCode.Jose.Json;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
+using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -295,6 +297,25 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
                 "The issuer-signed JWT payload must be a JSON object."
             );
 
+        // Only UseX509CertificateChain records the certificate, and it refuses a resolution that records none; a key
+        // from another mechanism binds no certificate. See ADR-1652 decisions 4 and 5.
+        string? issuerCertificateSubject = null;
+        if (
+            issuerResult.PropertyBag.TryGetValue(
+                X509ChainIssuer.PropertyKey,
+                out var certificateIssuer
+            ) && certificateIssuer is not null
+        )
+        {
+            if (!IsBoundToCertificate(payload, certificateIssuer))
+                return SdJwtVerificationResult.Fail(
+                    JwtValidationFailureCodes.InvalidIssuer,
+                    "The issuer-signed JWT 'iss' claim is not a URI Subject Alternative Name of its 'x5c' certificate."
+                );
+
+            issuerCertificateSubject = certificateIssuer.Subject;
+        }
+
         var profile = parameters.Profile;
         if (profile is not null)
         {
@@ -320,6 +341,24 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
                         $"The '{profile.Name}' profile requires the '{requiredClaim}' claim as a non-empty string."
                     );
             }
+        }
+
+        // The types and the integrity of the type are read from the issuer-signed payload, where an SD-JWT VC profile
+        // keeps them, before any disclosure is resolved. See ADR-1653 decisions 2 to 4.
+        string? credentialType = null;
+        ImmutableArray<string> credentialTypeAliases = [];
+        if (SdJwtVcClaims.IsCredentialProfile(profile))
+        {
+            var typeFailure = CheckCredentialType(
+                payload,
+                parameters,
+                out var type,
+                out credentialTypeAliases
+            );
+            if (typeFailure is not null)
+                return typeFailure;
+
+            credentialType = type;
         }
 
         var algorithm = DigestAlgorithmCatalog.Resolve(payload);
@@ -352,8 +391,77 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             issuerJwt,
             claims,
             processed.Disclosed,
-            keyBinding
+            keyBinding,
+            credentialType,
+            credentialTypeAliases,
+            issuerCertificateSubject
         );
+    }
+
+    /// <summary>
+    /// Determines whether the credential's <c>iss</c> claim is bound to the certificate whose key verified it.
+    /// </summary>
+    /// <param name="payload">The issuer-signed payload.</param>
+    /// <param name="certificateIssuer">The names of the <c>x5c</c> end-entity certificate.</param>
+    /// <returns><c>true</c> when the payload has no <c>iss</c> claim, or it is a string that is one of the
+    /// certificate's URI names; otherwise, <c>false</c>.</returns>
+    private static bool IsBoundToCertificate(JsonElement payload, X509ChainIssuer certificateIssuer)
+    {
+        // Under the x5c mechanism the issuer is the end-entity certificate's subject, and an 'iss' claim, when
+        // present, must be bound to it by a URI Subject Alternative Name, compared ordinally. See ADR-1652 decision 4.
+        if (!payload.TryGetProperty(JoseClaimNames.Payload.Iss, out var claim))
+            return true;
+
+        if (claim.ValueKind != JsonValueKind.String)
+            return false;
+
+        var issuer = claim.GetString();
+        return issuer is not null
+            && certificateIssuer.UriNames.Contains(issuer, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Checks the claims that type an SD-JWT VC: its <c>aka_vcts</c> and, against the Type Metadata document the caller
+    /// supplied, its <c>vct#integrity</c>.
+    /// </summary>
+    /// <param name="payload">The issuer-signed payload, whose <c>vct</c> the profile has required.</param>
+    /// <param name="parameters">What the verifier accepts, which may carry the Type Metadata document.</param>
+    /// <param name="credentialType">The credential's <c>vct</c>.</param>
+    /// <param name="credentialTypeAliases">The credential's <c>aka_vcts</c>; empty when it has none or the claim is
+    /// refused.</param>
+    /// <returns>The failed result, or <c>null</c> when the claims pass.</returns>
+    private static SdJwtVerificationResult? CheckCredentialType(
+        JsonElement payload,
+        SdJwtVerificationParameters parameters,
+        out string credentialType,
+        out ImmutableArray<string> credentialTypeAliases
+    )
+    {
+        credentialType = payload.GetProperty(JoseClaimNames.Payload.Vct).GetString()
+            ?? string.Empty;
+        if (!SdJwtVcClaims.TryReadAliases(payload, credentialType, out credentialTypeAliases))
+            return SdJwtVerificationResult.Fail(
+                SdJwtVerificationFailureCodes.InvalidCredentialType,
+                SdJwtVcClaims.InvalidAliasesMessage
+            );
+
+        if (!SdJwtVcClaims.TryReadIntegrity(payload, out var integrity))
+            return SdJwtVerificationResult.Fail(
+                SdJwtVerificationFailureCodes.InvalidVctIntegrity,
+                SdJwtVcClaims.InvalidIntegrityMessage
+            );
+
+        if (
+            integrity is not null
+            && parameters.TypeMetadataDocument is { } document
+            && !VctIntegrity.Matches(integrity, document.Span)
+        )
+            return SdJwtVerificationResult.Fail(
+                SdJwtVerificationFailureCodes.VctIntegrityMismatch,
+                "The Type Metadata document doesn't match the 'vct#integrity' claim."
+            );
+
+        return null;
     }
 
     // The JWT validator catches every exception that reading the token throws, cancellation included, and a decode

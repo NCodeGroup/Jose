@@ -106,7 +106,7 @@ internal static class CwtTokenStatusChecker
         {
             return CwtValidationResult.Fail(
                 CwtValidationFailureCodes.StatusIndexOutOfRange,
-                exception.Message,
+                "The token's status index is past the end of its status list.",
                 exception
             );
         }

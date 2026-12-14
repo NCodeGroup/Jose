@@ -34,7 +34,12 @@ A list counts only when its token verifies. `ValidateStatusListToken` adds the r
 
 ## Check a token's status
 
-`ValidateTokenStatus` adds a `TokenStatusRequirement` to the parameters of the token you verify. The token carries its reference in a `status` claim, `{ "status_list": { "idx": 1, "uri": "…" } }`. The requirement reads the reference, asks your `IStatusListTokenResolver` for the list token at the `uri`, reads it under the parameters you pass for list tokens, and accepts the token only when its status is `VALID`. To accept others, construct a `TokenStatusRequirement` with `AcceptedStatuses` and add it with `AddRequirement`, and set `MaxDecompressedSizeBytes` to change the limit.
+`ValidateTokenStatus` adds a `TokenStatusRequirement` to the parameters of the token you verify. The token carries its reference in a `status` claim, `{ "status_list": { "idx": 1, "uri": "…" } }`, which the issuer writes by setting `StatusListReference` on `JwtEncodingParameters` to the index `Add` returned and the list's URI:
+
+```cs snippet=SiteStatusReferenceIssue
+```
+
+The requirement reads the reference, asks your `IStatusListTokenResolver` for the list token at the `uri`, reads it under the parameters you pass for list tokens, and accepts the token only when its status is `VALID`. To accept others, construct a `TokenStatusRequirement` with `AcceptedStatuses` and add it with `AddRequirement`, and set `MaxDecompressedSizeBytes` to change the limit.
 
 The resolver returns the bytes of the token as received, never empty, or it throws. `NCode.Jose.Discovery` ships one that fetches over HTTP, as [Fetch status lists over HTTP](#fetch-status-lists-over-http) shows; a resolver of your own asks for the media type it is given, `application/statuslist+jwt` or `application/statuslist+cwt`.
 
@@ -61,7 +66,7 @@ It keeps each list token for its `ttl`, else until its `exp`, between `MinimumLi
 
 ## Check a CWT's status
 
-`CwtValidationParameters.TokenStatusCheck` checks a CWT's status as `TokenStatusRequirement` checks a JWT's. A CWT carries its reference in its `status` claim, key 65535: a CBOR map whose `status_list` is a map of an unsigned `idx` and a text `uri`. Construct a `CwtTokenStatusCheck` with your resolver and the parameters of the list token, whose `TokenType` must be `application/statuslist+cwt`. The validator asks the resolver for that media type, reads the list as `ICwtStatusListTokenService` does, and accepts the token only when its status is `VALID`, or one you name in `AcceptedStatuses`.
+`CwtValidationParameters.TokenStatusCheck` checks a CWT's status as `TokenStatusRequirement` checks a JWT's. A CWT carries its reference in its `status` claim, key 65535: a CBOR map whose `status_list` is a map of an unsigned `idx` and a text `uri`, which `StatusListReference` on `CwtIssuanceParameters` writes. Construct a `CwtTokenStatusCheck` with your resolver and the parameters of the list token, whose `TokenType` must be `application/statuslist+cwt`. The validator asks the resolver for that media type, reads the list as `ICwtStatusListTokenService` does, and accepts the token only when its status is `VALID`, or one you name in `AcceptedStatuses`.
 
 The check runs after every other rule, so a token that fails them fetches no list. A refused token reports one of the codes below, and `CwtValidationResult.Exception` holds the cause: the resolver's exception for `status_list_unavailable`, and the read's `StatusListException`, with its own code, for `status_list_rejected`.
 

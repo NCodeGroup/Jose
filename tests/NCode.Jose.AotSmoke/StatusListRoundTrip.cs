@@ -134,16 +134,6 @@ internal static class StatusListRoundTrip
         var validator = services.GetRequiredService<IJwtValidator>();
         var now = TimeProvider.System.GetUtcNow();
 
-        var reference = new Dictionary<string, object>
-        {
-            [StatusListMemberNames.Idx] = index,
-            [StatusListMemberNames.Uri] = Uri,
-        };
-        var status = new Dictionary<string, object>
-        {
-            [StatusListMemberNames.StatusList] = reference,
-        };
-        var claims = new Dictionary<string, object> { [JoseClaimNames.Payload.Status] = status };
         var token = await encoder.EncodeAsync(
             new JwtEncodingParameters
             {
@@ -151,7 +141,7 @@ internal static class StatusListRoundTrip
                 Issuer = Issuer,
                 IssuedAt = now,
                 Expires = now.AddMinutes(5),
-                ExtraPayloadClaims = claims,
+                StatusListReference = new StatusListReference(index, Uri),
             },
             cancellationToken
         );

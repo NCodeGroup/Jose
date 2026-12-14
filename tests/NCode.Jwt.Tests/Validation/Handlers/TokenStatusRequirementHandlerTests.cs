@@ -70,7 +70,12 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
                     RandomNumberGenerator.GetBytes(32)
                 );
             var algorithms = Provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-            Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+            Assert.True(
+                algorithms.TryGetSignatureAlgorithm(
+                    AlgorithmCodes.DigitalSignature.HmacSha256,
+                    out var hs256
+                )
+            );
             Credentials = new JoseSigningCredentials(Key, hs256);
         }
 
@@ -83,14 +88,18 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         public Mock<IStatusListTokenResolver> Resolver { get; }
 
         public JwtValidationParameters CreateListParameters() =>
-            new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
+            new JwtValidationParameters
+            {
+                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            }
                 .UseValidationKeys([Key])
                 .ValidateStatusListToken(Issuer);
 
         public JwtValidationParameters CreateParameters() =>
-            new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }.UseValidationKeys([
-                Key,
-            ]);
+            new JwtValidationParameters
+            {
+                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            }.UseValidationKeys([Key]);
 
         public async ValueTask<string> EncodeListTokenAsync(
             TokenStatusList list,

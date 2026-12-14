@@ -8,6 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
 using NCode.Jwt.Encoding;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -21,10 +22,14 @@ public sealed class StatusListTokenRequirementHandlerTests
     private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
     private static Dictionary<string, object> CreateStatusList() =>
-        new(StringComparer.Ordinal) { ["bits"] = 1, ["lst"] = "eNpjAAAAAQAB" };
+        new(StringComparer.Ordinal)
+        {
+            [StatusListMemberNames.Bits] = 1,
+            [StatusListMemberNames.Lst] = "eNpjAAAAAQAB",
+        };
 
     private static Dictionary<string, object> CreateClaims() =>
-        new(StringComparer.Ordinal) { ["status_list"] = CreateStatusList() };
+        new(StringComparer.Ordinal) { [JoseClaimNames.Payload.StatusList] = CreateStatusList() };
 
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
         IReadOnlyDictionary<string, object> claims,
@@ -44,7 +49,12 @@ public sealed class StatusListTokenRequirementHandlerTests
                 RandomNumberGenerator.GetBytes(32)
             );
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        Assert.True(
+            algorithms.TryGetSignatureAlgorithm(
+                AlgorithmCodes.DigitalSignature.HmacSha256,
+                out var hs256
+            )
+        );
         var encodingParameters = new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.StatusListJwt,
@@ -57,7 +67,7 @@ public sealed class StatusListTokenRequirementHandlerTests
             .EncodeAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = ["HS256"],
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .AddRequirement(new StatusListTokenRequirement());
@@ -85,7 +95,7 @@ public sealed class StatusListTokenRequirementHandlerTests
     public async Task HandleRequirementAsync_WhenTheTtlIsAPositiveWholeNumber_Succeeds(long ttl)
     {
         var claims = CreateClaims();
-        claims["ttl"] = ttl;
+        claims[JoseClaimNames.Payload.Ttl] = ttl;
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
@@ -101,8 +111,8 @@ public sealed class StatusListTokenRequirementHandlerTests
     {
         var claims = CreateClaims();
         var statusList = CreateStatusList();
-        statusList["bits"] = JsonElement.Parse(json);
-        claims["status_list"] = statusList;
+        statusList[StatusListMemberNames.Bits] = JsonElement.Parse(json);
+        claims[JoseClaimNames.Payload.StatusList] = statusList;
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
@@ -117,7 +127,7 @@ public sealed class StatusListTokenRequirementHandlerTests
     )
     {
         var claims = CreateClaims();
-        claims["ttl"] = JsonElement.Parse(json);
+        claims[JoseClaimNames.Payload.Ttl] = JsonElement.Parse(json);
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
@@ -135,10 +145,10 @@ public sealed class StatusListTokenRequirementHandlerTests
         var claims = CreateClaims();
         var statusList = CreateStatusList();
         if (bits is null)
-            statusList.Remove("bits");
+            statusList.Remove(StatusListMemberNames.Bits);
         else
-            statusList["bits"] = bits;
-        claims["status_list"] = statusList;
+            statusList[StatusListMemberNames.Bits] = bits;
+        claims[JoseClaimNames.Payload.StatusList] = statusList;
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
@@ -156,10 +166,10 @@ public sealed class StatusListTokenRequirementHandlerTests
         var claims = CreateClaims();
         var statusList = CreateStatusList();
         if (lst is null)
-            statusList.Remove("lst");
+            statusList.Remove(StatusListMemberNames.Lst);
         else
-            statusList["lst"] = lst;
-        claims["status_list"] = statusList;
+            statusList[StatusListMemberNames.Lst] = lst;
+        claims[JoseClaimNames.Payload.StatusList] = statusList;
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 
@@ -177,7 +187,7 @@ public sealed class StatusListTokenRequirementHandlerTests
     )
     {
         var claims = CreateClaims();
-        claims["ttl"] = ttl;
+        claims[JoseClaimNames.Payload.Ttl] = ttl;
 
         var result = await IssueAndValidateAsync(claims, CancellationToken.None);
 

@@ -57,13 +57,21 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
                     RandomNumberGenerator.GetBytes(32)
                 );
             var algorithms = Provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-            Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+            Assert.True(
+                algorithms.TryGetSignatureAlgorithm(
+                    AlgorithmCodes.DigitalSignature.HmacSha256,
+                    out var hs256
+                )
+            );
             Credentials = new JoseSigningCredentials(Key, hs256);
             Reader = Provider.GetRequiredService<IJwtStatusListTokenReader>();
         }
 
         public JwtValidationParameters CreateParameters() =>
-            new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
+            new JwtValidationParameters
+            {
+                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            }
                 .UseValidationKeys([Key])
                 .ValidateStatusListToken(Issuer);
 
@@ -123,13 +131,15 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
             );
             var claims = new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                ["sub"] = Uri,
-                ["status_list"] = new Dictionary<string, object>(StringComparer.Ordinal)
+                [JoseClaimNames.Payload.Sub] = Uri,
+                [JoseClaimNames.Payload.StatusList] = new Dictionary<string, object>(
+                    StringComparer.Ordinal
+                )
                 {
-                    ["bits"] = bits,
-                    ["lst"] = lst,
+                    [StatusListMemberNames.Bits] = bits,
+                    [StatusListMemberNames.Lst] = lst,
                 },
-                ["ttl"] = timeToLive,
+                [JoseClaimNames.Payload.Ttl] = timeToLive,
             };
             var parameters = new JwtEncodingParameters
             {
@@ -670,7 +680,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = ["HS256"],
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
         }.UseValidationKeys([fixture.Key]);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>

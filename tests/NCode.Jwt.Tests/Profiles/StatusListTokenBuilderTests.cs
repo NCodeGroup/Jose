@@ -38,7 +38,12 @@ public sealed class StatusListTokenBuilderTests
             .GetRequiredService<ISecretKeyFactory>()
             .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        Assert.True(
+            algorithms.TryGetSignatureAlgorithm(
+                AlgorithmCodes.DigitalSignature.HmacSha256,
+                out var hs256
+            )
+        );
         return new JoseSigningCredentials(key, hs256);
     }
 

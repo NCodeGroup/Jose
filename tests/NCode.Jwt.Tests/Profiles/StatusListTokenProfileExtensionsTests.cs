@@ -42,18 +42,25 @@ public sealed class StatusListTokenProfileExtensionsTests
             .GetRequiredService<ISecretKeyFactory>()
             .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
+        Assert.True(
+            algorithms.TryGetSignatureAlgorithm(
+                AlgorithmCodes.DigitalSignature.HmacSha256,
+                out var hs256
+            )
+        );
         return (key, new JoseSigningCredentials(key, hs256));
     }
 
     private static Dictionary<string, object> CreateClaims() =>
         new(StringComparer.Ordinal)
         {
-            ["sub"] = Uri,
-            ["status_list"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            [JoseClaimNames.Payload.Sub] = Uri,
+            [JoseClaimNames.Payload.StatusList] = new Dictionary<string, object>(
+                StringComparer.Ordinal
+            )
             {
-                ["bits"] = 1,
-                ["lst"] = "eNpjAAAAAQAB",
+                [StatusListMemberNames.Bits] = 1,
+                [StatusListMemberNames.Lst] = "eNpjAAAAAQAB",
             },
         };
 
@@ -89,9 +96,10 @@ public sealed class StatusListTokenProfileExtensionsTests
             .GetRequiredService<IJwtEncoder>()
             .EncodeAsync(encodingParameters, cancellationToken);
         var validationParameters = configure(
-            new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }.UseValidationKeys([
-                key,
-            ])
+            new JwtValidationParameters
+            {
+                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            }.UseValidationKeys([key])
         );
 
         return await provider
@@ -119,7 +127,10 @@ public sealed class StatusListTokenProfileExtensionsTests
     [Fact]
     public void ValidateStatusListToken_WhenCalled_AddsTheTypeAndTheStatusListRequirements()
     {
-        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
 
         parameters.ValidateStatusListToken(Issuer);
 
@@ -131,7 +142,10 @@ public sealed class StatusListTokenProfileExtensionsTests
     [Fact]
     public void ValidateStatusListToken_WhenNoIssuerIsGiven_ThrowsArgumentException()
     {
-        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateStatusListToken()
@@ -143,7 +157,10 @@ public sealed class StatusListTokenProfileExtensionsTests
     [Fact]
     public void ValidateStatusListToken_WhenAnIssuerIsEmpty_ThrowsArgumentException()
     {
-        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateStatusListToken(Issuer, "")
@@ -179,7 +196,10 @@ public sealed class StatusListTokenProfileExtensionsTests
     [Fact]
     public void ValidateStatusListToken_WhenTheCallbackIsNull_ThrowsArgumentNullException()
     {
-        var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] };
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+        };
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateStatusListToken((Action<ValidateTokenLifeTimeOptions>)null!, Issuer)
@@ -295,7 +315,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     public async Task ValidateStatusListToken_WhenTheSubjectIsMissing_FailsWithMissingRequiredClaim()
     {
         var claims = CreateClaims();
-        claims.Remove("sub");
+        claims.Remove(JoseClaimNames.Payload.Sub);
 
         var result = await IssueAndValidateAsync(
             JoseTokenTypes.StatusListJwt,
@@ -313,7 +333,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     public async Task ValidateStatusListToken_WhenTheStatusListIsMissing_FailsWithMissingRequiredClaim()
     {
         var claims = CreateClaims();
-        claims.Remove("status_list");
+        claims.Remove(JoseClaimNames.Payload.StatusList);
 
         var result = await IssueAndValidateAsync(
             JoseTokenTypes.StatusListJwt,

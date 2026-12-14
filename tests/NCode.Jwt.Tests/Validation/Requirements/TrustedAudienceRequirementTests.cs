@@ -6,6 +6,20 @@ namespace NCode.Jwt.Validation;
 // See ADR-1641 decision 3.
 public sealed class TrustedAudienceRequirementTests
 {
+    #region Constructor Tests
+
+    [Fact]
+    public void Constructor_WhenTheAudiencesAreNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new TrustedAudienceRequirement(null!)
+        );
+
+        Assert.Equal("trustedAudiences", exception.ParamName);
+    }
+
+    #endregion
+
     #region TrustedAudiences Tests
 
     [Fact]

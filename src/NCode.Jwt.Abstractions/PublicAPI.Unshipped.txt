@@ -114,6 +114,30 @@ NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Va
 NCode.Jwt.Profiles.LogoutTokenClaimExtensions
 NCode.Jwt.Profiles.LogoutTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!)
 NCode.Jwt.Profiles.LogoutTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetSessionId() -> string?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Events.get -> System.Collections.Frozen.FrozenDictionary<string!, System.Collections.Frozen.FrozenDictionary<string!, object!>!>!
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Expires.get -> System.DateTimeOffset?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Expires.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.ExtraPayloadClaims.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.SecurityEventTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, object!>!>! events) -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Subject.get -> string?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Subject.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.SubjectIdentifier.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.SubjectIdentifier.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.TimeOfEvent.get -> System.DateTimeOffset?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.TimeOfEvent.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.TokenId.get -> string?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.TokenId.init -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.TransactionId.get -> string?
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.TransactionId.init -> void
 NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions
 NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!)
 NCode.Jwt.Profiles.SecurityEventTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetSubjectIdentifier() -> System.Text.Json.JsonElement?

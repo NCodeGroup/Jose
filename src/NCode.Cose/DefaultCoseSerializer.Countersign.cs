@@ -88,6 +88,76 @@ internal partial class DefaultCoseSerializer
         CancellationToken cancellationToken
     )
     {
+        var created = await CreateFullCountersignatureAsync(
+                message,
+                countersigner,
+                options,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        return AppendFullCountersignature(
+            created.Parsed,
+            options.Target,
+            created.Chain,
+            created.Entry
+        );
+    }
+
+    /// <summary>
+    /// Creates a full countersignature of a layer of an encoded message and returns it alone, as a standalone
+    /// countersignature under CBOR tag 19.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    /// <exception cref="ArgumentException">The algorithm or key is unsuitable, a header parameter is owned by the
+    /// library or invalid, the message lacks the target, or the message is at the maximum.</exception>
+    /// <exception cref="CoseException">The message is malformed, or its detached content is missing or supplied
+    /// twice.</exception>
+    // See ADR-1670 decision 1.
+    private async ValueTask<byte[]> CountersignStandaloneMessageAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var created = await CreateFullCountersignatureAsync(
+                message,
+                countersigner,
+                options,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        return CoseCountersignatures.WriteStandalone(created.Entry);
+    }
+
+    /// <summary>
+    /// Reads a message, finds the layer to counter and signs a full countersignature of it.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The parsed message, the layers from the body or signature down to the target, and the
+    /// countersignature.</returns>
+    /// <exception cref="ArgumentException">The algorithm or key is unsuitable, a header parameter is owned by the
+    /// library or invalid, the message lacks the target, or the message is at the maximum.</exception>
+    /// <exception cref="CoseException">The message is malformed, or its detached content is missing or supplied
+    /// twice.</exception>
+    private async ValueTask<(
+        ParsedCoseMessage Parsed,
+        IReadOnlyList<ParsedCoseLayer> Chain,
+        CoseLayerEntry Entry
+    )> CreateFullCountersignatureAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
         ArgumentNullException.ThrowIfNull(countersigner);
         ArgumentNullException.ThrowIfNull(options);
 
@@ -133,22 +203,41 @@ internal partial class DefaultCoseSerializer
             )
             .ConfigureAwait(false);
 
+        var entry = new CoseLayerEntry(signProtected, unprotectedHeaders, signature);
+        return (parsed, chain, entry);
+    }
+
+    /// <summary>
+    /// Adds a full countersignature to the label 11 entries of a target layer and writes the message.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="target">The layer the countersignature counters.</param>
+    /// <param name="chain">The layers from the body or signature down to the target.</param>
+    /// <param name="entry">The countersignature's protected bucket, unprotected bucket and signature.</param>
+    /// <returns>The encoded message with the countersignature added.</returns>
+    private byte[] AppendFullCountersignature(
+        ParsedCoseMessage parsed,
+        CoseCountersignatureTarget target,
+        IReadOnlyList<ParsedCoseLayer> chain,
+        CoseLayerEntry entry
+    )
+    {
+        var layer = chain[^1];
         var existing = CoseCountersignatures.ReadFull(layer.Unprotected, Options);
         var entries = new List<CoseLayerEntry>(existing.Count + 1);
         foreach (var countersignature in existing)
         {
-            var entry = CoseLayerEntry.From(countersignature);
-            entries.Add(entry);
+            var existingEntry = CoseLayerEntry.From(countersignature);
+            entries.Add(existingEntry);
         }
 
-        var newEntry = new CoseLayerEntry(signProtected, unprotectedHeaders, signature);
-        entries.Add(newEntry);
+        entries.Add(entry);
 
         var bucket = new Dictionary<CoseLabel, CoseValue>(layer.Unprotected)
         {
             [CoseHeaderLabels.Countersignature] = CoseCountersignatures.WriteFull(entries),
         };
-        return WriteCountersigned(parsed, options.Target, chain, bucket);
+        return WriteCountersigned(parsed, target, chain, bucket);
     }
 
     /// <summary>

@@ -405,6 +405,72 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <inheritdoc />
+    // See ADR-1670 decision 6.
+    public ValueTask<byte[]> CountersignStandaloneAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Countersign.IsEnabled)
+            return CountersignStandaloneMessageAsync(
+                message,
+                countersigner,
+                options,
+                cancellationToken
+            );
+
+        return CountersignStandaloneMeasuredAsync(
+            message,
+            countersigner,
+            options,
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Creates a standalone countersignature and records the countersigning's duration and span inside this
+    /// asynchronous method, so the caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
+    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="cancellationToken">A token to cancel the countersigning.</param>
+    /// <returns>The encoded standalone countersignature.</returns>
+    // See ADR-1670 decision 6.
+    private async ValueTask<byte[]> CountersignStandaloneMeasuredAsync(
+        ReadOnlyMemory<byte> message,
+        CoseSigner countersigner,
+        CoseCountersigningOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var (algorithm, messageType) = GetCountersignTags(message, countersigner, options);
+        var measurement = Metrics.Countersign.Start(algorithm, messageType);
+        byte[] countersignature;
+        try
+        {
+            countersignature = await CountersignStandaloneMessageAsync(
+                    message,
+                    countersigner,
+                    options,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return countersignature;
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<CoseCountersignatureResult> VerifyCountersignatures(
         ReadOnlyMemory<byte> message,
         CoseCountersignatureParameters parameters

@@ -1,13 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Options;
 using NCode.Jose;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
 
-// See ADR-1622 decision 4 and ADR-1626 decision 5.
+// See ADR-1622 decision 4, ADR-1626 decision 5 and ADR-1659 decisions 2 and 3.
 /// <summary>
 /// Refuses the options of a JWT authentication scheme whose validation parameters state too little.
 /// </summary>
@@ -27,7 +28,8 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
 
     /// <summary>
     /// Adds a failure for each part of the policy that the validation parameters of a scheme don't state: the
-    /// signature algorithms, a token lifetime that requires an expiration time, the issuer and the audience.
+    /// signature algorithms, a token lifetime that requires an expiration time, the issuer and the audience; and a
+    /// failure for each negative clock skew they carry, which the JWT validator would throw for on every token.
     /// </summary>
     /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
     /// <param name="name">The name of the scheme that the failures name.</param>
@@ -66,6 +68,84 @@ internal class JwtAuthenticationOptionsValidator : IValidateOptions<JwtAuthentic
             failures.Add(
                 $"The {schemeKind} authentication scheme '{name}' states no audience: call ValidationParameters.ValidateAudience(...)."
             );
+        }
+
+        AddClockSkewFailures(schemeKind, name, parameters, failures);
+    }
+
+    // The JWT validator throws for each of these skews on every token, so the host refuses them at start instead.
+    /// <summary>
+    /// Adds a failure for a negative clock skew of the validation parameters of a scheme, and one for each requirement
+    /// among them whose clock skew is negative.
+    /// </summary>
+    /// <param name="schemeKind">The kind of the scheme that the failures name, such as <c>JWT</c>.</param>
+    /// <param name="name">The name of the scheme that the failures name.</param>
+    /// <param name="parameters">The validation parameters to check.</param>
+    /// <param name="failures">The list that receives a failure for each negative clock skew.</param>
+    private static void AddClockSkewFailures(
+        string schemeKind,
+        string? name,
+        JwtValidationParameters parameters,
+        List<string> failures
+    )
+    {
+        var clockSkew = parameters.ClockSkew;
+        if (clockSkew < TimeSpan.Zero)
+        {
+            failures.Add(
+                $"The {schemeKind} authentication scheme '{name}' states a ClockSkew of {clockSkew}: set ValidationParameters.ClockSkew to zero or more."
+            );
+        }
+
+        foreach (var requirement in parameters.Requirements)
+        {
+            if (
+                TryGetClockSkew(requirement, out var requirementName, out var requirementSkew)
+                && requirementSkew < TimeSpan.Zero
+            )
+            {
+                failures.Add(
+                    $"The {schemeKind} authentication scheme '{name}' states a {requirementName} whose ClockSkew is {requirementSkew}: set its ClockSkew to zero or more."
+                );
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the clock skew of a requirement that carries one: a <see cref="TokenLifetimeRequirement"/>, a
+    /// <see cref="CertificateLifetimeRequirement"/> or an <see cref="AuthenticationTimeRequirement"/>.
+    /// </summary>
+    /// <param name="requirement">The requirement to read.</param>
+    /// <param name="requirementName">The name of the requirement's type, when it carries a clock skew.</param>
+    /// <param name="clockSkew">The requirement's clock skew, when it carries one.</param>
+    /// <returns><see langword="true"/> when the requirement carries a clock skew.</returns>
+    private static bool TryGetClockSkew(
+        IJwtValidationRequirement requirement,
+        [NotNullWhen(true)] out string? requirementName,
+        out TimeSpan clockSkew
+    )
+    {
+        switch (requirement)
+        {
+            case TokenLifetimeRequirement tokenLifetime:
+                requirementName = nameof(TokenLifetimeRequirement);
+                clockSkew = tokenLifetime.ClockSkew;
+                return true;
+
+            case CertificateLifetimeRequirement certificateLifetime:
+                requirementName = nameof(CertificateLifetimeRequirement);
+                clockSkew = certificateLifetime.ClockSkew;
+                return true;
+
+            case AuthenticationTimeRequirement authenticationTime:
+                requirementName = nameof(AuthenticationTimeRequirement);
+                clockSkew = authenticationTime.ClockSkew;
+                return true;
+
+            default:
+                requirementName = null;
+                clockSkew = TimeSpan.Zero;
+                return false;
         }
     }
 

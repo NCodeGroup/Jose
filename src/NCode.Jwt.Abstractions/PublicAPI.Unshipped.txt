@@ -71,6 +71,13 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Validation.AuthorizedPartyRequirement
+NCode.Jwt.Validation.AuthorizedPartyRequirement.<Clone>$() -> NCode.Jwt.Validation.AuthorizedPartyRequirement!
+NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedParty.get -> string!
+NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedParty.init -> void
+NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedPartyRequirement(string! AuthorizedParty) -> void
+NCode.Jwt.Validation.AuthorizedPartyRequirement.Deconstruct(out string! AuthorizedParty) -> void
+NCode.Jwt.Validation.AuthorizedPartyRequirement.Equals(NCode.Jwt.Validation.AuthorizedPartyRequirement? other) -> bool
 NCode.Jwt.Validation.JwtValidationContext.JwtValidationContext(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Jwt.DecodedJwt! decodedJwt, System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.Validation.IJwtValidationRequirement!>! requirements, NCode.PropertyBag.IPropertyBag! propertyBag, System.IServiceProvider! serviceProvider, System.TimeProvider! timeProvider) -> void
 NCode.Jwt.Validation.JwtValidationContext.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Jwt.Validation.JwtValidationParameters.DecryptionKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
@@ -100,6 +107,9 @@ NCode.Jwt.Validation.TrustedAudienceRequirement.Equals(NCode.Jwt.Validation.Trus
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudienceRequirement(System.Collections.Generic.IReadOnlyCollection<string!>! TrustedAudiences) -> void
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 NCode.Jwt.Validation.TrustedAudienceRequirement.TrustedAudiences.init -> void
+override NCode.Jwt.Validation.AuthorizedPartyRequirement.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.AuthorizedPartyRequirement.GetHashCode() -> int
+override NCode.Jwt.Validation.AuthorizedPartyRequirement.ToString() -> string!
 override NCode.Jwt.Validation.RequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.RequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.RequiredClaimRequirement.ToString() -> string!
@@ -112,6 +122,8 @@ override NCode.Jwt.Validation.TrustedAudienceRequirement.ToString() -> string!
 static NCode.Jwt.Profiles.AccessTokenClaimExtensions.GetScopes(this NCode.Jwt.DecodedJwt! decodedJwt) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Profiles.AccessTokenProfileExtensions.ValidateAccessToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.ValidateIntrospectionResponse(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Validation.AuthorizedPartyRequirement.operator !=(NCode.Jwt.Validation.AuthorizedPartyRequirement? left, NCode.Jwt.Validation.AuthorizedPartyRequirement? right) -> bool
+static NCode.Jwt.Validation.AuthorizedPartyRequirement.operator ==(NCode.Jwt.Validation.AuthorizedPartyRequirement? left, NCode.Jwt.Validation.AuthorizedPartyRequirement? right) -> bool
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseDecryptionKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseValidationKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenReplay(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!

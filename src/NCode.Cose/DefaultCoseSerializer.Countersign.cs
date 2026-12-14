@@ -13,28 +13,6 @@ namespace NCode.Cose;
 // RFC 9338 version 2 countersignatures; see ADR-1655.
 internal partial class DefaultCoseSerializer
 {
-    /// <inheritdoc />
-    public IReadOnlyList<CoseCountersignatureResult> VerifyCountersignatures(
-        ReadOnlyMemory<byte> message,
-        CoseCountersignatureParameters parameters
-    ) => VerifyCountersignaturesMessage(message, parameters);
-
-    /// <inheritdoc />
-    public ValueTask<byte[]> CountersignAsync(
-        ReadOnlyMemory<byte> message,
-        CoseSigner countersigner,
-        CoseCountersigningOptions options,
-        CancellationToken cancellationToken
-    ) => CountersignMessageAsync(message, countersigner, options, cancellationToken);
-
-    /// <inheritdoc />
-    public ValueTask<byte[]> CountersignAbbreviatedAsync(
-        ReadOnlyMemory<byte> message,
-        CoseCredentials credentials,
-        CoseCountersigningOptions options,
-        CancellationToken cancellationToken
-    ) => CountersignAbbreviatedMessageAsync(message, credentials, options, cancellationToken);
-
     /// <summary>
     /// Adds an abbreviated countersignature to a layer of an encoded message.
     /// </summary>

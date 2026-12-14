@@ -17,7 +17,7 @@ public class SdJwtProfilesTests
         Assert.Equal("dc+sd-jwt", profile.TokenType);
         Assert.Equal(["vct"], profile.RequiredClaims);
         Assert.Equal(
-            ["cnf", "exp", "iss", "nbf", "status", "vct", "vct#integrity"],
+            ["aka_vcts", "cnf", "exp", "iss", "nbf", "status", "vct", "vct#integrity"],
             profile.ProtectedClaims.Order(StringComparer.Ordinal)
         );
         Assert.DoesNotContain("sub", (IReadOnlySet<string>)profile.ProtectedClaims);

@@ -54,6 +54,7 @@ const NCode.Jose.DPoP.DPoPValidationFailureCodes.NonceServiceUnavailable = "nonc
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.ProofReplayed = "dpop_proof_replayed" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.ReplayCacheUnavailable = "replay_cache_unavailable" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.UseNonce = "use_dpop_nonce" -> string!
+const NCode.Jose.JoseClaimNames.Payload.AkaVcts = "aka_vcts" -> string!
 const NCode.Jose.JoseClaimNames.Payload.Entitlements = "entitlements" -> string!
 const NCode.Jose.JoseClaimNames.Payload.Groups = "groups" -> string!
 const NCode.Jose.JoseClaimNames.Payload.Roles = "roles" -> string!

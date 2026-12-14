@@ -17,6 +17,35 @@ const NCode.Jwt.Validation.JwtValidationFailureCodes.TokenReplayed = "token_repl
 NCode.Jwt.DecodedJwt.DecodedJwt(NCode.Jose.JoseToken! token, System.Text.Json.JsonElement payload, NCode.Secrets.Keys.SecretKey! signingKey) -> void
 NCode.Jwt.DecodedJwt.DecryptionKey.get -> NCode.Secrets.Keys.SecretKey?
 NCode.Jwt.DecodedJwt.SigningKey.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Jwt.Profiles.AccessTokenBuilder
+NCode.Jwt.Profiles.AccessTokenBuilder.AccessTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, string! subject, string! clientId, string! tokenId, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationContextClass.get -> string?
+NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationContextClass.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationMethods.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationMethods.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationTime.get -> System.DateTimeOffset?
+NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationTime.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+NCode.Jwt.Profiles.AccessTokenBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.AccessTokenBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Entitlements.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.Entitlements.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Expires.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.AccessTokenBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.ExtraPayloadClaims.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Groups.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.Groups.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.AccessTokenBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.Roles.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.Roles.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Scopes.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.Scopes.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.AccessTokenBuilder.Subject.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.TokenId.get -> string!
 NCode.Jwt.Profiles.AccessTokenProfileExtensions
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.AccessTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAccessToken(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!

@@ -1,17 +1,11 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 using NCode.Buffers;
 using NCode.Jose;
-using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Secrets;
-using NCode.Secrets.KeyMaterial;
-using NCode.Secrets.Keys;
+using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.Profiles;
 
@@ -21,32 +15,20 @@ public sealed class StatusListTokenBuilderTests
     private const string Issuer = "https://issuer.example";
     private const string Uri = "https://issuer.example/statuslists/1";
 
-    private static DateTimeOffset UtcNow { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+    /// <summary>
+    /// Gets the time the fake clock of the validation reports, which the builders issue the tokens at.
+    /// </summary>
+    private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
 
-    private static DateTimeOffset Expires { get; } = UtcNow.AddDays(1);
+    /// <summary>
+    /// Gets the time the tokens expire, a day after <see cref="UtcNow"/>.
+    /// </summary>
+    private static DateTimeOffset Expires => UtcNow.AddDays(1);
 
-    private static JoseSigningCredentials CreateCredentials()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSingleton<TimeProvider>(new FakeTimeProvider(UtcNow));
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
-        using var provider = serviceCollection.BuildServiceProvider();
-
-        var keyBytes = RandomNumberGenerator.GetBytes(32);
-        var key = provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
-        var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        Assert.True(
-            algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                out var hs256
-            )
-        );
-        return new JoseSigningCredentials(key, hs256);
-    }
-
+    /// <summary>
+    /// Creates a list of twelve 2-bit statuses: the first is invalid, the fourth suspended and the last is 3.
+    /// </summary>
+    /// <returns>The new list.</returns>
     private static TokenStatusList CreateList()
     {
         var list = new TokenStatusList(2, 12);
@@ -56,8 +38,16 @@ public sealed class StatusListTokenBuilderTests
         return list;
     }
 
-    private static StatusListTokenBuilder CreateBuilder(TokenStatusList list) =>
-        new(CreateCredentials(), Issuer, Uri, list, Expires) { IssuedAt = UtcNow };
+    /// <summary>
+    /// Creates a builder of a status list token over <paramref name="list"/>, issued at <see cref="UtcNow"/>.
+    /// </summary>
+    /// <param name="credentials">The credentials that sign the token.</param>
+    /// <param name="list">The status list.</param>
+    /// <returns>The new builder.</returns>
+    private static StatusListTokenBuilder CreateBuilder(
+        JoseSigningCredentials credentials,
+        TokenStatusList list
+    ) => new(credentials, Issuer, Uri, list, Expires) { IssuedAt = UtcNow };
 
     #region Constructor Tests
 
@@ -74,9 +64,10 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheStatusListIsNull_ThrowsArgumentNullException()
+    public async Task Constructor_WhenTheStatusListIsNull_ThrowsArgumentNullException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new StatusListTokenBuilder(credentials, Issuer, Uri, null!, Expires)
@@ -86,9 +77,10 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheIssuerIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var list = CreateList();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -99,9 +91,10 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Constructor_WhenTheUriIsEmpty_ThrowsArgumentException()
+    public async Task Constructor_WhenTheUriIsEmpty_ThrowsArgumentException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var list = CreateList();
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -116,9 +109,10 @@ public sealed class StatusListTokenBuilderTests
     #region IssuedAt Property Tests
 
     [Fact]
-    public void IssuedAt_WhenNotBeforeTheExpiry_ThrowsArgumentOutOfRangeException()
+    public async Task IssuedAt_WhenNotBeforeTheExpiry_ThrowsArgumentOutOfRangeException()
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var list = CreateList();
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -139,11 +133,12 @@ public sealed class StatusListTokenBuilderTests
     [InlineData(0)]
     [InlineData(-5)]
     [InlineData(1.5)]
-    public void TimeToLive_WhenNotPositiveWholeSeconds_ThrowsArgumentOutOfRangeException(
+    public async Task TimeToLive_WhenNotPositiveWholeSeconds_ThrowsArgumentOutOfRangeException(
         double seconds
     )
     {
-        var credentials = CreateCredentials();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var list = CreateList();
         var timeToLive = TimeSpan.FromSeconds(seconds);
 
@@ -163,9 +158,12 @@ public sealed class StatusListTokenBuilderTests
     #region Build Tests
 
     [Fact]
-    public void Build_WhenCalled_SetsTheTypeAndTheTimes()
+    public async Task Build_WhenCalled_SetsTheTypeAndTheTimes()
     {
-        var parameters = CreateBuilder(CreateList()).Build();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials, CreateList()).Build();
 
         Assert.Equal(JoseTokenTypes.StatusListJwt, parameters.TokenType);
         Assert.True(parameters.EnsureTokenLifetime);
@@ -175,15 +173,11 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenNoIssuedAtIsSet_LeavesItToTheEncoder()
+    public async Task Build_WhenNoIssuedAtIsSet_LeavesItToTheEncoder()
     {
-        var builder = new StatusListTokenBuilder(
-            CreateCredentials(),
-            Issuer,
-            Uri,
-            CreateList(),
-            Expires
-        );
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new StatusListTokenBuilder(credentials, Issuer, Uri, CreateList(), Expires);
 
         var parameters = builder.Build();
 
@@ -192,9 +186,12 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenCalled_WritesTheSubjectAndTheBits()
+    public async Task Build_WhenCalled_WritesTheSubjectAndTheBits()
     {
-        var parameters = CreateBuilder(CreateList()).Build();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials, CreateList()).Build();
 
         var claims = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object>>(
             parameters.ExtraPayloadClaims
@@ -205,9 +202,12 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenCalled_WritesAListThatDecompressesToTheStatuses()
+    public async Task Build_WhenCalled_WritesAListThatDecompressesToTheStatuses()
     {
-        var parameters = CreateBuilder(CreateList()).Build();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials, CreateList()).Build();
 
         var claims = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object>>(
             parameters.ExtraPayloadClaims
@@ -228,9 +228,12 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenNoTimeToLiveIsSet_WritesNoTtl()
+    public async Task Build_WhenNoTimeToLiveIsSet_WritesNoTtl()
     {
-        var parameters = CreateBuilder(CreateList()).Build();
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials, CreateList()).Build();
 
         var claims = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object>>(
             parameters.ExtraPayloadClaims
@@ -239,15 +242,11 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenTheTimeToLiveIsTwelveHours_WritesItInSeconds()
+    public async Task Build_WhenTheTimeToLiveIsTwelveHours_WritesItInSeconds()
     {
-        var builder = new StatusListTokenBuilder(
-            CreateCredentials(),
-            Issuer,
-            Uri,
-            CreateList(),
-            Expires
-        )
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new StatusListTokenBuilder(credentials, Issuer, Uri, CreateList(), Expires)
         {
             IssuedAt = UtcNow,
             TimeToLive = TimeSpan.FromHours(12),
@@ -262,10 +261,12 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public void Build_WhenAStatusIsSetAfterConstruction_DoesNotWriteIt()
+    public async Task Build_WhenAStatusIsSetAfterConstruction_DoesNotWriteIt()
     {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var list = CreateList();
-        var builder = CreateBuilder(list);
+        var builder = CreateBuilder(credentials, list);
 
         list.SetStatus(5, TokenStatuses.Invalid);
 

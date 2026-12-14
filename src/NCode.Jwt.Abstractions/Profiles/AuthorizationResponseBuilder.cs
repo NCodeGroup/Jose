@@ -50,38 +50,17 @@ public sealed class AuthorizationResponseBuilder
         IReadOnlyDictionary<string, object> responseParameters
     )
     {
-        ArgumentNullException.ThrowIfNull(responseParameters);
-
-        var copy = responseParameters.ToFrozenDictionary(StringComparer.Ordinal);
+        var copy = TokenProfileClaims.CopyParameters(
+            responseParameters,
+            "response",
+            BuilderClaimNames,
+            nameof(responseParameters)
+        );
         if (copy.Count == 0)
             throw new ArgumentException(
                 "No response parameter is given.",
                 nameof(responseParameters)
             );
-
-        foreach (var (name, value) in copy)
-        {
-            if (name.Length == 0)
-                throw new ArgumentException(
-                    "A response parameter name is empty.",
-                    nameof(responseParameters)
-                );
-
-            if (value is null)
-                throw new ArgumentException(
-                    $"The response parameter '{name}' is null.",
-                    nameof(responseParameters)
-                );
-        }
-
-        foreach (var claimName in BuilderClaimNames)
-        {
-            if (copy.ContainsKey(claimName))
-                throw new ArgumentException(
-                    $"The response parameters hold the '{claimName}' claim, which the builder writes.",
-                    nameof(responseParameters)
-                );
-        }
 
         return copy;
     }
@@ -172,7 +151,7 @@ public sealed class AuthorizationResponseBuilder
     /// </exception>
     public JwtEncodingParameters Build()
     {
-        var expires = GetExpires();
+        var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "response");
         var claims = new Dictionary<string, object>(ResponseParameters, StringComparer.Ordinal);
 
         return new JwtEncodingParameters
@@ -187,23 +166,5 @@ public sealed class AuthorizationResponseBuilder
             Expires = expires,
             ExtraPayloadClaims = claims,
         };
-    }
-
-    /// <summary>
-    /// Computes the time the response expires.
-    /// </summary>
-    /// <returns>The <see cref="IssuedAt"/> time plus the <see cref="Lifetime"/>.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="Lifetime"/> is not positive or runs past the largest time.
-    /// </exception>
-    private DateTimeOffset GetExpires()
-    {
-        if (Lifetime <= TimeSpan.Zero)
-            throw new InvalidOperationException("The lifetime is not positive.");
-
-        if (Lifetime > DateTimeOffset.MaxValue - IssuedAt)
-            throw new InvalidOperationException("The response would expire past the largest time.");
-
-        return IssuedAt + Lifetime;
     }
 }

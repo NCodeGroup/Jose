@@ -1,14 +1,15 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using NCode.Buffers;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Makes the claims that every token profile's builder writes the same way: the <c>jti</c>, and the copy of the
-/// caller's extra claims, which must not hold a claim the builder writes.
+/// Makes the claims that every token profile's builder writes the same way: the <c>exp</c>, the <c>jti</c>, and the
+/// copies of the caller's extra claims and authorization parameters, which must not hold a claim the builder writes.
 /// </summary>
 // See ADR-1643 decision 6.
 internal static class TokenProfileClaims
@@ -17,6 +18,39 @@ internal static class TokenProfileClaims
     /// The number of random bytes of a generated <c>jti</c>.
     /// </summary>
     private const int TokenIdSizeBytes = 16;
+
+    /// <summary>
+    /// The message of the exception thrown when a builder's lifetime is not positive.
+    /// </summary>
+    private const string LifetimeNotPositiveMessage = "The lifetime is not positive.";
+
+    /// <summary>
+    /// Computes the <c>exp</c> a builder writes, the time it issues the token plus the token's lifetime.
+    /// </summary>
+    /// <param name="issuedAt">The time the builder issues the token.</param>
+    /// <param name="lifetime">The time from <paramref name="issuedAt"/> to the <c>exp</c> claim.</param>
+    /// <param name="tokenName">The name of the token, such as <c>assertion</c>, that the message of the exception
+    /// thrown past the largest time names.</param>
+    /// <returns><paramref name="issuedAt"/> plus <paramref name="lifetime"/>.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="lifetime"/> is not positive or runs past the largest time.
+    /// </exception>
+    public static DateTimeOffset GetExpires(
+        DateTimeOffset issuedAt,
+        TimeSpan lifetime,
+        string tokenName
+    )
+    {
+        if (lifetime <= TimeSpan.Zero)
+            throw new InvalidOperationException(LifetimeNotPositiveMessage);
+
+        if (lifetime > DateTimeOffset.MaxValue - issuedAt)
+            throw new InvalidOperationException(
+                $"The {tokenName} would expire past the largest time."
+            );
+
+        return issuedAt + lifetime;
+    }
 
     /// <summary>
     /// Gets the <c>jti</c> a builder writes.
@@ -72,5 +106,56 @@ internal static class TokenProfileClaims
         }
 
         return claims;
+    }
+
+    /// <summary>
+    /// Copies the authorization parameters a builder takes, and checks that the copy holds no empty name, no
+    /// <see langword="null"/> value and no claim the builder writes.
+    /// </summary>
+    /// <param name="parameters">The parameters to copy.</param>
+    /// <param name="parameterKind">The kind of the parameters, <c>request</c> or <c>response</c>, that the messages of
+    /// the exceptions name.</param>
+    /// <param name="builderClaimNames">The names of the claims the builder writes.</param>
+    /// <param name="paramName">The name of the builder's argument that holds <paramref name="parameters"/>, which the
+    /// exceptions name.</param>
+    /// <returns>The copy, which a later change to <paramref name="parameters"/> doesn't reach.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="parameters"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="parameters"/> holds an empty name, a
+    /// <see langword="null"/> value or a claim that the builder writes.</exception>
+    public static FrozenDictionary<string, object> CopyParameters(
+        IReadOnlyDictionary<string, object> parameters,
+        string parameterKind,
+        ImmutableArray<string> builderClaimNames,
+        string paramName
+    )
+    {
+        ArgumentNullException.ThrowIfNull(parameters, paramName);
+
+        var copy = parameters.ToFrozenDictionary(StringComparer.Ordinal);
+        foreach (var (name, value) in copy)
+        {
+            if (name.Length == 0)
+                throw new ArgumentException(
+                    $"A {parameterKind} parameter name is empty.",
+                    paramName
+                );
+
+            if (value is null)
+                throw new ArgumentException(
+                    $"The {parameterKind} parameter '{name}' is null.",
+                    paramName
+                );
+        }
+
+        foreach (var claimName in builderClaimNames)
+        {
+            if (copy.ContainsKey(claimName))
+                throw new ArgumentException(
+                    $"The {parameterKind} parameters hold the '{claimName}' claim, which the builder writes.",
+                    paramName
+                );
+        }
+
+        return copy;
     }
 }

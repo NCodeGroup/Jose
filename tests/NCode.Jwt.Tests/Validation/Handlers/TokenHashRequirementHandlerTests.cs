@@ -208,6 +208,32 @@ public sealed class TokenHashRequirementHandlerTests
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HandleRequirementAsync_WhenTheClaimIsNull_FailsWithInvalidClaim(
+        bool requireClaim
+    )
+    {
+        var requirement = new TokenHashRequirement(
+            "at_hash",
+            AccessToken,
+            JwtValidationFailureCodes.InvalidAccessTokenHash
+        )
+        {
+            RequireClaim = requireClaim,
+        };
+
+        var context = await HandleAsync(
+            requirement,
+            "HS256",
+            """{"at_hash":null}""",
+            CancellationToken.None
+        );
+
+        Assert.Equal(JwtValidationFailureCodes.InvalidClaim, context.FailureCode);
+    }
+
     [Fact]
     public async Task HandleRequirementAsync_WhenTheAlgorithmIsNotRegistered_FailsWithTheRequirementsCode()
     {

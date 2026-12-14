@@ -26,8 +26,7 @@ public sealed class IntrospectionResponseBuilder
     private const string ActiveMember = "active";
 
     /// <summary>
-    /// Gets the names of the claims that this builder writes or prohibits, which <see cref="ExtraPayloadClaims"/> must
-    /// not hold.
+    /// Gets the names of the claims that this builder writes, which <see cref="ExtraPayloadClaims"/> must not hold.
     /// </summary>
     private static ImmutableArray<string> BuilderClaimNames { get; } =
     [
@@ -35,10 +34,14 @@ public sealed class IntrospectionResponseBuilder
         JoseClaimNames.Payload.Aud,
         JoseClaimNames.Payload.Iat,
         JoseClaimNames.Payload.TokenIntrospection,
-        JoseClaimNames.Payload.Sub,
-        JoseClaimNames.Payload.Exp,
-        JoseClaimNames.Payload.Nbf,
     ];
+
+    /// <summary>
+    /// Gets the names of the claims that this builder never writes and <see cref="ExtraPayloadClaims"/> must not hold,
+    /// so that the response can't pass for an access token.
+    /// </summary>
+    private static ImmutableArray<string> ProhibitedClaimNames { get; } =
+    [JoseClaimNames.Payload.Sub, JoseClaimNames.Payload.Exp, JoseClaimNames.Payload.Nbf];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IntrospectionResponseBuilder"/> class with the credentials and the
@@ -127,7 +130,12 @@ public sealed class IntrospectionResponseBuilder
     /// </exception>
     public JwtEncodingParameters Build()
     {
-        var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
+        var claims = TokenProfileClaims.CopyExtraClaims(
+            ExtraPayloadClaims,
+            BuilderClaimNames,
+            ProhibitedClaimNames,
+            "an introspection response"
+        );
         var tokenIntrospection = new Dictionary<string, object>(
             TokenIntrospection,
             StringComparer.Ordinal

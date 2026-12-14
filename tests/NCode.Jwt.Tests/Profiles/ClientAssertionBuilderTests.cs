@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
+using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
@@ -218,6 +219,18 @@ public sealed class ClientAssertionBuilderTests
     }
 
     [Fact]
+    public async Task Build_WhenCalled_SetsNotBeforeToTheIssueTime()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
+
+        var parameters = builder.Build();
+
+        Assert.Equal(UtcNow, parameters.NotBefore);
+    }
+
+    [Fact]
     public async Task Build_WhenTheLifetimeIsSet_ExpiresAfterIt()
     {
         await using var provider = ValidationContexts.CreateProvider();
@@ -341,20 +354,48 @@ public sealed class ClientAssertionBuilderTests
         Assert.Throws<InvalidOperationException>(() => builder.Build());
     }
 
-    [Fact]
-    public async Task Build_WhenAnExtraClaimIsTheSubject_KeepsTheClient()
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Aud)]
+    [InlineData(JoseClaimNames.Payload.Iat)]
+    [InlineData(JoseClaimNames.Payload.Nbf)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Jti)]
+    public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+        string claimName
+    )
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = CreateCredentials(provider);
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
         {
-            ExtraPayloadClaims = new Dictionary<string, object> { ["sub"] = "other-client" },
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "other-value" },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The extra payload claims hold the '{claimName}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsAnother_WritesIt()
+    {
+        const string claimName = "https://client.example.com/tenant";
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = CreateCredentials(provider);
+        var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow)
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { [claimName] = "tenant-1" },
         };
 
         var parameters = builder.Build();
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
-        Assert.Equal(ClientId, parameters.ExtraPayloadClaims["sub"]);
+        Assert.Equal("tenant-1", parameters.ExtraPayloadClaims[claimName]);
     }
 
     [Fact]

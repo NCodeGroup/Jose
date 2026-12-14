@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
@@ -9,7 +8,6 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Encoding;
 using NCode.Jwt.Validation;
-using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Profiles;
@@ -42,19 +40,6 @@ public sealed class RequestObjectProfileExtensionsTests
             ["nonce"] = "n-0S6_WzA2Mj",
             ["max_age"] = 86400,
         };
-
-    /// <summary>
-    /// Creates an HMAC key of 64 random bytes.
-    /// </summary>
-    /// <param name="provider">The provider that holds the key factory.</param>
-    /// <returns>The new key.</returns>
-    private static SecretKey CreateKey(ServiceProvider provider) =>
-        provider
-            .GetRequiredService<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = "hmac-1" },
-                RandomNumberGenerator.GetBytes(64)
-            );
 
     /// <summary>
     /// Encodes and signs a token that carries exactly the given claims.
@@ -128,7 +113,7 @@ public sealed class RequestObjectProfileExtensionsTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateKey(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var token = await IssueAsync(
             provider,
             key,
@@ -157,7 +142,7 @@ public sealed class RequestObjectProfileExtensionsTests
     {
         const string headerJson = """{"alg":"none","typ":"oauth-authz-req+jwt"}""";
         const string payloadJson =
-            """{"iss":"s6BhdRkqt3","aud":"https://server.example.com","client_id":"s6BhdRkqt3","response_type":"code"}""";
+            $$"""{"iss":"{{ClientId}}","aud":"{{ServerIssuer}}","client_id":"{{ClientId}}","response_type":"code"}""";
         var header = BinaryTextEncoding.EncodeToString(
             SecureEncoding.UTF8.GetBytes(headerJson),
             BinaryTextFormat.Base64UrlStrict
@@ -181,7 +166,7 @@ public sealed class RequestObjectProfileExtensionsTests
     )
     {
         await using var provider = ValidationContexts.CreateProvider();
-        var key = CreateKey(provider);
+        var key = ProfileTestKeys.CreateSigningKey(provider);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = signatureAlgorithms,
@@ -194,33 +179,12 @@ public sealed class RequestObjectProfileExtensionsTests
             .ValidateAsync(CreateUnsignedToken(), validationParameters, cancellationToken);
     }
 
-    /// <summary>
-    /// Creates validation parameters that state the one signature algorithm the tests use.
-    /// </summary>
-    /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
-    private static JwtValidationParameters CreateParameters() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
-
-    /// <summary>
-    /// Finds the single <see cref="ClaimValueRequirement"/> of a claim.
-    /// </summary>
-    /// <param name="parameters">The parameters that hold the requirements.</param>
-    /// <param name="claimName">The name of the claim the requirement checks.</param>
-    /// <returns>The requirement.</returns>
-    private static ClaimValueRequirement GetClaimValueRequirement(
-        JwtValidationParameters parameters,
-        string claimName
-    ) =>
-        Assert.Single(parameters.Requirements.OfType<ClaimValueRequirement>(), requirement =>
-            requirement.ClaimName == claimName
-        );
-
     #region ValidateRequestObject Tests
 
     [Fact]
     public void ValidateRequestObject_WhenCalled_RequiresTheAuthorizationRequestType()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
@@ -232,7 +196,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenUntypedTokensAreAllowed_AcceptsTheTypeOrAnUntypedToken()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer, static options =>
             options.AllowUntypedToken = true
@@ -249,12 +213,18 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_RequiresTheClientAsIssuerAndClientId()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
-        var issuer = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Iss);
-        var clientId = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.ClientId);
+        var issuer = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Iss
+        );
+        var clientId = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.ClientId
+        );
         Assert.Equal([ClientId], issuer.ValidValues);
         Assert.Equal(JwtValidationFailureCodes.InvalidIssuer, issuer.FailureCode);
         Assert.Equal([ClientId], clientId.ValidValues);
@@ -264,11 +234,14 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_RequiresTheServerIssuerAsTheSoleAudience()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
-        var audience = GetClaimValueRequirement(parameters, JoseClaimNames.Payload.Aud);
+        var audience = ProfileTestParameters.GetClaimValueRequirement(
+            parameters,
+            JoseClaimNames.Payload.Aud
+        );
         var trusted = Assert.Single(parameters.Requirements.OfType<TrustedAudienceRequirement>());
         Assert.Equal([ServerIssuer], audience.ValidValues);
         Assert.Equal([ServerIssuer], trusted.TrustedAudiences);
@@ -277,7 +250,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_RequiresNoExpirationAndNoMaximumLifetime()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
         parameters.ClockSkew = TimeSpan.FromMinutes(1);
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
@@ -291,7 +264,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenTheMaximumLifetimeIsSet_CapturesIt()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer, static options =>
             options.MaxLifetime = TimeSpan.FromMinutes(10)
@@ -304,7 +277,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_ProhibitsTheRequestAndRequestUriClaims()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
@@ -318,7 +291,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_AddsNoReplayRequirement()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 
@@ -329,7 +302,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_ChangesNoKeyOrAlgorithm()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
         var algorithms = parameters.ValidSignatureAlgorithms;
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
@@ -349,7 +322,7 @@ public sealed class RequestObjectProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateRequestObject(clientId, authorizationServerIssuer)
@@ -367,7 +340,7 @@ public sealed class RequestObjectProfileExtensionsTests
         string paramName
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateRequestObject(clientId!, authorizationServerIssuer!)
@@ -391,7 +364,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenTheOptionsActionIsNull_ThrowsArgumentNullException()
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateRequestObject(ClientId, ServerIssuer, null!)
@@ -419,7 +392,7 @@ public sealed class RequestObjectProfileExtensionsTests
         int seconds
     )
     {
-        var parameters = CreateParameters();
+        var parameters = ProfileTestParameters.Create();
 
         var exception = Assert.Throws<ArgumentException>(() =>
             parameters.ValidateRequestObject(ClientId, ServerIssuer, options =>

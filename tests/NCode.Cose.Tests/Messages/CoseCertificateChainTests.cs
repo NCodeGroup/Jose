@@ -515,5 +515,87 @@ public sealed class CoseCertificateChainTests : IDisposable
         Assert.Equal(CoseFailureCodes.UntrustedCertificate, code);
     }
 
+    [Fact]
+    public async Task Verify_WhenTheChainIsUntrustedAndKeysHoldTheLeafKey_ThrowsUntrustedCertificate()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.ProtectedChain,
+            CancellationToken.None
+        );
+        var leafKey = host.KeyFactory.Create(new KeyMetadata(), Certificates.Leaf);
+
+        var code = FailureCode(() =>
+            host.Serializer.Verify(message, Trusting(OtherAnchor(), leafKey))
+        );
+
+        Assert.Equal(CoseFailureCodes.UntrustedCertificate, code);
+    }
+
+    [Fact]
+    public async Task Verify_WhenOneSignatureCertificateIsUntrusted_VerifiesWithTheOtherSignature()
+    {
+        await using var host = new CoseTestHost();
+        var untrustedKey = host.KeyFactory.Create(new KeyMetadata(), Certificates.SelfIssuedLeaf);
+        var trustedKey = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+        var untrustedSigner = new CoseSigner(
+            new CoseCredentials(untrustedKey, CoseAlgorithms.Es256)
+        )
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+        };
+        var trustedSigner = new CoseSigner(new CoseCredentials(trustedKey, CoseAlgorithms.Es256))
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+        };
+        var message = await host.Serializer.EncodeSignAsync(
+            Content,
+            [untrustedSigner, trustedSigner],
+            new CoseEncodingOptions(),
+            CancellationToken.None
+        );
+
+        var verified = host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy()));
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        var key = Assert.IsAssignableFrom<AsymmetricSecretKey>(verified.Key);
+        Assert.Equal(Certificates.Leaf.RawData, key.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public async Task Verify_WhenAnotherSignatureHadAKeyToTry_ThrowsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var untrustedKey = host.KeyFactory.Create(new KeyMetadata(), Certificates.SelfIssuedLeaf);
+        var plainKey = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
+        );
+        var otherKey = host.KeyFactory.Create(new KeyMetadata(), Certificates.Leaf);
+        var untrustedSigner = new CoseSigner(
+            new CoseCredentials(untrustedKey, CoseAlgorithms.Es256)
+        )
+        {
+            CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+        };
+        var plainSigner = new CoseSigner(new CoseCredentials(plainKey, CoseAlgorithms.Es256));
+        var message = await host.Serializer.EncodeSignAsync(
+            Content,
+            [untrustedSigner, plainSigner],
+            new CoseEncodingOptions(),
+            CancellationToken.None
+        );
+
+        var code = FailureCode(() =>
+            host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy(), otherKey))
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, code);
+    }
+
     #endregion
 }

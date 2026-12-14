@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Formats.Cbor;
+using System.Security.Cryptography.X509Certificates;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Claims;
@@ -191,8 +192,11 @@ internal class DefaultCwtValidator(
                 );
         }
 
-        var keys = parameters.ValidationKeys
-            ?? await ResolveKeysAsync(parameters, info, cancellationToken);
+        // A certificate chain policy alone is a key source; see ADR-1654.
+        IReadOnlyCollection<SecretKey> keys = parameters.ValidationKeys ?? [];
+        if (parameters.ValidationKeys is null && parameters.ResolveValidationKeysAsync is not null)
+            keys = await ResolveKeysAsync(parameters, info, cancellationToken)
+                .ConfigureAwait(false);
 
         var understood = parameters.UnderstoodCriticalHeaders;
         if (parameters.TokenType is not null)
@@ -207,6 +211,7 @@ internal class DefaultCwtValidator(
             UnderstoodCriticalHeaders = understood,
             ClockSkew = parameters.ClockSkew,
             UntaggedMessageType = isEncrypted ? null : parameters.UntaggedMessageType,
+            CertificateChainPolicy = parameters.CertificateChainPolicy,
         };
         var verified = Serializer.Verify(message, verificationParameters);
 
@@ -289,9 +294,25 @@ internal class DefaultCwtValidator(
                 );
         }
 
-        if (parameters.ValidationKeys is null && parameters.ResolveValidationKeysAsync is null)
+        if (
+            parameters.ValidationKeys is null
+            && parameters.ResolveValidationKeysAsync is null
+            && parameters.CertificateChainPolicy is null
+        )
             throw new ArgumentException(
-                "The validation keys, or a callback that resolves them, must be given.",
+                "The validation keys, a callback that resolves them, or a certificate chain policy must be given.",
+                nameof(parameters)
+            );
+
+        if (
+            parameters.CertificateChainPolicy is { } policy
+            && (
+                policy.TrustMode != X509ChainTrustMode.CustomRootTrust
+                || policy.CustomTrustStore.Count == 0
+            )
+        )
+            throw new ArgumentException(
+                "The certificate chain policy must trust only its own trust anchors, and name at least one.",
                 nameof(parameters)
             );
 

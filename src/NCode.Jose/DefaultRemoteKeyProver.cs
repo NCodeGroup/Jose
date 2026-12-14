@@ -51,9 +51,12 @@ internal sealed class DefaultRemoteKeyProver(
 
         // A key encapsulation row selects its proof by its kind, since its algorithm names a parameter set that no
         // registered algorithm names. See ADR-1604 decision 7 in NCodeGroup/Secrets.
-        if (remoteKey.Binding.Algorithm is RemoteKeyEncapsulationAlgorithm)
+        if (
+            remoteKey.Binding.Algorithm is RemoteKeyEncapsulationAlgorithm
+            && secretKey is MlKemSecretKey mlKemKey
+        )
         {
-            await ProveEncapsulationAsync(secretKey, remoteKey, reference, cancellationToken);
+            await ProveEncapsulationAsync(mlKemKey, remoteKey, reference, cancellationToken);
             return;
         }
 
@@ -267,20 +270,14 @@ internal sealed class DefaultRemoteKeyProver(
     /// </summary>
     // See ADR-1604 decisions 7 and 8 in NCodeGroup/Secrets.
     private static async ValueTask ProveEncapsulationAsync(
-        SecretKey key,
+        MlKemSecretKey key,
         IRemoteSecretKey remoteKey,
         RemoteKeyReference reference,
         CancellationToken cancellationToken
     )
     {
-        var refusalMessage = EncapsulationRefusalMessage(reference);
-        if (key is not MlKemSecretKey mlKemKey)
-        {
-            throw new RemoteKeyRefusedException(refusalMessage);
-        }
-
         // Exporting the public half first throws PlatformNotSupportedException before the service is called.
-        using var publicKey = mlKemKey.ExportMLKem();
+        using var publicKey = key.ExportMLKem();
         var sharedSecretSizeBytes = publicKey.Algorithm.SharedSecretSizeInBytes;
 
         using var ciphertextLease = BufferFactory.Rent(
@@ -300,6 +297,8 @@ internal sealed class DefaultRemoteKeyProver(
             isSensitive: true,
             out Memory<byte> actualSecret
         );
+
+        var refusalMessage = EncapsulationRefusalMessage(reference);
 
         int bytesWritten;
         try

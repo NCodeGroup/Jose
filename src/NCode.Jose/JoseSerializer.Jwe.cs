@@ -294,13 +294,14 @@ partial class JoseSerializer
         );
 
         await UnwrapContentKeyOrSubstituteAsync(
-            keyManagementAlgorithm,
-            secretKey,
-            header,
-            encryptedKeyBytes,
-            contentKey,
-            cancellationToken
-        );
+                keyManagementAlgorithm,
+                secretKey,
+                header,
+                encryptedKeyBytes,
+                contentKey,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         DecryptJweContent(
             segments[0].Span,

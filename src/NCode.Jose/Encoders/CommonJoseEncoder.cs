@@ -31,7 +31,7 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
     {
         using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
 
-        await EncodeAsync(tokenBuffer, payload, cancellationToken);
+        await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
         return tokenBuffer.AsReadOnlySequence.ToString();
     }
@@ -45,7 +45,7 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
     {
         using var _ = SerializePayload(payload, out var payloadBytes);
 
-        await EncodeAsync(tokenWriter, payloadBytes, cancellationToken);
+        await EncodeAsync(tokenWriter, payloadBytes, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -57,7 +57,7 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
 
         var payloadMemory = payload.AsMemory();
-        await EncodeAsync(tokenBuffer, payloadMemory, cancellationToken);
+        await EncodeAsync(tokenBuffer, payloadMemory, cancellationToken).ConfigureAwait(false);
 
         return tokenBuffer.AsReadOnlySequence.ToString();
     }
@@ -81,7 +81,7 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
     {
         using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
 
-        await EncodeAsync(tokenBuffer, payload, cancellationToken);
+        await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
         return tokenBuffer.AsReadOnlySequence.ToString();
     }
@@ -95,7 +95,7 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
     {
         using var _ = EncodeUtf8(payload.Span, out var payloadBytes);
 
-        await EncodeAsync(tokenWriter, payloadBytes, cancellationToken);
+        await EncodeAsync(tokenWriter, payloadBytes, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -106,7 +106,7 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
     {
         using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
 
-        await EncodeAsync(tokenBuffer, payload, cancellationToken);
+        await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
         return tokenBuffer.AsReadOnlySequence.ToString();
     }

@@ -29,7 +29,7 @@ internal static class DiscoveryConnectCallback
     )
     {
         var host = endPoint.Host;
-        var resolved = await ResolveAsync(host, cancellationToken);
+        var resolved = await ResolveAsync(host, cancellationToken).ConfigureAwait(false);
 
         var allowed = new List<IPAddress>(resolved.Length);
         foreach (var address in resolved)
@@ -60,7 +60,7 @@ internal static class DiscoveryConnectCallback
             try
             {
                 var remote = new IPEndPoint(address, endPoint.Port);
-                await socket.ConnectAsync(remote, cancellationToken);
+                await socket.ConnectAsync(remote, cancellationToken).ConfigureAwait(false);
                 return new NetworkStream(socket, ownsSocket: true);
             }
             catch (SocketException) when (index < allowed.Count - 1)
@@ -93,6 +93,6 @@ internal static class DiscoveryConnectCallback
             return [literal];
         }
 
-        return await Dns.GetHostAddressesAsync(host, cancellationToken);
+        return await Dns.GetHostAddressesAsync(host, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -131,12 +131,9 @@ internal class DefaultCwtIssuer(
         };
         var authenticated =
             parameters.Credentials.Algorithm.Kind == CoseAlgorithmKind.Signature
-                ? await Serializer.EncodeSign1Async(
-                    claimsSet,
-                    parameters.Credentials,
-                    options,
-                    cancellationToken
-                )
+                ? await Serializer
+                    .EncodeSign1Async(claimsSet, parameters.Credentials, options, cancellationToken)
+                    .ConfigureAwait(false)
                 : Serializer.EncodeMac0(claimsSet, parameters.Credentials, options);
 
         var token = authenticated;

@@ -414,9 +414,11 @@ public class CoseSign1Tests
     {
         await using var host = new CoseTestHost();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.Verify(Hex(CoseVectors.V2Sign1ExternalAad), Parameters([]))
         );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -430,9 +432,11 @@ public class CoseSign1Tests
             ClockSkew = TimeSpan.FromSeconds(-1),
         };
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             host.Serializer.Verify(Hex(CoseVectors.V2Sign1ExternalAad), parameters)
         );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion
@@ -618,7 +622,7 @@ public class CoseSign1Tests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
@@ -626,6 +630,8 @@ public class CoseSign1Tests
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("credentials", exception.ParamName);
     }
 
     [Fact]
@@ -634,7 +640,7 @@ public class CoseSign1Tests
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
@@ -642,6 +648,8 @@ public class CoseSign1Tests
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("credentials", exception.ParamName);
     }
 
     [Fact]
@@ -656,7 +664,7 @@ public class CoseSign1Tests
             },
         };
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
@@ -664,6 +672,50 @@ public class CoseSign1Tests
                 CancellationToken.None
             )
         );
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeSign1_IndefiniteLengthHeaderValue_ThrowsNamingOptions()
+    {
+        await using var host = new CoseTestHost();
+        var options = new CoseEncodingOptions
+        {
+            UnprotectedHeaders = new Dictionary<CoseLabel, CoseValue>
+            {
+                ["x"] = CoseValue.FromEncodedValue(Hex("9F01FF")),
+            },
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSign1Async(
+                Content,
+                new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
+                options,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeSign1_NullProtectedHeaders_ThrowsNamingOptions()
+    {
+        await using var host = new CoseTestHost();
+        var options = new CoseEncodingOptions { ProtectedHeaders = null! };
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await host.Serializer.EncodeSign1Async(
+                Content,
+                new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
+                options,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("options", exception.ParamName);
     }
 
     #endregion

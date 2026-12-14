@@ -183,12 +183,8 @@ partial class JoseSerializer
         switch (jsonJwt.ProtectionType)
         {
             case JoseProtectionTypes.Jwe:
-                await DecryptJsonJweAsync(
-                    jsonJwt.Root,
-                    secretKey,
-                    payloadWriter,
-                    cancellationToken
-                );
+                await DecryptJsonJweAsync(jsonJwt.Root, secretKey, payloadWriter, cancellationToken)
+                    .ConfigureAwait(false);
                 break;
 
             case JoseProtectionTypes.Jws:
@@ -521,17 +517,18 @@ partial class JoseSerializer
             try
             {
                 await DecryptJsonJweRecipientAsync(
-                    secretKey,
-                    mergedHeader,
-                    encodedProtected,
-                    encodedAad,
-                    encodedEncryptedKey,
-                    encodedIv,
-                    encodedCiphertext,
-                    encodedTag,
-                    payloadWriter,
-                    cancellationToken
-                );
+                        secretKey,
+                        mergedHeader,
+                        encodedProtected,
+                        encodedAad,
+                        encodedEncryptedKey,
+                        encodedIv,
+                        encodedCiphertext,
+                        encodedTag,
+                        payloadWriter,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
             }
             // a recipient the key does not decrypt is skipped and any other failure (transport, IOException, cancellation) ends the decode, as in the compact path
             // a payload that fails to decompress was decrypted and authenticated, and every recipient shares it, so it ends the decode too
@@ -679,13 +676,14 @@ partial class JoseSerializer
         );
 
         await UnwrapContentKeyOrSubstituteAsync(
-            keyManagementAlgorithm,
-            secretKey,
-            header,
-            encryptedKeyBytes,
-            contentKey,
-            cancellationToken
-        );
+                keyManagementAlgorithm,
+                secretKey,
+                header,
+                encryptedKeyBytes,
+                contentKey,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
 
         DecryptJsonJweContent(
             encodedProtected,

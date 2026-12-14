@@ -24,11 +24,13 @@ internal class DiscoveryResilienceHandler(ResiliencePipeline<HttpResponseMessage
     )
     {
         var state = (Handler: this, Request: request);
-        return await Pipeline.ExecuteAsync(
-            static (state, token) => state.Handler.SendAttemptAsync(state.Request, token),
-            state,
-            cancellationToken
-        );
+        return await Pipeline
+            .ExecuteAsync(
+                static (state, token) => state.Handler.SendAttemptAsync(state.Request, token),
+                state,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>

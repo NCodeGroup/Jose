@@ -42,7 +42,20 @@ public class CoseMapTests
             [1] = CoseValue.FromEncodedValue(CoseTestKeys.Hex("9F01FF")),
         };
 
-        Assert.Throws<ArgumentException>(() => host.Serializer.EncodeMap(map));
+        var exception = Assert.Throws<ArgumentException>(() => host.Serializer.EncodeMap(map));
+
+        Assert.Equal("map", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeMap_NullValue_ThrowsNamingMap()
+    {
+        await using var host = new CoseTestHost();
+        var map = new Dictionary<CoseLabel, CoseValue> { [1] = null! };
+
+        var exception = Assert.Throws<ArgumentNullException>(() => host.Serializer.EncodeMap(map));
+
+        Assert.Equal("map", exception.ParamName);
     }
 
     #endregion

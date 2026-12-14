@@ -260,7 +260,7 @@ internal class DefaultProviderMetadataSource(
         }
 
         var keySet = GetKeySet(jwksUri);
-        return await keySet.GetKeysAsync(keyId, cancellationToken);
+        return await keySet.GetKeysAsync(keyId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -366,7 +366,9 @@ internal class DefaultProviderMetadataSource(
                 MediaTypes,
                 held?.ETag
             );
-            var fetched = await Fetcher.FetchAsync(request, cancellationToken);
+            var fetched = await Fetcher
+                .FetchAsync(request, cancellationToken)
+                .ConfigureAwait(false);
 
             var now = TimeProvider.GetUtcNow();
             var expiresAt = ExpiryTime.Add(now, fetched.Lifetime);

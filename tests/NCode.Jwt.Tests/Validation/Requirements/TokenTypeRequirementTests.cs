@@ -77,6 +77,38 @@ public sealed class TokenTypeRequirementTests
         Assert.False(containsTheType, "The requirement matches another media type.");
     }
 
+    [Theory]
+    [InlineData("at+jwt")]
+    [InlineData("AT+JWT")]
+    [InlineData("application/at+jwt")]
+    [InlineData("Application/AT+JWT")]
+    public void ValidTokenTypes_WhenManyTypesAreGiven_ContainsTheSameMediaTypeOfOne(
+        string tokenType
+    )
+    {
+        string[] tokenTypes =
+        [
+            "a+jwt",
+            "b+jwt",
+            "c+jwt",
+            "d+jwt",
+            "e+jwt",
+            "f+jwt",
+            "g+jwt",
+            "h+jwt",
+            "i+jwt",
+            JoseTokenTypes.AccessTokenJwt,
+        ];
+        var requirement = new TokenTypeRequirement(tokenTypes);
+
+        var containsTheType = requirement.ValidTokenTypes.Contains(tokenType);
+
+        Assert.True(
+            containsTheType,
+            "The requirement compares its types other than as media types."
+        );
+    }
+
     [Fact]
     public void ValidTokenTypes_WhenConstructed_KeepsEachTypeAsGiven()
     {

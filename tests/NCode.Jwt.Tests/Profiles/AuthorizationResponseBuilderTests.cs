@@ -354,7 +354,7 @@ public sealed class AuthorizationResponseBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenNoLifetimeIsSet_ExpiresFiveMinutesAfterIssue()
+    public async Task Build_WhenCalled_SetsTheIssueTime()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
@@ -362,6 +362,16 @@ public sealed class AuthorizationResponseBuilderTests
         var parameters = builder.Build();
 
         Assert.Equal(UtcNow, parameters.IssuedAt);
+    }
+
+    [Fact]
+    public async Task Build_WhenNoLifetimeIsSet_ExpiresFiveMinutesAfterIssue()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider));
+
+        var parameters = builder.Build();
+
         Assert.Equal(UtcNow.AddMinutes(5), parameters.Expires);
     }
 

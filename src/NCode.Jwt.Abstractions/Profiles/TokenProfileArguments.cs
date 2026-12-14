@@ -7,8 +7,9 @@ using NCode.Jwt.Validation;
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Checks the arguments that every token profile's validation method and builder take, and the issuers and audiences
-/// that <c>ValidateIssuer</c> and <c>ValidateAudience</c> take.
+/// Checks the arguments that every token profile's validation method and builder take, the issuers and audiences that
+/// <c>ValidateIssuer</c> and <c>ValidateAudience</c> take, and the lifetime options that <c>ValidateTokenLifeTime</c>
+/// and <c>ValidateStatusListToken</c> take.
 /// </summary>
 // See ADR-1643 decision 2 and ADR-1671 decision 2.
 internal static class TokenProfileArguments
@@ -32,6 +33,41 @@ internal static class TokenProfileArguments
     /// The message of the exception thrown when an issuer is <see langword="null"/> or empty.
     /// </summary>
     private const string EmptyIssuerMessage = "An issuer is null or empty.";
+
+    /// <summary>
+    /// The message of the exception thrown when a maximum lifetime is zero or less.
+    /// </summary>
+    private const string NonPositiveMaxLifetimeMessage = "The maximum lifetime must be positive.";
+
+    /// <summary>
+    /// Creates the lifetime options, applies <paramref name="configureOptions"/> to them, and builds the
+    /// <see cref="TokenLifetimeRequirement"/> they state, refusing a maximum lifetime of zero or less.
+    /// </summary>
+    /// <param name="configureOptions">The callback that configures the lifetime options.</param>
+    /// <param name="paramName">The name of the callback's parameter, which the exception names.</param>
+    /// <param name="clockSkew">The clock skew the requirement allows.</param>
+    /// <returns>The requirement the options state.</returns>
+    /// <exception cref="ArgumentException">The options set a <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/>
+    /// of zero or less.</exception>
+    public static TokenLifetimeRequirement CreateLifetimeRequirement(
+        Action<ValidateTokenLifeTimeOptions> configureOptions,
+        string paramName,
+        TimeSpan clockSkew
+    )
+    {
+        var options = new ValidateTokenLifeTimeOptions();
+        configureOptions(options);
+
+        if (options.MaxLifetime <= TimeSpan.Zero)
+            throw new ArgumentException(NonPositiveMaxLifetimeMessage, paramName);
+
+        return new TokenLifetimeRequirement(options.RequireExpirationTime, clockSkew)
+        {
+            MaxLifetime = options.MaxLifetime,
+            RequireNotBefore = options.RequireNotBefore,
+            RequireIssuedAt = options.RequireIssuedAt,
+        };
+    }
 
     /// <summary>
     /// Throws when <paramref name="parameters"/> states no signature algorithm.

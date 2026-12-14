@@ -77,7 +77,12 @@ public static class StatusListTokenProfileExtensions
             ArgumentNullException.ThrowIfNull(configureLifetime);
             var issuers = TokenProfileArguments.GetIssuers(validIssuers);
             TokenProfileArguments.ThrowIfNoSignatureAlgorithms(parameters);
-            var lifetime = CreateLifetimeOptions(configureLifetime);
+            var configuredLifetime = TokenProfileArguments.CreateLifetimeRequirement(
+                configureLifetime,
+                nameof(configureLifetime),
+                parameters.ClockSkew
+            );
+            var lifetime = configuredLifetime with { RequireIssuedAt = true };
 
             var subject = new RequiredClaimRequirement(JoseClaimNames.Payload.Sub)
             {
@@ -92,41 +97,10 @@ public static class StatusListTokenProfileExtensions
             return parameters
                 .ValidateTokenType(JoseTokenTypes.StatusListJwt)
                 .ValidateIssuer(issuers)
-                .ValidateTokenLifeTime(options =>
-                {
-                    options.RequireExpirationTime = lifetime.RequireExpirationTime;
-                    options.MaxLifetime = lifetime.MaxLifetime;
-                    options.RequireNotBefore = lifetime.RequireNotBefore;
-                    options.RequireIssuedAt = true;
-                })
+                .AddRequirement(lifetime)
                 .AddRequirement(subject)
                 .AddRequirement(statusList)
                 .AddRequirement(statusListToken);
         }
-    }
-
-    /// <summary>
-    /// Creates the <see cref="ValidateTokenLifeTimeOptions"/> and applies <paramref name="configureLifetime"/> to
-    /// them, refusing a maximum lifetime of zero or less before the profile adds a requirement.
-    /// </summary>
-    /// <param name="configureLifetime">The callback that configures the lifetime options.</param>
-    /// <returns>The configured options.</returns>
-    /// <exception cref="ArgumentException">The options set a
-    /// <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/> of zero or less.</exception>
-    // See ADR-1671 decision 2.
-    private static ValidateTokenLifeTimeOptions CreateLifetimeOptions(
-        Action<ValidateTokenLifeTimeOptions> configureLifetime
-    )
-    {
-        var lifetime = new ValidateTokenLifeTimeOptions();
-        configureLifetime(lifetime);
-
-        if (lifetime.MaxLifetime <= TimeSpan.Zero)
-            throw new ArgumentException(
-                "The maximum lifetime must be positive.",
-                nameof(configureLifetime)
-            );
-
-        return lifetime;
     }
 }

@@ -250,25 +250,12 @@ public static class JwtValidationParametersExtensions
             ArgumentNullException.ThrowIfNull(parameters);
             ArgumentNullException.ThrowIfNull(configureOptions);
 
-            var options = new ValidateTokenLifeTimeOptions();
-            configureOptions(options);
-
             // See ADR-1671 decision 2.
-            if (options.MaxLifetime <= TimeSpan.Zero)
-                throw new ArgumentException(
-                    "The maximum lifetime must be positive.",
-                    nameof(configureOptions)
-                );
-
-            var requirement = new TokenLifetimeRequirement(
-                options.RequireExpirationTime,
+            var requirement = TokenProfileArguments.CreateLifetimeRequirement(
+                configureOptions,
+                nameof(configureOptions),
                 parameters.ClockSkew
-            )
-            {
-                MaxLifetime = options.MaxLifetime,
-                RequireNotBefore = options.RequireNotBefore,
-                RequireIssuedAt = options.RequireIssuedAt,
-            };
+            );
             return parameters.AddRequirement(requirement);
         }
 

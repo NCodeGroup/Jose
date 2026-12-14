@@ -2703,6 +2703,58 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
+      "id": "ncode-cose-cosecountersignatureparameters",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersignatureParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersignatureParameters"
+      ],
+      "summary": "Describes what a verifier accepts of the countersignatures of a COSE message. Nothing is inferred from the message.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecountersignatureresult",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersignatureResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersignatureResult"
+      ],
+      "summary": "The outcome of verifying one countersignature of a COSE message.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecountersignaturetarget",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersignatureTarget",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersignatureTarget"
+      ],
+      "summary": "Names the layer a countersignature counters (RFC 9338 §3.3): the message body, a signature of a `COSE_Sign` message, or a full countersignature of either, at any depth.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-cosecountersigningoptions",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseCountersigningOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseCountersigningOptions"
+      ],
+      "summary": "Describes where a countersignature goes and what it covers besides the message.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
       "id": "ncode-cose-cosecredentials",
       "group": "ncode-cose-abstractions",
       "type": "CoseCredentials",
@@ -2880,7 +2932,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseSigner"
       ],
-      "summary": "Describes one signer of a `COSE_Sign` message: its credentials and the header parameters of its signature.",
+      "summary": "Describes one signer of a `COSE_Sign` message, or a full countersigner (RFC 9338 §3.1): its credentials and the header parameters of its signature.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },

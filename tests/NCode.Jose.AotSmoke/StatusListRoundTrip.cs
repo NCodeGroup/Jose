@@ -60,7 +60,6 @@ internal static class StatusListRoundTrip
     )
     {
         var encoder = services.GetRequiredService<IJwtEncoder>();
-        var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
@@ -147,7 +146,7 @@ internal static class StatusListRoundTrip
         {
             [StatusListMemberNames.StatusList] = reference,
         };
-        var claims = new Dictionary<string, object> { ["status"] = status };
+        var claims = new Dictionary<string, object> { [JoseClaimNames.Payload.Status] = status };
         var token = await encoder.EncodeAsync(
             new JwtEncodingParameters
             {

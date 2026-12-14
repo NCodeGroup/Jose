@@ -13,9 +13,10 @@ namespace NCode.Jose.StatusLists;
 public static class StatusListMemberNames
 {
     /// <summary>
-    /// The name of the claim that holds the status list in a status list token.
+    /// The name of the member of a token's <c>status</c> claim that holds its status list reference, and of the claim
+    /// that holds the list in a status list token: the value of <see cref="JoseClaimNames.Payload.StatusList"/>.
     /// </summary>
-    public const string StatusList = "status_list";
+    public const string StatusList = JoseClaimNames.Payload.StatusList;
 
     /// <summary>
     /// The name of the member that holds the number of bits of each status.

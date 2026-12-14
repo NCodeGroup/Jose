@@ -1164,7 +1164,7 @@
         "namespace NCode.Jose.StatusLists;",
         "public interface IStatusListTokenResolver"
       ],
-      "summary": "Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names (ADR-1651 decisions 1 and 2). The caller supplies it: the product ships no HTTP resolver.",
+      "summary": "Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names. The caller supplies it: the product ships no HTTP resolver.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1190,7 +1190,7 @@
         "namespace NCode.Jose.StatusLists;",
         "public static class StatusListFailureCodes"
       ],
-      "summary": "Provides the failure codes of a status list that cannot be read (ADR-1650).",
+      "summary": "Provides the failure codes of a status list that cannot be read.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1242,7 +1242,7 @@
         "namespace NCode.Jose.StatusLists;",
         "public sealed class TokenStatusList"
       ],
-      "summary": "Represents a Token Status List (draft-ietf-oauth-status-list-21 §4.1): the statuses of referenced tokens, each of 1, 2, 4 or 8 bits, packed into bytes, where the status at index `i` occupies bits `i * Bits` up to `(i + 1) * Bits` from the least significant bit of the first byte (ADR-1650 decision 1).",
+      "summary": "Represents a Token Status List (draft-ietf-oauth-status-list-21 §4.1): the statuses of referenced tokens, each of 1, 2, 4 or 8 bits, packed into bytes, where the status at index `i` occupies bits `i * Bits` up to `(i + 1) * Bits` from the least significant bit of the first byte.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1255,7 +1255,7 @@
         "namespace NCode.Jose.StatusLists;",
         "public static class TokenStatuses"
       ],
-      "summary": "Provides the status values that draft-ietf-oauth-status-list-21 §7.1 registers. Any other value reaches the caller as it is (ADR-1650 decision 5).",
+      "summary": "Provides the status values that draft-ietf-oauth-status-list-21 §7.1 registers. Any other value reaches the caller as it is.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1476,7 +1476,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public interface IJwtStatusListTokenReader"
       ],
-      "summary": "Reads a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): it counts only when it verifies and its `sub` equals the URI the referencing token names (ADR-1651 decision 3).",
+      "summary": "Reads a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): it counts only when it verifies and its `sub` equals the URI the referencing token names.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -3452,7 +3452,7 @@
         "namespace NCode.Cwt.StatusLists;",
         "public interface ICwtStatusListTokenService"
       ],
-      "summary": "Issues and reads CWT status list tokens (draft-ietf-oauth-status-list-21 §5.2) over `ICwtIssuer` and `ICwtValidator`. A read counts a list only when its token verifies and its `sub` equals the URI the referencing token names, within a size limit (ADR-1648 decision 4 and ADR-1651).",
+      "summary": "Issues and reads CWT status list tokens (draft-ietf-oauth-status-list-21 §5.2) over `ICwtIssuer` and `ICwtValidator`. A read counts a list only when its token verifies and its `sub` equals the URI the referencing token names, within a size limit.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Cwt.Abstractions"
     },

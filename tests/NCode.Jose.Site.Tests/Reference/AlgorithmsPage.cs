@@ -71,27 +71,4 @@ internal static class AlgorithmsPage
         );
         return builder.ToString();
     }
-
-    /// <summary>
-    /// Finds the repository root, the folder above the test's output that holds
-    /// NCode.Jose.slnx, since the test reads and writes the committed page there.
-    /// </summary>
-    /// <returns>The repository root.</returns>
-    public static string FindRepositoryRoot()
-    {
-        for (
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            directory is not null;
-            directory = directory.Parent
-        )
-        {
-            var solution = Path.Combine(directory.FullName, "NCode.Jose.slnx");
-            if (File.Exists(solution))
-                return directory.FullName;
-        }
-
-        throw new InvalidOperationException(
-            "No folder above the test holds NCode.Jose.slnx."
-        );
-    }
 }

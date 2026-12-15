@@ -71,10 +71,7 @@ public class AlgorithmsPageTests
     [AllAlgorithmsFact]
     public async Task Page_WhenComparedWithTheRegisteredAlgorithms_ListsEveryOne()
     {
-        var path = Path.Combine(
-            AlgorithmsPage.FindRepositoryRoot(),
-            AlgorithmsPage.PagePath
-        );
+        var path = Path.Combine(RepositoryRoot.Find(), AlgorithmsPage.PagePath);
         var text = await File.ReadAllTextAsync(path, Utf8);
         var page = text.ReplaceLineEndings("\n");
         var tables = await AlgorithmTables.CreateAsync(CancellationToken.None);

@@ -10,9 +10,9 @@ maintainers say whether it fits.
 
 ## Next Twelve Months
 
-- **A stable 1.0.0.** Release 1.0.0, the first stable version of the packages, once their public API is reviewed and
-  its rules recorded, the packages that ship as stable are decided, and a release candidate has proven the release
-  path ([#201](https://github.com/NCodeGroup/Jose/issues/201)).
+- **A stable 1.0.0.** Release 1.0.0, the first stable version of every package the stability decision names as stable,
+  once the public API of every package is reviewed and its rules recorded, and a release candidate has proven the
+  release path ([#201](https://github.com/NCodeGroup/Jose/issues/201)).
 - **Conformance and interoperability.** Test each format against the examples its specification publishes
   ([#190](https://github.com/NCodeGroup/Jose/issues/190)), and prove that tokens, encrypted tokens and JWK Sets pass
   both ways between these packages and Microsoft.IdentityModel
@@ -51,7 +51,6 @@ maintainers say whether it fits.
   ([ADR-1641](docs/decisions/1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md));
   the ASP.NET Core schemes and the JWK Set endpoint run in the host's own application
   ([ADR-1621](docs/decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)).
-- **Framework integrations other than ASP.NET Core.** ASP.NET Core support is the one opt-in package,
-  `NCode.Jwt.AspNetCore`, and every other package carries no framework reference, so any .NET application can use
-  it
+- **A framework reference in any other package.** `NCode.Jwt.AspNetCore` is the only shipping project that references
+  ASP.NET Core, so a consumer outside ASP.NET Core takes no shared framework
   ([ADR-1621](docs/decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)).

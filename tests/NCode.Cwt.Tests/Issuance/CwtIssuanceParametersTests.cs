@@ -100,10 +100,8 @@ public class CwtIssuanceParametersTests
 
         claims[CwtClaimKeys.Issuer] = CoseValue.FromTextString("coap://forged.example.com");
 
-        Assert.Equal(
-            new CoseLabel(PrivateClaimKey),
-            Assert.Single(parameters.AdditionalClaims).Key
-        );
+        var claim = Assert.Single(parameters.AdditionalClaims);
+        Assert.Equal(new CoseLabel(PrivateClaimKey), claim.Key);
     }
 
     [Fact]

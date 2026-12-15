@@ -36,10 +36,8 @@ public class CoseEncodingOptionsTests
 
         headers[CoseHeaderLabels.Algorithm] = CoseValue.FromInt64(-7);
 
-        Assert.Equal(
-            new CoseLabel(PrivateHeaderLabel),
-            Assert.Single(options.ProtectedHeaders).Key
-        );
+        var header = Assert.Single(options.ProtectedHeaders);
+        Assert.Equal(new CoseLabel(PrivateHeaderLabel), header.Key);
     }
 
     [Fact]

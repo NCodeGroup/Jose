@@ -2633,7 +2633,7 @@
         "namespace NCode.Jwt.SdJwt.Verification;",
         "public sealed class SdJwtKeyBindingRequirement"
       ],
-      "summary": "What a verifier requires of the Key Binding JWT of a presentation (RFC 9901 §7.3): the audience and nonce it supplied, the signature algorithms it accepts, and how fresh the Key Binding JWT must be. The verifier refuses a requirement whose audience or nonce is empty, whose algorithms are unset, whose maximum age is not positive or whose clock skew is negative before it reads the presentation, so a requirement built from a missing value can never let a captured Key Binding JWT replay.",
+      "summary": "What a verifier requires of the Key Binding JWT of a presentation (RFC 9901 §7.3): the audience and nonce it supplied, the signature algorithms it accepts, and how fresh the Key Binding JWT must be. The requirement refuses null algorithms, and the verifier refuses a requirement whose audience or nonce is empty, whose maximum age is not positive or whose clock skew is negative before it reads the presentation, so a requirement built from a missing value can never let a captured Key Binding JWT replay.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },

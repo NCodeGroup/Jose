@@ -1,17 +1,19 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Jwt.SdJwt.Verification;
 
 /// <summary>
 /// What a verifier requires of the Key Binding JWT of a presentation (RFC 9901 §7.3): the audience and nonce it
-/// supplied, the signature algorithms it accepts, and how fresh the Key Binding JWT must be. The verifier refuses a
-/// requirement whose audience or nonce is empty, whose algorithms are unset, whose maximum age is not positive or whose
-/// clock skew is negative before it reads the presentation, so a requirement built from a missing value can never let a
-/// captured Key Binding JWT replay.
+/// supplied, the signature algorithms it accepts, and how fresh the Key Binding JWT must be. The requirement refuses
+/// null algorithms, and the verifier refuses a requirement whose audience or nonce is empty, whose maximum age is not
+/// positive or whose clock skew is negative before it reads the presentation, so a requirement built from a missing
+/// value can never let a captured Key Binding JWT replay.
 /// </summary>
+// See ADR-1686.
 [PublicAPI]
 public sealed class SdJwtKeyBindingRequirement
 {
@@ -29,9 +31,18 @@ public sealed class SdJwtKeyBindingRequirement
 
     /// <summary>
     /// Gets the JWS <c>alg</c> values the Key Binding JWT may be signed with; an empty set permits none. Only an
-    /// asymmetric algorithm ever verifies, because the holder key is public.
+    /// asymmetric algorithm ever verifies, because the holder key is public. The collection is copied when it is set.
     /// </summary>
-    public required IReadOnlyCollection<string> ValidSignatureAlgorithms { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<string> ValidSignatureAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets how old the Key Binding JWT's <c>iat</c> claim may be, beyond <see cref="ClockSkew"/>. It must be positive.

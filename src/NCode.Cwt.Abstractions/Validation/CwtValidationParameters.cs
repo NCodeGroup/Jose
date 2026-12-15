@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Cose;
@@ -23,26 +24,28 @@ public sealed class CwtValidationParameters
     /// Gets the identifiers of the signature or message authentication code algorithms the validator permits. The list
     /// must not be empty.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public required IReadOnlyCollection<int> ValidAlgorithms
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     }
 
     /// <summary>
     /// Gets the issuers the validator accepts, compared ordinally. The list must not be empty.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public required IReadOnlyCollection<string> ValidIssuers
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     }
 
@@ -54,7 +57,7 @@ public sealed class CwtValidationParameters
     public IReadOnlyCollection<SecretKey>? ValidationKeys
     {
         get;
-        init => field = value is null ? null : [.. value];
+        init => field = value?.ToImmutableArray();
     }
 
     /// <summary>
@@ -70,7 +73,7 @@ public sealed class CwtValidationParameters
     public IReadOnlyCollection<string>? ValidAudiences
     {
         get;
-        init => field = value is null ? null : [.. value];
+        init => field = value?.ToImmutableArray();
     }
 
     /// <summary>
@@ -79,33 +82,35 @@ public sealed class CwtValidationParameters
     public IReadOnlyCollection<SecretKey>? DecryptionKeys
     {
         get;
-        init => field = value is null ? null : [.. value];
+        init => field = value?.ToImmutableArray();
     }
 
     /// <summary>
     /// Gets the identifiers of the content encryption algorithms the validator permits. The list must not be empty when
     /// <see cref="DecryptionKeys"/> is set.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public IReadOnlyCollection<int> ValidContentEncryptionAlgorithms
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     } = [];
 
     /// <summary>
     /// Gets the identifiers of the key distribution algorithms the validator permits for the recipients of a token.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     } = [];
 
@@ -144,26 +149,28 @@ public sealed class CwtValidationParameters
     /// <summary>
     /// Gets the keys of the claims the token must carry.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public IReadOnlyCollection<CoseLabel> RequiredClaims
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     } = [];
 
     /// <summary>
     /// Gets the labels of critical header parameters the validator understands beyond the ones the library does.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     } = [];
 

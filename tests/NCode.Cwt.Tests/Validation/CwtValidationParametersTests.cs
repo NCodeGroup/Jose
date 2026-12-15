@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Validation;
@@ -8,7 +9,8 @@ using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests.Validation;
 
-// Each test changes the caller's collection after the parameters are built (ADR-1680 decision 6).
+// The parameters copy each collection into an immutable array when it is set, so a change to the caller's
+// collection afterwards changes nothing, and refuse a null one that isn't nullable (ADR-1680 decision 6).
 public class CwtValidationParametersTests
 {
     private const string Issuer = "coap://as.example.com";
@@ -32,6 +34,18 @@ public class CwtValidationParametersTests
     }
 
     [Fact]
+    public void ValidAlgorithms_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+        };
+
+        Assert.IsType<ImmutableArray<int>>(parameters.ValidAlgorithms);
+    }
+
+    [Fact]
     public void ValidAlgorithms_WhenNull_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() =>
@@ -41,7 +55,37 @@ public class CwtValidationParametersTests
 
     #endregion
 
+    #region ValidIssuers Property Tests
+
+    [Fact]
+    public void ValidIssuers_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+        };
+
+        Assert.IsType<ImmutableArray<string>>(parameters.ValidIssuers);
+    }
+
+    #endregion
+
     #region ValidationKeys Property Tests
+
+    [Fact]
+    public async Task ValidationKeys_WhenSet_HoldsAnImmutableArray()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            ValidationKeys = [host.EcPublicKey("one")],
+        };
+
+        Assert.IsType<ImmutableArray<SecretKey>>(parameters.ValidationKeys);
+    }
 
     [Fact]
     public async Task ValidationKeys_WhenTheCallersListChanges_KeepsTheListItWasGiven()

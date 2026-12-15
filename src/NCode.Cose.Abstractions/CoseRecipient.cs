@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Cose;
 
 /// <summary>
 /// Describes one recipient of a <c>COSE_Mac</c> or <c>COSE_Encrypt</c> message: the key and the key distribution
-/// algorithm that yield the content key, and the recipient's header parameters.
+/// algorithm that yield the content key, and the recipient's header parameters. Its header bucket is copied when it is
+/// set and refuses <see langword="null"/>, so a change the caller makes to its own dictionary afterwards changes
+/// nothing the serializer checks or writes.
 /// </summary>
 /// <param name="credentials">The recipient key and its key distribution algorithm.</param>
+// See ADR-1680 decision 6 and ADR-1682.
 [PublicAPI]
 public sealed class CoseRecipient(CoseCredentials credentials)
 {
@@ -24,6 +28,14 @@ public sealed class CoseRecipient(CoseCredentials credentials)
     /// Gets the extra parameters of the unprotected header bucket of the recipient. The library owns <c>alg</c> and the
     /// countersignature parameters (RFC 9338). The protected bucket of a recipient is always empty.
     /// </summary>
-    public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders { get; init; } =
-        FrozenDictionary<CoseLabel, CoseValue>.Empty;
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableDictionary();
+        }
+    } = FrozenDictionary<CoseLabel, CoseValue>.Empty;
 }

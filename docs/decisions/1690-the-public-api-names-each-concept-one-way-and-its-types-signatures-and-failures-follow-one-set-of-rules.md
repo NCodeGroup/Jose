@@ -104,8 +104,10 @@ keep is listed with its reason.**
    `NCode.Jwt.AspNetCore`, holds its own. `JwtValidationHandler<TRequirement>` stays in `NCode.Jwt`, beside the
    `AddJwtValidationHandler<THandler>()` that registers a handler.
 6. **Options and registration.** An options type is `sealed`, its settable members are `{ get; set; }`, because
-   `Configure<T>` and an `Action<T>` callback assign them after construction, each default is the safe value, and an
-   `IValidateOptions<T>` registered with `ValidateOnStart()` checks it when the host starts. A collection a host binds
+   `Configure<T>` and an `Action<T>` callback assign them after construction, and each default is the safe value. An
+   options type that a host binds through `IOptions<T>` is also checked when the host starts, by an
+   `IValidateOptions<T>` registered with `ValidateOnStart()`; an options type that a call takes through an
+   `Action<T>` callback, such as `ValidateIdTokenOptions`, has no host start to check it. A collection a host binds
    from configuration is a `List<T>` (ADR-1686 decision 6). The `init` members of the C# instruction file's options
    rule bind the parameters types. Registration follows ADR-1553, and a library that has one options type of its own
    takes `Add…(Action<TOptions>)` beside `Add…()`. `NCode.Jose` has three, `JoseSerializerOptions`, `DPoPNonceOptions`

@@ -105,7 +105,7 @@ partial class JoseSerializer
         }
         else
         {
-            var recipient = recipients.First();
+            var recipient = GetFirst(recipients);
             var (secretKey, keyManagementAlgorithm) = recipient.KeyManagementCredentials;
 
             var recipientHeader = BuildJweRecipientHeader(

@@ -52,7 +52,9 @@
   </Target>
 
   <!-- A project's top-level folder says whether it ships: every project under src/ packs code of its own, with its own
-       README.md as its package readme and a description of its own, and none outside it packs (ADR-1559, ADR-1589). -->
+       README.md as its package readme and a description of its own, and none outside it packs (ADR-1559, ADR-1589). A
+       project outside it whose name doesn't end in .Tests also sets IsPackable to false in its own project file, the
+       only file build/Update-Baseline.ps1 and .template/Test-Readme.ps1 read (ADR-1687). -->
   <Target Name="RequirePackingFollowsFolder" AfterTargets="ResolveReferences">
     <PropertyGroup>
       <_ProjectFolderFromRoot>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/'))</_ProjectFolderFromRoot>
@@ -88,6 +90,10 @@
     <Error
       Condition="'$(_ProjectUnderSrc)' != 'true' And '$(IsPackable)' != 'false'"
       Text="$(MSBuildProjectName) is outside src/, so it must not pack: its top-level folder's Directory.Build.props sets IsPackable to false (ADR-1559)."
+    />
+    <Error
+      Condition="'$(_ProjectUnderSrc)' != 'true' And !$(MSBuildProjectName.EndsWith('.Tests')) And !$([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)').Contains('&lt;IsPackable&gt;false&lt;/IsPackable&gt;'))"
+      Text="$(MSBuildProjectName) is outside src/, so its own project file sets IsPackable to false, as &lt;IsPackable&gt;false&lt;/IsPackable&gt;: build/Update-Baseline.ps1 and .template/Test-Readme.ps1 read only that file, and each counts a project that does not as a package (ADR-1687)."
     />
   </Target>
 

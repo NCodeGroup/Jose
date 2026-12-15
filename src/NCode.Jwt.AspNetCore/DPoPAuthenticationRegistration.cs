@@ -4,8 +4,6 @@
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Registration;
 
@@ -77,11 +75,10 @@ public static class DPoPAuthenticationRegistration
 
             var services = builder.Services;
 
-            var validator = ServiceDescriptor.Singleton<
-                IValidateOptions<DPoPAuthenticationOptions>,
+            services.AddOptionsValidator<
+                DPoPAuthenticationOptions,
                 DPoPAuthenticationOptionsValidator
             >();
-            services.TryAddEnumerable(validator);
 
             services.AddOptions<DPoPAuthenticationOptions>(authenticationScheme).ValidateOnStart();
 

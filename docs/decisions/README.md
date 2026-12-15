@@ -31,6 +31,11 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   ([ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)
   decision 7), so no number names two records across the repositories. `.template/Test-AdrIndex.ps1` reads this
   repository alone and doesn't catch such a clash.
+- ADR-1654 and ADR-1655 are the one exception: each names a record here and another in NCodeGroup/Secrets. Each
+  repository keeps its own, so a bare `ADR-1654` or `ADR-1655` here, and every link here to either, names this
+  repository's record, and a mention of Secrets' cites it as `NCodeGroup/Secrets ADR-1654` or
+  `NCodeGroup/Secrets ADR-1655`. Neither is renumbered: an accepted record's text changes only in its status line,
+  and a new number would break every link to its file.
 - Add the record to the index below, in the same change.
 
 ## Statuses
@@ -110,7 +115,7 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md) | Primitives are benchmarked in a project the build compiles and nothing runs | Accepted |
 | [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md) | Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions | Accepted (amended by 1621) |
 | [ADR-1558](1558-the-template-adr-1547-and-adr-1549-hold-identitys-versioning-and-warning-rules-and-no-transitive-package-is-pinned.md) | The template, ADR-1547 and ADR-1549 hold NCodeGroup/identity's versioning and warning rules, and no transitive package is pinned | Accepted |
-| [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md) | The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its OpenTelemetry guard | Accepted (amended by 1589) |
+| [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md) | The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its OpenTelemetry guard | Accepted (amended by 1589, 1687) |
 | [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md) | A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding | Moved to NCodeGroup/Secrets |
 | [ADR-1561](1561-a-key-is-generated-on-one-named-curve-and-only-a-symmetric-key-is-checked-by-its-type-and-size.md) | A key is generated on one named curve, and only a symmetric key is checked by its type and size | Moved to NCodeGroup/Secrets |
 | [ADR-1562](1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md) | The key model is the package pair NCode.Jose.Secrets.Abstractions and NCode.Jose.Secrets | Superseded by 1592 |
@@ -211,4 +216,5 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1684](1684-a-jwt-requirement-refuses-a-null-or-empty-claim-name-value-or-failure-code-where-it-is-built.md) | A JWT requirement refuses a null or empty claim name, value or failure code where it is built | Accepted |
 | [ADR-1685](1685-the-token-profile-builders-share-a-base-that-takes-the-encoders-signature-header-and-status-settings.md) | The token profile builders share a base that takes the encoder's signature header and status settings (amends 1643) | Accepted (amended by 1686) |
 | [ADR-1686](1686-the-jose-jwt-and-sd-jwt-parameters-and-options-own-their-collections-and-keep-a-json-dictionarys-order.md) | The JOSE, JWT and SD-JWT parameters and options own their collections and keep a JSON dictionary's order (amends 1685) | Accepted |
+| [ADR-1687](1687-a-project-outside-src-sets-ispackable-to-false-in-its-own-project-file-the-file-the-templates-scripts-read.md) | A project outside src/ sets IsPackable to false in its own project file, the file the template's scripts read (amends 1559) | Accepted |
 | [ADR-1687](1687-a-jwt-validation-applies-the-requirements-and-clock-skew-it-checked-and-the-jose-serializer-refuses-a-callers-zip.md) | A JWT validation applies the requirements and clock skew it checked, and the JOSE serializer refuses a caller's zip | Accepted |

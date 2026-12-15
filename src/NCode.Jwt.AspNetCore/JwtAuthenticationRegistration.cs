@@ -4,8 +4,6 @@
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Jwt.AspNetCore.Authentication;
 using NCode.Registration;
 
@@ -75,11 +73,10 @@ public static class JwtAuthenticationRegistration
 
             var services = builder.Services;
 
-            var validator = ServiceDescriptor.Singleton<
-                IValidateOptions<JwtAuthenticationOptions>,
+            services.AddOptionsValidator<
+                JwtAuthenticationOptions,
                 JwtAuthenticationOptionsValidator
             >();
-            services.TryAddEnumerable(validator);
 
             services.AddOptions<JwtAuthenticationOptions>(authenticationScheme).ValidateOnStart();
 

@@ -3,6 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>NCode.Jose.Benchmarks</RootNamespace>
+    <!-- benchmarks/Directory.Build.props sets it too, but build/Update-Baseline.ps1 and .template/Test-Readme.ps1 read
+         only this file (ADR-1687). -->
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>

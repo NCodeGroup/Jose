@@ -59,93 +59,74 @@ public static class DefaultRegistration
                 DefaultJwtStatusListTokenReader
             >();
 
-            var claimValueHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 ClaimValueRequirementHandler
             >();
-            var tokenTypeHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 TokenTypeRequirementHandler
             >();
-            var tokenLifetimeHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 TokenLifetimeRequirementHandler
             >();
-            var certificateLifetimeHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 CertificateLifetimeRequirementHandler
             >();
-            var assertionHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 AssertionRequirementHandler
             >();
-            var tokenReplayHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 TokenReplayRequirementHandler
             >();
-            var requiredClaimHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 RequiredClaimRequirementHandler
             >();
-            var trustedAudienceHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 TrustedAudienceRequirementHandler
             >();
-            var authorizedPartyHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 AuthorizedPartyRequirementHandler
             >();
-            var authenticationTimeHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 AuthenticationTimeRequirementHandler
             >();
-            var tokenHashHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 TokenHashRequirementHandler
             >();
-            var statusListTokenHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 StatusListTokenRequirementHandler
             >();
-            var tokenStatusHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 TokenStatusRequirementHandler
             >();
-            var prohibitedClaimHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 ProhibitedClaimRequirementHandler
             >();
-            var anyRequiredClaimHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 AnyRequiredClaimRequirementHandler
             >();
-            var securityEventsHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 SecurityEventsRequirementHandler
             >();
-            var x509ChainIssuerHandler = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJwtValidationHandler,
                 X509ChainIssuerRequirementHandler
             >();
-            serviceCollection.TryAddEnumerable([
-                claimValueHandler,
-                tokenTypeHandler,
-                tokenLifetimeHandler,
-                certificateLifetimeHandler,
-                assertionHandler,
-                tokenReplayHandler,
-                requiredClaimHandler,
-                trustedAudienceHandler,
-                authorizedPartyHandler,
-                authenticationTimeHandler,
-                tokenHashHandler,
-                statusListTokenHandler,
-                tokenStatusHandler,
-                prohibitedClaimHandler,
-                anyRequiredClaimHandler,
-                securityEventsHandler,
-                x509ChainIssuerHandler,
-            ]);
 
             return newBuilder;
         }
@@ -174,8 +155,7 @@ public static class JwtValidationHandlerRegistration
         >()
             where THandler : class, IJwtValidationHandler
         {
-            var handler = ServiceDescriptor.Singleton<IJwtValidationHandler, THandler>();
-            builder.ServiceCollection.TryAddEnumerable(handler);
+            builder.ServiceCollection.TryAddEnumerableSingleton<IJwtValidationHandler, THandler>();
             return builder;
         }
     }

@@ -5,7 +5,6 @@ using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Cose.Options;
@@ -109,22 +108,13 @@ public static class DefaultRegistration
                 .AddOptions<CoseOptions>()
                 .Configure(configureOptions)
                 .ValidateOnStart();
-            var optionsValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<CoseOptions>,
-                CoseOptionsValidator
-            >();
-            serviceCollection.TryAddEnumerable(optionsValidator);
+            serviceCollection.AddOptionsValidator<CoseOptions, CoseOptionsValidator>();
 
             // The algorithms, key types and curves are data, registered as instances beside any the application
             // registers.
-            foreach (var algorithm in DefaultAlgorithms)
-                serviceCollection.TryAddEnumerableInstance(algorithm);
-
-            foreach (var keyType in DefaultKeyTypes)
-                serviceCollection.TryAddEnumerableInstance(keyType);
-
-            foreach (var curve in DefaultCurves)
-                serviceCollection.TryAddEnumerableInstance(curve);
+            serviceCollection.TryAddEnumerableInstances(DefaultAlgorithms);
+            serviceCollection.TryAddEnumerableInstances(DefaultKeyTypes);
+            serviceCollection.TryAddEnumerableInstances(DefaultCurves);
 
             serviceCollection.TryAddSingleton<ICoseAlgorithmCatalog, DefaultCoseAlgorithmCatalog>();
             serviceCollection.TryAddSingleton<ICoseKeyTypeCatalog, DefaultCoseKeyTypeCatalog>();

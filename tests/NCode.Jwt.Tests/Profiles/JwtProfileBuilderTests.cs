@@ -75,6 +75,15 @@ public sealed class JwtProfileBuilderTests
                 ExtraSignatureHeaderClaims = HeaderClaims,
                 StatusListReference = Reference,
             },
+            "LogoutToken" => new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+            {
+                Subject = Subject,
+                ExtraPayloadClaims = claims,
+                AddKeyIdHeader = false,
+                IncludeCertificateChain = true,
+                ExtraSignatureHeaderClaims = HeaderClaims,
+                StatusListReference = Reference,
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, null),
         };
 
@@ -84,6 +93,7 @@ public sealed class JwtProfileBuilderTests
     [InlineData("AccessToken")]
     [InlineData("ClientAssertion")]
     [InlineData("IntrospectionResponse")]
+    [InlineData("LogoutToken")]
     public async Task Build_WhenTheSettingsOfTheBaseAreSet_PassesThemOn(string profile)
     {
         await using var provider = ValidationContexts.CreateProvider();
@@ -106,6 +116,7 @@ public sealed class JwtProfileBuilderTests
     [InlineData("AccessToken")]
     [InlineData("ClientAssertion")]
     [InlineData("IntrospectionResponse")]
+    [InlineData("LogoutToken")]
     public async Task Build_WhenAStatusIsSetAndTheClaimsHoldOne_ThrowsInvalidOperationException(
         string profile
     )

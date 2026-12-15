@@ -12,8 +12,8 @@ The root [`version.json`](../../version.json) gives each of them its version thr
 ([ADR-1547](1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)
 decision 2), and `.github/workflows/publish.yml` packs every packable project at the version its release tag names
 ([ADR-1550](1550-every-package-of-the-product-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md)).
-nuget.org lists each of the eighteen package IDs with 0.y.z versions only, the same versions for each (read
-2026-12-15). A release's version carries no prerelease label
+nuget.org lists each of the eighteen package IDs with 0.y.z versions only, and the newest version is the same for
+each (read 2026-12-15). A release's version carries no prerelease label
 ([project-template ADR-0075](project-template/0075-a-releases-version-carries-no-prerelease-label.md)).
 
 The opt-in packages implement published RFCs: EdDSA and the X25519 and X448 key agreements (RFC 8032, RFC 8037,

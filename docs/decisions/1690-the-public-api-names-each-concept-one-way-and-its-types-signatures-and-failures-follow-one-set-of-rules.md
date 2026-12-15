@@ -151,8 +151,11 @@ keep is listed with its reason.**
      audiences are an `IReadOnlyList<string>` named `Audiences`. A signature names a BCL type where one serves, never a
      type of `Microsoft.Extensions.Primitives`.
    - Binary input is a `ReadOnlySpan<byte>` for a synchronous member and a `ReadOnlyMemory<byte>` for an asynchronous
-     member or one that keeps it. An encoded COSE or CWT message is returned as a `byte[]` that the caller owns and a
-     JOSE compact token as a `string`, and an `IBufferWriter<T>` overload writes into a buffer the caller rents.
+     member, for one that keeps it and for one that reads CBOR, because `System.Formats.Cbor`'s `CborReader` takes a
+     `ReadOnlyMemory<byte>`, as `ICoseSerializer.Verify`, `ICoseSerializer.AttachCountersignature`,
+     `ICwtIssuer.Encrypt` and `ICoseKeyConverter.ReadPublicKey` do. An encoded COSE or CWT message is returned as a
+     `byte[]` that the caller owns and a JOSE compact token as a `string`, and an `IBufferWriter<T>` overload writes
+     into a buffer the caller rents.
 10. **The changes.** The code makes each change below, as an issue of its own in this repository under the title the
     table gives, labelled `enhancement`:
 
@@ -174,6 +177,7 @@ keep is listed with its reason.**
     | `NCode.Jwt.Abstractions` | Take and return read-only collections in JWT validation | 8, 9 |
     | `NCode.Jwt.Abstractions` | Correct the JWT validation names | 1 |
     | `NCode.Jwt.Abstractions` | Seal the JWT parameters and leaf exceptions | 4 |
+    | `NCode.Jwt.Abstractions` | Give JwtValidationParameters init members | 6 |
     | `NCode.Jwt.Abstractions` | Give JwtValidationResult a FailureReason | 8 |
     | `NCode.Cose.Abstractions` | Name the COSE serializer's per-call inputs Parameters | 1 |
     | `NCode.Cose.Abstractions` | Name the COSE key type Identifier and its JOSE algorithm Name | 1 |
@@ -197,6 +201,12 @@ keep is listed with its reason.**
     - `JoseSerializerOptions.DisabledAlgorithms` is a `List<string>` a host binds, and
       `JwtValidationParameters.Requirements` is the `List<IJwtValidationRequirement>` that `AddRequirement` and the
       token profiles append to (ADR-1686 decision 6).
+    - `JwtValidationParameters.ResolveValidationKeysAsync` is `{ get; set; }`, because `UseX509CertificateChain`,
+      `UseJsonWebKeySetSource` and `UseProviderMetadataSources` assign it after the caller builds the parameters
+      (decision 6).
+    - `ObjectJsonConverterOptions` keeps its name and its `init` members: a host constructs it once and passes it to the
+      `ObjectJsonConverter` constructor, so neither `Configure<T>` nor an `Action<T>` callback assigns it (decisions 1
+      and 6).
     - `KeyManagementAlgorithm` takes the JWE header as an `IDictionary<string, object>` it writes to (decision 9).
     - `ObjectGraphExtensions.TryGetValue<T>` extends `IEnumerable<KeyValuePair<string, object>>`, the one interface
       that an `IDictionary<string, object>` and an `IReadOnlyDictionary<string, object>` share, so one lookup serves a

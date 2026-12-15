@@ -12,10 +12,26 @@ namespace NCode.Cwt.Tests.Issuance;
 // nothing the issuer checks or writes, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CwtIssuanceParametersTests
 {
+    /// <summary>
+    /// An audience of the tokens the tests describe.
+    /// </summary>
     private const string Audience = "coap://light.example.com";
+
+    /// <summary>
+    /// A claim key from the private use range, which the library gives no meaning.
+    /// </summary>
     private const int PrivateClaimKey = -65537;
+
+    /// <summary>
+    /// The message of the exception that refuses a null collection, which the accessor reports for its value parameter.
+    /// </summary>
     private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
+    /// <summary>
+    /// Creates the ES256 credentials that sign the tokens the tests describe.
+    /// </summary>
+    /// <param name="host">The test host that owns the keys.</param>
+    /// <returns>The credentials.</returns>
     private static CoseCredentials Credentials(CwtTestHost host) =>
         new(host.EcPrivateKey(), CoseAlgorithms.Es256);
 

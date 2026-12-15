@@ -11,7 +11,14 @@ namespace NCode.Cose.Tests;
 // nothing the serializer checks or applies, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CoseDecryptionParametersTests
 {
+    /// <summary>
+    /// The identifier of the AES-GCM content encryption algorithm with a 128-bit key.
+    /// </summary>
     private const int A128Gcm = CoseAlgorithmIdentifiers.A128Gcm;
+
+    /// <summary>
+    /// The message of the exception that refuses a null collection, which the accessor reports for its value parameter.
+    /// </summary>
     private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
     #region ValidAlgorithms Property Tests

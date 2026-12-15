@@ -9,9 +9,20 @@ namespace NCode.Cose.Tests;
 // nothing the serializer checks or writes, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CoseEncodingOptionsTests
 {
+    /// <summary>
+    /// A header label from the private use range, which the library gives no meaning.
+    /// </summary>
     private const int PrivateHeaderLabel = -65537;
+
+    /// <summary>
+    /// The message of the exception that refuses a null collection, which the accessor reports for its value parameter.
+    /// </summary>
     private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
+    /// <summary>
+    /// Creates a header dictionary that holds one private header.
+    /// </summary>
+    /// <returns>The dictionary.</returns>
     private static Dictionary<CoseLabel, CoseValue> Headers() =>
         new() { [PrivateHeaderLabel] = CoseValue.FromTextString("private") };
 

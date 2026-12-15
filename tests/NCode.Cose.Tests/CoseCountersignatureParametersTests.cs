@@ -11,7 +11,14 @@ namespace NCode.Cose.Tests;
 // nothing the serializer checks or applies, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CoseCountersignatureParametersTests
 {
+    /// <summary>
+    /// The identifier of the ES256 signature algorithm.
+    /// </summary>
     private const int Es256 = CoseAlgorithmIdentifiers.Es256;
+
+    /// <summary>
+    /// The message of the exception that refuses a null collection, which the accessor reports for its value parameter.
+    /// </summary>
     private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
     #region ValidAlgorithms Property Tests

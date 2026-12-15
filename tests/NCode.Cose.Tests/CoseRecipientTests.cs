@@ -10,9 +10,22 @@ namespace NCode.Cose.Tests;
 // nothing the serializer checks or writes, and refuses a null one (ADR-1680 decision 6 and ADR-1683).
 public class CoseRecipientTests
 {
+    /// <summary>
+    /// A header label from the private use range, which the library gives no meaning.
+    /// </summary>
     private const int PrivateHeaderLabel = -65537;
+
+    /// <summary>
+    /// The message of the exception that refuses a null collection, which the accessor reports for its value parameter.
+    /// </summary>
     private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
+    /// <summary>
+    /// Creates the credentials of a recipient whose key distribution algorithm is direct, over the test host's key
+    /// factory.
+    /// </summary>
+    /// <param name="host">The test host that owns the key factory.</param>
+    /// <returns>The credentials.</returns>
     private static CoseCredentials Credentials(CoseTestHost host) =>
         new(
             CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey),

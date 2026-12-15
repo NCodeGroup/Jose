@@ -5,7 +5,6 @@ using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Options;
@@ -54,11 +53,7 @@ public static class DefaultRegistration
                 .AddOptions<SdJwtOptions>()
                 .Configure(configureOptions)
                 .ValidateOnStart();
-            var optionsValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<SdJwtOptions>,
-                SdJwtOptionsValidator
-            >();
-            serviceCollection.TryAddEnumerable(optionsValidator);
+            serviceCollection.AddOptionsValidator<SdJwtOptions, SdJwtOptionsValidator>();
 
             // The digest algorithms are data, registered as instances beside any the application registers.
             serviceCollection.TryAddEnumerableInstance(SdJwtDigestAlgorithms.Sha256);
@@ -81,11 +76,10 @@ public static class DefaultRegistration
             serviceCollection.TryAddSingleton<ISdJwtIssuer, DefaultSdJwtIssuer>();
             serviceCollection.TryAddSingleton<ISdJwtHolder, DefaultSdJwtHolder>();
             serviceCollection.TryAddSingleton<ISdJwtVerifier, DefaultSdJwtVerifier>();
-            var keyResolver = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IConfirmationKeyResolver,
                 JwkConfirmationKeyResolver
             >();
-            serviceCollection.TryAddEnumerable(keyResolver);
 
             return builder;
         }

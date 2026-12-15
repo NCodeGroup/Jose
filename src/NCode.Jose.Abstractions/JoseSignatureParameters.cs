@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
 
@@ -49,10 +48,10 @@ public sealed class JoseSignatureParameters(JoseSigningCredentials signingCreden
     /// Gets any additional members to include in this signature's JOSE Protected Header, which <b>is</b> integrity
     /// protected by the signature. The default value is <c>null</c>. The collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders
+    public IReadOnlyDictionary<string, object>? ProtectedHeaders
     {
         get;
-        init => field = value?.ToImmutableArray();
+        init => field = HeaderDictionaries.CopyInOrder(value);
     }
 
     /// <summary>
@@ -60,9 +59,9 @@ public sealed class JoseSignatureParameters(JoseSigningCredentials signingCreden
     /// protected by the signature. This is only valid for the JSON serialization. The default value is <c>null</c>. The
     /// collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? UnprotectedHeaders
+    public IReadOnlyDictionary<string, object>? UnprotectedHeaders
     {
         get;
-        init => field = value?.ToImmutableArray();
+        init => field = HeaderDictionaries.CopyInOrder(value);
     }
 }

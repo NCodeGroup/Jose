@@ -223,10 +223,10 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         {
             TokenType = JoseTokenTypes.DPoPJwt,
             AddKeyIdHeader = false,
-            ProtectedHeaders =
-            [
-                new KeyValuePair<string, object>(JoseClaimNames.Header.Jwk, jwk.AsElement()),
-            ],
+            ProtectedHeaders = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                [JoseClaimNames.Header.Jwk] = jwk.AsElement(),
+            },
         };
         var payload = new Dictionary<string, object>
         {

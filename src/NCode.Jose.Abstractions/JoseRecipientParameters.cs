@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
 
@@ -39,9 +38,9 @@ public sealed class JoseRecipientParameters(JoseKeyManagementCredentials keyMana
     /// collection is copied when it is set. No member may be named <c>zip</c>, which the serializer writes from
     /// <see cref="JoseEncryptionParameters.CompressionAlgorithm"/> alone.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? Headers
+    public IReadOnlyDictionary<string, object>? Headers
     {
         get;
-        init => field = value?.ToImmutableArray();
+        init => field = HeaderDictionaries.CopyInOrder(value);
     }
 }

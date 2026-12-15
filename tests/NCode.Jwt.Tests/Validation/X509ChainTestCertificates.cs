@@ -118,7 +118,7 @@ public sealed class X509ChainTestCertificates : IDisposable
     public static ValueTask<string> SignAsync(
         IServiceProvider serviceProvider,
         SecretKey signingKey,
-        IEnumerable<KeyValuePair<string, object>>? headers,
+        IReadOnlyDictionary<string, object>? headers,
         string payloadJson,
         CancellationToken cancellationToken
     )

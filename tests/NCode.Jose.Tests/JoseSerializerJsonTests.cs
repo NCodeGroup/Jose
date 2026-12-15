@@ -881,8 +881,8 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJws_WhenTheCallersHeadersChangeAfterTheOptionsAreBuilt_WritesTheHeadersAsSet()
     {
-        var protectedHeaders = new List<KeyValuePair<string, object>> { new("foo", "bar") };
-        var unprotectedHeaders = new List<KeyValuePair<string, object>> { new("baz", "qux") };
+        var protectedHeaders = new Dictionary<string, object> { ["foo"] = "bar" };
+        var unprotectedHeaders = new Dictionary<string, object> { ["baz"] = "qux" };
         var signature = new JoseSignatureParameters(HmacSigningCredentials("hmac-1"))
         {
             ProtectedHeaders = protectedHeaders,
@@ -892,8 +892,8 @@ public class JoseSerializerJsonTests : BaseTests
         {
             Format = JoseSerializationFormat.Flattened,
         };
-        protectedHeaders.Add(new("late-protected", "x"));
-        unprotectedHeaders.Add(new("late-unprotected", "x"));
+        protectedHeaders.Add("late-protected", "x");
+        unprotectedHeaders.Add("late-unprotected", "x");
 
         var token = await JoseSerializer
             .CreateEncoder(options)
@@ -913,8 +913,8 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJwe_WhenTheCallersHeadersChangeAfterTheOptionsAreBuilt_WritesTheHeadersAsSet()
     {
-        var sharedHeaders = new List<KeyValuePair<string, object>> { new("foo", "bar") };
-        var recipientHeaders = new List<KeyValuePair<string, object>> { new("baz", "qux") };
+        var sharedHeaders = new Dictionary<string, object> { ["foo"] = "bar" };
+        var recipientHeaders = new Dictionary<string, object> { ["baz"] = "qux" };
         var recipient = new JoseRecipientParameters(
             AesKwRecipient("aes-1").KeyManagementCredentials
         )
@@ -929,8 +929,8 @@ public class JoseSerializerJsonTests : BaseTests
             SharedUnprotectedHeaders = sharedHeaders,
             Recipients = [recipient],
         };
-        sharedHeaders.Add(new("late-shared", "x"));
-        recipientHeaders.Add(new("late-recipient", "x"));
+        sharedHeaders.Add("late-shared", "x");
+        recipientHeaders.Add("late-recipient", "x");
 
         var token = await JoseSerializer
             .CreateEncoder(options)

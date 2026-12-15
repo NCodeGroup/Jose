@@ -381,18 +381,18 @@ NCode.Jose.JoseEncryptionParameters.JoseEncryptionParameters(NCode.Jose.Algorith
 NCode.Jose.JoseEncryptionParameters.JoseEncryptionParameters(NCode.Jose.Credentials.JoseEncryptionCredentials! encryptionCredentials) -> void
 NCode.Jose.JoseEncryptionParameters.JsonOptions.get -> System.Text.Json.JsonSerializerOptions?
 NCode.Jose.JoseEncryptionParameters.JsonOptions.init -> void
-NCode.Jose.JoseEncryptionParameters.ProtectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseEncryptionParameters.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jose.JoseEncryptionParameters.ProtectedHeaders.init -> void
 NCode.Jose.JoseEncryptionParameters.Recipients.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JoseRecipientParameters!>!
 NCode.Jose.JoseEncryptionParameters.Recipients.init -> void
-NCode.Jose.JoseEncryptionParameters.SharedUnprotectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseEncryptionParameters.SharedUnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jose.JoseEncryptionParameters.SharedUnprotectedHeaders.init -> void
 NCode.Jose.JoseEncryptionParameters.TokenType.get -> string?
 NCode.Jose.JoseEncryptionParameters.TokenType.init -> void
 NCode.Jose.JoseRecipientParameters
 NCode.Jose.JoseRecipientParameters.AddKeyIdHeader.get -> bool
 NCode.Jose.JoseRecipientParameters.AddKeyIdHeader.init -> void
-NCode.Jose.JoseRecipientParameters.Headers.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseRecipientParameters.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jose.JoseRecipientParameters.Headers.init -> void
 NCode.Jose.JoseRecipientParameters.JoseRecipientParameters(NCode.Jose.Credentials.JoseKeyManagementCredentials! keyManagementCredentials) -> void
 NCode.Jose.JoseRecipientParameters.KeyManagementCredentials.get -> NCode.Jose.Credentials.JoseKeyManagementCredentials!
@@ -402,12 +402,12 @@ NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.init -> void
 NCode.Jose.JoseSignatureParameters.IncludeCertificateChain.get -> bool
 NCode.Jose.JoseSignatureParameters.IncludeCertificateChain.init -> void
 NCode.Jose.JoseSignatureParameters.JoseSignatureParameters(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials) -> void
-NCode.Jose.JoseSignatureParameters.ProtectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseSignatureParameters.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jose.JoseSignatureParameters.ProtectedHeaders.init -> void
 NCode.Jose.JoseSignatureParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jose.JoseSignatureParameters.TokenType.get -> string?
 NCode.Jose.JoseSignatureParameters.TokenType.init -> void
-NCode.Jose.JoseSignatureParameters.UnprotectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseSignatureParameters.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jose.JoseSignatureParameters.UnprotectedHeaders.init -> void
 NCode.Jose.JoseSigningParameters
 NCode.Jose.JoseSigningParameters.DetachPayload.get -> bool

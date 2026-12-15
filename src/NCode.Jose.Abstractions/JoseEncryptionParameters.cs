@@ -82,10 +82,10 @@ public sealed class JoseEncryptionParameters
     /// folded into this header. The default value is <c>null</c>. The collection is copied when it is set. No member
     /// may be named <c>zip</c>, which the serializer writes from <see cref="CompressionAlgorithm"/> alone.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders
+    public IReadOnlyDictionary<string, object>? ProtectedHeaders
     {
         get;
-        init => field = value?.ToImmutableArray();
+        init => field = HeaderDictionaries.CopyInOrder(value);
     }
 
     /// <summary>
@@ -94,10 +94,10 @@ public sealed class JoseEncryptionParameters
     /// default value is <c>null</c>. The collection is copied when it is set. No member may be named <c>zip</c>, which
     /// may occur only in the protected header.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? SharedUnprotectedHeaders
+    public IReadOnlyDictionary<string, object>? SharedUnprotectedHeaders
     {
         get;
-        init => field = value?.ToImmutableArray();
+        init => field = HeaderDictionaries.CopyInOrder(value);
     }
 
     /// <summary>

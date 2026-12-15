@@ -116,10 +116,10 @@ internal class DefaultDPoPProofService(
         {
             TokenType = JoseTokenTypes.DPoPJwt,
             AddKeyIdHeader = false,
-            ProtectedHeaders =
-            [
-                new KeyValuePair<string, object>(JoseClaimNames.Header.Jwk, jwkElement),
-            ],
+            ProtectedHeaders = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                [JoseClaimNames.Header.Jwk] = jwkElement,
+            },
         };
 
         var signingParameters = new JoseSigningParameters(signature);

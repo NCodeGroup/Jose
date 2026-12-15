@@ -66,7 +66,9 @@ keep is listed with its reason.**
 
    A class of constants takes the plural of its specification's term: `…Names` for JSON member names, `…Labels` and
    `…Keys` for the CBOR labels and claim keys of RFC 9052 and RFC 8392, `…Identifiers` and `…Types`. "Code" names only
-   a failure code. A concept that more than one specification of the product has carries its specification's prefix,
+   a failure code, except where a specification uses the word, such as the OAuth authorization `code` of
+   `AuthorizationParameterNames.Code`. A concept that more than one specification of the product has carries its
+   specification's prefix,
    such as `JwtValidationParameters` beside `CwtValidationParameters`. A JOSE object in either serialization is a
    `JoseToken`, and `Jwt` in a name means a JSON Web Token only. `SelectiveDisclosureJwt` spells its name out, because
    `SdJwt` is the last segment of its namespace. A compound keeps .NET's one-word form, `Lifetime` and never
@@ -188,7 +190,8 @@ keep is listed with its reason.**
       `NCode.Jose.DPoP.Http` register on ASP.NET Core's `AuthenticationBuilder` and `IHttpClientBuilder`, so each of
       their classes is named for what it registers, such as `JwtAuthenticationRegistration` and `DPoPProofRegistration`.
     - `IAlgorithmCollectionProvider` and `IAlgorithmCollection` keep their names: the set of JOSE algorithms changes at
-      run time, and the names follow the NCode.LiveCollections `ICollectionProvider` they extend (decision 1).
+      run time, and the provider's name follows the NCode.LiveCollections `ICollectionProvider<TItem, TCollection>` it
+      extends, beside the `IAlgorithmCollection` it provides (decision 1).
     - `DiscoveryException` derives from `Exception` (decision 8).
     - `JwtAuthenticationEvents` and `DPoPAuthenticationEvents` are unsealed with virtual members (decision 4).
     - `JoseSerializerOptions.DisabledAlgorithms` is a `List<string>` a host binds, and

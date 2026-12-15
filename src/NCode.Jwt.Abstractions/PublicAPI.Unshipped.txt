@@ -135,7 +135,7 @@ NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Va
 NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAuthorizationResponse(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.ClientAssertionBuilder
 NCode.Jwt.Profiles.ClientAssertionBuilder.AuthorizationServerIssuer.get -> string!
-NCode.Jwt.Profiles.ClientAssertionBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+override NCode.Jwt.Profiles.ClientAssertionBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.ClientAssertionBuilder.ClientAssertionBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! clientId, string! authorizationServerIssuer, System.DateTimeOffset issuedAt) -> void
 NCode.Jwt.Profiles.ClientAssertionBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.ClientAssertionBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?

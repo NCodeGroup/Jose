@@ -18,7 +18,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1641 decision 2 and ADR-1643 decision 6.
 [PublicAPI]
-public sealed class ClientAssertionBuilder
+public sealed class ClientAssertionBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Gets the lifetime of an assertion when <see cref="Lifetime"/> is not set.
@@ -124,7 +124,10 @@ public sealed class ClientAssertionBuilder
     /// <see cref="Lifetime"/> is not positive or runs past the largest time, <see cref="TokenId"/> is empty, or
     /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes.
     /// </exception>
-    public JwtEncodingParameters Build()
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
+    /// </exception>
+    public override JwtEncodingParameters Build()
     {
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "assertion");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
@@ -133,10 +136,16 @@ public sealed class ClientAssertionBuilder
         claims[JoseClaimNames.Payload.Sub] = ClientId;
         claims[JoseClaimNames.Payload.Jti] = tokenId;
 
+        ThrowIfStatusClaimIsHeld(claims);
+
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.ClientAuthenticationJwt,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = ClientId,
             Audience = AuthorizationServerIssuer,

@@ -323,7 +323,8 @@ partial class JoseSerializer
             if (source.ValueKind != JsonValueKind.Object)
                 continue;
 
-            // Only the earlier headers are checked, so a name one header repeats is read as before: the last one wins.
+            // Only the earlier headers are checked, so a name one header repeats is read as in a compact header: the
+            // last one wins.
             foreach (var property in source.EnumerateObject())
             {
                 if (merged.ContainsKey(property.Name))

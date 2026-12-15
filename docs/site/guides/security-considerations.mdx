@@ -47,8 +47,29 @@ A fetched set yields only public keys: a set that carries a private member is re
 
 [Keys](/guides/keys/) shows how to hold several keys, [Publish a JWK Set](/guides/publish-a-jwk-set/) how to publish their public halves, and [Fetch a remote key set](/guides/fetch-a-remote-key-set/) how to validate against a provider's.
 
+## Bound token lifetime and refuse replays
+
+The validator checks `exp`, `nbf` and `iat` only when the parameters hold a `TokenLifetimeRequirement`, which `ValidateTokenLifeTime()` adds and every token profile adds for you: without one, a JWT validation accepts an expired token ([ADR-1586](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md)).
+
+`ValidateTokenLifeTime()` requires `exp`, through `RequireExpirationTime`, `true` by default; `nbf` and `iat` are optional unless you set `RequireNotBefore` or `RequireIssuedAt`, and a time claim that isn't a NumericDate fails with `invalid_lifetime`. `MaxLifetime` caps how long a token may live, measured from the earliest of its `iat` and `nbf` to its `exp`, and requires `exp` ([ADR-1586](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md)).
+
+`ClockSkew`, 5 minutes by default, widens each time bound, and the lifetime requirement keeps the skew the parameters held when it was added. A negative skew, or a `MaxLifetime` of zero or less, throws an `ArgumentException` before the token is read ([ADR-1588](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1588-the-jwt-validator-refuses-a-negative-clock-skew-as-every-other-validator-in-the-product-does.md), [ADR-1671](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md)).
+
+A token can be presented again until it expires. `ValidateTokenReplay()` refuses a second presentation with `token_replayed`: it keys the token by a SHA-256 hash of its `iss` and `jti`, both required, and keeps the entry until `exp` plus the clock skew and one second. It needs a lifetime requirement that requires `exp`, or the validation throws an `ArgumentException`, and it is judged after every other requirement, so a token another check refuses takes no entry. No token profile adds it: add it where a token must be used once ([ADR-1629](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md), [ADR-1646](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1646-a-token-profile-keeps-no-state-and-the-caller-adds-the-replay-requirement-where-one-time-use-is-wanted.md)).
+
+The `IReplayCache` that `AddJoseLibrary()` registers is in memory and holds at most `MemoryReplayCacheOptions.MaxEntries` entries, 100 000 by default; a full cache throws rather than evict an entry that hasn't expired. A host of several instances registers its own `IReplayCache` over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT` ([ADR-1628](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)).
+
+A cache that can't answer fails the validation closed with `replay_cache_unavailable`, which the `Bearer` and `DPoP` schemes answer with 503, never 401. The DPoP request validator records each proof in the same cache, keyed by its key's JWK thumbprint and its `jti`, until its `iat` plus the `Lifetime` of its `DPoPProofValidationParameters` ([ADR-1630](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md), [ADR-1629](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)).
+
+A CWT validation always checks the token's lifetime: `CwtValidationParameters.RequireExpirationTime` is `true` and its `ClockSkew` is 5 minutes by default ([ADR-1410](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)).
+
+[Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows the lifetime and replay requirements, and [Validate DPoP proofs](/guides/validate-dpop-proofs/) the proof's checks.
+
 ## Pitfalls
 
 - A `null` algorithm list accepts every algorithm the host registers, so a token can name one you never meant to accept: at a trust boundary, set `ValidSignatureAlgorithms`, and for an encrypted token the other lists, to the algorithms your issuers use.
 - With neither `ValidationKeys` nor a resolver, the validator trusts every key in the host's own `ISecretKeyCollection`, so a host that holds its own signing keys accepts the tokens they sign: validate another party's tokens against its keys or its key set alone.
 - A key removed from a remote key set stays trusted until each host's cached copy expires, up to `MaximumLifetime`, and for up to `StaleLifetime` more while refreshes fail: lower them where a removed key must stop verifying sooner.
+- A JWT validation without `ValidateTokenLifeTime()` or a token profile accepts a token that expired long ago.
+- Set `ClockSkew` before calling `ValidateTokenLifeTime()`: the requirement keeps the skew the parameters held when it was added.
+- The default `IReplayCache` serves one process: behind several instances, a token replayed to another instance passes until you register a shared one.

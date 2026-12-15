@@ -105,6 +105,19 @@ public class CwtValidationParametersTests
     }
 
     [Fact]
+    public void ValidationKeys_WhenNull_StaysNull()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            ValidationKeys = null,
+        };
+
+        Assert.Null(parameters.ValidationKeys);
+    }
+
+    [Fact]
     public async Task ValidationKeys_WhenTheCallersListChanges_KeepsTheListItWasGiven()
     {
         await using var host = new CwtTestHost();
@@ -140,6 +153,19 @@ public class CwtValidationParametersTests
         Assert.IsType<ImmutableArray<string>>(parameters.ValidAudiences);
     }
 
+    [Fact]
+    public void ValidAudiences_WhenNull_StaysNull()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            ValidAudiences = null,
+        };
+
+        Assert.Null(parameters.ValidAudiences);
+    }
+
     #endregion
 
     #region DecryptionKeys Property Tests
@@ -156,6 +182,19 @@ public class CwtValidationParametersTests
         };
 
         Assert.IsType<ImmutableArray<SecretKey>>(parameters.DecryptionKeys);
+    }
+
+    [Fact]
+    public void DecryptionKeys_WhenNull_StaysNull()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            DecryptionKeys = null,
+        };
+
+        Assert.Null(parameters.DecryptionKeys);
     }
 
     #endregion

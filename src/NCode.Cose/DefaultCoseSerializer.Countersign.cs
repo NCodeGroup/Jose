@@ -433,8 +433,6 @@ internal partial class DefaultCoseSerializer
     )
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        ArgumentNullException.ThrowIfNull(parameters.ValidAlgorithms);
-        ArgumentNullException.ThrowIfNull(parameters.Keys);
 
         if (parameters.ValidAlgorithms.Count == 0)
             throw new ArgumentException(

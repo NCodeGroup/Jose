@@ -8,7 +8,7 @@ using NCode.Jose.Credentials;
 namespace NCode.Jose;
 
 /// <summary>
-/// Contains the credentials and options for a single recipient of a JWE token. A JWE token always has at least one
+/// Contains the credentials and parameters for a single recipient of a JWE token. A JWE token always has at least one
 /// recipient; the compact serialization carries exactly one (and folds the recipient's key-management headers into the
 /// single protected header), while the JSON serialization may carry several. The content-encryption key (CEK) is shared
 /// by every recipient; each recipient wraps that same CEK using its own key-management algorithm, and any
@@ -19,7 +19,7 @@ namespace NCode.Jose;
 /// shared content-encryption key (CEK) for this recipient.</param>
 // See ADR-1686.
 [PublicAPI]
-public sealed class JoseRecipientOptions(JoseKeyManagementCredentials keyManagementCredentials)
+public sealed class JoseRecipientParameters(JoseKeyManagementCredentials keyManagementCredentials)
 {
     /// <summary>
     /// Gets the <see cref="JoseKeyManagementCredentials"/> that are used to wrap the shared content-encryption key
@@ -37,7 +37,7 @@ public sealed class JoseRecipientOptions(JoseKeyManagementCredentials keyManagem
     /// <summary>
     /// Gets any additional members to include in this recipient's header. The default value is <c>null</c>. The
     /// collection is copied when it is set. No member may be named <c>zip</c>, which the serializer writes from
-    /// <see cref="JoseEncryptionOptions.CompressionAlgorithm"/> alone.
+    /// <see cref="JoseEncryptionParameters.CompressionAlgorithm"/> alone.
     /// </summary>
     public IEnumerable<KeyValuePair<string, object>>? Headers
     {

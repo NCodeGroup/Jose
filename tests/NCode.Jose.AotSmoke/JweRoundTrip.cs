@@ -43,7 +43,9 @@ internal static class JweRoundTrip
         using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var key = keyFactory.CreateEcc(new KeyMetadata { KeyId = "ec-1" }, ecdh);
         var encoder = serializer.CreateEncoder(
-            new JoseEncryptionOptions(new JoseEncryptionCredentials(key, ecdhEs, a256Gcm, deflate))
+            new JoseEncryptionParameters(
+                new JoseEncryptionCredentials(key, ecdhEs, a256Gcm, deflate)
+            )
         );
         var token = await encoder.EncodeAsync(Payload, cancellationToken);
         var decrypted = await serializer.DecodeAsync(token, key, cancellationToken);

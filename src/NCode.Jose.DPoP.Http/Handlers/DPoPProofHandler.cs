@@ -148,7 +148,7 @@ internal class DPoPProofHandler(
         var httpMethod = request.Method.Method;
         var httpUri = requestUri.AbsoluteUri;
         var accessToken = GetAccessToken(request);
-        var options = new DPoPProofCreationOptions
+        var options = new DPoPProofCreationParameters
         {
             SigningCredentials = SigningCredentials,
             HttpMethod = httpMethod,

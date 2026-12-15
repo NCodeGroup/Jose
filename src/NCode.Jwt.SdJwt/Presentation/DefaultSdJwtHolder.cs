@@ -226,12 +226,12 @@ internal class DefaultSdJwtHolder(
             [JoseClaimNames.Payload.SdHash] = algorithm.ComputeDigest(presentation),
         };
 
-        var signature = new JoseSignatureOptions(keyBinding.SigningCredentials)
+        var signature = new JoseSignatureParameters(keyBinding.SigningCredentials)
         {
             TokenType = JoseTokenTypes.KeyBindingJwt,
         };
-        var signingOptions = new JoseSigningOptions(signature);
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var signingParameters = new JoseSigningParameters(signature);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         return await encoder.EncodeAsync(payload, cancellationToken).ConfigureAwait(false);
     }
 

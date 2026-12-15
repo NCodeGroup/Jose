@@ -8,7 +8,7 @@ using NCode.Jose.Credentials;
 namespace NCode.Jose;
 
 /// <summary>
-/// Contains the credentials and options for a single signature of a JWS token. A JWS token always has at least one
+/// Contains the credentials and parameters for a single signature of a JWS token. A JWS token always has at least one
 /// signature; the compact serialization carries exactly one (and cannot carry an unprotected header), while the JSON
 /// serialization may carry several.
 /// </summary>
@@ -16,7 +16,7 @@ namespace NCode.Jose;
 /// signature.</param>
 // See ADR-1686.
 [PublicAPI]
-public sealed class JoseSignatureOptions(JoseSigningCredentials signingCredentials)
+public sealed class JoseSignatureParameters(JoseSigningCredentials signingCredentials)
 {
     /// <summary>
     /// Gets the <see cref="JoseSigningCredentials"/> that are used to produce this signature.

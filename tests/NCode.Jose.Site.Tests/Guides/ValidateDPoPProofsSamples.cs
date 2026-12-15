@@ -37,7 +37,7 @@ public class ValidateDPoPProofsSamples
         return new JoseSigningCredentials(dpopKey, es256);
     }
 
-    private static DPoPProofCreationOptions CreateProofOptions(
+    private static DPoPProofCreationParameters CreateProofOptions(
         JoseSigningCredentials credentials,
         string? accessToken,
         string? nonce

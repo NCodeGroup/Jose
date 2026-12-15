@@ -5,24 +5,24 @@ using System.Collections.Immutable;
 
 namespace NCode.Jose.Tests;
 
-// The options copy the signatures when they are set (ADR-1686).
-public sealed class JoseSigningOptionsTests
+// The parameters copy the signatures when they are set (ADR-1686).
+public sealed class JoseSigningParametersTests
 {
     #region Signatures Property Tests
 
     [Fact]
     public void Signatures_WhenSet_HoldsAnImmutableArray()
     {
-        var options = new JoseSigningOptions { Signatures = [] };
+        var parameters = new JoseSigningParameters { Signatures = [] };
 
-        Assert.IsType<ImmutableArray<JoseSignatureOptions>>(options.Signatures);
+        Assert.IsType<ImmutableArray<JoseSignatureParameters>>(parameters.Signatures);
     }
 
     [Fact]
     public void Signatures_WhenNull_ThrowsArgumentNullException()
     {
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new JoseSigningOptions { Signatures = null! }
+            new JoseSigningParameters { Signatures = null! }
         );
 
         Assert.Equal("value", exception.ParamName);

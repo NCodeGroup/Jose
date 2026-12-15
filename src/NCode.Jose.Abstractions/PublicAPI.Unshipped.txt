@@ -86,6 +86,21 @@
 *REMOVED*NCode.Jose.Credentials.JoseKeyManagementCredentials.JoseKeyManagementCredentials(NCode.Jose.Secrets.Keys.SecretKey! SecretKey, NCode.Jose.Algorithms.KeyManagementAlgorithm! KeyManagementAlgorithm) -> void
 *REMOVED*NCode.Jose.Credentials.JoseSigningCredentials.Deconstruct(out NCode.Jose.Secrets.Keys.SecretKey! SecretKey, out NCode.Jose.Algorithms.SignatureAlgorithm! SignatureAlgorithm) -> void
 *REMOVED*NCode.Jose.Credentials.JoseSigningCredentials.JoseSigningCredentials(NCode.Jose.Secrets.Keys.SecretKey! SecretKey, NCode.Jose.Algorithms.SignatureAlgorithm! SignatureAlgorithm) -> void
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.AccessToken.get -> string?
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.AccessToken.init -> void
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.DPoPProofCreationOptions() -> void
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.HttpMethod.get -> string!
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.HttpMethod.init -> void
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.HttpUri.get -> string!
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.HttpUri.init -> void
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.Nonce.get -> string?
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.Nonce.init -> void
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+*REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.SigningCredentials.init -> void
+*REMOVED*NCode.Jose.DPoP.IDPoPProofService.CreateProofAsync(NCode.Jose.DPoP.DPoPProofCreationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+*REMOVED*NCode.Jose.IJoseSerializer.CreateEncoder(NCode.Jose.JoseEncryptionOptions! encryptionOptions) -> NCode.Jose.JoseEncoder!
+*REMOVED*NCode.Jose.IJoseSerializer.CreateEncoder(NCode.Jose.JoseSigningOptions! signingOptions) -> NCode.Jose.JoseEncoder!
 *REMOVED*NCode.Jose.IJoseSerializer.DecodeAsync(NCode.Jose.JoseToken! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Buffers.IBufferWriter<byte>! payload, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 *REMOVED*NCode.Jose.IJoseSerializer.DecodeAsync(NCode.Jose.JoseToken! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 *REMOVED*NCode.Jose.IJoseSerializer.DecodeAsync(string! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
@@ -102,6 +117,58 @@
 *REMOVED*NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, T detachedPayload, System.Text.Json.JsonSerializerOptions? jsonOptions) -> void
 *REMOVED*NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, T detachedPayload) -> void
 *REMOVED*NCode.Jose.IRemoteKeyProver.ProveAsync(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+*REMOVED*NCode.Jose.JoseEncryptionOptions
+*REMOVED*NCode.Jose.JoseEncryptionOptions.AdditionalAuthenticatedData.get -> System.ReadOnlyMemory<byte>?
+*REMOVED*NCode.Jose.JoseEncryptionOptions.AdditionalAuthenticatedData.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.CompressionAlgorithm.get -> NCode.Jose.Algorithms.CompressionAlgorithm?
+*REMOVED*NCode.Jose.JoseEncryptionOptions.CompressionAlgorithm.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.EncryptionAlgorithm.get -> NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm!
+*REMOVED*NCode.Jose.JoseEncryptionOptions.Format.get -> NCode.Jose.JoseSerializationFormat
+*REMOVED*NCode.Jose.JoseEncryptionOptions.Format.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.JoseEncryptionOptions(NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm! encryptionAlgorithm) -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.JoseEncryptionOptions(NCode.Jose.Credentials.JoseEncryptionCredentials! encryptionCredentials) -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.JsonOptions.get -> System.Text.Json.JsonSerializerOptions?
+*REMOVED*NCode.Jose.JoseEncryptionOptions.JsonOptions.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.ProtectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+*REMOVED*NCode.Jose.JoseEncryptionOptions.ProtectedHeaders.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.Recipients.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JoseRecipientOptions!>!
+*REMOVED*NCode.Jose.JoseEncryptionOptions.Recipients.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.SharedUnprotectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+*REMOVED*NCode.Jose.JoseEncryptionOptions.SharedUnprotectedHeaders.init -> void
+*REMOVED*NCode.Jose.JoseEncryptionOptions.TokenType.get -> string?
+*REMOVED*NCode.Jose.JoseEncryptionOptions.TokenType.init -> void
+*REMOVED*NCode.Jose.JoseRecipientOptions
+*REMOVED*NCode.Jose.JoseRecipientOptions.AddKeyIdHeader.get -> bool
+*REMOVED*NCode.Jose.JoseRecipientOptions.AddKeyIdHeader.init -> void
+*REMOVED*NCode.Jose.JoseRecipientOptions.Headers.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+*REMOVED*NCode.Jose.JoseRecipientOptions.Headers.init -> void
+*REMOVED*NCode.Jose.JoseRecipientOptions.JoseRecipientOptions(NCode.Jose.Credentials.JoseKeyManagementCredentials! keyManagementCredentials) -> void
+*REMOVED*NCode.Jose.JoseRecipientOptions.KeyManagementCredentials.get -> NCode.Jose.Credentials.JoseKeyManagementCredentials!
+*REMOVED*NCode.Jose.JoseSignatureOptions
+*REMOVED*NCode.Jose.JoseSignatureOptions.AddKeyIdHeader.get -> bool
+*REMOVED*NCode.Jose.JoseSignatureOptions.AddKeyIdHeader.init -> void
+*REMOVED*NCode.Jose.JoseSignatureOptions.JoseSignatureOptions(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials) -> void
+*REMOVED*NCode.Jose.JoseSignatureOptions.ProtectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+*REMOVED*NCode.Jose.JoseSignatureOptions.ProtectedHeaders.init -> void
+*REMOVED*NCode.Jose.JoseSignatureOptions.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+*REMOVED*NCode.Jose.JoseSignatureOptions.TokenType.get -> string?
+*REMOVED*NCode.Jose.JoseSignatureOptions.TokenType.init -> void
+*REMOVED*NCode.Jose.JoseSignatureOptions.UnprotectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+*REMOVED*NCode.Jose.JoseSignatureOptions.UnprotectedHeaders.init -> void
+*REMOVED*NCode.Jose.JoseSigningOptions
+*REMOVED*NCode.Jose.JoseSigningOptions.DetachPayload.get -> bool
+*REMOVED*NCode.Jose.JoseSigningOptions.DetachPayload.init -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.EncodePayload.get -> bool
+*REMOVED*NCode.Jose.JoseSigningOptions.EncodePayload.init -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.Format.get -> NCode.Jose.JoseSerializationFormat
+*REMOVED*NCode.Jose.JoseSigningOptions.Format.init -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.JoseSigningOptions() -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.JoseSigningOptions(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials) -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.JoseSigningOptions(NCode.Jose.JoseSignatureOptions! signature) -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.JsonOptions.get -> System.Text.Json.JsonSerializerOptions?
+*REMOVED*NCode.Jose.JoseSigningOptions.JsonOptions.init -> void
+*REMOVED*NCode.Jose.JoseSigningOptions.Signatures.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JoseSignatureOptions!>!
+*REMOVED*NCode.Jose.JoseSigningOptions.Signatures.init -> void
 *REMOVED*NCode.Jose.JsonJwt
 *REMOVED*NCode.Jose.JsonJwt.JsonJwt(string! protectionType, NCode.Jose.JoseSerializationFormat serializationFormat, string! encodedToken, System.Text.Json.JsonElement root, System.Text.Json.JsonElement header) -> void
 *REMOVED*NCode.Jose.JsonJwt.Root.get -> System.Text.Json.JsonElement
@@ -246,6 +313,18 @@ NCode.Jose.DPoP.DPoPNonceOptions.RotationPeriod.set -> void
 NCode.Jose.DPoP.DPoPNonceValidationResult
 NCode.Jose.DPoP.DPoPNonceValidationResult.IsValid.get -> bool
 NCode.Jose.DPoP.DPoPNonceValidationResult.NextNonce.get -> string?
+NCode.Jose.DPoP.DPoPProofCreationParameters
+NCode.Jose.DPoP.DPoPProofCreationParameters.AccessToken.get -> string?
+NCode.Jose.DPoP.DPoPProofCreationParameters.AccessToken.init -> void
+NCode.Jose.DPoP.DPoPProofCreationParameters.DPoPProofCreationParameters() -> void
+NCode.Jose.DPoP.DPoPProofCreationParameters.HttpMethod.get -> string!
+NCode.Jose.DPoP.DPoPProofCreationParameters.HttpMethod.init -> void
+NCode.Jose.DPoP.DPoPProofCreationParameters.HttpUri.get -> string!
+NCode.Jose.DPoP.DPoPProofCreationParameters.HttpUri.init -> void
+NCode.Jose.DPoP.DPoPProofCreationParameters.Nonce.get -> string?
+NCode.Jose.DPoP.DPoPProofCreationParameters.Nonce.init -> void
+NCode.Jose.DPoP.DPoPProofCreationParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jose.DPoP.DPoPProofCreationParameters.SigningCredentials.init -> void
 NCode.Jose.DPoP.DPoPRequestValidationParameters
 NCode.Jose.DPoP.DPoPRequestValidationParameters.DPoPRequestValidationParameters() -> void
 NCode.Jose.DPoP.DPoPRequestValidationParameters.ExpectedJwkThumbprint.get -> string?
@@ -265,12 +344,15 @@ NCode.Jose.DPoP.DPoPValidationFailureCodes
 NCode.Jose.DPoP.IDPoPNonceService
 NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
+NCode.Jose.DPoP.IDPoPProofService.CreateProofAsync(NCode.Jose.DPoP.DPoPProofCreationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.DPoP.IDPoPRequestValidator
 NCode.Jose.DPoP.IDPoPRequestValidator.ValidateAsync(string! proofJwt, NCode.Jose.DPoP.DPoPRequestValidationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPRequestValidationResult!>
 NCode.Jose.Exceptions.JoseDecompressionException
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException() -> void
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException(string! message, System.Exception! inner) -> void
 NCode.Jose.Exceptions.JoseDecompressionException.JoseDecompressionException(string! message) -> void
+NCode.Jose.IJoseSerializer.CreateEncoder(NCode.Jose.JoseEncryptionParameters! encryptionParameters) -> NCode.Jose.JoseEncoder!
+NCode.Jose.IJoseSerializer.CreateEncoder(NCode.Jose.JoseSigningParameters! signingParameters) -> NCode.Jose.JoseEncoder!
 NCode.Jose.IJoseSerializer.DecodeAsync(NCode.Jose.JoseToken! token, NCode.Secrets.Keys.SecretKey! secretKey, System.Buffers.IBufferWriter<byte>! payload, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 NCode.Jose.IJoseSerializer.DecodeAsync(NCode.Jose.JoseToken! token, NCode.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.IJoseSerializer.DecodeAsync(string! token, NCode.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
@@ -287,8 +369,60 @@ NCode.Jose.IJoseSerializer.VerifyJws<T>(NCode.Jose.JoseToken! token, NCode.Secre
 NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Secrets.Keys.SecretKey! secretKey, T detachedPayload, System.Text.Json.JsonSerializerOptions? jsonOptions) -> void
 NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Secrets.Keys.SecretKey! secretKey, T detachedPayload) -> void
 NCode.Jose.IRemoteKeyProver.ProveAsync(NCode.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
-NCode.Jose.JoseSignatureOptions.IncludeCertificateChain.get -> bool
-NCode.Jose.JoseSignatureOptions.IncludeCertificateChain.init -> void
+NCode.Jose.JoseEncryptionParameters
+NCode.Jose.JoseEncryptionParameters.AdditionalAuthenticatedData.get -> System.ReadOnlyMemory<byte>?
+NCode.Jose.JoseEncryptionParameters.AdditionalAuthenticatedData.init -> void
+NCode.Jose.JoseEncryptionParameters.CompressionAlgorithm.get -> NCode.Jose.Algorithms.CompressionAlgorithm?
+NCode.Jose.JoseEncryptionParameters.CompressionAlgorithm.init -> void
+NCode.Jose.JoseEncryptionParameters.EncryptionAlgorithm.get -> NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm!
+NCode.Jose.JoseEncryptionParameters.Format.get -> NCode.Jose.JoseSerializationFormat
+NCode.Jose.JoseEncryptionParameters.Format.init -> void
+NCode.Jose.JoseEncryptionParameters.JoseEncryptionParameters(NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm! encryptionAlgorithm) -> void
+NCode.Jose.JoseEncryptionParameters.JoseEncryptionParameters(NCode.Jose.Credentials.JoseEncryptionCredentials! encryptionCredentials) -> void
+NCode.Jose.JoseEncryptionParameters.JsonOptions.get -> System.Text.Json.JsonSerializerOptions?
+NCode.Jose.JoseEncryptionParameters.JsonOptions.init -> void
+NCode.Jose.JoseEncryptionParameters.ProtectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseEncryptionParameters.ProtectedHeaders.init -> void
+NCode.Jose.JoseEncryptionParameters.Recipients.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JoseRecipientParameters!>!
+NCode.Jose.JoseEncryptionParameters.Recipients.init -> void
+NCode.Jose.JoseEncryptionParameters.SharedUnprotectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseEncryptionParameters.SharedUnprotectedHeaders.init -> void
+NCode.Jose.JoseEncryptionParameters.TokenType.get -> string?
+NCode.Jose.JoseEncryptionParameters.TokenType.init -> void
+NCode.Jose.JoseRecipientParameters
+NCode.Jose.JoseRecipientParameters.AddKeyIdHeader.get -> bool
+NCode.Jose.JoseRecipientParameters.AddKeyIdHeader.init -> void
+NCode.Jose.JoseRecipientParameters.Headers.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseRecipientParameters.Headers.init -> void
+NCode.Jose.JoseRecipientParameters.JoseRecipientParameters(NCode.Jose.Credentials.JoseKeyManagementCredentials! keyManagementCredentials) -> void
+NCode.Jose.JoseRecipientParameters.KeyManagementCredentials.get -> NCode.Jose.Credentials.JoseKeyManagementCredentials!
+NCode.Jose.JoseSignatureParameters
+NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.get -> bool
+NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.init -> void
+NCode.Jose.JoseSignatureParameters.IncludeCertificateChain.get -> bool
+NCode.Jose.JoseSignatureParameters.IncludeCertificateChain.init -> void
+NCode.Jose.JoseSignatureParameters.JoseSignatureParameters(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials) -> void
+NCode.Jose.JoseSignatureParameters.ProtectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseSignatureParameters.ProtectedHeaders.init -> void
+NCode.Jose.JoseSignatureParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jose.JoseSignatureParameters.TokenType.get -> string?
+NCode.Jose.JoseSignatureParameters.TokenType.init -> void
+NCode.Jose.JoseSignatureParameters.UnprotectedHeaders.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>?
+NCode.Jose.JoseSignatureParameters.UnprotectedHeaders.init -> void
+NCode.Jose.JoseSigningParameters
+NCode.Jose.JoseSigningParameters.DetachPayload.get -> bool
+NCode.Jose.JoseSigningParameters.DetachPayload.init -> void
+NCode.Jose.JoseSigningParameters.EncodePayload.get -> bool
+NCode.Jose.JoseSigningParameters.EncodePayload.init -> void
+NCode.Jose.JoseSigningParameters.Format.get -> NCode.Jose.JoseSerializationFormat
+NCode.Jose.JoseSigningParameters.Format.init -> void
+NCode.Jose.JoseSigningParameters.JoseSigningParameters() -> void
+NCode.Jose.JoseSigningParameters.JoseSigningParameters(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials) -> void
+NCode.Jose.JoseSigningParameters.JoseSigningParameters(NCode.Jose.JoseSignatureParameters! signature) -> void
+NCode.Jose.JoseSigningParameters.JsonOptions.get -> System.Text.Json.JsonSerializerOptions?
+NCode.Jose.JoseSigningParameters.JsonOptions.init -> void
+NCode.Jose.JoseSigningParameters.Signatures.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JoseSignatureParameters!>!
+NCode.Jose.JoseSigningParameters.Signatures.init -> void
 NCode.Jose.JsonJoseToken
 NCode.Jose.JsonJoseToken.JsonJoseToken(string! protectionType, NCode.Jose.JoseSerializationFormat serializationFormat, string! encodedToken, System.Text.Json.JsonElement root, System.Text.Json.JsonElement header) -> void
 NCode.Jose.JsonJoseToken.Root.get -> System.Text.Json.JsonElement

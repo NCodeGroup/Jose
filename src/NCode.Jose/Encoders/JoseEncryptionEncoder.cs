@@ -10,21 +10,22 @@ namespace NCode.Jose.Encoders;
 /// Provides an implementation of <see cref="JoseEncoder"/> that can be used to encrypt JWE tokens.
 /// </summary>
 /// <param name="joseSerializer">The <see cref="JoseSerializer"/> instance.</param>
-/// <param name="encryptionOptions">The JOSE encryption credentials and options.</param>
+/// <param name="encryptionParameters">The JOSE encryption credentials and parameters.</param>
 internal class JoseEncryptionEncoder(
     JoseSerializer joseSerializer,
-    JoseEncryptionOptions encryptionOptions
+    JoseEncryptionParameters encryptionParameters
 ) : CommonJoseEncoder(joseSerializer)
 {
-    private JoseEncryptionOptions EncryptionOptions { get; } = encryptionOptions;
+    private JoseEncryptionParameters EncryptionParameters { get; } = encryptionParameters;
 
     /// <inheritdoc />
-    protected override JsonSerializerOptions? PayloadJsonOptions => EncryptionOptions.JsonOptions;
+    protected override JsonSerializerOptions? PayloadJsonOptions =>
+        EncryptionParameters.JsonOptions;
 
     /// <inheritdoc />
     public override ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
         CancellationToken cancellationToken
-    ) => JoseSerializer.EncodeAsync(tokenWriter, payload, EncryptionOptions, cancellationToken);
+    ) => JoseSerializer.EncodeAsync(tokenWriter, payload, EncryptionParameters, cancellationToken);
 }

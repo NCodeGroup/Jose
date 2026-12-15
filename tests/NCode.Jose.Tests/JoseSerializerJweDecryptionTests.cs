@@ -116,7 +116,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
             null
         );
         return JoseSerializer
-            .CreateEncoder(new JoseEncryptionOptions(credentials))
+            .CreateEncoder(new JoseEncryptionParameters(credentials))
             .EncodeAsync(Payload, cancellationToken);
     }
 
@@ -176,10 +176,10 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
                 out var contentEncryption
             )
         );
-        var recipient = new JoseRecipientOptions(
+        var recipient = new JoseRecipientParameters(
             new JoseKeyManagementCredentials(secretKey, keyManagement)
         );
-        var options = new JoseEncryptionOptions(contentEncryption)
+        var options = new JoseEncryptionParameters(contentEncryption)
         {
             Format = format,
             Recipients = [recipient],

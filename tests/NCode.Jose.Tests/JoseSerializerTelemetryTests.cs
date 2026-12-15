@@ -103,7 +103,7 @@ public class JoseSerializerTelemetryTests
     {
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var options = new JoseSigningOptions(new JoseSigningCredentials(key, hs256));
+        var options = new JoseSigningParameters(new JoseSigningCredentials(key, hs256));
         return provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
     }
 
@@ -113,7 +113,7 @@ public class JoseSerializerTelemetryTests
         Assert.True(algorithms.TryGetKeyManagementAlgorithm("dir", out var direct));
         Assert.True(algorithms.TryGetAuthenticatedEncryptionAlgorithm("A256GCM", out var a256Gcm));
         var credentials = new JoseEncryptionCredentials(key, direct, a256Gcm);
-        var options = new JoseEncryptionOptions(credentials);
+        var options = new JoseEncryptionParameters(credentials);
         return provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
     }
 
@@ -196,11 +196,11 @@ public class JoseSerializerTelemetryTests
         using var collector = CreateCollector(provider, "ncode.jose.sign.duration");
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var signature = new JoseSignatureOptions(
+        var signature = new JoseSignatureParameters(
             new JoseSigningCredentials(CreateKey(provider, 1), hs256)
         );
         // The compact serialization takes exactly one signature, so two fail the signing.
-        var options = new JoseSigningOptions { Signatures = [signature, signature] };
+        var options = new JoseSigningParameters { Signatures = [signature, signature] };
         var signer = provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
         using var spans = new SpanCapture();
 

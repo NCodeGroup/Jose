@@ -213,7 +213,7 @@ public class RemoteKeyJwsTests : BaseTests
             CreateRemoteKey(algorithmName),
             GetSignatureAlgorithm(algorithmName)
         );
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = format,
         };
@@ -241,15 +241,15 @@ public class RemoteKeyJwsTests : BaseTests
             new KeyMetadata { KeyId = LocalKid },
             LocalRsa.ExportSubjectPublicKeyInfo()
         );
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(
+                new JoseSignatureParameters(
                     new JoseSigningCredentials(localKey, GetSignatureAlgorithm("RS256"))
                 ),
-                new JoseSignatureOptions(
+                new JoseSignatureParameters(
                     new JoseSigningCredentials(
                         CreateRemoteKey("ES256"),
                         GetSignatureAlgorithm("ES256")

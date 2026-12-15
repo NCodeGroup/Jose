@@ -11,7 +11,7 @@ using NCode.Jose.Credentials;
 namespace NCode.Jose;
 
 /// <summary>
-/// Contains the options that are required when encoding a JWE token, for any serialization format. The
+/// Contains the parameters that are required when encoding a JWE token, for any serialization format. The
 /// content-encryption (<c>enc</c>) and compression (<c>zip</c>) algorithms are shared by all recipients and are
 /// specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm.
 /// The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no
@@ -20,26 +20,26 @@ namespace NCode.Jose;
 /// </summary>
 // See ADR-1686.
 [PublicAPI]
-public sealed class JoseEncryptionOptions
+public sealed class JoseEncryptionParameters
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="JoseEncryptionOptions"/> class. The <see cref="Recipients"/>
+    /// Initializes a new instance of the <see cref="JoseEncryptionParameters"/> class. The <see cref="Recipients"/>
     /// property must be set via an object initializer.
     /// </summary>
     /// <param name="encryptionAlgorithm">The shared content-encryption (<c>enc</c>) algorithm.</param>
-    public JoseEncryptionOptions(AuthenticatedEncryptionAlgorithm encryptionAlgorithm)
+    public JoseEncryptionParameters(AuthenticatedEncryptionAlgorithm encryptionAlgorithm)
     {
         EncryptionAlgorithm = encryptionAlgorithm;
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="JoseEncryptionOptions"/> class with a single recipient using the
-    /// specified aggregate credentials and default options.
+    /// Initializes a new instance of the <see cref="JoseEncryptionParameters"/> class with a single recipient using the
+    /// specified aggregate credentials and default parameters.
     /// </summary>
     /// <param name="encryptionCredentials">The aggregate credentials (KEK, key-management algorithm, content-encryption
     /// algorithm, and optional compression algorithm) used to encrypt to a single recipient.</param>
     [SetsRequiredMembers]
-    public JoseEncryptionOptions(JoseEncryptionCredentials encryptionCredentials)
+    public JoseEncryptionParameters(JoseEncryptionCredentials encryptionCredentials)
     {
         EncryptionAlgorithm = encryptionCredentials.AuthenticatedEncryptionAlgorithm;
         CompressionAlgorithm = encryptionCredentials.CompressionAlgorithm;
@@ -47,7 +47,7 @@ public sealed class JoseEncryptionOptions
             encryptionCredentials.SecretKey,
             encryptionCredentials.KeyManagementAlgorithm
         );
-        Recipients = [new JoseRecipientOptions(credentials)];
+        Recipients = [new JoseRecipientParameters(credentials)];
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ public sealed class JoseEncryptionOptions
     /// single recipient. The collection is copied when it is set.
     /// </summary>
     /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
-    public required IReadOnlyCollection<JoseRecipientOptions> Recipients
+    public required IReadOnlyCollection<JoseRecipientParameters> Recipients
     {
         get;
         init

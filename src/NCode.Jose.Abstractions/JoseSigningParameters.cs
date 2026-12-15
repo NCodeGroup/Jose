@@ -10,39 +10,39 @@ using NCode.Jose.Credentials;
 namespace NCode.Jose;
 
 /// <summary>
-/// Contains the options that are required when encoding a JWS token, for any serialization format. The compact
+/// Contains the parameters that are required when encoding a JWS token, for any serialization format. The compact
 /// serialization is the degenerate case of exactly one signature with no unprotected header; the flattened and general
 /// JSON serializations additionally support unprotected header members, and the general JSON serialization supports
 /// multiple signatures.
 /// </summary>
 // See ADR-1686.
 [PublicAPI]
-public sealed class JoseSigningOptions
+public sealed class JoseSigningParameters
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="JoseSigningOptions"/> class. The <see cref="Signatures"/> property
+    /// Initializes a new instance of the <see cref="JoseSigningParameters"/> class. The <see cref="Signatures"/> property
     /// must be set via an object initializer.
     /// </summary>
-    public JoseSigningOptions() { }
+    public JoseSigningParameters() { }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="JoseSigningOptions"/> class with a single signature.
+    /// Initializes a new instance of the <see cref="JoseSigningParameters"/> class with a single signature.
     /// </summary>
     /// <param name="signature">The single signature to produce.</param>
     [SetsRequiredMembers]
-    public JoseSigningOptions(JoseSignatureOptions signature)
+    public JoseSigningParameters(JoseSignatureParameters signature)
     {
         Signatures = [signature];
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="JoseSigningOptions"/> class with a single signature using the
-    /// specified credentials and default per-signature options.
+    /// Initializes a new instance of the <see cref="JoseSigningParameters"/> class with a single signature using the
+    /// specified credentials and default per-signature parameters.
     /// </summary>
     /// <param name="signingCredentials">The credentials used to produce the single signature.</param>
     [SetsRequiredMembers]
-    public JoseSigningOptions(JoseSigningCredentials signingCredentials)
-        : this(new JoseSignatureOptions(signingCredentials)) { }
+    public JoseSigningParameters(JoseSigningCredentials signingCredentials)
+        : this(new JoseSignatureParameters(signingCredentials)) { }
 
     /// <summary>
     /// Gets the serialization format to produce. The default value is <see cref="JoseSerializationFormat.Compact"/>.
@@ -80,7 +80,7 @@ public sealed class JoseSigningOptions
     /// require exactly one. The collection is copied when it is set.
     /// </summary>
     /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
-    public required IReadOnlyCollection<JoseSignatureOptions> Signatures
+    public required IReadOnlyCollection<JoseSignatureParameters> Signatures
     {
         get;
         init

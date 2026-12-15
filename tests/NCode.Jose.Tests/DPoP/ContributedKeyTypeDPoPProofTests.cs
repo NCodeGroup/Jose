@@ -169,7 +169,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         var exported = new XkpJsonWebKeyProjection().ExportPublicKey(secretKey);
         Assert.NotNull(exported);
         var proof = await ProofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = CreateCredentials(secretKey),
                 HttpMethod = HttpMethod,
@@ -219,7 +219,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         // Read without the contributed type's rules, 'sk' is not private: only those rules can refuse it.
         var jwkElement = jwk.AsElement();
         Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, null));
-        var signature = new JoseSignatureOptions(CreateCredentials(secretKey))
+        var signature = new JoseSignatureParameters(CreateCredentials(secretKey))
         {
             TokenType = JoseTokenTypes.DPoPJwt,
             AddKeyIdHeader = false,
@@ -236,7 +236,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             [JoseClaimNames.Payload.Iat] = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds(),
         };
         var proof = await JoseSerializer
-            .CreateEncoder(new JoseSigningOptions(signature))
+            .CreateEncoder(new JoseSigningParameters(signature))
             .EncodeAsync(payload, CancellationToken.None);
 
         var valid = ProofService.TryValidateProof(

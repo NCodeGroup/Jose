@@ -432,7 +432,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     {
         var recipientKey = CreateRecipientKey();
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             new JoseEncryptionCredentials(recipientKey, GetAlgorithm("ECDH-ES+A256KW"), enc)
         );
         var payload = new Dictionary<string, object> { ["sub"] = "alice" };

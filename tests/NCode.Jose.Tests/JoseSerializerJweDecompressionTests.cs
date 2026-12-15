@@ -142,7 +142,7 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
             )
         );
         var credentials = CreateCredentials(secretKey, deflate);
-        var options = new JoseEncryptionOptions(credentials) { Format = format };
+        var options = new JoseEncryptionParameters(credentials) { Format = format };
         return JoseSerializer.CreateEncoder(options).EncodeAsync(payload, cancellationToken);
     }
 

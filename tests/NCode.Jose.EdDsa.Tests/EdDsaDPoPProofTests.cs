@@ -69,7 +69,7 @@ public sealed class EdDsaDPoPProofTests : IAsyncDisposable
         var proofService = ServiceProvider.GetRequiredService<IDPoPProofService>();
 
         var proof = await proofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = new JoseSigningCredentials(secretKey, algorithm),
                 HttpMethod = "POST",

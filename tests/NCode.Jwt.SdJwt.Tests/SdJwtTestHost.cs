@@ -206,8 +206,8 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         CancellationToken cancellationToken
     )
     {
-        var signature = new JoseSignatureOptions(credentials) { TokenType = tokenType };
-        var encoder = JoseSerializer.CreateEncoder(new JoseSigningOptions(signature));
+        var signature = new JoseSignatureParameters(credentials) { TokenType = tokenType };
+        var encoder = JoseSerializer.CreateEncoder(new JoseSigningParameters(signature));
         return encoder.EncodeAsync(payloadJson, cancellationToken);
     }
 
@@ -244,7 +244,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
             keyManagement,
             contentEncryption
         );
-        var options = new JoseEncryptionOptions(credentials)
+        var options = new JoseEncryptionParameters(credentials)
         {
             ProtectedHeaders = new Dictionary<string, object>
             {

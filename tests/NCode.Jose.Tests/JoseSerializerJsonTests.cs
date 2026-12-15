@@ -198,7 +198,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJws_FlattenedSingleSignature_RoundTrips()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.Flattened,
         };
@@ -229,7 +229,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJws_GeneralSingleSignature_RoundTrips()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.General,
         };
@@ -257,10 +257,10 @@ public class JoseSerializerJsonTests : BaseTests
         var rsa = RsaSigningCredentials("rsa-1");
         var hmac = HmacSigningCredentials("hmac-1");
 
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
-            Signatures = [new JoseSignatureOptions(rsa), new JoseSignatureOptions(hmac)],
+            Signatures = [new JoseSignatureParameters(rsa), new JoseSignatureParameters(hmac)],
         };
 
         var token = await JoseSerializer
@@ -284,8 +284,8 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJws_WithUnprotectedHeader_PreservedAndRoundTrips()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(
-            new JoseSignatureOptions(credentials)
+        var options = new JoseSigningParameters(
+            new JoseSignatureParameters(credentials)
             {
                 AddKeyIdHeader = false,
                 UnprotectedHeaders = new Dictionary<string, object> { ["kid"] = "rsa-1" },
@@ -317,8 +317,8 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task Parse_WhenTheUnprotectedHeaderNamesAProtectedParameter_ThrowsJoseException()
     {
-        var options = new JoseSigningOptions(
-            new JoseSignatureOptions(RsaSigningCredentials("rsa-1"))
+        var options = new JoseSigningParameters(
+            new JoseSignatureParameters(RsaSigningCredentials("rsa-1"))
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -345,13 +345,13 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeAsync_WhenALaterSignaturesHeadersShareAName_ThrowsJoseException()
     {
         var hmac = HmacSigningCredentials("hmac-1");
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(RsaSigningCredentials("rsa-1")),
-                new JoseSignatureOptions(hmac),
+                new JoseSignatureParameters(RsaSigningCredentials("rsa-1")),
+                new JoseSignatureParameters(hmac),
             ],
         };
         var token = await JoseSerializer
@@ -377,7 +377,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJws_DetachedPayload_OmitsPayloadMember()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.Flattened,
             DetachPayload = true,
@@ -395,7 +395,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJws_UnencodedPayload_RoundTrips()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.General,
             EncodePayload = false,
@@ -422,7 +422,7 @@ public class JoseSerializerJsonTests : BaseTests
         const string NonAsciiPayload = "{\"name\":\"café\"}";
 
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.Compact,
             EncodePayload = false,
@@ -444,13 +444,13 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJws_CompactFormatWithMultipleSignatures_Throws()
     {
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.Compact,
             Signatures =
             [
-                new JoseSignatureOptions(RsaSigningCredentials("rsa-1")),
-                new JoseSignatureOptions(HmacSigningCredentials("hmac-1")),
+                new JoseSignatureParameters(RsaSigningCredentials("rsa-1")),
+                new JoseSignatureParameters(HmacSigningCredentials("hmac-1")),
             ],
         };
 
@@ -462,13 +462,13 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJws_FlattenedWithMultipleSignatures_Throws()
     {
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.Flattened,
             Signatures =
             [
-                new JoseSignatureOptions(RsaSigningCredentials("rsa-1")),
-                new JoseSignatureOptions(HmacSigningCredentials("hmac-1")),
+                new JoseSignatureParameters(RsaSigningCredentials("rsa-1")),
+                new JoseSignatureParameters(HmacSigningCredentials("hmac-1")),
             ],
         };
 
@@ -481,7 +481,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeJws_WrongKey_Throws()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.Flattened,
         };
@@ -500,7 +500,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task Parse_WhenFirstSignatureIsNotAnObject_ThrowsJoseException()
     {
         var credentials = RsaSigningCredentials("rsa-1");
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = JoseSerializationFormat.General,
         };
@@ -527,13 +527,13 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var otherCredentials = RsaSigningCredentials("rsa-1");
         var credentials = HmacSigningCredentials("hmac-1");
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(otherCredentials),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(otherCredentials),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -566,14 +566,14 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var otherCredentials = RsaSigningCredentials("rsa-1");
         var credentials = HmacSigningCredentials("hmac-1");
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             DetachPayload = true,
             Signatures =
             [
-                new JoseSignatureOptions(otherCredentials),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(otherCredentials),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -601,14 +601,14 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeAsync_WhenEarlierSignatureVerificationFails_ReturnsThePayload()
     {
         var credentials = HmacSigningCredentials("hmac-1");
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(EcdsaSigningCredentials("ecc-1")),
-                new JoseSignatureOptions(RsaSigningCredentials("rsa-1")),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(EcdsaSigningCredentials("ecc-1")),
+                new JoseSignatureParameters(RsaSigningCredentials("rsa-1")),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -640,13 +640,13 @@ public class JoseSerializerJsonTests : BaseTests
             credentials.SecretKey,
             GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode)
         );
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(unreachableCredentials),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(unreachableCredentials),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -668,14 +668,14 @@ public class JoseSerializerJsonTests : BaseTests
             credentials.SecretKey,
             GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode)
         );
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             DetachPayload = true,
             Signatures =
             [
-                new JoseSignatureOptions(unreachableCredentials),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(unreachableCredentials),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -697,13 +697,13 @@ public class JoseSerializerJsonTests : BaseTests
             credentials.SecretKey,
             GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode)
         );
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(refusingCredentials),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(refusingCredentials),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -729,14 +729,14 @@ public class JoseSerializerJsonTests : BaseTests
             credentials.SecretKey,
             GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode)
         );
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             DetachPayload = true,
             Signatures =
             [
-                new JoseSignatureOptions(refusingCredentials),
-                new JoseSignatureOptions(credentials),
+                new JoseSignatureParameters(refusingCredentials),
+                new JoseSignatureParameters(credentials),
             ],
         };
         var token = await JoseSerializer
@@ -752,7 +752,7 @@ public class JoseSerializerJsonTests : BaseTests
 
     #region JWE JSON
 
-    private JoseRecipientOptions RsaRecipient(string keyId) =>
+    private JoseRecipientParameters RsaRecipient(string keyId) =>
         new(
             new JoseKeyManagementCredentials(
                 CreateRsaKey(keyId),
@@ -760,7 +760,7 @@ public class JoseSerializerJsonTests : BaseTests
             )
         );
 
-    private JoseRecipientOptions AesKwRecipient(string keyId) =>
+    private JoseRecipientParameters AesKwRecipient(string keyId) =>
         new(
             new JoseKeyManagementCredentials(
                 CreateSymmetricKey(keyId, 256),
@@ -772,7 +772,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJwe_FlattenedSingleRecipient_RoundTrips()
     {
         var recipient = RsaRecipient("rsa-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -811,7 +811,7 @@ public class JoseSerializerJsonTests : BaseTests
         var rsa = RsaRecipient("rsa-1");
         var aes = AesKwRecipient("aes-1");
 
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -851,7 +851,7 @@ public class JoseSerializerJsonTests : BaseTests
             AlgorithmNames.AuthenticatedEncryption.Aes256Gcm
         );
 
-        var options = new JoseEncryptionOptions(encryptionAlgorithm)
+        var options = new JoseEncryptionParameters(encryptionAlgorithm)
         {
             Format = JoseSerializationFormat.General,
             Recipients = [AesKwRecipient("aes-1"), AesKwRecipient("aes-2")],
@@ -883,12 +883,12 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var protectedHeaders = new List<KeyValuePair<string, object>> { new("foo", "bar") };
         var unprotectedHeaders = new List<KeyValuePair<string, object>> { new("baz", "qux") };
-        var signature = new JoseSignatureOptions(HmacSigningCredentials("hmac-1"))
+        var signature = new JoseSignatureParameters(HmacSigningCredentials("hmac-1"))
         {
             ProtectedHeaders = protectedHeaders,
             UnprotectedHeaders = unprotectedHeaders,
         };
-        var options = new JoseSigningOptions(signature)
+        var options = new JoseSigningParameters(signature)
         {
             Format = JoseSerializationFormat.Flattened,
         };
@@ -915,11 +915,13 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var sharedHeaders = new List<KeyValuePair<string, object>> { new("foo", "bar") };
         var recipientHeaders = new List<KeyValuePair<string, object>> { new("baz", "qux") };
-        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        var recipient = new JoseRecipientParameters(
+            AesKwRecipient("aes-1").KeyManagementCredentials
+        )
         {
             Headers = recipientHeaders,
         };
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -959,11 +961,13 @@ public class JoseSerializerJsonTests : BaseTests
         {
             [JoseClaimNames.Header.Zip] = AlgorithmNames.Compression.Deflate,
         };
-        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        var recipient = new JoseRecipientParameters(
+            AesKwRecipient("aes-1").KeyManagementCredentials
+        )
         {
             Headers = inShared ? null : header,
         };
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1004,11 +1008,13 @@ public class JoseSerializerJsonTests : BaseTests
         {
             [JoseClaimNames.Header.Zip] = AlgorithmNames.Compression.Deflate,
         };
-        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        var recipient = new JoseRecipientParameters(
+            AesKwRecipient("aes-1").KeyManagementCredentials
+        )
         {
             Headers = inRecipient ? header : null,
         };
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1041,11 +1047,13 @@ public class JoseSerializerJsonTests : BaseTests
     )
     {
         var header = new Dictionary<string, object> { ["foo"] = "bar" };
-        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        var recipient = new JoseRecipientParameters(
+            AesKwRecipient("aes-1").KeyManagementCredentials
+        )
         {
             Headers = inRecipient ? header : null,
         };
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1069,7 +1077,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJwe_WithSharedUnprotectedHeaderAndAad_RoundTrips()
     {
         var recipient = RsaRecipient("rsa-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1102,7 +1110,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJwe_WithCompression_RoundTrips()
     {
         var recipient = RsaRecipient("rsa-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1130,14 +1138,14 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJwe_DirectAlgorithmFlattened_RoundTrips()
     {
         var key = CreateSymmetricKey("dir-1", 256);
-        var recipient = new JoseRecipientOptions(
+        var recipient = new JoseRecipientParameters(
             new JoseKeyManagementCredentials(
                 key,
                 GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.Direct)
             )
         );
 
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1155,7 +1163,7 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJwe_CompactFormatWithMultipleRecipients_Throws()
     {
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1171,14 +1179,14 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task EncodeJwe_MultipleRecipientsWithDirectAlgorithm_Throws()
     {
-        var directRecipient = new JoseRecipientOptions(
+        var directRecipient = new JoseRecipientParameters(
             new JoseKeyManagementCredentials(
                 CreateSymmetricKey("dir-1", 256),
                 GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.Direct)
             )
         );
 
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1195,7 +1203,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeJwe_WrongKey_Throws()
     {
         var recipient = RsaRecipient("rsa-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1221,7 +1229,7 @@ public class JoseSerializerJsonTests : BaseTests
     )
     {
         var recipient = AesKwRecipient("aes-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1250,7 +1258,7 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task Parse_WhenTheSharedUnprotectedHeaderNamesAProtectedParameter_ThrowsJoseException()
     {
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1279,7 +1287,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeAsync_WhenALaterRecipientIsNotAnObject_ReturnsThePayload()
     {
         var recipient = AesKwRecipient("aes-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1308,7 +1316,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeAsync_WhenSharedUnprotectedHeaderIsNotAnObject_ReturnsThePayload()
     {
         var recipient = AesKwRecipient("aes-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1335,7 +1343,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task DecodeAsync_WhenRecipientHeaderIsNotAnObject_ThrowsJoseEncryptionException()
     {
         var recipient = AesKwRecipient("aes-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1366,7 +1374,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task Parse_WhenFirstRecipientIsNotAnObject_ThrowsJoseException()
     {
         var recipient = AesKwRecipient("aes-1");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
@@ -1396,7 +1404,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var otherRecipient = AesKwRecipient("aes-1");
         var recipient = AesKwRecipient("aes-2");
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {

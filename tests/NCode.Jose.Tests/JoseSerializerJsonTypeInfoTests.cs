@@ -35,13 +35,13 @@ public sealed class JoseSerializerJsonTypeInfoTests
     }
 
     /// <summary>
-    /// Creates an HS256 key and the signing options that sign with it and serialize the payload with
+    /// Creates an HS256 key and the signing parameters that sign with it and serialize the payload with
     /// <paramref name="jsonOptions"/>.
     /// </summary>
     /// <param name="provider">The services that hold the key factory and the algorithms.</param>
     /// <param name="jsonOptions">The payload's JSON options, or <see langword="null"/> for the serializer's own.</param>
-    /// <returns>The key and the signing options.</returns>
-    private static (SecretKey Key, JoseSigningOptions SigningOptions) CreateSigning(
+    /// <returns>The key and the signing parameters.</returns>
+    private static (SecretKey Key, JoseSigningParameters SigningOptions) CreateSigning(
         ServiceProvider provider,
         JsonSerializerOptions? jsonOptions
     )
@@ -52,11 +52,11 @@ public sealed class JoseSerializerJsonTypeInfoTests
         var key = provider
             .GetRequiredService<ISecretKeyFactory>()
             .CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
-        var signingOptions = new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+        var signingParameters = new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
         {
             JsonOptions = jsonOptions,
         };
-        return (key, signingOptions);
+        return (key, signingParameters);
     }
 
     #region EncodeAsync Tests
@@ -66,8 +66,8 @@ public sealed class JoseSerializerJsonTypeInfoTests
     {
         await using var provider = CreateProvider(_ => { });
         var serializer = provider.GetRequiredService<IJoseSerializer>();
-        var (_, signingOptions) = CreateSigning(provider, jsonOptions: null);
-        var encoder = serializer.CreateEncoder(signingOptions);
+        var (_, signingParameters) = CreateSigning(provider, jsonOptions: null);
+        var encoder = serializer.CreateEncoder(signingParameters);
 
         var exception = await Assert.ThrowsAsync<NotSupportedException>(async () =>
             await encoder.EncodeAsync(new TestPayload(Subject), CancellationToken.None)
@@ -83,10 +83,10 @@ public sealed class JoseSerializerJsonTypeInfoTests
             options.JsonSerializerOptions.TypeInfoResolverChain.Add(TestPayloadJsonContext.Default)
         );
         var serializer = provider.GetRequiredService<IJoseSerializer>();
-        var (key, signingOptions) = CreateSigning(provider, jsonOptions: null);
+        var (key, signingParameters) = CreateSigning(provider, jsonOptions: null);
 
         var token = await serializer
-            .CreateEncoder(signingOptions)
+            .CreateEncoder(signingParameters)
             .EncodeAsync(new TestPayload(Subject), CancellationToken.None);
         var result = await serializer.DeserializeAsync<TestPayload>(
             token,
@@ -103,8 +103,8 @@ public sealed class JoseSerializerJsonTypeInfoTests
         await using var provider = CreateProvider(_ => { });
         var serializer = provider.GetRequiredService<IJoseSerializer>();
         var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var (_, signingOptions) = CreateSigning(provider, jsonOptions);
-        var encoder = serializer.CreateEncoder(signingOptions);
+        var (_, signingParameters) = CreateSigning(provider, jsonOptions);
+        var encoder = serializer.CreateEncoder(signingParameters);
         var payload = new Dictionary<string, object> { ["sub"] = Subject };
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>

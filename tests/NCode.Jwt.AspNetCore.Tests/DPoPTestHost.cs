@@ -165,7 +165,7 @@ internal sealed class DPoPTestHost(
         CancellationToken cancellationToken
     )
     {
-        var options = new DPoPProofCreationOptions
+        var options = new DPoPProofCreationParameters
         {
             SigningCredentials = credentials,
             HttpMethod = method.Method,

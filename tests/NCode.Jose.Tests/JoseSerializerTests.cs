@@ -292,7 +292,7 @@ public class JoseSerializerTests : BaseTests
             compressionAlgorithm
         );
 
-        var encryptingOptions = new JoseEncryptionOptions(encryptingCredentials)
+        var encryptingOptions = new JoseEncryptionParameters(encryptingCredentials)
         {
             JsonOptions = JsonSerializerOptions,
             ProtectedHeaders = originalExtraHeaders,
@@ -772,8 +772,8 @@ public class JoseSerializerTests : BaseTests
 
         var signingCredentials = new JoseSigningCredentials(secretKey, signatureAlgorithm);
 
-        var signingOptions = new JoseSigningOptions(
-            new JoseSignatureOptions(signingCredentials) { ProtectedHeaders = extraHeaders }
+        var signingParameters = new JoseSigningParameters(
+            new JoseSignatureParameters(signingCredentials) { ProtectedHeaders = extraHeaders }
         )
         {
             EncodePayload = encodePayload,
@@ -781,7 +781,7 @@ public class JoseSerializerTests : BaseTests
             JsonOptions = JsonSerializerOptions,
         };
 
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         var token = await encoder.EncodeAsync(payload, CancellationToken.None);
 
         var json = JsonSerializer.Serialize(payload, JoseSerializerOptions.JsonSerializerOptions);

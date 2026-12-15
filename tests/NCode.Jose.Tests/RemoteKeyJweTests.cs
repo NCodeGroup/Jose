@@ -142,7 +142,7 @@ public class RemoteKeyJweTests : BaseTests
         CancellationToken cancellationToken
     ) =>
         JoseSerializer
-            .CreateEncoder(new JoseEncryptionOptions(CreateCredentials(secretKey, code)))
+            .CreateEncoder(new JoseEncryptionParameters(CreateCredentials(secretKey, code)))
             .EncodeAsync(Payload, cancellationToken);
 
     private ValueTask<string> EncodeFlattenedJsonAsync(
@@ -150,14 +150,14 @@ public class RemoteKeyJweTests : BaseTests
         CancellationToken cancellationToken
     )
     {
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
             Recipients =
             [
-                new JoseRecipientOptions(
+                new JoseRecipientParameters(
                     new JoseKeyManagementCredentials(
                         remoteKey,
                         GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.RsaOaep256)

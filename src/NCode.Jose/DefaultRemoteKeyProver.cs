@@ -244,9 +244,9 @@ internal sealed class DefaultRemoteKeyProver(
                 encryptionAlgorithm,
                 null
             );
-            var encryptionOptions = new JoseEncryptionOptions(encryptionCredentials);
+            var encryptionParameters = new JoseEncryptionParameters(encryptionCredentials);
             var token = await JoseSerializer
-                .CreateEncoder(encryptionOptions)
+                .CreateEncoder(encryptionParameters)
                 .EncodeAsync((ReadOnlyMemory<byte>)challenge, cancellationToken)
                 .ConfigureAwait(false);
 

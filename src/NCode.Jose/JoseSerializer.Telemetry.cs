@@ -98,21 +98,21 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to sign.</param>
-    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="signingParameters">The signatures and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the signing.</param>
     /// <returns>A task that completes when the token is written.</returns>
     internal ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
         var recorder = Metrics.Sign;
         if (!recorder.IsEnabled)
-            return EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken);
+            return EncodeJwsAsync(tokenWriter, payload, signingParameters, cancellationToken);
 
-        return EncodeJwsMeasuredAsync(tokenWriter, payload, signingOptions, cancellationToken);
+        return EncodeJwsMeasuredAsync(tokenWriter, payload, signingParameters, cancellationToken);
     }
 
     /// <summary>
@@ -121,23 +121,23 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to sign.</param>
-    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="signingParameters">The signatures and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the signing.</param>
     /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJwsMeasuredAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
-        var signature = GetFirstOrDefault(signingOptions.Signatures);
+        var signature = GetFirstOrDefault(signingParameters.Signatures);
         var algorithmName = signature?.SigningCredentials.SignatureAlgorithm.Name;
         var algorithm = GetSignatureAlgorithmTag(algorithmName);
         var measurement = Metrics.Sign.Start(algorithm, encryptionAlgorithm: null);
         try
         {
-            await EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+            await EncodeJwsAsync(tokenWriter, payload, signingParameters, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -154,21 +154,26 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>
-    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the encryption.</param>
     /// <returns>A task that completes when the token is written.</returns>
     internal ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseEncryptionOptions encryptionOptions,
+        JoseEncryptionParameters encryptionParameters,
         CancellationToken cancellationToken
     )
     {
         var recorder = Metrics.Encrypt;
         if (!recorder.IsEnabled)
-            return EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken);
+            return EncodeJweAsync(tokenWriter, payload, encryptionParameters, cancellationToken);
 
-        return EncodeJweMeasuredAsync(tokenWriter, payload, encryptionOptions, cancellationToken);
+        return EncodeJweMeasuredAsync(
+            tokenWriter,
+            payload,
+            encryptionParameters,
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -177,25 +182,25 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>
-    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the encryption.</param>
     /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJweMeasuredAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseEncryptionOptions encryptionOptions,
+        JoseEncryptionParameters encryptionParameters,
         CancellationToken cancellationToken
     )
     {
-        var recipient = GetFirstOrDefault(encryptionOptions.Recipients);
+        var recipient = GetFirstOrDefault(encryptionParameters.Recipients);
         var algorithmName = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Name;
         var algorithm = GetKeyManagementAlgorithmTag(algorithmName);
-        var encryptionCode = encryptionOptions.EncryptionAlgorithm.Name;
+        var encryptionCode = encryptionParameters.EncryptionAlgorithm.Name;
         var encryptionAlgorithm = GetEncryptionAlgorithmTag(encryptionCode);
         var measurement = Metrics.Encrypt.Start(algorithm, encryptionAlgorithm);
         try
         {
-            await EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken)
+            await EncodeJweAsync(tokenWriter, payload, encryptionParameters, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception)

@@ -202,7 +202,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         CancellationToken cancellationToken
     )
     {
-        var options = new JoseEncryptionOptions(CreateEncryptionCredentials())
+        var options = new JoseEncryptionParameters(CreateEncryptionCredentials())
         {
             ProtectedHeaders = new Dictionary<string, object>
             {
@@ -905,7 +905,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task ValidateAsync_WhenJsonSerialization_Fails()
     {
-        var options = new JoseSigningOptions(CreateSigningCredentials(SigningKey))
+        var options = new JoseSigningParameters(CreateSigningCredentials(SigningKey))
         {
             Format = JoseSerializationFormat.Flattened,
         };

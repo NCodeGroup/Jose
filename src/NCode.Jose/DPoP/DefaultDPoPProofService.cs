@@ -63,17 +63,17 @@ internal class DefaultDPoPProofService(
 
     /// <inheritdoc />
     public async ValueTask<string> CreateProofAsync(
-        DPoPProofCreationOptions options,
+        DPoPProofCreationParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var signingCredentials = options.SigningCredentials;
+        var signingCredentials = parameters.SigningCredentials;
         var secretKey = signingCredentials.SecretKey;
         if (secretKey is not AsymmetricSecretKey)
         {
             throw new ArgumentException(
                 "A DPoP proof must be signed with an asymmetric key.",
-                nameof(options)
+                nameof(parameters)
             );
         }
 
@@ -84,35 +84,35 @@ internal class DefaultDPoPProofService(
         {
             throw new ArgumentException(
                 "The DPoP signing key's public key cannot be exported as a JSON Web Key.",
-                nameof(options)
+                nameof(parameters)
             );
         }
 
-        if (!TryGetTargetUri(options.HttpUri, out var htu, out _))
+        if (!TryGetTargetUri(parameters.HttpUri, out var htu, out _))
         {
             throw new ArgumentException(
                 "The DPoP proof's HTTP URI must be an absolute HTTP or HTTPS URI.",
-                nameof(options)
+                nameof(parameters)
             );
         }
 
         var payload = new Dictionary<string, object>
         {
-            [JoseClaimNames.Payload.Htm] = options.HttpMethod,
+            [JoseClaimNames.Payload.Htm] = parameters.HttpMethod,
             [JoseClaimNames.Payload.Htu] = htu,
             [JoseClaimNames.Payload.Jti] = CreateJti(),
             [JoseClaimNames.Payload.Iat] = TimeProvider.GetUtcNow().ToUnixTimeSeconds(),
         };
 
-        if (!string.IsNullOrEmpty(options.AccessToken))
-            payload[JoseClaimNames.Payload.Ath] = ComputeAccessTokenHash(options.AccessToken);
+        if (!string.IsNullOrEmpty(parameters.AccessToken))
+            payload[JoseClaimNames.Payload.Ath] = ComputeAccessTokenHash(parameters.AccessToken);
 
-        if (!string.IsNullOrEmpty(options.Nonce))
-            payload[JoseClaimNames.Payload.Nonce] = options.Nonce;
+        if (!string.IsNullOrEmpty(parameters.Nonce))
+            payload[JoseClaimNames.Payload.Nonce] = parameters.Nonce;
 
         // The proof carries its public key in the 'jwk' header instead of a 'kid' (RFC 9449 §4.2).
         var jwkElement = publicJwk.AsElement();
-        var signature = new JoseSignatureOptions(signingCredentials)
+        var signature = new JoseSignatureParameters(signingCredentials)
         {
             TokenType = JoseTokenTypes.DPoPJwt,
             AddKeyIdHeader = false,
@@ -122,8 +122,8 @@ internal class DefaultDPoPProofService(
             ],
         };
 
-        var signingOptions = new JoseSigningOptions(signature);
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var signingParameters = new JoseSigningParameters(signature);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         return await encoder.EncodeAsync(payload, cancellationToken).ConfigureAwait(false);
     }
 

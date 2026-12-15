@@ -81,7 +81,7 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
         CancellationToken cancellationToken
     ) =>
         ProofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = credentials,
                 HttpMethod = HttpMethod,

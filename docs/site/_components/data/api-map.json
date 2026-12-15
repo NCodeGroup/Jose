@@ -688,13 +688,13 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-dpop-dpopproofcreationoptions",
+      "id": "ncode-jose-dpop-dpopproofcreationparameters",
       "group": "ncode-jose-abstractions",
-      "type": "DPoPProofCreationOptions",
+      "type": "DPoPProofCreationParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose.DPoP;",
-        "public sealed class DPoPProofCreationOptions"
+        "public sealed class DPoPProofCreationParameters"
       ],
       "summary": "Contains the inputs for creating a DPoP proof (RFC 9449 §4.2).",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -974,15 +974,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-joseencryptionoptions",
+      "id": "ncode-jose-joseencryptionparameters",
       "group": "ncode-jose-abstractions",
-      "type": "JoseEncryptionOptions",
+      "type": "JoseEncryptionParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseEncryptionOptions"
+        "public sealed class JoseEncryptionParameters"
       ],
-      "summary": "Contains the options that are required when encoding a JWE token, for any serialization format. The content-encryption (`enc`) and compression (`zip`) algorithms are shared by all recipients and are specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm. The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and the general JSON serialization supports multiple recipients.",
+      "summary": "Contains the parameters that are required when encoding a JWE token, for any serialization format. The content-encryption (`enc`) and compression (`zip`) algorithms are shared by all recipients and are specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm. The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and the general JSON serialization supports multiple recipients.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1013,15 +1013,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-joserecipientoptions",
+      "id": "ncode-jose-joserecipientparameters",
       "group": "ncode-jose-abstractions",
-      "type": "JoseRecipientOptions",
+      "type": "JoseRecipientParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseRecipientOptions"
+        "public sealed class JoseRecipientParameters"
       ],
-      "summary": "Contains the credentials and options for a single recipient of a JWE token. A JWE token always has at least one recipient; the compact serialization carries exactly one (and folds the recipient's key-management headers into the single protected header), while the JSON serialization may carry several. The content-encryption key (CEK) is shared by every recipient; each recipient wraps that same CEK using its own key-management algorithm, and any algorithm-specific key-management parameters (e.g. `epk`, `iv`, `tag`, `p2s`, `p2c`) are emitted into this recipient's header.",
+      "summary": "Contains the credentials and parameters for a single recipient of a JWE token. A JWE token always has at least one recipient; the compact serialization carries exactly one (and folds the recipient's key-management headers into the single protected header), while the JSON serialization may carry several. The content-encryption key (CEK) is shared by every recipient; each recipient wraps that same CEK using its own key-management algorithm, and any algorithm-specific key-management parameters (e.g. `epk`, `iv`, `tag`, `p2s`, `p2c`) are emitted into this recipient's header.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1039,28 +1039,28 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-josesignatureoptions",
+      "id": "ncode-jose-josesignatureparameters",
       "group": "ncode-jose-abstractions",
-      "type": "JoseSignatureOptions",
+      "type": "JoseSignatureParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseSignatureOptions"
+        "public sealed class JoseSignatureParameters"
       ],
-      "summary": "Contains the credentials and options for a single signature of a JWS token. A JWS token always has at least one signature; the compact serialization carries exactly one (and cannot carry an unprotected header), while the JSON serialization may carry several.",
+      "summary": "Contains the credentials and parameters for a single signature of a JWS token. A JWS token always has at least one signature; the compact serialization carries exactly one (and cannot carry an unprotected header), while the JSON serialization may carry several.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-josesigningoptions",
+      "id": "ncode-jose-josesigningparameters",
       "group": "ncode-jose-abstractions",
-      "type": "JoseSigningOptions",
+      "type": "JoseSigningParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseSigningOptions"
+        "public sealed class JoseSigningParameters"
       ],
-      "summary": "Contains the options that are required when encoding a JWS token, for any serialization format. The compact serialization is the degenerate case of exactly one signature with no unprotected header; the flattened and general JSON serializations additionally support unprotected header members, and the general JSON serialization supports multiple signatures.",
+      "summary": "Contains the parameters that are required when encoding a JWS token, for any serialization format. The compact serialization is the degenerate case of exactly one signature with no unprotected header; the flattened and general JSON serializations additionally support unprotected header members, and the general JSON serialization supports multiple signatures.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

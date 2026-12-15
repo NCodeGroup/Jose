@@ -8,8 +8,8 @@ using NCode.Secrets;
 
 namespace NCode.Jose.Tests;
 
-// The options copy the recipients when they are set (ADR-1686).
-public sealed class JoseEncryptionOptionsTests
+// The parameters copy the recipients when they are set (ADR-1686).
+public sealed class JoseEncryptionParametersTests
 {
     /// <summary>
     /// Creates a service provider that registers the Secrets and JOSE libraries.
@@ -46,9 +46,9 @@ public sealed class JoseEncryptionOptionsTests
     {
         await using var provider = CreateProvider();
 
-        var options = new JoseEncryptionOptions(GetAes256Gcm(provider)) { Recipients = [] };
+        var parameters = new JoseEncryptionParameters(GetAes256Gcm(provider)) { Recipients = [] };
 
-        Assert.IsType<ImmutableArray<JoseRecipientOptions>>(options.Recipients);
+        Assert.IsType<ImmutableArray<JoseRecipientParameters>>(parameters.Recipients);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class JoseEncryptionOptionsTests
         var algorithm = GetAes256Gcm(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new JoseEncryptionOptions(algorithm) { Recipients = null! }
+            new JoseEncryptionParameters(algorithm) { Recipients = null! }
         );
 
         Assert.Equal("value", exception.ParamName);

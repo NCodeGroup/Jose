@@ -57,7 +57,7 @@ checking, so a certificate the sender supplied never makes the build fetch an ad
 It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the JWT `x5c` resolver build
 their chains through it, and a key resolver of your own can too.
 
-A signer writes such a chain with `JoseSignatureOptions.IncludeCertificateChain`: the JOSE serializer puts the signing
+A signer writes such a chain with `JoseSignatureParameters.IncludeCertificateChain`: the JOSE serializer puts the signing
 key's certificate and its issuers' certificates in the signature's protected `x5c`.
 
 ## Related Packages

@@ -232,13 +232,13 @@ internal class DefaultSdJwtIssuer(
             claims[JoseClaimNames.Payload.Status] = statusListReference.ToStatusClaim();
 
         // The JOSE serializer writes x5c from the signing key's certificates (ADR-1681).
-        var signature = new JoseSignatureOptions(signingCredentials)
+        var signature = new JoseSignatureParameters(signingCredentials)
         {
             TokenType = options.Profile?.TokenType ?? JoseTokenTypes.Jwt,
             IncludeCertificateChain = options.IncludeCertificateChain,
         };
-        var signingOptions = new JoseSigningOptions(signature);
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var signingParameters = new JoseSigningParameters(signature);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         var issuerSignedJwt = await encoder
             .EncodeAsync<JsonNode>(claims, cancellationToken)
             .ConfigureAwait(false);

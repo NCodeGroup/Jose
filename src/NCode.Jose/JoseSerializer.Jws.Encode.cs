@@ -16,43 +16,48 @@ namespace NCode.Jose;
 partial class JoseSerializer
 {
     /// <inheritdoc />
-    public JoseEncoder CreateEncoder(JoseSigningOptions signingOptions) =>
-        new JoseSigningEncoder(this, signingOptions);
+    public JoseEncoder CreateEncoder(JoseSigningParameters signingParameters) =>
+        new JoseSigningEncoder(this, signingParameters);
 
     /// <summary>
     /// Signs a payload as a JWS token in the serialization format the options name, and writes the token to a buffer.
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to sign.</param>
-    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="signingParameters">The signatures and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the signing.</param>
     /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJwsAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
-        if (signingOptions.Signatures.Count == 0)
+        if (signingParameters.Signatures.Count == 0)
             throw new JoseException("At least one signature is required to encode a JWS token.");
 
-        switch (signingOptions.Format)
+        switch (signingParameters.Format)
         {
             case JoseSerializationFormat.Compact:
-                await EncodeCompactJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+                await EncodeCompactJwsAsync(
+                        tokenWriter,
+                        payload,
+                        signingParameters,
+                        cancellationToken
+                    )
                     .ConfigureAwait(false);
                 break;
 
             case JoseSerializationFormat.Flattened:
             case JoseSerializationFormat.General:
-                await EncodeJsonJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+                await EncodeJsonJwsAsync(tokenWriter, payload, signingParameters, cancellationToken)
                     .ConfigureAwait(false);
                 break;
 
             default:
                 throw new JoseException(
-                    $"The '{signingOptions.Format}' serialization format is not supported for JWS tokens."
+                    $"The '{signingParameters.Format}' serialization format is not supported for JWS tokens."
                 );
         }
     }
@@ -60,7 +65,7 @@ partial class JoseSerializer
     private async ValueTask EncodeCompactJwsAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
@@ -70,12 +75,12 @@ partial class JoseSerializer
               BASE64URL(JWS Signature)
         */
 
-        if (signingOptions.Signatures.Count != 1)
+        if (signingParameters.Signatures.Count != 1)
             throw new JoseException(
                 "The compact JWS serialization requires exactly one signature."
             );
 
-        var signature = GetFirst(signingOptions.Signatures);
+        var signature = GetFirst(signingParameters.Signatures);
         if (signature.UnprotectedHeaders is not null)
             throw new JoseException(
                 "The compact JWS serialization cannot carry an unprotected header."
@@ -88,7 +93,7 @@ partial class JoseSerializer
             signature,
             signatureAlgorithm.Name,
             secretKey.KeyId,
-            signingOptions.EncodePayload
+            signingParameters.EncodePayload
         );
 
         // BASE64URL(UTF8(JWS Protected Header)) || '.'
@@ -99,7 +104,7 @@ partial class JoseSerializer
         using var _ = EncodeJwsPayload(
             payload.Span,
             tokenWriter,
-            signingOptions,
+            signingParameters,
             out var encodedPayloadPart
         );
 
@@ -126,7 +131,7 @@ partial class JoseSerializer
     }
 
     private static Dictionary<string, object> BuildJwsProtectedHeader(
-        JoseSignatureOptions signature,
+        JoseSignatureParameters signature,
         string algorithmName,
         string? keyId,
         bool encodePayload
@@ -210,11 +215,11 @@ partial class JoseSerializer
     private static IDisposable EncodeJwsPayload(
         ReadOnlySpan<byte> payload,
         IBufferWriter<char> tokenWriter,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         out ReadOnlySpan<char> encodedPayloadPart
     )
     {
-        var payloadCharCount = signingOptions.EncodePayload
+        var payloadCharCount = signingParameters.EncodePayload
             ? BinaryTextEncoding.GetEncodedLength(payload.Length, BinaryTextFormat.Base64UrlStrict)
             : SecureEncoding.UTF8.GetCharCount(payload);
 
@@ -222,7 +227,7 @@ partial class JoseSerializer
         Span<char> workingPayload;
         int payloadCharsWritten;
 
-        if (signingOptions.DetachPayload)
+        if (signingParameters.DetachPayload)
         {
             owner = BufferFactory.Rent<char>(
                 payloadCharCount,
@@ -236,7 +241,7 @@ partial class JoseSerializer
             owner = Disposable.Empty;
         }
 
-        if (signingOptions.EncodePayload)
+        if (signingParameters.EncodePayload)
         {
             var result = BinaryTextEncoding.TryEncode(
                 payload,
@@ -252,7 +257,7 @@ partial class JoseSerializer
             Debug.Assert(payloadCharsWritten == payloadCharCount);
         }
 
-        if (signingOptions.DetachPayload)
+        if (signingParameters.DetachPayload)
         {
             var span = tokenWriter.GetSpan(1);
             span[0] = '.';

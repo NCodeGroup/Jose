@@ -10,7 +10,7 @@ namespace NCode.Jose.DPoP;
 /// Contains the inputs for creating a DPoP proof (RFC 9449 §4.2).
 /// </summary>
 [PublicAPI]
-public sealed class DPoPProofCreationOptions
+public sealed class DPoPProofCreationParameters
 {
     /// <summary>
     /// Gets the asymmetric key and signature algorithm that sign the proof. The key's public half is embedded in the

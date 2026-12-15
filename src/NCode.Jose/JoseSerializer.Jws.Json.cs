@@ -15,7 +15,7 @@ partial class JoseSerializer
     private async ValueTask EncodeJsonJwsAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
@@ -39,15 +39,15 @@ partial class JoseSerializer
            }
         */
 
-        var format = signingOptions.Format;
-        var signatures = signingOptions.Signatures;
+        var format = signingParameters.Format;
+        var signatures = signingParameters.Signatures;
 
         if (format == JoseSerializationFormat.Flattened && signatures.Count != 1)
             throw new JoseException(
                 "The flattened JWS JSON serialization requires exactly one signature."
             );
 
-        var encodePayload = signingOptions.EncodePayload;
+        var encodePayload = signingParameters.EncodePayload;
 
         // the payload is shared by every signature, so it is only encoded once
         using var payloadLease = RentJwsPayloadChars(
@@ -76,7 +76,7 @@ partial class JoseSerializer
         {
             writer.WriteStartObject();
 
-            if (!signingOptions.DetachPayload)
+            if (!signingParameters.DetachPayload)
                 writer.WriteString(JoseClaimNames.Json.Payload, encodedPayload.Span);
 
             if (format == JoseSerializationFormat.General)
@@ -153,7 +153,7 @@ partial class JoseSerializer
         }
     }
 
-    private string EncodeJwsProtectedHeader(JoseSignatureOptions signature, bool encodePayload)
+    private string EncodeJwsProtectedHeader(JoseSignatureParameters signature, bool encodePayload)
     {
         var (secretKey, signatureAlgorithm) = signature.SigningCredentials;
 
@@ -174,7 +174,7 @@ partial class JoseSerializer
     }
 
     private async ValueTask<(string EncodedHeader, string EncodedSignature)> SignJwsSignatureAsync(
-        JoseSignatureOptions signature,
+        JoseSignatureParameters signature,
         ReadOnlyMemory<char> encodedPayload,
         bool encodePayload,
         CancellationToken cancellationToken
@@ -206,7 +206,7 @@ partial class JoseSerializer
 
     private void WriteJwsSignatureMembers(
         Utf8JsonWriter writer,
-        JoseSignatureOptions signature,
+        JoseSignatureParameters signature,
         (string EncodedHeader, string EncodedSignature) signed
     )
     {

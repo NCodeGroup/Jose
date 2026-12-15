@@ -117,8 +117,8 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     )
     {
         // Encode through the JOSE serializer so the JWT encoder cannot add default 'iat'/'nbf'/'exp' claims.
-        var signingOptions = new JoseSigningOptions(SigningCredentials);
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var signingParameters = new JoseSigningParameters(SigningCredentials);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         var token = await encoder.EncodeAsync(lifetimeClaims, cancellationToken);
 
         var validationParameters = new JwtValidationParameters { ClockSkew = options.ClockSkew }

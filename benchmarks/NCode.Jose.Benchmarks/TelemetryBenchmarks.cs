@@ -90,10 +90,10 @@ public class TelemetryBenchmarks
         };
 
         SigningEncoder = Serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(HmacKey, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(HmacKey, hs256))
         );
         EncryptionEncoder = Serializer.CreateEncoder(
-            new JoseEncryptionOptions(new JoseEncryptionCredentials(ContentKey, direct, a256Gcm))
+            new JoseEncryptionParameters(new JoseEncryptionCredentials(ContentKey, direct, a256Gcm))
         );
     }
 

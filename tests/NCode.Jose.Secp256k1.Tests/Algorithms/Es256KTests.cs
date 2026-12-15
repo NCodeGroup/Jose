@@ -82,7 +82,7 @@ public sealed class Es256KTests : IAsyncDisposable
     ) =>
         Services
             .JoseSerializer.CreateEncoder(
-                new JoseSigningOptions(new JoseSigningCredentials(secretKey, algorithm))
+                new JoseSigningParameters(new JoseSigningCredentials(secretKey, algorithm))
             )
             .EncodeAsync(payload, cancellationToken);
 

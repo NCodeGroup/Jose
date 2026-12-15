@@ -134,17 +134,17 @@ internal sealed class DefaultJwtEncoder(
 
         if (parameters.SigningCredentials is not null)
         {
-            var signatureOptions = new JoseSignatureOptions(parameters.SigningCredentials)
+            var signatureParameters = new JoseSignatureParameters(parameters.SigningCredentials)
             {
                 TokenType = parameters.TokenType,
                 AddKeyIdHeader = parameters.AddKeyIdHeader,
                 IncludeCertificateChain = parameters.IncludeCertificateChain,
                 ProtectedHeaders = parameters.ExtraSignatureHeaderClaims,
             };
-            var signingOptions = new JoseSigningOptions(signatureOptions);
+            var signingParameters = new JoseSigningParameters(signatureParameters);
 
             encodedToken = await JoseSerializer
-                .CreateEncoder(signingOptions)
+                .CreateEncoder(signingParameters)
                 .EncodeAsync(valueToEncode, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -160,12 +160,12 @@ internal sealed class DefaultJwtEncoder(
                 encryptionCredentials.SecretKey,
                 encryptionCredentials.KeyManagementAlgorithm
             );
-            var recipient = new JoseRecipientOptions(keyManagementCredentials)
+            var recipient = new JoseRecipientParameters(keyManagementCredentials)
             {
                 AddKeyIdHeader = parameters.AddKeyIdHeader,
             };
 
-            var encryptingOptions = new JoseEncryptionOptions(
+            var encryptingOptions = new JoseEncryptionParameters(
                 encryptionCredentials.AuthenticatedEncryptionAlgorithm
             )
             {

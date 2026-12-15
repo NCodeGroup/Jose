@@ -103,6 +103,7 @@ public sealed class TokenStatusRequirementTests : IDisposable
             new TokenStatusRequirement(resolver, listParameters)
         );
 
+        Assert.Equal("statusListTokenParameters", exception.ParamName);
         Assert.StartsWith(
             "The parameters of the status list token must not check a status themselves.",
             exception.Message,

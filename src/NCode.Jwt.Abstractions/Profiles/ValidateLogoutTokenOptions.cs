@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Jwt.Profiles;
@@ -9,7 +10,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the optional values of a logout token's validation: whether a token without the <c>logout+jwt</c> type is
 /// accepted, and the audiences that its <c>aud</c> claim may hold beside the client.
 /// </summary>
-// See ADR-1643 decision 2 and ADR-1645 decision 4.
+// See ADR-1643 decision 2, ADR-1645 decision 4 and ADR-1686.
 [PublicAPI]
 public sealed class ValidateLogoutTokenOptions
 {
@@ -22,7 +23,11 @@ public sealed class ValidateLogoutTokenOptions
 
     /// <summary>
     /// Gets or sets the audiences that the token's <c>aud</c> claim may hold beside the client, or
-    /// <see langword="null"/> (the default) for none.
+    /// <see langword="null"/> (the default) for none. The collection is copied when it is set.
     /// </summary>
-    public IReadOnlyCollection<string>? TrustedAudiences { get; set; }
+    public IReadOnlyCollection<string>? TrustedAudiences
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 }

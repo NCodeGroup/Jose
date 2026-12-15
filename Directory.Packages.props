@@ -20,9 +20,8 @@
 
   <!-- NCode.Registration, the registration builder the packages' Add…Library() methods return (ADR-1553). -->
   <!-- Cooldown exception (project-template ADR-0009 decision 3): 1.0.0 was published on 2026-12-14T21:59Z and is taken
-       before it is three days old, because #283 takes that first stable release, through whose registration members
-       the packages register their services. Delete this comment once 1.0.0 is three days old, from
-       2026-12-17T21:59Z. -->
+       before it is three days old, because the packages register their services through the registration members of
+       that first stable release. Delete this comment once 1.0.0 is three days old, from 2026-12-17T21:59Z. -->
   <ItemGroup>
     <PackageVersion Include="NCode.Registration" Version="1.0.0" />
   </ItemGroup>

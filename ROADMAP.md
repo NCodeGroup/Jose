@@ -51,6 +51,8 @@ maintainers say whether it fits.
   ([ADR-1641](docs/decisions/1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md));
   the ASP.NET Core schemes and the JWK Set endpoint run in the host's own application
   ([ADR-1621](docs/decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)).
-- **A framework reference in any other package.** `NCode.Jwt.AspNetCore` is the only shipping project that references
-  ASP.NET Core, so a consumer outside ASP.NET Core takes no shared framework
+- **Framework integrations other than ASP.NET Core.** The project rules them out
+  ([#194](https://github.com/NCodeGroup/Jose/issues/194)). The one ASP.NET Core integration is the opt-in package
+  `NCode.Jwt.AspNetCore`, the only shipping project that references ASP.NET Core, so a consumer outside ASP.NET Core
+  takes no shared framework
   ([ADR-1621](docs/decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)).

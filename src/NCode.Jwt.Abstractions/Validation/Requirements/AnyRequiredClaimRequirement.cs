@@ -34,8 +34,11 @@ public sealed record AnyRequiredClaimRequirement : IJwtValidationRequirement
         if (names.IsEmpty)
             throw new ArgumentException("No claim name is given.", nameof(claimNames));
 
-        if (names.Any(string.IsNullOrEmpty))
-            throw new ArgumentException("A claim name is null or empty.", nameof(claimNames));
+        foreach (var name in names)
+        {
+            if (string.IsNullOrEmpty(name))
+                throw new ArgumentException("A claim name is null or empty.", nameof(claimNames));
+        }
 
         ClaimNames = names;
     }

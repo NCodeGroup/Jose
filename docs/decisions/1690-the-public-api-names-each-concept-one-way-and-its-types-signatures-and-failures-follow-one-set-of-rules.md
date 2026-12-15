@@ -188,6 +188,9 @@ keep is listed with its reason.**
       `JwtValidationParameters.Requirements` is the `List<IJwtValidationRequirement>` that `AddRequirement` and the
       token profiles append to (ADR-1686 decision 6).
     - `KeyManagementAlgorithm` takes the JWE header as an `IDictionary<string, object>` it writes to (decision 9).
+    - `ObjectGraphExtensions.TryGetValue<T>` extends `IEnumerable<KeyValuePair<string, object>>`, the one interface
+      that an `IDictionary<string, object>` and an `IReadOnlyDictionary<string, object>` share, so one lookup serves a
+      header that a member writes to and a claim set that is read only (decision 9).
     - The nullable collection properties of the token profile builders, of the allow-lists of
       `JwtValidationParameters`, `CwtValidationParameters`, the `Validate…Options` and `DPoPAuthenticationOptions`,
       and of `ProviderMetadata` each give `null` a meaning of its own (decision 9).

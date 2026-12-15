@@ -776,9 +776,10 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         var sdJwt = await Host.Issuer.IssueAsync(options, CancellationToken.None);
 
         var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
+        var status = payload.GetProperty("status").GetRawText();
         Assert.Equal(
             """{"status_list":{"idx":7,"uri":"https://issuer.example/statuslists/1"}}""",
-            payload.GetProperty("status").GetRawText()
+            status
         );
         Assert.DoesNotContain(sdJwt.Disclosures, x => x.ClaimName == "status");
     }

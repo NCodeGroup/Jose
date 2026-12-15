@@ -8,7 +8,6 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jose.StatusLists;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
@@ -227,7 +226,7 @@ internal class DefaultSdJwtIssuer(
         }
 
         if (statusListReference is not null)
-            claims[JoseClaimNames.Payload.Status] = CreateStatusClaim(statusListReference);
+            claims[JoseClaimNames.Payload.Status] = statusListReference.ToStatusClaim();
 
         // The JOSE serializer writes x5c from the signing key's certificates (ADR-1681).
         var signature = new JoseSignatureOptions(signingCredentials)
@@ -243,23 +242,6 @@ internal class DefaultSdJwtIssuer(
 
         return new SelectiveDisclosureJwt(issuerSignedJwt, walk.Disclosures, keyBindingJwt: null);
     }
-
-    /// <summary>
-    /// Creates the value of the <c>status</c> claim for a reference to a status list.
-    /// </summary>
-    /// <param name="reference">The reference to the credential's status in a Token Status List.</param>
-    /// <returns>The claim's value: an object whose <c>status_list</c> member holds the <c>idx</c> and the <c>uri</c>.
-    /// </returns>
-    // The shape is draft-ietf-oauth-status-list-21 §6.2's, which the JWT encoder writes too.
-    private static JsonObject CreateStatusClaim(StatusListReference reference) =>
-        new()
-        {
-            [StatusListMemberNames.StatusList] = new JsonObject
-            {
-                [StatusListMemberNames.Idx] = reference.Index,
-                [StatusListMemberNames.Uri] = reference.Uri,
-            },
-        };
 
     // The key type's own private members count too, not only the standard private names, so the key is read under
     // its registered projection; a key of an unregistered or symmetric type binds no presentation.

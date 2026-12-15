@@ -3847,6 +3847,19 @@
       "package": "NCode.Cwt.Abstractions"
     },
     {
+      "id": "ncode-cwt-issuance-cwtencryptionparameters",
+      "group": "ncode-cwt-abstractions",
+      "type": "CwtEncryptionParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cwt.Issuance;",
+        "public sealed class CwtEncryptionParameters"
+      ],
+      "summary": "Describes how an issued CBOR Web Token (CWT) is encrypted: with credentials as a `COSE_Encrypt0` message, or with recipients as a `COSE_Encrypt` message. Exactly one of them is given.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cwt.Abstractions"
+    },
+    {
       "id": "ncode-cwt-issuance-cwtissuanceparameters",
       "group": "ncode-cwt-abstractions",
       "type": "CwtIssuanceParameters",
@@ -3907,7 +3920,7 @@
         "namespace NCode.Cwt.Validation;",
         "public sealed class CwtCountersignaturePolicy"
       ],
-      "summary": "States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with one of the countersigners' keys. Nothing is inferred from the token.",
+      "summary": "States the countersignatures (RFC 9338) a CBOR Web Token (CWT) must carry: a token passes only when a countersignature of the body of its authenticated message, carried in the token or held apart from it, verifies with one of the countersigners' keys. Nothing is inferred from the token. Each collection is copied when it is set and refuses `null`.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
     },
@@ -3946,7 +3959,7 @@
         "namespace NCode.Cwt.Validation;",
         "public sealed class CwtValidationParameters"
       ],
-      "summary": "States the whole policy a CBOR Web Token (CWT) is validated under. Nothing is unrestricted by default: the algorithm and issuer lists must name what is accepted, the keys are given explicitly, and a token that carries an audience is refused unless the caller names its audiences.",
+      "summary": "States the whole policy a CBOR Web Token (CWT) is validated under. Nothing is unrestricted by default: the algorithm and issuer lists must name what is accepted, the keys are given explicitly, and a token that carries an audience is refused unless the caller names its audiences. Each collection is copied when it is set, and one that isn't nullable refuses `null`, so a change the caller makes to its own collection afterwards changes nothing the validator checks or applies.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
     },

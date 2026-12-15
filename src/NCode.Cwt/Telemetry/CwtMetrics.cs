@@ -9,8 +9,8 @@ using NCode.Cose.Algorithms;
 namespace NCode.Cwt.Telemetry;
 
 /// <summary>
-/// Holds the activity source and the duration histograms of the CWT issuance, countersigning and validation operations,
-/// the names of their attributes, and the reading of the algorithm and failure code they are tagged with.
+/// Holds the activity source and the duration histograms of the CWT issuance, countersigning, encryption and validation
+/// operations, the names of their attributes, and the reading of the algorithm and failure code they are tagged with.
 /// </summary>
 // See ADR-1635 to ADR-1638.
 // The other copy of this class is CoseMetrics in the package NCode.Cose, which adds the message type.
@@ -108,6 +108,9 @@ internal sealed class CwtMetrics
             "ncode.cwt.countersign",
             "The duration of a CWT countersigning."
         );
+
+        // See ADR-1680 decision 5.
+        Encrypt = CreateRecorder(meter, "ncode.cwt.encrypt", "The duration of a CWT encryption.");
     }
 
     /// <summary>
@@ -124,6 +127,11 @@ internal sealed class CwtMetrics
     /// Gets the recorder of the CWT countersignings.
     /// </summary>
     public CwtOperationRecorder Countersign { get; }
+
+    /// <summary>
+    /// Gets the recorder of the CWT encryptions.
+    /// </summary>
+    public CwtOperationRecorder Encrypt { get; }
 
     /// <summary>
     /// Gets the machine-readable code of an exception: the code of a <see cref="CoseException"/>, or

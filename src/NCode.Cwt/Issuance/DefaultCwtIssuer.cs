@@ -134,17 +134,11 @@ internal class DefaultCwtIssuer(
                     .ConfigureAwait(false)
                 : Serializer.EncodeMac0(claimsSet, parameters.Credentials, options);
 
-        var token = authenticated;
-        if (parameters.EncryptionCredentials is { } credentials)
-        {
-            var encryptionOptions = new CoseEncodingOptions();
-            token = Serializer.EncodeEncrypt0(authenticated, credentials, encryptionOptions);
-        }
-        else if (parameters.EncryptionRecipients is { } recipients)
-        {
-            var encryptionOptions = new CoseEncodingOptions();
-            token = Serializer.EncodeEncrypt(authenticated, recipients, encryptionOptions);
-        }
+        var token = EncryptMessage(
+            authenticated,
+            parameters.EncryptionCredentials,
+            parameters.EncryptionRecipients
+        ) ?? authenticated;
 
         return parameters.WriteCwtTag ? CwtTagging.AddTag(token) : token;
     }
@@ -344,6 +338,123 @@ internal class DefaultCwtIssuer(
             UntaggedMessageType = parameters.UntaggedMessageType,
         };
         return (message, options);
+    }
+
+    /// <inheritdoc />
+    // One check when nothing listens (ADR-1639); see ADR-1680.
+    public byte[] Encrypt(ReadOnlyMemory<byte> token, CwtEncryptionParameters parameters)
+    {
+        if (!Metrics.Encrypt.IsEnabled)
+            return EncryptToken(token, parameters);
+
+        return EncryptMeasured(token, parameters);
+    }
+
+    /// <summary>
+    /// Encrypts a CWT and records the encryption's duration and span.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The credentials or the recipients that encrypt the token.</param>
+    /// <returns>The encoded encrypted token.</returns>
+    private byte[] EncryptMeasured(ReadOnlyMemory<byte> token, CwtEncryptionParameters parameters)
+    {
+        var algorithm = GetEncryptionAlgorithmTag(parameters);
+        var measurement = Metrics.Encrypt.Start(algorithm);
+        byte[] encrypted;
+        try
+        {
+            encrypted = EncryptToken(token, parameters);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CwtMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return encrypted;
+    }
+
+    /// <summary>
+    /// Gets the attribute value for the content encryption algorithm of encryption parameters, or
+    /// <see cref="CwtMetrics.Other"/>.
+    /// </summary>
+    /// <param name="parameters">The parameters, or <see langword="null"/>.</param>
+    /// <returns>The registered algorithm's name, or <see cref="CwtMetrics.Other"/>.</returns>
+    private string GetEncryptionAlgorithmTag(CwtEncryptionParameters? parameters)
+    {
+        var algorithm = parameters?.Credentials?.Algorithm
+            ?? parameters?.Recipients?.ContentAlgorithm;
+        return CwtMetrics.GetAlgorithmTag(AlgorithmCatalog, algorithm?.Identifier);
+    }
+
+    /// <summary>
+    /// Encrypts the message of a token, keeping the CWT tag when the token carries it.
+    /// </summary>
+    /// <param name="token">The encoded token, with or without the CWT tag.</param>
+    /// <param name="parameters">The credentials or the recipients that encrypt the token.</param>
+    /// <returns>The encoded encrypted token.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="parameters"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The token is encrypted, the parameters give neither or both of credentials
+    /// and recipients, or the serializer refuses them.</exception>
+    /// <exception cref="CoseException">The token is malformed, or its message carries no COSE tag.</exception>
+    private byte[] EncryptToken(ReadOnlyMemory<byte> token, CwtEncryptionParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+
+        if (parameters.Credentials is not null && parameters.Recipients is not null)
+            throw new ArgumentException(
+                "A token is encrypted with credentials or with recipients, not both.",
+                nameof(parameters)
+            );
+
+        // The encryption encloses the tagged message, which the validator reads under its tag (RFC 8392 §7.1 step 5).
+        var message = CwtTagging.RemoveTag(token);
+        var info = Serializer.Inspect(message, null);
+
+        // The validator reads an authenticated message inside one encryption layer; see ADR-1680 decision 2.
+        if (info.MessageType is CoseMessageType.Encrypt0 or CoseMessageType.Encrypt)
+            throw new ArgumentException(
+                "Only a token whose message is signed or authenticated, not an encrypted one, is encrypted.",
+                nameof(token)
+            );
+
+        var encrypted = EncryptMessage(message.Span, parameters.Credentials, parameters.Recipients)
+            ?? throw new ArgumentException(
+                "A token is encrypted with credentials or with recipients, and neither is given.",
+                nameof(parameters)
+            );
+
+        // The message is shorter than the token only when the token carries the CWT tag.
+        return message.Length == token.Length ? encrypted : CwtTagging.AddTag(encrypted);
+    }
+
+    /// <summary>
+    /// Encrypts a tagged authenticated message as a <c>COSE_Encrypt0</c> message with credentials, or else as a
+    /// <c>COSE_Encrypt</c> message with recipients, with no external additional authenticated data, which the validator
+    /// decrypts with none.
+    /// </summary>
+    /// <param name="message">The encoded tagged authenticated message.</param>
+    /// <param name="credentials">The credentials, or <see langword="null"/> to encrypt with the recipients.</param>
+    /// <param name="recipients">The recipients, or <see langword="null"/>.</param>
+    /// <returns>The encoded encrypted message, or <see langword="null"/> when neither credentials nor recipients are
+    /// given.</returns>
+    /// <exception cref="ArgumentException">The serializer refuses the credentials or the recipients.</exception>
+    private byte[]? EncryptMessage(
+        ReadOnlySpan<byte> message,
+        CoseCredentials? credentials,
+        CoseRecipients? recipients
+    )
+    {
+        var options = new CoseEncodingOptions();
+        if (credentials is not null)
+            return Serializer.EncodeEncrypt0(message, credentials, options);
+
+        if (recipients is not null)
+            return Serializer.EncodeEncrypt(message, recipients, options);
+
+        return null;
     }
 
     private static void Validate(CwtIssuanceParameters parameters)

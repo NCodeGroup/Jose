@@ -79,6 +79,8 @@ A notary that returns its countersignature alone, in RFC 9338's standalone form 
 ```cs snippet=SiteCwtCountersign
 ```
 
+A countersignature over an encrypted token would cover its ciphertext, so a token whose claims stay private is countersigned first and encrypted after: `ICwtIssuer.Encrypt` encloses the token's tagged message in a `COSE_Encrypt0` with `CwtEncryptionParameters.Credentials`, or in a `COSE_Encrypt` with its `Recipients`, and keeps its CWT tag. A validator with `DecryptionKeys` decrypts it before it checks the countersignatures.
+
 ## Pitfalls
 
 - `ValidAlgorithms` and `ValidIssuers` are required, and `ValidateAsync` throws `ArgumentException` when either is empty: a CWT policy always names the algorithms and issuers it accepts.
@@ -90,4 +92,4 @@ A notary that returns its countersignature alone, in RFC 9338's standalone form 
 - `Verify` and `Decrypt` don't check countersignatures, and `CountersignAsync` doesn't verify the message it countersigns: verify the message first when you hold its key, and call `VerifyCountersignatures` for its countersignatures.
 - A message with more countersignatures than `CoseOptions.MaxCountersignatures`, 16 by default, is refused with `limit_exceeded` before any is verified. Only version 2 countersignatures, labels 11 and 12, are verified; RFC 8152's labels 7 and 9 are ignored.
 - A standalone countersignature verifies only against the layer you name, and is read only under CBOR tag 19: without it, it is refused with `untagged_message`.
-- `ICwtIssuer` never countersigns an encrypted CWT, whose countersignature would cover the ciphertext: countersign the token, then encrypt it.
+- `ICwtIssuer` never countersigns an encrypted CWT, whose countersignature would cover the ciphertext: countersign the token, then encrypt it with `Encrypt`, which refuses a token that is encrypted or whose message carries no COSE tag.

@@ -150,9 +150,10 @@ internal sealed class DefaultJwtValidator(
     }
 
     /// <summary>
-    /// Validates a JWT: refuses a negative clock skew, a negative maximum age, a maximum lifetime of zero or less and
-    /// a replay check without a required <c>exp</c>, decodes the token and runs every handler, and reports any
-    /// exception the decoding or a handler throws in the result.
+    /// Validates a JWT: copies the parameters' requirements and reads their clock skew once, refuses a negative clock
+    /// skew, a negative maximum age, a maximum lifetime of zero or less and a replay check without a required
+    /// <c>exp</c> among them, decodes the token with the keys that clock skew keeps, runs every handler over the copied
+    /// requirements, and reports any exception the decoding or a handler throws in the result.
     /// </summary>
     /// <param name="token">The token to validate.</param>
     /// <param name="parameters">The policy the token must satisfy.</param>
@@ -164,9 +165,13 @@ internal sealed class DefaultJwtValidator(
         CancellationToken cancellationToken
     )
     {
-        var parameterFailure = CheckClockSkew(parameters.ClockSkew, parameters.Requirements)
-            ?? CheckMaximums(parameters.Requirements)
-            ?? CheckReplayLifetime(parameters.Requirements);
+        // The requirements and the clock skew are read once, and the validation checks and applies only what it read,
+        // so a callback that changes the parameters during it changes nothing it checked. See ADR-1687 decision 1.
+        IReadOnlyCollection<IJwtValidationRequirement> requirements = [.. parameters.Requirements];
+        var clockSkew = parameters.ClockSkew;
+        var parameterFailure = CheckClockSkew(clockSkew, requirements)
+            ?? CheckMaximums(requirements)
+            ?? CheckReplayLifetime(requirements);
         if (parameterFailure is not null)
             throw new ArgumentException(parameterFailure, nameof(parameters));
 
@@ -181,6 +186,7 @@ internal sealed class DefaultJwtValidator(
                 decodedJwt = await DecodeNestedAsync(
                         joseToken,
                         parameters,
+                        clockSkew,
                         propertyBag,
                         cancellationToken
                     )
@@ -191,6 +197,7 @@ internal sealed class DefaultJwtValidator(
                 decodedJwt = await DecodeSignedAsync(
                         joseToken,
                         parameters,
+                        clockSkew,
                         propertyBag,
                         cancellationToken
                     )
@@ -200,7 +207,7 @@ internal sealed class DefaultJwtValidator(
             var context = new JwtValidationContext(
                 decodedJwt.SigningKey,
                 decodedJwt,
-                parameters.Requirements,
+                requirements,
                 propertyBag,
                 ServiceProvider,
                 TimeProvider
@@ -374,6 +381,7 @@ internal sealed class DefaultJwtValidator(
     private async ValueTask<DecodedJwt> DecodeNestedAsync(
         JoseToken encryptedToken,
         JwtValidationParameters parameters,
+        TimeSpan clockSkew,
         IPropertyBag propertyBag,
         CancellationToken cancellationToken
     )
@@ -427,7 +435,7 @@ internal sealed class DefaultJwtValidator(
             decryptionKeys,
             SecretKeyUses.Encryption,
             keyManagementAlgorithm,
-            parameters.ClockSkew
+            clockSkew
         );
         var narrowedDecryptionKeys = NarrowByKeyId(header, filteredDecryptionKeys);
         var (enclosedToken, decryptionKey) = await DecryptAsync(
@@ -446,6 +454,7 @@ internal sealed class DefaultJwtValidator(
         var decodedJwt = await DecodeSignedAsync(
                 signedToken,
                 parameters,
+                clockSkew,
                 propertyBag,
                 cancellationToken
             )
@@ -461,6 +470,7 @@ internal sealed class DefaultJwtValidator(
     private async ValueTask<DecodedJwt> DecodeSignedAsync(
         JoseToken signedToken,
         JwtValidationParameters parameters,
+        TimeSpan clockSkew,
         IPropertyBag propertyBag,
         CancellationToken cancellationToken
     )
@@ -504,7 +514,7 @@ internal sealed class DefaultJwtValidator(
             validationKeys,
             SecretKeyUses.Signature,
             signatureAlgorithm,
-            parameters.ClockSkew
+            clockSkew
         );
         var (payload, secretKey) = await DeserializePayloadAsync(
                 signedToken,

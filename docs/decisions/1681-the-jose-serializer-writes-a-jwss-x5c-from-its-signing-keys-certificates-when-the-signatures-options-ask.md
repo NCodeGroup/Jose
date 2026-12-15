@@ -15,13 +15,14 @@ the chain through `X509AnchoredChain`
 A key made from a certificate is an `AsymmetricSecretKey` whose `CertificateRawData` and `IssuerCertificatesRawData`
 hold the chain.
 
-`SdJwtIssuanceOptions.IncludeCertificateChain` has the SD-JWT issuer build `x5c` from its signing key and hand it to
-the JOSE serializer as a protected header parameter. `JwtEncodingParameters` has no such option, so a JWT issuer
-builds `x5c` by hand through `ExtraSignatureHeaderClaims`, and a JWS signed through `IJoseSerializer` builds it
-through `JoseSignatureOptions.ProtectedHeaders`. The JOSE serializer already writes the protected header parameters
-it derives from a signature's credentials, `alg` and, when `AddKeyIdHeader` asks, `kid`, each replacing the caller's.
-The COSE family writes `x5chain` in one place, `DefaultCoseSerializer`, from the signing key, when the signer's
-options ask, and `CwtIssuanceParameters.CertificateHeaders` passes the request through
+The JOSE serializer derives the protected header parameters that follow from a signature's credentials, `alg` and,
+when `AddKeyIdHeader` asks, `kid`, each replacing the caller's, and writes beside them each parameter a caller puts
+in `JoseSignatureOptions.ProtectedHeaders`, which `JwtEncodingParameters.ExtraSignatureHeaderClaims` fills for a JWT.
+Three callers sign a JWS whose header can carry `x5c`: a caller of `IJoseSerializer`, `DefaultJwtEncoder` for a JWT
+and `DefaultSdJwtIssuer` for the issuer-signed JWT of an SD-JWT, and each needs the same chain from its signing key,
+so `x5c` needs one writer that all three reach. The COSE family has such a writer: `DefaultCoseSerializer` writes
+`x5chain` from the signing key when the signer's options ask, and `CwtIssuanceParameters.CertificateHeaders` passes
+the request through
 ([ADR-1654](1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md)).
 
 ## Decision
@@ -47,8 +48,8 @@ from its signing key's certificates; `JwtEncodingParameters.IncludeCertificateCh
 
 ## Options considered
 
-- **(a) A copy of the SD-JWT issuer's builder in the JWT encoder.** Rejected: two copies of one header's shape, and a
-  JWS signed through `IJoseSerializer` would still build its own.
+- **(a) A builder of `x5c` in the JWT encoder and another in the SD-JWT issuer.** Rejected: two copies of one header's
+  shape, and a JWS signed through `IJoseSerializer` would still build its own.
 - **(b) A public helper that builds the header from a key, which each caller merges into its headers.** Rejected: a
   public type for a value the serializer derives from credentials it holds, as it derives `kid`, and each caller
   must remember to merge it.
@@ -60,10 +61,10 @@ from its signing key's certificates; `JwtEncodingParameters.IncludeCertificateCh
 
 ## Consequences
 
-- A JWT issuer sets `IncludeCertificateChain` instead of building `x5c`, and the token validates under
+- A JWT issuer sets `IncludeCertificateChain` and builds no `x5c` of its own, and the token validates under
   `UseX509CertificateChain` with the trust anchor the chain ends at.
-- `NCode.Jose.Abstractions` and `NCode.Jwt.Abstractions` each gain one public property, which their public API files
-  list.
+- `JoseSignatureOptions.IncludeCertificateChain` and `JwtEncodingParameters.IncludeCertificateChain` are public
+  properties of `NCode.Jose.Abstractions` and `NCode.Jwt.Abstractions`, which their public API files list.
 - Smell: product code other than `JoseSerializer` that builds an `x5c` value from a key's certificates, or an issuer
   option that writes `x5c` without passing through `JoseSignatureOptions`.
 

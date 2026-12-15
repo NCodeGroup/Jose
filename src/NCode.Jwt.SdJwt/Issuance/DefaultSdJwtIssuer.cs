@@ -9,6 +9,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
+using NCode.Jose.StatusLists;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Options;
@@ -180,6 +181,13 @@ internal class DefaultSdJwtIssuer(
                 );
         }
 
+        var statusListReference = options.StatusListReference;
+        if (statusListReference is not null && claims.ContainsKey(JoseClaimNames.Payload.Status))
+            throw new ArgumentException(
+                "The status claim is set from StatusListReference or from Claims, not both.",
+                nameof(options)
+            );
+
         var walk = new IssuanceWalk(
             algorithm,
             RandomSource,
@@ -209,6 +217,9 @@ internal class DefaultSdJwtIssuer(
             };
         }
 
+        if (statusListReference is not null)
+            claims[JoseClaimNames.Payload.Status] = CreateStatusClaim(statusListReference);
+
         var protectedHeaders = options.IncludeCertificateChain
             ? CreateCertificateChainHeader(signingCredentials.SecretKey, nameof(options))
             : null;
@@ -225,6 +236,23 @@ internal class DefaultSdJwtIssuer(
 
         return new SelectiveDisclosureJwt(issuerSignedJwt, walk.Disclosures, keyBindingJwt: null);
     }
+
+    /// <summary>
+    /// Creates the value of the <c>status</c> claim for a reference to a status list.
+    /// </summary>
+    /// <param name="reference">The reference to the credential's status in a Token Status List.</param>
+    /// <returns>The claim's value: an object whose <c>status_list</c> member holds the <c>idx</c> and the <c>uri</c>.
+    /// </returns>
+    // The shape is draft-ietf-oauth-status-list-21 §6.2's, which the JWT encoder writes too.
+    private static JsonObject CreateStatusClaim(StatusListReference reference) =>
+        new()
+        {
+            [StatusListMemberNames.StatusList] = new JsonObject
+            {
+                [StatusListMemberNames.Idx] = reference.Index,
+                [StatusListMemberNames.Uri] = reference.Uri,
+            },
+        };
 
     /// <summary>
     /// Creates the <c>x5c</c> header parameter of the issuer-signed JWT from the signing key's certificates.
@@ -325,6 +353,15 @@ internal class DefaultSdJwtIssuer(
                     nameof(options)
                 );
             }
+
+            if (
+                options.StatusListReference is not null
+                && string.Equals(claimName, JoseClaimNames.Payload.Status, StringComparison.Ordinal)
+            )
+                throw new ArgumentException(
+                    $"The disclosable path '{path}' names the status claim, which StatusListReference writes to the issuer-signed payload.",
+                    nameof(options)
+                );
         }
 
         return disclosablePaths;

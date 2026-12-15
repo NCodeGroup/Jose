@@ -50,3 +50,7 @@ gitsign verify-tag --certificate-identity https://github.com/OWNER/REPO/.github/
 In scope: the code, build and CI configuration in this repository and the packages built from it, including a vulnerability that comes from how NCode.Jose uses a dependency.
 
 Out of scope: a vulnerability in a dependency itself. Report it to that project. Once it publishes a fix, an issue or pull request here that moves to the fixed version is welcome, though Dependabot usually proposes it first.
+
+## Use the Packages Safely
+
+The [Security considerations](https://jose.ncode.io/guides/security-considerations/) guide says what an application decides to use the packages safely: the algorithms it accepts, how it rotates and fetches keys, how long a token may live and whether it may be used twice, the limits on JWE compression and message sizes, what the packages log and trace, and how NCode.Secrets keeps keys protected in memory.

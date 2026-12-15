@@ -126,9 +126,7 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
     /// </summary>
     /// <returns>The parameters that encode the response with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
     public override JwtEncodingParameters Build()

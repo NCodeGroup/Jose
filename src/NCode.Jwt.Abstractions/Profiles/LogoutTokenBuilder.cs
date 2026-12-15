@@ -140,10 +140,8 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
     /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// Neither <see cref="Subject"/> nor <see cref="SessionId"/> is set, one of them is empty, <see cref="Lifetime"/>
-    /// is not positive or runs past the largest time, <see cref="TokenId"/> is empty, or
-    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// is not positive or runs past the largest time, <see cref="TokenId"/> is empty,
+    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
     public override JwtEncodingParameters Build()

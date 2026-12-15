@@ -200,11 +200,9 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// <exception cref="InvalidOperationException">
     /// <see cref="Subject"/> or <see cref="TransactionId"/> is empty, <see cref="SubjectIdentifier"/> has no non-empty
     /// string <c>format</c> member, <see cref="Expires"/> is not after <see cref="IssuedAt"/>,
-    /// <see cref="TokenId"/> is empty, or <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or
-    /// prohibits.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
+    /// <see cref="TokenId"/> is empty, <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or
+    /// prohibits, or <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c>
+    /// claim.
     /// </exception>
     public override JwtEncodingParameters Build()
     {

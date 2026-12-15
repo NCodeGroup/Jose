@@ -173,9 +173,7 @@ public sealed class RequestObjectBuilder : JwtProfileBuilder
     /// </summary>
     /// <returns>The parameters that encode the request object with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="Lifetime"/> is not positive or runs past the largest time, or <see cref="TokenId"/> is empty.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <see cref="Lifetime"/> is not positive or runs past the largest time, <see cref="TokenId"/> is empty, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
     public override JwtEncodingParameters Build()

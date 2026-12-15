@@ -194,11 +194,9 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="Scopes"/> holds an empty scope or one with a space, or <see cref="ExtraPayloadClaims"/> holds a
-    /// claim that this builder writes or has a property for.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
+    /// <see cref="Scopes"/> holds an empty scope or one with a space, <see cref="ExtraPayloadClaims"/> holds a claim
+    /// that this builder writes or has a property for, or <see cref="JwtProfileBuilder.StatusListReference"/> is set
+    /// and the claims hold a <c>status</c> claim.
     /// </exception>
     public override JwtEncodingParameters Build()
     {

@@ -79,6 +79,18 @@ A token status list decompresses at most the `MaxDecompressedSizeBytes` of its `
 
 [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) says how to raise the decompression limit, and [Token status lists](/guides/token-status-lists/) where a status list's limit applies.
 
+## Know what is logged and traced
+
+Each signing, verification, encryption, decryption, issuance, presentation and validation records one duration histogram and one span through `System.Diagnostics`, tagged with its algorithm and its outcome, and so does each fetch of a key set, provider metadata document or status list token ([ADR-1635](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1635-metrics-and-traces-use-system-diagnostics-alone-each-packages-meter-comes-from-the-hosts-imeterfactory-and-its-activity-source-is-static.md), [ADR-1637](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)).
+
+Telemetry never records a token or any part of it, a claim's name or value, a `kid`, a thumbprint or a certificate, key material, a header value other than `alg` and `enc`, an address, or an exception's message: a failure is recorded as its code, such as `invalid_signature`, or as its exception's full type name ([ADR-1638](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1638-no-token-claim-key-identifier-key-material-header-value-or-exception-message-reaches-telemetry-and-a-failure-is-recorded-as-its-code.md)).
+
+Two packages write logs, through `ILogger`. `NCode.Jose.Discovery` logs a failed fetch as an error and a stale answer as a warning, each with the document's address and its failure code, and a key it skipped at debug level with the key's `kid`, its type and the set's address. The `Bearer` and `DPoP` schemes of `NCode.Jwt.AspNetCore` log each token, proof or header they refuse at information level, with the scheme and, for a token or a proof, its failure code and exception, never the token. The other packages log nothing: they report through exceptions and results ([ADR-1619](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1619-a-failed-discovery-fetch-throws-a-discoveryexception-with-a-machine-readable-code-and-a-stale-answer-is-logged.md), [ADR-1624](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md)).
+
+A failure's reason and an exception's message say in words what failed and never hold the token. A failed decode's message names each key it tried, by its type, `kid` and size, and each failure's exception type, never a failure's message ([ADR-1564](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)).
+
+[Collect metrics and traces](/guides/collect-metrics-and-traces/) lists every instrument, span and attribute.
+
 ## Pitfalls
 
 - A `null` algorithm list accepts every algorithm the host registers, so a token can name one you never meant to accept: at a trust boundary, set `ValidSignatureAlgorithms`, and for an encrypted token the other lists, to the algorithms your issuers use.
@@ -88,3 +100,4 @@ A token status list decompresses at most the `MaxDecompressedSizeBytes` of its `
 - Set `ClockSkew` before calling `ValidateTokenLifeTime()`: the requirement keeps the skew the parameters held when it was added.
 - The default `IReplayCache` serves one process: behind several instances, a token replayed to another instance passes until you register a shared one.
 - The limits bound what a token makes the packages produce, not the token itself: bound the size of the request body or header that carries it.
+- Telemetry never holds a `kid`, but the exception of a failed validation names each key it tried by its `kid`, and the `Bearer` and `DPoP` schemes log that exception.

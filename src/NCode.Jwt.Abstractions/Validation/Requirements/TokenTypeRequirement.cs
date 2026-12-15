@@ -36,9 +36,15 @@ public sealed record TokenTypeRequirement : IJwtValidationRequirement
             throw new ArgumentException("No token type is given.", nameof(validTokenTypes));
         }
 
-        if (tokenTypes.Any(string.IsNullOrEmpty))
+        foreach (var tokenType in tokenTypes)
         {
-            throw new ArgumentException("A token type is null or empty.", nameof(validTokenTypes));
+            if (string.IsNullOrEmpty(tokenType))
+            {
+                throw new ArgumentException(
+                    "A token type is null or empty.",
+                    nameof(validTokenTypes)
+                );
+            }
         }
 
         ValidTokenTypes = tokenTypes.ToFrozenSet(TokenTypeComparer.Instance);

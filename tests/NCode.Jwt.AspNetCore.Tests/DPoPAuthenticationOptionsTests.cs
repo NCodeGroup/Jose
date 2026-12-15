@@ -87,4 +87,20 @@ public class DPoPAuthenticationOptionsTests
     }
 
     #endregion
+
+    #region ProofAlgorithms Property Tests
+
+    [Fact]
+    public void ProofAlgorithms_WhenTheCallersListChanges_KeepsTheListItWasGiven()
+    {
+        List<string> algorithms = ["ES256"];
+        var options = new DPoPAuthenticationOptions { ProofAlgorithms = algorithms };
+
+        algorithms.Add("PS256");
+
+        Assert.NotNull(options.ProofAlgorithms);
+        Assert.Equal("ES256", Assert.Single(options.ProofAlgorithms));
+    }
+
+    #endregion
 }

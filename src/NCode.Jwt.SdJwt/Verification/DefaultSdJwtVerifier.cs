@@ -236,12 +236,6 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
                 paramName
             );
 
-        if (requirement.ValidSignatureAlgorithms is null)
-            throw new ArgumentException(
-                "The key binding requirement must name the signature algorithms the Key Binding JWT may use.",
-                paramName
-            );
-
         if (requirement.MaxAge <= TimeSpan.Zero)
             throw new ArgumentException(
                 "The key binding requirement's maximum age must be positive.",

@@ -33,8 +33,10 @@ which refuses a token whose status in its list isn't accepted.
 For a key from an `x5c` certificate chain, `UseX509CertificateChain` takes the key through an `IX509ChainKeyResolver`
 once the chain builds to the trust anchors you name, `X509ChainIssuer` holds the end-entity certificate's subject and
 URI names that the resolver records, and `X509ChainIssuerRequirement`, which `UseX509CertificateChain` adds, binds the
-token's `iss` to one of those names. An issuer writes the chain into `x5c` by setting
-`JwtEncodingParameters.IncludeCertificateChain` and signing with a key made from its certificate.
+token's `iss` to one of those names. An issuer writes the chain into `x5c` by setting `IncludeCertificateChain` on
+`JwtEncodingParameters` or on a profile's builder, and signing with a key made from its certificate. Each builder
+derives from `JwtProfileBuilder`, whose `AddKeyIdHeader`, `IncludeCertificateChain`, `ExtraSignatureHeaderClaims`
+and `StatusListReference` set the signature header and the `status` claim of the token it builds.
 
 ## Registration
 
@@ -57,5 +59,7 @@ implementations. `UseValidationKeys`, `UseDecryptionKeys` and `AddRequirement` b
   the x5c key resolver is a service of the JWT library that AddJwtLibrary registers.
 - [ADR-1681](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1681-the-jose-serializer-writes-a-jwss-x5c-from-its-signing-keys-certificates-when-the-signatures-options-ask.md):
   the JOSE serializer writes a JWS's x5c from its signing key's certificates when the signature's options ask.
+- [ADR-1685](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1685-the-token-profile-builders-share-a-base-that-takes-the-encoders-signature-header-and-status-settings.md):
+  the token profile builders share a base that takes the encoder's signature header and status settings.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

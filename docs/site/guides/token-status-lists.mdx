@@ -34,7 +34,7 @@ A list counts only when its token verifies. `ValidateStatusListToken` adds the r
 
 ## Check a token's status
 
-`ValidateTokenStatus` adds a `TokenStatusRequirement` to the parameters of the token you verify. The token carries its reference in a `status` claim, `{ "status_list": { "idx": 1, "uri": "…" } }`, which the issuer writes by setting `StatusListReference` on `JwtEncodingParameters` to the index `Add` returned and the list's URI:
+`ValidateTokenStatus` adds a `TokenStatusRequirement` to the parameters of the token you verify. The token carries its reference in a `status` claim, `{ "status_list": { "idx": 1, "uri": "…" } }`, which the issuer writes by setting `StatusListReference` on `JwtEncodingParameters`, or on a token profile's builder, to the index `Add` returned and the list's URI:
 
 ```cs snippet=SiteStatusReferenceIssue
 ```

@@ -1,0 +1,105 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Collections.Immutable;
+using NCode.Cose.Algorithms;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cose.Tests;
+
+// The parameters copy each collection when it is set, so a change to the caller's collection afterwards changes
+// nothing the serializer checks or applies, and refuse a null one (ADR-1680 decision 6 and ADR-1682).
+public class CoseCountersignatureParametersTests
+{
+    private const int Es256 = CoseAlgorithmIdentifiers.Es256;
+    private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
+
+    #region ValidAlgorithms Property Tests
+
+    [Fact]
+    public void ValidAlgorithms_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [Es256],
+            Keys = [],
+        };
+
+        Assert.IsType<ImmutableArray<int>>(parameters.ValidAlgorithms);
+    }
+
+    [Fact]
+    public void ValidAlgorithms_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CoseCountersignatureParameters { ValidAlgorithms = null!, Keys = [] }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
+    #endregion
+
+    #region Keys Property Tests
+
+    [Fact]
+    public async Task Keys_WhenSet_HoldsAnImmutableArray()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [Es256],
+            Keys = [key],
+        };
+
+        Assert.IsType<ImmutableArray<SecretKey>>(parameters.Keys);
+    }
+
+    [Fact]
+    public void Keys_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CoseCountersignatureParameters { ValidAlgorithms = [Es256], Keys = null! }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
+    #endregion
+
+    #region UnderstoodCriticalHeaders Property Tests
+
+    [Fact]
+    public void UnderstoodCriticalHeaders_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CoseCountersignatureParameters
+        {
+            ValidAlgorithms = [Es256],
+            Keys = [],
+            UnderstoodCriticalHeaders = [new CoseLabel(-65537)],
+        };
+
+        Assert.IsType<ImmutableArray<CoseLabel>>(parameters.UnderstoodCriticalHeaders);
+    }
+
+    [Fact]
+    public void UnderstoodCriticalHeaders_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CoseCountersignatureParameters
+            {
+                ValidAlgorithms = [Es256],
+                Keys = [],
+                UnderstoodCriticalHeaders = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
+    #endregion
+}

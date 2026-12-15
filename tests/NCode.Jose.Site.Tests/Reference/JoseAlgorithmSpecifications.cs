@@ -5,7 +5,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The specification that defines each JOSE algorithm the packages register, cited as
-/// <see cref="AlgorithmSpecifications"/> says (ADR-1690).
+/// <see cref="AlgorithmSpecifications"/> says (ADR-1691).
 /// </summary>
 internal static class JoseAlgorithmSpecifications
 {

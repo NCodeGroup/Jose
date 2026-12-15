@@ -18,7 +18,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The JOSE, COSE and SD-JWT algorithms that a composition of the packages registers, read
-/// from a service provider that registers them as an application does (ADR-1690).
+/// from a service provider that registers them as an application does (ADR-1691).
 /// </summary>
 /// <param name="algorithms">The registered JOSE algorithms.</param>
 /// <param name="coseBindings">The registered COSE algorithms.</param>

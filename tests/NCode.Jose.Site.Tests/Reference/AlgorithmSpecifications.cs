@@ -7,7 +7,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// How the algorithms page cites the specification that defines an algorithm, and the
-/// specification of each SD-JWT hash algorithm (ADR-1690). A citation is
+/// specification of each SD-JWT hash algorithm (ADR-1691). A citation is
 /// <c>RFC &lt;number&gt; §&lt;section&gt;</c> or the W3C Web Cryptography API; several
 /// are separated by a comma and a space.
 /// </summary>

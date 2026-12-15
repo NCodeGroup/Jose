@@ -8,7 +8,7 @@ namespace NCode.Jose.Site.Reference;
 /// <summary>
 /// The algorithms page, docs/site/reference/algorithms.mdx, whose tables
 /// <see cref="AlgorithmTables"/> writes between a <c>{/* begin-generated: &lt;name&gt; */}</c>
-/// comment and the <c>{/* end-generated */}</c> comment after it (ADR-1690).
+/// comment and the <c>{/* end-generated */}</c> comment after it (ADR-1691).
 /// </summary>
 internal static class AlgorithmsPage
 {

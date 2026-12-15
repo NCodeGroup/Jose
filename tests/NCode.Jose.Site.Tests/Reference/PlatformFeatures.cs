@@ -9,7 +9,7 @@ namespace NCode.Jose.Site.Reference;
 /// <summary>
 /// The platform features that some algorithms need, which their packages register only
 /// where the platform's cryptography has the feature, and the table of them on the
-/// algorithms page (ADR-1690).
+/// algorithms page (ADR-1691).
 /// </summary>
 internal static class PlatformFeatures
 {

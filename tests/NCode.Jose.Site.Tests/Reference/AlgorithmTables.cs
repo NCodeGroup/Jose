@@ -9,7 +9,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The Markdown tables of the algorithms page, each named for the region of the page it
-/// fills, computed from the registered algorithms (ADR-1690).
+/// fills, computed from the registered algorithms (ADR-1691).
 /// </summary>
 internal static class AlgorithmTables
 {

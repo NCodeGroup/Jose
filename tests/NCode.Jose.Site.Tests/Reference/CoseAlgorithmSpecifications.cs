@@ -5,7 +5,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The specification that defines each COSE algorithm that <c>CoseAlgorithms</c>
-/// describes, cited as <see cref="AlgorithmSpecifications"/> says (ADR-1690).
+/// describes, cited as <see cref="AlgorithmSpecifications"/> says (ADR-1691).
 /// </summary>
 internal static class CoseAlgorithmSpecifications
 {

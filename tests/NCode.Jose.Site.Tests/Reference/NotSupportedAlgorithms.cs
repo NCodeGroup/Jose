@@ -7,7 +7,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The JOSE and COSE algorithms that the packages leave out on purpose, each with why, and
-/// the table of them on the algorithms page (ADR-1690).
+/// the table of them on the algorithms page (ADR-1691).
 /// </summary>
 internal static class NotSupportedAlgorithms
 {

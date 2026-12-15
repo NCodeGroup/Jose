@@ -10,7 +10,7 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// The Package and Key type cells of a JOSE algorithm's row on the algorithms page,
-/// computed from the registered algorithms (ADR-1690).
+/// computed from the registered algorithms (ADR-1691).
 /// </summary>
 internal static class AlgorithmCells
 {

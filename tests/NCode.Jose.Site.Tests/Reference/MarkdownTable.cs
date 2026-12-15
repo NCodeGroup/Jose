@@ -6,7 +6,7 @@ using System.Text;
 namespace NCode.Jose.Site.Reference;
 
 /// <summary>
-/// Writes a Markdown table of the algorithms page (ADR-1690).
+/// Writes a Markdown table of the algorithms page (ADR-1691).
 /// </summary>
 internal static class MarkdownTable
 {

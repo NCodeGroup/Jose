@@ -1,4 +1,4 @@
-# 1690. The algorithms page's tables are written by tests from the algorithms the packages register
+# 1691. The algorithms page's tables are written by tests from the algorithms the packages register
 
 - **Status:** Accepted
 - **Date:** 2026-12-15

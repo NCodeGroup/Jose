@@ -3,6 +3,7 @@
 
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
@@ -107,6 +108,50 @@ public class IssueAndValidateAJwtSamples
             .ValidateTokenType(JoseTokenTypes.Jwt)
             .ValidateTokenLifeTime();
 
+    /// <summary>
+    /// Creates a root and an issuer certificate it issues, both valid around the given time, the issuer certificate
+    /// naming <c>https://issuer.example/tokens</c> as its URI Subject Alternative Name.
+    /// </summary>
+    /// <param name="now">The time the certificates are valid around.</param>
+    /// <returns>The root without its private key, and the issuer certificate with its private key.</returns>
+    private static (X509Certificate2 Root, X509Certificate2 Leaf) CreateCertificates(
+        DateTimeOffset now
+    )
+    {
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var rootRequest = new CertificateRequest(
+            "CN=Root",
+            rootKey,
+            HashAlgorithmName.SHA256
+        );
+        rootRequest.CertificateExtensions.Add(
+            new X509BasicConstraintsExtension(true, false, 0, true)
+        );
+        using var rootWithKey = rootRequest.CreateSelfSigned(
+            now.AddDays(-1),
+            now.AddDays(1)
+        );
+
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var leafRequest = new CertificateRequest(
+            "CN=Example Issuer",
+            leafKey,
+            HashAlgorithmName.SHA256
+        );
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddUri(new Uri("https://issuer.example/tokens"));
+        leafRequest.CertificateExtensions.Add(names.Build());
+        using var issued = leafRequest.Create(
+            rootWithKey,
+            now.AddHours(-1),
+            now.AddHours(1),
+            [1, 2]
+        );
+        var leaf = issued.CopyWithPrivateKey(leafKey);
+        var root = X509CertificateLoader.LoadCertificate(rootWithKey.RawData);
+        return (root, leaf);
+    }
+
     [Fact]
     public async Task SiteJwtServicesSample_Runs()
     {
@@ -191,6 +236,56 @@ public class IssueAndValidateAJwtSamples
         // end-snippet
 
         Assert.Equal("alice", subject);
+    }
+
+    [Fact]
+    public async Task SiteJwtCertificateChainSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var validator = provider.GetRequiredService<IJwtValidator>();
+        var resolver = provider.GetRequiredService<IX509ChainKeyResolver>();
+        var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        var algorithms = provider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+            Assert.Fail("ES256 is not registered.");
+        var (root, leaf) = CreateCertificates(TimeProvider.System.GetUtcNow());
+        using var trustAnchor = root;
+        using var issuerCertificate = leaf;
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteJwtCertificateChain
+        var signingKey = keyFactory.Create(
+            new KeyMetadata(),
+            new X509Certificate2Collection { issuerCertificate, trustAnchor }
+        );
+        var now = TimeProvider.System.GetUtcNow();
+        var token = await encoder.EncodeAsync(
+            new JwtEncodingParameters
+            {
+                SigningCredentials = new JoseSigningCredentials(signingKey, es256),
+                IncludeCertificateChain = true,
+                Issuer = "https://issuer.example/tokens",
+                IssuedAt = now,
+                NotBefore = now,
+                Expires = now.AddMinutes(5),
+                SubjectClaims = [new Claim("sub", "alice")],
+            },
+            cancellationToken
+        );
+
+        var result = await validator.ValidateAsync(
+            token,
+            new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
+                .UseX509CertificateChain(resolver, [trustAnchor])
+                .ValidateTokenLifeTime(),
+            cancellationToken
+        );
+        // end-snippet
+
+        Assert.True(result.IsValid, result.FailureCode);
     }
 
     [Fact]

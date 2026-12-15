@@ -68,12 +68,11 @@ keep is listed with its reason.**
    `…Keys` for the CBOR labels and claim keys of RFC 9052 and RFC 8392, `…Identifiers` and `…Types`. "Code" names only
    a failure code, except where a specification uses the word, such as the OAuth authorization `code` of
    `AuthorizationParameterNames.Code`. A concept that more than one specification of the product has carries its
-   specification's prefix,
-   such as `JwtValidationParameters` beside `CwtValidationParameters`. A JOSE object in either serialization is a
-   `JoseToken`, and `Jwt` in a name means a JSON Web Token only. `SelectiveDisclosureJwt` spells its name out, because
-   `SdJwt` is the last segment of its namespace. A compound keeps .NET's one-word form, `Lifetime` and never
-   `LifeTime`, and no type's name ends in `Delegate`. The registration classes keep the names that ADR-1553 decision 6
-   gives them.
+   specification's prefix, such as `JwtValidationParameters` beside `CwtValidationParameters`. A JOSE object in either
+   serialization is a `JoseToken`, and `Jwt` in a name means a JSON Web Token only. `SelectiveDisclosureJwt` spells its
+   name out, because `SdJwt` is the last segment of its namespace. A compound keeps .NET's one-word form, `Lifetime`
+   and never `LifeTime`, and no type's name ends in `Delegate`. The registration classes keep the names that ADR-1553
+   decision 6 gives them.
 2. **Namespaces.** A public type's namespace is its package's root namespace or a feature namespace under it, such as
    `NCode.Jose.Algorithms`, `NCode.Jwt.Validation` or `NCode.Cwt.Issuance`. A folder that groups one kind of type, such
    as exceptions or options, or that sits inside a feature's folder, such as `Validation/Requirements`, adds no

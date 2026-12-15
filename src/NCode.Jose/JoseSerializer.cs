@@ -121,6 +121,44 @@ internal partial class JoseSerializer(
     private static JoseException InvalidBase64Url(FormatException exception) =>
         new(InvalidBase64UrlMessage, exception);
 
+    /// <summary>
+    /// Gets the first item of a collection with a loop, so a per-token path allocates no LINQ enumerator.
+    /// </summary>
+    /// <typeparam name="T">The type of the items.</typeparam>
+    /// <param name="items">The collection, which must hold an item.</param>
+    /// <returns>The first item.</returns>
+    /// <exception cref="InvalidOperationException"><paramref name="items"/> holds no item.</exception>
+    private static T GetFirst<T>(IReadOnlyCollection<T> items)
+    {
+        // The loop returns on its first pass on purpose: it reads only the first item, with no LINQ call and no
+        // enumerator kept past the call.
+        foreach (var item in items)
+        {
+            return item;
+        }
+
+        throw new InvalidOperationException("The collection holds no item.");
+    }
+
+    /// <summary>
+    /// Gets the first item of a collection with a loop, or <see langword="null"/> when it holds none.
+    /// </summary>
+    /// <typeparam name="T">The type of the items.</typeparam>
+    /// <param name="items">The collection.</param>
+    /// <returns>The first item, or <see langword="null"/> when <paramref name="items"/> holds no item.</returns>
+    private static T? GetFirstOrDefault<T>(IReadOnlyCollection<T> items)
+        where T : class
+    {
+        // The loop returns on its first pass on purpose: it reads only the first item, with no LINQ call and no
+        // enumerator kept past the call.
+        foreach (var item in items)
+        {
+            return item;
+        }
+
+        return null;
+    }
+
     private JoseSerializerOptions JoseSerializerOptions { get; } = optionsAccessor.Value;
 
     private IAlgorithmCollectionProvider AlgorithmCollectionProvider { get; } =

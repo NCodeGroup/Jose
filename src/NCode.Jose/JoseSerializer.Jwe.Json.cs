@@ -53,6 +53,10 @@ partial class JoseSerializer
                 "The flattened JWE JSON serialization requires exactly one recipient."
             );
 
+        // RFC 7516 §4.1.3: 'zip' must be integrity protected, and the decoder refuses a JWE that names it in an
+        // unprotected header, so such a JWE is refused before anything is encrypted.
+        ThrowIfZipIsUnprotected(encryptionOptions);
+
         var authenticatedEncryptionAlgorithm = encryptionOptions.EncryptionAlgorithm;
         var compressionAlgorithm = encryptionOptions.CompressionAlgorithm;
         var isMultiRecipient = recipients.Count > 1;
@@ -105,7 +109,7 @@ partial class JoseSerializer
         }
         else
         {
-            var recipient = recipients.First();
+            var recipient = GetFirst(recipients);
             var (secretKey, keyManagementAlgorithm) = recipient.KeyManagementCredentials;
 
             var recipientHeader = BuildJweRecipientHeader(
@@ -241,6 +245,44 @@ partial class JoseSerializer
         }
 
         EncodeJose(b64: false, jsonBuffer.AsReadOnlySequence, tokenWriter);
+    }
+
+    /// <summary>
+    /// Refuses a JWE whose shared unprotected header or whose recipient's header names <c>zip</c>, which may occur only
+    /// in the protected header (RFC 7516 §4.1.3).
+    /// </summary>
+    /// <param name="encryptionOptions">The options of the JWE to encode.</param>
+    /// <exception cref="JoseException">An unprotected header names <c>zip</c>.</exception>
+    private static void ThrowIfZipIsUnprotected(JoseEncryptionOptions encryptionOptions)
+    {
+        var namesZip = NamesZip(encryptionOptions.SharedUnprotectedHeaders);
+        foreach (var recipient in encryptionOptions.Recipients)
+            namesZip |= NamesZip(recipient.Headers);
+
+        if (namesZip)
+            throw new JoseException(
+                "The JWE would name 'zip' in an unprotected header; 'zip' may occur only in the protected header."
+            );
+    }
+
+    /// <summary>
+    /// Tells whether a header names <c>zip</c>.
+    /// </summary>
+    /// <param name="header">The header, or <see langword="null"/> when there is none.</param>
+    /// <returns><see langword="true"/> when <paramref name="header"/> has a member named <c>zip</c>; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool NamesZip(IEnumerable<KeyValuePair<string, object>>? header)
+    {
+        if (header is null)
+            return false;
+
+        foreach (var (name, _) in header)
+        {
+            if (string.Equals(name, JoseClaimNames.Header.Zip, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     private static Dictionary<string, object> BuildJweRecipientHeader(

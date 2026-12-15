@@ -32,6 +32,22 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
     private static MLDsaAlgorithm[] ParameterSets { get; } =
     [MLDsaAlgorithm.MLDsa44, MLDsaAlgorithm.MLDsa65, MLDsaAlgorithm.MLDsa87];
 
+    /// <summary>
+    /// Finds the ML-DSA parameter set that has the specified name.
+    /// </summary>
+    /// <param name="name">The name of the parameter set, such as <c>ML-DSA-44</c>.</param>
+    /// <returns>The parameter set, or <see langword="null"/> when none has the name.</returns>
+    private static MLDsaAlgorithm? FindParameterSet(string name)
+    {
+        foreach (var candidate in ParameterSets)
+        {
+            if (candidate.Name == name)
+                return candidate;
+        }
+
+        return null;
+    }
+
     /// <inheritdoc />
     public string KeyType => SecretKeyTypes.Akp;
 
@@ -99,7 +115,7 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
 
         if (
             !element.TryGetPropertyValue<string>(JsonWebKeyParameterNames.Algorithm, out var alg)
-            || ParameterSets.FirstOrDefault(candidate => candidate.Name == alg) is not { } algorithm
+            || FindParameterSet(alg) is not { } algorithm
         )
             throw new ArgumentException(
                 "The supplied AKP JWK has an unsupported or missing 'alg'.",

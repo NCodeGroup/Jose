@@ -204,9 +204,12 @@ internal class DefaultSdJwtIssuer(
         );
         walk.ProcessObject(claims, RootPath);
 
+        // The walk removes each path it discloses, so a path that is left names no claim, and the first one left is
+        // reported. The copy into an array runs only on this failure.
         if (disclosablePaths.Count > 0)
         {
-            var firstPath = disclosablePaths.First();
+            string[] unmatchedPaths = [.. disclosablePaths];
+            var firstPath = unmatchedPaths[0];
             throw new ArgumentException(
                 $"The disclosable path '{firstPath}' names no claim.",
                 nameof(options)

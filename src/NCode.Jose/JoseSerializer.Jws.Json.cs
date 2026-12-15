@@ -84,18 +84,20 @@ partial class JoseSerializer
                 writer.WritePropertyName(JoseClaimNames.Json.Signatures);
                 writer.WriteStartArray();
 
-                foreach (var (signature, parts) in signatures.Zip(signed))
+                var index = 0;
+                foreach (var signature in signatures)
                 {
                     writer.WriteStartObject();
-                    WriteJwsSignatureMembers(writer, signature, parts);
+                    WriteJwsSignatureMembers(writer, signature, signed[index]);
                     writer.WriteEndObject();
+                    index++;
                 }
 
                 writer.WriteEndArray();
             }
             else
             {
-                var firstSignature = signatures.First();
+                var firstSignature = GetFirst(signatures);
                 WriteJwsSignatureMembers(writer, firstSignature, signed[0]);
             }
 
@@ -260,9 +262,14 @@ partial class JoseSerializer
         IEnumerable<KeyValuePair<string, object>> members
     )
     {
-        var dictionary =
-            members as IReadOnlyDictionary<string, object>
-            ?? members.ToDictionary(pair => pair.Key, pair => pair.Value);
+        if (members is not IReadOnlyDictionary<string, object> dictionary)
+        {
+            var copy = new Dictionary<string, object>();
+            foreach (var (name, value) in members)
+                copy.Add(name, value);
+
+            dictionary = copy;
+        }
 
         var typeInfo = GetJsonTypeInfo<IReadOnlyDictionary<string, object>>(
             JoseSerializerOptions.JsonSerializerOptions

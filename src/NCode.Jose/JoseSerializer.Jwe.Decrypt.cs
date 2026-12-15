@@ -66,9 +66,11 @@ partial class JoseSerializer
         var secretKeyType = secretKey.GetType();
         if (!keyManagementAlgorithm.TryGetKeyType(secretKeyType, out var algorithmKeyType))
         {
-            var keyTypeNames = keyManagementAlgorithm.KeyTypes.Select(keyType =>
-                keyType.KeyClrType.FullName
-            );
+            var keyTypes = keyManagementAlgorithm.KeyTypes;
+            var keyTypeNames = new List<string?>(keyTypes.Count);
+            foreach (var keyType in keyTypes)
+                keyTypeNames.Add(keyType.KeyClrType.FullName);
+
             var expected = string.Join("', '", keyTypeNames);
             var actualTypeName = secretKeyType.FullName;
             throw new ArgumentException(

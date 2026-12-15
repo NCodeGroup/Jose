@@ -77,6 +77,51 @@ internal static class CoseHeaderPolicy
     }
 
     /// <summary>
+    /// Tells whether a collection of permitted algorithm identifiers holds an identifier.
+    /// </summary>
+    /// <param name="permitted">The identifiers the caller permits.</param>
+    /// <param name="identifier">The identifier a message names.</param>
+    /// <returns><see langword="true"/> when <paramref name="permitted"/> holds <paramref name="identifier"/>;
+    /// otherwise, <see langword="false"/>.</returns>
+    public static bool IsPermitted(IReadOnlyCollection<int> permitted, int identifier)
+    {
+        if (permitted.Count == 0)
+            return false;
+
+        foreach (var candidate in permitted)
+        {
+            if (candidate == identifier)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Tells whether the labels a caller understands hold a label.
+    /// </summary>
+    /// <param name="understoodByCaller">The labels the caller understands.</param>
+    /// <param name="label">The label a <c>crit</c> parameter lists.</param>
+    /// <returns><see langword="true"/> when <paramref name="understoodByCaller"/> holds <paramref name="label"/>;
+    /// otherwise, <see langword="false"/>.</returns>
+    private static bool IsUnderstoodByCaller(
+        IReadOnlyCollection<CoseLabel> understoodByCaller,
+        CoseLabel label
+    )
+    {
+        if (understoodByCaller.Count == 0)
+            return false;
+
+        foreach (var candidate in understoodByCaller)
+        {
+            if (candidate == label)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Refuses a layer whose <c>crit</c> parameter lists a label that neither this library nor the caller understands.
     /// </summary>
     public static void EnsureCriticalUnderstood(
@@ -91,7 +136,7 @@ internal static class CoseHeaderPolicy
         {
             if (
                 !label.IsText && Array.IndexOf(UnderstoodLabels, label.IntegerValue) >= 0
-                || understoodByCaller.Contains(label)
+                || IsUnderstoodByCaller(understoodByCaller, label)
             )
                 continue;
 
@@ -185,7 +230,7 @@ internal static class CoseHeaderPolicy
         if (
             !value.TryGetInt64(out var identifier)
             || identifier is < int.MinValue or > int.MaxValue
-            || !permitted.Contains((int)identifier)
+            || !IsPermitted(permitted, (int)identifier)
         )
             throw new CoseException(
                 CoseFailureCodes.AlgorithmNotPermitted,

@@ -110,8 +110,8 @@ public static class LogoutTokenProfileExtensions
     }
 
     /// <summary>
-    /// Creates the <see cref="ValidateLogoutTokenOptions"/>, applies <paramref name="configureOptions"/>, replaces
-    /// each collection it sets with a copy and checks the result.
+    /// Creates the <see cref="ValidateLogoutTokenOptions"/>, whose setters copy each collection, applies
+    /// <paramref name="configureOptions"/> and checks the result.
     /// </summary>
     /// <param name="configureOptions">The action that sets the optional values of the validation.</param>
     /// <returns>The configured options.</returns>
@@ -125,11 +125,6 @@ public static class LogoutTokenProfileExtensions
 
         var options = new ValidateLogoutTokenOptions();
         configureOptions(options);
-
-        // The trusted audiences are read once, into the copy that the check below sees and the requirement is built
-        // from, so a collection that changes between two reads can't reach the requirement unchecked.
-        if (options.TrustedAudiences is { } givenAudiences)
-            options.TrustedAudiences = [.. givenAudiences];
 
         if (
             options.TrustedAudiences is { } audiences

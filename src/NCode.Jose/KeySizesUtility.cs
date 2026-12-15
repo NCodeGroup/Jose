@@ -21,8 +21,16 @@ internal static class KeySizesUtility
     /// <param name="size">The size to check.</param>
     /// <returns><c>true</c> when one of <paramref name="legalSizes"/> admits <paramref name="size"/>; otherwise,
     /// <c>false</c>.</returns>
-    public static bool IsLegalSize(IEnumerable<KeySizes> legalSizes, int size) =>
-        legalSizes.Any(legalSize => IsLegalSize(legalSize, size));
+    public static bool IsLegalSize(IEnumerable<KeySizes> legalSizes, int size)
+    {
+        foreach (var legalSize in legalSizes)
+        {
+            if (IsLegalSize(legalSize, size))
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Determines whether <paramref name="size"/> is within the range of <paramref name="legalSize"/>.

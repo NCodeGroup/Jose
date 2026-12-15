@@ -1,6 +1,6 @@
 # 1685. The token profile builders share a base that takes the encoder's signature header and status settings
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1686)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1643

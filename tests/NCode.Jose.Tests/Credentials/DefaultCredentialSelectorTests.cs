@@ -71,6 +71,25 @@ public class DefaultCredentialSelectorTests : BaseTests
     #region TryGetSigningCredentials Tests
 
     [Fact]
+    public void TryGetSigningCredentials_WhenTwoKeysAreCompatible_SelectsTheFirst()
+    {
+        var firstKey = CreateKey(ECCurve.NamedCurves.nistP256, "first");
+        var secondKey = CreateKey(ECCurve.NamedCurves.nistP256, "second");
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [firstKey, secondKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(firstKey, credentials.SecretKey);
+    }
+
+    [Fact]
     public void TryGetSigningCredentials_WhenFirstKeyHasWrongCurve_SelectsMatchingCurveKey()
     {
         var collection = new DefaultAlgorithmCollection([

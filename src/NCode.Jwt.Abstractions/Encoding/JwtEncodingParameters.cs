@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Claims;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
@@ -13,6 +14,7 @@ namespace NCode.Jwt.Encoding;
 /// <summary>
 /// Contains the parameters used to encode a JSON Web Token (JWT) security token.
 /// </summary>
+// See ADR-1686.
 [PublicAPI]
 public class JwtEncodingParameters
 {
@@ -87,9 +89,14 @@ public class JwtEncodingParameters
     public DateTimeOffset? Expires { get; init; }
 
     /// <summary>
-    /// Gets the collection of <see cref="Claim"/> values that will be added to the payload.
+    /// Gets the collection of <see cref="Claim"/> values that will be added to the payload. The collection is copied
+    /// when it is set.
     /// </summary>
-    public IEnumerable<Claim>? SubjectClaims { get; init; }
+    public IEnumerable<Claim>? SubjectClaims
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets the token's reference to its status in a Token Status List, written as the <c>status_list</c> member of the
@@ -99,17 +106,29 @@ public class JwtEncodingParameters
     public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>
-    /// Gets the extra claims that will be added to the payload.
+    /// Gets the extra claims that will be added to the payload, copied in their order when they are set.
     /// </summary>
-    public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
+    public IReadOnlyDictionary<string, object>? ExtraPayloadClaims
+    {
+        get;
+        init => field = ClaimDictionaries.CopyInOrder(value);
+    }
 
     /// <summary>
-    /// Gets the extra claims that will be added to the signature header.
+    /// Gets the extra claims that will be added to the signature header, copied in their order when they are set.
     /// </summary>
-    public IReadOnlyDictionary<string, object>? ExtraSignatureHeaderClaims { get; init; }
+    public IReadOnlyDictionary<string, object>? ExtraSignatureHeaderClaims
+    {
+        get;
+        init => field = ClaimDictionaries.CopyInOrder(value);
+    }
 
     /// <summary>
-    /// Gets the extra claims that will be added to the encryption header.
+    /// Gets the extra claims that will be added to the encryption header, copied in their order when they are set.
     /// </summary>
-    public IReadOnlyDictionary<string, object>? ExtraEncryptionHeaderClaims { get; init; }
+    public IReadOnlyDictionary<string, object>? ExtraEncryptionHeaderClaims
+    {
+        get;
+        init => field = ClaimDictionaries.CopyInOrder(value);
+    }
 }

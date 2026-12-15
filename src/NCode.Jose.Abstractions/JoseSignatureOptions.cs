@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
 
@@ -13,6 +14,7 @@ namespace NCode.Jose;
 /// </summary>
 /// <param name="signingCredentials">The <see cref="JoseSigningCredentials"/> that are used to produce this
 /// signature.</param>
+// See ADR-1686.
 [PublicAPI]
 public sealed class JoseSignatureOptions(JoseSigningCredentials signingCredentials)
 {
@@ -45,13 +47,22 @@ public sealed class JoseSignatureOptions(JoseSigningCredentials signingCredentia
 
     /// <summary>
     /// Gets any additional members to include in this signature's JOSE Protected Header, which <b>is</b> integrity
-    /// protected by the signature. The default value is <c>null</c>.
+    /// protected by the signature. The default value is <c>null</c>. The collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders { get; init; }
+    public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets any additional members to include in this signature's JWS Unprotected Header, which is <b>not</b> integrity
-    /// protected by the signature. This is only valid for the JSON serialization. The default value is <c>null</c>.
+    /// protected by the signature. This is only valid for the JSON serialization. The default value is <c>null</c>. The
+    /// collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? UnprotectedHeaders { get; init; }
+    public IEnumerable<KeyValuePair<string, object>>? UnprotectedHeaders
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 }

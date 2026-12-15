@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.DPoP;
@@ -8,6 +9,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3).
 /// </summary>
+// See ADR-1686.
 [PublicAPI]
 public sealed class DPoPProofValidationParameters
 {
@@ -24,9 +26,18 @@ public sealed class DPoPProofValidationParameters
 
     /// <summary>
     /// Gets the JWS <c>alg</c> values the proof may be signed with. Only asymmetric signature algorithms are ever
-    /// accepted, whatever this set contains.
+    /// accepted, whatever this set contains. The collection is copied when it is set.
     /// </summary>
-    public required IReadOnlyCollection<string> AllowedAlgorithms { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<string> AllowedAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets how far the proof's <c>iat</c> claim may lie from the current time, in either direction. It must not be

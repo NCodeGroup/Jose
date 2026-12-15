@@ -10,9 +10,9 @@ namespace NCode.Jose.Certificates;
 /// <summary>
 /// Builds the chain of an end-entity certificate that a sender supplied, such as in a JOSE <c>x5c</c> or a COSE
 /// <c>x5chain</c> header parameter, to the trust anchors of the caller's <see cref="X509ChainPolicy"/> alone. Every
-/// build works on a copy of the policy, never downloads a certificate, and checks no revocation until the chain has
-/// built to an anchor, so no certificate the sender supplied makes the build fetch an address the anchors don't vouch
-/// for.
+/// build works from the one copy of the policy that its rule checked, never downloads a certificate, and checks no
+/// revocation until the chain has built to an anchor, so no certificate the sender supplied makes the build fetch an
+/// address the anchors don't vouch for.
 /// </summary>
 // One implementation serves the COSE x5chain and the JWT x5c resolvers, so the two can't drift. See ADR-1668,
 // ADR-1654 decision 3 and ADR-1652 decision 3.
@@ -71,8 +71,8 @@ public static class X509AnchoredChain
     /// </summary>
     /// <param name="certificates">The certificates the sender supplied, the end-entity certificate first; the others
     /// may serve as intermediates, never as anchors. The caller owns and disposes them.</param>
-    /// <param name="policy">The caller's policy, which <see cref="ThrowIfUnsafe"/> accepts; the method builds with
-    /// copies of it and leaves it unchanged.</param>
+    /// <param name="policy">The caller's policy, which <see cref="ThrowIfUnsafe"/> accepts; the method copies it once,
+    /// checks that copy and builds only from it, and leaves the policy unchanged.</param>
     /// <param name="verificationTime">The time the chain is built at, whatever the policy's own
     /// <see cref="X509ChainPolicy.VerificationTime"/>.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests, observed before each build; a
@@ -108,10 +108,13 @@ public static class X509AnchoredChain
                 throw new ArgumentException("A certificate is null.", nameof(certificates));
         }
 
-        ThrowIfUnsafe(policy, nameof(policy));
+        // The build uses the copy the rule checked, so a change the caller makes to its policy meanwhile changes
+        // nothing the build trusts. See ADR-1683.
+        var checkedPolicy = policy.Clone();
+        ThrowIfUnsafe(checkedPolicy, nameof(policy));
 
         var leaf = certificates[0];
-        var chainPolicies = CreateChainPolicies(certificates, policy, verificationTime);
+        var chainPolicies = CreateChainPolicies(certificates, checkedPolicy, verificationTime);
         foreach (var chainPolicy in chainPolicies)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -127,7 +130,7 @@ public static class X509AnchoredChain
     /// build it: with no revocation check, then, when the policy asks for one, with the policy's revocation checking.
     /// </summary>
     /// <param name="certificates">The certificates the sender supplied, the end-entity certificate first.</param>
-    /// <param name="policy">The caller's policy, which the method leaves unchanged.</param>
+    /// <param name="policy">The checked copy of the caller's policy, which the method leaves unchanged.</param>
     /// <param name="verificationTime">The time to build the chain at.</param>
     /// <returns>The copies of the policy.</returns>
     internal static IReadOnlyList<X509ChainPolicy> CreateChainPolicies(

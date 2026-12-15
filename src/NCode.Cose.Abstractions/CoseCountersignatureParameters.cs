@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Secrets.Keys;
@@ -9,8 +10,10 @@ namespace NCode.Cose;
 
 /// <summary>
 /// Describes what a verifier accepts of the countersignatures of a COSE message. Nothing is inferred from the message.
+/// Each collection is copied when it is set and refuses <see langword="null"/>, so a change the caller makes to its own
+/// collection afterwards changes nothing the serializer checks or applies.
 /// </summary>
-// See ADR-1655.
+// See ADR-1655, ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseCountersignatureParameters
 {
@@ -18,12 +21,30 @@ public sealed class CoseCountersignatureParameters
     /// Gets the identifiers of the signature algorithms the verifier permits for a countersignature. The list must not
     /// be empty.
     /// </summary>
-    public required IReadOnlyCollection<int> ValidAlgorithms { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<int> ValidAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the keys of the countersigners that the verifier trusts.
     /// </summary>
-    public required IReadOnlyCollection<SecretKey> Keys { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<SecretKey> Keys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the identifier of the signature algorithm of an abbreviated countersignature, which its context supplies; a
@@ -38,7 +59,15 @@ public sealed class CoseCountersignatureParameters
     public ReadOnlyMemory<byte>? DetachedContent { get; init; }
 
     /// <inheritdoc cref="CoseVerificationParameters.UnderstoodCriticalHeaders"/>
-    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders { get; init; } = [];
+    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <inheritdoc cref="CoseVerificationParameters.UntaggedMessageType"/>
     public CoseMessageType? UntaggedMessageType { get; init; }

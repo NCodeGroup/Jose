@@ -566,7 +566,7 @@
         "namespace NCode.Jose.Certificates;",
         "public static class X509AnchoredChain"
       ],
-      "summary": "Builds the chain of an end-entity certificate that a sender supplied, such as in a JOSE `x5c` or a COSE `x5chain` header parameter, to the trust anchors of the caller's `X509ChainPolicy` alone. Every build works on a copy of the policy, never downloads a certificate, and checks no revocation until the chain has built to an anchor, so no certificate the sender supplied makes the build fetch an address the anchors don't vouch for.",
+      "summary": "Builds the chain of an end-entity certificate that a sender supplied, such as in a JOSE `x5c` or a COSE `x5chain` header parameter, to the trust anchors of the caller's `X509ChainPolicy` alone. Every build works from the one copy of the policy that its rule checked, never downloads a certificate, and checks no revocation until the chain has built to an anchor, so no certificate the sender supplied makes the build fetch an address the anchors don't vouch for.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -3257,7 +3257,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseCountersignatureParameters"
       ],
-      "summary": "Describes what a verifier accepts of the countersignatures of a COSE message. Nothing is inferred from the message.",
+      "summary": "Describes what a verifier accepts of the countersignatures of a COSE message. Nothing is inferred from the message. Each collection is copied when it is set and refuses `null`, so a change the caller makes to its own collection afterwards changes nothing the serializer checks or applies.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3322,7 +3322,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseDecryptionParameters"
       ],
-      "summary": "Describes what a decrypting party accepts of an encrypted COSE message: the algorithms it permits, the keys it holds and the external data the message is bound to. Nothing is inferred from the message.",
+      "summary": "Describes what a decrypting party accepts of an encrypted COSE message: the algorithms it permits, the keys it holds and the external data the message is bound to. Nothing is inferred from the message. Each collection is copied when it is set and refuses `null`, so a change the caller makes to its own collection afterwards changes nothing the serializer checks or applies.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3335,7 +3335,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseEncodingOptions"
       ],
-      "summary": "Describes how a COSE message is encoded: the header parameters of its body, the external data it is bound to, and whether its content is detached or its tag omitted.",
+      "summary": "Describes how a COSE message is encoded: the header parameters of its body, the external data it is bound to, and whether its content is detached or its tag omitted. Each header bucket is copied when it is set and refuses `null`, so a change the caller makes to its own dictionary afterwards changes nothing the serializer checks or writes.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3452,7 +3452,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseRecipient"
       ],
-      "summary": "Describes one recipient of a `COSE_Mac` or `COSE_Encrypt` message: the key and the key distribution algorithm that yield the content key, and the recipient's header parameters.",
+      "summary": "Describes one recipient of a `COSE_Mac` or `COSE_Encrypt` message: the key and the key distribution algorithm that yield the content key, and the recipient's header parameters. Its header bucket is copied when it is set and refuses `null`, so a change the caller makes to its own dictionary afterwards changes nothing the serializer checks or writes.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3478,7 +3478,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseSigner"
       ],
-      "summary": "Describes one signer of a `COSE_Sign` message, or a full countersigner (RFC 9338 §3.1): its credentials and the header parameters of its signature.",
+      "summary": "Describes one signer of a `COSE_Sign` message, or a full countersigner (RFC 9338 §3.1): its credentials and the header parameters of its signature. Each header bucket is copied when it is set and refuses `null`, so a change the caller makes to its own dictionary afterwards changes nothing the serializer checks or writes.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3517,7 +3517,7 @@
         "namespace NCode.Cose;",
         "public sealed class CoseVerificationParameters"
       ],
-      "summary": "Describes what a verifier accepts of a signed or authenticated COSE message: the algorithms it permits, the keys it trusts and the external data the message is bound to. Nothing is inferred from the message.",
+      "summary": "Describes what a verifier accepts of a signed or authenticated COSE message: the algorithms it permits, the keys it trusts and the external data the message is bound to. Nothing is inferred from the message. Each collection is copied when it is set and refuses `null`, so a change the caller makes to its own collection afterwards changes nothing the serializer checks or applies.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3868,7 +3868,7 @@
         "namespace NCode.Cwt.Issuance;",
         "public sealed class CwtIssuanceParameters"
       ],
-      "summary": "Describes a CBOR Web Token (CWT) to issue: its claims and how it is protected.",
+      "summary": "Describes a CBOR Web Token (CWT) to issue: its claims and how it is protected. Each collection is copied when it is set and refuses `null`, so a change the caller makes to its own collection afterwards changes nothing the issuer checks or writes.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cwt.Abstractions"
     },

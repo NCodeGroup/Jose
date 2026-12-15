@@ -700,23 +700,5 @@ public class CoseSign1Tests
         Assert.Equal("options", exception.ParamName);
     }
 
-    [Fact]
-    public async Task EncodeSign1_NullProtectedHeaders_ThrowsNamingOptions()
-    {
-        await using var host = new CoseTestHost();
-        var options = new CoseEncodingOptions { ProtectedHeaders = null! };
-
-        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
-            await host.Serializer.EncodeSign1Async(
-                Content,
-                new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-                options,
-                CancellationToken.None
-            )
-        );
-
-        Assert.Equal("options", exception.ParamName);
-    }
-
     #endregion
 }

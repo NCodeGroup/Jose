@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Jose.Certificates;
@@ -197,6 +198,28 @@ public sealed class X509AnchoredChainTests : IDisposable
         );
 
         Assert.False(built);
+    }
+
+    [Fact]
+    public void TryBuild_WhenThePolicyIsWeakenedAfterTheCheck_BuildsWithTheCheckedCopy()
+    {
+        var policy = CreatePolicy(OtherRoot);
+        var certificates = new WeakeningCertificateList([Leaf, Intermediate, Root], () =>
+            policy.VerificationFlags |= X509VerificationFlags.AllowUnknownCertificateAuthority
+        );
+
+        var built = X509AnchoredChain.TryBuild(
+            certificates,
+            policy,
+            StartTime,
+            CancellationToken.None
+        );
+
+        Assert.True(
+            certificates.Weakened,
+            "No certificate was read by index, so nothing weakened the policy."
+        );
+        Assert.False(built, "The chain built with a policy weakened after its check.");
     }
 
     [Fact]
@@ -416,4 +439,53 @@ public sealed class X509AnchoredChainTests : IDisposable
     }
 
     #endregion
+
+    /// <summary>
+    /// A list of the sender's certificates that weakens the caller's policy the first time a certificate is read by
+    /// index, which <see cref="X509AnchoredChain.TryBuild"/> first does after it checks the policy.
+    /// </summary>
+    /// <param name="certificates">The certificates the list holds.</param>
+    /// <param name="weaken">The action that weakens the policy.</param>
+    private sealed class WeakeningCertificateList(
+        IReadOnlyList<X509Certificate2> certificates,
+        Action weaken
+    ) : IReadOnlyList<X509Certificate2>
+    {
+        /// <summary>
+        /// Gets a value indicating whether the list has weakened the policy.
+        /// </summary>
+        public bool Weakened { get; private set; }
+
+        /// <summary>
+        /// Gets the number of certificates.
+        /// </summary>
+        public int Count => certificates.Count;
+
+        /// <summary>
+        /// Gets the certificate at an index, weakening the policy on the first read.
+        /// </summary>
+        /// <param name="index">The index of the certificate.</param>
+        public X509Certificate2 this[int index]
+        {
+            get
+            {
+                if (!Weakened)
+                {
+                    Weakened = true;
+                    weaken();
+                }
+
+                return certificates[index];
+            }
+        }
+
+        /// <summary>
+        /// Enumerates the certificates without weakening the policy.
+        /// </summary>
+        /// <returns>The enumerator of the certificates.</returns>
+        public IEnumerator<X509Certificate2> GetEnumerator() => certificates.GetEnumerator();
+
+        /// <inheritdoc />
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }

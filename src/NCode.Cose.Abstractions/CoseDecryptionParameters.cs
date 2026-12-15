@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Secrets.Keys;
 
@@ -8,28 +9,57 @@ namespace NCode.Cose;
 
 /// <summary>
 /// Describes what a decrypting party accepts of an encrypted COSE message: the algorithms it permits, the keys it holds
-/// and the external data the message is bound to. Nothing is inferred from the message.
+/// and the external data the message is bound to. Nothing is inferred from the message. Each collection is copied when
+/// it is set and refuses <see langword="null"/>, so a change the caller makes to its own collection afterwards changes
+/// nothing the serializer checks or applies.
 /// </summary>
-// See ADR-1409.
+// See ADR-1409, ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseDecryptionParameters
 {
     /// <summary>
     /// Gets the identifiers of the content encryption algorithms the party permits. The list must not be empty.
     /// </summary>
-    public required IReadOnlyCollection<int> ValidAlgorithms { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<int> ValidAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the keys the party holds for the message: the content keys of a <c>COSE_Encrypt0</c> message, or the
     /// recipient keys of a <c>COSE_Encrypt</c> message.
     /// </summary>
-    public required IReadOnlyCollection<SecretKey> Keys { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<SecretKey> Keys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the identifiers of the key distribution algorithms the party permits for the recipients of a
     /// <c>COSE_Encrypt</c> message.
     /// </summary>
-    public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the external additional authenticated data the message is bound to.
@@ -44,7 +74,16 @@ public sealed class CoseDecryptionParameters
     /// <summary>
     /// Gets the labels of critical header parameters the party understands beyond the ones the library does.
     /// </summary>
-    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the type of the message when it carries no tag, or <c>null</c> to refuse an untagged message.

@@ -179,8 +179,6 @@ internal partial class DefaultCoseSerializer
     )
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        ArgumentNullException.ThrowIfNull(parameters.ValidAlgorithms);
-        ArgumentNullException.ThrowIfNull(parameters.Keys);
 
         if (parameters.ValidAlgorithms.Count == 0)
             throw new ArgumentException(
@@ -413,7 +411,6 @@ internal partial class DefaultCoseSerializer
     /// <param name="key">The key whose identifier the layer names, or <c>null</c>.</param>
     /// <param name="algorithm">The identifier of the layer's algorithm, or <c>null</c>.</param>
     /// <returns>The protected and unprotected buckets to write.</returns>
-    /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A header parameter is owned by the library or invalid.</exception>
     private (
         Dictionary<CoseLabel, CoseValue> Protected,

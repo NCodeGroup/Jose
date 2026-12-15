@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Cose;
 
 /// <summary>
 /// Describes how a COSE message is encoded: the header parameters of its body, the external data it is bound to, and
-/// whether its content is detached or its tag omitted.
+/// whether its content is detached or its tag omitted. Each header bucket is copied when it is set and refuses
+/// <see langword="null"/>, so a change the caller makes to its own dictionary afterwards changes nothing the serializer
+/// checks or writes.
 /// </summary>
+// See ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseEncodingOptions
 {
@@ -17,15 +21,31 @@ public sealed class CoseEncodingOptions
     /// Gets the extra parameters of the protected header bucket of the message body. The library owns <c>alg</c>,
     /// <c>IV</c> and <c>Partial IV</c>.
     /// </summary>
-    public IReadOnlyDictionary<CoseLabel, CoseValue> ProtectedHeaders { get; init; } =
-        FrozenDictionary<CoseLabel, CoseValue>.Empty;
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyDictionary<CoseLabel, CoseValue> ProtectedHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableDictionary();
+        }
+    } = FrozenDictionary<CoseLabel, CoseValue>.Empty;
 
     /// <summary>
     /// Gets the parameters of the unprotected header bucket of the message body. The library owns the countersignature
     /// parameters (RFC 9338).
     /// </summary>
-    public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders { get; init; } =
-        FrozenDictionary<CoseLabel, CoseValue>.Empty;
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyDictionary<CoseLabel, CoseValue> UnprotectedHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableDictionary();
+        }
+    } = FrozenDictionary<CoseLabel, CoseValue>.Empty;
 
     /// <summary>
     /// Gets the external additional authenticated data that the signature, authentication code or encryption is bound

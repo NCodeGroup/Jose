@@ -108,8 +108,6 @@ internal class DefaultCwtIssuer(
     {
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(parameters.Credentials);
-        ArgumentNullException.ThrowIfNull(parameters.Audiences);
-        ArgumentNullException.ThrowIfNull(parameters.AdditionalClaims);
 
         Validate(parameters);
 

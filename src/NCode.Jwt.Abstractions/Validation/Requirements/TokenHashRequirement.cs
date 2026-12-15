@@ -13,14 +13,47 @@ namespace NCode.Jwt.Validation;
 /// with <see cref="FailureCode"/>; a claim that isn't a JSON string, <c>null</c> included, with
 /// <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
-/// <param name="ClaimName">The name of the token hash claim, such as <c>at_hash</c>.</param>
-/// <param name="Value">The value the claim covers, such as the access token.</param>
-/// <param name="FailureCode">The code the requirement fails with.</param>
-// See ADR-1643 decision 5, ADR-1644 and ADR-1646 decision 2.
+// See ADR-1643 decision 5, ADR-1644, ADR-1646 decision 2 and ADR-1684.
 [PublicAPI]
-public sealed record TokenHashRequirement(string ClaimName, string Value, string FailureCode)
-    : IJwtValidationRequirement
+public sealed record TokenHashRequirement : IJwtValidationRequirement
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TokenHashRequirement"/> record with the token hash claim, the
+    /// value it covers and the code the requirement fails with.
+    /// </summary>
+    /// <param name="claimName">The name of the token hash claim, such as <c>at_hash</c>.</param>
+    /// <param name="value">The value the claim covers, such as the access token.</param>
+    /// <param name="failureCode">The code the requirement fails with.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="claimName"/>, <paramref name="value"/> or
+    /// <paramref name="failureCode"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="claimName"/>, <paramref name="value"/> or
+    /// <paramref name="failureCode"/> is empty.</exception>
+    public TokenHashRequirement(string claimName, string value, string failureCode)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(claimName);
+        ArgumentException.ThrowIfNullOrEmpty(value);
+        ArgumentException.ThrowIfNullOrEmpty(failureCode);
+
+        ClaimName = claimName;
+        Value = value;
+        FailureCode = failureCode;
+    }
+
+    /// <summary>
+    /// Gets the name of the token hash claim, such as <c>at_hash</c>.
+    /// </summary>
+    public string ClaimName { get; }
+
+    /// <summary>
+    /// Gets the value the claim covers, such as the access token.
+    /// </summary>
+    public string Value { get; }
+
+    /// <summary>
+    /// Gets the code the requirement fails with.
+    /// </summary>
+    public string FailureCode { get; }
+
     /// <summary>
     /// Gets a value indicating whether the token must carry the claim. The default is <see langword="true"/>. When it
     /// is <see langword="false"/>, a token without the claim satisfies the requirement, and a token with one must still

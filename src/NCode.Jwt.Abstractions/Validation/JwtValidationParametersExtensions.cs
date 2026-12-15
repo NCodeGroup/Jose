@@ -324,8 +324,11 @@ public static class JwtValidationParametersExtensions
         ArgumentNullException.ThrowIfNull(secretKeys);
 
         SecretKey[] keys = [.. secretKeys];
-        if (keys.Any(static key => key is null))
-            throw new ArgumentException("A secret key is null.", nameof(secretKeys));
+        foreach (var key in keys)
+        {
+            if (key is null)
+                throw new ArgumentException("A secret key is null.", nameof(secretKeys));
+        }
 
         return keys;
     }

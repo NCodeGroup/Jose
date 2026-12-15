@@ -19,8 +19,12 @@
   </ItemGroup>
 
   <!-- NCode.Registration, the registration builder the packages' Add…Library() methods return (ADR-1553). -->
+  <!-- Cooldown exception (project-template ADR-0009 decision 3): 1.0.0 was published on 2026-12-14T21:59Z and is taken
+       before it is three days old, because #283 is NCode.Jose's own take of that first stable release, whose
+       registration members replace the packages' own registration code. Delete this comment once 1.0.0 is three days
+       old, from 2026-12-17T21:59Z. -->
   <ItemGroup>
-    <PackageVersion Include="NCode.Registration" Version="0.1.1" />
+    <PackageVersion Include="NCode.Registration" Version="1.0.0" />
   </ItemGroup>
 
   <!-- NCode.Secrets, the key model every package signs, encrypts and verifies with, in a repository of its own

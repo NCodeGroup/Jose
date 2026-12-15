@@ -1,4 +1,4 @@
-# 1687. A JWT validation applies the requirements and clock skew it checked, and the JOSE serializer refuses a caller's zip
+# 1688. A JWT validation applies the requirements and clock skew it checked, and the JOSE serializer refuses a caller's zip
 
 - **Status:** Accepted
 - **Date:** 2026-12-14

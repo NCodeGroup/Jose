@@ -3,7 +3,7 @@
 
 namespace NCode.Jwt.Validation;
 
-// See ADR-1687 decision 1.
+// See ADR-1688 decision 1.
 /// <summary>
 /// Holds what one JWT validation reads from its <see cref="JwtValidationParameters"/> when it starts, which its checks,
 /// its decoding and its handlers take in place of reading the parameters again.

@@ -166,7 +166,7 @@ internal sealed class DefaultJwtValidator(
     )
     {
         // The requirements and the clock skew are read once, and the validation checks and applies only what it read,
-        // so a callback that changes the parameters during it changes nothing it checked. See ADR-1687 decision 1.
+        // so a callback that changes the parameters during it changes nothing it checked. See ADR-1688 decision 1.
         var snapshot = JwtValidationSnapshot.Capture(parameters);
         var parameterFailure = CheckClockSkew(snapshot.ClockSkew, snapshot.Requirements)
             ?? CheckMaximums(snapshot.Requirements)

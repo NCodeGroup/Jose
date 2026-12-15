@@ -75,7 +75,7 @@ partial class JoseSerializer
 
         // RFC 7516 §4.1.3: 'zip' names the compression the payload carries and may occur only in the protected header,
         // so the serializer writes it from CompressionAlgorithm alone and refuses a caller's 'zip' before anything is
-        // encrypted. See ADR-1687 decision 2.
+        // encrypted. See ADR-1688 decision 2.
         ThrowIfCallerNamesZip(encryptionOptions);
 
         switch (encryptionOptions.Format)

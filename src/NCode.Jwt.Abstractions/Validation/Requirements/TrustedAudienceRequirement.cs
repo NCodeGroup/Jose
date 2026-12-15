@@ -18,15 +18,33 @@ public sealed record TrustedAudienceRequirement : IJwtValidationRequirement
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="TrustedAudienceRequirement"/> record with the audiences the caller
-    /// trusts, which it copies once into <see cref="TrustedAudiences"/>.
+    /// trusts, which it reads once into a copy that it checks and keeps as <see cref="TrustedAudiences"/>.
     /// </summary>
     /// <param name="trustedAudiences">The audiences the caller trusts, its own identifier included.</param>
     /// <exception cref="ArgumentNullException"><paramref name="trustedAudiences"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="trustedAudiences"/> is empty or holds a
+    /// <see langword="null"/> or empty audience.</exception>
     public TrustedAudienceRequirement(IReadOnlyCollection<string> trustedAudiences)
     {
         ArgumentNullException.ThrowIfNull(trustedAudiences);
 
-        TrustedAudiences = trustedAudiences.ToFrozenSet(StringComparer.Ordinal);
+        // See ADR-1682 decision 1: one read of the caller's collection is checked and kept, so a collection that
+        // changes between two reads can't leave the requirement empty or holding a null or empty audience.
+        string[] audiences = [.. trustedAudiences];
+        if (audiences.Length == 0)
+        {
+            throw new ArgumentException("No trusted audience is given.", nameof(trustedAudiences));
+        }
+
+        if (audiences.Any(string.IsNullOrEmpty))
+        {
+            throw new ArgumentException(
+                "A trusted audience is null or empty.",
+                nameof(trustedAudiences)
+            );
+        }
+
+        TrustedAudiences = audiences.ToFrozenSet(StringComparer.Ordinal);
     }
 
     /// <summary>

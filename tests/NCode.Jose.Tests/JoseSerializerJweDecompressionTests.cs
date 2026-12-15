@@ -3,6 +3,7 @@
 
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Exceptions;
@@ -20,6 +21,41 @@ namespace NCode.Jose.Tests;
 public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
 {
     private const int MaxDecompressedSizeBytes = 4096;
+
+    /// <summary>
+    /// Builds a compact JWE by hand, encrypted with <c>dir</c> and <c>A128GCM</c> under a protected header that names
+    /// <c>DEF</c>, whose plaintext is the payload's own bytes, so the recipient inflates bytes that were never
+    /// compressed. The serializer refuses to write such a token: it writes <c>zip</c> only when it compresses.
+    /// </summary>
+    /// <param name="keyBytes">The 16 bytes of the content key, which the recipient's symmetric key holds.</param>
+    /// <param name="payload">The payload, encrypted as it is.</param>
+    /// <returns>The compact JWE.</returns>
+    private static string EncryptUncompressedUnderDeflateHeader(byte[] keyBytes, string payload)
+    {
+        var headerJson = """{"alg":"dir","enc":"A128GCM","zip":"DEF"}"""u8;
+        var header = BinaryTextEncoding.EncodeToString(
+            headerJson,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var associatedData = SecureEncoding.ASCII.GetBytes(header);
+        var plainText = SecureEncoding.UTF8.GetBytes(payload);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var cipherText = new byte[plainText.Length];
+        var tag = new byte[16];
+        using var aesGcm = new AesGcm(keyBytes, tag.Length);
+        aesGcm.Encrypt(nonce, plainText, cipherText, tag, associatedData);
+
+        var encodedNonce = BinaryTextEncoding.EncodeToString(
+            nonce,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var encodedCipherText = BinaryTextEncoding.EncodeToString(
+            cipherText,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var encodedTag = BinaryTextEncoding.EncodeToString(tag, BinaryTextFormat.Base64UrlStrict);
+        return $"{header}..{encodedNonce}.{encodedCipherText}.{encodedTag}";
+    }
 
     private ServiceProvider ServiceProvider { get; }
 
@@ -48,11 +84,23 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
 
     #region Scaffolding
 
+    /// <summary>
+    /// Creates a symmetric key of 16 random bytes.
+    /// </summary>
+    /// <returns>The key.</returns>
     private SecretKey CreateSymmetricKey()
     {
-        var bytes = RandomNumberGenerator.GetBytes(16);
-        return SecretKeyFactory.CreateSymmetric(new KeyMetadata { KeyId = "sym" }, bytes);
+        var keyBytes = RandomNumberGenerator.GetBytes(16);
+        return CreateSymmetricKey(keyBytes);
     }
+
+    /// <summary>
+    /// Creates a symmetric key of the given bytes.
+    /// </summary>
+    /// <param name="keyBytes">The bytes of the key.</param>
+    /// <returns>The key.</returns>
+    private SecretKey CreateSymmetricKey(byte[] keyBytes) =>
+        SecretKeyFactory.CreateSymmetric(new KeyMetadata { KeyId = "sym" }, keyBytes);
 
     // The key itself is the content key ("dir") for A128GCM, so each test needs only one symmetric key.
     private JoseEncryptionCredentials CreateCredentials(
@@ -95,28 +143,6 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
         );
         var credentials = CreateCredentials(secretKey, deflate);
         var options = new JoseEncryptionOptions(credentials) { Format = format };
-        return JoseSerializer.CreateEncoder(options).EncodeAsync(payload, cancellationToken);
-    }
-
-    // Encrypts the payload as it is, under a protected header that names DEF, so the decrypted plaintext is the payload's
-    // own bytes and the recipient inflates them.
-    private ValueTask<string> EncryptUncompressedUnderDeflateHeaderAsync(
-        SecretKey secretKey,
-        string payload,
-        CancellationToken cancellationToken
-    )
-    {
-        var credentials = CreateCredentials(secretKey, null);
-        var options = new JoseEncryptionOptions(credentials)
-        {
-            ProtectedHeaders =
-            [
-                new KeyValuePair<string, object>(
-                    JoseClaimNames.Header.Zip,
-                    AlgorithmCodes.Compression.Deflate
-                ),
-            ],
-        };
         return JoseSerializer.CreateEncoder(options).EncodeAsync(payload, cancellationToken);
     }
 
@@ -185,14 +211,11 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
     [Fact]
     public async Task DecodeAsync_WhenCompressedDataIsNotValid_ThrowsJoseDecompressionException()
     {
-        var secretKey = CreateSymmetricKey();
+        var keyBytes = RandomNumberGenerator.GetBytes(16);
         // U+0007 is the byte 0x07, which sets BFINAL and the reserved block type 11 (RFC 1951 section 3.2.3), which every
         // inflater refuses.
-        var token = await EncryptUncompressedUnderDeflateHeaderAsync(
-            secretKey,
-            "\u0007",
-            CancellationToken.None
-        );
+        var token = EncryptUncompressedUnderDeflateHeader(keyBytes, "\u0007");
+        var secretKey = CreateSymmetricKey(keyBytes);
 
         var exception = await Assert.ThrowsAsync<JoseDecompressionException>(async () =>
             await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None)

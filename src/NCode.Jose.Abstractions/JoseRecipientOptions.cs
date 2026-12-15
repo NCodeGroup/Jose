@@ -36,7 +36,8 @@ public sealed class JoseRecipientOptions(JoseKeyManagementCredentials keyManagem
 
     /// <summary>
     /// Gets any additional members to include in this recipient's header. The default value is <c>null</c>. The
-    /// collection is copied when it is set.
+    /// collection is copied when it is set. No member may be named <c>zip</c>, which the serializer writes from
+    /// <see cref="JoseEncryptionOptions.CompressionAlgorithm"/> alone.
     /// </summary>
     public IEnumerable<KeyValuePair<string, object>>? Headers
     {

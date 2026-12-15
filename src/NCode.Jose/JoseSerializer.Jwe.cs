@@ -73,6 +73,11 @@ partial class JoseSerializer
         if (encryptionOptions.Recipients.Count == 0)
             throw new JoseException("At least one recipient is required to encode a JWE token.");
 
+        // RFC 7516 §4.1.3: 'zip' names the compression the payload carries and may occur only in the protected header,
+        // so the serializer writes it from CompressionAlgorithm alone and refuses a caller's 'zip' before anything is
+        // encrypted. See ADR-1688 decision 2.
+        ThrowIfCallerNamesZip(encryptionOptions);
+
         switch (encryptionOptions.Format)
         {
             case JoseSerializationFormat.Compact:
@@ -89,6 +94,47 @@ partial class JoseSerializer
                     $"The '{encryptionOptions.Format}' serialization format is not supported for JWE tokens."
                 );
         }
+    }
+
+    /// <summary>
+    /// Refuses a JWE whose protected header, shared unprotected header or a recipient's header, as the caller gives
+    /// them, names <c>zip</c>, which the serializer writes from
+    /// <see cref="JoseEncryptionOptions.CompressionAlgorithm"/> alone.
+    /// </summary>
+    /// <param name="encryptionOptions">The options of the JWE to encode.</param>
+    /// <exception cref="JoseException">A header the caller gives names <c>zip</c>.</exception>
+    private static void ThrowIfCallerNamesZip(JoseEncryptionOptions encryptionOptions)
+    {
+        var namesZip =
+            NamesZip(encryptionOptions.ProtectedHeaders)
+            || NamesZip(encryptionOptions.SharedUnprotectedHeaders);
+        foreach (var recipient in encryptionOptions.Recipients)
+            namesZip |= NamesZip(recipient.Headers);
+
+        if (namesZip)
+            throw new JoseException(
+                "The JWE would name 'zip' in a header the caller gives; the serializer writes 'zip' from CompressionAlgorithm alone."
+            );
+    }
+
+    /// <summary>
+    /// Tells whether a header names <c>zip</c>.
+    /// </summary>
+    /// <param name="header">The header, or <see langword="null"/> when there is none.</param>
+    /// <returns><see langword="true"/> when <paramref name="header"/> has a member named <c>zip</c>; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool NamesZip(IEnumerable<KeyValuePair<string, object>>? header)
+    {
+        if (header is null)
+            return false;
+
+        foreach (var (name, _) in header)
+        {
+            if (string.Equals(name, JoseClaimNames.Header.Zip, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     private void EncodeCompactJwe(

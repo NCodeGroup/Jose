@@ -65,7 +65,8 @@ public sealed class JoseEncryptionOptions
 
     /// <summary>
     /// Gets the optional shared <see cref="CompressionAlgorithm"/> (<c>zip</c>) applied to the payload before
-    /// encryption. The default value is <c>null</c> (no compression).
+    /// encryption. The default value is <c>null</c> (no compression). The serializer writes <c>zip</c> from this
+    /// algorithm alone, and refuses to encode a JWE whose headers, as the caller gives them, name <c>zip</c>.
     /// </summary>
     public CompressionAlgorithm? CompressionAlgorithm { get; init; }
 
@@ -78,7 +79,8 @@ public sealed class JoseEncryptionOptions
     /// <summary>
     /// Gets any additional members to include in the shared JOSE Protected Header (the integrity-protected header
     /// shared by all recipients). For the compact serialization, the single recipient's key-management headers are
-    /// folded into this header. The default value is <c>null</c>. The collection is copied when it is set.
+    /// folded into this header. The default value is <c>null</c>. The collection is copied when it is set. No member
+    /// may be named <c>zip</c>, which the serializer writes from <see cref="CompressionAlgorithm"/> alone.
     /// </summary>
     public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders
     {
@@ -89,7 +91,8 @@ public sealed class JoseEncryptionOptions
     /// <summary>
     /// Gets any additional members to include in the shared JWE Shared Unprotected Header (the <c>unprotected</c>
     /// member shared by all recipients but not integrity protected). This is only valid for the JSON serialization. The
-    /// default value is <c>null</c>. The collection is copied when it is set.
+    /// default value is <c>null</c>. The collection is copied when it is set. No member may be named <c>zip</c>, which
+    /// may occur only in the protected header.
     /// </summary>
     public IEnumerable<KeyValuePair<string, object>>? SharedUnprotectedHeaders
     {

@@ -977,7 +977,55 @@ public class JoseSerializerJsonTests : BaseTests
         );
 
         Assert.Equal(
-            "The JWE would name 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            "The JWE would name 'zip' in a header the caller gives; the serializer writes 'zip' from CompressionAlgorithm alone.",
+            exception.Message
+        );
+    }
+
+    /// <summary>
+    /// A <c>zip</c> in a header the caller gives for the protected header, which the compact serialization also folds
+    /// the recipient's header into, is refused in every serialization, with or without a compression algorithm: the
+    /// serializer writes <c>zip</c> from the compression algorithm alone, so a token never claims a compression its
+    /// payload lacks.
+    /// </summary>
+    [Theory]
+    [InlineData(JoseSerializationFormat.Compact, false, false)]
+    [InlineData(JoseSerializationFormat.Compact, true, false)]
+    [InlineData(JoseSerializationFormat.Compact, false, true)]
+    [InlineData(JoseSerializationFormat.Flattened, false, false)]
+    [InlineData(JoseSerializationFormat.General, false, true)]
+    public async Task EncodeJwe_WhenTheCallersProtectedHeaderNamesZip_ThrowsJoseException(
+        JoseSerializationFormat format,
+        bool inRecipient,
+        bool compresses
+    )
+    {
+        var header = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate,
+        };
+        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        {
+            Headers = inRecipient ? header : null,
+        };
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = format,
+            CompressionAlgorithm = compresses
+                ? GetCompressionAlgorithm(AlgorithmCodes.Compression.Deflate)
+                : null,
+            ProtectedHeaders = inRecipient ? null : header,
+            Recipients = [recipient],
+        };
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.CreateEncoder(options).EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The JWE would name 'zip' in a header the caller gives; the serializer writes 'zip' from CompressionAlgorithm alone.",
             exception.Message
         );
     }

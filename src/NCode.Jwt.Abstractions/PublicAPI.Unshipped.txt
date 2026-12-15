@@ -161,7 +161,7 @@ NCode.Jwt.Profiles.IJwtStatusListTokenReader
 NCode.Jwt.Profiles.IJwtStatusListTokenReader.ReadAsync(string! token, string! uri, NCode.Jwt.Validation.JwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
 NCode.Jwt.Profiles.IntrospectionResponseBuilder
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
-NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+override NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?

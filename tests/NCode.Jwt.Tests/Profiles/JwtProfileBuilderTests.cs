@@ -61,6 +61,20 @@ public sealed class JwtProfileBuilderTests
                 ExtraSignatureHeaderClaims = HeaderClaims,
                 StatusListReference = Reference,
             },
+            "IntrospectionResponse" => new IntrospectionResponseBuilder(
+                credentials,
+                Issuer,
+                Audience,
+                UtcNow,
+                new Dictionary<string, object>(StringComparer.Ordinal) { ["active"] = true }
+            )
+            {
+                ExtraPayloadClaims = claims,
+                AddKeyIdHeader = false,
+                IncludeCertificateChain = true,
+                ExtraSignatureHeaderClaims = HeaderClaims,
+                StatusListReference = Reference,
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, null),
         };
 
@@ -69,6 +83,7 @@ public sealed class JwtProfileBuilderTests
     [Theory]
     [InlineData("AccessToken")]
     [InlineData("ClientAssertion")]
+    [InlineData("IntrospectionResponse")]
     public async Task Build_WhenTheSettingsOfTheBaseAreSet_PassesThemOn(string profile)
     {
         await using var provider = ValidationContexts.CreateProvider();
@@ -90,6 +105,7 @@ public sealed class JwtProfileBuilderTests
     [Theory]
     [InlineData("AccessToken")]
     [InlineData("ClientAssertion")]
+    [InlineData("IntrospectionResponse")]
     public async Task Build_WhenAStatusIsSetAndTheClaimsHoldOne_ThrowsInvalidOperationException(
         string profile
     )

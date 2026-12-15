@@ -18,7 +18,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1643 decision 6.
 [PublicAPI]
-public sealed class IntrospectionResponseBuilder
+public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// The name of the member that states whether the token is active (<c>RFC 7662</c> §2.2).
@@ -128,7 +128,10 @@ public sealed class IntrospectionResponseBuilder
     /// <exception cref="InvalidOperationException">
     /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits.
     /// </exception>
-    public JwtEncodingParameters Build()
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
+    /// </exception>
+    public override JwtEncodingParameters Build()
     {
         var claims = TokenProfileClaims.CopyExtraClaims(
             ExtraPayloadClaims,
@@ -143,11 +146,17 @@ public sealed class IntrospectionResponseBuilder
 
         claims[JoseClaimNames.Payload.TokenIntrospection] = tokenIntrospection;
 
+        ThrowIfStatusClaimIsHeld(claims);
+
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.TokenIntrospectionJwt,
             EnsureTokenLifetime = false,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
             Audience = Audience,

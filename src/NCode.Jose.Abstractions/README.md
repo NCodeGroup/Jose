@@ -57,6 +57,9 @@ checking, so a certificate the sender supplied never makes the build fetch an ad
 It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the JWT `x5c` resolver build
 their chains through it, and a key resolver of your own can too.
 
+A signer writes such a chain with `JoseSignatureOptions.IncludeCertificateChain`: the JOSE serializer puts the signing
+key's certificate and its issuers' certificates in the signature's protected `x5c`.
+
 ## Related Packages
 
 - `NCode.Jose` is the implementation.
@@ -79,5 +82,7 @@ their chains through it, and a key resolver of your own can too.
   signing and content-key unwrapping are asynchronous from the algorithm to every caller.
 - [ADR-1668](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md):
   one type builds every x5c and x5chain to the caller's own trust anchors and states the rule their policy obeys.
+- [ADR-1681](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1681-the-jose-serializer-writes-a-jwss-x5c-from-its-signing-keys-certificates-when-the-signatures-options-ask.md):
+  the JOSE serializer writes a JWS's x5c from its signing key's certificates when the signature's options ask.
 - NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
   ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).

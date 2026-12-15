@@ -20,11 +20,13 @@ public sealed class SdJwtTokenStatusTests : BaseTests
     private const string Issuer = "https://issuer.example";
     private const string StatusListUri = "https://issuer.example/statuslists/1";
 
-    private static string CreateClaimsJson(long index) => $$"""
+    /// <summary>
+    /// The claims of the credentials the tests issue, which hold no <c>status</c> claim: the issuance options write it.
+    /// </summary>
+    private const string ClaimsJson = $$"""
         {
           "iss": "{{Issuer}}",
-          "given_name": "John",
-          "status": { "status_list": { "idx": {{index}}, "uri": "{{StatusListUri}}" } }
+          "given_name": "John"
         }
         """;
 
@@ -84,7 +86,8 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             new SdJwtIssuanceOptions
             {
                 SigningCredentials = Host.IssuerCredentials,
-                Claims = JsonElement.Parse(CreateClaimsJson(index)),
+                Claims = JsonElement.Parse(ClaimsJson),
+                StatusListReference = new StatusListReference(index, StatusListUri),
             },
             cancellationToken
         );

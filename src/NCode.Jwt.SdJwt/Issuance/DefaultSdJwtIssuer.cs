@@ -4,7 +4,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
-using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
@@ -153,6 +152,16 @@ internal class DefaultSdJwtIssuer(
                 nameof(options)
             );
 
+        if (
+            options.IncludeCertificateChain
+            && signingCredentials.SecretKey
+                is not AsymmetricSecretKey { CertificateRawData: not null }
+        )
+            throw new ArgumentException(
+                "The certificate chain needs a signing key that carries its certificate.",
+                nameof(options)
+            );
+
         if (!DigestAlgorithmCatalog.TryGet(options.DigestAlgorithm, out var algorithm))
             throw new ArgumentException(
                 $"The digest algorithm '{options.DigestAlgorithm}' is not registered.",
@@ -179,6 +188,13 @@ internal class DefaultSdJwtIssuer(
                     nameof(options)
                 );
         }
+
+        var statusListReference = options.StatusListReference;
+        if (statusListReference is not null && claims.ContainsKey(JoseClaimNames.Payload.Status))
+            throw new ArgumentException(
+                "The status claim is set from StatusListReference or from Claims, not both.",
+                nameof(options)
+            );
 
         var walk = new IssuanceWalk(
             algorithm,
@@ -209,13 +225,14 @@ internal class DefaultSdJwtIssuer(
             };
         }
 
-        var protectedHeaders = options.IncludeCertificateChain
-            ? CreateCertificateChainHeader(signingCredentials.SecretKey, nameof(options))
-            : null;
+        if (statusListReference is not null)
+            claims[JoseClaimNames.Payload.Status] = statusListReference.ToStatusClaim();
+
+        // The JOSE serializer writes x5c from the signing key's certificates (ADR-1681).
         var signature = new JoseSignatureOptions(signingCredentials)
         {
             TokenType = options.Profile?.TokenType ?? JoseTokenTypes.Jwt,
-            ProtectedHeaders = protectedHeaders,
+            IncludeCertificateChain = options.IncludeCertificateChain,
         };
         var signingOptions = new JoseSigningOptions(signature);
         var encoder = JoseSerializer.CreateEncoder(signingOptions);
@@ -224,47 +241,6 @@ internal class DefaultSdJwtIssuer(
             .ConfigureAwait(false);
 
         return new SelectiveDisclosureJwt(issuerSignedJwt, walk.Disclosures, keyBindingJwt: null);
-    }
-
-    /// <summary>
-    /// Creates the <c>x5c</c> header parameter of the issuer-signed JWT from the signing key's certificates.
-    /// </summary>
-    /// <param name="secretKey">The signing key, which must carry its certificate.</param>
-    /// <param name="paramName">The name of the argument that carries the options.</param>
-    /// <returns>The header parameters: <c>x5c</c> as an array of base64 DER certificates.</returns>
-    /// <exception cref="ArgumentException">The key carries no certificate.</exception>
-    private static Dictionary<string, object> CreateCertificateChainHeader(
-        SecretKey secretKey,
-        string paramName
-    )
-    {
-        if (
-            secretKey
-            is not AsymmetricSecretKey { CertificateRawData: { } certificate } asymmetricKey
-        )
-            throw new ArgumentException(
-                "The certificate chain needs a signing key that carries its certificate.",
-                paramName
-            );
-
-        // The end-entity certificate comes first, then the certificates of its issuers, each as base64 DER
-        // (RFC 7515 §4.1.6). See ADR-1652 decision 3.
-        var issuerCertificates = asymmetricKey.IssuerCertificatesRawData;
-        var chain = new string[1 + issuerCertificates.Count];
-        chain[0] = BinaryTextEncoding.EncodeToString(certificate.Span, BinaryTextFormat.Base64);
-        for (var index = 0; index < issuerCertificates.Count; index++)
-        {
-            var issuerCertificate = issuerCertificates[index];
-            chain[index + 1] = BinaryTextEncoding.EncodeToString(
-                issuerCertificate.Span,
-                BinaryTextFormat.Base64
-            );
-        }
-
-        return new Dictionary<string, object>(StringComparer.Ordinal)
-        {
-            [JoseClaimNames.Header.X5c] = chain,
-        };
     }
 
     // The key type's own private members count too, not only the standard private names, so the key is read under
@@ -325,6 +301,15 @@ internal class DefaultSdJwtIssuer(
                     nameof(options)
                 );
             }
+
+            if (
+                options.StatusListReference is not null
+                && string.Equals(claimName, JoseClaimNames.Payload.Status, StringComparison.Ordinal)
+            )
+                throw new ArgumentException(
+                    $"The disclosable path '{path}' names the status claim, which StatusListReference writes to the issuer-signed payload.",
+                    nameof(options)
+                );
         }
 
         return disclosablePaths;

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.StatusLists;
@@ -48,4 +49,20 @@ public sealed class StatusListReference
     /// Gets the URI of the status list token: the <c>uri</c> member (draft 21 §6.2).
     /// </summary>
     public string Uri { get; }
+
+    /// <summary>
+    /// Creates the value of the <c>status</c> claim that carries this reference in a JSON token, such as a JWT or the
+    /// issuer-signed JWT of an SD-JWT: an object whose <c>status_list</c> member holds the <c>idx</c> and the
+    /// <c>uri</c> (draft-ietf-oauth-status-list-21 §6.2).
+    /// </summary>
+    /// <returns>A new object on each call, which the caller adds to one payload.</returns>
+    public JsonObject ToStatusClaim() =>
+        new()
+        {
+            [StatusListMemberNames.StatusList] = new JsonObject
+            {
+                [StatusListMemberNames.Idx] = Index,
+                [StatusListMemberNames.Uri] = Uri,
+            },
+        };
 }

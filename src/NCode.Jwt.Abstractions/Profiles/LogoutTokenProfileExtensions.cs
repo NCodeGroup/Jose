@@ -131,7 +131,10 @@ public static class LogoutTokenProfileExtensions
         if (options.TrustedAudiences is { } givenAudiences)
             options.TrustedAudiences = [.. givenAudiences];
 
-        if (options.TrustedAudiences is { } audiences && audiences.Any(string.IsNullOrEmpty))
+        if (
+            options.TrustedAudiences is { } audiences
+            && TokenProfileArguments.ContainsNullOrEmpty(audiences)
+        )
             throw new ArgumentException(
                 "A trusted audience is null or empty.",
                 nameof(configureOptions)

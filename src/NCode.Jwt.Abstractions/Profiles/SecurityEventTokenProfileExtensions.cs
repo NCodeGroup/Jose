@@ -121,7 +121,10 @@ public static class SecurityEventTokenProfileExtensions
         if (options.RequiredEventTypes is { } givenEventTypes)
             options.RequiredEventTypes = [.. givenEventTypes];
 
-        if (options.RequiredEventTypes is { } eventTypes && eventTypes.Any(string.IsNullOrEmpty))
+        if (
+            options.RequiredEventTypes is { } eventTypes
+            && TokenProfileArguments.ContainsNullOrEmpty(eventTypes)
+        )
             throw new ArgumentException(
                 "A required event type is null or empty.",
                 nameof(configureOptions)

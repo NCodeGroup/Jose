@@ -130,6 +130,8 @@ internal partial class JoseSerializer(
     /// <exception cref="InvalidOperationException"><paramref name="items"/> holds no item.</exception>
     private static T GetFirst<T>(IReadOnlyCollection<T> items)
     {
+        // The loop returns on its first pass on purpose: it reads only the first item, with no LINQ call and no
+        // enumerator kept past the call.
         foreach (var item in items)
         {
             return item;
@@ -147,6 +149,8 @@ internal partial class JoseSerializer(
     private static T? GetFirstOrDefault<T>(IReadOnlyCollection<T> items)
         where T : class
     {
+        // The loop returns on its first pass on purpose: it reads only the first item, with no LINQ call and no
+        // enumerator kept past the call.
         foreach (var item in items)
         {
             return item;

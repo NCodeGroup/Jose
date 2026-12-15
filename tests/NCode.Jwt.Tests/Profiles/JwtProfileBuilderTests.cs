@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Immutable;
+using System.Collections.ObjectModel;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
@@ -300,7 +300,7 @@ public sealed class JwtProfileBuilderTests
 
         headerClaims["jku"] = "https://keys.example";
 
-        var kept = Assert.IsType<ImmutableDictionary<string, object>>(
+        var kept = Assert.IsType<ReadOnlyDictionary<string, object>>(
             builder.ExtraSignatureHeaderClaims
         );
         var keptName = Assert.Single(kept.Keys);

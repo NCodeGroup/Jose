@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
@@ -41,14 +40,17 @@ public abstract class JwtProfileBuilder
     /// <summary>
     /// Gets other parameters of the signature header, such as <c>x5t#S256</c>, or <see langword="null"/> (the default)
     /// for none, as <see cref="JwtEncodingParameters.ExtraSignatureHeaderClaims"/> takes them: the encoder's own
-    /// <c>typ</c>, <c>alg</c>, <c>kid</c> and <c>x5c</c> replace one of the same name. The builder copies them when
-    /// they are set, so a later change to the caller's dictionary doesn't reach the token.
+    /// <c>typ</c>, <c>alg</c>, <c>kid</c> and <c>x5c</c> replace one of the same name. The builder copies them, in their
+    /// order, when they are set, so a later change to the caller's dictionary doesn't reach the token.
     /// </summary>
-    // See ADR-1683 decision 2.
+    // See ADR-1686 decision 2.
     public IReadOnlyDictionary<string, object>? ExtraSignatureHeaderClaims
     {
         get;
-        init { field = value?.ToImmutableDictionary(); }
+        init =>
+            field = value is null
+                ? null
+                : new Dictionary<string, object>(value, StringComparer.Ordinal).AsReadOnly();
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Jose.Discovery.Caching;
 using NCode.Jose.Discovery.StatusLists;
 using NCode.Jose.Discovery.Transport;
 using NCode.Jose.StatusLists;
@@ -8,9 +9,9 @@ using NCode.Jose.StatusLists;
 namespace NCode.Jose.Discovery.Tests.StatusLists;
 
 /// <summary>
-/// Provides unit tests for the <see cref="CachedStatusListToken"/> class.
+/// Provides unit tests for the <see cref="StatusListTokenCopy"/> class.
 /// </summary>
-public class CachedStatusListTokenTests
+public class StatusListTokenCopyTests
 {
     /// <summary>
     /// The instant the tests fetch the token.
@@ -29,7 +30,7 @@ public class CachedStatusListTokenTests
     /// <param name="options">The options that bound the copy, or <see langword="null"/> for the defaults.</param>
     /// <param name="etag">The entity tag of the answer, or <see langword="null"/> for none.</param>
     /// <returns>The cached copy.</returns>
-    private static CachedStatusListToken Create(
+    private static CachedDocument<ReadOnlyMemory<byte>> Create(
         string payloadJson,
         StatusListTokenResolverOptions? options = null,
         string? etag = null
@@ -37,7 +38,7 @@ public class CachedStatusListTokenTests
     {
         var token = StatusListTestTokens.Jwt(payloadJson);
         var fetched = new FetchedContent<ReadOnlyMemory<byte>>(false, token, HttpLifetime, etag);
-        return CachedStatusListToken.Create(
+        return StatusListTokenCopy.Create(
             fetched,
             StatusListToken.JwtMediaType,
             Now,

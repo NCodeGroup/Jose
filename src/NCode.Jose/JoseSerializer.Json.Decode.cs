@@ -78,10 +78,9 @@ partial class JoseSerializer
     /// array.
     /// </summary>
     /// <param name="root">The JWS in the JSON serialization.</param>
-    /// <returns>The merged header, in which a member of the unprotected header replaces a member of the same name in
-    /// the protected header.</returns>
-    /// <exception cref="JoseException">The first element of the <c>signatures</c> member is not a JSON
-    /// object.</exception>
+    /// <returns>The merged header.</returns>
+    /// <exception cref="JoseException">The first element of the <c>signatures</c> member is not a JSON object, or the
+    /// two headers name the same parameter.</exception>
     private static JsonElement ComputeJwsHeader(JsonElement root)
     {
         var signature = root;
@@ -123,10 +122,9 @@ partial class JoseSerializer
     /// header and the unprotected header of its first recipient, in that order.
     /// </summary>
     /// <param name="root">The JWE in the JSON serialization.</param>
-    /// <returns>The merged header, in which a member of a later header replaces a member of the same name in an earlier
-    /// one.</returns>
-    /// <exception cref="JoseException">The first element of the <c>recipients</c> member is not a JSON
-    /// object.</exception>
+    /// <returns>The merged header.</returns>
+    /// <exception cref="JoseException">The first element of the <c>recipients</c> member is not a JSON object, or two
+    /// of the headers name the same parameter.</exception>
     private static JsonElement ComputeJweHeader(JsonElement root)
     {
         var encodedProtected = root.TryGetPropertyValue<string>(
@@ -308,6 +306,14 @@ partial class JoseSerializer
             );
     }
 
+    /// <summary>
+    /// Merges the headers of a JWS signature or a JWE recipient in the JSON serialization into one, and refuses a
+    /// parameter that two of them name, since their names must be disjoint (RFC 7515 §7.2.1 and RFC 7516 §7.2.1).
+    /// </summary>
+    /// <param name="sources">The headers, such as the protected header and an unprotected one; one that is not a JSON
+    /// object is skipped.</param>
+    /// <returns>The merged header.</returns>
+    /// <exception cref="JoseException">Two of the headers name the same parameter.</exception>
     private static JsonElement MergeHeaders(params JsonElement[] sources)
     {
         var merged = new JsonObject();
@@ -316,6 +322,13 @@ partial class JoseSerializer
         {
             if (source.ValueKind != JsonValueKind.Object)
                 continue;
+
+            // Only the earlier headers are checked, so a name one header repeats is read as before: the last one wins.
+            foreach (var property in source.EnumerateObject())
+            {
+                if (merged.ContainsKey(property.Name))
+                    throw CreateSharedHeaderNameException(property.Name);
+            }
 
             foreach (var property in source.EnumerateObject())
             {

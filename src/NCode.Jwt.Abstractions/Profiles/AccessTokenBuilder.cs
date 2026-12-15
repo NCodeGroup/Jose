@@ -16,7 +16,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1643 decision 6.
 [PublicAPI]
-public sealed class AccessTokenBuilder
+public sealed class AccessTokenBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Gets the names of the claims that this builder writes or has a property for, which
@@ -194,10 +194,11 @@ public sealed class AccessTokenBuilder
     /// </summary>
     /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="Scopes"/> holds an empty scope or one with a space, or <see cref="ExtraPayloadClaims"/> holds a
-    /// claim that this builder writes or has a property for.
+    /// <see cref="Scopes"/> holds an empty scope or one with a space, <see cref="ExtraPayloadClaims"/> holds a claim
+    /// that this builder writes or has a property for, or <see cref="JwtProfileBuilder.StatusListReference"/> is set
+    /// and the claims hold a <c>status</c> claim.
     /// </exception>
-    public JwtEncodingParameters Build()
+    public override JwtEncodingParameters Build()
     {
         var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
@@ -207,10 +208,16 @@ public sealed class AccessTokenBuilder
         claims[JoseClaimNames.Payload.ClientId] = ClientId;
         claims[JoseClaimNames.Payload.Jti] = TokenId;
 
+        ThrowIfStatusClaimIsHeld(claims);
+
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.AccessTokenJwt,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
             Audience = Audience,

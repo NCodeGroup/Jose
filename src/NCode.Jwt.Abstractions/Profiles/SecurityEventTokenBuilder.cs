@@ -19,7 +19,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1641 decision 1 and ADR-1643 decision 6.
 [PublicAPI]
-public sealed class SecurityEventTokenBuilder
+public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Gets the names of the claims that this builder writes, which <see cref="ExtraPayloadClaims"/> must not hold.
@@ -200,10 +200,11 @@ public sealed class SecurityEventTokenBuilder
     /// <exception cref="InvalidOperationException">
     /// <see cref="Subject"/> or <see cref="TransactionId"/> is empty, <see cref="SubjectIdentifier"/> has no non-empty
     /// string <c>format</c> member, <see cref="Expires"/> is not after <see cref="IssuedAt"/>,
-    /// <see cref="TokenId"/> is empty, or <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or
-    /// prohibits.
+    /// <see cref="TokenId"/> is empty, <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or
+    /// prohibits, or <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c>
+    /// claim.
     /// </exception>
-    public JwtEncodingParameters Build()
+    public override JwtEncodingParameters Build()
     {
         var subjectIdentifier = CopySubjectIdentifier();
         ThrowIfInvalid(subjectIdentifier);
@@ -231,11 +232,17 @@ public sealed class SecurityEventTokenBuilder
         if (TimeOfEvent is { } timeOfEvent)
             claims[JoseClaimNames.Payload.Toe] = timeOfEvent.ToUnixTimeSeconds();
 
+        ThrowIfStatusClaimIsHeld(claims);
+
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.SecurityEventJwt,
             EnsureTokenLifetime = false,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
             Audience = Audience,

@@ -1624,6 +1624,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-jwtprofilebuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "JwtProfileBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public abstract class JwtProfileBuilder"
+      ],
+      "summary": "The base of every token profile's builder. It takes what the JWT encoder writes beside a profile's type and claims: the signature header's `kid`, `x5c` and other parameters, and the token's `status` claim, which each builder's `Build` passes to the `JwtEncodingParameters` it returns.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-logouttokenbuilder",
       "group": "ncode-jwt-abstractions",
       "type": "LogoutTokenBuilder",

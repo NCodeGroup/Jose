@@ -287,6 +287,7 @@ public class JoseSerializerJsonTests : BaseTests
         var options = new JoseSigningOptions(
             new JoseSignatureOptions(credentials)
             {
+                AddKeyIdHeader = false,
                 UnprotectedHeaders = new Dictionary<string, object> { ["kid"] = "rsa-1" },
             }
         )
@@ -311,6 +312,65 @@ public class JoseSerializerJsonTests : BaseTests
         var header = parsed.Header;
         Assert.Equal(Payload, decoded);
         Assert.Equal("rsa-1", header.GetProperty("kid").GetString());
+    }
+
+    [Fact]
+    public async Task Parse_WhenTheUnprotectedHeaderNamesAProtectedParameter_ThrowsJoseException()
+    {
+        var options = new JoseSigningOptions(
+            new JoseSignatureOptions(RsaSigningCredentials("rsa-1"))
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = EditToken(token, static root =>
+            root[JoseClaimNames.Json.Header] = new JsonObject
+            {
+                [JoseClaimNames.Header.Alg] = AlgorithmCodes.DigitalSignature.HmacSha256,
+            }
+        );
+
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(tamperedToken));
+
+        Assert.Equal(
+            "The 'alg' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenALaterSignaturesHeadersShareAName_ThrowsJoseException()
+    {
+        var hmac = HmacSigningCredentials("hmac-1");
+        var options = new JoseSigningOptions
+        {
+            Format = JoseSerializationFormat.General,
+            Signatures =
+            [
+                new JoseSignatureOptions(RsaSigningCredentials("rsa-1")),
+                new JoseSignatureOptions(hmac),
+            ],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = EditToken(token, static root =>
+            Assert.IsType<JsonObject>(
+                Assert.IsType<JsonArray>(root[JoseClaimNames.Json.Signatures])[1]
+            )[JoseClaimNames.Json.Header] = new JsonObject { [JoseClaimNames.Header.Kid] = "rsa-1" }
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(tamperedToken, hmac.SecretKey, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The 'kid' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name.",
+            exception.Message
+        );
     }
 
     [Fact]
@@ -818,6 +878,41 @@ public class JoseSerializerJsonTests : BaseTests
         Assert.NotEqual(firstEncryptedKey, secondEncryptedKey);
     }
 
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public async Task EncodeJwe_WhenTwoHeadersShareAName_ThrowsJoseException(
+        bool inProtected,
+        bool inShared,
+        bool inRecipient
+    )
+    {
+        var header = new Dictionary<string, object> { ["foo"] = "bar" };
+        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        {
+            Headers = inRecipient ? header : null,
+        };
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            ProtectedHeaders = inProtected ? header : null,
+            SharedUnprotectedHeaders = inShared ? header : null,
+            Recipients = [recipient],
+        };
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.CreateEncoder(options).EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The 'foo' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name.",
+            exception.Message
+        );
+    }
+
     [Fact]
     public async Task EncodeJwe_WithSharedUnprotectedHeaderAndAad_RoundTrips()
     {
@@ -996,6 +1091,34 @@ public class JoseSerializerJsonTests : BaseTests
 
         Assert.Equal(
             "The JWE names 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Parse_WhenTheSharedUnprotectedHeaderNamesAProtectedParameter_ThrowsJoseException()
+    {
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            Recipients = [AesKwRecipient("aes-1")],
+        };
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+        var tamperedToken = EditToken(token, static root =>
+            root[JoseClaimNames.Json.Unprotected] = new JsonObject
+            {
+                [JoseClaimNames.Header.Enc] = AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+            }
+        );
+
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(tamperedToken));
+
+        Assert.Equal(
+            "The 'enc' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name.",
             exception.Message
         );
     }

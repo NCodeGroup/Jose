@@ -17,7 +17,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1641 decision 1 and ADR-1643 decision 6.
 [PublicAPI]
-public sealed class LogoutTokenBuilder
+public sealed class LogoutTokenBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Gets the lifetime of a token when <see cref="Lifetime"/> is not set.
@@ -140,10 +140,11 @@ public sealed class LogoutTokenBuilder
     /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// Neither <see cref="Subject"/> nor <see cref="SessionId"/> is set, one of them is empty, <see cref="Lifetime"/>
-    /// is not positive or runs past the largest time, <see cref="TokenId"/> is empty, or
-    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits.
+    /// is not positive or runs past the largest time, <see cref="TokenId"/> is empty,
+    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits, or
+    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public JwtEncodingParameters Build()
+    public override JwtEncodingParameters Build()
     {
         ThrowIfNoSubjectOrSession();
 
@@ -172,11 +173,17 @@ public sealed class LogoutTokenBuilder
         if (SessionId is not null)
             claims[JoseClaimNames.Payload.Sid] = SessionId;
 
+        ThrowIfStatusClaimIsHeld(claims);
+
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.LogoutJwt,
             EnsureTokenLifetime = false,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
             Audience = ClientId,

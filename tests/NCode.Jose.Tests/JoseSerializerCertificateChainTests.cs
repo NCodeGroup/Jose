@@ -184,6 +184,33 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     }
 
     [Fact]
+    public async Task EncodeAsync_WhenTheUnprotectedHeaderHoldsX5cBesideTheChain_ThrowsJoseException()
+    {
+        var signature = new JoseSignatureOptions(CreateCertificateCredentials())
+        {
+            IncludeCertificateChain = true,
+            UnprotectedHeaders = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Header.X5c] = new[] { "AAAA" },
+            },
+        };
+        var options = new JoseSigningOptions(signature)
+        {
+            Format = JoseSerializationFormat.Flattened,
+        };
+        var encoder = Serializer.CreateEncoder(options);
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await encoder.EncodeAsync("{}", CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The 'x5c' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name.",
+            exception.Message
+        );
+    }
+
+    [Fact]
     public async Task EncodeAsync_WhenTheChainIsIncludedInTheJsonSerialization_WritesItToTheSignaturesProtectedHeader()
     {
         var signature = new JoseSignatureOptions(CreateCertificateCredentials())

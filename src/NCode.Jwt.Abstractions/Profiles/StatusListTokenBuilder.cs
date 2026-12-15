@@ -18,7 +18,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1643 decision 6 and ADR-1650 decision 6.
 [PublicAPI]
-public sealed class StatusListTokenBuilder
+public sealed class StatusListTokenBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="StatusListTokenBuilder"/> class with the credentials and the claims
@@ -145,7 +145,7 @@ public sealed class StatusListTokenBuilder
     /// Builds the <see cref="JwtEncodingParameters"/> of the status list token.
     /// </summary>
     /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
-    public JwtEncodingParameters Build()
+    public override JwtEncodingParameters Build()
     {
         var lst = BinaryTextEncoding.EncodeToString(
             CompressedStatusList.Span,
@@ -173,6 +173,10 @@ public sealed class StatusListTokenBuilder
         {
             TokenType = JoseTokenTypes.StatusListJwt,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             Issuer = Issuer,
             IssuedAt = IssuedAt,
             Expires = Expires,

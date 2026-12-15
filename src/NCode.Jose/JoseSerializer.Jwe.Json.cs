@@ -140,6 +140,14 @@ partial class JoseSerializer
             out var plainText
         );
 
+        // RFC 7516 §7.2.1: the protected, the shared unprotected and each recipient's header must not share a name.
+        ThrowIfHeadersShareName(protectedHeader, encryptionOptions.SharedUnprotectedHeaders);
+        foreach (var recipientHeader in recipientHeaders)
+        {
+            ThrowIfHeadersShareName(protectedHeader, recipientHeader);
+            ThrowIfHeadersShareName(recipientHeader, encryptionOptions.SharedUnprotectedHeaders);
+        }
+
         using var protectedLease = EncodeJose(b64: true, protectedHeader, out var encodedProtected);
 
         using var aadInputLease = BuildJweAssociatedData(

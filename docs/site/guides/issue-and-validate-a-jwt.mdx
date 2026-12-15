@@ -61,6 +61,8 @@ A JWT access token or a JWT introspection response takes its requirements in one
 
 An ID token takes its requirements in one call too, as [Validate ID tokens](/guides/validate-id-tokens/) shows.
 
+Each profile's builder derives from `JwtProfileBuilder`, which takes what the encoder writes beside the profile's type and claims: `AddKeyIdHeader`, `IncludeCertificateChain` for the `x5c` of a key made from its certificate, `ExtraSignatureHeaderClaims` for the signature header's other parameters, and `StatusListReference` for the `status` claim, beside which `Build()` refuses a `status` among the builder's extra claims or parameters.
+
 A client assertion is created with one builder and validated with one call, as [Authenticate clients with JWT assertions](/guides/authenticate-clients-with-jwt-assertions/) shows.
 
 A security event token or a logout token is issued with one builder and validated with one call, as [Issue and validate security event tokens](/guides/issue-and-validate-security-event-tokens/) shows.

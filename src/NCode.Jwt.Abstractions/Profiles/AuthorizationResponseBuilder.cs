@@ -19,7 +19,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 [PublicAPI]
-public sealed class AuthorizationResponseBuilder
+public sealed class AuthorizationResponseBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Gets the lifetime of a response when <see cref="Lifetime"/> is not set.
@@ -147,18 +147,25 @@ public sealed class AuthorizationResponseBuilder
     /// </summary>
     /// <returns>The parameters that encode the response with <c>IJwtEncoder</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="Lifetime"/> is not positive or runs past the largest time.
+    /// <see cref="Lifetime"/> is not positive or runs past the largest time, or
+    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public JwtEncodingParameters Build()
+    public override JwtEncodingParameters Build()
     {
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "response");
         var claims = new Dictionary<string, object>(ResponseParameters, StringComparer.Ordinal);
+
+        ThrowIfStatusClaimIsHeld(claims);
 
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.Jwt,
             EnsureTokenLifetime = false,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
             Audience = ClientId,

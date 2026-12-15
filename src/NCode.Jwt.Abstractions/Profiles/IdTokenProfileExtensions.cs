@@ -105,8 +105,8 @@ public static class IdTokenProfileExtensions
     }
 
     /// <summary>
-    /// Creates the <see cref="ValidateIdTokenOptions"/>, applies <paramref name="configureOptions"/>, replaces each
-    /// collection it sets with a copy and checks the result.
+    /// Creates the <see cref="ValidateIdTokenOptions"/>, whose setters copy each collection, applies
+    /// <paramref name="configureOptions"/> and checks the result.
     /// </summary>
     /// <param name="configureOptions">The action that sets the optional values of the validation.</param>
     /// <returns>The configured options.</returns>
@@ -120,14 +120,6 @@ public static class IdTokenProfileExtensions
 
         var options = new ValidateIdTokenOptions();
         configureOptions(options);
-
-        // Each collection option is read once, into the copy that the checks below see and the requirements are
-        // built from, so a collection that changes between two reads can't reach a requirement unchecked.
-        if (options.AcceptedAcrValues is { } givenAcrValues)
-            options.AcceptedAcrValues = [.. givenAcrValues];
-
-        if (options.TrustedAudiences is { } givenAudiences)
-            options.TrustedAudiences = [.. givenAudiences];
 
         var error = options switch
         {

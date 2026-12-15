@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
@@ -49,6 +50,13 @@ public sealed class TenantHandler : JwtValidationHandler<TenantRequirement>
 
 public class IssueAndValidateAJwtSamples
 {
+    /// <summary>
+    /// Gets the fixed time the certificate chain sample's clock starts at, so the certificates' validity doesn't
+    /// depend on the day the test runs.
+    /// </summary>
+    private static DateTimeOffset StartTime { get; } =
+        new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private static ServiceProvider CreateProvider(bool withTenantHandler = false)
     {
         var services = new ServiceCollection();
@@ -241,7 +249,12 @@ public class IssueAndValidateAJwtSamples
     [Fact]
     public async Task SiteJwtCertificateChainSample_Runs()
     {
-        await using var provider = CreateProvider();
+        // A fixed clock, so the certificates' validity doesn't depend on the day the test runs.
+        var timeProvider = new FakeTimeProvider(StartTime);
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(timeProvider);
+        services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
+        await using var provider = services.BuildServiceProvider();
         var encoder = provider.GetRequiredService<IJwtEncoder>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var resolver = provider.GetRequiredService<IX509ChainKeyResolver>();
@@ -251,7 +264,7 @@ public class IssueAndValidateAJwtSamples
             .Collection;
         if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
             Assert.Fail("ES256 is not registered.");
-        var (root, leaf) = CreateCertificates(TimeProvider.System.GetUtcNow());
+        var (root, leaf) = CreateCertificates(StartTime);
         using var trustAnchor = root;
         using var issuerCertificate = leaf;
         var cancellationToken = CancellationToken.None;
@@ -261,7 +274,7 @@ public class IssueAndValidateAJwtSamples
             new KeyMetadata(),
             new X509Certificate2Collection { issuerCertificate, trustAnchor }
         );
-        var now = TimeProvider.System.GetUtcNow();
+        var now = timeProvider.GetUtcNow();
         var token = await encoder.EncodeAsync(
             new JwtEncodingParameters
             {

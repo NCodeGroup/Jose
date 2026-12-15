@@ -33,11 +33,14 @@ public sealed record SecurityEventsRequirement : IJwtValidationRequirement
         // One read of the caller's collection is checked and kept, so a collection that changes between two reads
         // can't leave the requirement with an event type the check didn't see, or without one it did.
         string[] eventTypes = [.. requiredEventTypes];
-        if (eventTypes.Any(string.IsNullOrEmpty))
-            throw new ArgumentException(
-                "An event type is null or empty.",
-                nameof(requiredEventTypes)
-            );
+        foreach (var eventType in eventTypes)
+        {
+            if (string.IsNullOrEmpty(eventType))
+                throw new ArgumentException(
+                    "An event type is null or empty.",
+                    nameof(requiredEventTypes)
+                );
+        }
 
         RequiredEventTypes = eventTypes.ToFrozenSet(StringComparer.Ordinal);
     }

@@ -47,9 +47,12 @@ public sealed record ClaimValueRequirement : IJwtValidationRequirement
             throw new ArgumentException("No valid value is given.", nameof(validValues));
         }
 
-        if (values.Any(static value => value is null))
+        foreach (var value in values)
         {
-            throw new ArgumentException("A valid value is null.", nameof(validValues));
+            if (value is null)
+            {
+                throw new ArgumentException("A valid value is null.", nameof(validValues));
+            }
         }
 
         ClaimName = claimName;

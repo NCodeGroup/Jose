@@ -221,11 +221,15 @@ internal class JwtAuthenticationOptionsValidator(
     }
 
     /// <summary>
-    /// Lists the codes of the registered algorithms of a type, as <see cref="FormatAlgorithmCodes"/> lists them.
+    /// Lists the codes of the registered algorithms of a type that an algorithm list can name, as
+    /// <see cref="FormatAlgorithmCodes"/> lists them. A list refuses a null or empty name, so an algorithm whose code
+    /// is null or empty is left out, such as the no-compression algorithm, whose code
+    /// <see cref="AlgorithmCodes.Compression.None"/> is empty: a JWE without a <c>zip</c> header needs no name.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
     /// <param name="algorithmType">The type of the algorithms to list.</param>
-    /// <returns>The list, which is <c>[]</c> when no algorithm of the type is registered.</returns>
+    /// <returns>The list, which is <c>[]</c> when no registered algorithm of the type can be named.</returns>
+    // See ADR-1682 decision 2.
     private static string ListRegisteredAlgorithms(
         IAlgorithmCollection algorithms,
         AlgorithmType algorithmType
@@ -234,7 +238,7 @@ internal class JwtAuthenticationOptionsValidator(
         var codes = new List<string>();
         foreach (var algorithm in algorithms)
         {
-            if (algorithm.Type == algorithmType)
+            if (algorithm.Type == algorithmType && !string.IsNullOrEmpty(algorithm.Code))
                 codes.Add(algorithm.Code);
         }
 
@@ -249,8 +253,8 @@ internal class JwtAuthenticationOptionsValidator(
     /// <param name="algorithm">The name in the list.</param>
     /// <param name="algorithmKind">The kind of the list, such as <c>signature</c>.</param>
     /// <param name="listName">The name of the list.</param>
-    /// <param name="registered">The codes of the algorithms registered for the list's kind, as
-    /// <see cref="FormatAlgorithmCodes"/> lists them.</param>
+    /// <param name="registered">The codes of the registered algorithms that the list can name, as
+    /// <see cref="ListRegisteredAlgorithms"/> lists them.</param>
     /// <returns>The failure.</returns>
     private static string DescribeRefusedAlgorithm(
         string scheme,

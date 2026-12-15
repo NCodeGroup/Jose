@@ -7,20 +7,25 @@
 
 ## Context
 
+[ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)
+decision 3 has an ID token's `aud` hold the caller's client identifier and only the audiences the caller names as
+trusted, which `TrustedAudienceRequirement` checks against its `TrustedAudiences`. An empty set of audiences fails
+every token as `invalid_audience`, since a missing `aud` fails and every audience a token names is untrusted, and an
+empty audience trusts an `aud` of `""`.
 [ADR-1671](1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md)
 refuses a JWT policy no token can pass where it is written. Its decision 3 has `ClaimValueRequirement` and
 `TokenTypeRequirement` refuse an empty set; `TokenTypeRequirement`, `AnyRequiredClaimRequirement` and
 `SecurityEventsRequirement` refuse a null or empty value and `ClaimValueRequirement` a null one, each checking the one
-copy of the caller's collection it keeps. `TrustedAudienceRequirement` keeps its copy unchecked: an empty set fails
-every token as `invalid_audience`, since a missing `aud` fails and every audience a token names is untrusted, and an
-empty audience trusts an `aud` of `""`. The ID token and logout token profiles refuse a null or empty entry in their
-`TrustedAudiences` option, but a requirement built by hand, through `AddRequirement`, keeps it.
+copy of the caller's collection it keeps. The ID token and logout token profiles refuse a null or empty entry in their
+`TrustedAudiences` option, while `AddRequirement` adds a requirement built by hand as it is given, so a requirement's
+own constructor is the one place that checks every set it is built with.
 
 ADR-1671 decision 4 has the `Bearer` and `DPoP` schemes' start failure for an unregistered algorithm list the
 registered algorithms of the list's kind. The no-compression algorithm is registered, and its code,
-`AlgorithmCodes.Compression.None`, is empty, so the compression failure lists `[, DEF]`, offering a name that the same
-validator refuses as "a null or empty compression algorithm". A JWE without a `zip` header is uncompressed and always
-accepted (`JwtValidationParameters.ValidCompressionAlgorithms`), so no list needs that name.
+`AlgorithmCodes.Compression.None`, is empty, a name the same validator refuses in a list as "a null or empty
+compression algorithm": a failure that listed it would offer a name its own scheme refuses. A JWE without a `zip`
+header is uncompressed and always accepted (`JwtValidationParameters.ValidCompressionAlgorithms`), so no list needs
+that name.
 [ADR-1661](1661-a-dpop-proofs-htu-carries-no-userinfo-the-dpop-schemes-proof-algorithms-are-registered-asymmetric-ones-and-a-503-carries-no-challenge.md)
 decision 3's failure for a proof algorithm lists only the ones `ProofAlgorithms` accepts.
 
@@ -61,8 +66,6 @@ start failure lists only the registered algorithms its list can name.**
 
 ## References
 
-- ADR-1671 (amended), ADR-1661 and
-  [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)
-  decision 3
+- ADR-1671 (amended), ADR-1661 and ADR-1641 decision 3
 - [#287](https://github.com/NCodeGroup/Jose/issues/287) and [#288](https://github.com/NCodeGroup/Jose/issues/288)
   (this decision)

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text;
+using Xunit.Sdk;
 
 namespace NCode.Jose.Site.Reference;
 
@@ -29,6 +30,38 @@ public class AlgorithmsPageTests
                 + "{/* end-generated */}\n\nEnd.\n",
             replaced
         );
+    }
+
+    [Fact]
+    public void ReplaceRegions_WhenARegionHasNoTable_FailsNamingTheRegion()
+    {
+        const string page =
+            "{/* begin-generated: one */}\n{/* end-generated */}\n"
+            + "{/* begin-generated: two */}\n{/* end-generated */}\n";
+        var tables = new Dictionary<string, string> { ["one"] = "| A |" };
+
+        var exception = Assert.Throws<TrueException>(() =>
+            AlgorithmsPage.ReplaceRegions(page, tables)
+        );
+
+        Assert.Contains(
+            "has a region 'two' that no table fills",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void ReplaceRegions_WhenATableHasNoRegion_FailsComparingTheNames()
+    {
+        const string page = "{/* begin-generated: one */}\n{/* end-generated */}\n";
+        var tables = new Dictionary<string, string>
+        {
+            ["one"] = "| A |",
+            ["two"] = "| B |",
+        };
+
+        Assert.Throws<EqualException>(() => AlgorithmsPage.ReplaceRegions(page, tables));
     }
 
     #endregion

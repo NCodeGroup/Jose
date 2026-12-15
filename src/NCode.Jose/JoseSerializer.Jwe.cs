@@ -266,19 +266,19 @@ partial class JoseSerializer
     }
 
     private async ValueTask DecryptJweAsync(
-        CompactJwt compactJwt,
+        CompactJoseToken compactToken,
         SecretKey secretKey,
         IBufferWriter<byte> payloadBytes,
         CancellationToken cancellationToken
     )
     {
-        Debug.Assert(compactJwt.ProtectionType == JoseProtectionTypes.Jwe);
+        Debug.Assert(compactToken.ProtectionType == JoseProtectionTypes.Jwe);
 
-        var segments = compactJwt.Segments;
+        var segments = compactToken.Segments;
         if (segments.Count != JweSegmentCount)
             throw new InvalidOperationException("Malformed JWE token.");
 
-        var header = compactJwt.Header;
+        var header = compactToken.Header;
 
         if (
             !header.TryGetPropertyValue<string>(

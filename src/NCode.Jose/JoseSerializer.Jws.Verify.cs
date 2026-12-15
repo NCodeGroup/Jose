@@ -13,9 +13,9 @@ namespace NCode.Jose;
 
 partial class JoseSerializer
 {
-    private static void AssertJwsDetached(CompactJwt compactJwt)
+    private static void AssertJwsDetached(CompactJoseToken compactToken)
     {
-        if (compactJwt.ProtectionType != JoseProtectionTypes.Jws)
+        if (compactToken.ProtectionType != JoseProtectionTypes.Jws)
             throw new InvalidOperationException(
                 "Only JWS tokens can be validated with a detached payload."
             );
@@ -29,18 +29,18 @@ partial class JoseSerializer
             : AssertEnabled(algorithm);
 
     private void VerifyJwsCompact(
-        CompactJwt compactJwt,
+        CompactJoseToken compactToken,
         SecretKey secretKey,
         ReadOnlySpan<byte> detachedPayload
     )
     {
-        AssertJwsDetached(compactJwt);
+        AssertJwsDetached(compactToken);
 
-        var segments = compactJwt.Segments;
+        var segments = compactToken.Segments;
         if (segments.Count != JwsSegmentCount)
             throw new InvalidOperationException("Malformed JWS token.");
 
-        var header = compactJwt.Header;
+        var header = compactToken.Header;
         var encodedHeader = segments[0].Span;
         var encodedSignature = segments[2].Span;
 

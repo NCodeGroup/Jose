@@ -29,7 +29,7 @@ partial class JoseSerializer
         return false;
     }
 
-    private static JsonJwt ParseJson(string token)
+    private static JsonJoseToken ParseJson(string token)
     {
         var root = JsonElement.Parse(token);
 
@@ -42,13 +42,13 @@ partial class JoseSerializer
                 ? JoseSerializationFormat.General
                 : JoseSerializationFormat.Flattened;
             var jweHeader = ComputeJweHeader(root);
-            return new JsonJwt(JoseProtectionTypes.Jwe, format, token, root, jweHeader);
+            return new JsonJoseToken(JoseProtectionTypes.Jwe, format, token, root, jweHeader);
         }
 
         if (root.TryGetProperty(JoseClaimNames.Json.Signatures, out _))
         {
             var jwsHeader = ComputeJwsHeader(root);
-            return new JsonJwt(
+            return new JsonJoseToken(
                 JoseProtectionTypes.Jws,
                 JoseSerializationFormat.General,
                 token,
@@ -60,7 +60,7 @@ partial class JoseSerializer
         if (root.TryGetProperty(JoseClaimNames.Json.Signature, out _))
         {
             var jwsHeader = ComputeJwsHeader(root);
-            return new JsonJwt(
+            return new JsonJoseToken(
                 JoseProtectionTypes.Jws,
                 JoseSerializationFormat.Flattened,
                 token,
@@ -172,26 +172,31 @@ partial class JoseSerializer
     }
 
     private async ValueTask DecodeJsonAsync(
-        JsonJwt jsonJwt,
+        JsonJoseToken jsonToken,
         SecretKey secretKey,
         IBufferWriter<byte> payloadWriter,
         CancellationToken cancellationToken
     )
     {
-        switch (jsonJwt.ProtectionType)
+        switch (jsonToken.ProtectionType)
         {
             case JoseProtectionTypes.Jwe:
-                await DecryptJsonJweAsync(jsonJwt.Root, secretKey, payloadWriter, cancellationToken)
+                await DecryptJsonJweAsync(
+                        jsonToken.Root,
+                        secretKey,
+                        payloadWriter,
+                        cancellationToken
+                    )
                     .ConfigureAwait(false);
                 break;
 
             case JoseProtectionTypes.Jws:
-                VerifyJsonJws(jsonJwt.Root, secretKey, payloadWriter);
+                VerifyJsonJws(jsonToken.Root, secretKey, payloadWriter);
                 break;
 
             default:
                 throw new JoseException(
-                    $"The protection type '{jsonJwt.ProtectionType}' is not supported."
+                    $"The protection type '{jsonToken.ProtectionType}' is not supported."
                 );
         }
     }
@@ -202,27 +207,27 @@ partial class JoseSerializer
     /// <see cref="CryptographicException"/> or an <see cref="ArgumentException"/>, as one that is malformed or whose
     /// algorithm doesn't fit the key does, is skipped for the next one; any other exception ends the verification.
     /// </summary>
-    /// <param name="jsonJwt">The JWS in the JSON serialization.</param>
+    /// <param name="jsonToken">The JWS in the JSON serialization.</param>
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
     /// <param name="detachedPayload">The payload that the JWS signs and doesn't carry.</param>
-    /// <exception cref="InvalidOperationException"><paramref name="jsonJwt"/> is not a JWS.</exception>
+    /// <exception cref="InvalidOperationException"><paramref name="jsonToken"/> is not a JWS.</exception>
     /// <exception cref="JoseException">The JWS is malformed, such as when a signature that is not a JSON object comes
     /// before the first signature that the key verifies.</exception>
     /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
     /// key.</exception>
     private void VerifyJwsJson(
-        JsonJwt jsonJwt,
+        JsonJoseToken jsonToken,
         SecretKey secretKey,
         ReadOnlySpan<byte> detachedPayload
     )
     {
-        if (jsonJwt.ProtectionType != JoseProtectionTypes.Jws)
+        if (jsonToken.ProtectionType != JoseProtectionTypes.Jws)
             throw new InvalidOperationException(
                 "Only JWS tokens can be validated with a detached payload."
             );
 
         List<Exception>? failures = null;
-        foreach (var signature in GetJwsSignatures(jsonJwt.Root))
+        foreach (var signature in GetJwsSignatures(jsonToken.Root))
         {
             // Outside the try, so a signature that is not a JSON object ends the verification as a malformed JWS
             // instead of counting as a signature that the key doesn't verify.

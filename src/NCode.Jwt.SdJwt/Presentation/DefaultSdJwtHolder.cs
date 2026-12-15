@@ -252,11 +252,11 @@ internal class DefaultSdJwtHolder(
     // The holder reads the payload it was issued without verifying the signature; verification is the verifier's.
     private JsonElement ReadPayload(string issuerSignedJwt)
     {
-        CompactJwt compactJwt;
+        CompactJoseToken compactJwt;
         try
         {
             compactJwt =
-                JoseSerializer.Parse(issuerSignedJwt) as CompactJwt
+                JoseSerializer.Parse(issuerSignedJwt) as CompactJoseToken
                 ?? throw new SdJwtException(
                     SdJwtVerificationFailureCodes.InvalidSdJwt,
                     "The issuer-signed JWT must be a compact JWS."

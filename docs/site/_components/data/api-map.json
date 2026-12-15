@@ -571,15 +571,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-compactjwt",
+      "id": "ncode-jose-compactjosetoken",
       "group": "ncode-jose-abstractions",
-      "type": "CompactJwt",
+      "type": "CompactJoseToken",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class CompactJwt"
+        "public sealed class CompactJoseToken"
       ],
-      "summary": "Represents a JSON Web Token (JWT) parsed from the compact serialization, with support for either JWS or JWE protection.",
+      "summary": "Represents a JOSE object, a JWS or a JWE, parsed from the compact serialization.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1008,7 +1008,7 @@
         "namespace NCode.Jose;",
         "public static class JoseProtectionTypes"
       ],
-      "summary": "Constants for `ProtectionType` that can be used to indicate how the JWT is protected.",
+      "summary": "Constants for `ProtectionType` that can be used to indicate how the token is protected.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1091,15 +1091,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-jsonjwt",
+      "id": "ncode-jose-jsonjosetoken",
       "group": "ncode-jose-abstractions",
-      "type": "JsonJwt",
+      "type": "JsonJoseToken",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JsonJwt"
+        "public sealed class JsonJoseToken"
       ],
-      "summary": "Represents a JSON Web Token (JWT) parsed from one of the JSON serializations (flattened or general), as defined by `RFC 7515` §7.2 (JWS) and `RFC 7516` §7.2 (JWE).",
+      "summary": "Represents a JOSE object, a JWS or a JWE, parsed from one of the JSON serializations (flattened or general), as defined by `RFC 7515` §7.2 (JWS) and `RFC 7516` §7.2 (JWE).",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

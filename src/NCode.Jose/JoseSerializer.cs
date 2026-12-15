@@ -204,7 +204,7 @@ internal partial class JoseSerializer(
             segments[i] = token.AsMemory(ranges[i]);
 
         var header = DeserializeHeader(segments[0].Span);
-        return new CompactJwt(protectionType, header, token, segments);
+        return new CompactJoseToken(protectionType, header, token, segments);
     }
 
     private static JsonElement DeserializeHeader(ReadOnlySpan<char> encodedHeader)
@@ -230,13 +230,13 @@ internal partial class JoseSerializer(
     {
         switch (token)
         {
-            case CompactJwt compactJwt:
-                await DecodeCompactAsync(compactJwt, secretKey, payload, cancellationToken)
+            case CompactJoseToken compactToken:
+                await DecodeCompactAsync(compactToken, secretKey, payload, cancellationToken)
                     .ConfigureAwait(false);
                 break;
 
-            case JsonJwt jsonJwt:
-                await DecodeJsonAsync(jsonJwt, secretKey, payload, cancellationToken)
+            case JsonJoseToken jsonToken:
+                await DecodeJsonAsync(jsonToken, secretKey, payload, cancellationToken)
                     .ConfigureAwait(false);
                 break;
 
@@ -247,20 +247,20 @@ internal partial class JoseSerializer(
     }
 
     private async ValueTask DecodeCompactAsync(
-        CompactJwt compactJwt,
+        CompactJoseToken compactToken,
         SecretKey secretKey,
         IBufferWriter<byte> payload,
         CancellationToken cancellationToken
     )
     {
-        switch (compactJwt.ProtectionType)
+        switch (compactToken.ProtectionType)
         {
             case JoseProtectionTypes.Jws:
-                DecodeJws(compactJwt, secretKey, payload);
+                DecodeJws(compactToken, secretKey, payload);
                 break;
 
             case JoseProtectionTypes.Jwe:
-                await DecryptJweAsync(compactJwt, secretKey, payload, cancellationToken)
+                await DecryptJweAsync(compactToken, secretKey, payload, cancellationToken)
                     .ConfigureAwait(false);
                 break;
 
@@ -391,12 +391,12 @@ internal partial class JoseSerializer(
     {
         switch (token)
         {
-            case CompactJwt compactJwt:
-                VerifyJwsCompact(compactJwt, secretKey, detachedPayload);
+            case CompactJoseToken compactToken:
+                VerifyJwsCompact(compactToken, secretKey, detachedPayload);
                 break;
 
-            case JsonJwt jsonJwt:
-                VerifyJwsJson(jsonJwt, secretKey, detachedPayload);
+            case JsonJoseToken jsonToken:
+                VerifyJwsJson(jsonToken, secretKey, detachedPayload);
                 break;
 
             default:

@@ -7,17 +7,16 @@ using JetBrains.Annotations;
 namespace NCode.Jose;
 
 /// <summary>
-/// Represents a JSON Web Token (JWT) parsed from the compact serialization, with support for either JWS or JWE
-/// protection.
+/// Represents a JOSE object, a JWS or a JWE, parsed from the compact serialization.
 /// </summary>
-/// <param name="protectionType">Contains a value indicating how the JWT is protected, either <c>JWS</c> or
+/// <param name="protectionType">Contains a value indicating how the token is protected, either <c>JWS</c> or
 /// <c>JWE</c>.</param>
-/// <param name="header">Contains the deserialized JOSE Protected Header from the JWT.</param>
-/// <param name="encodedToken">Contains the original encoded compact JWT value.</param>
+/// <param name="header">Contains the deserialized JOSE Protected Header from the token.</param>
+/// <param name="encodedToken">Contains the original encoded compact token value.</param>
 /// <param name="segments">Contains the dot-separated segments of the compact token, as slices over
 /// <paramref name="encodedToken"/> (no copies are made).</param>
 [PublicAPI]
-public sealed class CompactJwt(
+public sealed class CompactJoseToken(
     string protectionType,
     JsonElement header,
     string encodedToken,

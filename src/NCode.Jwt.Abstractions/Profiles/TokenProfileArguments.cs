@@ -143,6 +143,23 @@ internal static class TokenProfileArguments
         ThrowIfNoneOrAnyEmpty(audience, nameof(audience), NoAudienceMessage, EmptyAudienceMessage);
 
     /// <summary>
+    /// Determines whether <paramref name="values"/> holds a <see langword="null"/> or empty value.
+    /// </summary>
+    /// <param name="values">The values of a collection option, such as the trusted audiences.</param>
+    /// <returns><see langword="true"/> when a value is <see langword="null"/> or empty; otherwise,
+    /// <see langword="false"/>.</returns>
+    public static bool ContainsNullOrEmpty(IReadOnlyCollection<string> values)
+    {
+        foreach (var value in values)
+        {
+            if (string.IsNullOrEmpty(value))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Checks that <paramref name="values"/> holds a value, none of them <see langword="null"/> or empty.
     /// </summary>
     /// <param name="values">The values to check, audiences or issuers.</param>

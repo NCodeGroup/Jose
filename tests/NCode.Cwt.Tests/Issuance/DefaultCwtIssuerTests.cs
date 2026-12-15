@@ -671,6 +671,10 @@ public class DefaultCwtIssuerTests
         );
 
         Assert.Equal("token", exception.ParamName);
+        Assert.StartsWith(
+            "Only a token whose message is signed or authenticated, not an encrypted one, is encrypted.",
+            exception.Message
+        );
     }
 
     [Fact]
@@ -776,6 +780,7 @@ public class DefaultCwtIssuerTests
         );
 
         Assert.Equal("parameters", exception.ParamName);
+        Assert.Equal("Value cannot be null. (Parameter 'parameters')", exception.Message);
     }
 
     #endregion

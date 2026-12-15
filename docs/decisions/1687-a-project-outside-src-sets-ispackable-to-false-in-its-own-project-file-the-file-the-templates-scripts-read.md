@@ -10,9 +10,10 @@
 `tests/`, `benchmarks/` and `analyzers/` each set `IsPackable` to `false` in a `Directory.Build.props` of their own,
 and `RequirePackingFollowsFolder` in `Directory.Build.targets` refuses a project there that packs
 ([ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
-decision 4, under which no project sets `IsPackable` itself). The project template's scripts don't evaluate MSBuild:
-each reads a project file's own text, and counts the project as a package unless its name ends in `.Tests` or that
-text sets `IsPackable` to `false`.
+decision 4). MSBuild evaluates `IsPackable` to `false` for a project there that takes it from its folder alone, so a
+check of the evaluated value alone passes it. The project template's scripts don't evaluate MSBuild: each reads a
+project file's own text, and counts the project as a package unless its name ends in `.Tests` or that text sets
+`IsPackable` to `false`.
 
 - [build/Update-Baseline.ps1](../../build/Update-Baseline.ps1), which
   [raise-baseline.yml](../../.github/workflows/raise-baseline.yml) runs as the baseline job of
@@ -22,11 +23,10 @@ text sets `IsPackable` to `false`.
   package for a readme that opens with the template's package header, whose badges link to the package's nuget.org
   page.
 
-`analyzers/NCode.Jose.Analyzers`, `benchmarks/NCode.Jose.Benchmarks`, `benchmarks/NCode.Jose.EdDsa.Benchmarks` and
-`tests/NCode.Jose.AotSmoke` take `IsPackable` from their folder's `Directory.Build.props` alone, so both scripts count
-each as a package: the baseline job of the first stable publication would wait for four packages nuget.org never
-lists, and fail, as [NCodeGroup/Secrets#112](https://github.com/NCodeGroup/Secrets/issues/112) found for that
-repository's analyzers, and each project's readme carries a package header that links to a nuget.org page that
+A project outside `src/` that takes `IsPackable` from its folder's `Directory.Build.props` alone is one both scripts
+count as a package: the baseline job waits for a package nuget.org never lists, and fails, as
+[NCodeGroup/Secrets#112](https://github.com/NCodeGroup/Secrets/issues/112) found for that repository's analyzers, and
+`.template/Test-Readme.ps1` asks the project's readme for a package header whose badges link to a nuget.org page that
 doesn't exist. The scripts are the template's, and template updates replace them.
 
 ## Decision

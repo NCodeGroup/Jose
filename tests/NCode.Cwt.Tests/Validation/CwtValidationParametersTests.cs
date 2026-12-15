@@ -17,6 +17,7 @@ public class CwtValidationParametersTests
     private const int Es256 = CoseAlgorithmIdentifiers.Es256;
     private const string Audience = "coap://light.example.com";
     private const int PrivateHeaderLabel = -65537;
+    private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
     #region ValidAlgorithms Property Tests
 
@@ -50,9 +51,12 @@ public class CwtValidationParametersTests
     [Fact]
     public void ValidAlgorithms_WhenNull_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             new CwtValidationParameters { ValidAlgorithms = null!, ValidIssuers = [Issuer] }
         );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     #endregion
@@ -69,6 +73,17 @@ public class CwtValidationParametersTests
         };
 
         Assert.IsType<ImmutableArray<string>>(parameters.ValidIssuers);
+    }
+
+    [Fact]
+    public void ValidIssuers_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtValidationParameters { ValidAlgorithms = [Es256], ValidIssuers = null! }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     #endregion
@@ -160,6 +175,22 @@ public class CwtValidationParametersTests
         Assert.IsType<ImmutableArray<int>>(parameters.ValidContentEncryptionAlgorithms);
     }
 
+    [Fact]
+    public void ValidContentEncryptionAlgorithms_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [Es256],
+                ValidIssuers = [Issuer],
+                ValidContentEncryptionAlgorithms = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
     #endregion
 
     #region ValidKeyDistributionAlgorithms Property Tests
@@ -177,6 +208,22 @@ public class CwtValidationParametersTests
         Assert.IsType<ImmutableArray<int>>(parameters.ValidKeyDistributionAlgorithms);
     }
 
+    [Fact]
+    public void ValidKeyDistributionAlgorithms_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [Es256],
+                ValidIssuers = [Issuer],
+                ValidKeyDistributionAlgorithms = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
     #endregion
 
     #region RequiredClaims Property Tests
@@ -192,6 +239,22 @@ public class CwtValidationParametersTests
         };
 
         Assert.IsType<ImmutableArray<CoseLabel>>(parameters.RequiredClaims);
+    }
+
+    [Fact]
+    public void RequiredClaims_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [Es256],
+                ValidIssuers = [Issuer],
+                RequiredClaims = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     [Fact]
@@ -225,6 +288,22 @@ public class CwtValidationParametersTests
         };
 
         Assert.IsType<ImmutableArray<CoseLabel>>(parameters.UnderstoodCriticalHeaders);
+    }
+
+    [Fact]
+    public void UnderstoodCriticalHeaders_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [Es256],
+                ValidIssuers = [Issuer],
+                UnderstoodCriticalHeaders = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     #endregion

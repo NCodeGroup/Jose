@@ -38,7 +38,8 @@
         { "slug": "guides/authenticate-dpop-bound-tokens", "label": "DPoP-bound tokens" },
         { "slug": "guides/publish-a-jwk-set", "label": "Publish a JWK Set" },
         { "slug": "guides/cose-and-cwt", "label": "COSE and CWT" },
-        { "slug": "guides/collect-metrics-and-traces", "label": "Collect metrics and traces" }
+        { "slug": "guides/collect-metrics-and-traces", "label": "Collect metrics and traces" },
+        { "slug": "guides/security-considerations", "label": "Security considerations" }
       ]
     },
     { "label": "Reference", "items": ["reference/api-map", "reference/algorithms"] }

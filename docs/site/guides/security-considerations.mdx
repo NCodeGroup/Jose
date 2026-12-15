@@ -1,0 +1,30 @@
+---
+title: Security considerations
+description: What an application decides to use the packages safely, from the algorithms and keys it trusts to token lifetime, replay, JWE limits, logs and traces, and keys in memory.
+---
+
+The packages refuse what no application should accept, such as an unsigned JWT, and bound what a token can make them do, such as how far a compressed JWE may grow. Some choices only your application can make: which algorithms and keys it trusts, how long a token may live, whether it may be used twice, and where its keys live. This page names each choice and its default, and links the decision record behind each default.
+
+## Allow only the algorithms you use
+
+`JwtValidationParameters` holds four allow-lists: `ValidSignatureAlgorithms`, `ValidKeyManagementAlgorithms`, `ValidContentEncryptionAlgorithms` and `ValidCompressionAlgorithms`. Each is `null` by default, which accepts any registered algorithm; a list you set accepts only the algorithms it names, compared ordinally, so an empty list accepts none ([ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)).
+
+The validator checks the `alg`, `enc` and `zip` of every header, the enclosing JWE's and the enclosed JWS's, before it selects a key or decrypts a byte, and refuses an algorithm the lists don't name with the failure code `algorithm_not_permitted` ([ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)).
+
+Every token profile, such as `ValidateAccessToken` or `ValidateIdToken`, throws an `ArgumentException` when `ValidSignatureAlgorithms` names no algorithm, and the `Bearer` and `DPoP` authentication schemes of `NCode.Jwt.AspNetCore` refuse to start unless their parameters name signature algorithms, each of them registered, an issuer, an audience and a lifetime that requires `exp` ([ADR-1671](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md), [ADR-1622](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)).
+
+The JOSE library implements neither `none` nor `RSA1_5`: a JWS whose `alg` is `none`, or a JWE whose `alg` is `RSA1_5`, fails as an unregistered algorithm does, with a `JoseInvalidAlgorithmException`, and its RSA key management is RSA-OAEP alone. The JWT validator also refuses an `alg` of `none` by name, in any letter case, with `algorithm_not_permitted`, even when a host registers a `none` algorithm of its own, and no parameter makes it accept an unsigned JWT ([ADR-1282](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md), [ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)).
+
+An algorithm accepts only its own key types and sizes, so a token can't make a key serve an algorithm it wasn't made for: `HS256` verifies only with a symmetric key of 256 bits or more, never with an RSA or elliptic-curve public key; `RS256` and `PS256` only with an RSA key of 2048 to 16384 bits; and `ES256` only with a key on the `P-256` curve, which is checked again on the key itself when it is used. A key that doesn't fit is refused before any signature is computed, and the validator goes on to its next key ([ADR-1389](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md), [ADR-1392](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md)).
+
+A key's own metadata narrows it further: the validator tries a key on a signature only when its `use` is unset or `sig`, and its `alg` is unset or the token's `alg`. Give each key its `alg`, so it serves that algorithm alone ([ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)).
+
+`JoseSerializerOptions.DisabledAlgorithms` refuses each algorithm it names, with a `JoseInvalidAlgorithmException`, in every JWS the serializer verifies and every JWE it decrypts, whatever the validation parameters allow.
+
+A CWT validation names its algorithms and its issuers in `CwtValidationParameters.ValidAlgorithms` and `ValidIssuers`, which are required and must not be empty: nothing is unrestricted by default ([ADR-1410](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)).
+
+[Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows a validation policy that states its algorithms, and [Algorithms](/reference/algorithms/) lists every algorithm the packages register, the keys each accepts and the algorithms they leave out.
+
+## Pitfalls
+
+- A `null` algorithm list accepts every algorithm the host registers, so a token can name one you never meant to accept: at a trust boundary, set `ValidSignatureAlgorithms`, and for an encrypted token the other lists, to the algorithms your issuers use.

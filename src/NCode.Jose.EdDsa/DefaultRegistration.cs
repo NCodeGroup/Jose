@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using JetBrains.Annotations;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.KeyTypes;
@@ -40,31 +38,24 @@ public static class DefaultRegistration
         {
             var serviceCollection = builder.ServiceCollection;
 
-            var secretKeyTypeDescriptor = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ISecretKeyTypeDescriptor,
                 OkpSecretKeyTypeDescriptor
             >();
-            serviceCollection.TryAddEnumerable(secretKeyTypeDescriptor);
 
             // See ADR-1592.
-            var jsonWebKeyProjection = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJsonWebKeyProjection,
                 OkpJsonWebKeyProjection
             >();
-            serviceCollection.TryAddEnumerable(jsonWebKeyProjection);
 
-            var algorithmDataSource = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ICollectionDataSource<Algorithm>,
                 EdDsaAlgorithmDataSource
             >();
-            serviceCollection.TryAddEnumerable(algorithmDataSource);
 
             // See ADR-1390.
-            var ecdhKeyAgreement = ServiceDescriptor.Singleton<
-                IEcdhKeyAgreement,
-                OkpEcdhKeyAgreement
-            >();
-            serviceCollection.TryAddEnumerable(ecdhKeyAgreement);
+            serviceCollection.TryAddEnumerableSingleton<IEcdhKeyAgreement, OkpEcdhKeyAgreement>();
 
             return builder;
         }

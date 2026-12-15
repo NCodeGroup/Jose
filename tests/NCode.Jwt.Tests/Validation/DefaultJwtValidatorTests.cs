@@ -706,7 +706,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         // A maximum lifetime of zero refuses every token, so a valid result while the parameters hold the added
         // requirement shows it reached neither the checks nor the handlers.
         Assert.NotNull(parameters);
-        Assert.Same(added, Assert.Single(parameters.Requirements));
+        var requirement = Assert.Single(parameters.Requirements);
+        Assert.Same(added, requirement);
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 

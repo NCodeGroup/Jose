@@ -32,8 +32,9 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
     /// <returns>The compact JWE.</returns>
     private static string EncryptUncompressedUnderDeflateHeader(byte[] keyBytes, string payload)
     {
+        var headerJson = """{"alg":"dir","enc":"A128GCM","zip":"DEF"}"""u8;
         var header = BinaryTextEncoding.EncodeToString(
-            SecureEncoding.UTF8.GetBytes("""{"alg":"dir","enc":"A128GCM","zip":"DEF"}"""),
+            headerJson,
             BinaryTextFormat.Base64UrlStrict
         );
         var associatedData = SecureEncoding.ASCII.GetBytes(header);
@@ -87,8 +88,11 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
     /// Creates a symmetric key of 16 random bytes.
     /// </summary>
     /// <returns>The key.</returns>
-    private SecretKey CreateSymmetricKey() =>
-        CreateSymmetricKey(RandomNumberGenerator.GetBytes(16));
+    private SecretKey CreateSymmetricKey()
+    {
+        var keyBytes = RandomNumberGenerator.GetBytes(16);
+        return CreateSymmetricKey(keyBytes);
+    }
 
     /// <summary>
     /// Creates a symmetric key of the given bytes.

@@ -977,7 +977,7 @@ public class JoseSerializerJsonTests : BaseTests
         );
 
         Assert.Equal(
-            "The JWE would name 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            "The JWE would name 'zip' in a header the caller gives; the serializer writes 'zip' from CompressionAlgorithm alone.",
             exception.Message
         );
     }

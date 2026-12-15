@@ -4,6 +4,7 @@
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Profiles;
@@ -57,6 +58,15 @@ public sealed class SdJwtIssuanceOptions
     /// is of a registered asymmetric key type and carries no private member, by that type's own JWK rules.
     /// </summary>
     public JsonWebKey? HolderKey { get; init; }
+
+    /// <summary>
+    /// Gets the credential's reference to its status in a Token Status List, written to the issuer-signed payload as
+    /// the <c>status_list</c> member of the <c>status</c> claim (draft-ietf-oauth-status-list-21 §6.2), or <c>null</c>
+    /// for a credential without one. With it set, <see cref="Claims"/> holds no top-level <c>status</c> member and no
+    /// pointer of <see cref="DisclosablePaths"/> names <c>status</c> or anything beneath it, so the verifier reads the
+    /// status from the issuer-signed payload.
+    /// </summary>
+    public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>
     /// Gets the profile that types the issuer-signed JWT and names the claims it requires and the claims that are never

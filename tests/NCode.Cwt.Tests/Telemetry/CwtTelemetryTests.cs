@@ -266,6 +266,76 @@ public class CwtTelemetryTests
         Assert.Equal("encrypt0", coseSpan.GetTagItem("ncode.cose.message_type"));
     }
 
+    [Fact]
+    public async Task Encrypt_WhenATokenIsEncrypted_RecordsSecondsInTheAdvisedBuckets()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(CreateIssuance(host), CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cwt.encrypt.duration");
+
+        host.Issuer.Encrypt(token, CreateEncryption(host));
+
+        var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
+        Assert.Equal("s", histogram.Unit);
+        Assert.Equal(16, histogram.Advice?.HistogramBucketBoundaries?.Count);
+    }
+
+    [Fact]
+    public async Task Encrypt_WhenTheTokenIsEncrypted_RecordsTheExceptionTypeAndAnErrorSpan()
+    {
+        await using var host = new CwtTestHost();
+        var issuance = CreateIssuance(
+            host,
+            new CoseCredentials(host.Aes(), CoseAlgorithms.A128Gcm)
+        );
+        var token = await host.Issuer.IssueAsync(issuance, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cwt.encrypt.duration");
+        using var spans = new SpanCapture(CwtTelemetry.ActivitySourceName);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Issuer.Encrypt(token, CreateEncryption(host))
+        );
+
+        Assert.Equal("token", exception.ParamName);
+        Assert.StartsWith(
+            "Only a token whose message is signed or authenticated, not an encrypted one, is encrypted.",
+            exception.Message
+        );
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cwt.encrypt");
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal("System.ArgumentException", tags["error.type"]);
+        Assert.Equal("System.ArgumentException", span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    [Fact]
+    public async Task Encrypt_WhenTheMessageIsUntagged_RecordsTheFailureCodeAndAnErrorSpan()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Serializer.EncodeSign1Async(
+            CwtTestHost.Hex(CwtTestHost.ClaimsA1),
+            new CoseCredentials(host.EcPrivateKey(KeyIdText), CoseAlgorithms.Es256),
+            new CoseEncodingOptions { OmitTag = true },
+            CancellationToken.None
+        );
+        using var collector = CreateCollector(host, "ncode.cwt.encrypt.duration");
+        using var spans = new SpanCapture(CwtTelemetry.ActivitySourceName);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Issuer.Encrypt(token, CreateEncryption(host))
+        );
+
+        Assert.Equal(CoseFailureCodes.UntaggedMessage, exception.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cwt.encrypt");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(CoseFailureCodes.UntaggedMessage, tags["error.type"]);
+        Assert.Equal(CoseFailureCodes.UntaggedMessage, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
     #endregion
 
     #region ValidateAsync Tests

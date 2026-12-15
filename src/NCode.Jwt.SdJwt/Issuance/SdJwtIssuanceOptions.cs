@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
@@ -15,6 +16,7 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// The inputs of issuing a Selective Disclosure JWT (RFC 9901 §5): the claims, which of them the holder may disclose
 /// selectively, and the key the issuer signs with.
 /// </summary>
+// See ADR-1686.
 [PublicAPI]
 public sealed class SdJwtIssuanceOptions
 {
@@ -36,9 +38,18 @@ public sealed class SdJwtIssuanceOptions
     /// claim disclosable on its own, so its digest travels in the outer disclosure's value, as RFC 9901 §5.2.4
     /// describes. No pointer names <c>iss</c>, <c>nbf</c>, <c>exp</c> or <c>cnf</c>, a claim the <see cref="Profile"/>
     /// protects, or anything beneath one, because the verifier judges those claims on the issuer-signed payload before
-    /// it resolves a disclosure. The default value is empty.
+    /// it resolves a disclosure. The default value is empty. The collection is copied when it is set.
     /// </summary>
-    public IReadOnlyCollection<string> DisclosablePaths { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<string> DisclosablePaths
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the number of decoy digests (RFC 9901 §4.2.5) added to each <c>_sd</c> array and to each array that has a

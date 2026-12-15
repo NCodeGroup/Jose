@@ -60,7 +60,12 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
         var algorithms = ServiceProvider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+        if (
+            !algorithms.TryGetSignatureAlgorithm(
+                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                out var es256
+            )
+        )
             throw new InvalidOperationException("ES256 is not registered.");
         Es256 = es256;
 
@@ -139,7 +144,12 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     /// <param name="header">The protected header.</param>
     /// <returns>The elements, in order.</returns>
     private static string[] ReadChain(JsonElement header) =>
-        [.. header.GetProperty("x5c").EnumerateArray().Select(x => x.GetString() ?? string.Empty)];
+        [
+            .. header
+                .GetProperty(JoseClaimNames.Header.X5c)
+                .EnumerateArray()
+                .Select(x => x.GetString() ?? string.Empty),
+        ];
 
     #region EncodeAsync Tests
 
@@ -162,11 +172,37 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
         var signature = new JoseSignatureOptions(CreateCertificateCredentials())
         {
             IncludeCertificateChain = true,
-            ProtectedHeaders = new Dictionary<string, object> { ["x5c"] = new[] { "AAAA" } },
+            ProtectedHeaders = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Header.X5c] = new[] { "AAAA" },
+            },
         };
 
         var header = await EncodeHeaderAsync(signature, CancellationToken.None);
 
+        Assert.Equal([ToBase64(Leaf), ToBase64(Root)], ReadChain(header));
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenTheChainIsIncludedInTheJsonSerialization_WritesItToTheSignaturesProtectedHeader()
+    {
+        var signature = new JoseSignatureOptions(CreateCertificateCredentials())
+        {
+            IncludeCertificateChain = true,
+        };
+        var options = new JoseSigningOptions(signature)
+        {
+            Format = JoseSerializationFormat.General,
+        };
+        var encoder = Serializer.CreateEncoder(options);
+
+        var token = await encoder.EncodeAsync("{}", CancellationToken.None);
+
+        var signatures = JsonElement.Parse(token).GetProperty(JoseClaimNames.Json.Signatures);
+        var segment = signatures[0].GetProperty(JoseClaimNames.Json.Protected).GetString();
+        Assert.NotNull(segment);
+        var bytes = BinaryTextEncoding.DecodeToArray(segment, BinaryTextFormat.Base64UrlStrict);
+        var header = JsonElement.Parse(bytes);
         Assert.Equal([ToBase64(Leaf), ToBase64(Root)], ReadChain(header));
     }
 
@@ -177,7 +213,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
 
         var header = await EncodeHeaderAsync(signature, CancellationToken.None);
 
-        Assert.False(header.TryGetProperty("x5c", out _));
+        Assert.False(header.TryGetProperty(JoseClaimNames.Header.X5c, out _));
     }
 
     [Fact]

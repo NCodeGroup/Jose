@@ -27,5 +27,21 @@ public sealed class DPoPProofValidationParametersTests
         Assert.Equal("ES256", Assert.Single(parameters.AllowedAlgorithms));
     }
 
+    [Fact]
+    public void AllowedAlgorithms_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new DPoPProofValidationParameters
+            {
+                HttpMethod = "GET",
+                HttpUri = "https://resource.example/",
+                AllowedAlgorithms = null!,
+                Lifetime = TimeSpan.FromMinutes(1),
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+    }
+
     #endregion
 }

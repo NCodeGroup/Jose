@@ -139,7 +139,7 @@ internal static class DefaultValidationKeyResolver
         header.TryGetPropertyValue<string>(JoseClaimNames.Header.Alg, out var algorithm);
         Debug.Assert(algorithm is not null);
 
-        List<SecretKey> keys = [];
+        List<SecretKey> keys = new(secretKeys.Count);
         foreach (var key in secretKeys)
         {
             if (

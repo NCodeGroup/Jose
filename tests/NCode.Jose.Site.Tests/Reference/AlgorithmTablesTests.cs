@@ -35,7 +35,7 @@ public class AlgorithmTablesTests
 
         Assert.Contains(
             "| `Ed25519` | [RFC 9864 §2.2](https://www.rfc-editor.org/rfc/rfc9864#section-2.2)"
-                + " | `NCode.Jose.EdDsa` | `OKP` on `Ed25519` |",
+                + " | NCode.Jose.EdDsa | `OKP` on `Ed25519` |",
             tables["jws"],
             StringComparison.Ordinal
         );

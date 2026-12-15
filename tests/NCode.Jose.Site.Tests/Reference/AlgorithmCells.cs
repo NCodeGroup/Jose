@@ -50,9 +50,9 @@ internal static class AlgorithmCells
     }
 
     /// <summary>
-    /// Writes the keys an algorithm accepts: each key type with its curves or sizes, and
-    /// the package that adds it when that isn't the algorithm's own; the size of the
-    /// content key of a content encryption algorithm; or <c>None</c>.
+    /// Writes the keys an algorithm accepts: each key type on a line of its own, with its
+    /// curves or sizes, and the package that adds it when that isn't the algorithm's own;
+    /// the size of the content key of a content encryption algorithm; or <c>None</c>.
     /// </summary>
     /// <param name="eachPackage">The algorithms of each composition of the packages.</param>
     /// <param name="algorithm">The algorithm.</param>
@@ -73,9 +73,9 @@ internal static class AlgorithmCells
                 && found.KeyTypes.Any(x => x.KeyClrType == keyType.KeyClrType)
             );
             var keyPackage = RegisteredAlgorithms.Packages[index].Name;
-            return keyPackage == package ? text : $"{text}, with `{keyPackage}`";
+            return keyPackage == package ? text : $"{text},<br />with {keyPackage}";
         });
-        return string.Join("; ", keyTypes);
+        return string.Join("<br />", keyTypes);
     }
 
     /// <summary>

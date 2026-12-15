@@ -80,7 +80,7 @@ internal static class AlgorithmTables
                         JoseAlgorithmSpecifications.ByCode,
                         x.Code
                     ),
-                    $"`{AlgorithmCells.PackageOf(eachPackage, x)}`",
+                    AlgorithmCells.PackageOf(eachPackage, x),
                     AlgorithmCells.KeyOf(eachPackage, x),
                 }
             );
@@ -108,8 +108,8 @@ internal static class AlgorithmTables
                 var package = AlgorithmCells.PackageOf(eachPackage, jose);
                 var packages =
                     package == RegisteredAlgorithms.Packages[0].Name
-                        ? $"`{CosePackage}`"
-                        : $"`{CosePackage}`, with `{package}`";
+                        ? CosePackage
+                        : $"{CosePackage}, with {package}";
                 return new[]
                 {
                     $"`{x.Identifier}` {x.Name}",
@@ -137,7 +137,7 @@ internal static class AlgorithmTables
             {
                 $"`{x.Name}`",
                 AlgorithmSpecifications.LinkOf(AlgorithmSpecifications.SdJwt, x.Name),
-                $"`{package}`",
+                package ?? string.Empty,
                 "None",
             }
         );

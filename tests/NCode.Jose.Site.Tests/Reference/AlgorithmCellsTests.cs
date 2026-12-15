@@ -41,8 +41,8 @@ public class AlgorithmCellsTests
         var key = AlgorithmCells.KeyOf(eachPackage, ecdhEs);
 
         Assert.Equal(
-            "`EC` on `P-256`, `P-384` or `P-521`; `OKP` on `X25519` or `X448`, with "
-                + "`NCode.Jose.EdDsa`",
+            "`EC` on `P-256`, `P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />"
+                + "with NCode.Jose.EdDsa",
             key
         );
     }

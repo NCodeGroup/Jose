@@ -1,6 +1,6 @@
 # 1671. A JWT policy no token can pass is refused by its builders, by the validator before it reads a token and by the ASP.NET Core schemes at start
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1682)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1622, 1659

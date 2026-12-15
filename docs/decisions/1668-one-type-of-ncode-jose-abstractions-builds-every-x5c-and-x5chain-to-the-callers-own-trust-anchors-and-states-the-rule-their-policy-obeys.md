@@ -1,6 +1,6 @@
 # 1668. One type of NCode.Jose.Abstractions builds every x5c and x5chain to the caller's own trust anchors and states the rule their policy obeys
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1683)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1654

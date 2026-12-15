@@ -1,6 +1,6 @@
 # 1680. A CWT is encrypted after issuance through ICwtIssuer.Encrypt, and the CWT parameters own their collections
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1683)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1410, 1637

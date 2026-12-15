@@ -23,10 +23,14 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   moves here keep their numbers, all 1540 or below; this repository's own records take numbers from 1547
   ([ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md)).
 - Take a number no one else holds. Fetch first, then take the next number above both the highest record numbered 1000
-  or more on `origin/<default branch>` and any record an open branch, pull request or worktree is writing. Check again
-  after rebasing or merging the default branch, and when the number was taken meanwhile, renumber the file, its title,
-  its index row and every link to it. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when they
-  do. The number is also above the highest record numbered 1000 or more in NCodeGroup/Secrets, which
+  or more on `origin/<default branch>` and any record an open branch, pull request or worktree is writing. A number
+  is claimed when its pull request lands, not when its plan is written, so two plans that run side by side can take
+  the same one. Check again after rebasing or merging the default branch, and when the number was taken meanwhile,
+  move the record to the next free number in one commit: rename its file, and change its title, its index row and
+  every link to it and `ADR-<n>` citation of it that the branch adds, code comments and `changelog.d/` entry files
+  included, as the Decision Number Step that `/ship-plan` adds does. A citation of the default branch's record with
+  that number stays as it is. Two records never share a number; `.template/Test-AdrIndex.ps1` fails when they do.
+  The number is also above the highest record numbered 1000 or more in NCodeGroup/Secrets, which
   `gh api repos/NCodeGroup/Secrets/contents/docs/decisions` lists: a record that moves there keeps its number
   ([ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)
   decision 7), so no number names two records across the repositories. `.template/Test-AdrIndex.ps1` reads this

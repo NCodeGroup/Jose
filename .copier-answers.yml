@@ -2,6 +2,7 @@
 _commit: v0.211.0
 _src_path: https://github.com/NCodeGroup/project-template.git
 author_name: NCode Group
+best_practices_project: '18198'
 build_command: dotnet build
 claim_replies: false
 code_review: true

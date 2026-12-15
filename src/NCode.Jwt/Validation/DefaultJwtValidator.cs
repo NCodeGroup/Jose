@@ -167,11 +167,10 @@ internal sealed class DefaultJwtValidator(
     {
         // The requirements and the clock skew are read once, and the validation checks and applies only what it read,
         // so a callback that changes the parameters during it changes nothing it checked. See ADR-1687 decision 1.
-        IReadOnlyCollection<IJwtValidationRequirement> requirements = [.. parameters.Requirements];
-        var clockSkew = parameters.ClockSkew;
-        var parameterFailure = CheckClockSkew(clockSkew, requirements)
-            ?? CheckMaximums(requirements)
-            ?? CheckReplayLifetime(requirements);
+        var snapshot = JwtValidationSnapshot.Capture(parameters);
+        var parameterFailure = CheckClockSkew(snapshot.ClockSkew, snapshot.Requirements)
+            ?? CheckMaximums(snapshot.Requirements)
+            ?? CheckReplayLifetime(snapshot.Requirements);
         if (parameterFailure is not null)
             throw new ArgumentException(parameterFailure, nameof(parameters));
 
@@ -185,8 +184,7 @@ internal sealed class DefaultJwtValidator(
             {
                 decodedJwt = await DecodeNestedAsync(
                         joseToken,
-                        parameters,
-                        clockSkew,
+                        snapshot,
                         propertyBag,
                         cancellationToken
                     )
@@ -196,8 +194,7 @@ internal sealed class DefaultJwtValidator(
             {
                 decodedJwt = await DecodeSignedAsync(
                         joseToken,
-                        parameters,
-                        clockSkew,
+                        snapshot,
                         propertyBag,
                         cancellationToken
                     )
@@ -207,7 +204,7 @@ internal sealed class DefaultJwtValidator(
             var context = new JwtValidationContext(
                 decodedJwt.SigningKey,
                 decodedJwt,
-                requirements,
+                snapshot.Requirements,
                 propertyBag,
                 ServiceProvider,
                 TimeProvider
@@ -380,12 +377,12 @@ internal sealed class DefaultJwtValidator(
 
     private async ValueTask<DecodedJwt> DecodeNestedAsync(
         JoseToken encryptedToken,
-        JwtValidationParameters parameters,
-        TimeSpan clockSkew,
+        JwtValidationSnapshot snapshot,
         IPropertyBag propertyBag,
         CancellationToken cancellationToken
     )
     {
+        var parameters = snapshot.Parameters;
         var header = encryptedToken.Header;
 
         var keyManagementAlgorithm = EnsurePermitted(
@@ -435,7 +432,7 @@ internal sealed class DefaultJwtValidator(
             decryptionKeys,
             SecretKeyUses.Encryption,
             keyManagementAlgorithm,
-            clockSkew
+            snapshot.ClockSkew
         );
         var narrowedDecryptionKeys = NarrowByKeyId(header, filteredDecryptionKeys);
         var (enclosedToken, decryptionKey) = await DecryptAsync(
@@ -453,8 +450,7 @@ internal sealed class DefaultJwtValidator(
 
         var decodedJwt = await DecodeSignedAsync(
                 signedToken,
-                parameters,
-                clockSkew,
+                snapshot,
                 propertyBag,
                 cancellationToken
             )
@@ -469,12 +465,12 @@ internal sealed class DefaultJwtValidator(
 
     private async ValueTask<DecodedJwt> DecodeSignedAsync(
         JoseToken signedToken,
-        JwtValidationParameters parameters,
-        TimeSpan clockSkew,
+        JwtValidationSnapshot snapshot,
         IPropertyBag propertyBag,
         CancellationToken cancellationToken
     )
     {
+        var parameters = snapshot.Parameters;
         var header = signedToken.Header;
 
         var signatureAlgorithm = EnsurePermitted(
@@ -514,7 +510,7 @@ internal sealed class DefaultJwtValidator(
             validationKeys,
             SecretKeyUses.Signature,
             signatureAlgorithm,
-            clockSkew
+            snapshot.ClockSkew
         );
         var (payload, secretKey) = await DeserializePayloadAsync(
                 signedToken,

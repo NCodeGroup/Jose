@@ -83,12 +83,11 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
             )
                 continue;
 
-            foreach (
-                var secretKey in candidateKeys.Where(secretKey =>
-                    IsSecretKeyCompatible(secretKey, algorithm, expectedUse, now)
-                )
-            )
+            foreach (var secretKey in candidateKeys)
             {
+                if (!IsSecretKeyCompatible(secretKey, algorithm, expectedUse, now))
+                    continue;
+
                 credentials = (secretKey, algorithm);
                 return true;
             }

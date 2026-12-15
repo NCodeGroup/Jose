@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
@@ -17,6 +18,7 @@ namespace NCode.Jose;
 /// additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and
 /// the general JSON serialization supports multiple recipients.
 /// </summary>
+// See ADR-1686.
 [PublicAPI]
 public sealed class JoseEncryptionOptions
 {
@@ -76,16 +78,24 @@ public sealed class JoseEncryptionOptions
     /// <summary>
     /// Gets any additional members to include in the shared JOSE Protected Header (the integrity-protected header
     /// shared by all recipients). For the compact serialization, the single recipient's key-management headers are
-    /// folded into this header. The default value is <c>null</c>.
+    /// folded into this header. The default value is <c>null</c>. The collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders { get; init; }
+    public IEnumerable<KeyValuePair<string, object>>? ProtectedHeaders
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets any additional members to include in the shared JWE Shared Unprotected Header (the <c>unprotected</c>
     /// member shared by all recipients but not integrity protected). This is only valid for the JSON serialization. The
-    /// default value is <c>null</c>.
+    /// default value is <c>null</c>. The collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? SharedUnprotectedHeaders { get; init; }
+    public IEnumerable<KeyValuePair<string, object>>? SharedUnprotectedHeaders
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets the optional additional authenticated data (AAD) that is integrity protected but not encrypted. This is
@@ -107,7 +117,16 @@ public sealed class JoseEncryptionOptions
     /// Gets the collection of recipients to produce. At least one recipient is required; the
     /// <see cref="JoseSerializationFormat.Compact"/> and <see cref="JoseSerializationFormat.Flattened"/> formats
     /// require exactly one. Direct key-management algorithms (<c>dir</c> and <c>ECDH-ES</c>) may only be used with a
-    /// single recipient.
+    /// single recipient. The collection is copied when it is set.
     /// </summary>
-    public required IReadOnlyCollection<JoseRecipientOptions> Recipients { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<JoseRecipientOptions> Recipients
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 }

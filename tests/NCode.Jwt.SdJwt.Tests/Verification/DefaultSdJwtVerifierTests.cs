@@ -441,16 +441,14 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
     }
 
     [Theory]
-    [InlineData("", Nonce, true, 5, 0, "audience")]
-    [InlineData(Audience, "", true, 5, 0, "nonce")]
-    [InlineData(Audience, Nonce, false, 5, 0, "signature algorithms")]
-    [InlineData(Audience, Nonce, true, 0, 0, "maximum age")]
-    [InlineData(Audience, Nonce, true, -5, 0, "maximum age")]
-    [InlineData(Audience, Nonce, true, 5, -1, "clock skew")]
+    [InlineData("", Nonce, 5, 0, "audience")]
+    [InlineData(Audience, "", 5, 0, "nonce")]
+    [InlineData(Audience, Nonce, 0, 0, "maximum age")]
+    [InlineData(Audience, Nonce, -5, 0, "maximum age")]
+    [InlineData(Audience, Nonce, 5, -1, "clock skew")]
     public async Task VerifyAsync_WhenTheKeyBindingRequirementIsUnusable_Throws(
         string audience,
         string nonce,
-        bool withAlgorithms,
         int maxAgeMinutes,
         int clockSkewMinutes,
         string reason
@@ -475,7 +473,7 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
             {
                 Audience = audience,
                 Nonce = nonce,
-                ValidSignatureAlgorithms = withAlgorithms ? [SdJwtTestHost.Es256] : null!,
+                ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
                 MaxAge = TimeSpan.FromMinutes(maxAgeMinutes),
                 ClockSkew = TimeSpan.FromMinutes(clockSkewMinutes),
             },

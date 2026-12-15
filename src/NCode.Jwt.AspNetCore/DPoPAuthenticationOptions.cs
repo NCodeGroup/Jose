@@ -1,13 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authentication;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore;
 
-// See ADR-1640 decision 2.
+// See ADR-1640 decision 2 and ADR-1686.
 
 /// <summary>
 /// Provides the options of the DPoP authentication scheme.
@@ -52,9 +53,13 @@ public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
     /// Gets or sets the <c>alg</c> values a proof may use, which each challenge lists as <c>algs</c> in this order.
     /// The host must state at least one, and fails to start unless each is a registered signature algorithm that
     /// accepts only asymmetric keys, such as <c>ES256</c>, with a failure that lists the registered ones: there is no
-    /// default.
+    /// default. The collection is copied when it is set.
     /// </summary>
-    public IReadOnlyCollection<string>? ProofAlgorithms { get; set; }
+    public IReadOnlyCollection<string>? ProofAlgorithms
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets how far the <c>iat</c> of a proof may lie from now, and how long the replay entry of a proof is

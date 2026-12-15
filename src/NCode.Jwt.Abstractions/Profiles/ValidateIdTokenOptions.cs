@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 
 namespace NCode.Jwt.Profiles;
@@ -9,7 +10,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the optional values of an OpenID Connect ID token's validation, such as the <c>nonce</c> the client sent
 /// and the access token and the authorization code whose hashes the token carries.
 /// </summary>
-// See ADR-1643 decision 2 and ADR-1646 decision 2.
+// See ADR-1643 decision 2, ADR-1646 decision 2 and ADR-1686.
 [PublicAPI]
 public sealed class ValidateIdTokenOptions
 {
@@ -28,15 +29,23 @@ public sealed class ValidateIdTokenOptions
 
     /// <summary>
     /// Gets or sets the <c>acr</c> values the token's <c>acr</c> claim may hold, or <see langword="null"/> (the
-    /// default) to accept any.
+    /// default) to accept any. The collection is copied when it is set.
     /// </summary>
-    public IReadOnlyCollection<string>? AcceptedAcrValues { get; set; }
+    public IReadOnlyCollection<string>? AcceptedAcrValues
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the audiences that the token's <c>aud</c> claim may hold beside the client, or
-    /// <see langword="null"/> (the default) for none.
+    /// <see langword="null"/> (the default) for none. The collection is copied when it is set.
     /// </summary>
-    public IReadOnlyCollection<string>? TrustedAudiences { get; set; }
+    public IReadOnlyCollection<string>? TrustedAudiences
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the access token that the token's <c>at_hash</c> claim must hash, or <see langword="null"/> (the

@@ -131,7 +131,7 @@ partial class JoseSerializer
         CancellationToken cancellationToken
     )
     {
-        var signature = signingOptions.Signatures.FirstOrDefault();
+        var signature = GetFirstOrDefault(signingOptions.Signatures);
         var algorithmCode = signature?.SigningCredentials.SignatureAlgorithm.Code;
         var algorithm = GetSignatureAlgorithmTag(algorithmCode);
         var measurement = Metrics.Sign.Start(algorithm, encryptionAlgorithm: null);
@@ -187,7 +187,7 @@ partial class JoseSerializer
         CancellationToken cancellationToken
     )
     {
-        var recipient = encryptionOptions.Recipients.FirstOrDefault();
+        var recipient = GetFirstOrDefault(encryptionOptions.Recipients);
         var algorithmCode = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Code;
         var algorithm = GetKeyManagementAlgorithmTag(algorithmCode);
         var encryptionCode = encryptionOptions.EncryptionAlgorithm.Code;

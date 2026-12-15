@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
@@ -14,6 +15,7 @@ namespace NCode.Jose;
 /// JSON serializations additionally support unprotected header members, and the general JSON serialization supports
 /// multiple signatures.
 /// </summary>
+// See ADR-1686.
 [PublicAPI]
 public sealed class JoseSigningOptions
 {
@@ -75,7 +77,16 @@ public sealed class JoseSigningOptions
     /// <summary>
     /// Gets the collection of signatures to produce. At least one signature is required; the
     /// <see cref="JoseSerializationFormat.Compact"/> and <see cref="JoseSerializationFormat.Flattened"/> formats
-    /// require exactly one.
+    /// require exactly one. The collection is copied when it is set.
     /// </summary>
-    public required IReadOnlyCollection<JoseSignatureOptions> Signatures { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<JoseSignatureOptions> Signatures
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 }

@@ -459,6 +459,18 @@ public class DefaultDPoPProofServiceTests : BaseTests
         AssertRejected(proof, CreateParameters(allowedAlgorithms: "ES256"), "'alg'");
     }
 
+    [Fact]
+    public async Task TryValidateProof_WhenTheAllowedAlgorithmDiffersOnlyInCase_Fails()
+    {
+        var proof = await CreateProofAsync(
+            CreateCredentials("ES256"),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        AssertRejected(proof, CreateParameters(allowedAlgorithms: "es256"), "'alg'");
+    }
+
     [Theory]
     [InlineData(-61)]
     [InlineData(61)]

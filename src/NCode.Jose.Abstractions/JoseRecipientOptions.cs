@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
 
@@ -16,6 +17,7 @@ namespace NCode.Jose;
 /// </summary>
 /// <param name="keyManagementCredentials">The <see cref="JoseKeyManagementCredentials"/> that are used to wrap the
 /// shared content-encryption key (CEK) for this recipient.</param>
+// See ADR-1686.
 [PublicAPI]
 public sealed class JoseRecipientOptions(JoseKeyManagementCredentials keyManagementCredentials)
 {
@@ -33,7 +35,12 @@ public sealed class JoseRecipientOptions(JoseKeyManagementCredentials keyManagem
     public bool AddKeyIdHeader { get; init; } = true;
 
     /// <summary>
-    /// Gets any additional members to include in this recipient's header. The default value is <c>null</c>.
+    /// Gets any additional members to include in this recipient's header. The default value is <c>null</c>. The
+    /// collection is copied when it is set.
     /// </summary>
-    public IEnumerable<KeyValuePair<string, object>>? Headers { get; init; }
+    public IEnumerable<KeyValuePair<string, object>>? Headers
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 }

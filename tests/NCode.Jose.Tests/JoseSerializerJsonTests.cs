@@ -878,6 +878,110 @@ public class JoseSerializerJsonTests : BaseTests
         Assert.NotEqual(firstEncryptedKey, secondEncryptedKey);
     }
 
+    [Fact]
+    public async Task EncodeJws_WhenTheCallersHeadersChangeAfterTheOptionsAreBuilt_WritesTheHeadersAsSet()
+    {
+        var protectedHeaders = new List<KeyValuePair<string, object>> { new("foo", "bar") };
+        var unprotectedHeaders = new List<KeyValuePair<string, object>> { new("baz", "qux") };
+        var signature = new JoseSignatureOptions(HmacSigningCredentials("hmac-1"))
+        {
+            ProtectedHeaders = protectedHeaders,
+            UnprotectedHeaders = unprotectedHeaders,
+        };
+        var options = new JoseSigningOptions(signature)
+        {
+            Format = JoseSerializationFormat.Flattened,
+        };
+        protectedHeaders.Add(new("late-protected", "x"));
+        unprotectedHeaders.Add(new("late-unprotected", "x"));
+
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+
+        var header = JoseSerializer.Parse(token).Header;
+        Assert.False(
+            header.TryGetProperty("late-protected", out _),
+            "A header holds a member added after the options were built."
+        );
+        Assert.False(
+            header.TryGetProperty("late-unprotected", out _),
+            "A header holds a member added after the options were built."
+        );
+    }
+
+    [Fact]
+    public async Task EncodeJwe_WhenTheCallersHeadersChangeAfterTheOptionsAreBuilt_WritesTheHeadersAsSet()
+    {
+        var sharedHeaders = new List<KeyValuePair<string, object>> { new("foo", "bar") };
+        var recipientHeaders = new List<KeyValuePair<string, object>> { new("baz", "qux") };
+        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        {
+            Headers = recipientHeaders,
+        };
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.Flattened,
+            SharedUnprotectedHeaders = sharedHeaders,
+            Recipients = [recipient],
+        };
+        sharedHeaders.Add(new("late-shared", "x"));
+        recipientHeaders.Add(new("late-recipient", "x"));
+
+        var token = await JoseSerializer
+            .CreateEncoder(options)
+            .EncodeAsync(Payload, CancellationToken.None);
+
+        var jsonElement = JsonElement.Parse(token);
+        Assert.False(
+            jsonElement.GetProperty("unprotected").TryGetProperty("late-shared", out _),
+            "A header holds a member added after the options were built."
+        );
+        Assert.False(
+            jsonElement.GetProperty("header").TryGetProperty("late-recipient", out _),
+            "A header holds a member added after the options were built."
+        );
+    }
+
+    [Theory]
+    [InlineData(JoseSerializationFormat.Flattened, true)]
+    [InlineData(JoseSerializationFormat.Flattened, false)]
+    [InlineData(JoseSerializationFormat.General, true)]
+    [InlineData(JoseSerializationFormat.General, false)]
+    public async Task EncodeJwe_WhenAnUnprotectedHeaderNamesZip_ThrowsJoseException(
+        JoseSerializationFormat format,
+        bool inShared
+    )
+    {
+        var header = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate,
+        };
+        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        {
+            Headers = inShared ? null : header,
+        };
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = format,
+            SharedUnprotectedHeaders = inShared ? header : null,
+            Recipients = [recipient],
+        };
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.CreateEncoder(options).EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The JWE would name 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            exception.Message
+        );
+    }
+
     [Theory]
     [InlineData(true, true, false)]
     [InlineData(true, false, true)]

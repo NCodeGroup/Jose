@@ -124,7 +124,16 @@ internal class DefaultCoseKeyConverter(
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 
-        var maps = secretKeys.Select(BuildMap).ToList();
+        var capacity = secretKeys is IReadOnlyCollection<SecretKey> collection
+            ? collection.Count
+            : 0;
+        var maps = new List<Dictionary<CoseLabel, CoseValue>>(capacity);
+        foreach (var secretKey in secretKeys)
+        {
+            var keyMap = BuildMap(secretKey);
+            maps.Add(keyMap);
+        }
+
         var writer = new CborWriter(CborConformanceMode.Strict);
         writer.WriteStartArray(maps.Count);
         foreach (var map in maps)
@@ -166,8 +175,11 @@ internal class DefaultCoseKeyConverter(
 
         if (descriptor.RequiresAlgorithm)
         {
-            var matches = AlgorithmCatalog
-                .Algorithms.Where(binding =>
+            CoseAlgorithmBinding? match = null;
+            var matchCount = 0;
+            foreach (var binding in AlgorithmCatalog.Algorithms)
+            {
+                if (
                     binding.Algorithm.Kind == CoseAlgorithmKind.Signature
                     && string.Equals(
                         binding.JoseAlgorithm.Code,
@@ -175,16 +187,19 @@ internal class DefaultCoseKeyConverter(
                         StringComparison.Ordinal
                     )
                 )
-                .ToList();
-            if (matches.Count != 1)
+                {
+                    match = binding;
+                    matchCount++;
+                }
+            }
+
+            if (match is null || matchCount != 1)
                 throw new ArgumentException(
                     "The algorithm of the key does not name exactly one registered COSE algorithm.",
                     nameof(secretKey)
                 );
 
-            map[CoseKeyParameterLabels.Algorithm] = CoseValue.FromInt64(
-                matches[0].Algorithm.Identifier
-            );
+            map[CoseKeyParameterLabels.Algorithm] = CoseValue.FromInt64(match.Algorithm.Identifier);
         }
 
         foreach (var parameter in descriptor.Parameters)

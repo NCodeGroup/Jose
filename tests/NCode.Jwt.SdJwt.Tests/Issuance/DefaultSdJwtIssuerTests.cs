@@ -66,6 +66,23 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     #region IssueAsync Tests
 
     [Fact]
+    public async Task IssueAsync_WhenTheCallersPathsChangeAfterTheOptionsAreBuilt_DisclosesThePathsItWasGiven()
+    {
+        List<string> paths = ["/given_name"];
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = Host.IssuerCredentials,
+            Claims = Claims,
+            DisclosablePaths = paths,
+        };
+        paths.Add("/missing");
+
+        var sdJwt = await Host.Issuer.IssueAsync(options, CancellationToken.None);
+
+        Assert.Equal("given_name", Assert.Single(sdJwt.Disclosures).ClaimName);
+    }
+
+    [Fact]
     public async Task IssueAsync_WithDisclosableMembers_MovesThemIntoSaltedDisclosures()
     {
         var sdJwt = await Host.Issuer.IssueAsync(

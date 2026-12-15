@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.JsonWebKeys;
+using NCode.Jose.StatusLists;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
@@ -27,6 +28,8 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
           "verified": null
         }
         """;
+
+    private const string StatusListUri = "https://issuer.example/statuslists/1";
 
     private SdJwtTestHost Host { get; } = new();
 
@@ -754,6 +757,79 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         );
 
         Assert.Contains("repeat", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task IssueAsync_WithAStatusListReference_WritesTheStatusClaimToThePayload()
+    {
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = Host.IssuerCredentials,
+            Claims = Claims,
+            DisclosablePaths = ["/given_name"],
+            StatusListReference = new StatusListReference(7, StatusListUri),
+        };
+
+        var sdJwt = await Host.Issuer.IssueAsync(options, CancellationToken.None);
+
+        var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
+        Assert.Equal(
+            """{"status_list":{"idx":7,"uri":"https://issuer.example/statuslists/1"}}""",
+            payload.GetProperty("status").GetRawText()
+        );
+        Assert.DoesNotContain(sdJwt.Disclosures, x => x.ClaimName == "status");
+    }
+
+    [Fact]
+    public async Task IssueAsync_WithoutAStatusListReference_WritesNoStatusClaim()
+    {
+        var sdJwt = await Host.Issuer.IssueAsync(CreateOptions(), CancellationToken.None);
+
+        var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
+        Assert.False(payload.TryGetProperty("status", out _));
+    }
+
+    [Fact]
+    public async Task IssueAsync_WithAStatusListReferenceAndAStatusClaim_Throws()
+    {
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = Host.IssuerCredentials,
+            Claims = JsonElement.Parse("""{"status":{"status_list":{"idx":1,"uri":"x"}}}"""),
+            StatusListReference = new StatusListReference(7, StatusListUri),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await Host.Issuer.IssueAsync(options, CancellationToken.None)
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains(
+            "from StatusListReference or from Claims",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
+    [InlineData("/status")]
+    [InlineData("/status/status_list")]
+    public async Task IssueAsync_WithAStatusListReferenceAndAStatusPath_Throws(string path)
+    {
+        var options = new SdJwtIssuanceOptions
+        {
+            SigningCredentials = Host.IssuerCredentials,
+            Claims = Claims,
+            DisclosablePaths = [path],
+            StatusListReference = new StatusListReference(7, StatusListUri),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await Host.Issuer.IssueAsync(options, CancellationToken.None)
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Contains("names the status claim", exception.Message, StringComparison.Ordinal);
     }
 
     #endregion

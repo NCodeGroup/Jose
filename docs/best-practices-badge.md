@@ -6,13 +6,11 @@ the evidence this repository holds, so registering is answering, not researching
 [best-practices-criteria.md](best-practices-criteria.md), which the template keeps current, maps every criterion of the
 three levels to the answer to expect and its evidence, and holds the prompt that registers the project.
 
-[//]: # "Maintainers: once registered, name the project's number here and in the badge below, in place of PROJECT_ID."
-
 ## The Badge
 
 ```html
-<a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img alt="OpenSSF Best Practices"
-  src="https://www.bestpractices.dev/projects/PROJECT_ID/badge"></a>
+<a href="https://www.bestpractices.dev/projects/18198"><img alt="OpenSSF Best Practices"
+  src="https://www.bestpractices.dev/projects/18198/badge"></a>
 ```
 
 OpenSSF Scorecard's CII-Best-Practices check scores the badge level: in progress 2, passing 5, silver 7, gold 10
@@ -37,9 +35,10 @@ The silver criteria that need a document point to these:
 
 ## Where It Stands
 
-[//]: # "Maintainers: once registered, say which level the site shows and what keeps the next one from being earned, naming the criteria, not a percentage."
-
-Not registered yet. With one maintainer, silver stops below 100%: `access_continuity` is a MUST that only a second owner meets.
+The site shows NCode.Jose, [project 18198](https://www.bestpractices.dev/projects/18198), as in progress. Passing waits
+on the passing criteria whose saved answer is `?`: `homepage_url`, `report_url`, `know_secure_design`,
+`know_common_errors`, `crypto_call`, `crypto_floss`, `crypto_keylength`, `crypto_working`, `crypto_pfs`, `crypto_random`
+and `crypto_weaknesses`. Silver also needs `access_continuity`, a MUST that only a second owner meets.
 
 ## Needs a Person
 

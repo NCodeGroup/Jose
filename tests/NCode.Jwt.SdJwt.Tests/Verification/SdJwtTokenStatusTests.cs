@@ -20,6 +20,9 @@ public sealed class SdJwtTokenStatusTests : BaseTests
     private const string Issuer = "https://issuer.example";
     private const string StatusListUri = "https://issuer.example/statuslists/1";
 
+    /// <summary>
+    /// The claims of the credentials the tests issue, which hold no <c>status</c> claim: the issuance options write it.
+    /// </summary>
     private const string ClaimsJson = $$"""
         {
           "iss": "{{Issuer}}",

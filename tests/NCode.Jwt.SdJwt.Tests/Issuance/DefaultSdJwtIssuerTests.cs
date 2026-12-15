@@ -29,6 +29,9 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         }
         """;
 
+    /// <summary>
+    /// The URI of the status list that the tests' credentials reference.
+    /// </summary>
     private const string StatusListUri = "https://issuer.example/statuslists/1";
 
     private SdJwtTestHost Host { get; } = new();

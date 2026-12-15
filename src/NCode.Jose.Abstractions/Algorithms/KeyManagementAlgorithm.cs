@@ -33,7 +33,7 @@ public abstract class KeyManagementAlgorithm : KeyedAlgorithm
     /// </summary>
     /// <param name="kekSizeBits">The size, int bits, of the key encryption key (KEK).</param>
     /// <returns>The legal sizes, in bytes, of the content encryption key (CEK).</returns>
-    public abstract IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits);
+    public abstract IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits);
 
     /// <summary>
     /// Gets the expected size, in bytes, of the encrypted content encryption key (CEK) given both the size, in bits, of

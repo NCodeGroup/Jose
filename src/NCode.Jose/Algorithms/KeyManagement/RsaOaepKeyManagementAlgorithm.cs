@@ -22,7 +22,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hashAlgorithmName)
     : CommonKeyManagementAlgorithm
 {
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 2048, maxSize: 16384, skipSize: 64)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
@@ -47,7 +47,7 @@ internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hash
     }
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits)
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits)
     {
         const int octetSize = 1;
         var maxCekSizeBytes = GetMaxCekSizeBytes(kekSizeBits);

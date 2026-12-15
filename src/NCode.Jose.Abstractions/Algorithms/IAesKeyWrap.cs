@@ -18,7 +18,7 @@ public interface IAesKeyWrap
     /// Gets a collection of <see cref="KeySizes"/> that describe the valid sizes, in bytes, of the content encryption
     /// key (CEK).
     /// </summary>
-    IEnumerable<KeySizes> LegalCekByteSizes { get; }
+    IReadOnlyCollection<KeySizes> LegalCekByteSizes { get; }
 
     /// <summary>
     /// Gets the size, in bytes, of the resulting ciphertext for

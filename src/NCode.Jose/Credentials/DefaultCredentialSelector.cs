@@ -41,7 +41,7 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     private static bool TryGetAlgorithm<T>(
         AlgorithmType algorithmType,
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredAlgorithms,
+        IReadOnlyCollection<string> preferredAlgorithms,
         [MaybeNullWhen(false)] out T algorithm
     )
         where T : Algorithm
@@ -64,7 +64,7 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
         string expectedUse,
         AlgorithmType algorithmType,
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredAlgorithms,
+        IReadOnlyCollection<string> preferredAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
         out (SecretKey SecretKey, T Algorithm) credentials
     )
@@ -100,9 +100,9 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     /// <inheritdoc />
     public bool TryGetSigningCredentials(
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredSignatureAlgorithms,
+        IReadOnlyCollection<string> preferredSignatureAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
-        [MaybeNullWhen(false)] out JoseSigningCredentials credentials
+        [NotNullWhen(true)] out JoseSigningCredentials? credentials
     )
     {
         if (
@@ -127,11 +127,11 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     /// <inheritdoc />
     public bool TryGetEncryptionCredentials(
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredKeyManagementAlgorithms,
-        IEnumerable<string> preferredAuthenticatedEncryptionAlgorithms,
-        IEnumerable<string> preferredCompressionAlgorithms,
+        IReadOnlyCollection<string> preferredKeyManagementAlgorithms,
+        IReadOnlyCollection<string> preferredAuthenticatedEncryptionAlgorithms,
+        IReadOnlyCollection<string> preferredCompressionAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
-        [MaybeNullWhen(false)] out JoseEncryptionCredentials credentials
+        [NotNullWhen(true)] out JoseEncryptionCredentials? credentials
     )
     {
         if (

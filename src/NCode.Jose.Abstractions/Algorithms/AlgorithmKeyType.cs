@@ -27,7 +27,7 @@ public sealed class AlgorithmKeyType
     /// <param name="keyBitSizes">The sizes, in bits, of the keys of this type that the algorithm accepts.</param>
     /// <exception cref="ArgumentException"><paramref name="keyClrType"/> does not derive from
     /// <see cref="SecretKey"/>.</exception>
-    public AlgorithmKeyType(Type keyClrType, IEnumerable<KeySizes> keyBitSizes)
+    public AlgorithmKeyType(Type keyClrType, IReadOnlyCollection<KeySizes> keyBitSizes)
         : this(keyClrType, [.. ValidateKeyBitSizes(keyBitSizes)], curves: []) { }
 
     private AlgorithmKeyType(Type keyClrType, KeySizes[] keyBitSizes, AlgorithmCurve[] curves)
@@ -57,7 +57,10 @@ public sealed class AlgorithmKeyType
     /// <returns>The new <see cref="AlgorithmKeyType"/>.</returns>
     /// <exception cref="ArgumentException"><paramref name="keyClrType"/> does not derive from <see cref="SecretKey"/>,
     /// <paramref name="curves"/> is empty, or two of its curves share a name.</exception>
-    public static AlgorithmKeyType OnCurves(Type keyClrType, IEnumerable<AlgorithmCurve> curves)
+    public static AlgorithmKeyType OnCurves(
+        Type keyClrType,
+        IReadOnlyCollection<AlgorithmCurve> curves
+    )
     {
         ArgumentNullException.ThrowIfNull(curves);
 
@@ -94,7 +97,9 @@ public sealed class AlgorithmKeyType
         return new AlgorithmKeyType(keyClrType, keyBitSizes, list);
     }
 
-    private static IEnumerable<KeySizes> ValidateKeyBitSizes(IEnumerable<KeySizes> keyBitSizes)
+    private static IReadOnlyCollection<KeySizes> ValidateKeyBitSizes(
+        IReadOnlyCollection<KeySizes> keyBitSizes
+    )
     {
         ArgumentNullException.ThrowIfNull(keyBitSizes);
         return keyBitSizes;

@@ -27,7 +27,7 @@ internal class RsaSignatureAlgorithm(
         Digital Signature with RSASSA-PSS
         A key of size 2048 bits or larger MUST be used with these algorithms.
     */
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 2048, maxSize: 16384, skipSize: 64)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =

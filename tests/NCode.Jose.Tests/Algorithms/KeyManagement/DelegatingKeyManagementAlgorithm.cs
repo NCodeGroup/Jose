@@ -18,7 +18,7 @@ internal sealed class DelegatingKeyManagementAlgorithm(KeyManagementAlgorithm in
 
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => Inner.KeyTypes;
 
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         Inner.GetLegalCekByteSizes(kekSizeBits);
 
     public override int GetEncryptedContentKeySizeBytes(int kekSizeBits, int cekSizeBytes) =>

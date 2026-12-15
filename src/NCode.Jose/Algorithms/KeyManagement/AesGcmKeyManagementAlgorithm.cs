@@ -25,7 +25,7 @@ internal class AesGcmKeyManagementAlgorithm(string code, int kekSizeBits)
     private const int IvSizeBytes = 96 >> 3;
     private const int TagSizeBytes = 128 >> 3;
 
-    private static IEnumerable<KeySizes> StaticCekByteSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticCekByteSizes { get; } =
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <inheritdoc />
@@ -43,7 +43,7 @@ internal class AesGcmKeyManagementAlgorithm(string code, int kekSizeBits)
     private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         StaticCekByteSizes;
 
     /// <inheritdoc />

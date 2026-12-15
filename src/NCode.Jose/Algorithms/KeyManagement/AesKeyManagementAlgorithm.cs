@@ -38,7 +38,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string code, in
     private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
 
     /// <inheritdoc />

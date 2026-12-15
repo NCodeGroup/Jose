@@ -33,14 +33,16 @@ internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curv
     [
         AlgorithmKeyType.OnCurves(
             typeof(OkpSecretKey),
-            (
-                curve is not null
-                    ? [curve]
-                    : (EdwardsOkpCurve[])[OkpCurves.Ed25519, OkpCurves.Ed448]
-            ).Select(signingCurve => new AlgorithmCurve(
-                signingCurve.Name,
-                signingCurve.KeySizeBits
-            ))
+            [
+                .. (
+                    curve is not null
+                        ? [curve]
+                        : (EdwardsOkpCurve[])[OkpCurves.Ed25519, OkpCurves.Ed448]
+                ).Select(signingCurve => new AlgorithmCurve(
+                    signingCurve.Name,
+                    signingCurve.KeySizeBits
+                )),
+            ]
         ),
     ];
 

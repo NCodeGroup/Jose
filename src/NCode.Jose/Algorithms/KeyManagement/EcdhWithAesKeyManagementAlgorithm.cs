@@ -48,7 +48,7 @@ internal class EcdhWithAesKeyManagementAlgorithm(
     private int KekSizeBytes { get; } = (kekSizeBits + 7) >> 3;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
 
     /// <inheritdoc />

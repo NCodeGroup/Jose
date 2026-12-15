@@ -22,13 +22,13 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// </summary>
     public static DirectKeyManagementAlgorithm Singleton { get; } = new();
 
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 8, maxSize: int.MaxValue, skipSize: 8)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
     [new(typeof(SymmetricSecretKey), StaticKeyBitSizes)];
 
-    private static IEnumerable<KeySizes> StaticCekByteSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticCekByteSizes { get; } =
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <inheritdoc />
@@ -49,7 +49,7 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     }
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         StaticCekByteSizes;
 
     /// <inheritdoc />

@@ -102,7 +102,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     [Fact]
     public void GetEncryptedContentKeySizeBytes_WhenGivenKeySizeBits_ReturnsExpected()
     {
-        var expected = Enumerable.Empty<KeySizes>();
+        KeySizes[] expected = [];
 
         MockAesKeyWrap.Setup(x => x.LegalCekByteSizes).Returns(expected).Verifiable();
 

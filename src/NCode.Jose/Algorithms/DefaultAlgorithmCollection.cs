@@ -27,7 +27,7 @@ internal class DefaultAlgorithmCollection(IEnumerable<Algorithm> items) : IAlgor
     public bool TryGetAlgorithm<T>(
         AlgorithmType algorithmType,
         string algorithmName,
-        [MaybeNullWhen(false)] out T algorithm
+        [NotNullWhen(true)] out T? algorithm
     )
         where T : Algorithm
     {
@@ -47,24 +47,24 @@ internal class DefaultAlgorithmCollection(IEnumerable<Algorithm> items) : IAlgor
     /// <inheritdoc />
     public bool TryGetSignatureAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out SignatureAlgorithm algorithm
+        [NotNullWhen(true)] out SignatureAlgorithm? algorithm
     ) => TryGetAlgorithm(AlgorithmType.DigitalSignature, algorithmName, out algorithm);
 
     /// <inheritdoc />
     public bool TryGetKeyManagementAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out KeyManagementAlgorithm algorithm
+        [NotNullWhen(true)] out KeyManagementAlgorithm? algorithm
     ) => TryGetAlgorithm(AlgorithmType.KeyManagement, algorithmName, out algorithm);
 
     /// <inheritdoc />
     public bool TryGetAuthenticatedEncryptionAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out AuthenticatedEncryptionAlgorithm algorithm
+        [NotNullWhen(true)] out AuthenticatedEncryptionAlgorithm? algorithm
     ) => TryGetAlgorithm(AlgorithmType.AuthenticatedEncryption, algorithmName, out algorithm);
 
     /// <inheritdoc />
     public bool TryGetCompressionAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out CompressionAlgorithm algorithm
+        [NotNullWhen(true)] out CompressionAlgorithm? algorithm
     ) => TryGetAlgorithm(AlgorithmType.Compression, algorithmName, out algorithm);
 }

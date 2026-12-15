@@ -26,7 +26,7 @@ public interface IAlgorithmCollection : IReadOnlyCollection<Algorithm>
     bool TryGetAlgorithm<T>(
         AlgorithmType algorithmType,
         string algorithmName,
-        [MaybeNullWhen(false)] out T algorithm
+        [NotNullWhen(true)] out T? algorithm
     )
         where T : Algorithm;
 
@@ -40,7 +40,7 @@ public interface IAlgorithmCollection : IReadOnlyCollection<Algorithm>
     /// was found; otherwise, <c>false</c>.</returns>
     bool TryGetSignatureAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out SignatureAlgorithm algorithm
+        [NotNullWhen(true)] out SignatureAlgorithm? algorithm
     );
 
     /// <summary>
@@ -53,7 +53,7 @@ public interface IAlgorithmCollection : IReadOnlyCollection<Algorithm>
     /// <paramref name="algorithmName"/> was found; otherwise, <c>false</c>.</returns>
     bool TryGetKeyManagementAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out KeyManagementAlgorithm algorithm
+        [NotNullWhen(true)] out KeyManagementAlgorithm? algorithm
     );
 
     /// <summary>
@@ -66,7 +66,7 @@ public interface IAlgorithmCollection : IReadOnlyCollection<Algorithm>
     /// <paramref name="algorithmName"/> was found; otherwise, <c>false</c>.</returns>
     bool TryGetAuthenticatedEncryptionAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out AuthenticatedEncryptionAlgorithm algorithm
+        [NotNullWhen(true)] out AuthenticatedEncryptionAlgorithm? algorithm
     );
 
     /// <summary>
@@ -79,6 +79,6 @@ public interface IAlgorithmCollection : IReadOnlyCollection<Algorithm>
     /// <paramref name="algorithmName"/> was found; otherwise, <c>false</c>.</returns>
     bool TryGetCompressionAlgorithm(
         string algorithmName,
-        [MaybeNullWhen(false)] out CompressionAlgorithm algorithm
+        [NotNullWhen(true)] out CompressionAlgorithm? algorithm
     );
 }

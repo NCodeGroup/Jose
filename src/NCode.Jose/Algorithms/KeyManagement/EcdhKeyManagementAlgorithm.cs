@@ -30,7 +30,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 // See ADR-1575.
 internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 {
-    private static IEnumerable<KeySizes> StaticCekByteSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticCekByteSizes { get; } =
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <summary>
@@ -62,7 +62,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
                     if (onCurves == 0)
                     {
                         var keyBitSizes = keyTypes.SelectMany(keyType => keyType.KeyBitSizes);
-                        return new AlgorithmKeyType(group.Key, keyBitSizes);
+                        return new AlgorithmKeyType(group.Key, [.. keyBitSizes]);
                     }
 
                     if (onCurves != keyTypes.Count)
@@ -77,7 +77,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
                     var distinctCurves = keyTypes
                         .SelectMany(keyType => keyType.Curves)
                         .DistinctBy(curve => curve.Name, StringComparer.Ordinal);
-                    return AlgorithmKeyType.OnCurves(group.Key, distinctCurves);
+                    return AlgorithmKeyType.OnCurves(group.Key, [.. distinctCurves]);
                 }),
         ];
 
@@ -420,7 +420,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         base.IsKeyCompatible(secretKey) && TryGetKeyAgreement(secretKey, out _, out _);
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         StaticCekByteSizes;
 
     /// <inheritdoc />

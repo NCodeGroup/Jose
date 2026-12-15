@@ -59,10 +59,12 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
     public AlgorithmKeyType AlgorithmKeyType { get; } =
         AlgorithmKeyType.OnCurves(
             typeof(EccSecretKey),
-            SupportedCurves.Select(curve => new AlgorithmCurve(
-                curve.CurveName,
-                curve.CurveSizeBits
-            ))
+            [
+                .. SupportedCurves.Select(curve => new AlgorithmCurve(
+                    curve.CurveName,
+                    curve.CurveSizeBits
+                )),
+            ]
         );
 
     /// <inheritdoc />

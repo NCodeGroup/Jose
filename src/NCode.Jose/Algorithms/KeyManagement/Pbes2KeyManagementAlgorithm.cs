@@ -35,7 +35,7 @@ internal class Pbes2KeyManagementAlgorithm(
     internal const int MinIterationCount = 1000;
     private const int DefaultIterationCount = 8192;
 
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 8, maxSize: int.MaxValue, skipSize: 8)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
@@ -56,7 +56,7 @@ internal class Pbes2KeyManagementAlgorithm(
     private int MaxIterationCount { get; } = maxIterationCount;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
 
     /// <inheritdoc />

@@ -112,7 +112,7 @@ partial class JoseSerializer
                 "The compact JWE serialization cannot carry additional authenticated data (AAD)."
             );
 
-        var recipient = encryptionOptions.Recipients.First();
+        var recipient = GetFirst(encryptionOptions.Recipients);
         var (secretKey, keyManagementAlgorithm) = recipient.KeyManagementCredentials;
         var authenticatedEncryptionAlgorithm = encryptionOptions.EncryptionAlgorithm;
         var compressionAlgorithm = encryptionOptions.CompressionAlgorithm;

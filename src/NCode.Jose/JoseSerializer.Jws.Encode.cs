@@ -75,7 +75,7 @@ partial class JoseSerializer
                 "The compact JWS serialization requires exactly one signature."
             );
 
-        var signature = signingOptions.Signatures.First();
+        var signature = GetFirst(signingOptions.Signatures);
         if (signature.UnprotectedHeaders is not null)
             throw new JoseException(
                 "The compact JWS serialization cannot carry an unprotected header."

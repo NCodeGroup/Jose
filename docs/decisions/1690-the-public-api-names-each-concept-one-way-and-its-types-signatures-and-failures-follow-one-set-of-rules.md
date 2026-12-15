@@ -159,7 +159,7 @@ keep is listed with its reason.**
     | `NCode.Jose.Abstractions` | Name the JOSE token types CompactJoseToken and JsonJoseToken | 1 |
     | `NCode.Jose.Abstractions` | Take and return read-only collections in JOSE algorithm and credential selection | 8, 9 |
     | `NCode.Jose.Abstractions` | Keep the JOSE algorithms' internal helpers internal and their checks non-virtual | 1, 3, 4 |
-    | `NCode.Jose.Abstractions` | Seal the JOSE leaf exceptions and credentials, and move the exceptions to NCode.Jose | 2, 4 |
+    | `NCode.Jose.Abstractions` | Seal the JOSE leaf exceptions and credentials, and move the exceptions to the namespace NCode.Jose | 2, 4 |
     | `NCode.Jose.Abstractions` | Report a DPoP proof's failure with a failure code | 8 |
     | `NCode.Jose.Abstractions` | Move JoseSerializerOptions to NCode.Jose.Abstractions | 5 |
     | `NCode.Jose.Abstractions`, `NCode.Jwt` | Give JoseEncoder and JwtValidationHandlerRegistration files of their own | C# instructions |

@@ -17,7 +17,7 @@ internal static class PlatformFeatures
     /// Gets each platform feature: its name, which key types need it and where it is
     /// available, as ADR-1118 decision 5 and ADR-1392 decision 8 say.
     /// </summary>
-    public static Feature[] Features { get; } =
+    public static PlatformFeature[] Features { get; } =
     [
         new(
             "ML-DSA",
@@ -60,16 +60,4 @@ internal static class PlatformFeatures
         });
         return MarkdownTable.Write(["Feature", "Algorithms", "Available on"], rows);
     }
-
-    /// <summary>
-    /// A platform feature that some algorithms need.
-    /// </summary>
-    /// <param name="Name">The feature's name.</param>
-    /// <param name="Needs">Whether keys of a key type need the feature.</param>
-    /// <param name="AvailableOn">Where the feature is available.</param>
-    internal sealed record Feature(
-        string Name,
-        Func<AlgorithmKeyType, bool> Needs,
-        string AvailableOn
-    );
 }

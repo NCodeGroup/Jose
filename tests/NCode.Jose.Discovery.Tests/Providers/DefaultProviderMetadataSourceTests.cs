@@ -130,6 +130,24 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    /// Creates a JWT VC Issuer Metadata document whose <c>jwks</c> holds a signing key and a symmetric key, whose
+    /// <c>k</c> is private key material.
+    /// </summary>
+    /// <param name="keyId">The <c>kid</c> of the signing key.</param>
+    /// <returns>The response that carries the document.</returns>
+    private HttpResponseMessage CreateJwtVcIssuerMetadataWithAPrivateKey(string keyId)
+    {
+        var key = DiscoveryTestKeys.CreateSigningKey(Services, keyId);
+        var keySet = DiscoveryTestKeys
+            .CreateKeySet(Services, key)
+            .Replace("]}", """,{"kty":"oct","k":"c2VjcmV0"}]}""");
+        return StubHttpMessageHandler.Json(
+            $$"""{"issuer":"{{Issuer}}","jwks":{{keySet}}}""",
+            "application/json"
+        );
+    }
+
     private static void EnqueueStatus(StubHttpMessageHandler stub, HttpStatusCode status)
     {
         stub.Enqueue(new HttpResponseMessage(status));
@@ -414,6 +432,28 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetMetadataAsync_WhenARefreshWasRefusedForAPrivateKeyWithinTheCooldown_ThrowsWithoutTheDroppedCopy()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadataWithAPrivateKey("key-1"));
+
+        await source.GetMetadataAsync(CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetMetadataAsync(CancellationToken.None)
+        );
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetMetadataAsync(CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
+        Assert.Equal(2, DefaultStub.Requests.Count);
+    }
+
+    [Fact]
     public async Task GetMetadataAsync_WhenThePrivateNetworkIsAllowed_RequestsThroughItsClient()
     {
         var source = CreateSource(sourceOptions => sourceOptions.AllowPrivateNetwork = true);
@@ -615,6 +655,24 @@ public class DefaultProviderMetadataSourceTests : IAsyncLifetime
         Assert.Equal(["key-1"], keys.Select(key => key.KeyId));
         Assert.Equal(2, PrivateStub.Requests.Count);
         Assert.Empty(DefaultStub.Requests);
+    }
+
+    [Fact]
+    public async Task GetKeysAsync_WhenTheRefreshedJwksHoldsAPrivateKey_ThrowsWithoutTheDroppedCopy()
+    {
+        var source = CreateSource(sourceOptions =>
+            sourceOptions.Kind = ProviderMetadataKinds.JwtVcIssuer
+        );
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadata("key-1"));
+        DefaultStub.Enqueue(CreateJwtVcIssuerMetadataWithAPrivateKey("key-1"));
+
+        await source.GetKeysAsync("key-1", CancellationToken.None);
+        Time.Advance(TimeSpan.FromHours(1));
+        var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
+            await source.GetKeysAsync("key-1", CancellationToken.None)
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
     }
 
     #endregion

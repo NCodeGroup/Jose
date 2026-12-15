@@ -411,7 +411,6 @@ internal partial class DefaultCoseSerializer
     /// <param name="key">The key whose identifier the layer names, or <c>null</c>.</param>
     /// <param name="algorithm">The identifier of the layer's algorithm, or <c>null</c>.</param>
     /// <returns>The protected and unprotected buckets to write.</returns>
-    /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A header parameter is owned by the library or invalid.</exception>
     private (
         Dictionary<CoseLabel, CoseValue> Protected,

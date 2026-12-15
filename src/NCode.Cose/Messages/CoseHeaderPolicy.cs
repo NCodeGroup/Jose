@@ -110,13 +110,11 @@ internal static class CoseHeaderPolicy
     /// <param name="headers">The header parameters the caller supplies, with the name of the argument that carries
     /// them, which each exception reports as its parameter name.</param>
     /// <param name="maxNestingDepth">The deepest nesting a header value may hold, the bucket included.</param>
-    /// <exception cref="ArgumentNullException">A bucket is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A parameter is owned by the library or invalid.</exception>
+    // Each bucket is the copy its options, signer or recipient made when it was set, never null; see ADR-1682.
     public static void ValidateWrite(CoseHeaderArgument headers, int maxNestingDepth)
     {
         var (protectedHeaders, unprotectedHeaders, parameterName) = headers;
-        ArgumentNullException.ThrowIfNull(protectedHeaders, parameterName);
-        ArgumentNullException.ThrowIfNull(unprotectedHeaders, parameterName);
 
         foreach (var bucket in new[] { protectedHeaders, unprotectedHeaders })
         {

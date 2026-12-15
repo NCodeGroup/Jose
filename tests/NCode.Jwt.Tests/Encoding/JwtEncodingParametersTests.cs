@@ -43,24 +43,64 @@ public sealed class JwtEncodingParametersTests
 
     #endregion
 
-    #region HeaderClaims Property Tests
+    #region ExtraSignatureHeaderClaims Property Tests
 
     [Fact]
-    public void HeaderClaims_WhenTheCallersDictionaryChanges_KeepTheClaimsTheyWereGiven()
+    public void ExtraSignatureHeaderClaims_WhenTheCallersDictionaryChanges_KeepsTheClaimsItWasGiven()
     {
         var claims = new Dictionary<string, object>(StringComparer.Ordinal) { ["x5t#S256"] = "x" };
-        var parameters = new JwtEncodingParameters
-        {
-            ExtraSignatureHeaderClaims = claims,
-            ExtraEncryptionHeaderClaims = claims,
-        };
+        var parameters = new JwtEncodingParameters { ExtraSignatureHeaderClaims = claims };
 
         claims["late"] = "y";
 
         Assert.NotNull(parameters.ExtraSignatureHeaderClaims);
         Assert.Equal("x5t#S256", Assert.Single(parameters.ExtraSignatureHeaderClaims).Key);
+    }
+
+    [Fact]
+    public void ExtraSignatureHeaderClaims_WhenSet_KeepsTheCallersOrder()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["zeta"] = 1,
+            ["alpha"] = 2,
+            ["mid"] = 3,
+        };
+        var parameters = new JwtEncodingParameters { ExtraSignatureHeaderClaims = claims };
+
+        Assert.NotNull(parameters.ExtraSignatureHeaderClaims);
+        Assert.Equal(["zeta", "alpha", "mid"], parameters.ExtraSignatureHeaderClaims.Keys);
+    }
+
+    #endregion
+
+    #region ExtraEncryptionHeaderClaims Property Tests
+
+    [Fact]
+    public void ExtraEncryptionHeaderClaims_WhenTheCallersDictionaryChanges_KeepsTheClaimsItWasGiven()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal) { ["x5t#S256"] = "x" };
+        var parameters = new JwtEncodingParameters { ExtraEncryptionHeaderClaims = claims };
+
+        claims["late"] = "y";
+
         Assert.NotNull(parameters.ExtraEncryptionHeaderClaims);
         Assert.Equal("x5t#S256", Assert.Single(parameters.ExtraEncryptionHeaderClaims).Key);
+    }
+
+    [Fact]
+    public void ExtraEncryptionHeaderClaims_WhenSet_KeepsTheCallersOrder()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["zeta"] = 1,
+            ["alpha"] = 2,
+            ["mid"] = 3,
+        };
+        var parameters = new JwtEncodingParameters { ExtraEncryptionHeaderClaims = claims };
+
+        Assert.NotNull(parameters.ExtraEncryptionHeaderClaims);
+        Assert.Equal(["zeta", "alpha", "mid"], parameters.ExtraEncryptionHeaderClaims.Keys);
     }
 
     #endregion

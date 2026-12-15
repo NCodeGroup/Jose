@@ -307,5 +307,34 @@ public sealed class JwtProfileBuilderTests
         Assert.Equal("x5t#S256", keptName);
     }
 
+    [Fact]
+    public async Task ExtraSignatureHeaderClaims_WhenSet_KeepsTheCallersOrder()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var headerClaims = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["zeta"] = 1,
+            ["alpha"] = 2,
+            ["mid"] = 3,
+        };
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            Audience,
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraSignatureHeaderClaims = headerClaims,
+        };
+
+        Assert.NotNull(builder.ExtraSignatureHeaderClaims);
+        Assert.Equal(["zeta", "alpha", "mid"], builder.ExtraSignatureHeaderClaims.Keys);
+    }
+
     #endregion
 }

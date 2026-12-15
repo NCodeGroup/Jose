@@ -49,12 +49,13 @@ sender supplied, such as in a JOSE `x5c` or a COSE `x5chain` header parameter, t
 isn't `CustomRootTrust`, whose `CustomTrustStore` is empty, or whose `VerificationFlags` allow an unknown certificate
 authority, invalid basic constraints, a time that isn't valid or an invalid policy.
 
-`TryBuild(certificates, policy, verificationTime, cancellationToken)` applies that rule, then builds with copies of the
-policy at `verificationTime`, the certificates after the first as intermediates, and without downloading a
-certificate: first with no revocation check, then, when the policy's `RevocationMode` asks for one, with the policy's
-revocation checking, so a certificate the sender supplied never makes the build fetch an address your anchors don't
-vouch for. It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the JWT `x5c` resolver
-build their chains through it, and a key resolver of your own can too.
+`TryBuild(certificates, policy, verificationTime, cancellationToken)` copies the policy once, applies that rule to the
+copy and builds only from it, so a change to your policy during the call changes nothing the build trusts. It builds
+at `verificationTime`, with the certificates after the first as intermediates, and without downloading a certificate:
+first with no revocation check, then, when the policy's `RevocationMode` asks for one, with the policy's revocation
+checking, so a certificate the sender supplied never makes the build fetch an address your anchors don't vouch for.
+It returns `false` for a chain that doesn't reach an anchor. The COSE serializer and the JWT `x5c` resolver build
+their chains through it, and a key resolver of your own can too.
 
 ## Related Packages
 

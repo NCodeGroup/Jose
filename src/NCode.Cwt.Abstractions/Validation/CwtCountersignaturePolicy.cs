@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Cose;
@@ -22,26 +23,28 @@ public sealed class CwtCountersignaturePolicy
     /// Gets the identifiers of the signature algorithms the validator permits for a countersignature. The list must
     /// not be empty.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public required IReadOnlyCollection<int> ValidAlgorithms
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     }
 
     /// <summary>
     /// Gets the keys of the countersigners that the validator trusts.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public required IReadOnlyCollection<SecretKey> Keys
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     }
 
@@ -49,13 +52,14 @@ public sealed class CwtCountersignaturePolicy
     /// Gets the standalone countersignatures of the token that the caller holds apart from it, each a
     /// <c>COSE_Countersignature</c> under CBOR tag 19.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
     public IReadOnlyList<ReadOnlyMemory<byte>> StandaloneCountersignatures
     {
         get;
         init
         {
             ArgumentNullException.ThrowIfNull(value);
-            field = [.. value];
+            field = value.ToImmutableArray();
         }
     } = [];
 

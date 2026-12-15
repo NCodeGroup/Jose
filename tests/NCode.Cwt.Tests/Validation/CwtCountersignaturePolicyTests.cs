@@ -1,16 +1,45 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Validation;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests.Validation;
 
-// Each test changes the caller's collection after the policy is built (ADR-1680 decision 6).
+// The policy copies each collection into an immutable array when it is set, so a change to the caller's collection
+// afterwards changes nothing, and refuses a null one (ADR-1680 decision 6).
 public class CwtCountersignaturePolicyTests
 {
+    private const int Es256 = CoseAlgorithmIdentifiers.Es256;
+
+    #region ValidAlgorithms Property Tests
+
+    [Fact]
+    public void ValidAlgorithms_WhenSet_HoldsAnImmutableArray()
+    {
+        var policy = new CwtCountersignaturePolicy { ValidAlgorithms = [Es256], Keys = [] };
+
+        Assert.IsType<ImmutableArray<int>>(policy.ValidAlgorithms);
+    }
+
+    #endregion
+
     #region Keys Property Tests
+
+    [Fact]
+    public async Task Keys_WhenSet_HoldsAnImmutableArray()
+    {
+        await using var host = new CwtTestHost();
+        var policy = new CwtCountersignaturePolicy
+        {
+            ValidAlgorithms = [Es256],
+            Keys = [host.EcPublicKey("notary")],
+        };
+
+        Assert.IsType<ImmutableArray<SecretKey>>(policy.Keys);
+    }
 
     [Fact]
     public async Task Keys_WhenTheCallersListChanges_KeepsTheListItWasGiven()
@@ -39,6 +68,23 @@ public class CwtCountersignaturePolicyTests
                 Keys = null!,
             }
         );
+    }
+
+    #endregion
+
+    #region StandaloneCountersignatures Property Tests
+
+    [Fact]
+    public void StandaloneCountersignatures_WhenSet_HoldsAnImmutableArray()
+    {
+        var policy = new CwtCountersignaturePolicy
+        {
+            ValidAlgorithms = [Es256],
+            Keys = [],
+            StandaloneCountersignatures = [ReadOnlyMemory<byte>.Empty],
+        };
+
+        Assert.IsType<ImmutableArray<ReadOnlyMemory<byte>>>(policy.StandaloneCountersignatures);
     }
 
     #endregion

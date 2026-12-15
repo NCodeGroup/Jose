@@ -15,13 +15,16 @@ same gap: `DefaultCoseSerializer` checks the algorithms and keys of `CoseVerific
 header buckets of `CoseEncodingOptions`, `CoseSigner` and `CoseRecipient` before it copies them to write.
 `DefaultCwtIssuer` checks that the further claims of `CwtIssuanceParameters` hold none of the keys one through eight,
 and none of the `status` claim when a status list reference is set, before it writes them. A caller that changes such
-a collection between the check and the read, such as from another thread, has the library apply what it never checked.
+a collection between the check and the read, such as from another thread, has the library apply what it never checked,
+in the CWT issuer ([#291](https://github.com/NCodeGroup/Jose/issues/291)) and in the COSE serializer
+([#292](https://github.com/NCodeGroup/Jose/issues/292)).
 
 `X509AnchoredChain.TryBuild`
 ([ADR-1668](1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md)
 decision 3) serves the COSE serializer, the CWT validator, the JWT `x5c` resolver and a caller's own resolver. A policy
 it checks and then copies for each build builds unchecked when the caller changes it between the two, such as to allow
-an unknown certificate authority, and `X509ChainPolicy` is a mutable object that any holder can change.
+an unknown certificate authority ([#293](https://github.com/NCodeGroup/Jose/issues/293)), and `X509ChainPolicy` is a
+mutable object that any holder can change.
 
 ## Decision
 

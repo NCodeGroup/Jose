@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     Checks the build guards of Directory.Build.targets and build/NCode.Jose.Boundary.targets (ADR-1538, ADR-1549,
-    ADR-1559, ADR-1589, ADR-1592, ADR-1612) against fixture projects.
+    ADR-1559, ADR-1589, ADR-1592, ADR-1612, ADR-1687) against fixture projects.
 
 .DESCRIPTION
     Copies the repository's Directory.Build.targets and build/NCode.Jose.Boundary.targets into a folder of its own under
@@ -143,6 +143,12 @@ try {
     Assert-Passes 'a tests project that does not pack passes' $target 'tests' @($notPackable)
     Assert-Passes 'a benchmarks project that does not pack passes' $target 'benchmarks' @($notPackable)
     Assert-Passes 'an analyzers project that does not pack passes' $target 'analyzers' @($notPackable)
+    # IsPackable false that a project takes from a property, as from its folder's Directory.Build.props, is false to
+    # MSBuild but not to build/Update-Baseline.ps1 and .template/Test-Readme.ps1, which read only the project file
+    # (ADR-1687).
+    $inheritedNotPackable = '<PropertyGroup><FolderIsPackable>false</FolderIsPackable><IsPackable>$(FolderIsPackable)</IsPackable></PropertyGroup>'
+    Assert-Refuses 'an analyzers project that does not set IsPackable to false in its own file is refused' $target 'analyzers' @($inheritedNotPackable) 'each counts a project that does not as a package (ADR-1687)'
+    Assert-Passes 'a test project whose name ends in .Tests may take IsPackable false from its folder' $target 'tests' @($inheritedNotPackable) 'NCode.Jose.Sample.Tests'
 
     $allowUnsafe = '<PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>'
     $allowUnsafeYes = '<PropertyGroup><AllowUnsafeBlocks>yes</AllowUnsafeBlocks></PropertyGroup>'

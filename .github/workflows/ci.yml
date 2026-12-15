@@ -69,7 +69,7 @@ jobs:
           $name = "gitleaks_${version}_linux_x64.tar.gz"
           $archive = Join-Path $folder $name
           $uri = "https://github.com/gitleaks/gitleaks/releases/download/v$version/$name"
-          Invoke-WebRequest -Uri $uri -OutFile $archive
+          Invoke-WebRequest -Uri $uri -OutFile $archive -TimeoutSec 60
           $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
           if ($hash -ne $sha256) { throw "$name doesn't match its pinned SHA-256." }
           tar -xzf $archive -C $folder gitleaks

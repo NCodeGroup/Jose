@@ -51,8 +51,11 @@ hand.**
    CI's Ubuntu runner does, and are reported as skipped elsewhere, where the packages register fewer algorithms.
 5. The algorithms the packages leave out on purpose are a list in the tests, each with why and the record that decides
    it, such as `none` and `RSA1_5`
-   ([ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md));
-   a test fails when one of them is registered.
+   ([ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md))
+   and the COSE algorithms the COSE package doesn't implement, ECDH-ES and ECDH-SS, direct key with HKDF, AES-CCM,
+   ChaCha20/Poly1305 and AES-MAC
+   ([ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
+   decision 10); a test fails when one of them is registered.
 
 ## Options considered
 

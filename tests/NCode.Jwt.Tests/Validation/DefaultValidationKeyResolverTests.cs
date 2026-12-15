@@ -104,6 +104,77 @@ public sealed class DefaultValidationKeyResolverTests : IAsyncLifetime, IDisposa
         Assert.Equal<SecretKey>([OtherKey, CertificateKey], keys);
     }
 
+    // Only a key that holds a certificate is compared with a thumbprint: an asymmetric key without one is passed over.
+    [Fact]
+    public void ResolveValidationKeys_WhenAnAsymmetricKeyHoldsNoCertificate_ResolvesTheCertificatesKey()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var keyWithoutCertificate = ServiceProvider
+            .GetRequiredService<ISecretKeyFactory>()
+            .CreateEcc(new KeyMetadata { KeyId = "ecc-key" }, ecdsa);
+        var secretKeys = ServiceProvider
+            .GetRequiredService<ISecretKeyCollectionFactory>()
+            .Create([keyWithoutCertificate, OtherKey, CertificateKey]);
+        var thumbprint = BinaryTextEncoding.EncodeToString(
+            Certificate.GetCertHash(HashAlgorithmName.SHA256),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var header = new JsonObject
+        {
+            ["alg"] = "RS256",
+            [JoseClaimNames.Header.X5tS256] = thumbprint,
+        }.Deserialize<JsonElement>();
+
+        var keys = DefaultValidationKeyResolver.ResolveValidationKeys(
+            JoseProtectionTypes.Jws,
+            header,
+            secretKeys
+        );
+
+        Assert.Same(CertificateKey, Assert.Single(keys));
+    }
+
+    // A header that names no key leaves every key whose use and algorithm, where it declares them, are the token's.
+    [Fact]
+    public void ResolveValidationKeys_WhenTheHeaderNamesNoKey_ResolvesTheKeysOfItsUseAndAlgorithm()
+    {
+        var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var encryptionKey = factory.CreateSymmetric(
+            new KeyMetadata { KeyId = "encryption-key", Use = SecretKeyUses.Encryption },
+            new byte[32]
+        );
+        var otherAlgorithmKey = factory.CreateSymmetric(
+            new KeyMetadata { KeyId = "hs256-key", Algorithm = "HS256" },
+            new byte[32]
+        );
+        var signatureKey = factory.CreateSymmetric(
+            new KeyMetadata
+            {
+                KeyId = "signature-key",
+                Use = SecretKeyUses.Signature,
+                Algorithm = "RS256",
+            },
+            new byte[32]
+        );
+        var secretKeys = ServiceProvider
+            .GetRequiredService<ISecretKeyCollectionFactory>()
+            .Create([encryptionKey, OtherKey, otherAlgorithmKey, signatureKey]);
+        var header = new JsonObject { ["alg"] = "RS256" }.Deserialize<JsonElement>();
+
+        SecretKey[] resolved =
+        [
+            .. DefaultValidationKeyResolver.ResolveValidationKeys(
+                JoseProtectionTypes.Jws,
+                header,
+                secretKeys
+            ),
+        ];
+
+        Assert.Equal(2, resolved.Length);
+        Assert.Contains(OtherKey, resolved);
+        Assert.Contains(signatureKey, resolved);
+    }
+
     // A thumbprint is read from the token's header: one that is not base64url, or that decodes to a digest of another
     // size, refuses the token.
     [Theory]

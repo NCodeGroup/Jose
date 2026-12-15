@@ -992,6 +992,31 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.Equal(JwtValidationFailureCodes.AlgorithmNotPermitted, result.FailureCode);
     }
 
+    // The permitted algorithms are compared ordinally: a name that differs from the header's only in case permits
+    // nothing.
+    [Fact]
+    public async Task ValidateAsync_WhenAPermittedAlgorithmDiffersOnlyInCase_FailsWithAlgorithmNotPermitted()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                x.UseValidationKeys([SigningKey]);
+                x.ValidSignatureAlgorithms = ["rs256"];
+            },
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.AlgorithmNotPermitted, result.FailureCode);
+    }
+
     [Fact]
     public async Task ValidateAsync_WhenNoDecryptionKeyDecrypts_FailsWithDecryptionFailed()
     {

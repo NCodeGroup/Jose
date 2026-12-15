@@ -92,6 +92,45 @@ public sealed class TokenStatusRequirementTests : IDisposable
         Assert.Equal("statusListTokenParameters", exception.ParamName);
     }
 
+    [Fact]
+    public void Constructor_WhenTheParametersCheckAStatusThemselves_RefusesTheirStatusCheck()
+    {
+        var resolver = CreateResolver();
+        var listParameters = CreateListParameters()
+            .ValidateTokenStatus(resolver, CreateListParameters());
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new TokenStatusRequirement(resolver, listParameters)
+        );
+
+        Assert.StartsWith(
+            "The parameters of the status list token must not check a status themselves.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Constructor_WhenTheParametersLackTheProfileAndCheckAStatus_AsksForTheProfile()
+    {
+        var resolver = CreateResolver();
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }.ValidateTokenStatus(resolver, CreateListParameters());
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new TokenStatusRequirement(resolver, listParameters)
+        );
+
+        Assert.Equal("statusListTokenParameters", exception.ParamName);
+        Assert.StartsWith(
+            "Apply ValidateStatusListToken to the parameters of the status list token.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
     #endregion
 
     #region AcceptedStatuses Property Tests

@@ -8,10 +8,10 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Json;
-using NCode.Jose.StatusLists;
 using NCode.Jose.Time;
 using NCode.Jwt.Claims;
 using NCode.Jwt.Telemetry;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Encoding;
 
@@ -116,6 +116,18 @@ internal sealed class DefaultJwtEncoder(
         CancellationToken cancellationToken
     )
     {
+        // The JOSE serializer writes x5c from the signing key; the parameters are refused before anything is signed.
+        // See ADR-1681.
+        if (
+            parameters.IncludeCertificateChain
+            && parameters.SigningCredentials?.SecretKey
+                is not AsymmetricSecretKey { CertificateRawData: not null }
+        )
+            throw new ArgumentException(
+                "The certificate chain needs a signing key that carries its certificate.",
+                nameof(parameters)
+            );
+
         string? encodedToken = null;
         object valueToEncode = GetEffectivePayload(parameters);
         var isNested = false;
@@ -126,6 +138,7 @@ internal sealed class DefaultJwtEncoder(
             {
                 TokenType = parameters.TokenType,
                 AddKeyIdHeader = parameters.AddKeyIdHeader,
+                IncludeCertificateChain = parameters.IncludeCertificateChain,
                 ProtectedHeaders = parameters.ExtraSignatureHeaderClaims,
             };
             var signingOptions = new JoseSigningOptions(signatureOptions);
@@ -297,26 +310,8 @@ internal sealed class DefaultJwtEncoder(
 
         if (parameters.StatusListReference is { } reference)
         {
-            payload[JoseClaimNames.Payload.Status] = CreateStatusClaim(reference);
+            payload[JoseClaimNames.Payload.Status] = reference.ToStatusClaim();
         }
-    }
-
-    /// <summary>
-    /// Creates the value of the <c>status</c> claim for a reference to a status list.
-    /// </summary>
-    /// <param name="reference">The reference to the token's status in a Token Status List.</param>
-    /// <returns>The <c>status</c> claim, whose <c>status_list</c> member holds the index and the URI.</returns>
-    private static Dictionary<string, object> CreateStatusClaim(StatusListReference reference)
-    {
-        var statusList = new Dictionary<string, object>(2, StringComparer.Ordinal)
-        {
-            [StatusListMemberNames.Idx] = reference.Index,
-            [StatusListMemberNames.Uri] = reference.Uri,
-        };
-        return new Dictionary<string, object>(1, StringComparer.Ordinal)
-        {
-            [StatusListMemberNames.StatusList] = statusList,
-        };
     }
 
     private void ProcessTokenLifetime(Dictionary<string, object> payload)

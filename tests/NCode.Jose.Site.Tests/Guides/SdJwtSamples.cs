@@ -13,6 +13,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Discovery;
 using NCode.Jose.JsonWebKeys;
+using NCode.Jose.StatusLists;
 using NCode.Jwk;
 using NCode.Jwt;
 using NCode.Jwt.SdJwt;
@@ -426,19 +427,17 @@ public class SdJwtSamples
                       "iss": "https://issuer.example",
                       "vct": "https://credentials.example/identity",
                       "aka_vcts": ["urn:example:identity"],
-                      "given_name": "Alice",
-                      "status": {
-                        "status_list": {
-                          "idx": 0,
-                          "uri": "https://issuer.example/statuslists/1"
-                        }
-                      }
+                      "given_name": "Alice"
                     }
                     """
                 ),
                 DisclosablePaths = ["/given_name"],
                 HolderKey = holderJwk,
                 Profile = SdJwtProfiles.SdJwtVc,
+                StatusListReference = new StatusListReference(
+                    0,
+                    "https://issuer.example/statuslists/1"
+                ),
             },
             cancellationToken
         );

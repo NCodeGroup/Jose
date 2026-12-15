@@ -147,6 +147,8 @@ NCode.Jose.IJoseSerializer.VerifyJws<T>(NCode.Jose.JoseToken! token, NCode.Secre
 NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Secrets.Keys.SecretKey! secretKey, T detachedPayload, System.Text.Json.JsonSerializerOptions? jsonOptions) -> void
 NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Secrets.Keys.SecretKey! secretKey, T detachedPayload) -> void
 NCode.Jose.IRemoteKeyProver.ProveAsync(NCode.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+NCode.Jose.JoseSignatureOptions.IncludeCertificateChain.get -> bool
+NCode.Jose.JoseSignatureOptions.IncludeCertificateChain.init -> void
 NCode.Jose.JsonWebKeys.IJsonWebKeyProjection
 NCode.Jose.JsonWebKeys.IJsonWebKeyProjection.ExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> NCode.Jwk.JsonWebKey?
 NCode.Jose.JsonWebKeys.IJsonWebKeyProjection.JwkKeyType.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!
@@ -179,6 +181,7 @@ NCode.Jose.StatusLists.StatusListMemberNames
 NCode.Jose.StatusLists.StatusListReference
 NCode.Jose.StatusLists.StatusListReference.Index.get -> long
 NCode.Jose.StatusLists.StatusListReference.StatusListReference(long index, string! uri) -> void
+NCode.Jose.StatusLists.StatusListReference.ToStatusClaim() -> System.Text.Json.Nodes.JsonObject!
 NCode.Jose.StatusLists.StatusListReference.Uri.get -> string!
 NCode.Jose.StatusLists.StatusListToken
 NCode.Jose.StatusLists.StatusListToken.ExpiresAt.get -> System.DateTimeOffset?

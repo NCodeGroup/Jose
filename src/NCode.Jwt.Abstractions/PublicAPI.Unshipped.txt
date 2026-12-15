@@ -58,6 +58,8 @@ const NCode.Jwt.Validation.JwtValidationFailureCodes.TokenSuspended = "token_sus
 NCode.Jwt.DecodedJwt.DecodedJwt(NCode.Jose.JoseToken! token, System.Text.Json.JsonElement payload, NCode.Secrets.Keys.SecretKey! signingKey) -> void
 NCode.Jwt.DecodedJwt.DecryptionKey.get -> NCode.Secrets.Keys.SecretKey?
 NCode.Jwt.DecodedJwt.SigningKey.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Jwt.Encoding.JwtEncodingParameters.IncludeCertificateChain.get -> bool
+NCode.Jwt.Encoding.JwtEncodingParameters.IncludeCertificateChain.init -> void
 NCode.Jwt.Encoding.JwtEncodingParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
 NCode.Jwt.Encoding.JwtEncodingParameters.StatusListReference.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder

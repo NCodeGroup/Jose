@@ -148,6 +148,12 @@ partial class JoseSerializer
         if (!string.IsNullOrEmpty(keyId) && signature.AddKeyIdHeader)
             header[JoseClaimNames.Header.Kid] = keyId;
 
+        if (signature.IncludeCertificateChain)
+        {
+            var secretKey = signature.SigningCredentials.SecretKey;
+            header[JoseClaimNames.Header.X5c] = CreateCertificateChain(secretKey);
+        }
+
         if (!encodePayload)
         {
             var critical = new HashSet<string> { JoseClaimNames.Header.B64 };
@@ -166,6 +172,39 @@ partial class JoseSerializer
         }
 
         return header;
+    }
+
+    /// <summary>
+    /// Creates the value of the <c>x5c</c> header parameter from a signing key's certificates: the key's certificate,
+    /// then the certificates of its issuers, each as the base64 of its DER (RFC 7515 §4.1.6).
+    /// </summary>
+    /// <param name="secretKey">The signing key, which must carry its certificate.</param>
+    /// <returns>The certificates, the key's certificate first.</returns>
+    /// <exception cref="JoseException">The key carries no certificate.</exception>
+    // See ADR-1681.
+    private static string[] CreateCertificateChain(SecretKey secretKey)
+    {
+        if (
+            secretKey
+            is not AsymmetricSecretKey { CertificateRawData: { } certificate } asymmetricKey
+        )
+            throw new JoseException(
+                "The x5c header parameter needs a signing key that carries its certificate."
+            );
+
+        var issuerCertificates = asymmetricKey.IssuerCertificatesRawData;
+        var chain = new string[1 + issuerCertificates.Count];
+        chain[0] = BinaryTextEncoding.EncodeToString(certificate.Span, BinaryTextFormat.Base64);
+        for (var index = 0; index < issuerCertificates.Count; index++)
+        {
+            var issuerCertificate = issuerCertificates[index];
+            chain[index + 1] = BinaryTextEncoding.EncodeToString(
+                issuerCertificate.Span,
+                BinaryTextFormat.Base64
+            );
+        }
+
+        return chain;
     }
 
     private static IDisposable EncodeJwsPayload(

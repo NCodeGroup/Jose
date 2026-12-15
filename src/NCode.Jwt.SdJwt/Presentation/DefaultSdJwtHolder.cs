@@ -122,7 +122,7 @@ internal class DefaultSdJwtHolder(
     /// </summary>
     /// <param name="options">The options of the presentation, or <see langword="null"/>, which the presentation
     /// itself reports.</param>
-    /// <returns>The registered algorithm's code, or <see cref="SdJwtMetrics.Other"/>.</returns>
+    /// <returns>The registered algorithm's name, or <see cref="SdJwtMetrics.Other"/>.</returns>
     private string GetAlgorithmTag(SdJwtPresentationOptions? options)
     {
         var issuerSignedJwt = options?.SdJwt?.IssuerSignedJwt;

@@ -17,9 +17,9 @@ public class DirectKeyManagementAlgorithmTests : BaseTests
     private static KeyManagementAlgorithm Algorithm => DirectKeyManagementAlgorithm.Singleton;
 
     [Fact]
-    public void Code_ReturnsDir()
+    public void Name_ReturnsDir()
     {
-        Assert.Equal("dir", Algorithm.Code);
+        Assert.Equal("dir", Algorithm.Name);
     }
 
     [Fact]

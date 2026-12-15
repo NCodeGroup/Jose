@@ -494,7 +494,7 @@ internal partial class DefaultCoseSerializer
     ) =>
         SelectKeys(
             layer,
-            binding.JoseAlgorithm.Code,
+            binding.JoseAlgorithm.Name,
             key => binding.JoseAlgorithm is not KeyedAlgorithm keyed || keyed.IsKeyCompatible(key),
             keys,
             use,
@@ -503,7 +503,7 @@ internal partial class DefaultCoseSerializer
 
     private List<SecretKey> SelectKeys(
         ParsedCoseLayer layer,
-        string algorithmCode,
+        string algorithmName,
         Func<SecretKey, bool> isCompatible,
         IEnumerable<SecretKey> keys,
         string use,
@@ -514,7 +514,7 @@ internal partial class DefaultCoseSerializer
         return CoseKeyCandidates.Select(
             keys,
             layer.KeyId,
-            algorithmCode,
+            algorithmName,
             isCompatible,
             use,
             now,

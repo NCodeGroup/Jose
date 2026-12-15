@@ -27,12 +27,12 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         };
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         const string code = nameof(code);
 
         var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
-        Assert.Equal(code, algorithm.Code);
+        Assert.Equal(code, algorithm.Name);
     }
 
     [Fact]

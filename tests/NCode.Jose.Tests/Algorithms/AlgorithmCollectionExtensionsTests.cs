@@ -286,7 +286,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
         Assert.Equal(expectedCurve, resolved.Curve);
         Assert.Equal(expectedKeySizeBits, resolved.KeySizeBits);
         Assert.Equal(SecretKeyUses.Encryption, resolved.Use);
-        Assert.Equal("ECDH-ES", resolved.Algorithm.Code);
+        Assert.Equal("ECDH-ES", resolved.Algorithm.Name);
         Assert.Equal(typeof(EccSecretKey), resolved.AlgorithmKeyType.KeyClrType);
     }
 
@@ -631,9 +631,9 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     #region TryGetAsymmetricSignatureAlgorithm Tests
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha256)]
-    [InlineData(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256)]
-    [InlineData(AlgorithmCodes.DigitalSignature.MlDsa44)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSha256)]
+    [InlineData(AlgorithmNames.DigitalSignature.RsaSsaPssSha256)]
+    [InlineData(AlgorithmNames.DigitalSignature.MlDsa44)]
     public void TryGetAsymmetricSignatureAlgorithm_WhenItAcceptsOnlyAsymmetricKeys_ReturnsIt(
         string code
     )
@@ -642,11 +642,11 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
 
         Assert.True(found);
         Assert.NotNull(algorithm);
-        Assert.Equal(code, algorithm.Code);
+        Assert.Equal(code, algorithm.Name);
     }
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
+    [InlineData(AlgorithmNames.DigitalSignature.HmacSha256)]
     public void TryGetAsymmetricSignatureAlgorithm_WhenItIsAMac_ReturnsFalse(string code)
     {
         Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out _));
@@ -658,9 +658,9 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     }
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.None)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSecp256k1Sha256)]
-    [InlineData(AlgorithmCodes.KeyManagement.RsaOaep)]
+    [InlineData(AlgorithmNames.DigitalSignature.None)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256)]
+    [InlineData(AlgorithmNames.KeyManagement.RsaOaep)]
     public void TryGetAsymmetricSignatureAlgorithm_WhenNoSignatureAlgorithmHasTheCode_ReturnsFalse(
         string code
     )
@@ -680,7 +680,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
             AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(null!, out _)
         );
 
-        Assert.Equal("code", exception.ParamName);
+        Assert.Equal("algorithmName", exception.ParamName);
     }
 
     [Fact]
@@ -690,7 +690,7 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             collection.TryGetAsymmetricSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 out _
             )
         );

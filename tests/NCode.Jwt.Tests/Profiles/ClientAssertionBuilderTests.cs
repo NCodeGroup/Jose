@@ -376,7 +376,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             privateKey,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256
+            AlgorithmNames.DigitalSignature.EcdsaSha256
         );
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
@@ -384,7 +384,7 @@ public sealed class ClientAssertionBuilderTests
             provider,
             builder,
             publicKey,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
             CancellationToken.None
         );
 
@@ -401,7 +401,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             secretKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256
+            AlgorithmNames.DigitalSignature.HmacSha256
         );
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
@@ -409,7 +409,7 @@ public sealed class ClientAssertionBuilderTests
             provider,
             builder,
             secretKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             CancellationToken.None
         );
 
@@ -430,7 +430,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             bytesKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256
+            AlgorithmNames.DigitalSignature.HmacSha256
         );
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
@@ -438,7 +438,7 @@ public sealed class ClientAssertionBuilderTests
             provider,
             builder,
             textKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             CancellationToken.None
         );
 
@@ -455,7 +455,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             secretKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256
+            AlgorithmNames.DigitalSignature.HmacSha256
         );
         var parameters = new ClientAssertionBuilder(
             credentials,

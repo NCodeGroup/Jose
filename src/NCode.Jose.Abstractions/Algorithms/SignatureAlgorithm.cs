@@ -87,7 +87,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
         {
             if (!IsKeyCompatible(secretKey))
                 throw new JoseInvalidAlgorithmException(
-                    $"The key is not compatible with the algorithm '{Code}'."
+                    $"The key is not compatible with the algorithm '{Name}'."
                 );
 
             return SignRemoteAsync(secretKey, remoteKey, inputData, signature, cancellationToken);
@@ -108,7 +108,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
     )
     {
         var bytesWritten = await remoteKey
-            .SignAsync(Code, inputData, signature, cancellationToken)
+            .SignAsync(Name, inputData, signature, cancellationToken)
             .ConfigureAwait(false);
 
         if (!IsRemoteSignatureValid(secretKey, inputData, signature, bytesWritten))

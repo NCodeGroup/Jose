@@ -110,13 +110,13 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
     {
         Assert.True(
             Algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
+                AlgorithmNames.KeyManagement.Direct,
                 out var keyManagement
             )
         );
         Assert.True(
             Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
                 out var contentEncryption
             )
         );
@@ -137,7 +137,7 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
     {
         Assert.True(
             Algorithms.TryGetCompressionAlgorithm(
-                AlgorithmCodes.Compression.Deflate,
+                AlgorithmNames.Compression.Deflate,
                 out var deflate
             )
         );

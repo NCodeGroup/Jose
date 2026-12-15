@@ -16,7 +16,7 @@ internal static class CompressionAlgorithmExtensions
             out ReadOnlySpan<byte> compressedData
         )
         {
-            if (algorithm == null || algorithm.Code == AlgorithmCodes.Compression.None)
+            if (algorithm == null || algorithm.Name == AlgorithmNames.Compression.None)
             {
                 compressedData = uncompressedData;
                 return Disposable.Empty;
@@ -31,7 +31,7 @@ internal static class CompressionAlgorithmExtensions
             try
             {
                 algorithm.Compress(uncompressedData, buffer);
-                header[JoseClaimNames.Header.Zip] = algorithm.Code;
+                header[JoseClaimNames.Header.Zip] = algorithm.Name;
 
                 compressedData = buffer.WrittenSpan;
                 return buffer;

@@ -220,7 +220,7 @@ public class CoseEncrypt0Tests
                     Identifier = identifier,
                     Name = "A128CBC-HS256",
                     Kind = CoseAlgorithmKind.ContentEncryption,
-                    JoseAlgorithmCode = AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256,
+                    JoseAlgorithmCode = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
                 },
             ]
         );

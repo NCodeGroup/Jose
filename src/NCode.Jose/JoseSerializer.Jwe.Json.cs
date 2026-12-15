@@ -80,13 +80,13 @@ partial class JoseSerializer
 
                 if (!keyManagementAlgorithm.SupportsKeyWrapping)
                     throw new JoseException(
-                        $"The '{keyManagementAlgorithm.Code}' key management algorithm derives the content "
+                        $"The '{keyManagementAlgorithm.Name}' key management algorithm derives the content "
                             + "encryption key directly and cannot be used with multiple recipients."
                     );
 
                 var recipientHeader = BuildJweRecipientHeader(
                     recipient,
-                    keyManagementAlgorithm.Code,
+                    keyManagementAlgorithm.Name,
                     secretKey.KeyId
                 );
 
@@ -110,13 +110,13 @@ partial class JoseSerializer
 
             var recipientHeader = BuildJweRecipientHeader(
                 recipient,
-                keyManagementAlgorithm.Code,
+                keyManagementAlgorithm.Name,
                 secretKey.KeyId
             );
 
             // direct key-agreement algorithms (dir, ECDH-ES) read 'enc' from the header; it is removed afterwards
             // because 'enc' belongs in the shared protected header on the wire
-            recipientHeader[JoseClaimNames.Header.Enc] = authenticatedEncryptionAlgorithm.Code;
+            recipientHeader[JoseClaimNames.Header.Enc] = authenticatedEncryptionAlgorithm.Name;
 
             using var encryptedKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
                 isSensitive: false
@@ -245,7 +245,7 @@ partial class JoseSerializer
 
     private static Dictionary<string, object> BuildJweRecipientHeader(
         JoseRecipientOptions recipient,
-        string algorithmCode,
+        string algorithmName,
         string? keyId
     )
     {
@@ -255,7 +255,7 @@ partial class JoseSerializer
                 ? new Dictionary<string, object>(headers)
                 : new Dictionary<string, object>();
 
-        header[JoseClaimNames.Header.Alg] = algorithmCode;
+        header[JoseClaimNames.Header.Alg] = algorithmName;
 
         if (!string.IsNullOrEmpty(keyId) && recipient.AddKeyIdHeader)
             header[JoseClaimNames.Header.Kid] = keyId;

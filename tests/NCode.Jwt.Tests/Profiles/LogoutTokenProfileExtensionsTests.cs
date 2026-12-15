@@ -109,7 +109,7 @@ public sealed class LogoutTokenProfileExtensionsTests
         var token = await IssueAsync(provider, key, tokenType, claims, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateLogoutToken(Issuer, ClientId, configureOptions);
@@ -556,7 +556,7 @@ public sealed class LogoutTokenProfileExtensionsTests
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateLogoutToken(Issuer, ClientId)

@@ -386,8 +386,8 @@ public partial class ApiMapTests
     [InlineData(typeof(ExportedPublicKey), "ExportedPublicKey")]
     [InlineData(typeof(JwtValidationHandler<>), "JwtValidationHandler<TRequirement>")]
     [InlineData(
-        typeof(AlgorithmCodes.DigitalSignature),
-        "AlgorithmCodes.DigitalSignature"
+        typeof(AlgorithmNames.DigitalSignature),
+        "AlgorithmNames.DigitalSignature"
     )]
     public void FormatName_WhenGivenAPackageType_ReturnsItsCSharpName(
         Type type,

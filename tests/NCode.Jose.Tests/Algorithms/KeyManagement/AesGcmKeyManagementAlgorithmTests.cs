@@ -19,10 +19,10 @@ public class AesGcmKeyManagementAlgorithmTests : BaseTests
         new("code", kekSizeBits ?? Random.Shared.Next());
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         var algorithm = CreateAlgorithm();
-        Assert.Equal("code", algorithm.Code);
+        Assert.Equal("code", algorithm.Name);
     }
 
     [Fact]

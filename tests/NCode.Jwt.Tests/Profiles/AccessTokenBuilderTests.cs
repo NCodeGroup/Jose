@@ -67,7 +67,7 @@ public sealed class AccessTokenBuilderTests
             .EncodeAsync(createBuilder(credentials).Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateAccessToken(Issuer, Audience);

@@ -252,7 +252,7 @@ internal partial class DefaultCoseSerializer
             var candidates = isDirect
                 ? SelectKeys(
                     recipient,
-                    macAlgorithm.Code,
+                    macAlgorithm.Name,
                     key => key is SymmetricSecretKey && macAlgorithm.IsKeyCompatible(key),
                     parameters.Keys,
                     SecretKeyUses.Signature,
@@ -260,7 +260,7 @@ internal partial class DefaultCoseSerializer
                 )
                 : SelectKeys(
                     recipient,
-                    keyDistribution.Code,
+                    keyDistribution.Name,
                     keyDistribution.IsKeyCompatible,
                     parameters.Keys,
                     SecretKeyUses.Encryption,

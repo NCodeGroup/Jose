@@ -105,7 +105,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 
     private sealed class XkpSignatureAlgorithm : SignatureAlgorithm
     {
-        public override string Code => AlgorithmCode;
+        public override string Name => AlgorithmCode;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(XkpSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];

@@ -45,7 +45,7 @@ public sealed class StatusListTokenProfileExtensionsTests
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(
             algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.HmacSha256,
                 out var hs256
             )
         );
@@ -99,7 +99,7 @@ public sealed class StatusListTokenProfileExtensionsTests
         var validationParameters = configure(
             new JwtValidationParameters
             {
-                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+                ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
             }.UseValidationKeys([key])
         );
 
@@ -130,7 +130,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         parameters.ValidateStatusListToken(Issuer);
@@ -145,7 +145,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -160,7 +160,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -212,7 +212,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         var exception = Assert.Throws<ArgumentNullException>(() =>

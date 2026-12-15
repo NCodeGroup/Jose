@@ -109,7 +109,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                     Algorithm = new RemoteDecryptionAlgorithm
                     {
                         Provider = RemoteKeyProviderNames.AwsKms,
-                        Algorithm = AlgorithmCodes.KeyManagement.RsaOaep256,
+                        Algorithm = AlgorithmNames.KeyManagement.RsaOaep256,
                         SecretType = "rsa",
                         KeySizeBits = 2048,
                         KeySpec = "RSA_2048",
@@ -141,15 +141,15 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     private JoseSigningCredentials CreateSigningCredentials(
         SecretKey secretKey,
-        string algorithmCode = AlgorithmCodes.DigitalSignature.RsaSha256
+        string algorithmName = AlgorithmNames.DigitalSignature.RsaSha256
     ) =>
-        Algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm)
+        Algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
             ? new JoseSigningCredentials(secretKey, algorithm)
-            : throw new InvalidOperationException(algorithmCode);
+            : throw new InvalidOperationException(algorithmName);
 
     private JoseEncryptionCredentials CreateEncryptionCredentials(
-        string keyManagementCode = AlgorithmCodes.KeyManagement.RsaOaep256,
-        string contentEncryptionCode = AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256,
+        string keyManagementCode = AlgorithmNames.KeyManagement.RsaOaep256,
+        string contentEncryptionCode = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
         string? compressionCode = null
     )
     {
@@ -287,7 +287,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     private sealed class PermissiveNoneSignatureAlgorithm : SignatureAlgorithm
     {
-        public override string Code => AlgorithmCodes.DigitalSignature.None;
+        public override string Name => AlgorithmNames.DigitalSignature.None;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SecretKey), [])];
@@ -817,12 +817,12 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.Same(SigningKey, decodedJwt.SigningKey);
         Assert.Same(EncryptionKey, decodedJwt.DecryptionKey);
         Assert.Equal(
-            AlgorithmCodes.DigitalSignature.RsaSha256,
+            AlgorithmNames.DigitalSignature.RsaSha256,
             decodedJwt.Header.GetProperty(JoseClaimNames.Header.Alg).GetString()
         );
         var encryptionHeader = Assert.NotNull(decodedJwt.EncryptionHeader);
         Assert.Equal(
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             encryptionHeader.GetProperty(JoseClaimNames.Header.Alg).GetString()
         );
         Assert.Equal(Issuer, decodedJwt.Payload.GetProperty("iss").GetString());
@@ -927,8 +927,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { AlgorithmCodes.DigitalSignature.RsaSha256 }, true)]
-    [InlineData(new[] { AlgorithmCodes.DigitalSignature.RsaSsaPssSha256 }, false)]
+    [InlineData(new[] { AlgorithmNames.DigitalSignature.RsaSha256 }, true)]
+    [InlineData(new[] { AlgorithmNames.DigitalSignature.RsaSsaPssSha256 }, false)]
     [InlineData(new string[0], false)]
     public async Task ValidateAsync_WhenSignatureAlgorithmsSet_PermitsOnlyThoseNamed(
         string[] permitted,
@@ -955,8 +955,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { AlgorithmCodes.KeyManagement.RsaOaep256 }, true)]
-    [InlineData(new[] { AlgorithmCodes.KeyManagement.RsaOaep }, false)]
+    [InlineData(new[] { AlgorithmNames.KeyManagement.RsaOaep256 }, true)]
+    [InlineData(new[] { AlgorithmNames.KeyManagement.RsaOaep }, false)]
     [InlineData(new string[0], false)]
     public async Task ValidateAsync_WhenKeyManagementAlgorithmsSet_PermitsOnlyThoseNamed(
         string[] permitted,
@@ -983,8 +983,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256 }, true)]
-    [InlineData(new[] { AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm }, false)]
+    [InlineData(new[] { AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256 }, true)]
+    [InlineData(new[] { AlgorithmNames.AuthenticatedEncryption.Aes256Gcm }, false)]
     public async Task ValidateAsync_WhenContentEncryptionAlgorithmsSet_PermitsOnlyThoseNamed(
         string[] permitted,
         bool expected
@@ -1011,11 +1011,11 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     [Theory]
     [InlineData(
-        AlgorithmCodes.Compression.Deflate,
-        new[] { AlgorithmCodes.Compression.Deflate },
+        AlgorithmNames.Compression.Deflate,
+        new[] { AlgorithmNames.Compression.Deflate },
         true
     )]
-    [InlineData(AlgorithmCodes.Compression.Deflate, new string[0], false)]
+    [InlineData(AlgorithmNames.Compression.Deflate, new string[0], false)]
     [InlineData(null, new string[0], true)]
     public async Task ValidateAsync_WhenCompressionAlgorithmsSet_PermitsOnlyThoseNamed(
         string? compression,
@@ -1056,7 +1056,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             x =>
             {
                 x.UseValidationKeys([SigningKey]);
-                x.ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.RsaSsaPssSha256];
+                x.ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.RsaSsaPssSha256];
             },
             CancellationToken.None
         );
@@ -1233,7 +1233,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             "client-ps256",
             ClientRsa,
             use: null,
-            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256
+            AlgorithmNames.DigitalSignature.RsaSsaPssSha256
         );
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
@@ -1520,7 +1520,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             {
                 SigningCredentials = CreateSigningCredentials(
                     signingKey,
-                    AlgorithmCodes.DigitalSignature.MlDsa65
+                    AlgorithmNames.DigitalSignature.MlDsa65
                 ),
                 AddKeyIdHeader = false,
                 ExtraSignatureHeaderClaims = new Dictionary<string, object>

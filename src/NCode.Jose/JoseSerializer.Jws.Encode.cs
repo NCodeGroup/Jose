@@ -86,7 +86,7 @@ partial class JoseSerializer
 
         var header = BuildJwsProtectedHeader(
             signature,
-            signatureAlgorithm.Code,
+            signatureAlgorithm.Name,
             secretKey.KeyId,
             signingOptions.EncodePayload
         );
@@ -127,7 +127,7 @@ partial class JoseSerializer
 
     private static Dictionary<string, object> BuildJwsProtectedHeader(
         JoseSignatureOptions signature,
-        string algorithmCode,
+        string algorithmName,
         string? keyId,
         bool encodePayload
     )
@@ -142,8 +142,8 @@ partial class JoseSerializer
         if (!string.IsNullOrEmpty(tokenType))
             header[JoseClaimNames.Header.Typ] = tokenType;
 
-        if (!string.IsNullOrEmpty(algorithmCode))
-            header[JoseClaimNames.Header.Alg] = algorithmCode;
+        if (!string.IsNullOrEmpty(algorithmName))
+            header[JoseClaimNames.Header.Alg] = algorithmName;
 
         if (!string.IsNullOrEmpty(keyId) && signature.AddKeyIdHeader)
             header[JoseClaimNames.Header.Kid] = keyId;

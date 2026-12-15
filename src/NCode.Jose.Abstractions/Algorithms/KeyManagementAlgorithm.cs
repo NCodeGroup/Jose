@@ -140,7 +140,7 @@ public abstract class KeyManagementAlgorithm : KeyedAlgorithm
     {
         if (secretKey is IRemoteSecretKey)
             throw new JoseInvalidAlgorithmException(
-                $"The algorithm '{Code}' cannot unwrap a content key with a key that a key management service holds."
+                $"The algorithm '{Name}' cannot unwrap a content key with a key that a key management service holds."
             );
 
         if (

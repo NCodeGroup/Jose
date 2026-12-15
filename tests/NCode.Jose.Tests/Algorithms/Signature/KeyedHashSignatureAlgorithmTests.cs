@@ -12,13 +12,13 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 public class KeyedHashSignatureAlgorithmTests : BaseTests
 {
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         const string code = nameof(code);
         var anyValidHashAlgorithmName = HashAlgorithmName.SHA384;
 
         var algorithm = new KeyedHashSignatureAlgorithm(code, anyValidHashAlgorithmName, null!);
-        Assert.Equal(code, algorithm.Code);
+        Assert.Equal(code, algorithm.Name);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void IsKeyCompatible_WhenKeyLargeEnough_ReturnsTrue()
     {
         var algorithm = new KeyedHashSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             HashAlgorithmName.SHA256,
             HMACSHA256.TryHashData
         );
@@ -66,7 +66,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void IsKeyCompatible_WhenKeyTooSmall_ReturnsFalse()
     {
         var algorithm = new KeyedHashSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             HashAlgorithmName.SHA256,
             HMACSHA256.TryHashData
         );
@@ -80,7 +80,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void IsKeyCompatible_WhenKeyTypeDiffers_ReturnsFalse()
     {
         var algorithm = new KeyedHashSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             HashAlgorithmName.SHA256,
             HMACSHA256.TryHashData
         );

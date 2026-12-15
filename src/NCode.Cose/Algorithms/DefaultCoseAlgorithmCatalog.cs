@@ -115,7 +115,7 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
 
         if (!fits)
             throw new InvalidOperationException(
-                $"The COSE algorithm {algorithm.Identifier} is bound to the JOSE algorithm '{joseAlgorithm.Code}', which is not a {algorithm.Kind} algorithm."
+                $"The COSE algorithm {algorithm.Identifier} is bound to the JOSE algorithm '{joseAlgorithm.Name}', which is not a {algorithm.Kind} algorithm."
             );
 
         if (

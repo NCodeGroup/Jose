@@ -132,7 +132,7 @@ public class RemoteKeyJweTests : BaseTests
         new(
             secretKey,
             GetKeyManagementAlgorithm(code),
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm),
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm),
             null
         );
 
@@ -151,7 +151,7 @@ public class RemoteKeyJweTests : BaseTests
     )
     {
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -160,7 +160,7 @@ public class RemoteKeyJweTests : BaseTests
                 new JoseRecipientOptions(
                     new JoseKeyManagementCredentials(
                         remoteKey,
-                        GetKeyManagementAlgorithm(AlgorithmCodes.KeyManagement.RsaOaep256)
+                        GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.RsaOaep256)
                     )
                 ),
             ],
@@ -227,7 +227,7 @@ public class RemoteKeyJweTests : BaseTests
         var remoteKey = CreateRemoteRsaKey();
         var token = await EncodeCompactAsync(
             remoteKey,
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 
@@ -243,7 +243,7 @@ public class RemoteKeyJweTests : BaseTests
         var remoteKey = CreateRemoteEccKey();
         var token = await EncodeCompactAsync(
             remoteKey,
-            AlgorithmCodes.KeyManagement.EcdhEsAes256,
+            AlgorithmNames.KeyManagement.EcdhEsAes256,
             CancellationToken.None
         );
 
@@ -268,7 +268,7 @@ public class RemoteKeyJweTests : BaseTests
         var remoteKey = CreateRemoteRsaKey();
         var token = await EncodeCompactAsync(
             remoteKey,
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 
@@ -295,7 +295,7 @@ public class RemoteKeyJweTests : BaseTests
         var remoteKey = CreateRemoteRsaKey();
         var token = await EncodeCompactAsync(
             remoteKey,
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
         var segments = token.Split('.');

@@ -48,10 +48,10 @@ public class DefaultDPoPProofServiceTests : BaseTests
 
     #region Scaffolding
 
-    private JoseSigningCredentials CreateCredentials(string algorithmCode)
+    private JoseSigningCredentials CreateCredentials(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmCode, out var algorithm));
-        SecretKey secretKey = algorithmCode.StartsWith("ES", StringComparison.Ordinal)
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm));
+        SecretKey secretKey = algorithmName.StartsWith("ES", StringComparison.Ordinal)
             ? SecretKeyFactory.CreateEcc(
                 new KeyMetadata { KeyId = "dpop" },
                 ECDsa.Create(ECCurve.NamedCurves.nistP256)
@@ -174,9 +174,9 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [Theory]
     [InlineData("ES256")]
     [InlineData("PS256")]
-    public async Task CreateProofAsync_WhenValidated_RoundTripsWithThumbprint(string algorithmCode)
+    public async Task CreateProofAsync_WhenValidated_RoundTripsWithThumbprint(string algorithmName)
     {
-        var credentials = CreateCredentials(algorithmCode);
+        var credentials = CreateCredentials(algorithmName);
 
         var proof = await CreateProofAsync(
             credentials,
@@ -190,7 +190,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
         );
         var header = DecodeSegment(proof, 0);
         var expectedJwk = new Jwk.JsonWebKey(header.GetProperty("jwk"));
-        Assert.Equal(algorithmCode, result.Algorithm);
+        Assert.Equal(algorithmName, result.Algorithm);
         Assert.Equal(expectedJwk.ComputeThumbprint(), result.JwkThumbprint);
         Assert.Equal("server-nonce", result.Nonce);
         Assert.Equal(StartTime, result.IssuedAt);
@@ -233,7 +233,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     public async Task CreateProofAsync_WhenTheUriHasUserInfo_LeavesItOutOfHtu()
     {
         var proof = await CreateProofAsync(
-            CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256),
+            CreateCredentials(AlgorithmNames.DigitalSignature.EcdsaSha256),
             new DPoPProofTestOptions
             {
                 HttpUri = "https://user:pass@api.example/orders?page=2#top",
@@ -408,7 +408,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     {
         const string httpUri = "https://user:pass@op.test/token?x=1";
         var proof = await CreateProofAsync(
-            CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256),
+            CreateCredentials(AlgorithmNames.DigitalSignature.EcdsaSha256),
             new DPoPProofTestOptions { HttpUri = httpUri },
             CancellationToken.None
         );
@@ -434,7 +434,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
         var header = new Dictionary<string, object>
         {
             [JoseClaimNames.Header.Typ] = JoseTokenTypes.DPoPJwt,
-            [JoseClaimNames.Header.Alg] = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            [JoseClaimNames.Header.Alg] = AlgorithmNames.DigitalSignature.EcdsaSha256,
             [JoseClaimNames.Header.Jwk] = CreateEcJwk(ecdsa, includePrivate: false),
         };
         var payload = CreatePayload();
@@ -516,7 +516,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
         {
             HttpMethod = HttpMethod,
             HttpUri = HttpUri,
-            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            AllowedAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256],
             Lifetime = TimeSpan.FromTicks(-1),
         };
 
@@ -532,7 +532,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [Fact]
     public async Task TryValidateProof_WhenTheLifetimeIsZeroAndTheProofIsOfNow_Succeeds()
     {
-        var credentials = CreateCredentials(AlgorithmCodes.DigitalSignature.EcdsaSha256);
+        var credentials = CreateCredentials(AlgorithmNames.DigitalSignature.EcdsaSha256);
         var proof = await CreateProofAsync(
             credentials,
             new DPoPProofTestOptions(),
@@ -542,7 +542,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
         {
             HttpMethod = HttpMethod,
             HttpUri = HttpUri,
-            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            AllowedAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256],
             Lifetime = TimeSpan.Zero,
         };
 

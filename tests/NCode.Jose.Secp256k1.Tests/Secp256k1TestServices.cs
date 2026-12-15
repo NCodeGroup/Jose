@@ -81,7 +81,7 @@ public sealed class Secp256k1TestServices : IAsyncDisposable
     /// <summary>
     /// Gets a registered signature algorithm.
     /// </summary>
-    /// <param name="code">The algorithm's code.</param>
+    /// <param name="code">The algorithm's name.</param>
     /// <returns>The algorithm.</returns>
     public SignatureAlgorithm GetSignatureAlgorithm(string code)
     {

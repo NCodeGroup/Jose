@@ -92,7 +92,7 @@ public sealed class RequestObjectProfileExtensionsTests
         CancellationToken cancellationToken
     ) =>
         IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             tokenType,
             claims,
             static _ => { },
@@ -128,7 +128,7 @@ public sealed class RequestObjectProfileExtensionsTests
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateRequestObject(ClientId, ServerIssuer, configureOptions);
@@ -490,7 +490,7 @@ public sealed class RequestObjectProfileExtensionsTests
     )
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             tokenType,
             CreateClaims(),
             static options => options.AllowUntypedToken = true,
@@ -504,7 +504,7 @@ public sealed class RequestObjectProfileExtensionsTests
     public async Task ValidateRequestObject_WhenUntypedTokensAreAllowedAndTheTypeIsAnotherKind_FailsWithInvalidTokenType()
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.AccessTokenJwt,
             CreateClaims(),
             static options => options.AllowUntypedToken = true,
@@ -662,7 +662,7 @@ public sealed class RequestObjectProfileExtensionsTests
         claims[JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(10).ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.AuthorizationRequestJwt,
             claims,
             static options => options.MaxLifetime = TimeSpan.FromMinutes(10),
@@ -683,7 +683,7 @@ public sealed class RequestObjectProfileExtensionsTests
             .ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.AuthorizationRequestJwt,
             claims,
             static options => options.MaxLifetime = TimeSpan.FromMinutes(10),
@@ -699,7 +699,7 @@ public sealed class RequestObjectProfileExtensionsTests
         var claims = CreateClaims();
 
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.AuthorizationRequestJwt,
             claims,
             static options => options.MaxLifetime = TimeSpan.FromMinutes(10),
@@ -713,7 +713,7 @@ public sealed class RequestObjectProfileExtensionsTests
     public async Task ValidateRequestObject_WhenTheRequestObjectIsUnsigned_FailsWithAlgorithmNotPermitted()
     {
         var result = await ValidateUnsignedAsync(
-            [AlgorithmCodes.DigitalSignature.HmacSha256],
+            [AlgorithmNames.DigitalSignature.HmacSha256],
             CancellationToken.None
         );
 
@@ -724,7 +724,7 @@ public sealed class RequestObjectProfileExtensionsTests
     public async Task ValidateRequestObject_WhenTheRequestObjectIsUnsignedAndNoneIsListed_FailsWithAlgorithmNotPermitted()
     {
         var result = await ValidateUnsignedAsync(
-            [AlgorithmCodes.DigitalSignature.HmacSha256, AlgorithmCodes.DigitalSignature.None],
+            [AlgorithmNames.DigitalSignature.HmacSha256, AlgorithmNames.DigitalSignature.None],
             CancellationToken.None
         );
 
@@ -735,7 +735,7 @@ public sealed class RequestObjectProfileExtensionsTests
     public async Task ValidateRequestObject_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha384,
+            AlgorithmNames.DigitalSignature.HmacSha384,
             JoseTokenTypes.AuthorizationRequestJwt,
             CreateClaims(),
             static _ => { },

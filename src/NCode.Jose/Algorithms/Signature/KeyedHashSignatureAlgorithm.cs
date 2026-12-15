@@ -15,7 +15,7 @@ namespace NCode.Jose.Algorithms.Signature;
 internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
 {
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; }
@@ -45,7 +45,7 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
     {
         var signatureSizeBits = hashAlgorithmName.GetHashSizeBits();
 
-        Code = code;
+        Name = code;
         HashAlgorithmName = hashAlgorithmName;
         SignatureSizeBytes = (signatureSizeBits + 7) >> 3;
         KeyedHashFunction = keyedHashFunction;

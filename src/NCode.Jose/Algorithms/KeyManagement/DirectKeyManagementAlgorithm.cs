@@ -32,7 +32,7 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <inheritdoc />
-    public override string Code => AlgorithmCodes.KeyManagement.Direct;
+    public override string Name => AlgorithmNames.KeyManagement.Direct;
 
     /// <inheritdoc />
     public override bool SupportsKeyWrapping => false;

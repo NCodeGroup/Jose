@@ -391,7 +391,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         "content encryption",
         "[A128CBC-HS256, A128GCM, A192CBC-HS384, A192GCM, A256CBC-HS512, A256GCM]"
     )]
-    // The registered no-compression algorithm, whose code AlgorithmCodes.Compression.None is empty, is never listed:
+    // The registered no-compression algorithm, whose code AlgorithmNames.Compression.None is empty, is never listed:
     // no list can name it (ADR-1682 decision 2).
     [InlineData(nameof(JwtValidationParameters.ValidCompressionAlgorithms), "compression", "[DEF]")]
     public void Validate_WhenAnEncryptionAlgorithmIsNotRegistered_FailsNamingIt(
@@ -529,8 +529,8 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     {
         List<string> codes =
         [
-            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
         ];
 
         var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
@@ -551,8 +551,8 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     {
         string[] given =
         [
-            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
         ];
         List<string> codes = [.. given];
 

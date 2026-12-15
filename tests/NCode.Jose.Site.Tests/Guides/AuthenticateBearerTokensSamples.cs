@@ -95,9 +95,9 @@ public class AuthenticateBearerTokensSamples
         var algorithms = services
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        var algorithmCode = key.Metadata.Algorithm ?? "HS256";
-        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
-            Assert.Fail($"{algorithmCode} is not registered.");
+        var algorithmName = key.Metadata.Algorithm ?? "HS256";
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            Assert.Fail($"{algorithmName} is not registered.");
 
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         return services

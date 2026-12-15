@@ -26,10 +26,10 @@ public class AesKeyManagementAlgorithmTests : BaseTests
     ) => new(aesKeyWrap ?? MockAesKeyWrap.Object, "code", kekSizeBits ?? 128);
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         var algorithm = CreateAlgorithm();
-        Assert.Equal("code", algorithm.Code);
+        Assert.Equal("code", algorithm.Name);
     }
 
     [Fact]

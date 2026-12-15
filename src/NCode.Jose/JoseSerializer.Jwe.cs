@@ -167,7 +167,7 @@ partial class JoseSerializer
         // recipient's key-management header are folded together
         var header = BuildJweProtectedHeader(encryptionOptions);
         MergeHeaders(header, recipient.Headers);
-        header[JoseClaimNames.Header.Alg] = keyManagementAlgorithm.Code;
+        header[JoseClaimNames.Header.Alg] = keyManagementAlgorithm.Name;
 
         var keyId = secretKey.KeyId;
         if (!string.IsNullOrEmpty(keyId) && recipient.AddKeyIdHeader)
@@ -244,7 +244,7 @@ partial class JoseSerializer
                 ? new Dictionary<string, object>(protectedHeaders)
                 : new Dictionary<string, object>();
 
-        header[JoseClaimNames.Header.Enc] = encryptionOptions.EncryptionAlgorithm.Code;
+        header[JoseClaimNames.Header.Enc] = encryptionOptions.EncryptionAlgorithm.Name;
 
         var tokenType = encryptionOptions.TokenType;
         if (!string.IsNullOrEmpty(tokenType))

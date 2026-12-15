@@ -61,7 +61,7 @@ internal static class ProfileTestKeys
     public static JoseSigningCredentials CreateSigningCredentials(
         ServiceProvider provider,
         SecretKey key
-    ) => CreateSigningCredentials(provider, key, AlgorithmCodes.DigitalSignature.HmacSha256);
+    ) => CreateSigningCredentials(provider, key, AlgorithmNames.DigitalSignature.HmacSha256);
 
     /// <summary>
     /// Creates credentials that sign with a key and a signature algorithm.
@@ -107,13 +107,13 @@ internal static class ProfileTestKeys
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(
             algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
+                AlgorithmNames.KeyManagement.Direct,
                 out var direct
             )
         );
         Assert.True(
             algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
                 out var aes256Gcm
             )
         );

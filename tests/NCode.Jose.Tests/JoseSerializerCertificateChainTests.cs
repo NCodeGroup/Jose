@@ -62,7 +62,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
             .Collection;
         if (
             !algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 out var es256
             )
         )

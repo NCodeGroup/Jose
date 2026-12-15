@@ -243,7 +243,7 @@ internal partial class DefaultCoseSerializer
     {
         var candidates = SelectKeys(
             parsed.Body,
-            algorithm.Code,
+            algorithm.Name,
             key => key is SymmetricSecretKey && key.KeySizeBytes == algorithm.ContentKeySizeBytes,
             parameters.Keys,
             SecretKeyUses.Encryption,
@@ -322,7 +322,7 @@ internal partial class DefaultCoseSerializer
             var candidates = isDirect
                 ? SelectKeys(
                     recipient,
-                    algorithm.Code,
+                    algorithm.Name,
                     key =>
                         key is SymmetricSecretKey
                         && key.KeySizeBytes == algorithm.ContentKeySizeBytes,
@@ -332,7 +332,7 @@ internal partial class DefaultCoseSerializer
                 )
                 : SelectKeys(
                     recipient,
-                    keyDistribution.Code,
+                    keyDistribution.Name,
                     keyDistribution.IsKeyCompatible,
                     parameters.Keys,
                     SecretKeyUses.Encryption,

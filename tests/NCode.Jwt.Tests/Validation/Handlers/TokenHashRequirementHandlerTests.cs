@@ -44,7 +44,7 @@ public sealed class TokenHashRequirementHandlerTests
 
         private const int HashSizeBytes = 3 * SHA512.HashSizeInBytes;
 
-        public override string Code => AlgorithmCode;
+        public override string Name => AlgorithmCode;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SecretKey), [])];

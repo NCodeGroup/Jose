@@ -105,7 +105,7 @@ public sealed class X509ChainKeyResolverExtensionsTests : IAsyncLifetime, IDispo
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256],
         }.UseX509CertificateChain(resolver, [Certificates.Root]);
         var validator = Provider.GetRequiredService<IJwtValidator>();
         return validator.ValidateAsync(jwt, parameters, cancellationToken);

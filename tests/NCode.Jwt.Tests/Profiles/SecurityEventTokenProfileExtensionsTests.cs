@@ -85,7 +85,7 @@ public sealed class SecurityEventTokenProfileExtensionsTests
             .EncodeAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateSecurityEventToken(Issuer, Audience, configureOptions);

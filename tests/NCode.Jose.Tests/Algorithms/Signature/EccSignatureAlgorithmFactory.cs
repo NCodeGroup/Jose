@@ -40,7 +40,7 @@ internal static class EccSignatureAlgorithmFactory
         return new EccSignatureAlgorithm(
             new EccSignatureAlgorithmSpecification
             {
-                Code = code,
+                Name = code,
                 Curve = specification,
                 HashAlgorithmName = hashAlgorithmName,
             }

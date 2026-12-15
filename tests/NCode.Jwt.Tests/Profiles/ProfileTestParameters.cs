@@ -17,7 +17,7 @@ internal static class ProfileTestParameters
     /// </summary>
     /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
     public static JwtValidationParameters Create() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
+        new() { ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256] };
 
     /// <summary>
     /// Finds the single <see cref="ClaimValueRequirement"/> of a claim.

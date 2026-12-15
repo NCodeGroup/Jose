@@ -33,7 +33,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     public const string IssuerKeyId = "issuer";
     public const string HolderKeyId = "holder";
     public const string StrangerKeyId = "stranger";
-    public const string Es256 = AlgorithmCodes.DigitalSignature.EcdsaSha256;
+    public const string Es256 = AlgorithmNames.DigitalSignature.EcdsaSha256;
 
     /// <summary>
     /// The audience of the Key Binding JWT the tests present.
@@ -134,11 +134,11 @@ public sealed class SdJwtTestHost : IAsyncDisposable
 
     public JoseSigningCredentials CreateCredentials(
         SecretKey secretKey,
-        string algorithmCode = Es256
+        string algorithmName = Es256
     ) =>
-        Algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm)
+        Algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
             ? new JoseSigningCredentials(secretKey, algorithm)
-            : throw new InvalidOperationException(algorithmCode);
+            : throw new InvalidOperationException(algorithmName);
 
     public JsonWebKey ExportPublicJwk(SecretKey secretKey)
     {
@@ -223,20 +223,20 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     {
         if (
             !Algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.EcdhEsAes128,
+                AlgorithmNames.KeyManagement.EcdhEsAes128,
                 out var keyManagement
             )
         )
-            throw new InvalidOperationException(AlgorithmCodes.KeyManagement.EcdhEsAes128);
+            throw new InvalidOperationException(AlgorithmNames.KeyManagement.EcdhEsAes128);
 
         if (
             !Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256,
+                AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
                 out var contentEncryption
             )
         )
             throw new InvalidOperationException(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+                AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256
             );
 
         var credentials = new JoseEncryptionCredentials(

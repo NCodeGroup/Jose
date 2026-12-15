@@ -89,7 +89,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         CancellationToken cancellationToken
     ) =>
         IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             tokenType,
             claims,
             static _ => { },
@@ -125,7 +125,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateClientAssertion(ClientId, ServerIssuer, configureOptions);
@@ -420,7 +420,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     )
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             tokenType,
             CreateClaims(),
             static options => options.AllowUntypedToken = false,
@@ -553,7 +553,7 @@ public sealed class ClientAssertionProfileExtensionsTests
         claims[JoseClaimNames.Payload.Exp] = UtcNow.AddMinutes(15).ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             static options => options.MaxLifetime = TimeSpan.FromMinutes(15),
@@ -573,7 +573,7 @@ public sealed class ClientAssertionProfileExtensionsTests
             .ToUnixTimeSeconds();
 
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.ClientAuthenticationJwt,
             claims,
             static options => options.MaxLifetime = TimeSpan.FromMinutes(15),
@@ -679,7 +679,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     public async Task ValidateClientAssertion_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha384,
+            AlgorithmNames.DigitalSignature.HmacSha384,
             JoseTokenTypes.ClientAuthenticationJwt,
             CreateClaims(),
             static _ => { },
@@ -697,14 +697,14 @@ public sealed class ClientAssertionProfileExtensionsTests
         var token = await IssueAsync(
             provider,
             key,
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             JoseTokenTypes.ClientAuthenticationJwt,
             CreateClaims(),
             CancellationToken.None
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateClientAssertion(ClientId, ServerIssuer)

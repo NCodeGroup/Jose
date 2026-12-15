@@ -19,7 +19,7 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     private const int BlockSizeBytes = BlockSizeBits >> 3;
 
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override int ContentKeySizeBytes { get; }
@@ -49,7 +49,7 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     {
         var cekSizeBytes = (cekSizeBits + 7) >> 3;
 
-        Code = code;
+        Name = code;
         KeyedHashFunction = keyedHashFunction;
         ContentKeySizeBytes = cekSizeBytes;
         ComponentSizeBytes = cekSizeBytes >> 1; // half of the key size

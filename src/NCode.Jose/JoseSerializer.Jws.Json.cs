@@ -159,7 +159,7 @@ partial class JoseSerializer
 
         var header = BuildJwsProtectedHeader(
             signature,
-            signatureAlgorithm.Code,
+            signatureAlgorithm.Name,
             secretKey.KeyId,
             encodePayload
         );

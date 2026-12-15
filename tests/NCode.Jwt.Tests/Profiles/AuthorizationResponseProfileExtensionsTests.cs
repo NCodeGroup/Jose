@@ -51,7 +51,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         CancellationToken cancellationToken
     ) =>
         IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             tokenType,
             claims,
             cancellationToken
@@ -91,7 +91,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
             .EncodeAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateAuthorizationResponse(Issuer, ClientId);
@@ -130,8 +130,8 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         {
             ValidSignatureAlgorithms =
             [
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                AlgorithmCodes.DigitalSignature.None,
+                AlgorithmNames.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.None,
             ],
         }
             .UseValidationKeys([key])
@@ -425,7 +425,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     public async Task ValidateAuthorizationResponse_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha384,
+            AlgorithmNames.DigitalSignature.HmacSha384,
             "",
             CreateClaims(),
             CancellationToken.None

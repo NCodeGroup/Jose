@@ -49,10 +49,10 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         var algorithm = Create();
-        Assert.Equal("code", algorithm.Code);
+        Assert.Equal("code", algorithm.Name);
     }
 
     [Fact]

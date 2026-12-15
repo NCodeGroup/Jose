@@ -1,12 +1,73 @@
 #nullable enable
+*REMOVED*abstract NCode.Jose.Algorithms.Algorithm.Code.get -> string!
 *REMOVED*abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.NewKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IDictionary<string!, object!>! header, System.Span<byte> contentKey) -> void
 *REMOVED*abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.TryUnwrapKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Text.Json.JsonElement header, System.ReadOnlySpan<byte> encryptedContentKey, System.Span<byte> contentKey, out int bytesWritten) -> bool
 *REMOVED*abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.WrapKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IDictionary<string!, object!>! header, System.ReadOnlySpan<byte> contentKey, System.Buffers.IBufferWriter<byte>! encryptedContentKeyWriter) -> void
 *REMOVED*abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.WrapNewKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IDictionary<string!, object!>! header, System.Span<byte> contentKey, System.Buffers.IBufferWriter<byte>! encryptedContentKeyWriter) -> void
 *REMOVED*abstract NCode.Jose.Algorithms.SignatureAlgorithm.TrySign(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.ReadOnlySpan<byte> inputData, System.Span<byte> signature, out int bytesWritten) -> bool
 *REMOVED*abstract NCode.Jose.Algorithms.SignatureAlgorithm.Verify(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.ReadOnlySpan<byte> inputData, System.ReadOnlySpan<byte> signature) -> bool
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256 = "A128CBC-HS256" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm = "A128GCM" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption.Aes192CbcHmacSha384 = "A192CBC-HS384" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption.Aes192Gcm = "A192GCM" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption.Aes256CbcHmacSha512 = "A256CBC-HS512" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm = "A256GCM" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.Compression.Deflate = "DEF" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.Compression.None = "" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.EcdsaSecp256k1Sha256 = "ES256K" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.EcdsaSha256 = "ES256" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.EcdsaSha384 = "ES384" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.EcdsaSha512 = "ES512" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.Ed25519 = "Ed25519" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.Ed448 = "Ed448" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.EdDsa = "EdDSA" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.HmacSha256 = "HS256" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.HmacSha384 = "HS384" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.HmacSha512 = "HS512" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.MlDsa44 = "ML-DSA-44" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.MlDsa65 = "ML-DSA-65" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.MlDsa87 = "ML-DSA-87" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.None = "none" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.RsaSha256 = "RS256" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.RsaSha384 = "RS384" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.RsaSha512 = "RS512" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.RsaSsaPssSha256 = "PS256" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.RsaSsaPssSha384 = "PS384" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature.RsaSsaPssSha512 = "PS512" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Aes128 = "A128KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Aes128Gcm = "A128GCMKW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Aes192 = "A192KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Aes192Gcm = "A192GCMKW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Aes256 = "A256KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Aes256Gcm = "A256GCMKW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Direct = "dir" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.EcdhEs = "ECDH-ES" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.EcdhEsAes128 = "ECDH-ES+A128KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.EcdhEsAes192 = "ECDH-ES+A192KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.EcdhEsAes256 = "ECDH-ES+A256KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Pbes2HmacSha256Aes128 = "PBES2-HS256+A128KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Pbes2HmacSha384Aes192 = "PBES2-HS384+A192KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.Pbes2HmacSha512Aes256 = "PBES2-HS512+A256KW" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.RsaOaep = "RSA-OAEP" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.RsaOaep256 = "RSA-OAEP-256" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.RsaOaep384 = "RSA-OAEP-384" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.RsaOaep512 = "RSA-OAEP-512" -> string!
+*REMOVED*const NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement.RsaPkcs1 = "RSA1_5" -> string!
+*REMOVED*NCode.Jose.Algorithms.AlgorithmCodes
+*REMOVED*NCode.Jose.Algorithms.AlgorithmCodes.AuthenticatedEncryption
+*REMOVED*NCode.Jose.Algorithms.AlgorithmCodes.Compression
+*REMOVED*NCode.Jose.Algorithms.AlgorithmCodes.DigitalSignature
+*REMOVED*NCode.Jose.Algorithms.AlgorithmCodes.KeyManagement
+*REMOVED*NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetKeyedAlgorithm(string! code, out NCode.Jose.Algorithms.KeyedAlgorithm? algorithm, out string? impliedUse) -> bool
 *REMOVED*NCode.Jose.Algorithms.AlgorithmKeyType.IsKeyCompatible(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> bool
+*REMOVED*NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Code.get -> string!
+*REMOVED*NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Code.init -> void
 *REMOVED*NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Curve.get -> NCode.Jose.Secrets.KeyTypes.EccCurveSpecification!
+*REMOVED*NCode.Jose.Algorithms.IAlgorithmCollection.TryGetAlgorithm<T>(NCode.Jose.Algorithms.AlgorithmType algorithmType, string! algorithmCode, out T! algorithm) -> bool
+*REMOVED*NCode.Jose.Algorithms.IAlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(string! algorithmCode, out NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm! algorithm) -> bool
+*REMOVED*NCode.Jose.Algorithms.IAlgorithmCollection.TryGetCompressionAlgorithm(string! algorithmCode, out NCode.Jose.Algorithms.CompressionAlgorithm! algorithm) -> bool
+*REMOVED*NCode.Jose.Algorithms.IAlgorithmCollection.TryGetKeyManagementAlgorithm(string! algorithmCode, out NCode.Jose.Algorithms.KeyManagementAlgorithm! algorithm) -> bool
+*REMOVED*NCode.Jose.Algorithms.IAlgorithmCollection.TryGetSignatureAlgorithm(string! algorithmCode, out NCode.Jose.Algorithms.SignatureAlgorithm! algorithm) -> bool
 *REMOVED*NCode.Jose.Algorithms.IEcdhKeyAgreement.Agree(NCode.Jose.Secrets.Keys.SecretKey! recipientKey, NCode.Jose.Secrets.Keys.SecretKey! ephemeralPublicKey, System.Span<byte> sharedSecret) -> void
 *REMOVED*NCode.Jose.Algorithms.IEcdhKeyAgreement.AgreeWithEphemeralKey(NCode.Jose.Secrets.Keys.SecretKey! recipientKey, System.Buffers.IBufferWriter<byte>! ephemeralPublicKeyWriter, System.Span<byte> sharedSecret) -> void
 *REMOVED*NCode.Jose.Algorithms.IEcdhKeyAgreement.GetSharedSecretSizeBytes(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> int
@@ -38,16 +99,65 @@
 *REMOVED*NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, T detachedPayload, System.Text.Json.JsonSerializerOptions? jsonOptions) -> void
 *REMOVED*NCode.Jose.IJoseSerializer.VerifyJws<T>(string! token, NCode.Jose.Secrets.Keys.SecretKey! secretKey, T detachedPayload) -> void
 *REMOVED*NCode.Jose.IRemoteKeyProver.ProveAsync(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+*REMOVED*static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetKeyedAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! code, out NCode.Jose.Algorithms.KeyedAlgorithm? algorithm, out string? impliedUse) -> bool
 *REMOVED*virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> bool
 *REMOVED*virtual NCode.Jose.Algorithms.KeyManagementAlgorithm.UnwrapKeyAsync(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.Text.Json.JsonElement header, System.ReadOnlyMemory<byte> encryptedContentKey, System.Memory<byte> contentKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
 *REMOVED*virtual NCode.Jose.Algorithms.SignatureAlgorithm.GetTokenHashFunction(NCode.Jose.Secrets.Keys.SecretKey! secretKey, out int hashSizeBytes) -> NCode.Jose.Algorithms.HashFunctionDelegate!
 *REMOVED*virtual NCode.Jose.Algorithms.SignatureAlgorithm.SignAsync(NCode.Jose.Secrets.Keys.SecretKey! secretKey, System.ReadOnlyMemory<byte> inputData, System.Memory<byte> signature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+abstract NCode.Jose.Algorithms.Algorithm.Name.get -> string!
 abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.NewKey(NCode.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IDictionary<string!, object!>! header, System.Span<byte> contentKey) -> void
 abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.TryUnwrapKey(NCode.Secrets.Keys.SecretKey! secretKey, System.Text.Json.JsonElement header, System.ReadOnlySpan<byte> encryptedContentKey, System.Span<byte> contentKey, out int bytesWritten) -> bool
 abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.WrapKey(NCode.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IDictionary<string!, object!>! header, System.ReadOnlySpan<byte> contentKey, System.Buffers.IBufferWriter<byte>! encryptedContentKeyWriter) -> void
 abstract NCode.Jose.Algorithms.KeyManagementAlgorithm.WrapNewKey(NCode.Secrets.Keys.SecretKey! secretKey, System.Collections.Generic.IDictionary<string!, object!>! header, System.Span<byte> contentKey, System.Buffers.IBufferWriter<byte>! encryptedContentKeyWriter) -> void
 abstract NCode.Jose.Algorithms.SignatureAlgorithm.TrySign(NCode.Secrets.Keys.SecretKey! secretKey, System.ReadOnlySpan<byte> inputData, System.Span<byte> signature, out int bytesWritten) -> bool
 abstract NCode.Jose.Algorithms.SignatureAlgorithm.Verify(NCode.Secrets.Keys.SecretKey! secretKey, System.ReadOnlySpan<byte> inputData, System.ReadOnlySpan<byte> signature) -> bool
+const NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256 = "A128CBC-HS256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption.Aes128Gcm = "A128GCM" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption.Aes192CbcHmacSha384 = "A192CBC-HS384" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption.Aes192Gcm = "A192GCM" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption.Aes256CbcHmacSha512 = "A256CBC-HS512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption.Aes256Gcm = "A256GCM" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.Compression.Deflate = "DEF" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.Compression.None = "" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256 = "ES256K" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.EcdsaSha256 = "ES256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.EcdsaSha384 = "ES384" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.EcdsaSha512 = "ES512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.Ed25519 = "Ed25519" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.Ed448 = "Ed448" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.EdDsa = "EdDSA" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.HmacSha256 = "HS256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.HmacSha384 = "HS384" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.HmacSha512 = "HS512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.MlDsa44 = "ML-DSA-44" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.MlDsa65 = "ML-DSA-65" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.MlDsa87 = "ML-DSA-87" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.None = "none" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.RsaSha256 = "RS256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.RsaSha384 = "RS384" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.RsaSha512 = "RS512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.RsaSsaPssSha256 = "PS256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.RsaSsaPssSha384 = "PS384" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature.RsaSsaPssSha512 = "PS512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Aes128 = "A128KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Aes128Gcm = "A128GCMKW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Aes192 = "A192KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Aes192Gcm = "A192GCMKW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Aes256 = "A256KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Aes256Gcm = "A256GCMKW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Direct = "dir" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEs = "ECDH-ES" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsAes128 = "ECDH-ES+A128KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsAes192 = "ECDH-ES+A192KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsAes256 = "ECDH-ES+A256KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Pbes2HmacSha256Aes128 = "PBES2-HS256+A128KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Pbes2HmacSha384Aes192 = "PBES2-HS384+A192KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.Pbes2HmacSha512Aes256 = "PBES2-HS512+A256KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.RsaOaep = "RSA-OAEP" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.RsaOaep256 = "RSA-OAEP-256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.RsaOaep384 = "RSA-OAEP-384" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.RsaOaep512 = "RSA-OAEP-512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.RsaPkcs1 = "RSA1_5" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.BindingMismatch = "dpop_binding_mismatch" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.InvalidProof = "invalid_dpop_proof" -> string!
 const NCode.Jose.DPoP.DPoPValidationFailureCodes.NonceServiceUnavailable = "nonce_service_unavailable" -> string!
@@ -80,9 +190,22 @@ const NCode.Jose.StatusLists.TokenStatuses.Invalid = 1 -> byte
 const NCode.Jose.StatusLists.TokenStatuses.Suspended = 2 -> byte
 const NCode.Jose.StatusLists.TokenStatuses.Valid = 0 -> byte
 const NCode.Jose.StatusLists.TokenStatusList.DefaultMaxDecompressedSizeBytes = 1048576 -> int
-NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetAsymmetricSignatureAlgorithm(string! code, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetAsymmetricSignatureAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetKeyedAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.KeyedAlgorithm? algorithm, out string? impliedUse) -> bool
 NCode.Jose.Algorithms.AlgorithmKeyType.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
+NCode.Jose.Algorithms.AlgorithmNames
+NCode.Jose.Algorithms.AlgorithmNames.AuthenticatedEncryption
+NCode.Jose.Algorithms.AlgorithmNames.Compression
+NCode.Jose.Algorithms.AlgorithmNames.DigitalSignature
+NCode.Jose.Algorithms.AlgorithmNames.KeyManagement
 NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Curve.get -> NCode.Secrets.KeyTypes.EccCurveSpecification!
+NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Name.get -> string!
+NCode.Jose.Algorithms.EccSignatureAlgorithmSpecification.Name.init -> void
+NCode.Jose.Algorithms.IAlgorithmCollection.TryGetAlgorithm<T>(NCode.Jose.Algorithms.AlgorithmType algorithmType, string! algorithmName, out T! algorithm) -> bool
+NCode.Jose.Algorithms.IAlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm! algorithm) -> bool
+NCode.Jose.Algorithms.IAlgorithmCollection.TryGetCompressionAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.CompressionAlgorithm! algorithm) -> bool
+NCode.Jose.Algorithms.IAlgorithmCollection.TryGetKeyManagementAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.KeyManagementAlgorithm! algorithm) -> bool
+NCode.Jose.Algorithms.IAlgorithmCollection.TryGetSignatureAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.SignatureAlgorithm! algorithm) -> bool
 NCode.Jose.Algorithms.IEcdhKeyAgreement.Agree(NCode.Secrets.Keys.SecretKey! recipientKey, NCode.Secrets.Keys.SecretKey! ephemeralPublicKey, System.Span<byte> sharedSecret) -> void
 NCode.Jose.Algorithms.IEcdhKeyAgreement.AgreeWithEphemeralKey(NCode.Secrets.Keys.SecretKey! recipientKey, System.Buffers.IBufferWriter<byte>! ephemeralPublicKeyWriter, System.Span<byte> sharedSecret) -> void
 NCode.Jose.Algorithms.IEcdhKeyAgreement.GetSharedSecretSizeBytes(NCode.Secrets.Keys.SecretKey! secretKey) -> int
@@ -207,7 +330,8 @@ NCode.Jose.StatusLists.TokenStatusList.GetStatus(long index) -> byte
 NCode.Jose.StatusLists.TokenStatusList.SetStatus(long index, byte status) -> void
 NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits, long count) -> void
 NCode.Jose.StatusLists.TokenStatusList.TokenStatusList(int bits) -> void
-static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetAsymmetricSignatureAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! code, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetAsymmetricSignatureAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! algorithmName, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetKeyedAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! algorithmName, out NCode.Jose.Algorithms.KeyedAlgorithm? algorithm, out string? impliedUse) -> bool
 static NCode.Jose.Certificates.X509AnchoredChain.ThrowIfUnsafe(System.Security.Cryptography.X509Certificates.X509ChainPolicy? policy, string! paramName) -> void
 static NCode.Jose.Certificates.X509AnchoredChain.TryBuild(System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2!>! certificates, System.Security.Cryptography.X509Certificates.X509ChainPolicy! policy, System.DateTimeOffset verificationTime, System.Threading.CancellationToken cancellationToken) -> bool
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Fail(string! nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!

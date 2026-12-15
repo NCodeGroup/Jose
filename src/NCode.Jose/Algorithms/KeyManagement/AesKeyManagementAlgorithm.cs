@@ -24,7 +24,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string code, in
     private IAesKeyWrap AesKeyWrap { get; } = aesKeyWrap;
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = code;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =

@@ -29,7 +29,7 @@ internal class AesGcmKeyManagementAlgorithm(string code, int kekSizeBits)
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = code;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =

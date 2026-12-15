@@ -11,7 +11,7 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 public class EccSignatureAlgorithmTests : BaseTests
 {
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         const string code = nameof(code);
         var anyValidHashAlgorithmName = HashAlgorithmName.SHA384;
@@ -21,7 +21,7 @@ public class EccSignatureAlgorithmTests : BaseTests
             ECCurve.NamedCurves.nistP384,
             anyValidHashAlgorithmName
         );
-        Assert.Equal(code, algorithm.Code);
+        Assert.Equal(code, algorithm.Name);
     }
 
     [Fact]

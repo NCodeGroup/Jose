@@ -29,7 +29,7 @@ internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hash
     [new(typeof(RsaSecretKey), StaticKeyBitSizes)];
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = code;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => StaticKeyTypes;
@@ -124,6 +124,6 @@ internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hash
                 "The encrypted content encryption key (CEK) is not the size of the key's modulus."
             );
 
-        return remoteKey.DecryptAsync(Code, encryptedContentKey, contentKey, cancellationToken);
+        return remoteKey.DecryptAsync(Name, encryptedContentKey, contentKey, cancellationToken);
     }
 }

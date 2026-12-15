@@ -19,7 +19,7 @@ internal sealed class MlDsaSignatureAlgorithm(
 ) : SignatureAlgorithm
 {
     /// <inheritdoc />
-    public override string Code => code;
+    public override string Name => code;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =

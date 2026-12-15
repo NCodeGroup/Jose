@@ -87,12 +87,12 @@ public class JoseSerializerJsonTests : BaseTests
     }
 
     private JoseSigningCredentials RsaSigningCredentials(string keyId) =>
-        new(CreateRsaKey(keyId), GetSignatureAlgorithm(AlgorithmCodes.DigitalSignature.RsaSha256));
+        new(CreateRsaKey(keyId), GetSignatureAlgorithm(AlgorithmNames.DigitalSignature.RsaSha256));
 
     private JoseSigningCredentials HmacSigningCredentials(string keyId) =>
         new(
             CreateSymmetricKey(keyId, 256),
-            GetSignatureAlgorithm(AlgorithmCodes.DigitalSignature.HmacSha256)
+            GetSignatureAlgorithm(AlgorithmNames.DigitalSignature.HmacSha256)
         );
 
     private JoseSigningCredentials EcdsaSigningCredentials(string keyId)
@@ -100,7 +100,7 @@ public class JoseSerializerJsonTests : BaseTests
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         return new(
             SecretKeyFactory.CreateEcc(new KeyMetadata { KeyId = keyId }, ecdsa),
-            GetSignatureAlgorithm(AlgorithmCodes.DigitalSignature.EcdsaSha256)
+            GetSignatureAlgorithm(AlgorithmNames.DigitalSignature.EcdsaSha256)
         );
     }
 
@@ -115,7 +115,7 @@ public class JoseSerializerJsonTests : BaseTests
 
         public const string RefusingCode = "HS256-REFUSING";
 
-        public override string Code => code;
+        public override string Name => code;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SymmetricSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];
@@ -176,7 +176,7 @@ public class JoseSerializerJsonTests : BaseTests
             root[memberName] = header;
         }
 
-        header[JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate;
+        header[JoseClaimNames.Header.Zip] = AlgorithmNames.Compression.Deflate;
         return root.ToJsonString();
     }
 
@@ -329,7 +329,7 @@ public class JoseSerializerJsonTests : BaseTests
         var tamperedToken = EditToken(token, static root =>
             root[JoseClaimNames.Json.Header] = new JsonObject
             {
-                [JoseClaimNames.Header.Alg] = AlgorithmCodes.DigitalSignature.HmacSha256,
+                [JoseClaimNames.Header.Alg] = AlgorithmNames.DigitalSignature.HmacSha256,
             }
         );
 
@@ -756,7 +756,7 @@ public class JoseSerializerJsonTests : BaseTests
         new(
             new JoseKeyManagementCredentials(
                 CreateRsaKey(keyId),
-                GetKeyManagementAlgorithm(AlgorithmCodes.KeyManagement.RsaOaep)
+                GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.RsaOaep)
             )
         );
 
@@ -764,7 +764,7 @@ public class JoseSerializerJsonTests : BaseTests
         new(
             new JoseKeyManagementCredentials(
                 CreateSymmetricKey(keyId, 256),
-                GetKeyManagementAlgorithm(AlgorithmCodes.KeyManagement.Aes256)
+                GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.Aes256)
             )
         );
 
@@ -773,7 +773,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = RsaRecipient("rsa-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -812,7 +812,7 @@ public class JoseSerializerJsonTests : BaseTests
         var aes = AesKwRecipient("aes-1");
 
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,
@@ -848,7 +848,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJwe_GeneralMultipleRecipients_GeneratesNewContentKeyEachTime()
     {
         var encryptionAlgorithm = GetAuthenticatedEncryptionAlgorithm(
-            AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
+            AlgorithmNames.AuthenticatedEncryption.Aes256Gcm
         );
 
         var options = new JoseEncryptionOptions(encryptionAlgorithm)
@@ -920,7 +920,7 @@ public class JoseSerializerJsonTests : BaseTests
             Headers = recipientHeaders,
         };
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -957,14 +957,14 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var header = new Dictionary<string, object>
         {
-            [JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate,
+            [JoseClaimNames.Header.Zip] = AlgorithmNames.Compression.Deflate,
         };
         var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
         {
             Headers = inShared ? null : header,
         };
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = format,
@@ -1002,19 +1002,19 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var header = new Dictionary<string, object>
         {
-            [JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate,
+            [JoseClaimNames.Header.Zip] = AlgorithmNames.Compression.Deflate,
         };
         var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
         {
             Headers = inRecipient ? header : null,
         };
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = format,
             CompressionAlgorithm = compresses
-                ? GetCompressionAlgorithm(AlgorithmCodes.Compression.Deflate)
+                ? GetCompressionAlgorithm(AlgorithmNames.Compression.Deflate)
                 : null,
             ProtectedHeaders = inRecipient ? null : header,
             Recipients = [recipient],
@@ -1046,7 +1046,7 @@ public class JoseSerializerJsonTests : BaseTests
             Headers = inRecipient ? header : null,
         };
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,
@@ -1070,7 +1070,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = RsaRecipient("rsa-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,
@@ -1103,11 +1103,11 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = RsaRecipient("rsa-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
-            CompressionAlgorithm = GetCompressionAlgorithm(AlgorithmCodes.Compression.Deflate),
+            CompressionAlgorithm = GetCompressionAlgorithm(AlgorithmNames.Compression.Deflate),
             Recipients = [recipient],
         };
 
@@ -1133,12 +1133,12 @@ public class JoseSerializerJsonTests : BaseTests
         var recipient = new JoseRecipientOptions(
             new JoseKeyManagementCredentials(
                 key,
-                GetKeyManagementAlgorithm(AlgorithmCodes.KeyManagement.Direct)
+                GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.Direct)
             )
         );
 
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -1156,7 +1156,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task EncodeJwe_CompactFormatWithMultipleRecipients_Throws()
     {
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Compact,
@@ -1174,12 +1174,12 @@ public class JoseSerializerJsonTests : BaseTests
         var directRecipient = new JoseRecipientOptions(
             new JoseKeyManagementCredentials(
                 CreateSymmetricKey("dir-1", 256),
-                GetKeyManagementAlgorithm(AlgorithmCodes.KeyManagement.Direct)
+                GetKeyManagementAlgorithm(AlgorithmNames.KeyManagement.Direct)
             )
         );
 
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,
@@ -1196,7 +1196,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = RsaRecipient("rsa-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -1222,7 +1222,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = AesKwRecipient("aes-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -1251,7 +1251,7 @@ public class JoseSerializerJsonTests : BaseTests
     public async Task Parse_WhenTheSharedUnprotectedHeaderNamesAProtectedParameter_ThrowsJoseException()
     {
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -1263,7 +1263,7 @@ public class JoseSerializerJsonTests : BaseTests
         var tamperedToken = EditToken(token, static root =>
             root[JoseClaimNames.Json.Unprotected] = new JsonObject
             {
-                [JoseClaimNames.Header.Enc] = AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+                [JoseClaimNames.Header.Enc] = AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
             }
         );
 
@@ -1280,7 +1280,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = AesKwRecipient("aes-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,
@@ -1309,7 +1309,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = AesKwRecipient("aes-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -1336,7 +1336,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = AesKwRecipient("aes-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.Flattened,
@@ -1367,7 +1367,7 @@ public class JoseSerializerJsonTests : BaseTests
     {
         var recipient = AesKwRecipient("aes-1");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,
@@ -1397,7 +1397,7 @@ public class JoseSerializerJsonTests : BaseTests
         var otherRecipient = AesKwRecipient("aes-1");
         var recipient = AesKwRecipient("aes-2");
         var options = new JoseEncryptionOptions(
-            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm)
         )
         {
             Format = JoseSerializationFormat.General,

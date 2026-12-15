@@ -8,7 +8,7 @@ using NCode.Secrets.KeyTypes;
 namespace NCode.Jose.Algorithms;
 
 /// <summary>
-/// Describes an <c>ECDSA</c> <c>JWS</c> signature algorithm (RFC 7518 §3.4): its <c>alg</c> code, the one elliptic
+/// Describes an <c>ECDSA</c> <c>JWS</c> signature algorithm (RFC 7518 §3.4): its <c>alg</c> name, the one elliptic
 /// curve its keys must be on, and its hash function. The <c>JOSE</c> library adds a signature algorithm for each
 /// registered <see cref="EccSignatureAlgorithmSpecification"/> service and registers <see cref="Es256"/>,
 /// <see cref="Es384"/> and <see cref="Es512"/> itself, so a package contributes an <c>ECDSA</c> algorithm, such as
@@ -26,7 +26,7 @@ public sealed class EccSignatureAlgorithmSpecification
     public static EccSignatureAlgorithmSpecification Es256 { get; } =
         new()
         {
-            Code = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            Name = AlgorithmNames.DigitalSignature.EcdsaSha256,
             Curve = EccCurveSpecification.P256,
             HashAlgorithmName = HashAlgorithmName.SHA256,
         };
@@ -37,7 +37,7 @@ public sealed class EccSignatureAlgorithmSpecification
     public static EccSignatureAlgorithmSpecification Es384 { get; } =
         new()
         {
-            Code = AlgorithmCodes.DigitalSignature.EcdsaSha384,
+            Name = AlgorithmNames.DigitalSignature.EcdsaSha384,
             Curve = EccCurveSpecification.P384,
             HashAlgorithmName = HashAlgorithmName.SHA384,
         };
@@ -48,15 +48,15 @@ public sealed class EccSignatureAlgorithmSpecification
     public static EccSignatureAlgorithmSpecification Es512 { get; } =
         new()
         {
-            Code = AlgorithmCodes.DigitalSignature.EcdsaSha512,
+            Name = AlgorithmNames.DigitalSignature.EcdsaSha512,
             Curve = EccCurveSpecification.P521,
             HashAlgorithmName = HashAlgorithmName.SHA512,
         };
 
     /// <summary>
-    /// Gets the algorithm's <c>alg</c> code (for example <c>ES256K</c>). No two registered algorithms share a code.
+    /// Gets the algorithm's <c>alg</c> name (for example <c>ES256K</c>). No two registered algorithms share a name.
     /// </summary>
-    public required string Code { get; init; }
+    public required string Name { get; init; }
 
     /// <summary>
     /// Gets the one curve that the algorithm's keys must be on; a key on any other curve, even one of the same size, is

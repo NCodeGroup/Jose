@@ -207,71 +207,6 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-algorithms-algorithmcodes",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class AlgorithmCodes"
-      ],
-      "summary": "Contains constants for the possible value of various cryptographic algorithms.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-authenticatedencryption",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.AuthenticatedEncryption",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class AuthenticatedEncryption"
-      ],
-      "summary": "Contains constants of various supported cryptographic algorithms used for authenticated encryption.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-compression",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.Compression",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class Compression"
-      ],
-      "summary": "Contains constants of various supported algorithms used for compression.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-digitalsignature",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.DigitalSignature",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class DigitalSignature"
-      ],
-      "summary": "Contains constants of various supported cryptographic algorithms used for digital signatures.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-keymanagement",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.KeyManagement",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class KeyManagement"
-      ],
-      "summary": "Contains the names (`alg` values) of the cryptographic algorithms used for key management.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
       "id": "ncode-jose-algorithms-algorithmcollectionextensions",
       "group": "ncode-jose-abstractions",
       "type": "AlgorithmCollectionExtensions",
@@ -307,6 +242,71 @@
         "public sealed class AlgorithmKeyType"
       ],
       "summary": "Describes one type of key that a `KeyedAlgorithm` accepts, together with the sizes, and for a type with curves the curves, it accepts keys of that type on. An algorithm whose name serves several key types, such as `ECDH-ES` over `EC` and `OKP` keys (RFC 8037 §3.2), lists one `AlgorithmKeyType` per key type. A key type without curves, such as `RSA`, `oct` or `AKP`, is built with the constructor; a key type whose keys are on curves is built with `OnCurves`, which takes the sizes from the curves.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class AlgorithmNames"
+      ],
+      "summary": "Contains the names of the `JOSE` algorithms, the Algorithm Name of RFC 7518 §7.1.1.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-authenticatedencryption",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.AuthenticatedEncryption",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class AuthenticatedEncryption"
+      ],
+      "summary": "Contains constants of various supported cryptographic algorithms used for authenticated encryption.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-compression",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.Compression",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class Compression"
+      ],
+      "summary": "Contains constants of various supported algorithms used for compression.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-digitalsignature",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.DigitalSignature",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class DigitalSignature"
+      ],
+      "summary": "Contains constants of various supported cryptographic algorithms used for digital signatures.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-keymanagement",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.KeyManagement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class KeyManagement"
+      ],
+      "summary": "Contains the names (`alg` values) of the cryptographic algorithms used for key management.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -358,7 +358,7 @@
         "namespace NCode.Jose.Algorithms;",
         "public sealed class EccSignatureAlgorithmSpecification"
       ],
-      "summary": "Describes an `ECDSA` `JWS` signature algorithm (RFC 7518 §3.4): its `alg` code, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not.",
+      "summary": "Describes an `ECDSA` `JWS` signature algorithm (RFC 7518 §3.4): its `alg` name, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

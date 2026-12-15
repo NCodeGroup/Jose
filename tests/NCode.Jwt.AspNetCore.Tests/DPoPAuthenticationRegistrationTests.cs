@@ -107,7 +107,7 @@ public class DPoPAuthenticationRegistrationTests
             options =>
             {
                 StatePolicy(options);
-                options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256];
+                options.ProofAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256];
             },
             out _
         );

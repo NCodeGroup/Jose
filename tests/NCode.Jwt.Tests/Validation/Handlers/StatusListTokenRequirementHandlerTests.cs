@@ -52,7 +52,7 @@ public sealed class StatusListTokenRequirementHandlerTests
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(
             algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.HmacSha256,
                 out var hs256
             )
         );
@@ -68,7 +68,7 @@ public sealed class StatusListTokenRequirementHandlerTests
             .EncodeAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .AddRequirement(new StatusListTokenRequirement());

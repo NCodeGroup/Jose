@@ -24,7 +24,7 @@ internal class DPoPAuthenticationOptionsValidator(
 
     /// <summary>
     /// Lists the codes of the registered signature algorithms that accept only asymmetric keys, the ones a proof can be
-    /// signed with, as <see cref="JwtAuthenticationOptionsValidator.FormatAlgorithmCodes"/> lists algorithm codes.
+    /// signed with, as <see cref="JwtAuthenticationOptionsValidator.FormatAlgorithmCodes"/> lists algorithm names.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
     /// <returns>The list, which is <c>[]</c> when no such algorithm is registered.</returns>
@@ -36,9 +36,9 @@ internal class DPoPAuthenticationOptionsValidator(
         {
             if (
                 algorithm.Type == AlgorithmType.DigitalSignature
-                && algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm.Code, out _)
+                && algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm.Name, out _)
             )
-                codes.Add(algorithm.Code);
+                codes.Add(algorithm.Name);
         }
 
         return JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);

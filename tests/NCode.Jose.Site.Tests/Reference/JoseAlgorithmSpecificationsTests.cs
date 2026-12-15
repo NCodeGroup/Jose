@@ -13,7 +13,7 @@ public class JoseAlgorithmSpecificationsTests
         var eachPackage = await RegisteredAlgorithms.ReadEachPackageAsync(
             CancellationToken.None
         );
-        var codes = eachPackage[^1].Algorithms.Select(x => x.Code).ToHashSet();
+        var codes = eachPackage[^1].Algorithms.Select(x => x.Name).ToHashSet();
 
         Assert.All(JoseAlgorithmSpecifications.ByCode.Keys, code =>
             Assert.Contains(code, codes)

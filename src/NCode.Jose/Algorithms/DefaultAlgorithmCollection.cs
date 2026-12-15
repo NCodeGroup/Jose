@@ -12,7 +12,7 @@ namespace NCode.Jose.Algorithms;
 internal class DefaultAlgorithmCollection(IEnumerable<Algorithm> items) : IAlgorithmCollection
 {
     private Dictionary<(AlgorithmType type, string code), Algorithm> AlgorithmLookup { get; } =
-        items.ToDictionary(algorithm => (algorithm.Type, algorithm.Code));
+        items.ToDictionary(algorithm => (algorithm.Type, algorithm.Name));
 
     /// <inheritdoc />
     public int Count => AlgorithmLookup.Count;
@@ -26,13 +26,13 @@ internal class DefaultAlgorithmCollection(IEnumerable<Algorithm> items) : IAlgor
     /// <inheritdoc />
     public bool TryGetAlgorithm<T>(
         AlgorithmType algorithmType,
-        string algorithmCode,
+        string algorithmName,
         [MaybeNullWhen(false)] out T algorithm
     )
         where T : Algorithm
     {
         if (
-            AlgorithmLookup.TryGetValue((algorithmType, algorithmCode), out var baseAlgorithm)
+            AlgorithmLookup.TryGetValue((algorithmType, algorithmName), out var baseAlgorithm)
             && baseAlgorithm is T typedAlgorithm
         )
         {
@@ -46,25 +46,25 @@ internal class DefaultAlgorithmCollection(IEnumerable<Algorithm> items) : IAlgor
 
     /// <inheritdoc />
     public bool TryGetSignatureAlgorithm(
-        string algorithmCode,
+        string algorithmName,
         [MaybeNullWhen(false)] out SignatureAlgorithm algorithm
-    ) => TryGetAlgorithm(AlgorithmType.DigitalSignature, algorithmCode, out algorithm);
+    ) => TryGetAlgorithm(AlgorithmType.DigitalSignature, algorithmName, out algorithm);
 
     /// <inheritdoc />
     public bool TryGetKeyManagementAlgorithm(
-        string algorithmCode,
+        string algorithmName,
         [MaybeNullWhen(false)] out KeyManagementAlgorithm algorithm
-    ) => TryGetAlgorithm(AlgorithmType.KeyManagement, algorithmCode, out algorithm);
+    ) => TryGetAlgorithm(AlgorithmType.KeyManagement, algorithmName, out algorithm);
 
     /// <inheritdoc />
     public bool TryGetAuthenticatedEncryptionAlgorithm(
-        string algorithmCode,
+        string algorithmName,
         [MaybeNullWhen(false)] out AuthenticatedEncryptionAlgorithm algorithm
-    ) => TryGetAlgorithm(AlgorithmType.AuthenticatedEncryption, algorithmCode, out algorithm);
+    ) => TryGetAlgorithm(AlgorithmType.AuthenticatedEncryption, algorithmName, out algorithm);
 
     /// <inheritdoc />
     public bool TryGetCompressionAlgorithm(
-        string algorithmCode,
+        string algorithmName,
         [MaybeNullWhen(false)] out CompressionAlgorithm algorithm
-    ) => TryGetAlgorithm(AlgorithmType.Compression, algorithmCode, out algorithm);
+    ) => TryGetAlgorithm(AlgorithmType.Compression, algorithmName, out algorithm);
 }

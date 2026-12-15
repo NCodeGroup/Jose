@@ -60,7 +60,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
             var algorithms = Provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
             Assert.True(
                 algorithms.TryGetSignatureAlgorithm(
-                    AlgorithmCodes.DigitalSignature.HmacSha256,
+                    AlgorithmNames.DigitalSignature.HmacSha256,
                     out var hs256
                 )
             );
@@ -71,7 +71,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         public JwtValidationParameters CreateParameters() =>
             new JwtValidationParameters
             {
-                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+                ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
             }
                 .UseValidationKeys([Key])
                 .ValidateStatusListToken(Issuer);
@@ -704,7 +704,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }.UseValidationKeys([fixture.Key]);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>

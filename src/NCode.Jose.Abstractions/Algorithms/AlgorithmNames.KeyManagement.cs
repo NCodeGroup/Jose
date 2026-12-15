@@ -3,7 +3,7 @@
 
 namespace NCode.Jose.Algorithms;
 
-public partial class AlgorithmCodes
+public static partial class AlgorithmNames
 {
     /// <summary>
     /// Contains the names (<c>alg</c> values) of the cryptographic algorithms used for key management.

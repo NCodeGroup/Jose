@@ -29,7 +29,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     private static EccSignatureAlgorithmSpecification CreateSpecification(string code) =>
         new()
         {
-            Code = code,
+            Name = code,
             Curve = Brainpool256,
             HashAlgorithmName = HashAlgorithmName.SHA256,
         };
@@ -146,7 +146,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         await using var serviceProvider = BuildServiceProvider(
             new EccSignatureAlgorithmSpecification
             {
-                Code = BrainpoolCode,
+                Name = BrainpoolCode,
                 Curve = new EccCurveSpecification
                 {
                     CurveName = "P-256",

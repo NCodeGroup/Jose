@@ -96,11 +96,11 @@ internal sealed class DefaultJwtEncoder(
     /// </summary>
     /// <param name="parameters">The parameters of the encoding, or <see langword="null"/>, which the encoding itself
     /// reports.</param>
-    /// <returns>The registered algorithm's code, or <see cref="JwtMetrics.Other"/>.</returns>
+    /// <returns>The registered algorithm's name, or <see cref="JwtMetrics.Other"/>.</returns>
     private string GetAlgorithmTag(JwtEncodingParameters? parameters)
     {
-        var code = parameters?.EncryptionCredentials?.KeyManagementAlgorithm.Code
-            ?? parameters?.SigningCredentials?.SignatureAlgorithm.Code;
+        var code = parameters?.EncryptionCredentials?.KeyManagementAlgorithm.Name
+            ?? parameters?.SigningCredentials?.SignatureAlgorithm.Name;
         var algorithms = AlgorithmCollectionProvider.Collection;
         return JwtMetrics.GetAlgorithmTag(algorithms, code);
     }

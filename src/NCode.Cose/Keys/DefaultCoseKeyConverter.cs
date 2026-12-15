@@ -182,7 +182,7 @@ internal class DefaultCoseKeyConverter(
                 if (
                     binding.Algorithm.Kind == CoseAlgorithmKind.Signature
                     && string.Equals(
-                        binding.JoseAlgorithm.Code,
+                        binding.JoseAlgorithm.Name,
                         jwk.Algorithm,
                         StringComparison.Ordinal
                     )

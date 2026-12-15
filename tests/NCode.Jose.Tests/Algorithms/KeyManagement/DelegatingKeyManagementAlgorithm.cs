@@ -14,7 +14,7 @@ internal sealed class DelegatingKeyManagementAlgorithm(KeyManagementAlgorithm in
 {
     private KeyManagementAlgorithm Inner { get; } = inner;
 
-    public override string Code => Inner.Code;
+    public override string Name => Inner.Name;
 
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => Inner.KeyTypes;
 

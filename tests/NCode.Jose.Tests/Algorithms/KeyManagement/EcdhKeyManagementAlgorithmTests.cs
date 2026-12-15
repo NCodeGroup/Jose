@@ -114,9 +114,9 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void Code_ReturnsEcdhEs()
+    public void Name_ReturnsEcdhEs()
     {
-        Assert.Equal("ECDH-ES", Algorithm.Code);
+        Assert.Equal("ECDH-ES", Algorithm.Name);
     }
 
     [Fact]

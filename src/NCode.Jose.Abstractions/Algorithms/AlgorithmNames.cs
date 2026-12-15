@@ -6,10 +6,10 @@ using JetBrains.Annotations;
 namespace NCode.Jose.Algorithms;
 
 /// <summary>
-/// Contains constants for the possible value of various cryptographic algorithms.
+/// Contains the names of the <c>JOSE</c> algorithms, the Algorithm Name of RFC 7518 §7.1.1.
 /// </summary>
 [PublicAPI]
-public static partial class AlgorithmCodes
+public static partial class AlgorithmNames
 {
     // see nested files
 }

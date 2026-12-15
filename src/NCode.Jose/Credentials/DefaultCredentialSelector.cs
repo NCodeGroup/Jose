@@ -24,8 +24,8 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     private static bool IsSecretKeyUseCompatible(SecretKey secretKey, string expectedUse) =>
         secretKey.Metadata.Use is null || secretKey.Metadata.Use == expectedUse;
 
-    private static bool IsSecretKeyAlgorithmCompatible(SecretKey secretKey, string algorithmCode) =>
-        secretKey.Metadata.Algorithm is null || secretKey.Metadata.Algorithm == algorithmCode;
+    private static bool IsSecretKeyAlgorithmCompatible(SecretKey secretKey, string algorithmName) =>
+        secretKey.Metadata.Algorithm is null || secretKey.Metadata.Algorithm == algorithmName;
 
     private static bool IsSecretKeyCompatible(
         SecretKey secretKey,
@@ -35,7 +35,7 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     ) =>
         secretKey.Metadata.IsActive(now)
         && IsSecretKeyUseCompatible(secretKey, expectedUse)
-        && IsSecretKeyAlgorithmCompatible(secretKey, algorithm.Code)
+        && IsSecretKeyAlgorithmCompatible(secretKey, algorithm.Name)
         && algorithm.IsKeyCompatible(secretKey);
 
     private static bool TryGetAlgorithm<T>(
@@ -46,9 +46,9 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     )
         where T : Algorithm
     {
-        foreach (var algorithmCode in preferredAlgorithms)
+        foreach (var algorithmName in preferredAlgorithms)
         {
-            if (candidateAlgorithms.TryGetAlgorithm(algorithmType, algorithmCode, out algorithm))
+            if (candidateAlgorithms.TryGetAlgorithm(algorithmType, algorithmName, out algorithm))
             {
                 return true;
             }
@@ -72,12 +72,12 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     {
         var now = TimeProvider.GetUtcNow();
 
-        foreach (var algorithmCode in preferredAlgorithms)
+        foreach (var algorithmName in preferredAlgorithms)
         {
             if (
                 !candidateAlgorithms.TryGetAlgorithm<T>(
                     algorithmType,
-                    algorithmCode,
+                    algorithmName,
                     out var algorithm
                 )
             )

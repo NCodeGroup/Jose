@@ -17,7 +17,7 @@ internal class AesGcmAuthenticatedEncryptionAlgorithm(string code, int cekSizeBi
     : CommonAuthenticatedEncryptionAlgorithm
 {
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = code;
 
     /// <inheritdoc />
     public override int ContentKeySizeBytes { get; } = (cekSizeBits + 7) >> 3;

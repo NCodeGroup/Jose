@@ -32,7 +32,7 @@ public sealed class JoseEncryptionOptionsTests
         var collection = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(
             collection.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
                 out var algorithm
             )
         );

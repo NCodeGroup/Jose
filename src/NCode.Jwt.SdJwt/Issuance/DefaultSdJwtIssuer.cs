@@ -123,10 +123,10 @@ internal class DefaultSdJwtIssuer(
     /// </summary>
     /// <param name="options">The options of the issuance, or <see langword="null"/>, which the issuance itself
     /// reports.</param>
-    /// <returns>The registered algorithm's code, or <see cref="SdJwtMetrics.Other"/>.</returns>
+    /// <returns>The registered algorithm's name, or <see cref="SdJwtMetrics.Other"/>.</returns>
     private string GetAlgorithmTag(SdJwtIssuanceOptions? options)
     {
-        var code = options?.SigningCredentials?.SignatureAlgorithm.Code;
+        var code = options?.SigningCredentials?.SignatureAlgorithm.Name;
         var algorithms = AlgorithmCollectionProvider.Collection;
         return SdJwtMetrics.GetAlgorithmTag(algorithms, code);
     }

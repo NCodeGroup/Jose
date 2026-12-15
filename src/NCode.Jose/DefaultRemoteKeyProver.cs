@@ -228,7 +228,7 @@ internal sealed class DefaultRemoteKeyProver(
         {
             if (
                 !AlgorithmCollectionProvider.Collection.TryGetAuthenticatedEncryptionAlgorithm(
-                    AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
+                    AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
                     out var encryptionAlgorithm
                 )
             )

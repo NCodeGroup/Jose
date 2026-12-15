@@ -12,12 +12,12 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 public class RsaSignatureAlgorithmTests : BaseTests
 {
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         const string code = nameof(code);
 
         var algorithm = new RsaSignatureAlgorithm(code, default, null!);
-        Assert.Equal(code, algorithm.Code);
+        Assert.Equal(code, algorithm.Name);
     }
 
     [Fact]

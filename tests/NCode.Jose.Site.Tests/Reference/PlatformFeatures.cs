@@ -49,12 +49,12 @@ internal static class PlatformFeatures
                 .ToList();
             Assert.NotEmpty(jose);
             var cose = all
-                .CoseBindings.Where(x => jose.Exists(j => j.Code == x.JoseAlgorithm.Code))
+                .CoseBindings.Where(x => jose.Exists(j => j.Name == x.JoseAlgorithm.Name))
                 .Select(x => x.Algorithm)
                 .OrderBy(x => x.Kind)
                 .ThenBy(x => x.Name, StringComparer.Ordinal)
                 .Select(x => $"`{x.Identifier}`");
-            var joseCodes = string.Join(", ", jose.Select(x => $"`{x.Code}`"));
+            var joseCodes = string.Join(", ", jose.Select(x => $"`{x.Name}`"));
             var algorithms = $"{joseCodes}<br />COSE {string.Join(", ", cose)}";
             return new[] { feature.Name, algorithms, feature.AvailableOn };
         });

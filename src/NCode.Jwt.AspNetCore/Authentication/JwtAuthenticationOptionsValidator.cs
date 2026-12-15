@@ -21,7 +21,7 @@ internal class JwtAuthenticationOptionsValidator(
 ) : IValidateOptions<JwtAuthenticationOptions>
 {
     /// <summary>
-    /// Lists algorithm codes as a start failure names them: ordered ordinally, separated by commas and enclosed in
+    /// Lists algorithm names as a start failure names them: ordered ordinally, separated by commas and enclosed in
     /// brackets, such as <c>[ES256, PS256]</c>.
     /// </summary>
     /// <param name="codes">The codes to list, which this method leaves in their order.</param>
@@ -224,7 +224,7 @@ internal class JwtAuthenticationOptionsValidator(
     /// Lists the codes of the registered algorithms of a type that an algorithm list can name, as
     /// <see cref="FormatAlgorithmCodes"/> lists them. A list refuses a null or empty name, so an algorithm whose code
     /// is null or empty is left out, such as the no-compression algorithm, whose code
-    /// <see cref="AlgorithmCodes.Compression.None"/> is empty: a JWE without a <c>zip</c> header needs no name.
+    /// <see cref="AlgorithmNames.Compression.None"/> is empty: a JWE without a <c>zip</c> header needs no name.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
     /// <param name="algorithmType">The type of the algorithms to list.</param>
@@ -238,8 +238,8 @@ internal class JwtAuthenticationOptionsValidator(
         var codes = new List<string>();
         foreach (var algorithm in algorithms)
         {
-            if (algorithm.Type == algorithmType && !string.IsNullOrEmpty(algorithm.Code))
-                codes.Add(algorithm.Code);
+            if (algorithm.Type == algorithmType && !string.IsNullOrEmpty(algorithm.Name))
+                codes.Add(algorithm.Name);
         }
 
         return FormatAlgorithmCodes(codes);

@@ -34,7 +34,7 @@ internal class RsaSignatureAlgorithm(
     [new(typeof(RsaSecretKey), StaticKeyBitSizes)];
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = code;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => StaticKeyTypes;

@@ -176,7 +176,7 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
             .Collection;
         if (
             !algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 out var es256
             )
         )
@@ -241,14 +241,14 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
             .Collection;
         if (
             !algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
+                AlgorithmNames.KeyManagement.Direct,
                 out var direct
             )
         )
             throw new InvalidOperationException("dir is not registered.");
         if (
             !algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
                 out var a256Gcm
             )
         )

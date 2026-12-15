@@ -230,10 +230,10 @@ internal sealed class DPoPTestHost(
         CancellationToken cancellationToken
     )
     {
-        const string algorithmCode = "HS256";
+        const string algorithmName = "HS256";
         var algorithms = App.Services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
-            throw new InvalidOperationException($"{algorithmCode} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            throw new InvalidOperationException($"{algorithmName} is not registered.");
 
         var time = App.Services.GetRequiredService<TimeProvider>();
         var now = time.GetUtcNow();

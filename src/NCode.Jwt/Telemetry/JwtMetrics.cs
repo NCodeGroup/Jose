@@ -118,15 +118,15 @@ internal sealed class JwtMetrics
     public JwtOperationRecorder Validate { get; }
 
     /// <summary>
-    /// Gets the attribute value for an algorithm code: the code of the registered signature or key management
+    /// Gets the attribute value for an algorithm name: the code of the registered signature or key management
     /// algorithm, or <see cref="Other"/> when no such algorithm is registered.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
-    /// <param name="code">The algorithm code, or <see langword="null"/> when there is none.</param>
+    /// <param name="code">The algorithm name, or <see langword="null"/> when there is none.</param>
     /// <returns>The attribute value.</returns>
     public static string GetAlgorithmTag(IAlgorithmCollection algorithms, string? code) =>
         code is not null && algorithms.TryGetKeyedAlgorithm(code, out var algorithm, out _)
-            ? algorithm.Code
+            ? algorithm.Name
             : Other;
 
     /// <summary>

@@ -164,15 +164,15 @@ internal sealed class BearerTestHost(
 
     public ValueTask<string> IssueAsync(
         SecretKey signingKey,
-        string algorithmCode,
+        string algorithmName,
         string issuer,
         TimeSpan expiresIn,
         CancellationToken cancellationToken
-    ) => IssueAsync(signingKey, algorithmCode, issuer, expiresIn, null, cancellationToken);
+    ) => IssueAsync(signingKey, algorithmName, issuer, expiresIn, null, cancellationToken);
 
     public async ValueTask<string> IssueAsync(
         SecretKey signingKey,
-        string algorithmCode,
+        string algorithmName,
         string issuer,
         TimeSpan expiresIn,
         IReadOnlyDictionary<string, object>? extraPayloadClaims,
@@ -180,8 +180,8 @@ internal sealed class BearerTestHost(
     )
     {
         var algorithms = App.Services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
-            throw new InvalidOperationException($"{algorithmCode} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            throw new InvalidOperationException($"{algorithmName} is not registered.");
 
         var now = Time.GetUtcNow();
         var expires = now + expiresIn;

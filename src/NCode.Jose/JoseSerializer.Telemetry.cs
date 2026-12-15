@@ -46,11 +46,11 @@ partial class JoseSerializer
         var isJwe = token.ProtectionType == JoseProtectionTypes.Jwe;
         var recorder = isJwe ? Metrics.Decrypt : Metrics.Verify;
         var header = token.Header;
-        var algorithmCode = ReadHeaderString(header, JoseClaimNames.Header.Alg);
+        var algorithmName = ReadHeaderString(header, JoseClaimNames.Header.Alg);
         var encryptionCode = isJwe ? ReadHeaderString(header, JoseClaimNames.Header.Enc) : null;
         var algorithm = isJwe
-            ? GetKeyManagementAlgorithmTag(algorithmCode)
-            : GetSignatureAlgorithmTag(algorithmCode);
+            ? GetKeyManagementAlgorithmTag(algorithmName)
+            : GetSignatureAlgorithmTag(algorithmName);
         var encryptionAlgorithm = isJwe ? GetEncryptionAlgorithmTag(encryptionCode) : null;
         var measurement = recorder.Start(algorithm, encryptionAlgorithm);
         try
@@ -77,8 +77,8 @@ partial class JoseSerializer
             return;
         }
 
-        var algorithmCode = ReadHeaderString(token.Header, JoseClaimNames.Header.Alg);
-        var algorithm = GetSignatureAlgorithmTag(algorithmCode);
+        var algorithmName = ReadHeaderString(token.Header, JoseClaimNames.Header.Alg);
+        var algorithm = GetSignatureAlgorithmTag(algorithmName);
         var measurement = recorder.Start(algorithm, encryptionAlgorithm: null);
         try
         {
@@ -132,8 +132,8 @@ partial class JoseSerializer
     )
     {
         var signature = GetFirstOrDefault(signingOptions.Signatures);
-        var algorithmCode = signature?.SigningCredentials.SignatureAlgorithm.Code;
-        var algorithm = GetSignatureAlgorithmTag(algorithmCode);
+        var algorithmName = signature?.SigningCredentials.SignatureAlgorithm.Name;
+        var algorithm = GetSignatureAlgorithmTag(algorithmName);
         var measurement = Metrics.Sign.Start(algorithm, encryptionAlgorithm: null);
         try
         {
@@ -188,9 +188,9 @@ partial class JoseSerializer
     )
     {
         var recipient = GetFirstOrDefault(encryptionOptions.Recipients);
-        var algorithmCode = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Code;
-        var algorithm = GetKeyManagementAlgorithmTag(algorithmCode);
-        var encryptionCode = encryptionOptions.EncryptionAlgorithm.Code;
+        var algorithmName = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Name;
+        var algorithm = GetKeyManagementAlgorithmTag(algorithmName);
+        var encryptionCode = encryptionOptions.EncryptionAlgorithm.Name;
         var encryptionAlgorithm = GetEncryptionAlgorithmTag(encryptionCode);
         var measurement = Metrics.Encrypt.Start(algorithm, encryptionAlgorithm);
         try
@@ -208,32 +208,32 @@ partial class JoseSerializer
     }
 
     /// <summary>
-    /// Gets the attribute value for a signature algorithm code: the registered algorithm's code, or
+    /// Gets the attribute value for a signature algorithm name: the registered algorithm's name, or
     /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
     /// </summary>
     private string GetSignatureAlgorithmTag(string? code) =>
         code is not null && AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm)
-            ? algorithm.Code
+            ? algorithm.Name
             : JoseMetrics.Other;
 
     /// <summary>
-    /// Gets the attribute value for a key management algorithm code: the registered algorithm's code, or
+    /// Gets the attribute value for a key management algorithm name: the registered algorithm's name, or
     /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
     /// </summary>
     private string GetKeyManagementAlgorithmTag(string? code) =>
         code is not null
         && AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm)
-            ? algorithm.Code
+            ? algorithm.Name
             : JoseMetrics.Other;
 
     /// <summary>
-    /// Gets the attribute value for an encryption algorithm code: the registered algorithm's code, or
+    /// Gets the attribute value for an encryption algorithm name: the registered algorithm's name, or
     /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
     /// </summary>
     private string GetEncryptionAlgorithmTag(string? code) =>
         code is not null
         && AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
-            ? algorithm.Code
+            ? algorithm.Name
             : JoseMetrics.Other;
 
     /// <summary>

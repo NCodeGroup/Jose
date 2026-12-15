@@ -71,14 +71,14 @@ internal static class AlgorithmTables
     )
     {
         var rows = eachPackage[^1]
-            .Algorithms.Where(x => x.Type == type && x.Code.Length > 0)
+            .Algorithms.Where(x => x.Type == type && x.Name.Length > 0)
             .Select(x =>
                 new[]
                 {
-                    $"`{x.Code}`",
+                    $"`{x.Name}`",
                     AlgorithmSpecifications.LinkOf(
                         JoseAlgorithmSpecifications.ByCode,
-                        x.Code
+                        x.Name
                     ),
                     AlgorithmCells.PackageOf(eachPackage, x),
                     AlgorithmCells.KeyOf(eachPackage, x),

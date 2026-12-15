@@ -341,7 +341,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     }
 
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override bool SupportsKeyWrapping => !IsDirectAgreement;
@@ -378,7 +378,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             secretKeyTypeCatalog,
             jsonWebKeyProjectionCatalog,
             keyAgreements,
-            AlgorithmCodes.KeyManagement.EcdhEs,
+            AlgorithmNames.KeyManagement.EcdhEs,
             isDirectAgreement: true
         )
     {
@@ -409,7 +409,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         SecretKeyTypeCatalog = secretKeyTypeCatalog;
         JsonWebKeyProjectionCatalog = jsonWebKeyProjectionCatalog;
         KeyAgreements = [.. keyAgreements];
-        Code = code;
+        Name = code;
         IsDirectAgreement = isDirectAgreement;
         AlgorithmField = isDirectAgreement ? JoseClaimNames.Header.Enc : JoseClaimNames.Header.Alg;
         KeyTypes = MergeKeyTypes(KeyAgreements);
@@ -681,7 +681,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         var written = await remoteKey
             .DeriveSharedSecretAsync(
-                Code,
+                Name,
                 peerSubjectPublicKeyInfo,
                 sharedSecret,
                 cancellationToken

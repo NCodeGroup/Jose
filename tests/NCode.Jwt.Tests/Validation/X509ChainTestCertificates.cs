@@ -128,7 +128,7 @@ public sealed class X509ChainTestCertificates : IDisposable
             .Collection;
         if (
             !algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 out var algorithm
             )
         )

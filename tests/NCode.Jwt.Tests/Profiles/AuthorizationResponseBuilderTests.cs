@@ -67,9 +67,9 @@ public sealed class AuthorizationResponseBuilderTests
             .EncodeAsync(builder.Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
-            ValidKeyManagementAlgorithms = [AlgorithmCodes.KeyManagement.Direct],
-            ValidContentEncryptionAlgorithms = [AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
+            ValidKeyManagementAlgorithms = [AlgorithmNames.KeyManagement.Direct],
+            ValidContentEncryptionAlgorithms = [AlgorithmNames.AuthenticatedEncryption.Aes256Gcm],
         };
         configureParameters(validationParameters);
         validationParameters.ValidateAuthorizationResponse(Issuer, ClientId);

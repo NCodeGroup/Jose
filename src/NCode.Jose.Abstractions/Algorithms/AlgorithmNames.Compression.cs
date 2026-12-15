@@ -3,7 +3,7 @@
 
 namespace NCode.Jose.Algorithms;
 
-public partial class AlgorithmCodes
+public static partial class AlgorithmNames
 {
     /// <summary>
     /// Contains constants of various supported algorithms used for compression.

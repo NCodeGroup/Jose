@@ -40,8 +40,8 @@ public class EdDsaSignatureAlgorithmTests
     #region KeyTypes Property Tests
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed25519, OkpCurves.Ed25519Name)]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed448, OkpCurves.Ed448Name)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519Name)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448Name)]
     public void KeyTypes_WhenFullySpecified_NamesTheCurve(string code, string curveName)
     {
         var algorithm = CreateFixedAlgorithm(code, curveName);
@@ -53,7 +53,7 @@ public class EdDsaSignatureAlgorithmTests
     public void KeyTypes_WhenPolymorphic_NamesBothSigningCurves()
     {
         var algorithm = new EdDsaSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.EdDsa,
+            AlgorithmNames.DigitalSignature.EdDsa,
             curve: null
         );
 
@@ -70,8 +70,8 @@ public class EdDsaSignatureAlgorithmTests
     #region IsKeyCompatible Tests
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256)]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456)]
     public void IsKeyCompatible_WhenSizeAndCurveMatch_ReturnsTrue(
         string code,
         string curveName,
@@ -86,13 +86,13 @@ public class EdDsaSignatureAlgorithmTests
 
     [Theory]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed25519,
+        AlgorithmNames.DigitalSignature.Ed25519,
         OkpCurves.Ed25519Name,
         OkpCurves.Ed448Name,
         256
     )]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed448,
+        AlgorithmNames.DigitalSignature.Ed448,
         OkpCurves.Ed448Name,
         OkpCurves.Ed25519Name,
         456
@@ -113,16 +113,16 @@ public class EdDsaSignatureAlgorithmTests
     // A key-agreement curve never signs. X25519 shares Ed25519's size; the X448 stub declares Ed448's size, so only the
     // curve's use refuses it.
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.EdDsa, null, OkpCurves.X25519Name, 256)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EdDsa, null, OkpCurves.X448Name, 456)]
+    [InlineData(AlgorithmNames.DigitalSignature.EdDsa, null, OkpCurves.X25519Name, 256)]
+    [InlineData(AlgorithmNames.DigitalSignature.EdDsa, null, OkpCurves.X448Name, 456)]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed25519,
+        AlgorithmNames.DigitalSignature.Ed25519,
         OkpCurves.Ed25519Name,
         OkpCurves.X25519Name,
         256
     )]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed448,
+        AlgorithmNames.DigitalSignature.Ed448,
         OkpCurves.Ed448Name,
         OkpCurves.X448Name,
         456
@@ -152,7 +152,7 @@ public class EdDsaSignatureAlgorithmTests
     public void TrySign_WhenKeyAgreementCurve_Throws()
     {
         var algorithm = new EdDsaSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.EdDsa,
+            AlgorithmNames.DigitalSignature.EdDsa,
             curve: null
         );
         var secretKey = new StubOkpSecretKey(OkpCurves.X25519Name, 256);
@@ -169,13 +169,13 @@ public class EdDsaSignatureAlgorithmTests
 
     [Theory]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed25519,
+        AlgorithmNames.DigitalSignature.Ed25519,
         OkpCurves.Ed25519Name,
         OkpCurves.Ed448Name,
         256
     )]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed448,
+        AlgorithmNames.DigitalSignature.Ed448,
         OkpCurves.Ed448Name,
         OkpCurves.Ed25519Name,
         456
@@ -207,13 +207,13 @@ public class EdDsaSignatureAlgorithmTests
 
     [Theory]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed25519,
+        AlgorithmNames.DigitalSignature.Ed25519,
         OkpCurves.Ed25519Name,
         OkpCurves.Ed448Name,
         256
     )]
     [InlineData(
-        AlgorithmCodes.DigitalSignature.Ed448,
+        AlgorithmNames.DigitalSignature.Ed448,
         OkpCurves.Ed448Name,
         OkpCurves.Ed25519Name,
         456
@@ -248,7 +248,7 @@ public class EdDsaSignatureAlgorithmTests
     public void GetTokenHashFunction_WhenKeyIsOnAKeyAgreementCurve_Throws()
     {
         var algorithm = CreateFixedAlgorithm(
-            AlgorithmCodes.DigitalSignature.Ed25519,
+            AlgorithmNames.DigitalSignature.Ed25519,
             OkpCurves.Ed25519Name
         );
         var secretKey = new StubOkpSecretKey(OkpCurves.X25519Name, 256);

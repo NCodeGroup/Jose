@@ -28,7 +28,7 @@ public class DefaultCredentialSelectorTests : BaseTests
     private static DefaultAlgorithmCollection CreateEs256Collection() =>
         new([
             EccSignatureAlgorithmFactory.Create(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 ECCurve.NamedCurves.nistP256,
                 HashAlgorithmName.SHA256
             ),
@@ -43,11 +43,11 @@ public class DefaultCredentialSelectorTests : BaseTests
     private static DefaultAlgorithmCollection CreateRsaOaepCollection() =>
         new([
             new RsaOaepKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.RsaOaep,
+                AlgorithmNames.KeyManagement.RsaOaep,
                 HashAlgorithmName.SHA1
             ),
             new AesGcmAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
                 128
             ),
         ]);
@@ -61,8 +61,8 @@ public class DefaultCredentialSelectorTests : BaseTests
         CreateSelector()
             .TryGetEncryptionCredentials(
                 CreateRsaOaepCollection(),
-                [AlgorithmCodes.KeyManagement.RsaOaep],
-                [AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm],
+                [AlgorithmNames.KeyManagement.RsaOaep],
+                [AlgorithmNames.AuthenticatedEncryption.Aes128Gcm],
                 [],
                 candidateKeys,
                 out credentials
@@ -94,7 +94,7 @@ public class DefaultCredentialSelectorTests : BaseTests
     {
         var collection = new DefaultAlgorithmCollection([
             EccSignatureAlgorithmFactory.Create(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 ECCurve.NamedCurves.nistP256,
                 HashAlgorithmName.SHA256
             ),

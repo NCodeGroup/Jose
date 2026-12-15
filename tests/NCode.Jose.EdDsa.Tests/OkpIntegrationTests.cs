@@ -32,7 +32,7 @@ public class OkpIntegrationTests
     private static OkpJsonWebKeyProjection CreateProjection() => new();
 
     private static EdDsaSignatureAlgorithm CreateAlgorithm() =>
-        new(AlgorithmCodes.DigitalSignature.EdDsa, curve: null);
+        new(AlgorithmNames.DigitalSignature.EdDsa, curve: null);
 
     private static EdDsaSignatureAlgorithm CreateFixedAlgorithm(string code, string curveName)
     {
@@ -134,7 +134,7 @@ public class OkpIntegrationTests
     {
         var descriptor = CreateDescriptor();
         var algorithm = CreateFixedAlgorithm(
-            AlgorithmCodes.DigitalSignature.Ed25519,
+            AlgorithmNames.DigitalSignature.Ed25519,
             OkpCurves.Ed25519Name
         );
         var secretKey = GeneratePrivateKey(descriptor, OkpCurves.Ed25519Name, 256);
@@ -147,7 +147,7 @@ public class OkpIntegrationTests
     {
         var descriptor = CreateDescriptor();
         var algorithm = CreateFixedAlgorithm(
-            AlgorithmCodes.DigitalSignature.Ed25519,
+            AlgorithmNames.DigitalSignature.Ed25519,
             OkpCurves.Ed25519Name
         );
         var secretKey = GeneratePrivateKey(descriptor, OkpCurves.Ed448Name, 456);
@@ -156,10 +156,10 @@ public class OkpIntegrationTests
     }
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.EdDsa, OkpCurves.Ed25519Name, 256, 64)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EdDsa, OkpCurves.Ed448Name, 456, 114)]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256, 64)]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456, 114)]
+    [InlineData(AlgorithmNames.DigitalSignature.EdDsa, OkpCurves.Ed25519Name, 256, 64)]
+    [InlineData(AlgorithmNames.DigitalSignature.EdDsa, OkpCurves.Ed448Name, 456, 114)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256, 64)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456, 114)]
     public void GetTokenHashFunction_ReturnsCurveHashSize(
         string code,
         string keyCurveName,
@@ -169,7 +169,7 @@ public class OkpIntegrationTests
     {
         var descriptor = CreateDescriptor();
         var algorithm =
-            code == AlgorithmCodes.DigitalSignature.EdDsa
+            code == AlgorithmNames.DigitalSignature.EdDsa
                 ? CreateAlgorithm()
                 : CreateFixedAlgorithm(code, keyCurveName);
         var secretKey = GeneratePrivateKey(descriptor, keyCurveName, keySizeBits);
@@ -181,8 +181,8 @@ public class OkpIntegrationTests
     }
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256)]
-    [InlineData(AlgorithmCodes.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256)]
+    [InlineData(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456)]
     public void TokenHashCompute_UsesCurveHash(string code, string keyCurveName, int keySizeBits)
     {
         const string value = "access-token";
@@ -195,7 +195,7 @@ public class OkpIntegrationTests
         var hashFunction = algorithm.GetTokenHashFunction(secretKey, out var size);
 
         var expected =
-            code == AlgorithmCodes.DigitalSignature.Ed25519
+            code == AlgorithmNames.DigitalSignature.Ed25519
                 ? BinaryTextEncoding.EncodeToString(
                     SHA512.HashData(ascii).AsSpan(0, 32),
                     BinaryTextFormat.Base64UrlStrict
@@ -280,7 +280,7 @@ public class OkpIntegrationTests
         {
             KeyId = keyId,
             Use = use,
-            Algorithm = AlgorithmCodes.DigitalSignature.EdDsa,
+            Algorithm = AlgorithmNames.DigitalSignature.EdDsa,
         };
         var secretKey = descriptor.DeserializeKeyMaterial(
             metadata,
@@ -293,7 +293,7 @@ public class OkpIntegrationTests
         Assert.NotNull(exported);
         Assert.Equal(keyId, exported.KeyId);
         Assert.Equal(use, exported.PublicKeyUse);
-        Assert.Equal(AlgorithmCodes.DigitalSignature.EdDsa, exported.Algorithm);
+        Assert.Equal(AlgorithmNames.DigitalSignature.EdDsa, exported.Algorithm);
     }
 
     [Theory]

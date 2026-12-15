@@ -256,7 +256,7 @@ NCode.Jwt.Profiles.SecurityEventTokenProfileExtensions.extension(NCode.Jwt.Valid
 NCode.Jwt.Profiles.SecurityEventTypes
 NCode.Jwt.Profiles.StatusListTokenBuilder
 NCode.Jwt.Profiles.StatusListTokenBuilder.Bits.get -> int
-NCode.Jwt.Profiles.StatusListTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+override NCode.Jwt.Profiles.StatusListTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.StatusListTokenBuilder.CompressedStatusList.get -> System.ReadOnlyMemory<byte>
 NCode.Jwt.Profiles.StatusListTokenBuilder.Expires.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.StatusListTokenBuilder.IssuedAt.get -> System.DateTimeOffset?

@@ -129,6 +129,19 @@ public sealed class JwtProfileBuilderTests
                 ExtraSignatureHeaderClaims = HeaderClaims,
                 StatusListReference = Reference,
             },
+            "StatusListToken" => new StatusListTokenBuilder(
+                credentials,
+                Issuer,
+                "https://status.example/lists/1",
+                new TokenStatusList(1),
+                UtcNow.AddDays(1)
+            )
+            {
+                AddKeyIdHeader = false,
+                IncludeCertificateChain = true,
+                ExtraSignatureHeaderClaims = HeaderClaims,
+                StatusListReference = Reference,
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, null),
         };
 
@@ -142,6 +155,7 @@ public sealed class JwtProfileBuilderTests
     [InlineData("SecurityEventToken")]
     [InlineData("RequestObject")]
     [InlineData("AuthorizationResponse")]
+    [InlineData("StatusListToken")]
     public async Task Build_WhenTheSettingsOfTheBaseAreSet_PassesThemOn(string profile)
     {
         await using var provider = ValidationContexts.CreateProvider();

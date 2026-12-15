@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Secrets.Keys;
@@ -9,9 +10,11 @@ namespace NCode.Cose;
 
 /// <summary>
 /// Describes what a verifier accepts of a signed or authenticated COSE message: the algorithms it permits, the keys it
-/// trusts and the external data the message is bound to. Nothing is inferred from the message.
+/// trusts and the external data the message is bound to. Nothing is inferred from the message. Each collection is
+/// copied when it is set and refuses <see langword="null"/>, so a change the caller makes to its own collection
+/// afterwards changes nothing the serializer checks or applies.
 /// </summary>
-// See ADR-1409.
+// See ADR-1409, ADR-1680 decision 6 and ADR-1682.
 [PublicAPI]
 public sealed class CoseVerificationParameters
 {
@@ -19,18 +22,45 @@ public sealed class CoseVerificationParameters
     /// Gets the identifiers of the signature or message authentication code algorithms the verifier permits. The list
     /// must not be empty.
     /// </summary>
-    public required IReadOnlyCollection<int> ValidAlgorithms { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<int> ValidAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the keys the verifier trusts for the message.
     /// </summary>
-    public required IReadOnlyCollection<SecretKey> Keys { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<SecretKey> Keys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the identifiers of the key distribution algorithms the verifier permits for the recipients of a
     /// <c>COSE_Mac</c> message.
     /// </summary>
-    public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the external additional authenticated data the message is bound to.
@@ -45,7 +75,16 @@ public sealed class CoseVerificationParameters
     /// <summary>
     /// Gets the labels of critical header parameters the verifier understands beyond the ones the library does.
     /// </summary>
-    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the type of the message when it carries no tag, or <c>null</c> to refuse an untagged message.

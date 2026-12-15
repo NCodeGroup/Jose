@@ -54,21 +54,15 @@ public static class DefaultRegistration
                 .AddOptions<DiscoveryOptions>()
                 .Configure(configureOptions)
                 .ValidateOnStart();
-            var discoveryValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<DiscoveryOptions>,
-                DiscoveryOptionsValidator
-            >();
-            serviceCollection.TryAddEnumerable(discoveryValidator);
-            var sourceValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<JsonWebKeySetSourceOptions>,
+            serviceCollection.AddOptionsValidator<DiscoveryOptions, DiscoveryOptionsValidator>();
+            serviceCollection.AddOptionsValidator<
+                JsonWebKeySetSourceOptions,
                 JsonWebKeySetSourceOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(sourceValidator);
-            var providerValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<ProviderMetadataSourceOptions>,
+            serviceCollection.AddOptionsValidator<
+                ProviderMetadataSourceOptions,
                 ProviderMetadataSourceOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(providerValidator);
 
             serviceCollection.TryAddSingleton(TimeProvider.System);
 

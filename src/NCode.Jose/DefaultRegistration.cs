@@ -5,7 +5,6 @@ using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Credentials;
@@ -49,18 +48,13 @@ public static class DefaultRegistration
 
             serviceCollection.TryAddSingleton<ICredentialSelector, DefaultCredentialSelector>();
 
-            var algorithmDataSource = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 ICollectionDataSource<Algorithm>,
                 DefaultAlgorithmDataSource
             >();
-            serviceCollection.TryAddEnumerable(algorithmDataSource);
 
             // The ECDH-ES algorithms serve every key type that has a registered agreement (ADR-1389).
-            var ecdhKeyAgreement = ServiceDescriptor.Singleton<
-                IEcdhKeyAgreement,
-                EccEcdhKeyAgreement
-            >();
-            serviceCollection.TryAddEnumerable(ecdhKeyAgreement);
+            serviceCollection.TryAddEnumerableSingleton<IEcdhKeyAgreement, EccEcdhKeyAgreement>();
 
             // ES256, ES384 and ES512 (RFC 7518 §3.4) are registered as data, as a package registers ES256K (ADR-1392).
             serviceCollection.TryAddEnumerableInstance(EccSignatureAlgorithmSpecification.Es256);
@@ -73,44 +67,38 @@ public static class DefaultRegistration
                 DefaultJsonWebKeyProjectionCatalog
             >();
 
-            var rsaProjection = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJsonWebKeyProjection,
                 RsaJsonWebKeyProjection
             >();
-            serviceCollection.TryAddEnumerable(rsaProjection);
 
-            var eccProjection = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJsonWebKeyProjection,
                 EccJsonWebKeyProjection
             >();
-            serviceCollection.TryAddEnumerable(eccProjection);
 
-            var akpProjection = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJsonWebKeyProjection,
                 AkpJsonWebKeyProjection
             >();
-            serviceCollection.TryAddEnumerable(akpProjection);
 
-            var symmetricProjection = ServiceDescriptor.Singleton<
+            serviceCollection.TryAddEnumerableSingleton<
                 IJsonWebKeyProjection,
                 SymmetricJsonWebKeyProjection
             >();
-            serviceCollection.TryAddEnumerable(symmetricProjection);
 
             serviceCollection.AddOptions<JsonWebKeyProjectionStartupCheck>().ValidateOnStart();
-            var projectionStartupValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<JsonWebKeyProjectionStartupCheck>,
+            serviceCollection.AddOptionsValidator<
+                JsonWebKeyProjectionStartupCheck,
                 JsonWebKeyProjectionStartupValidator
             >();
-            serviceCollection.TryAddEnumerable(projectionStartupValidator);
 
             // The serializer's decompression limit is checked when the host starts (ADR-1611).
             serviceCollection.AddOptions<JoseSerializerOptions>().ValidateOnStart();
-            var serializerOptionsValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<JoseSerializerOptions>,
+            serviceCollection.AddOptionsValidator<
+                JoseSerializerOptions,
                 JoseSerializerOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(serializerOptionsValidator);
 
             // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
             serviceCollection.TryAddSingleton(static serviceProvider =>
@@ -126,21 +114,16 @@ public static class DefaultRegistration
 
             // The in-memory replay cache and its bound, checked when the host starts (ADR-1628).
             serviceCollection.AddOptions<MemoryReplayCacheOptions>().ValidateOnStart();
-            var replayCacheOptionsValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<MemoryReplayCacheOptions>,
+            serviceCollection.AddOptionsValidator<
+                MemoryReplayCacheOptions,
                 MemoryReplayCacheOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(replayCacheOptionsValidator);
             serviceCollection.TryAddSingleton<IReplayCache, MemoryReplayCache>();
 
             // The DPoP request validator, and the in-memory nonce service with its rotation period, checked when the
             // host starts (ADR-1627, ADR-1631).
             serviceCollection.AddOptions<DPoPNonceOptions>().ValidateOnStart();
-            var nonceOptionsValidator = ServiceDescriptor.Singleton<
-                IValidateOptions<DPoPNonceOptions>,
-                DPoPNonceOptionsValidator
-            >();
-            serviceCollection.TryAddEnumerable(nonceOptionsValidator);
+            serviceCollection.AddOptionsValidator<DPoPNonceOptions, DPoPNonceOptionsValidator>();
             serviceCollection.TryAddSingleton<IDPoPNonceService, MemoryDPoPNonceService>();
             serviceCollection.TryAddSingleton<IDPoPRequestValidator, DefaultDPoPRequestValidator>();
 

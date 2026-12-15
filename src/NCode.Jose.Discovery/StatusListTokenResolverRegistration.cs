@@ -4,7 +4,6 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using NCode.Jose.Discovery.Options;
 using NCode.Jose.Discovery.StatusLists;
 using NCode.Jose.StatusLists;
@@ -51,11 +50,10 @@ public static class StatusListTokenResolverRegistration
                 .AddOptions<StatusListTokenResolverOptions>()
                 .Configure(configureOptions)
                 .ValidateOnStart();
-            var validator = ServiceDescriptor.Singleton<
-                IValidateOptions<StatusListTokenResolverOptions>,
+            serviceCollection.AddOptionsValidator<
+                StatusListTokenResolverOptions,
                 StatusListTokenResolverOptionsValidator
             >();
-            serviceCollection.TryAddEnumerable(validator);
             serviceCollection.TryAddSingleton<StatusListTokenSourceFactory>();
             serviceCollection.TryAddSingleton<
                 IStatusListTokenResolver,

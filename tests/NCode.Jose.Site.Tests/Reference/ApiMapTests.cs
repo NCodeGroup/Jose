@@ -219,7 +219,7 @@ public partial class ApiMapTests
     [Fact]
     public void ApiMap_WhenComparedWithThePackages_ListsEveryPublicType()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var path = Path.Combine(root, MapPath);
         var expected = CreateMap();
 
@@ -257,7 +257,7 @@ public partial class ApiMapTests
     [Fact]
     public void Packages_WhenComparedWithSrc_ListEveryProject()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var source = Path.Combine(root, "src");
         List<string> projects = [];
         foreach (var folder in Directory.GetDirectories(source))
@@ -304,7 +304,7 @@ public partial class ApiMapTests
     [Fact]
     public void ApiMapPage_WhenRead_ShowsEveryPackage()
     {
-        var root = FindRepositoryRoot();
+        var root = RepositoryRoot.Find();
         var path = Path.Combine(root, PagePath);
         var page = File.ReadAllText(path, Utf8);
 
@@ -444,27 +444,6 @@ public partial class ApiMapTests
     }
 
     #endregion
-
-    // The test reads the committed files of the source tree, and in update mode writes
-    // api-map.json there, so it walks up from the output folder to the folder that holds
-    // NCode.Jose.slnx; copies in the output folder would be neither checked nor updated.
-    private static string FindRepositoryRoot()
-    {
-        for (
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            directory is not null;
-            directory = directory.Parent
-        )
-        {
-            var solution = Path.Combine(directory.FullName, "NCode.Jose.slnx");
-            if (File.Exists(solution))
-                return directory.FullName;
-        }
-
-        throw new InvalidOperationException(
-            "No folder above the test holds NCode.Jose.slnx."
-        );
-    }
 
     private static string CreateMap()
     {

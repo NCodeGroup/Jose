@@ -565,6 +565,15 @@ internal sealed class DefaultJwtValidator(
         return false;
     }
 
+    /// <summary>
+    /// Keeps the keys that may serve the token's use and algorithm and that haven't expired.
+    /// </summary>
+    /// <param name="secretKeys">The candidate keys.</param>
+    /// <param name="use">The use the token needs of a key, signature or encryption.</param>
+    /// <param name="algorithm">The algorithm the token's header names.</param>
+    /// <param name="clockSkew">The clock skew allowed when a key's expiry is judged.</param>
+    /// <returns>A new list, which the caller owns, of the keys whose metadata permits <paramref name="use"/> and
+    /// <paramref name="algorithm"/> and that haven't expired, in the order of <paramref name="secretKeys"/>.</returns>
     // RFC 8725 §3.1: a key is used only for the use and with the algorithm its metadata declares; a key that declares
     // neither may serve any. A key verifies or decrypts only within its validity window, judged with the same clock
     // skew the token's own lifetime gets: an expired key is never tried, so a token it signed, or that was encrypted
@@ -579,7 +588,9 @@ internal sealed class DefaultJwtValidator(
     {
         var utcNow = TimeProvider.GetUtcNow();
         var now = ClockSkewBounds.GetEarliestEnd(utcNow, clockSkew);
-        List<SecretKey> filtered = [];
+        List<SecretKey> filtered = secretKeys is IReadOnlyCollection<SecretKey> collection
+            ? new(collection.Count)
+            : [];
         foreach (var secretKey in secretKeys)
         {
             var metadata = secretKey.Metadata;
@@ -596,9 +607,20 @@ internal sealed class DefaultJwtValidator(
         return filtered;
     }
 
+    /// <summary>
+    /// Keeps the keys whose key identifier is the <c>kid</c> the token's header names.
+    /// </summary>
+    /// <param name="header">The token's header.</param>
+    /// <param name="keys">The candidate keys.</param>
+    /// <returns>A new list of the keys whose key identifier equals the header's <c>kid</c>, compared ordinally, in the
+    /// order of <paramref name="keys"/>; or <paramref name="keys"/> itself when the header names no <c>kid</c> or no
+    /// key's identifier equals it.</returns>
     // A remote key decrypts through a billed service call, so a header that names a held key costs one call
     // (ADR-1565 decision 7).
-    private static List<SecretKey> NarrowByKeyId(JsonElement header, List<SecretKey> keys)
+    private static IReadOnlyList<SecretKey> NarrowByKeyId(
+        JsonElement header,
+        IReadOnlyList<SecretKey> keys
+    )
     {
         if (
             !header.TryGetPropertyValue<string>(JoseClaimNames.Header.Kid, out var keyId)
@@ -608,14 +630,17 @@ internal sealed class DefaultJwtValidator(
             return keys;
         }
 
-        List<SecretKey> named = [];
+        List<SecretKey>? named = null;
         foreach (var secretKey in keys)
         {
             if (string.Equals(secretKey.KeyId, keyId, StringComparison.Ordinal))
+            {
+                named ??= [];
                 named.Add(secretKey);
+            }
         }
 
-        return named.Count > 0 ? named : keys;
+        return named ?? keys;
     }
 
     private async ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync(

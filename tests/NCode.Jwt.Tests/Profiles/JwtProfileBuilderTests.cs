@@ -186,7 +186,8 @@ public sealed class JwtProfileBuilderTests
         Assert.True(parameters.IncludeCertificateChain);
         Assert.Same(Reference, parameters.StatusListReference);
         Assert.NotNull(parameters.ExtraSignatureHeaderClaims);
-        Assert.Equal("thumbprint", Assert.Single(parameters.ExtraSignatureHeaderClaims).Value);
+        var headerClaim = Assert.Single(parameters.ExtraSignatureHeaderClaims);
+        Assert.Equal("thumbprint", headerClaim.Value);
     }
 
     [Theory]
@@ -302,7 +303,8 @@ public sealed class JwtProfileBuilderTests
         var kept = Assert.IsType<ImmutableDictionary<string, object>>(
             builder.ExtraSignatureHeaderClaims
         );
-        Assert.Equal("x5t#S256", Assert.Single(kept.Keys));
+        var keptName = Assert.Single(kept.Keys);
+        Assert.Equal("x5t#S256", keptName);
     }
 
     #endregion

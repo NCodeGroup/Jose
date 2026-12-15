@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
@@ -310,8 +311,9 @@ public static class JwtValidationParametersExtensions
     }
 
     /// <summary>
-    /// Copies <paramref name="secretKeys"/> into an array and checks that the copy holds no <see langword="null"/>
-    /// key, so a change the caller makes to its collection afterward never reaches the parameters.
+    /// Copies <paramref name="secretKeys"/> into an immutable array and checks that the copy holds no
+    /// <see langword="null"/> key, so a change the caller makes to its collection afterward never reaches the
+    /// parameters.
     /// </summary>
     /// <param name="secretKeys">The keys a builder was given.</param>
     /// <returns>The copy of the keys.</returns>
@@ -319,11 +321,11 @@ public static class JwtValidationParametersExtensions
     /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
     /// key.</exception>
     // See ADR-1671 decision 2.
-    private static SecretKey[] ToKeyCollection(IEnumerable<SecretKey> secretKeys)
+    private static ImmutableArray<SecretKey> ToKeyCollection(IEnumerable<SecretKey> secretKeys)
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 
-        SecretKey[] keys = [.. secretKeys];
+        ImmutableArray<SecretKey> keys = [.. secretKeys];
         foreach (var key in keys)
         {
             if (key is null)

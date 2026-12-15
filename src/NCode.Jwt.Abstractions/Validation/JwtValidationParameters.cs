@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Claims;
 using JetBrains.Annotations;
 using NCode.PropertyBag;
@@ -26,7 +27,12 @@ namespace NCode.Jwt.Validation;
 /// the token's headers before any cryptographic operation is performed (<c>RFC 8725</c> §3.1). A <c>null</c> list does
 /// not restrict its algorithm; a list that is set permits only the algorithms it names, so an empty list permits none.
 /// </para>
+/// <para>
+/// Each collection is copied when it is set, so a change the caller makes to its own collection afterwards changes
+/// nothing the validator checks or applies.
+/// </para>
 /// </remarks>
+// See ADR-1686.
 [PublicAPI]
 public class JwtValidationParameters
 {
@@ -66,7 +72,11 @@ public class JwtValidationParameters
     /// when <see cref="ResolveValidationKeysAsync"/> is <c>null</c>), these keys are used instead of the default
     /// <c>kid</c>/thumbprint resolution over the ambient secret-key collection.
     /// </summary>
-    public IReadOnlyCollection<SecretKey>? ValidationKeys { get; set; }
+    public IReadOnlyCollection<SecretKey>? ValidationKeys
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the collection of <see cref="SecretKey"/> instances that decrypt the enclosing JWE of a Nested JWT
@@ -74,32 +84,52 @@ public class JwtValidationParameters
     /// that verify the enclosed signature are the signer's (<see cref="ValidationKeys"/>). When <c>null</c>, an
     /// encrypted token is rejected: decryption keys are never inferred from the keys that verify signatures.
     /// </summary>
-    public IReadOnlyCollection<SecretKey>? DecryptionKeys { get; set; }
+    public IReadOnlyCollection<SecretKey>? DecryptionKeys
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the signature (<c>alg</c>) algorithms the token may be signed with. When <c>null</c>, any
     /// registered signature algorithm other than <c>none</c> is accepted; when set, only the algorithms it names.
     /// </summary>
-    public IReadOnlyCollection<string>? ValidSignatureAlgorithms { get; set; }
+    public IReadOnlyCollection<string>? ValidSignatureAlgorithms
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the key management (<c>alg</c>) algorithms the enclosing JWE of a Nested JWT may use. When
     /// <c>null</c>, any registered key management algorithm is accepted; when set, only the algorithms it names.
     /// </summary>
-    public IReadOnlyCollection<string>? ValidKeyManagementAlgorithms { get; set; }
+    public IReadOnlyCollection<string>? ValidKeyManagementAlgorithms
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the content encryption (<c>enc</c>) algorithms the enclosing JWE of a Nested JWT may use. When
     /// <c>null</c>, any registered content encryption algorithm is accepted; when set, only the algorithms it names.
     /// </summary>
-    public IReadOnlyCollection<string>? ValidContentEncryptionAlgorithms { get; set; }
+    public IReadOnlyCollection<string>? ValidContentEncryptionAlgorithms
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets or sets the compression (<c>zip</c>) algorithms the enclosing JWE of a Nested JWT may use. When
     /// <c>null</c>, any registered compression algorithm is accepted; when set, only the algorithms it names. A JWE
     /// without a <c>zip</c> header is uncompressed and always accepted.
     /// </summary>
-    public IReadOnlyCollection<string>? ValidCompressionAlgorithms { get; set; }
+    public IReadOnlyCollection<string>? ValidCompressionAlgorithms
+    {
+        get;
+        set => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets the collection of <see cref="IJwtValidationRequirement"/> instances that the JSON Web Token (JWT) must

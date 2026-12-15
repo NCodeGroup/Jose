@@ -19,16 +19,31 @@ public sealed class JwtProfileBuilderTests
     private const string Subject = "alice";
     private const string TokenId = "dbe39bf3a3ba4238";
 
+    /// <summary>
+    /// Gets the current time of the validation tests.
+    /// </summary>
     private static DateTimeOffset UtcNow => ValidationContexts.UtcNow;
 
+    /// <summary>
+    /// Gets the reference to a token's status in a Token Status List.
+    /// </summary>
     private static StatusListReference Reference { get; } =
         new(7, "https://status.example/lists/1");
 
+    /// <summary>
+    /// Gets the extra signature header parameters.
+    /// </summary>
     private static Dictionary<string, object> HeaderClaims { get; } =
         new(StringComparer.Ordinal) { ["x5t#S256"] = "thumbprint" };
 
-    // Creates a profile's builder with every setting of JwtProfileBuilder set, and the claims as its extra claims or
-    // parameters, which the status list token's builder doesn't take.
+    /// <summary>
+    /// Creates a profile's builder with every setting of <see cref="JwtProfileBuilder"/> set, and the claims as its
+    /// extra claims or parameters, which the status list token's builder doesn't take.
+    /// </summary>
+    /// <param name="profile">The name of the profile.</param>
+    /// <param name="credentials">The signing credentials.</param>
+    /// <param name="claims">The extra claims or parameters.</param>
+    /// <returns>The builder.</returns>
     private static JwtProfileBuilder CreateBuilder(
         string profile,
         JoseSigningCredentials credentials,

@@ -85,6 +85,9 @@ internal static class CoseHeaderPolicy
     /// otherwise, <see langword="false"/>.</returns>
     public static bool IsPermitted(IReadOnlyCollection<int> permitted, int identifier)
     {
+        if (permitted.Count == 0)
+            return false;
+
         foreach (var candidate in permitted)
         {
             if (candidate == identifier)
@@ -106,6 +109,9 @@ internal static class CoseHeaderPolicy
         CoseLabel label
     )
     {
+        if (understoodByCaller.Count == 0)
+            return false;
+
         foreach (var candidate in understoodByCaller)
         {
             if (candidate == label)

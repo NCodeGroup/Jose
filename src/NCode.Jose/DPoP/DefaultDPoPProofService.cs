@@ -518,6 +518,9 @@ internal class DefaultDPoPProofService(
     /// otherwise, <see langword="false"/>.</returns>
     private static bool IsAllowed(IReadOnlyCollection<string> allowedAlgorithms, string alg)
     {
+        if (allowedAlgorithms.Count == 0)
+            return false;
+
         foreach (var allowed in allowedAlgorithms)
         {
             if (string.Equals(allowed, alg, StringComparison.Ordinal))

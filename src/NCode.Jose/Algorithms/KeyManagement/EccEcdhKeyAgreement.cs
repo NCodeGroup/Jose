@@ -25,10 +25,16 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
     private static EccCurveSpecification[] SupportedCurves { get; } =
     [EccCurveSpecification.P256, EccCurveSpecification.P384, EccCurveSpecification.P521];
 
-    private static bool IsSupportedCurve(ECCurve curve) =>
-        SupportedCurves.Any(supported =>
-            EccCurveSpecification.IsSameNamedCurve(curve, supported.Curve)
-        );
+    private static bool IsSupportedCurve(ECCurve curve)
+    {
+        foreach (var supported in SupportedCurves)
+        {
+            if (EccCurveSpecification.IsSameNamedCurve(curve, supported.Curve))
+                return true;
+        }
+
+        return false;
+    }
 
     private static void CopySharedSecret(byte[] secret, Span<byte> sharedSecret)
     {

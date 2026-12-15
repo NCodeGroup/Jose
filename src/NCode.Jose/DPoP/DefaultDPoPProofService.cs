@@ -196,7 +196,7 @@ internal class DefaultDPoPProofService(
         // The DPoP scheme's options are checked by the same rule when the host starts. See ADR-1661 decision 3.
         var algorithms = AlgorithmCollectionProvider.Collection;
         if (
-            !parameters.AllowedAlgorithms.Contains(alg, StringComparer.Ordinal)
+            !IsAllowed(parameters.AllowedAlgorithms, alg)
             || !algorithms.TryGetAsymmetricSignatureAlgorithm(alg, out var signatureAlgorithm)
         )
         {
@@ -507,6 +507,24 @@ internal class DefaultDPoPProofService(
             out Span<byte> bytes
         );
         return BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.Base64UrlStrict);
+    }
+
+    /// <summary>
+    /// Tells whether the parameters allow a proof's <c>alg</c> header, compared ordinally.
+    /// </summary>
+    /// <param name="allowedAlgorithms">The <c>alg</c> values the parameters allow.</param>
+    /// <param name="alg">The proof's <c>alg</c> header.</param>
+    /// <returns><see langword="true"/> when <paramref name="allowedAlgorithms"/> holds <paramref name="alg"/>;
+    /// otherwise, <see langword="false"/>.</returns>
+    private static bool IsAllowed(IReadOnlyCollection<string> allowedAlgorithms, string alg)
+    {
+        foreach (var allowed in allowedAlgorithms)
+        {
+            if (string.Equals(allowed, alg, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     private static string ComputeAccessTokenHash(string accessToken)

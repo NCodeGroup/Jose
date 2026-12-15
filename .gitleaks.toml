@@ -1,0 +1,42 @@
+# gitleaks reads this file from the repository root: for `gitleaks git --log-opts="--all" .`, the check that
+# docs/best-practices-criteria.md gives for no_leaked_credentials, and for the "Scan the history for secrets" step of
+# .github/workflows/ci.yml. It keeps gitleaks' default rules, and allowlists each value in the history that a rule
+# matches and that is no credential, by its exact value, under the allowlist that gives its reason, so a clean scan
+# means no unreviewed finding. A new test vector or fixture value that a rule matches is added here, as AGENTS.md says.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Published test vectors, which the tests check the code against"
+regexes = [
+    # RFC 6749's example access token, as in its section 4.1.4.
+    '''^2YotnFZFEjr1zCsicMWpAA$''',
+    # The first half of the COSE test vectors' HMAC key, their AES key.
+    '''^849B57219DAE48DE646D07DBB533566E$''',
+    # The X25519 private key of Bob in RFC 7748 section 6.1, base64url-encoded as RFC 8037 Appendix A.6 gives it.
+    '''^XasIfmJKikt54X-Lg4AO5m87sSkmGLb9HC-LJ_-I4Os$''',
+]
+
+[[allowlists]]
+description = "Made-up fixture values in the tests and the site's samples, which no system accepts"
+regexes = [
+    # The access token of the token hash and ID token tests.
+    '''^jHkWEdUXMU1BwAsC4vtUsZwnNg$''',
+    # The client secret of the client assertion tests and of the JWT assertions guide's sample.
+    '''^kDjoA8iB5yqfSE2v3Fx1Nq7eQ0cW6gT9hZ4uL2mR8pY$''',
+    # An SD-JWT key binding JWT whose payload is {} and whose signature is the text kb.
+    '''^eyJhbGciOiJFUzI1NiIsInR5cCI6ImtiK2p3dCJ9\.e30\.a2I$''',
+    # A JWS whose header names the unknown algorithm XS999 and whose signature is the text signature.
+    '''^eyJhbGciOiJYUzk5OSJ9\.eyJzdWIiOiJhbGljZSJ9\.c2lnbmF0dXJl$''',
+    # The media type a status list test gives as a token's type.
+    '''^application/other\+cwt$''',
+]
+
+[[allowlists]]
+description = "Code identifiers next to a parameter or property that names key material, never a value"
+regexes = [
+    '''^X509Certificate2$''',
+    '''^X509Certificate2Collection$''',
+    '''^Pkcs8PrivateKey$''',
+]

@@ -65,6 +65,20 @@ A CWT validation always checks the token's lifetime: `CwtValidationParameters.Re
 
 [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows the lifetime and replay requirements, and [Validate DPoP proofs](/guides/validate-dpop-proofs/) the proof's checks.
 
+## Limit JWE compression and message sizes
+
+Decrypting a compressed JWE writes at most `JoseSerializerOptions.MaxDecompressedSizeBytes` of payload, 1 048 576 bytes by default: a payload that decompresses to more, or that isn't valid compressed data, throws a `JoseDecompressionException`, a kind of `JoseEncryptionException`, and ends the decode. The host refuses to start with a limit below 1 ([ADR-1611](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md)).
+
+Only the protected header, which the authentication tag covers, turns compression on: a JWE whose shared or per-recipient unprotected header names `zip` is refused before any key is used, so no one who changes a token in transit can make a recipient decompress it. The serializer writes `zip` from the compression algorithm you choose and refuses a header of yours that names it, and `ValidCompressionAlgorithms` restricts the `zip` a Nested JWT may use ([ADR-1611](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md), [ADR-1688](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1688-a-jwt-validation-applies-the-requirements-and-clock-skew-it-checked-and-the-jose-serializer-refuses-a-callers-zip.md), [ADR-1154](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)).
+
+A failed decryption reveals no cause: each failure that depends on the encrypted key, the ciphertext or the tag is one `JoseEncryptionException`, "Failed to decrypt the JWE.", with no inner exception, and a content key that fails to unwrap is replaced by a random one, so the token fails at the tag as a tampered one does ([ADR-1282](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)).
+
+A COSE message larger than `CoseOptions.MaxMessageSizeBytes`, 1 048 576 bytes by default, is refused before it is parsed, and one that nests deeper than `MaxNestingDepth`, 32, or carries more than `MaxSignatures` signatures or `MaxRecipients` recipients, 16 each, is refused as it is read ([ADR-1409](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)).
+
+A token status list decompresses at most the `MaxDecompressedSizeBytes` of its `TokenStatusRequirement` or `CwtTokenStatusCheck`, 1 048 576 bytes by default ([ADR-1650](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1650-a-status-list-has-1-2-4-or-8-bits-per-token-decompresses-only-up-to-a-stated-limit-requires-exp-and-reads-ttl-as-a-cache-hint.md)).
+
+[Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) says how to raise the decompression limit, and [Token status lists](/guides/token-status-lists/) where a status list's limit applies.
+
 ## Pitfalls
 
 - A `null` algorithm list accepts every algorithm the host registers, so a token can name one you never meant to accept: at a trust boundary, set `ValidSignatureAlgorithms`, and for an encrypted token the other lists, to the algorithms your issuers use.
@@ -73,3 +87,4 @@ A CWT validation always checks the token's lifetime: `CwtValidationParameters.Re
 - A JWT validation without `ValidateTokenLifeTime()` or a token profile accepts a token that expired long ago.
 - Set `ClockSkew` before calling `ValidateTokenLifeTime()`: the requirement keeps the skew the parameters held when it was added.
 - The default `IReplayCache` serves one process: behind several instances, a token replayed to another instance passes until you register a shared one.
+- The limits bound what a token makes the packages produce, not the token itself: bound the size of the request body or header that carries it.

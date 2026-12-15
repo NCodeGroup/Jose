@@ -946,6 +946,43 @@ public class JoseSerializerJsonTests : BaseTests
     }
 
     [Theory]
+    [InlineData(JoseSerializationFormat.Flattened, true)]
+    [InlineData(JoseSerializationFormat.Flattened, false)]
+    [InlineData(JoseSerializationFormat.General, true)]
+    [InlineData(JoseSerializationFormat.General, false)]
+    public async Task EncodeJwe_WhenAnUnprotectedHeaderNamesZip_ThrowsJoseException(
+        JoseSerializationFormat format,
+        bool inShared
+    )
+    {
+        var header = new Dictionary<string, object>
+        {
+            [JoseClaimNames.Header.Zip] = AlgorithmCodes.Compression.Deflate,
+        };
+        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        {
+            Headers = inShared ? null : header,
+        };
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = format,
+            SharedUnprotectedHeaders = inShared ? header : null,
+            Recipients = [recipient],
+        };
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.CreateEncoder(options).EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The JWE would name 'zip' in an unprotected header; 'zip' may occur only in the protected header.",
+            exception.Message
+        );
+    }
+
+    [Theory]
     [InlineData(true, true, false)]
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]

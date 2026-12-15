@@ -143,15 +143,25 @@ public sealed class AlgorithmKeyType
     /// <param name="keySizeBits">The size, in bits, of the key.</param>
     /// <returns><c>true</c> when <see cref="Curves"/> is empty, or names <paramref name="curve"/> with keys of
     /// <paramref name="keySizeBits"/>; otherwise, <c>false</c>.</returns>
-    public bool IsLegalCurve(string? curve, int keySizeBits) =>
-        Curves.Count == 0
-        || (
-            curve is not null
-            && Curves.Any(legal =>
+    public bool IsLegalCurve(string? curve, int keySizeBits)
+    {
+        if (Curves.Count == 0)
+            return true;
+
+        if (curve is null)
+            return false;
+
+        foreach (var legal in Curves)
+        {
+            if (
                 string.Equals(legal.Name, curve, StringComparison.Ordinal)
                 && legal.KeySizeBits == keySizeBits
             )
-        );
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Determines whether a key is of this key type: its runtime type is <see cref="KeyClrType"/>, its size is one of
@@ -178,8 +188,17 @@ public sealed class AlgorithmKeyType
     /// </summary>
     /// <param name="keySizeBits">The size, in bits, of the key.</param>
     /// <returns>The curves whose keys have the size, or an empty list when none does.</returns>
-    public IReadOnlyList<AlgorithmCurve> GetCurves(int keySizeBits) =>
-        [.. Curves.Where(candidate => candidate.KeySizeBits == keySizeBits)];
+    public IReadOnlyList<AlgorithmCurve> GetCurves(int keySizeBits)
+    {
+        List<AlgorithmCurve> curves = [];
+        foreach (var candidate in Curves)
+        {
+            if (candidate.KeySizeBits == keySizeBits)
+                curves.Add(candidate);
+        }
+
+        return curves;
+    }
 
     /// <summary>
     /// Gets the one of <see cref="Curves"/> with the specified <c>JWK</c> <c>crv</c> name.
@@ -191,9 +210,16 @@ public sealed class AlgorithmKeyType
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        curve = Curves.FirstOrDefault(candidate =>
-            string.Equals(candidate.Name, name, StringComparison.Ordinal)
-        );
-        return curve is not null;
+        foreach (var candidate in Curves)
+        {
+            if (string.Equals(candidate.Name, name, StringComparison.Ordinal))
+            {
+                curve = candidate;
+                return true;
+            }
+        }
+
+        curve = null;
+        return false;
     }
 }

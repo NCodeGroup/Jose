@@ -56,11 +56,19 @@ public abstract class KeyedAlgorithm : Algorithm
     /// <returns><c>true</c> when the algorithm accepts at least one key type and each derives from
     /// <typeparamref name="TKey"/>; otherwise, <c>false</c>.</returns>
     public bool AcceptsOnly<TKey>()
-        where TKey : SecretKey =>
-        KeyTypes.Count > 0
-        && KeyTypes.All(algorithmKeyType =>
-            typeof(TKey).IsAssignableFrom(algorithmKeyType.KeyClrType)
-        );
+        where TKey : SecretKey
+    {
+        if (KeyTypes.Count == 0)
+            return false;
+
+        foreach (var algorithmKeyType in KeyTypes)
+        {
+            if (!typeof(TKey).IsAssignableFrom(algorithmKeyType.KeyClrType))
+                return false;
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Determines whether a secret key can be used with this algorithm. The default checks the key against the first of

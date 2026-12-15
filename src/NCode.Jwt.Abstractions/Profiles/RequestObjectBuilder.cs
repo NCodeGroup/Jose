@@ -19,7 +19,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 [PublicAPI]
-public sealed class RequestObjectBuilder
+public sealed class RequestObjectBuilder : JwtProfileBuilder
 {
     /// <summary>
     /// Gets the lifetime of a request object when <see cref="Lifetime"/> is not set.
@@ -175,7 +175,10 @@ public sealed class RequestObjectBuilder
     /// <exception cref="InvalidOperationException">
     /// <see cref="Lifetime"/> is not positive or runs past the largest time, or <see cref="TokenId"/> is empty.
     /// </exception>
-    public JwtEncodingParameters Build()
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
+    /// </exception>
+    public override JwtEncodingParameters Build()
     {
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "request object");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
@@ -186,10 +189,16 @@ public sealed class RequestObjectBuilder
             [JoseClaimNames.Payload.Jti] = tokenId,
         };
 
+        ThrowIfStatusClaimIsHeld(claims);
+
         return new JwtEncodingParameters
         {
             TokenType = JoseTokenTypes.AuthorizationRequestJwt,
             SigningCredentials = SigningCredentials,
+            AddKeyIdHeader = AddKeyIdHeader,
+            IncludeCertificateChain = IncludeCertificateChain,
+            ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
+            StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = ClientId,
             Audience = AuthorizationServerIssuer,

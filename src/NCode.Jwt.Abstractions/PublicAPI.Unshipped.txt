@@ -202,7 +202,7 @@ NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.J
 NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateLogoutToken(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.RequestObjectBuilder
 NCode.Jwt.Profiles.RequestObjectBuilder.AuthorizationServerIssuer.get -> string!
-NCode.Jwt.Profiles.RequestObjectBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+override NCode.Jwt.Profiles.RequestObjectBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.RequestObjectBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.init -> void

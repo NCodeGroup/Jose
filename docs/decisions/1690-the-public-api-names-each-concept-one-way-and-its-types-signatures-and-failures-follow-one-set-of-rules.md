@@ -85,13 +85,15 @@ keep is listed with its reason.**
    `EccSignatureAlgorithmSpecification`. A type that only its own implementation package uses is internal there, never
    public in its `.Abstractions` package. A result's static `Success` and `Fail` factories are public, so a consumer's
    test double of a validator can return a result. The foundation packages `NCode.Jose.Json`, `NCode.Jose.Time` and
-   `NCode.Jwk` serve consumers too, as their READMEs say (ADR-1557 decision 3), and none of their types carries
-   `EditorBrowsable`.
+   `NCode.Jwk` hold the building blocks that every package of the product may reference (ADR-1557 decision 3), so their
+   types are public, and `NCode.Jwk`'s README sends a consumer that needs JWK to depend on it directly. None of their
+   types carries `EditorBrowsable`.
 4. **Extensibility.** A public type is `sealed` unless it is designed for derivation: every data, parameters, options,
    result, context and record type, and every exception that no type derives from, is sealed. The types designed for
    derivation are the exception bases `JoseException`, `JoseEncryptionException` and `JwtValidationException`, the
-   algorithm base classes, `JoseToken`, `JoseCredentials`, `JwtProfileBuilder`, `JwtValidationHandler<TRequirement>`,
-   and the ASP.NET Core events classes, which follow ASP.NET Core's events pattern. A member is `virtual` only where a
+   algorithm base classes, `JoseToken`, `JoseCredentials`, `OkpSecretKey`, `JwtProfileBuilder`,
+   `JwtValidationHandler<TRequirement>`, and the ASP.NET Core events classes, which follow ASP.NET Core's events
+   pattern. A member is `virtual` only where a
    derived class replaces it, and a member that applies a check is never virtual, so no derived class skips the check,
    such as the check of a remote signature in `SignatureAlgorithm.SignAsync` (ADR-1565 decision 1). A replaceable
    service or strategy is an interface
@@ -110,8 +112,9 @@ keep is listed with its reason.**
    `Action<T>` callback, such as `ValidateIdTokenOptions`, has no host start to check it. A collection a host binds
    from configuration is a `List<T>` (ADR-1686 decision 6). The `init` members of the C# instruction file's options
    rule bind the parameters types. Registration follows ADR-1553, and a library that has one options type of its own
-   takes `Add…(Action<TOptions>)` beside `Add…()`. `NCode.Jose` has three, `JoseSerializerOptions`, `DPoPNonceOptions`
-   and `MemoryReplayCacheOptions`, and a host configures each with `services.Configure<T>()`.
+   takes `Add…(Action<TOptions>)` beside `Add…()`. The `NCode.Jose` capability, the pair `NCode.Jose.Abstractions` and
+   `NCode.Jose`, has three options types, `JoseSerializerOptions`, `DPoPNonceOptions` and `MemoryReplayCacheOptions`,
+   and a host configures each with `services.Configure<T>()`.
 7. **Asynchronous members.** An asynchronous member returns `ValueTask` or `ValueTask<T>`, ends in `Async` and takes a
    `CancellationToken` as its last parameter, with no default value, and an asynchronous delegate or callback has the
    same shape. A member is asynchronous only where it can reach a remote key or the network (ADR-1565): one that only

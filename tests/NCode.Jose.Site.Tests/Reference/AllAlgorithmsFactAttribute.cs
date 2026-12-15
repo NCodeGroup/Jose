@@ -7,9 +7,9 @@ namespace NCode.Jose.Site.Reference;
 
 /// <summary>
 /// A fact that runs only where the platform's cryptography supports every algorithm a
-/// package registers only where it is available, ML-DSA and ECDSA over secp256k1, and is
-/// reported as skipped elsewhere: the algorithms page lists them all, so only such a
-/// platform registers every algorithm it names.
+/// package registers, such as ML-DSA and ECDSA over secp256k1, and is reported as skipped
+/// elsewhere. The algorithms page lists them all, so only such a platform registers every
+/// algorithm it names.
 /// </summary>
 public sealed class AllAlgorithmsFactAttribute : FactAttribute
 {

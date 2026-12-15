@@ -25,6 +25,12 @@ NCode.Cwt.Issuance.CwtCountersigningParameters.ExternalAad.get -> System.ReadOnl
 NCode.Cwt.Issuance.CwtCountersigningParameters.ExternalAad.init -> void
 NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
 NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.init -> void
+NCode.Cwt.Issuance.CwtEncryptionParameters
+NCode.Cwt.Issuance.CwtEncryptionParameters.Credentials.get -> NCode.Cose.CoseCredentials?
+NCode.Cwt.Issuance.CwtEncryptionParameters.Credentials.init -> void
+NCode.Cwt.Issuance.CwtEncryptionParameters.CwtEncryptionParameters() -> void
+NCode.Cwt.Issuance.CwtEncryptionParameters.Recipients.get -> NCode.Cose.CoseRecipients?
+NCode.Cwt.Issuance.CwtEncryptionParameters.Recipients.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
 NCode.Cwt.Issuance.CwtIssuanceParameters.CertificateHeaders.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.ConfirmationKey.get -> NCode.Secrets.Keys.SecretKey?
@@ -32,6 +38,7 @@ NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.get -> NCode.Jose.S
 NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.init -> void
 NCode.Cwt.Issuance.ICwtIssuer.CountersignAsync(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cwt.Issuance.ICwtIssuer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cwt.Issuance.ICwtIssuer.Encrypt(System.ReadOnlyMemory<byte> token, NCode.Cwt.Issuance.CwtEncryptionParameters! parameters) -> byte[]!
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.get -> NCode.Cose.CoseCredentials!
 NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.init -> void

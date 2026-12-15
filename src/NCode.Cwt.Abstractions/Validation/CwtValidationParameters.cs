@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Cose;
@@ -11,9 +12,11 @@ namespace NCode.Cwt.Validation;
 /// <summary>
 /// States the whole policy a CBOR Web Token (CWT) is validated under. Nothing is unrestricted by default: the algorithm
 /// and issuer lists must name what is accepted, the keys are given explicitly, and a token that carries an audience is
-/// refused unless the caller names its audiences.
+/// refused unless the caller names its audiences. Each collection is copied when it is set, and one that isn't nullable
+/// refuses <see langword="null"/>, so a change the caller makes to its own collection afterwards changes nothing the
+/// validator checks or applies.
 /// </summary>
-// See ADR-1410.
+// See ADR-1410 and ADR-1680 decision 6.
 [PublicAPI]
 public sealed class CwtValidationParameters
 {
@@ -21,19 +24,41 @@ public sealed class CwtValidationParameters
     /// Gets the identifiers of the signature or message authentication code algorithms the validator permits. The list
     /// must not be empty.
     /// </summary>
-    public required IReadOnlyCollection<int> ValidAlgorithms { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<int> ValidAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the issuers the validator accepts, compared ordinally. The list must not be empty.
     /// </summary>
-    public required IReadOnlyCollection<string> ValidIssuers { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public required IReadOnlyCollection<string> ValidIssuers
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    }
 
     /// <summary>
     /// Gets the keys that verify the token. Either the keys, <see cref="ResolveValidationKeysAsync"/> or
     /// <see cref="CertificateChainPolicy"/> is required; the validator never falls back to the keys of the server
     /// itself.
     /// </summary>
-    public IReadOnlyCollection<SecretKey>? ValidationKeys { get; init; }
+    public IReadOnlyCollection<SecretKey>? ValidationKeys
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets the callback that resolves the verification keys from the headers of the token, used when
@@ -45,23 +70,49 @@ public sealed class CwtValidationParameters
     /// Gets the audiences the validator identifies as, compared ordinally, or <c>null</c> when it identifies with none,
     /// in which case a token that carries an audience is refused. When set, the token must carry one of them.
     /// </summary>
-    public IReadOnlyCollection<string>? ValidAudiences { get; init; }
+    public IReadOnlyCollection<string>? ValidAudiences
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets the keys that decrypt an encrypted token, or <c>null</c> to refuse an encrypted token.
     /// </summary>
-    public IReadOnlyCollection<SecretKey>? DecryptionKeys { get; init; }
+    public IReadOnlyCollection<SecretKey>? DecryptionKeys
+    {
+        get;
+        init => field = value?.ToImmutableArray();
+    }
 
     /// <summary>
     /// Gets the identifiers of the content encryption algorithms the validator permits. The list must not be empty when
     /// <see cref="DecryptionKeys"/> is set.
     /// </summary>
-    public IReadOnlyCollection<int> ValidContentEncryptionAlgorithms { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<int> ValidContentEncryptionAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the identifiers of the key distribution algorithms the validator permits for the recipients of a token.
     /// </summary>
-    public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<int> ValidKeyDistributionAlgorithms
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the type the token must declare in its protected <c>typ</c> header parameter, compared ordinally, or
@@ -98,12 +149,30 @@ public sealed class CwtValidationParameters
     /// <summary>
     /// Gets the keys of the claims the token must carry.
     /// </summary>
-    public IReadOnlyCollection<CoseLabel> RequiredClaims { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<CoseLabel> RequiredClaims
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the labels of critical header parameters the validator understands beyond the ones the library does.
     /// </summary>
-    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<CoseLabel> UnderstoodCriticalHeaders
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the external additional authenticated data the authenticated message is bound to.

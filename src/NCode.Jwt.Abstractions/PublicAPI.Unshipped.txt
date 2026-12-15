@@ -320,9 +320,7 @@ NCode.Jwt.Validation.AuthenticationTimeRequirement.MaxAge.init -> void
 NCode.Jwt.Validation.AuthorizedPartyRequirement
 NCode.Jwt.Validation.AuthorizedPartyRequirement.<Clone>$() -> NCode.Jwt.Validation.AuthorizedPartyRequirement!
 NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedParty.get -> string!
-NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedParty.init -> void
-NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedPartyRequirement(string! AuthorizedParty) -> void
-NCode.Jwt.Validation.AuthorizedPartyRequirement.Deconstruct(out string! AuthorizedParty) -> void
+NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedPartyRequirement(string! authorizedParty) -> void
 NCode.Jwt.Validation.AuthorizedPartyRequirement.Equals(NCode.Jwt.Validation.AuthorizedPartyRequirement? other) -> bool
 NCode.Jwt.Validation.ClaimValueRequirement.ClaimValueRequirement(string! claimName, bool usePayload, bool allowCollection, System.Collections.Generic.IReadOnlyCollection<string!>! validValues) -> void
 NCode.Jwt.Validation.ClaimValueRequirement.ValidValues.get -> System.Collections.Frozen.FrozenSet<string!>!
@@ -337,17 +335,13 @@ NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Valid
 NCode.Jwt.Validation.ProhibitedClaimRequirement
 NCode.Jwt.Validation.ProhibitedClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.ProhibitedClaimRequirement!
 NCode.Jwt.Validation.ProhibitedClaimRequirement.ClaimName.get -> string!
-NCode.Jwt.Validation.ProhibitedClaimRequirement.ClaimName.init -> void
-NCode.Jwt.Validation.ProhibitedClaimRequirement.Deconstruct(out string! ClaimName) -> void
 NCode.Jwt.Validation.ProhibitedClaimRequirement.Equals(NCode.Jwt.Validation.ProhibitedClaimRequirement? other) -> bool
-NCode.Jwt.Validation.ProhibitedClaimRequirement.ProhibitedClaimRequirement(string! ClaimName) -> void
+NCode.Jwt.Validation.ProhibitedClaimRequirement.ProhibitedClaimRequirement(string! claimName) -> void
 NCode.Jwt.Validation.RequiredClaimRequirement
 NCode.Jwt.Validation.RequiredClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.RequiredClaimRequirement!
 NCode.Jwt.Validation.RequiredClaimRequirement.ClaimName.get -> string!
-NCode.Jwt.Validation.RequiredClaimRequirement.ClaimName.init -> void
-NCode.Jwt.Validation.RequiredClaimRequirement.Deconstruct(out string! ClaimName) -> void
 NCode.Jwt.Validation.RequiredClaimRequirement.Equals(NCode.Jwt.Validation.RequiredClaimRequirement? other) -> bool
-NCode.Jwt.Validation.RequiredClaimRequirement.RequiredClaimRequirement(string! ClaimName) -> void
+NCode.Jwt.Validation.RequiredClaimRequirement.RequiredClaimRequirement(string! claimName) -> void
 NCode.Jwt.Validation.RequiredClaimRequirement.ValueKind.get -> System.Text.Json.JsonValueKind?
 NCode.Jwt.Validation.RequiredClaimRequirement.ValueKind.init -> void
 NCode.Jwt.Validation.SecurityEventsRequirement

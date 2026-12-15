@@ -91,6 +91,20 @@ A failure's reason and an exception's message say in words what failed and never
 
 [Collect metrics and traces](/guides/collect-metrics-and-traces/) lists every instrument, span and attribute.
 
+## Keep keys protected in memory
+
+Keys come from NCode.Secrets. A key's private material stays encrypted in memory, under AES-256-GCM with a random key made once per process and never stored or exported, and its plaintext exists only in a pinned buffer that is zeroed when the operation that needed it ends. A memory dump, a crash report or a swap file then holds ciphertext, and material protected in one process can't be read in another ([NCode.Secrets ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)).
+
+That protection doesn't reach code that runs in your process, which can use the keys, or the copies a native key handle, such as an `RSA` or `ECDsa` instance, makes while an operation runs. The protector is the `ISecretKeyMaterialProtector` that `AddSecretsLibrary()` registers, which a host replaces by registering its own first ([NCode.Secrets ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)).
+
+The packages rent each buffer that holds a key, a password, a nonce, decrypted JWE plaintext or a payload before it is encrypted as sensitive: pinned, and zeroed when it is returned ([ADR-1567](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)).
+
+A remote key in AWS KMS, Azure Key Vault or Google Cloud KMS never leaves its service: the packages sign and decrypt through the service, and check each signature it returns against the key's public half ([NCode.Secrets ADR-1575](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)).
+
+A `JsonWebKey` holds only public members: building one from members that carry a private one, such as `d` or `k`, throws an `ArgumentException` that names the member, never its value, so a JWK you publish or fetch never carries key material ([ADR-1573](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md)).
+
+[Keys](/guides/keys/) shows how to create, import and hold keys, also in a key management service.
+
 ## Pitfalls
 
 - A `null` algorithm list accepts every algorithm the host registers, so a token can name one you never meant to accept: at a trust boundary, set `ValidSignatureAlgorithms`, and for an encrypted token the other lists, to the algorithms your issuers use.
@@ -101,3 +115,4 @@ A failure's reason and an exception's message say in words what failed and never
 - The default `IReplayCache` serves one process: behind several instances, a token replayed to another instance passes until you register a shared one.
 - The limits bound what a token makes the packages produce, not the token itself: bound the size of the request body or header that carries it.
 - Telemetry never holds a `kid`, but the exception of a failed validation names each key it tried by its `kid`, and the `Bearer` and `DPoP` schemes log that exception.
+- The protection in memory guards against what reads the process from outside, such as a dump: code that runs in the process can use the keys, so keep code you don't trust out of it.

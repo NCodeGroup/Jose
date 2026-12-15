@@ -36,12 +36,15 @@ public sealed record TrustedAudienceRequirement : IJwtValidationRequirement
             throw new ArgumentException("No trusted audience is given.", nameof(trustedAudiences));
         }
 
-        if (audiences.Any(string.IsNullOrEmpty))
+        foreach (var audience in audiences)
         {
-            throw new ArgumentException(
-                "A trusted audience is null or empty.",
-                nameof(trustedAudiences)
-            );
+            if (string.IsNullOrEmpty(audience))
+            {
+                throw new ArgumentException(
+                    "A trusted audience is null or empty.",
+                    nameof(trustedAudiences)
+                );
+            }
         }
 
         TrustedAudiences = audiences.ToFrozenSet(StringComparer.Ordinal);

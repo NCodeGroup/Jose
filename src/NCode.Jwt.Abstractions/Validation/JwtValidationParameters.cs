@@ -63,7 +63,8 @@ public class JwtValidationParameters
     /// <summary>
     /// Gets or sets the amount of time to allow for clock skew when validating <see cref="DateTime"/> claims. The
     /// default is <c>300</c> seconds (5 minutes). Lifetime and certificate requirements capture this value when added.
-    /// It must not be negative: the validator refuses a negative skew with an <see cref="ArgumentException"/>.
+    /// It must not be negative: the validator refuses a negative skew with an <see cref="ArgumentException"/>. The
+    /// validator reads it once, when a validation starts, so a value set during a validation counts from the next one.
     /// </summary>
     public TimeSpan ClockSkew { get; set; } = TimeSpan.FromMinutes(5.0);
 
@@ -133,7 +134,9 @@ public class JwtValidationParameters
 
     /// <summary>
     /// Gets the collection of <see cref="IJwtValidationRequirement"/> instances that the JSON Web Token (JWT) must
-    /// satisfy.
+    /// satisfy. The validator copies it when a validation starts and checks and applies only that copy, so a
+    /// requirement added or removed during a validation, such as by <see cref="ResolveValidationKeysAsync"/>, counts
+    /// from the next validation.
     /// </summary>
     public List<IJwtValidationRequirement> Requirements { get; } = [];
 

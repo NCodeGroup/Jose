@@ -42,4 +42,33 @@ public class StatusListReferenceTests
     }
 
     #endregion
+
+    #region ToStatusClaim Tests
+
+    [Fact]
+    public void ToStatusClaim_WhenCalled_ReturnsTheStatusListMember()
+    {
+        var reference = new StatusListReference(7, "https://example.com/statuslists/1");
+
+        var claim = reference.ToStatusClaim();
+
+        var json = claim.ToJsonString();
+        Assert.Equal(
+            """{"status_list":{"idx":7,"uri":"https://example.com/statuslists/1"}}""",
+            json
+        );
+    }
+
+    [Fact]
+    public void ToStatusClaim_WhenCalledTwice_ReturnsTwoObjects()
+    {
+        var reference = new StatusListReference(7, "https://example.com/statuslists/1");
+
+        var first = reference.ToStatusClaim();
+        var second = reference.ToStatusClaim();
+
+        Assert.NotSame(first, second);
+    }
+
+    #endregion
 }

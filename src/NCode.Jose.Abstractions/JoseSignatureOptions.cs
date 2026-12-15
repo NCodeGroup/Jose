@@ -34,6 +34,16 @@ public sealed class JoseSignatureOptions(JoseSigningCredentials signingCredentia
     public bool AddKeyIdHeader { get; init; } = true;
 
     /// <summary>
+    /// Gets a value indicating whether this signature's protected header carries the <c>x5c</c> header parameter: the
+    /// signing key's certificate, then the certificates of its issuers, each as the base64 of its DER
+    /// (RFC 7515 §4.1.6), so a verifier takes the key from the chain once it builds to a trust anchor the verifier
+    /// names. The signing key must carry its certificate, and the <c>x5c</c> replaces one that
+    /// <see cref="ProtectedHeaders"/> holds. The default value is <c>false</c>.
+    /// </summary>
+    // See ADR-1681.
+    public bool IncludeCertificateChain { get; init; }
+
+    /// <summary>
     /// Gets any additional members to include in this signature's JOSE Protected Header, which <b>is</b> integrity
     /// protected by the signature. The default value is <c>null</c>.
     /// </summary>

@@ -50,7 +50,12 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `UseX509CertificateChain(…)` | An `x5c` whose chain builds to the trust anchors the call names, else `key_not_found` or `invalid_certificate`, and no `iss` or one of the end-entity certificate's URI names, else `invalid_issuer` |
 | `RequireAssertion(…)` | Whatever your delegate decides |
 
-`UseX509CertificateChain` takes the key that verifies the token from its `x5c` header parameter, through the `IX509ChainKeyResolver` that `AddJwtLibrary` registers, once the chain builds to the trust anchors you pass, never the platform's store: a certificate in `x5c` is no anchor by being there. The chain is built at the validator's clock without downloading a certificate, and its revocation is checked only when you pass an `X509RevocationMode` other than `NoCheck`. [SD-JWT](/guides/sd-jwt/) shows it for an SD-JWT VC's issuer.
+`UseX509CertificateChain` takes the key that verifies the token from its `x5c` header parameter, through the `IX509ChainKeyResolver` that `AddJwtLibrary` registers, once the chain builds to the trust anchors you pass, never the platform's store: a certificate in `x5c` is no anchor by being there. The chain is built at the validator's clock without downloading a certificate, and its revocation is checked only when you pass an `X509RevocationMode` other than `NoCheck`. The issuer sets `IncludeCertificateChain` on `JwtEncodingParameters` and signs with a key made from its certificate and its issuers' certificates, which the encoder writes into `x5c`, and an `iss` must be one of the certificate's URI Subject Alternative Names:
+
+```cs snippet=SiteJwtCertificateChain
+```
+
+[SD-JWT](/guides/sd-jwt/) shows the same for an SD-JWT VC's issuer.
 
 A JWT access token or a JWT introspection response takes its requirements in one call, as [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/) shows.
 
@@ -103,5 +108,6 @@ Then add the requirement to a policy. A token is valid only when every requireme
 - The validator never accepts an unsigned token, nor a token in the JSON serialization, and no setting changes that.
 - An encrypted token needs `UseDecryptionKeys`: the validator never decrypts with a verification key.
 - `JwtEncodingParameters` dates are `DateTimeOffset`s, and the token carries them as whole seconds.
+- `IncludeCertificateChain` needs a signing key made from its certificate, such as by `ISecretKeyFactory.Create` from an `X509Certificate2Collection`; with any other key, `EncodeAsync` throws `ArgumentException`.
 - `AddJoseLibrary()` registers an in-memory `IReplayCache` that serves one instance and holds at most `MemoryReplayCacheOptions.MaxEntries` entries, 100,000 by default. Behind several instances, register your own `IReplayCache` over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`, or each instance accepts the token once.
 - Answer `replay_cache_unavailable` as an outage, with `503`, never as a bad token with `401`.

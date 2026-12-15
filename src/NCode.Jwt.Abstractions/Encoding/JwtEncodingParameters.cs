@@ -36,6 +36,16 @@ public class JwtEncodingParameters
     public bool AddKeyIdHeader { get; init; } = true;
 
     /// <summary>
+    /// Gets a value indicating whether the signed JWT carries the <c>x5c</c> header parameter: the signing key's
+    /// certificate, then the certificates of its issuers, each as the base64 of its DER (RFC 7515 §4.1.6), so a
+    /// validator takes the key from the chain once it builds to a trust anchor the validator names. It needs
+    /// <see cref="SigningCredentials"/> whose key carries its certificate, and the <c>x5c</c> replaces one that
+    /// <see cref="ExtraSignatureHeaderClaims"/> holds. The default value is <c>false</c>.
+    /// </summary>
+    // See ADR-1681.
+    public bool IncludeCertificateChain { get; init; }
+
+    /// <summary>
     /// Gets the <see cref="JoseSigningCredentials"/> that is used to sign the token. If both
     /// <see cref="SigningCredentials"/> and <see cref="EncryptionCredentials"/> are specified, then the result will be
     /// a Nested JWT: the signed JWS is encrypted into a JWE whose <c>cty</c> header is <c>JWT</c> (<c>RFC 7519</c>

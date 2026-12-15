@@ -8,6 +8,8 @@ const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidVctInteg
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.VctIntegrityMismatch = "vct_integrity_mismatch" -> string!
 NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.IncludeCertificateChain.get -> bool
 NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.IncludeCertificateChain.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.StatusListReference.init -> void
 NCode.Jwt.SdJwt.SdJwtTelemetry
 NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.Keys.SecretKey?>
 NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Secrets.Keys.SecretKey!

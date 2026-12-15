@@ -48,6 +48,8 @@ An SD-JWT-based Verifiable Credential (SD-JWT VC, draft-ietf-oauth-sd-jwt-vc-28)
 ```cs snippet=SiteSdJwtVcIssue
 ```
 
+`StatusListReference` writes the credential's `status` claim, `{ "status_list": { "idx": 0, "uri": "…" } }`, into the signed payload, where the verifier reads it, as [Token status lists](/guides/token-status-lists/) shows. The issuer refuses claims that hold a `status` beside it, and a disclosable path that names `status` or anything beneath it.
+
 ## Find the issuer's key
 
 You pick how the verifier finds the issuer's key for each verification, by the key resolution you set on `IssuerJwtParameters`; neither mechanism falls back to the other.

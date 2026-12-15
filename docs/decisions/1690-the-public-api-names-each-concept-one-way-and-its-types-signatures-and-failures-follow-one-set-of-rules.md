@@ -61,7 +61,7 @@ keep is listed with its reason.**
    | The string that identifies an algorithm, a curve or a digest | `Name` | `AlgorithmCurve.Name`, `SdJwtDigestAlgorithm.Name` |
    | The integer that identifies a COSE algorithm, key type or curve | `Identifier` | `CoseAlgorithm.Identifier` |
    | A machine-readable failure | `FailureCode`, from a `…FailureCodes` class | `JwtValidationFailureCodes` |
-   | A set composed once from registrations and looked up by name | `I…Catalog`, with `TryGet…` | `ICoseAlgorithmCatalog` |
+   | A set composed once from registrations and looked up by name or identifier | `I…Catalog`, with `TryGet…` | `ICoseAlgorithmCatalog` |
    | A set that changes at run time through NCode.LiveCollections | `I…CollectionProvider` | `IAlgorithmCollectionProvider` |
 
    A class of constants takes the plural of its specification's term: `…Names` for JSON member names, `…Labels` and
@@ -174,6 +174,7 @@ keep is listed with its reason.**
     | `NCode.Jwt.Abstractions` | Seal the JWT parameters and leaf exceptions | 4 |
     | `NCode.Jwt.Abstractions` | Give JwtValidationResult a FailureReason | 8 |
     | `NCode.Cose.Abstractions` | Name the COSE serializer's per-call inputs Parameters | 1 |
+    | `NCode.Cose.Abstractions` | Name the COSE key type Identifier and its JOSE algorithm Name | 1 |
     | `NCode.Cose.Abstractions` | Move CoseOptions to NCode.Cose.Abstractions in the namespace NCode.Cose | 2, 5 |
     | `NCode.Cose.Abstractions` | Take read-only collections and report reasons in COSE | 8, 9 |
     | `NCode.Jwt.SdJwt` | Name the SD-JWT per-call inputs Parameters and drop the Options namespace | 1, 2 |
@@ -182,7 +183,10 @@ keep is listed with its reason.**
     | `NCode.Jose.Discovery.Abstractions` | Seal DiscoveryException | 4 |
 
 11. **The shapes that stay.**
-    - Every package's main registration class is `DefaultRegistration` (ADR-1553 decision 6).
+    - A package that registers on the product's builders keeps its main registration class `DefaultRegistration`, with
+      another receiver shape in a sibling `…Registration` class (ADR-1553 decision 6). `NCode.Jwt.AspNetCore` and
+      `NCode.Jose.DPoP.Http` register on ASP.NET Core's `AuthenticationBuilder` and `IHttpClientBuilder`, so each of
+      their classes is named for what it registers, such as `JwtAuthenticationRegistration` and `DPoPProofRegistration`.
     - `IAlgorithmCollectionProvider` and `IAlgorithmCollection` keep their names: the set of JOSE algorithms changes at
       run time, and the names follow the NCode.LiveCollections `ICollectionProvider` they extend (decision 1).
     - `DiscoveryException` derives from `Exception` (decision 8).

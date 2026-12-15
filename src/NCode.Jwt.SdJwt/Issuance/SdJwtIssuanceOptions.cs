@@ -81,6 +81,6 @@ public sealed class SdJwtIssuanceOptions
     /// the chain and a trust anchor it names. The signing key must carry its certificate. The default value is
     /// <c>false</c>.
     /// </summary>
-    // See ADR-1652 decision 3.
+    // See ADR-1652 decision 3 and ADR-1681.
     public bool IncludeCertificateChain { get; init; }
 }

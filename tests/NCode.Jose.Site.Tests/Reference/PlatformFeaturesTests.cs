@@ -8,7 +8,7 @@ public class PlatformFeaturesTests
     #region CreateTable Tests
 
     [AllAlgorithmsFact]
-    public async Task CreateTable_WhenEveryPackageIsRegistered_NamesTheAlgorithmsOfEach()
+    public async Task CreateTable_WhenEveryPackageIsRegistered_NamesMlDsaAlgorithms()
     {
         var eachPackage = await RegisteredAlgorithms.ReadEachPackageAsync(
             CancellationToken.None
@@ -22,6 +22,17 @@ public class PlatformFeaturesTests
             table,
             StringComparison.Ordinal
         );
+    }
+
+    [AllAlgorithmsFact]
+    public async Task CreateTable_WhenEveryPackageIsRegistered_NamesSecp256k1Algorithms()
+    {
+        var eachPackage = await RegisteredAlgorithms.ReadEachPackageAsync(
+            CancellationToken.None
+        );
+
+        var table = PlatformFeatures.CreateTable(eachPackage[^1]);
+
         Assert.Contains(
             "| secp256k1 | `ES256K`<br />COSE `-47` |",
             table,

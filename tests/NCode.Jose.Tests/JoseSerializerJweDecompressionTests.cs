@@ -22,6 +22,40 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
 {
     private const int MaxDecompressedSizeBytes = 4096;
 
+    /// <summary>
+    /// Builds a compact JWE by hand, encrypted with <c>dir</c> and <c>A128GCM</c> under a protected header that names
+    /// <c>DEF</c>, whose plaintext is the payload's own bytes, so the recipient inflates bytes that were never
+    /// compressed. The serializer refuses to write such a token: it writes <c>zip</c> only when it compresses.
+    /// </summary>
+    /// <param name="keyBytes">The 16 bytes of the content key, which the recipient's symmetric key holds.</param>
+    /// <param name="payload">The payload, encrypted as it is.</param>
+    /// <returns>The compact JWE.</returns>
+    private static string EncryptUncompressedUnderDeflateHeader(byte[] keyBytes, string payload)
+    {
+        var header = BinaryTextEncoding.EncodeToString(
+            SecureEncoding.UTF8.GetBytes("""{"alg":"dir","enc":"A128GCM","zip":"DEF"}"""),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var associatedData = SecureEncoding.ASCII.GetBytes(header);
+        var plainText = SecureEncoding.UTF8.GetBytes(payload);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var cipherText = new byte[plainText.Length];
+        var tag = new byte[16];
+        using var aesGcm = new AesGcm(keyBytes, tag.Length);
+        aesGcm.Encrypt(nonce, plainText, cipherText, tag, associatedData);
+
+        var encodedNonce = BinaryTextEncoding.EncodeToString(
+            nonce,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var encodedCipherText = BinaryTextEncoding.EncodeToString(
+            cipherText,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var encodedTag = BinaryTextEncoding.EncodeToString(tag, BinaryTextFormat.Base64UrlStrict);
+        return $"{header}..{encodedNonce}.{encodedCipherText}.{encodedTag}";
+    }
+
     private ServiceProvider ServiceProvider { get; }
 
     public JoseSerializerJweDecompressionTests()
@@ -106,40 +140,6 @@ public sealed class JoseSerializerJweDecompressionTests : IAsyncLifetime
         var credentials = CreateCredentials(secretKey, deflate);
         var options = new JoseEncryptionOptions(credentials) { Format = format };
         return JoseSerializer.CreateEncoder(options).EncodeAsync(payload, cancellationToken);
-    }
-
-    /// <summary>
-    /// Builds a compact JWE by hand, encrypted with <c>dir</c> and <c>A128GCM</c> under a protected header that names
-    /// <c>DEF</c>, whose plaintext is the payload's own bytes, so the recipient inflates bytes that were never
-    /// compressed. The serializer refuses to write such a token: it writes <c>zip</c> only when it compresses.
-    /// </summary>
-    /// <param name="keyBytes">The 16 bytes of the content key, which the recipient's symmetric key holds.</param>
-    /// <param name="payload">The payload, encrypted as it is.</param>
-    /// <returns>The compact JWE.</returns>
-    private static string EncryptUncompressedUnderDeflateHeader(byte[] keyBytes, string payload)
-    {
-        var header = BinaryTextEncoding.EncodeToString(
-            SecureEncoding.UTF8.GetBytes("""{"alg":"dir","enc":"A128GCM","zip":"DEF"}"""),
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var associatedData = SecureEncoding.ASCII.GetBytes(header);
-        var plainText = SecureEncoding.UTF8.GetBytes(payload);
-        var nonce = RandomNumberGenerator.GetBytes(12);
-        var cipherText = new byte[plainText.Length];
-        var tag = new byte[16];
-        using var aesGcm = new AesGcm(keyBytes, tag.Length);
-        aesGcm.Encrypt(nonce, plainText, cipherText, tag, associatedData);
-
-        var encodedNonce = BinaryTextEncoding.EncodeToString(
-            nonce,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var encodedCipherText = BinaryTextEncoding.EncodeToString(
-            cipherText,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var encodedTag = BinaryTextEncoding.EncodeToString(tag, BinaryTextFormat.Base64UrlStrict);
-        return $"{header}..{encodedNonce}.{encodedCipherText}.{encodedTag}";
     }
 
     #endregion

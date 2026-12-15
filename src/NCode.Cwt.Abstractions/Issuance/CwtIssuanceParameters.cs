@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Cose;
 using NCode.Jose.StatusLists;
@@ -10,9 +11,11 @@ using NCode.Secrets.Keys;
 namespace NCode.Cwt.Issuance;
 
 /// <summary>
-/// Describes a CBOR Web Token (CWT) to issue: its claims and how it is protected.
+/// Describes a CBOR Web Token (CWT) to issue: its claims and how it is protected. Each collection is copied when it is
+/// set and refuses <see langword="null"/>, so a change the caller makes to its own collection afterwards changes
+/// nothing the issuer checks or writes.
 /// </summary>
-// See ADR-1410.
+// See ADR-1410, ADR-1680 decision 6 and ADR-1682.
 [PublicAPI]
 public sealed class CwtIssuanceParameters
 {
@@ -35,7 +38,16 @@ public sealed class CwtIssuanceParameters
     /// <summary>
     /// Gets the audiences of the token: one is written as a text string, several as an array, and none as no claim.
     /// </summary>
-    public IReadOnlyList<string> Audiences { get; init; } = [];
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyList<string> Audiences
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the <c>exp</c> claim.
@@ -77,8 +89,16 @@ public sealed class CwtIssuanceParameters
     /// <summary>
     /// Gets further claims. The claims the typed members own, keys one through eight, are refused.
     /// </summary>
-    public IReadOnlyDictionary<CoseLabel, CoseValue> AdditionalClaims { get; init; } =
-        FrozenDictionary<CoseLabel, CoseValue>.Empty;
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyDictionary<CoseLabel, CoseValue> AdditionalClaims
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableDictionary();
+        }
+    } = FrozenDictionary<CoseLabel, CoseValue>.Empty;
 
     /// <summary>
     /// Gets the credentials that encrypt the token as a <c>COSE_Encrypt0</c> message.

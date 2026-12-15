@@ -8,13 +8,15 @@
 ## Context
 
 [RFC 8392](https://www.rfc-editor.org/rfc/rfc8392) §8, read on 2026-12-14, says a producer "normally should sign the
-message and then encrypt the result", and §7.1 step 5 encrypts the tagged authenticated message. `ICwtIssuer.IssueAsync`
-encrypts only the token it signs, and
+message and then encrypt the result", and §7.1 step 5 encrypts the tagged authenticated message. A holder countersigns
+a token after `ICwtIssuer.IssueAsync` issues it, and
 [ADR-1670](1670-a-standalone-cose-countersignature-carries-tag-19-and-a-cwt-is-countersigned-and-its-countersignatures-required-through-ncode-cwt.md)
-decision 4 refuses to countersign an encrypted token, so a token countersigned after issuance is encrypted only by hand.
+decision 4 refuses to countersign an encrypted token, whose countersignature would cover the ciphertext, so a token
+that is countersigned and kept private is encrypted after its countersignature, apart from its issuance.
 
-`CwtValidationParameters` and `CwtCountersignaturePolicy` hold the caller's collections, which the validator checks
-before it reads a token and reads again while it validates, so one the caller changes in between is applied unchecked.
+The CWT validator checks the collections of `CwtValidationParameters` and `CwtCountersignaturePolicy` before it reads
+a token and reads them again while it validates, and a caller can still hold and change a collection it gave them,
+even during a validation, so what the validator applies is what it checked only when no caller can change them.
 
 ## Decision
 
@@ -36,8 +38,9 @@ set.**
    [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)
    decision 1, with the content encryption algorithm.
 6. **The parameters own their collections.** Each collection of `CwtValidationParameters` and
-   `CwtCountersignaturePolicy` is copied when it is set, and one that isn't nullable refuses `null`, so what the
-   validator checks is what it applies, and parameters reused across validations are copied once.
+   `CwtCountersignaturePolicy` is copied into an `ImmutableArray<T>` when it is set, and one that isn't nullable
+   refuses `null`, so what the validator checks is what it applies, and parameters reused across validations are
+   copied once. Each property keeps its read-only interface type, which is also the type a caller sets it with.
 
 ## Options considered
 
@@ -48,7 +51,12 @@ set.**
   write.
 - **(d) Copying the collections in the validator on each validation.** Rejected: it allocates on every validation and
   leaves every other reader of the parameters exposed.
-- **(e) The method and the copies above.** Chosen.
+- **(e) Typing the properties `ImmutableArray<T>` or `FrozenSet<T>`.** Rejected: an `init` property's type is also the
+  type a caller sets it with, so a caller holding a list would convert it first, and the copy behind the read-only
+  interface is immutable either way.
+- **(f) Copying into a `FrozenSet<T>`.** Rejected: the lists are short and read once a validation, so parameters built
+  for one validation would pay for a frozen set's construction and gain no faster lookup.
+- **(g) The method and the copies above.** Chosen.
 
 ## Consequences
 

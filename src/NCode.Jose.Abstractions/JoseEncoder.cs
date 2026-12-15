@@ -7,9 +7,9 @@ using JetBrains.Annotations;
 namespace NCode.Jose;
 
 /// <summary>
-/// Provides an abstraction to encode a JOSE token. An instance is created from a set of options (via
+/// Provides an abstraction to encode a JOSE token. An instance is created from a set of parameters (via
 /// <see cref="IJoseSerializer.CreateEncoder(JoseSigningParameters)"/> or
-/// <see cref="IJoseSerializer.CreateEncoder(JoseEncryptionParameters)"/>) and carries all the credentials and options
+/// <see cref="IJoseSerializer.CreateEncoder(JoseEncryptionParameters)"/>) and carries all the credentials and parameters
 /// needed to encode, so the <c>EncodeAsync</c> methods only require the payload and an optional destination. Every
 /// encode is asynchronous because a signing key may be held by a remote key management service.
 /// </summary>

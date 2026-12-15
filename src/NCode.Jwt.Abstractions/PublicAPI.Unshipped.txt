@@ -356,16 +356,12 @@ NCode.Jwt.Validation.StatusListTokenRequirement.StatusListTokenRequirement() -> 
 NCode.Jwt.Validation.TokenHashRequirement
 NCode.Jwt.Validation.TokenHashRequirement.<Clone>$() -> NCode.Jwt.Validation.TokenHashRequirement!
 NCode.Jwt.Validation.TokenHashRequirement.ClaimName.get -> string!
-NCode.Jwt.Validation.TokenHashRequirement.ClaimName.init -> void
-NCode.Jwt.Validation.TokenHashRequirement.Deconstruct(out string! ClaimName, out string! Value, out string! FailureCode) -> void
 NCode.Jwt.Validation.TokenHashRequirement.Equals(NCode.Jwt.Validation.TokenHashRequirement? other) -> bool
 NCode.Jwt.Validation.TokenHashRequirement.FailureCode.get -> string!
-NCode.Jwt.Validation.TokenHashRequirement.FailureCode.init -> void
 NCode.Jwt.Validation.TokenHashRequirement.RequireClaim.get -> bool
 NCode.Jwt.Validation.TokenHashRequirement.RequireClaim.init -> void
-NCode.Jwt.Validation.TokenHashRequirement.TokenHashRequirement(string! ClaimName, string! Value, string! FailureCode) -> void
+NCode.Jwt.Validation.TokenHashRequirement.TokenHashRequirement(string! claimName, string! value, string! failureCode) -> void
 NCode.Jwt.Validation.TokenHashRequirement.Value.get -> string!
-NCode.Jwt.Validation.TokenHashRequirement.Value.init -> void
 NCode.Jwt.Validation.TokenReplayRequirement
 NCode.Jwt.Validation.TokenReplayRequirement.<Clone>$() -> NCode.Jwt.Validation.TokenReplayRequirement!
 NCode.Jwt.Validation.TokenReplayRequirement.Equals(NCode.Jwt.Validation.TokenReplayRequirement? other) -> bool

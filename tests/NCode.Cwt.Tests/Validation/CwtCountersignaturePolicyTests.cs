@@ -13,6 +13,7 @@ namespace NCode.Cwt.Tests.Validation;
 public class CwtCountersignaturePolicyTests
 {
     private const int Es256 = CoseAlgorithmIdentifiers.Es256;
+    private const string NullValueMessage = "Value cannot be null. (Parameter 'value')";
 
     #region ValidAlgorithms Property Tests
 
@@ -22,6 +23,17 @@ public class CwtCountersignaturePolicyTests
         var policy = new CwtCountersignaturePolicy { ValidAlgorithms = [Es256], Keys = [] };
 
         Assert.IsType<ImmutableArray<int>>(policy.ValidAlgorithms);
+    }
+
+    [Fact]
+    public void ValidAlgorithms_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtCountersignaturePolicy { ValidAlgorithms = null!, Keys = [] }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     #endregion
@@ -61,13 +73,12 @@ public class CwtCountersignaturePolicyTests
     [Fact]
     public void Keys_WhenNull_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() =>
-            new CwtCountersignaturePolicy
-            {
-                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
-                Keys = null!,
-            }
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtCountersignaturePolicy { ValidAlgorithms = [Es256], Keys = null! }
         );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     #endregion
@@ -85,6 +96,22 @@ public class CwtCountersignaturePolicyTests
         };
 
         Assert.IsType<ImmutableArray<ReadOnlyMemory<byte>>>(policy.StandaloneCountersignatures);
+    }
+
+    [Fact]
+    public void StandaloneCountersignatures_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtCountersignaturePolicy
+            {
+                ValidAlgorithms = [Es256],
+                Keys = [],
+                StandaloneCountersignatures = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
     }
 
     #endregion

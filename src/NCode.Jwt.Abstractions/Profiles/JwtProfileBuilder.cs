@@ -47,10 +47,7 @@ public abstract class JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraSignatureHeaderClaims
     {
         get;
-        init =>
-            field = value is null
-                ? null
-                : new Dictionary<string, object>(value, StringComparer.Ordinal).AsReadOnly();
+        init => field = ClaimDictionaries.CopyInOrder(value);
     }
 
     /// <summary>

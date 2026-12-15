@@ -111,10 +111,7 @@ public class JwtEncodingParameters
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims
     {
         get;
-        init =>
-            field = value is null
-                ? null
-                : new Dictionary<string, object>(value, StringComparer.Ordinal).AsReadOnly();
+        init => field = ClaimDictionaries.CopyInOrder(value);
     }
 
     /// <summary>
@@ -123,10 +120,7 @@ public class JwtEncodingParameters
     public IReadOnlyDictionary<string, object>? ExtraSignatureHeaderClaims
     {
         get;
-        init =>
-            field = value is null
-                ? null
-                : new Dictionary<string, object>(value, StringComparer.Ordinal).AsReadOnly();
+        init => field = ClaimDictionaries.CopyInOrder(value);
     }
 
     /// <summary>
@@ -135,9 +129,6 @@ public class JwtEncodingParameters
     public IReadOnlyDictionary<string, object>? ExtraEncryptionHeaderClaims
     {
         get;
-        init =>
-            field = value is null
-                ? null
-                : new Dictionary<string, object>(value, StringComparer.Ordinal).AsReadOnly();
+        init => field = ClaimDictionaries.CopyInOrder(value);
     }
 }

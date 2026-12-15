@@ -287,6 +287,7 @@ public class JoseSerializerJsonTests : BaseTests
         var options = new JoseSigningOptions(
             new JoseSignatureOptions(credentials)
             {
+                AddKeyIdHeader = false,
                 UnprotectedHeaders = new Dictionary<string, object> { ["kid"] = "rsa-1" },
             }
         )

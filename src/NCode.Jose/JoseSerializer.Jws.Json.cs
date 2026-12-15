@@ -162,6 +162,9 @@ partial class JoseSerializer
             encodePayload
         );
 
+        // RFC 7515 §7.2.1: the protected and the unprotected header of a signature must not share a name.
+        ThrowIfHeadersShareName(header, signature.UnprotectedHeaders);
+
         // BASE64URL(UTF8(JWS Protected Header))
         using var headerLease = SerializeToUtf8(header, options: null, out var headerBytes);
         using var encodedHeaderLease = EncodeJose(b64: true, headerBytes, out var encodedHeader);
@@ -218,6 +221,39 @@ partial class JoseSerializer
         // "signature": BASE64URL(JWS Signature)
         writer.WriteString(JoseClaimNames.Json.Signature, signed.EncodedSignature);
     }
+
+    /// <summary>
+    /// Refuses a header parameter that two headers of a JOSE JSON serialization both name, since their names must be
+    /// disjoint (RFC 7515 §7.2.1 and RFC 7516 §7.2.1), so no member of one header stands beside another of its name.
+    /// </summary>
+    /// <param name="header">One header, such as the protected header.</param>
+    /// <param name="otherHeader">Another header, or <see langword="null"/> when there is none.</param>
+    /// <exception cref="JoseException"><paramref name="otherHeader"/> names a parameter that
+    /// <paramref name="header"/> names.</exception>
+    private static void ThrowIfHeadersShareName(
+        Dictionary<string, object> header,
+        IEnumerable<KeyValuePair<string, object>>? otherHeader
+    )
+    {
+        if (otherHeader is null)
+            return;
+
+        foreach (var (name, _) in otherHeader)
+        {
+            if (header.ContainsKey(name))
+                throw CreateSharedHeaderNameException(name);
+        }
+    }
+
+    /// <summary>
+    /// Creates the exception that refuses a JOSE JSON serialization whose headers share a parameter's name.
+    /// </summary>
+    /// <param name="name">The name of the parameter that two headers name.</param>
+    /// <returns>The exception, whose message names the parameter.</returns>
+    private static JoseException CreateSharedHeaderNameException(string name) =>
+        new(
+            $"The '{name}' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name."
+        );
 
     private void WriteJsonHeaderObject(
         Utf8JsonWriter writer,

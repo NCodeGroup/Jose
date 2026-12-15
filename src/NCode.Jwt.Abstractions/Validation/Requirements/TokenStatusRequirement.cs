@@ -51,7 +51,15 @@ public sealed class TokenStatusRequirement : IJwtValidationRequirement
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(statusListTokenParameters);
 
-        if (!statusListTokenParameters.Requirements.OfType<StatusListTokenRequirement>().Any())
+        var hasProfile = false;
+        var checksStatus = false;
+        foreach (var requirement in statusListTokenParameters.Requirements)
+        {
+            hasProfile |= requirement is StatusListTokenRequirement;
+            checksStatus |= requirement is TokenStatusRequirement;
+        }
+
+        if (!hasProfile)
         {
             throw new ArgumentException(
                 "Apply ValidateStatusListToken to the parameters of the status list token.",
@@ -59,7 +67,7 @@ public sealed class TokenStatusRequirement : IJwtValidationRequirement
             );
         }
 
-        if (statusListTokenParameters.Requirements.OfType<TokenStatusRequirement>().Any())
+        if (checksStatus)
         {
             throw new ArgumentException(
                 "The parameters of the status list token must not check a status themselves.",

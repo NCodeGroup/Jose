@@ -337,12 +337,19 @@ internal sealed class DefaultJwtValidator(
         IEnumerable<IJwtValidationHandler> handlers
     )
     {
-        List<IJwtValidationHandler> registered = [.. handlers];
-        var others = registered.Where(handler =>
-            handler is not (TokenStatusRequirementHandler or TokenReplayRequirementHandler)
-        );
-        var status = registered.OfType<TokenStatusRequirementHandler>();
-        var replay = registered.OfType<TokenReplayRequirementHandler>();
+        List<IJwtValidationHandler> others = [];
+        List<IJwtValidationHandler> status = [];
+        List<IJwtValidationHandler> replay = [];
+        foreach (var handler in handlers)
+        {
+            if (handler is TokenStatusRequirementHandler)
+                status.Add(handler);
+            else if (handler is TokenReplayRequirementHandler)
+                replay.Add(handler);
+            else
+                others.Add(handler);
+        }
+
         return [.. others, .. status, .. replay];
     }
 
@@ -523,10 +530,7 @@ internal sealed class DefaultJwtValidator(
             );
         }
 
-        if (
-            permittedAlgorithms is not null
-            && !permittedAlgorithms.Contains(algorithm, StringComparer.Ordinal)
-        )
+        if (permittedAlgorithms is not null && !IsPermitted(algorithm, permittedAlgorithms))
         {
             throw new JwtValidationException(
                 $"The {algorithmKind} algorithm '{algorithm}' is not permitted."
@@ -539,12 +543,43 @@ internal sealed class DefaultJwtValidator(
         return algorithm;
     }
 
+    /// <summary>
+    /// Determines whether <paramref name="algorithm"/> is one of <paramref name="permittedAlgorithms"/>, compared
+    /// ordinally.
+    /// </summary>
+    /// <param name="algorithm">The algorithm the header names.</param>
+    /// <param name="permittedAlgorithms">The algorithms the caller permits.</param>
+    /// <returns><see langword="true"/> when a permitted algorithm equals <paramref name="algorithm"/>; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool IsPermitted(
+        string algorithm,
+        IReadOnlyCollection<string> permittedAlgorithms
+    )
+    {
+        foreach (var permittedAlgorithm in permittedAlgorithms)
+        {
+            if (string.Equals(permittedAlgorithm, algorithm, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Keeps the keys that may serve the token's use and algorithm and that haven't expired.
+    /// </summary>
+    /// <param name="secretKeys">The candidate keys.</param>
+    /// <param name="use">The use the token needs of a key, signature or encryption.</param>
+    /// <param name="algorithm">The algorithm the token's header names.</param>
+    /// <param name="clockSkew">The clock skew allowed when a key's expiry is judged.</param>
+    /// <returns>A new list, which the caller owns, of the keys whose metadata permits <paramref name="use"/> and
+    /// <paramref name="algorithm"/> and that haven't expired, in the order of <paramref name="secretKeys"/>.</returns>
     // RFC 8725 §3.1: a key is used only for the use and with the algorithm its metadata declares; a key that declares
     // neither may serve any. A key verifies or decrypts only within its validity window, judged with the same clock
     // skew the token's own lifetime gets: an expired key is never tried, so a token it signed, or that was encrypted
     // to it, is refused once the key has expired, while a retired key still serves what it signed until then.
     // See ADR-1579 decision 4.
-    private IEnumerable<SecretKey> FilterKeys(
+    private List<SecretKey> FilterKeys(
         IEnumerable<SecretKey> secretKeys,
         string use,
         string algorithm,
@@ -553,18 +588,38 @@ internal sealed class DefaultJwtValidator(
     {
         var utcNow = TimeProvider.GetUtcNow();
         var now = ClockSkewBounds.GetEarliestEnd(utcNow, clockSkew);
-        return secretKeys.Where(secretKey =>
-            !secretKey.Metadata.IsExpired(now)
-            && (secretKey.Metadata.Use is null || secretKey.Metadata.Use == use)
-            && (secretKey.Metadata.Algorithm is null || secretKey.Metadata.Algorithm == algorithm)
-        );
+        List<SecretKey> filtered = secretKeys is IReadOnlyCollection<SecretKey> collection
+            ? new(collection.Count)
+            : [];
+        foreach (var secretKey in secretKeys)
+        {
+            var metadata = secretKey.Metadata;
+            if (
+                !metadata.IsExpired(now)
+                && (metadata.Use is null || metadata.Use == use)
+                && (metadata.Algorithm is null || metadata.Algorithm == algorithm)
+            )
+            {
+                filtered.Add(secretKey);
+            }
+        }
+
+        return filtered;
     }
 
+    /// <summary>
+    /// Keeps the keys whose key identifier is the <c>kid</c> the token's header names.
+    /// </summary>
+    /// <param name="header">The token's header.</param>
+    /// <param name="keys">The candidate keys.</param>
+    /// <returns>A new list of the keys whose key identifier equals the header's <c>kid</c>, compared ordinally, in the
+    /// order of <paramref name="keys"/>; or <paramref name="keys"/> itself when the header names no <c>kid</c> or no
+    /// key's identifier equals it.</returns>
     // A remote key decrypts through a billed service call, so a header that names a held key costs one call
     // (ADR-1565 decision 7).
-    private static IEnumerable<SecretKey> NarrowByKeyId(
+    private static IReadOnlyList<SecretKey> NarrowByKeyId(
         JsonElement header,
-        IEnumerable<SecretKey> keys
+        IReadOnlyList<SecretKey> keys
     )
     {
         if (
@@ -575,12 +630,17 @@ internal sealed class DefaultJwtValidator(
             return keys;
         }
 
-        var candidates = keys.ToList();
-        var named = candidates.Where(secretKey =>
-            string.Equals(secretKey.KeyId, keyId, StringComparison.Ordinal)
-        );
+        List<SecretKey>? named = null;
+        foreach (var secretKey in keys)
+        {
+            if (string.Equals(secretKey.KeyId, keyId, StringComparison.Ordinal))
+            {
+                named ??= [];
+                named.Add(secretKey);
+            }
+        }
 
-        return named.Any() ? named.ToList() : candidates;
+        return named ?? keys;
     }
 
     private async ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync(

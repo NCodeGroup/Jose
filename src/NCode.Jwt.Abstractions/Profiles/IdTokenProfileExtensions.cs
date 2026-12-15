@@ -134,9 +134,11 @@ public static class IdTokenProfileExtensions
             { Nonce.Length: 0 } => "The nonce is empty.",
             { MaxAge: { } maxAge } when maxAge < TimeSpan.Zero => "The maximum age is negative.",
             { AcceptedAcrValues.Count: 0 } => "No acr value is accepted.",
-            { AcceptedAcrValues: { } acrValues } when acrValues.Any(string.IsNullOrEmpty) =>
+            { AcceptedAcrValues: { } acrValues }
+                when TokenProfileArguments.ContainsNullOrEmpty(acrValues) =>
                 "An accepted acr value is null or empty.",
-            { TrustedAudiences: { } audiences } when audiences.Any(string.IsNullOrEmpty) =>
+            { TrustedAudiences: { } audiences }
+                when TokenProfileArguments.ContainsNullOrEmpty(audiences) =>
                 "A trusted audience is null or empty.",
             { AccessToken.Length: 0 } => "The access token is empty.",
             { RequireAccessTokenHash: true, AccessToken: null } =>

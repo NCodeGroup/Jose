@@ -91,11 +91,11 @@ internal static class DefaultValidationKeyResolver
 
             Span<byte> actualHash = stackalloc byte[sha256HashSize];
 
-            var keysWithCertificates = secretKeys
-                .OfType<AsymmetricSecretKey>()
-                .Where(key => key.HasCertificate);
-            foreach (var secretKey in keysWithCertificates)
+            foreach (var key in secretKeys)
             {
+                if (key is not AsymmetricSecretKey { HasCertificate: true } secretKey)
+                    continue;
+
                 using var certificate = secretKey.ExportCertificate();
                 Debug.Assert(certificate is not null);
 
@@ -139,10 +139,19 @@ internal static class DefaultValidationKeyResolver
         header.TryGetPropertyValue<string>(JoseClaimNames.Header.Alg, out var algorithm);
         Debug.Assert(algorithm is not null);
 
-        return secretKeys.Where(key =>
-            (key.Metadata.Use is null || key.Metadata.Use == use)
-            && (key.Metadata.Algorithm is null || key.Metadata.Algorithm == algorithm)
-        );
+        List<SecretKey> keys = new(secretKeys.Count);
+        foreach (var key in secretKeys)
+        {
+            if (
+                (key.Metadata.Use is null || key.Metadata.Use == use)
+                && (key.Metadata.Algorithm is null || key.Metadata.Algorithm == algorithm)
+            )
+            {
+                keys.Add(key);
+            }
+        }
+
+        return keys;
     }
 
     // A thumbprint is read from the token's header, so one that does not decode to exactly its digest's size refuses the

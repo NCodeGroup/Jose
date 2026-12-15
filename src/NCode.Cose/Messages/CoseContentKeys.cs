@@ -52,7 +52,7 @@ internal static class CoseContentKeys
         if (
             !value.TryGetInt64(out var identifier)
             || identifier is < int.MinValue or > int.MaxValue
-            || !permitted.Contains((int)identifier)
+            || !CoseHeaderPolicy.IsPermitted(permitted, (int)identifier)
         )
         {
             skip = CoseRecipientSkip.NotPermitted;

@@ -124,7 +124,13 @@ internal class DefaultCoseKeyConverter(
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 
-        var maps = secretKeys.Select(BuildMap).ToList();
+        List<Dictionary<CoseLabel, CoseValue>> maps = [];
+        foreach (var secretKey in secretKeys)
+        {
+            var keyMap = BuildMap(secretKey);
+            maps.Add(keyMap);
+        }
+
         var writer = new CborWriter(CborConformanceMode.Strict);
         writer.WriteStartArray(maps.Count);
         foreach (var map in maps)
@@ -166,8 +172,10 @@ internal class DefaultCoseKeyConverter(
 
         if (descriptor.RequiresAlgorithm)
         {
-            var matches = AlgorithmCatalog
-                .Algorithms.Where(binding =>
+            List<CoseAlgorithmBinding> matches = [];
+            foreach (var binding in AlgorithmCatalog.Algorithms)
+            {
+                if (
                     binding.Algorithm.Kind == CoseAlgorithmKind.Signature
                     && string.Equals(
                         binding.JoseAlgorithm.Code,
@@ -175,7 +183,9 @@ internal class DefaultCoseKeyConverter(
                         StringComparison.Ordinal
                     )
                 )
-                .ToList();
+                    matches.Add(binding);
+            }
+
             if (matches.Count != 1)
                 throw new ArgumentException(
                     "The algorithm of the key does not name exactly one registered COSE algorithm.",

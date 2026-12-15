@@ -31,6 +31,11 @@ builds it. Work bigger than one plan starts as a design document in `docs/design
   ([ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)
   decision 7), so no number names two records across the repositories. `.template/Test-AdrIndex.ps1` reads this
   repository alone and doesn't catch such a clash.
+- ADR-1654 and ADR-1655 are the one exception: each names a record here and another in NCodeGroup/Secrets. Each
+  repository keeps its own, so a bare `ADR-1654` or `ADR-1655` here, and every link here to either, names this
+  repository's record, and a mention of Secrets' cites it as `NCodeGroup/Secrets ADR-1654` or
+  `NCodeGroup/Secrets ADR-1655`. Neither is renumbered: an accepted record's text changes only in its status line,
+  and a new number would break every link to its file.
 - Add the record to the index below, in the same change.
 
 ## Statuses

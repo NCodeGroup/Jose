@@ -164,9 +164,11 @@ internal sealed class DefaultJwtValidator(
         CancellationToken cancellationToken
     )
     {
-        CheckClockSkew(parameters);
-        CheckMaximums(parameters);
-        CheckReplayLifetime(parameters);
+        var parameterFailure = CheckClockSkew(parameters.ClockSkew, parameters.Requirements)
+            ?? CheckMaximums(parameters.Requirements)
+            ?? CheckReplayLifetime(parameters.Requirements);
+        if (parameterFailure is not null)
+            throw new ArgumentException(parameterFailure, nameof(parameters));
 
         var propertyBag = parameters.PropertyBag.CreateChild();
         try
@@ -238,16 +240,21 @@ internal sealed class DefaultJwtValidator(
     // A negative skew narrows every time bound and TimeSpan.MinValue overflows them, so it is refused before the token
     // is read, as the CWT validator refuses it. See ADR-1588 and ADR-1659 decision 1.
     /// <summary>
-    /// Refuses a negative clock skew on the parameters, or on a <see cref="TokenLifetimeRequirement"/>,
-    /// <see cref="CertificateLifetimeRequirement"/> or <see cref="AuthenticationTimeRequirement"/> among their
-    /// requirements, before the token is read.
+    /// Finds a negative clock skew: the parameters' own, or that of a <see cref="TokenLifetimeRequirement"/>,
+    /// <see cref="CertificateLifetimeRequirement"/> or <see cref="AuthenticationTimeRequirement"/> among the
+    /// requirements.
     /// </summary>
-    /// <param name="parameters">The parameters whose clock skews are checked.</param>
-    /// <exception cref="ArgumentException">A clock skew is negative.</exception>
-    private static void CheckClockSkew(JwtValidationParameters parameters)
+    /// <param name="clockSkew">The clock skew of the parameters.</param>
+    /// <param name="requirements">The requirements of the validation.</param>
+    /// <returns>The reason the parameters are refused, or <see langword="null"/> when no clock skew is
+    /// negative.</returns>
+    private static string? CheckClockSkew(
+        TimeSpan clockSkew,
+        IReadOnlyCollection<IJwtValidationRequirement> requirements
+    )
     {
-        var negative = parameters.ClockSkew < TimeSpan.Zero;
-        foreach (var requirement in parameters.Requirements)
+        var negative = clockSkew < TimeSpan.Zero;
+        foreach (var requirement in requirements)
         {
             negative |= requirement switch
             {
@@ -260,55 +267,55 @@ internal sealed class DefaultJwtValidator(
             };
         }
 
-        if (negative)
-            throw new ArgumentException("The clock skew must not be negative.", nameof(parameters));
+        return negative ? "The clock skew must not be negative." : null;
     }
 
     /// <summary>
-    /// Refuses an <see cref="AuthenticationTimeRequirement"/> whose <c>MaxAge</c> is negative, and a
-    /// <see cref="TokenLifetimeRequirement"/> whose <c>MaxLifetime</c> is zero or less, among the parameters'
-    /// requirements, before the token is read: each refuses every token.
+    /// Finds an <see cref="AuthenticationTimeRequirement"/> whose <c>MaxAge</c> is negative, or a
+    /// <see cref="TokenLifetimeRequirement"/> whose <c>MaxLifetime</c> is zero or less, among the requirements: each
+    /// refuses every token.
     /// </summary>
-    /// <param name="parameters">The parameters whose requirements are checked.</param>
-    /// <exception cref="ArgumentException">A maximum age is negative, or a maximum lifetime isn't
-    /// positive.</exception>
+    /// <param name="requirements">The requirements of the validation.</param>
+    /// <returns>The reason the parameters are refused, or <see langword="null"/> when no maximum refuses every
+    /// token.</returns>
     // See ADR-1671 decision 1.
-    private static void CheckMaximums(JwtValidationParameters parameters)
+    private static string? CheckMaximums(
+        IReadOnlyCollection<IJwtValidationRequirement> requirements
+    )
     {
-        foreach (var requirement in parameters.Requirements)
+        foreach (var requirement in requirements)
         {
             if (
                 requirement is AuthenticationTimeRequirement { MaxAge: var maxAge }
                 && maxAge < TimeSpan.Zero
             )
-                throw new ArgumentException(
-                    "The maximum age must not be negative.",
-                    nameof(parameters)
-                );
+                return "The maximum age must not be negative.";
 
             if (
                 requirement is TokenLifetimeRequirement { MaxLifetime: { } maxLifetime }
                 && maxLifetime <= TimeSpan.Zero
             )
-                throw new ArgumentException(
-                    "The maximum lifetime must be positive.",
-                    nameof(parameters)
-                );
+                return "The maximum lifetime must be positive.";
         }
+
+        return null;
     }
 
     // Without exp a replay entry has no end. See ADR-1629 decision 8.
     /// <summary>
-    /// Refuses parameters that check replay without a <see cref="TokenLifetimeRequirement"/> that requires <c>exp</c>,
-    /// through <c>RequireExpirationTime</c> or <c>MaxLifetime</c>, before the token is read.
+    /// Finds a replay check without a <see cref="TokenLifetimeRequirement"/> that requires <c>exp</c>, through
+    /// <c>RequireExpirationTime</c> or <c>MaxLifetime</c>, among the requirements.
     /// </summary>
-    /// <param name="parameters">The parameters whose requirements are checked.</param>
-    /// <exception cref="ArgumentException">The parameters check replay without requiring <c>exp</c>.</exception>
-    private static void CheckReplayLifetime(JwtValidationParameters parameters)
+    /// <param name="requirements">The requirements of the validation.</param>
+    /// <returns>The reason the parameters are refused, or <see langword="null"/> when they check no replay or require
+    /// <c>exp</c>.</returns>
+    private static string? CheckReplayLifetime(
+        IReadOnlyCollection<IJwtValidationRequirement> requirements
+    )
     {
         var checksReplay = false;
         var requiresExpiration = false;
-        foreach (var requirement in parameters.Requirements)
+        foreach (var requirement in requirements)
         {
             checksReplay |= requirement is TokenReplayRequirement;
             requiresExpiration |=
@@ -317,11 +324,9 @@ internal sealed class DefaultJwtValidator(
                         or TokenLifetimeRequirement { MaxLifetime: not null };
         }
 
-        if (checksReplay && !requiresExpiration)
-            throw new ArgumentException(
-                "A token replay requirement needs a token lifetime requirement that requires 'exp'.",
-                nameof(parameters)
-            );
+        return checksReplay && !requiresExpiration
+            ? "A token replay requirement needs a token lifetime requirement that requires 'exp'."
+            : null;
     }
 
     // The status handler runs after every other handler but the replay handler, so a token another check refuses

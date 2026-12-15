@@ -819,6 +819,41 @@ public class JoseSerializerJsonTests : BaseTests
         Assert.NotEqual(firstEncryptedKey, secondEncryptedKey);
     }
 
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public async Task EncodeJwe_WhenTwoHeadersShareAName_ThrowsJoseException(
+        bool inProtected,
+        bool inShared,
+        bool inRecipient
+    )
+    {
+        var header = new Dictionary<string, object> { ["foo"] = "bar" };
+        var recipient = new JoseRecipientOptions(AesKwRecipient("aes-1").KeyManagementCredentials)
+        {
+            Headers = inRecipient ? header : null,
+        };
+        var options = new JoseEncryptionOptions(
+            GetAuthenticatedEncryptionAlgorithm(AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm)
+        )
+        {
+            Format = JoseSerializationFormat.General,
+            ProtectedHeaders = inProtected ? header : null,
+            SharedUnprotectedHeaders = inShared ? header : null,
+            Recipients = [recipient],
+        };
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.CreateEncoder(options).EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The 'foo' header parameter is in more than one header of the JOSE JSON serialization, whose headers must not share a name.",
+            exception.Message
+        );
+    }
+
     [Fact]
     public async Task EncodeJwe_WithSharedUnprotectedHeaderAndAad_RoundTrips()
     {

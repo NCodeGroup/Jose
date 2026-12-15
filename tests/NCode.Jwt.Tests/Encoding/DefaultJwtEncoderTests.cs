@@ -174,31 +174,34 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
         var algorithms = ServiceProvider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+        if (
+            !algorithms.TryGetSignatureAlgorithm(
+                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                out var es256
+            )
+        )
             throw new InvalidOperationException("ES256 is not registered.");
         var parameters = new JwtEncodingParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, es256),
             IncludeCertificateChain = true,
         };
+        var expected = X509ChainTestCertificates.ToX5c(
+            certificates.Leaf,
+            certificates.Intermediate,
+            certificates.Root
+        );
 
         var header = await EncodeHeaderAsync(parameters, CancellationToken.None);
 
         string[] chain =
         [
             .. header
-                .GetProperty("x5c")
+                .GetProperty(JoseClaimNames.Header.X5c)
                 .EnumerateArray()
                 .Select(x => x.GetString() ?? string.Empty),
         ];
-        Assert.Equal(
-            X509ChainTestCertificates.ToX5c(
-                certificates.Leaf,
-                certificates.Intermediate,
-                certificates.Root
-            ),
-            chain
-        );
+        Assert.Equal(expected, chain);
     }
 
     [Fact]
@@ -208,7 +211,7 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
 
         var header = await EncodeHeaderAsync(parameters, CancellationToken.None);
 
-        Assert.False(header.TryGetProperty("x5c", out _));
+        Assert.False(header.TryGetProperty(JoseClaimNames.Header.X5c, out _));
     }
 
     [Fact]
@@ -225,6 +228,43 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
         );
 
         Assert.Equal("parameters", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenTheCertificateChainIsIncludedWithoutSigningCredentials_Throws()
+    {
+        var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var keyBytes = RandomNumberGenerator.GetBytes(32);
+        var encryptionKey = factory.CreateSymmetric(new KeyMetadata { KeyId = "enc" }, keyBytes);
+        var algorithms = ServiceProvider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        if (
+            !algorithms.TryGetKeyManagementAlgorithm(
+                AlgorithmCodes.KeyManagement.Direct,
+                out var direct
+            )
+        )
+            throw new InvalidOperationException("dir is not registered.");
+        if (
+            !algorithms.TryGetAuthenticatedEncryptionAlgorithm(
+                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
+                out var a256Gcm
+            )
+        )
+            throw new InvalidOperationException("A256GCM is not registered.");
+        var parameters = new JwtEncodingParameters
+        {
+            EncryptionCredentials = new JoseEncryptionCredentials(encryptionKey, direct, a256Gcm),
+            IncludeCertificateChain = true,
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await Encoder.EncodeAsync(parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.Contains("certificate chain", exception.Message, StringComparison.Ordinal);
     }
 
     #endregion

@@ -124,7 +124,10 @@ internal class DefaultCoseKeyConverter(
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 
-        List<Dictionary<CoseLabel, CoseValue>> maps = [];
+        var capacity = secretKeys is IReadOnlyCollection<SecretKey> collection
+            ? collection.Count
+            : 0;
+        var maps = new List<Dictionary<CoseLabel, CoseValue>>(capacity);
         foreach (var secretKey in secretKeys)
         {
             var keyMap = BuildMap(secretKey);
@@ -172,7 +175,8 @@ internal class DefaultCoseKeyConverter(
 
         if (descriptor.RequiresAlgorithm)
         {
-            List<CoseAlgorithmBinding> matches = [];
+            CoseAlgorithmBinding? match = null;
+            var matchCount = 0;
             foreach (var binding in AlgorithmCatalog.Algorithms)
             {
                 if (
@@ -183,18 +187,19 @@ internal class DefaultCoseKeyConverter(
                         StringComparison.Ordinal
                     )
                 )
-                    matches.Add(binding);
+                {
+                    match = binding;
+                    matchCount++;
+                }
             }
 
-            if (matches.Count != 1)
+            if (match is null || matchCount != 1)
                 throw new ArgumentException(
                     "The algorithm of the key does not name exactly one registered COSE algorithm.",
                     nameof(secretKey)
                 );
 
-            map[CoseKeyParameterLabels.Algorithm] = CoseValue.FromInt64(
-                matches[0].Algorithm.Identifier
-            );
+            map[CoseKeyParameterLabels.Algorithm] = CoseValue.FromInt64(match.Algorithm.Identifier);
         }
 
         foreach (var parameter in descriptor.Parameters)

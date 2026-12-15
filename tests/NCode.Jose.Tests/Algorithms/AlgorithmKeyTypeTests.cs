@@ -194,6 +194,14 @@ public class AlgorithmKeyTypeTests : BaseTests
         Assert.Empty(keyType.GetCurves(521));
     }
 
+    [Fact]
+    public void GetCurves_WhenNoCurveHasTheSize_ReturnsTheSharedEmptyList()
+    {
+        var keyType = CreateNistKeyType();
+
+        Assert.Same(Array.Empty<AlgorithmCurve>(), keyType.GetCurves(521));
+    }
+
     #endregion
 
     #region TryGetCurve Tests

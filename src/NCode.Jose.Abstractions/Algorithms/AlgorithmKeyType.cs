@@ -190,14 +190,17 @@ public sealed class AlgorithmKeyType
     /// <returns>The curves whose keys have the size, or an empty list when none does.</returns>
     public IReadOnlyList<AlgorithmCurve> GetCurves(int keySizeBits)
     {
-        List<AlgorithmCurve> curves = [];
+        List<AlgorithmCurve>? curves = null;
         foreach (var candidate in Curves)
         {
             if (candidate.KeySizeBits == keySizeBits)
+            {
+                curves ??= new List<AlgorithmCurve>(Curves.Count);
                 curves.Add(candidate);
+            }
         }
 
-        return curves;
+        return curves ?? (IReadOnlyList<AlgorithmCurve>)[];
     }
 
     /// <summary>

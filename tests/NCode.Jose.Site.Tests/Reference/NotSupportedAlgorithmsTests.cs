@@ -14,18 +14,28 @@ public class NotSupportedAlgorithmsTests
             CancellationToken.None
         );
         var all = eachPackage[^1];
-        var known = RegisteredAlgorithms
-            .GetKnownCoseAlgorithms()
-            .Select(x => x.Identifier)
-            .ToHashSet();
+        var registered = all.CoseBindings.Select(x => x.Algorithm.Identifier).ToHashSet();
 
         Assert.All(NotSupportedAlgorithms.Entries, entry =>
         {
             Assert.Null(
                 entry.JoseCode is { } code ? all.Find(entry.JoseType, code) : null
             );
-            Assert.DoesNotContain(entry.CoseIdentifiers, known.Contains);
+            Assert.DoesNotContain(entry.CoseIdentifiers, registered.Contains);
         });
+    }
+
+    [Fact]
+    public void Entries_WhenComparedWithTheCoseDescriptors_NameNoneOfThem()
+    {
+        var known = RegisteredAlgorithms
+            .GetKnownCoseAlgorithms()
+            .Select(x => x.Identifier)
+            .ToHashSet();
+
+        Assert.All(NotSupportedAlgorithms.Entries, entry =>
+            Assert.DoesNotContain(entry.CoseIdentifiers, known.Contains)
+        );
     }
 
     #endregion

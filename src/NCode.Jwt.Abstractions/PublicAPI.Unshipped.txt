@@ -220,7 +220,7 @@ NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation
 NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
-NCode.Jwt.Profiles.SecurityEventTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
+override NCode.Jwt.Profiles.SecurityEventTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Events.get -> System.Collections.Frozen.FrozenDictionary<string!, System.Collections.Frozen.FrozenDictionary<string!, object!>!>!

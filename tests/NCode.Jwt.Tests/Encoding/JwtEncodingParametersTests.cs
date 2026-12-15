@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Claims;
 using NCode.Jwt.Encoding;
 
 namespace NCode.Jwt.Tests.Encoding;
@@ -23,6 +24,59 @@ public sealed class JwtEncodingParametersTests
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
         Assert.Equal("given_name", Assert.Single(parameters.ExtraPayloadClaims).Key);
+    }
+
+    [Fact]
+    public void ExtraPayloadClaims_WhenSet_KeepsTheCallersOrder()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["zeta"] = 1,
+            ["alpha"] = 2,
+            ["mid"] = 3,
+        };
+        var parameters = new JwtEncodingParameters { ExtraPayloadClaims = claims };
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal(["zeta", "alpha", "mid"], parameters.ExtraPayloadClaims.Keys);
+    }
+
+    #endregion
+
+    #region HeaderClaims Property Tests
+
+    [Fact]
+    public void HeaderClaims_WhenTheCallersDictionaryChanges_KeepTheClaimsTheyWereGiven()
+    {
+        var claims = new Dictionary<string, object>(StringComparer.Ordinal) { ["x5t#S256"] = "x" };
+        var parameters = new JwtEncodingParameters
+        {
+            ExtraSignatureHeaderClaims = claims,
+            ExtraEncryptionHeaderClaims = claims,
+        };
+
+        claims["late"] = "y";
+
+        Assert.NotNull(parameters.ExtraSignatureHeaderClaims);
+        Assert.Equal("x5t#S256", Assert.Single(parameters.ExtraSignatureHeaderClaims).Key);
+        Assert.NotNull(parameters.ExtraEncryptionHeaderClaims);
+        Assert.Equal("x5t#S256", Assert.Single(parameters.ExtraEncryptionHeaderClaims).Key);
+    }
+
+    #endregion
+
+    #region SubjectClaims Property Tests
+
+    [Fact]
+    public void SubjectClaims_WhenTheCallersListChanges_KeepsTheClaimsItWasGiven()
+    {
+        List<Claim> claims = [new("sub", "alice")];
+        var parameters = new JwtEncodingParameters { SubjectClaims = claims };
+
+        claims.Add(new Claim("name", "Alice"));
+
+        Assert.NotNull(parameters.SubjectClaims);
+        Assert.Equal("sub", Assert.Single(parameters.SubjectClaims).Type);
     }
 
     #endregion

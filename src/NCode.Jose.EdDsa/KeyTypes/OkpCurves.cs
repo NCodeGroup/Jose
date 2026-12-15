@@ -75,8 +75,19 @@ internal static class OkpCurves
         [NotNullWhen(true)] out EdwardsOkpCurve? curve
     )
     {
-        curve = All.OfType<EdwardsOkpCurve>()
-            .FirstOrDefault(candidate => candidate.KeySizeBits == keySizeBits);
-        return curve is not null;
+        foreach (var candidate in All)
+        {
+            if (
+                candidate is EdwardsOkpCurve signingCurve
+                && signingCurve.KeySizeBits == keySizeBits
+            )
+            {
+                curve = signingCurve;
+                return true;
+            }
+        }
+
+        curve = null;
+        return false;
     }
 }

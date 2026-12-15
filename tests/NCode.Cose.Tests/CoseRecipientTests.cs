@@ -26,11 +26,11 @@ public class CoseRecipientTests
     /// </summary>
     /// <param name="host">The test host that owns the key factory.</param>
     /// <returns>The credentials.</returns>
-    private static CoseCredentials Credentials(CoseTestHost host) =>
-        new(
-            CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey),
-            CoseAlgorithms.Direct
-        );
+    private static CoseCredentials Credentials(CoseTestHost host)
+    {
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        return new CoseCredentials(key, CoseAlgorithms.Direct);
+    }
 
     #region UnprotectedHeaders Property Tests
 

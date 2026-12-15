@@ -25,16 +25,16 @@ public class CoseSignerTests
     /// </summary>
     /// <param name="host">The test host that owns the key factory.</param>
     /// <returns>The credentials.</returns>
-    private static CoseCredentials Credentials(CoseTestHost host) =>
-        new(
-            CoseTestKeys.CreateEcP256(
-                host.KeyFactory,
-                CoseTestKeys.EcP256X,
-                CoseTestKeys.EcP256Y,
-                CoseTestKeys.EcP256D
-            ),
-            CoseAlgorithms.Es256
+    private static CoseCredentials Credentials(CoseTestHost host)
+    {
+        var key = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y,
+            CoseTestKeys.EcP256D
         );
+        return new CoseCredentials(key, CoseAlgorithms.Es256);
+    }
 
     /// <summary>
     /// Creates a header dictionary that holds one private header.

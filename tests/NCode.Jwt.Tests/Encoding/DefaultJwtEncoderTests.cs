@@ -10,6 +10,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
 using NCode.Jwt.Encoding;
+using NCode.Jwt.Tests.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -95,6 +96,25 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
         return JsonElement.Parse(payloadBytes);
     }
 
+    /// <summary>
+    /// Encodes a token with the given parameters and reads its JOSE header.
+    /// </summary>
+    /// <param name="parameters">The encoding parameters.</param>
+    /// <param name="cancellationToken">A token that cancels the encoding.</param>
+    /// <returns>The header of the token.</returns>
+    private async ValueTask<JsonElement> EncodeHeaderAsync(
+        JwtEncodingParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var token = await Encoder.EncodeAsync(parameters, cancellationToken);
+        var headerBytes = BinaryTextEncoding.DecodeToArray(
+            token.Split('.')[0],
+            BinaryTextFormat.Base64UrlStrict
+        );
+        return JsonElement.Parse(headerBytes);
+    }
+
     #region StatusListReference Tests
 
     [Fact]
@@ -139,6 +159,72 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
         var payload = await EncodePayloadAsync(parameters, CancellationToken.None);
 
         Assert.False(payload.TryGetProperty("status", out _));
+    }
+
+    #endregion
+
+    #region IncludeCertificateChain Tests
+
+    [Fact]
+    public async Task EncodeAsync_WhenTheCertificateChainIsIncluded_WritesX5cLeafIntermediateRoot()
+    {
+        using var certificates = new X509ChainTestCertificates();
+        var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
+        var signingKey = certificates.CreateSigningKey(factory, certificates.Leaf);
+        var algorithms = ServiceProvider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+            throw new InvalidOperationException("ES256 is not registered.");
+        var parameters = new JwtEncodingParameters
+        {
+            SigningCredentials = new JoseSigningCredentials(signingKey, es256),
+            IncludeCertificateChain = true,
+        };
+
+        var header = await EncodeHeaderAsync(parameters, CancellationToken.None);
+
+        string[] chain =
+        [
+            .. header
+                .GetProperty("x5c")
+                .EnumerateArray()
+                .Select(x => x.GetString() ?? string.Empty),
+        ];
+        Assert.Equal(
+            X509ChainTestCertificates.ToX5c(
+                certificates.Leaf,
+                certificates.Intermediate,
+                certificates.Root
+            ),
+            chain
+        );
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenTheCertificateChainIsNotIncluded_WritesNoX5c()
+    {
+        var parameters = new JwtEncodingParameters { SigningCredentials = SigningCredentials };
+
+        var header = await EncodeHeaderAsync(parameters, CancellationToken.None);
+
+        Assert.False(header.TryGetProperty("x5c", out _));
+    }
+
+    [Fact]
+    public async Task EncodeAsync_WhenTheCertificateChainIsIncludedAndTheKeyHasNoCertificate_Throws()
+    {
+        var parameters = new JwtEncodingParameters
+        {
+            SigningCredentials = SigningCredentials,
+            IncludeCertificateChain = true,
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await Encoder.EncodeAsync(parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

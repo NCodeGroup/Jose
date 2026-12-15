@@ -204,11 +204,11 @@ internal class DefaultSdJwtIssuer(
         );
         walk.ProcessObject(claims, RootPath);
 
-        if (disclosablePaths.Count > 0)
+        // The walk removes each path it discloses, so a path that is left names no claim.
+        foreach (var unmatchedPath in disclosablePaths)
         {
-            var firstPath = disclosablePaths.First();
             throw new ArgumentException(
-                $"The disclosable path '{firstPath}' names no claim.",
+                $"The disclosable path '{unmatchedPath}' names no claim.",
                 nameof(options)
             );
         }

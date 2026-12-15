@@ -671,6 +671,78 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.Equal(JwtValidationFailureCodes.InvalidClaim, result.FailureCode);
     }
 
+    /// <summary>
+    /// A requirement the key resolver adds during a validation, which the validator's checks would refuse, isn't
+    /// applied to that validation: the validator checks and applies only the requirements it read when it started.
+    /// </summary>
+    [Fact]
+    public async Task ValidateAsync_WhenTheKeyResolverAddsARequirement_AppliesOnlyTheRequirementsItChecked()
+    {
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+        var added = new TokenLifetimeRequirement(true, TimeSpan.Zero)
+        {
+            MaxLifetime = TimeSpan.Zero,
+        };
+        JwtValidationParameters? parameters = null;
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+            {
+                parameters = x;
+                x.ResolveValidationKeysAsync = (_, _, _, _) =>
+                {
+                    x.Requirements.Add(added);
+                    return ValueTask.FromResult<IEnumerable<SecretKey>>([SigningKey]);
+                };
+            },
+            CancellationToken.None
+        );
+
+        // A maximum lifetime of zero refuses every token, so a valid result while the parameters hold the added
+        // requirement shows it reached neither the checks nor the handlers.
+        Assert.NotNull(parameters);
+        Assert.Same(added, Assert.Single(parameters.Requirements));
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    /// <summary>
+    /// A clock skew the key resolver sets during a validation isn't applied to that validation: the validator filters
+    /// the keys with the clock skew it read when it started.
+    /// </summary>
+    [Fact]
+    public async Task ValidateAsync_WhenTheKeyResolverSetsANegativeClockSkew_FiltersTheKeysWithTheSkewItChecked()
+    {
+        var justExpiredKey = CreateRsaKey(
+            ClientRsa,
+            new KeyMetadata { KeyId = "client-just-expired", ExpiresWhen = UtcNow.AddMinutes(-1) }
+        );
+        var token = await EncodeTokenAsync(
+            CreateSigningCredentials(SigningKey),
+            encryptionCredentials: null,
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+                x.ResolveValidationKeysAsync = (_, _, _, _) =>
+                {
+                    x.ClockSkew = TimeSpan.FromMinutes(-10);
+                    return ValueTask.FromResult<IEnumerable<SecretKey>>([justExpiredKey]);
+                },
+            CancellationToken.None
+        );
+
+        // The key expired a minute ago, so the default skew of five minutes, which the validator checked, keeps it,
+        // while the skew set during the validation would drop it.
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
     [Fact]
     public async Task ValidateAsync_WhenUnsecuredJws_Fails()
     {

@@ -17,12 +17,13 @@ public class PlatformFeaturesTests
         var table = PlatformFeatures.CreateTable(eachPackage[^1]);
 
         Assert.Contains(
-            "| ML-DSA | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`; COSE `-48`, `-49`, `-50` |",
+            "| ML-DSA | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`<br />"
+                + "COSE `-48`, `-49`, `-50` |",
             table,
             StringComparison.Ordinal
         );
         Assert.Contains(
-            "| secp256k1 | `ES256K`; COSE `-47` |",
+            "| secp256k1 | `ES256K`<br />COSE `-47` |",
             table,
             StringComparison.Ordinal
         );

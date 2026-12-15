@@ -34,8 +34,8 @@ internal static class PlatformFeatures
     ];
 
     /// <summary>
-    /// Writes the table of the platform features, each with the JOSE and COSE algorithms
-    /// that need it.
+    /// Writes the table of the platform features, each with the JOSE algorithms that need
+    /// it and, on a line of its own, the COSE algorithms.
     /// </summary>
     /// <param name="all">The algorithms every package registers.</param>
     /// <returns>The table's Markdown.</returns>
@@ -55,7 +55,7 @@ internal static class PlatformFeatures
                 .ThenBy(x => x.Name, StringComparer.Ordinal)
                 .Select(x => $"`{x.Identifier}`");
             var joseCodes = string.Join(", ", jose.Select(x => $"`{x.Code}`"));
-            var algorithms = $"{joseCodes}; COSE {string.Join(", ", cose)}";
+            var algorithms = $"{joseCodes}<br />COSE {string.Join(", ", cose)}";
             return new[] { feature.Name, algorithms, feature.AvailableOn };
         });
         return MarkdownTable.Write(["Feature", "Algorithms", "Available on"], rows);

@@ -56,10 +56,10 @@ The `alg` of a JWE, which says how its recipient gets the content key. [Encrypt 
 | `RSA-OAEP-256` | [RFC 7518 §4.3](https://www.rfc-editor.org/rfc/rfc7518#section-4.3) | NCode.Jose | `RSA`, 2048 to 16384 bits |
 | `RSA-OAEP-384` | [W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/) | NCode.Jose | `RSA`, 2048 to 16384 bits |
 | `RSA-OAEP-512` | [W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/) | NCode.Jose | `RSA`, 2048 to 16384 bits |
-| `ECDH-ES` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`, `P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
-| `ECDH-ES+A128KW` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`, `P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
-| `ECDH-ES+A192KW` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`, `P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
-| `ECDH-ES+A256KW` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`, `P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
+| `ECDH-ES` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`,<br />`P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
+| `ECDH-ES+A128KW` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`,<br />`P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
+| `ECDH-ES+A192KW` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`,<br />`P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
+| `ECDH-ES+A256KW` | [RFC 7518 §4.6](https://www.rfc-editor.org/rfc/rfc7518#section-4.6), [RFC 8037 §3.2](https://www.rfc-editor.org/rfc/rfc8037#section-3.2) | NCode.Jose | `EC` on `P-256`,<br />`P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />with NCode.Jose.EdDsa |
 | `PBES2-HS256+A128KW` | [RFC 7518 §4.8](https://www.rfc-editor.org/rfc/rfc7518#section-4.8) | NCode.Jose | `oct`, 8 bits or more |
 | `PBES2-HS384+A192KW` | [RFC 7518 §4.8](https://www.rfc-editor.org/rfc/rfc7518#section-4.8) | NCode.Jose | `oct`, 8 bits or more |
 | `PBES2-HS512+A256KW` | [RFC 7518 §4.8](https://www.rfc-editor.org/rfc/rfc7518#section-4.8) | NCode.Jose | `oct`, 8 bits or more |
@@ -172,8 +172,8 @@ A package registers an algorithm that needs a platform feature only where the pl
 
 | Feature | Algorithms | Available on |
 | --- | --- | --- |
-| ML-DSA | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`; COSE `-48`, `-49`, `-50` | Where .NET's `MLDsa.IsSupported` is true: OpenSSL 3.5 or later, or a recent Windows 11 |
-| secp256k1 | `ES256K`; COSE `-47` | Where the platform's ECDSA supports the curve: OpenSSL on Linux and CNG on Windows, but not macOS |
+| ML-DSA | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`<br />COSE `-48`, `-49`, `-50` | Where .NET's `MLDsa.IsSupported` is true: OpenSSL 3.5 or later, or a recent Windows 11 |
+| secp256k1 | `ES256K`<br />COSE `-47` | Where the platform's ECDSA supports the curve: OpenSSL on Linux and CNG on Windows, but not macOS |
 
 {/* end-generated */}
 

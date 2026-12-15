@@ -41,8 +41,8 @@ public class AlgorithmCellsTests
         var key = AlgorithmCells.KeyOf(eachPackage, ecdhEs);
 
         Assert.Equal(
-            "`EC` on `P-256`, `P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,<br />"
-                + "with NCode.Jose.EdDsa",
+            "`EC` on `P-256`,<br />`P-384` or `P-521`<br />`OKP` on `X25519` or `X448`,"
+                + "<br />with NCode.Jose.EdDsa",
             key
         );
     }
@@ -97,7 +97,7 @@ public class AlgorithmCellsTests
 
         var text = AlgorithmCells.FormatKeyType(keyType);
 
-        Assert.Equal("`EC` on `P-256`, `P-384` or `P-521`", text);
+        Assert.Equal("`EC` on `P-256`,<br />`P-384` or `P-521`", text);
     }
 
     [Fact]

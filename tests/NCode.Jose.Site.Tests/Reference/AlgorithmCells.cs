@@ -115,12 +115,14 @@ internal static class AlgorithmCells
     }
 
     /// <summary>
-    /// Joins items as a sentence does: <c>a</c>, <c>a or b</c>, <c>a, b or c</c>.
+    /// Joins items as a sentence does, with a line break after each comma so that a long list
+    /// takes a line for each of its items but the last two: <c>a</c>, <c>a or b</c>,
+    /// <c>a,&lt;br /&gt;b or c</c>.
     /// </summary>
     /// <param name="items">The items.</param>
     /// <returns>The joined text.</returns>
     private static string JoinWithOr(string[] items) =>
         items.Length == 1
             ? items[0]
-            : string.Join(", ", items[..^1]) + " or " + items[^1];
+            : string.Join(",<br />", items[..^1]) + " or " + items[^1];
 }

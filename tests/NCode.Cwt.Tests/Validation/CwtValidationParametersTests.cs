@@ -15,6 +15,8 @@ public class CwtValidationParametersTests
 {
     private const string Issuer = "coap://as.example.com";
     private const int Es256 = CoseAlgorithmIdentifiers.Es256;
+    private const string Audience = "coap://light.example.com";
+    private const int PrivateHeaderLabel = -65537;
 
     #region ValidAlgorithms Property Tests
 
@@ -108,7 +110,89 @@ public class CwtValidationParametersTests
 
     #endregion
 
+    #region ValidAudiences Property Tests
+
+    [Fact]
+    public void ValidAudiences_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            ValidAudiences = [Audience],
+        };
+
+        Assert.IsType<ImmutableArray<string>>(parameters.ValidAudiences);
+    }
+
+    #endregion
+
+    #region DecryptionKeys Property Tests
+
+    [Fact]
+    public async Task DecryptionKeys_WhenSet_HoldsAnImmutableArray()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            DecryptionKeys = [host.Aes()],
+        };
+
+        Assert.IsType<ImmutableArray<SecretKey>>(parameters.DecryptionKeys);
+    }
+
+    #endregion
+
+    #region ValidContentEncryptionAlgorithms Property Tests
+
+    [Fact]
+    public void ValidContentEncryptionAlgorithms_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+        };
+
+        Assert.IsType<ImmutableArray<int>>(parameters.ValidContentEncryptionAlgorithms);
+    }
+
+    #endregion
+
+    #region ValidKeyDistributionAlgorithms Property Tests
+
+    [Fact]
+    public void ValidKeyDistributionAlgorithms_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.A128Kw],
+        };
+
+        Assert.IsType<ImmutableArray<int>>(parameters.ValidKeyDistributionAlgorithms);
+    }
+
+    #endregion
+
     #region RequiredClaims Property Tests
+
+    [Fact]
+    public void RequiredClaims_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            RequiredClaims = [CwtClaimKeys.Subject],
+        };
+
+        Assert.IsType<ImmutableArray<CoseLabel>>(parameters.RequiredClaims);
+    }
 
     [Fact]
     public void RequiredClaims_WhenTheCallersListChanges_KeepsTheListItWasGiven()
@@ -124,6 +208,23 @@ public class CwtValidationParametersTests
         claims.Clear();
 
         Assert.Equal(new CoseLabel(CwtClaimKeys.Subject), Assert.Single(parameters.RequiredClaims));
+    }
+
+    #endregion
+
+    #region UnderstoodCriticalHeaders Property Tests
+
+    [Fact]
+    public void UnderstoodCriticalHeaders_WhenSet_HoldsAnImmutableArray()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            UnderstoodCriticalHeaders = [new CoseLabel(PrivateHeaderLabel)],
+        };
+
+        Assert.IsType<ImmutableArray<CoseLabel>>(parameters.UnderstoodCriticalHeaders);
     }
 
     #endregion

@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Immutable;
+using NCode.Jwt.Tests.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
 
@@ -26,37 +26,86 @@ public sealed class JwtValidationParametersTests
 
     #endregion
 
-    #region EncryptionAlgorithms Property Tests
+    #region ValidKeyManagementAlgorithms Property Tests
 
     [Fact]
-    public void EncryptionAlgorithms_WhenTheCallersListChanges_KeepTheListItWasGiven()
+    public void ValidKeyManagementAlgorithms_WhenTheCallersListChanges_KeepsTheListItWasGiven()
     {
         List<string> algorithms = ["A256KW"];
-        var parameters = new JwtValidationParameters
-        {
-            ValidKeyManagementAlgorithms = algorithms,
-            ValidContentEncryptionAlgorithms = algorithms,
-            ValidCompressionAlgorithms = algorithms,
-        };
+        var parameters = new JwtValidationParameters { ValidKeyManagementAlgorithms = algorithms };
 
         algorithms.Add("dir");
 
         Assert.Equal(["A256KW"], parameters.ValidKeyManagementAlgorithms);
-        Assert.Equal(["A256KW"], parameters.ValidContentEncryptionAlgorithms);
-        Assert.Equal(["A256KW"], parameters.ValidCompressionAlgorithms);
     }
 
     #endregion
 
-    #region Keys Property Tests
+    #region ValidContentEncryptionAlgorithms Property Tests
 
     [Fact]
-    public void Keys_WhenSet_HoldImmutableArrays()
+    public void ValidContentEncryptionAlgorithms_WhenTheCallersListChanges_KeepsTheListItWasGiven()
     {
-        var parameters = new JwtValidationParameters { ValidationKeys = [], DecryptionKeys = [] };
+        List<string> algorithms = ["A256GCM"];
+        var parameters = new JwtValidationParameters
+        {
+            ValidContentEncryptionAlgorithms = algorithms,
+        };
 
-        Assert.IsType<ImmutableArray<SecretKey>>(parameters.ValidationKeys);
-        Assert.IsType<ImmutableArray<SecretKey>>(parameters.DecryptionKeys);
+        algorithms.Add("A128GCM");
+
+        Assert.Equal(["A256GCM"], parameters.ValidContentEncryptionAlgorithms);
+    }
+
+    #endregion
+
+    #region ValidCompressionAlgorithms Property Tests
+
+    [Fact]
+    public void ValidCompressionAlgorithms_WhenTheCallersListChanges_KeepsTheListItWasGiven()
+    {
+        List<string> algorithms = ["DEF"];
+        var parameters = new JwtValidationParameters { ValidCompressionAlgorithms = algorithms };
+
+        algorithms.Add("other");
+
+        Assert.Equal(["DEF"], parameters.ValidCompressionAlgorithms);
+    }
+
+    #endregion
+
+    #region ValidationKeys Property Tests
+
+    [Fact]
+    public async Task ValidationKeys_WhenTheCallersListChanges_KeepsTheKeysItWasGiven()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        List<SecretKey> keys = [key];
+        var parameters = new JwtValidationParameters { ValidationKeys = keys };
+
+        keys.Add(ProfileTestKeys.CreateEncryptionKey(provider));
+
+        Assert.NotNull(parameters.ValidationKeys);
+        Assert.Same(key, Assert.Single(parameters.ValidationKeys));
+    }
+
+    #endregion
+
+    #region DecryptionKeys Property Tests
+
+    [Fact]
+    public async Task DecryptionKeys_WhenTheCallersListChanges_KeepsTheKeysItWasGiven()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = ProfileTestKeys.CreateEncryptionKey(provider);
+        List<SecretKey> keys = [key];
+        var parameters = new JwtValidationParameters { DecryptionKeys = keys };
+
+        keys.Add(ProfileTestKeys.CreateSigningKey(provider));
+
+        Assert.NotNull(parameters.DecryptionKeys);
+        Assert.Same(key, Assert.Single(parameters.DecryptionKeys));
     }
 
     #endregion

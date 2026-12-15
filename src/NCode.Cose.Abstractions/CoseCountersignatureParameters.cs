@@ -13,7 +13,7 @@ namespace NCode.Cose;
 /// Each collection is copied when it is set and refuses <see langword="null"/>, so a change the caller makes to its own
 /// collection afterwards changes nothing the serializer checks or applies.
 /// </summary>
-// See ADR-1655, ADR-1680 decision 6 and ADR-1682.
+// See ADR-1655, ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseCountersignatureParameters
 {

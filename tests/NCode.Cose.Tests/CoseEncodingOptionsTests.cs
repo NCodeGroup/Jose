@@ -6,7 +6,7 @@ using System.Collections.Immutable;
 namespace NCode.Cose.Tests;
 
 // The options copy each header bucket when it is set, so a change to the caller's dictionary afterwards changes
-// nothing the serializer checks or writes, and refuse a null one (ADR-1680 decision 6 and ADR-1682).
+// nothing the serializer checks or writes, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CoseEncodingOptionsTests
 {
     private const int PrivateHeaderLabel = -65537;

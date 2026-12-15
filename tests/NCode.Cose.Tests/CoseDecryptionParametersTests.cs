@@ -8,7 +8,7 @@ using NCode.Secrets.Keys;
 namespace NCode.Cose.Tests;
 
 // The parameters copy each collection when it is set, so a change to the caller's collection afterwards changes
-// nothing the serializer checks or applies, and refuse a null one (ADR-1680 decision 6 and ADR-1682).
+// nothing the serializer checks or applies, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CoseDecryptionParametersTests
 {
     private const int A128Gcm = CoseAlgorithmIdentifiers.A128Gcm;

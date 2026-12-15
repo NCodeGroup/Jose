@@ -109,7 +109,7 @@ public static class X509AnchoredChain
         }
 
         // The build uses the copy the rule checked, so a change the caller makes to its policy meanwhile changes
-        // nothing the build trusts. See ADR-1682.
+        // nothing the build trusts. See ADR-1683.
         var checkedPolicy = policy.Clone();
         ThrowIfUnsafe(checkedPolicy, nameof(policy));
 

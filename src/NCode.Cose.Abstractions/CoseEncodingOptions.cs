@@ -13,7 +13,7 @@ namespace NCode.Cose;
 /// <see langword="null"/>, so a change the caller makes to its own dictionary afterwards changes nothing the serializer
 /// checks or writes.
 /// </summary>
-// See ADR-1680 decision 6 and ADR-1682.
+// See ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseEncodingOptions
 {

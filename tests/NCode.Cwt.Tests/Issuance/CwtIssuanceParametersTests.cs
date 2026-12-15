@@ -9,7 +9,7 @@ using NCode.Cwt.Issuance;
 namespace NCode.Cwt.Tests.Issuance;
 
 // The parameters copy each collection when it is set, so a change to the caller's collection afterwards changes
-// nothing the issuer checks or writes, and refuse a null one (ADR-1680 decision 6 and ADR-1682).
+// nothing the issuer checks or writes, and refuse a null one (ADR-1680 decision 6 and ADR-1683).
 public class CwtIssuanceParametersTests
 {
     private const string Audience = "coap://light.example.com";

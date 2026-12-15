@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Marcin Polewski
+// SPDX-License-Identifier: MIT
+
 // Checks that every commit in an outside contributor's pull request carries a Signed-off-by: line naming its author,
 // which certifies the Developer Certificate of Origin (the template's ADR-0053). .github/workflows/sign-off.yml runs
 // it, only where the contributions answer is open. An outside contributor is an author whose association with the

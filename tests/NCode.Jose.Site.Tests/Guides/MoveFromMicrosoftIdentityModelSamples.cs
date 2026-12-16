@@ -91,7 +91,7 @@ public class MoveFromMicrosoftIdentityModelSamples
                 request.RequestUri?.AbsolutePath == "/.well-known/openid-configuration";
             var content = new StringContent(
                 isMetadata
-                    ? """{"issuer":"https://issuer.example","jwks_uri":"https://issuer.example/jwks"}"""
+                    ? $$"""{"issuer":"{{Issuer}}","jwks_uri":"{{Issuer}}/jwks"}"""
                     : KeySet,
                 SecureEncoding.UTF8
             );

@@ -20,8 +20,8 @@ namespace NCode.Jose;
 public sealed class JoseSigningParameters
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="JoseSigningParameters"/> class. The <see cref="Signatures"/> property
-    /// must be set via an object initializer.
+    /// Initializes a new instance of the <see cref="JoseSigningParameters"/> class. The <see cref="Signatures"/>
+    /// property must be set via an object initializer.
     /// </summary>
     public JoseSigningParameters() { }
 

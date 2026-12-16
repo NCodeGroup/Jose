@@ -48,7 +48,8 @@ partial class JoseSerializer
         new JoseEncryptionEncoder(this, encryptionParameters);
 
     /// <summary>
-    /// Encrypts a payload as a JWE token in the serialization format the parameters name, and writes the token to a buffer.
+    /// Encrypts a payload as a JWE token in the serialization format the parameters name, and writes the token to a
+    /// buffer.
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>

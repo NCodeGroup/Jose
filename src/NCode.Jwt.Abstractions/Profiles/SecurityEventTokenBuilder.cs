@@ -86,7 +86,8 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the transmitter that issues the token.</param>
-    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the receivers the token is for.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the receivers the token
+    /// is for.</param>
     /// <param name="issuedAt">The value of the <c>iat</c> claim, when the token is issued.</param>
     /// <param name="events">The members of the <c>events</c> claim: each event's type URI, with the members of its
     /// payload.</param>

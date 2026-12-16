@@ -721,13 +721,13 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
             exported.AsElement().GetProperty("x").GetString() ?? string.Empty
         );
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
-        var options = new JoseEncryptionParameters(
+        var parameters = new JoseEncryptionParameters(
             new JoseEncryptionCredentials(recipientKey, GetAlgorithm(algorithmName), enc)
         );
         var payload = new Dictionary<string, object> { ["sub"] = "alice" };
 
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(payload, CancellationToken.None);
         var decoded = await JoseSerializer.DecodeAsync(
             JoseSerializer.Parse(token),
@@ -745,11 +745,11 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     {
         var privateKey = GenerateKey(OkpCurves.X25519Name, 256);
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
-        var options = new JoseEncryptionParameters(
+        var parameters = new JoseEncryptionParameters(
             new JoseEncryptionCredentials(privateKey, GetAlgorithm("ECDH-ES"), enc)
         );
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(
                 new Dictionary<string, object> { ["sub"] = "alice" },
                 CancellationToken.None

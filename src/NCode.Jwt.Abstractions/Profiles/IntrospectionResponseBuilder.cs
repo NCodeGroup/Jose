@@ -48,7 +48,8 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the response.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the authorization server that responds.</param>
-    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the resource servers the response is for.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the resource servers the
+    /// response is for.</param>
     /// <param name="issuedAt">The value of the <c>iat</c> claim, when the response is issued.</param>
     /// <param name="tokenIntrospection">
     /// The members of the <c>token_introspection</c> claim, the introspection response of <c>RFC 7662</c> §2.2, with a

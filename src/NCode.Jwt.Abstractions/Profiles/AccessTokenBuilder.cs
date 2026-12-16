@@ -45,7 +45,8 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the authorization server that issues the token.</param>
-    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the identifiers of the resource server.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the identifiers of the
+    /// resource server.</param>
     /// <param name="subject">The value of the <c>sub</c> claim, the resource owner the token acts for.</param>
     /// <param name="clientId">The value of the <c>client_id</c> claim, the client the token is issued to.</param>
     /// <param name="tokenId">The value of the <c>jti</c> claim, the unique identifier of the token.</param>

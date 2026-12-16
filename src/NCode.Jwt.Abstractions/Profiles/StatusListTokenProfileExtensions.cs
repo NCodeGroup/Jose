@@ -55,8 +55,8 @@ public static class StatusListTokenProfileExtensions
         /// </summary>
         /// <param name="configureLifetime">A callback that configures the lifetime options, such as turning
         /// <see cref="ValidateTokenLifetimeOptions.RequireExpirationTime"/> off or setting
-        /// <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/>; <see cref="ValidateTokenLifetimeOptions.RequireIssuedAt"/>
-        /// stays on.</param>
+        /// <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/>;
+        /// <see cref="ValidateTokenLifetimeOptions.RequireIssuedAt"/> stays on.</param>
         /// <param name="validIssuers">The issuers, any of which the <c>iss</c> claim may name.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">

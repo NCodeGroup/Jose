@@ -148,7 +148,7 @@ public class TelemetryBenchmarks
     private CwtValidationParameters CwtParameters { get; }
 
     /// <summary>
-    /// Gets the options that the <c>COSE_Mac0</c> authentication uses.
+    /// Gets the parameters that the <c>COSE_Mac0</c> authentication uses.
     /// </summary>
     private CoseEncodingParameters EncodingParameters { get; } = new();
 

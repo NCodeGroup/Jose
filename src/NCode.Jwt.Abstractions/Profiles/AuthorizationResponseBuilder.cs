@@ -11,11 +11,11 @@ using NCode.Jwt.Issuance;
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT secured authorization response (JARM §2.1): the authorization
-/// server as <c>iss</c>, the client as the sole <c>aud</c>, an <c>iat</c> and a short <c>exp</c>, beside the response
-/// parameters it is given, such as <c>code</c> and <c>state</c>, or <c>error</c>. The token has the type <c>JWT</c>,
-/// as JARM defines no other. Signed only, it is a signed response; with <see cref="EncryptionCredentials"/> it is
-/// signed and then encrypted, a nested JWT.
+/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT secured authorization response (JARM §2.1): the
+/// authorization server as <c>iss</c>, the client as the sole <c>aud</c>, an <c>iat</c> and a short <c>exp</c>, beside
+/// the response parameters it is given, such as <c>code</c> and <c>state</c>, or <c>error</c>. The token has the type
+/// <c>JWT</c>, as JARM defines no other. Signed only, it is a signed response; with <see cref="EncryptionCredentials"/>
+/// it is signed and then encrypted, a nested JWT.
 /// </summary>
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 [PublicAPI]

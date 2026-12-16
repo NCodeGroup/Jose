@@ -23,7 +23,8 @@ public static class UnverifiedJwt
     /// Reads the <c>iss</c> claim of a compact JWT without verifying it.
     /// </summary>
     /// <param name="compactJwt">The compact JWT, which has exactly three parts separated by periods.</param>
-    /// <param name="issuer">The <c>iss</c> claim when the method returns <c>true</c>; otherwise <see langword="null"/>.</param>
+    /// <param name="issuer">The <c>iss</c> claim when the method returns <c>true</c>; otherwise
+    /// <see langword="null"/>.</param>
     /// <returns><c>true</c> when the payload is a JSON object with a non-empty string <c>iss</c>.</returns>
     public static bool TryReadIssuer(string? compactJwt, [NotNullWhen(true)] out string? issuer) =>
         TryReadStringMember(compactJwt, PayloadSegment, JoseClaimNames.Payload.Iss, out issuer);
@@ -32,7 +33,8 @@ public static class UnverifiedJwt
     /// Reads the <c>kid</c> header of a compact JWT without verifying it.
     /// </summary>
     /// <param name="compactJwt">The compact JWT, which has exactly three parts separated by periods.</param>
-    /// <param name="keyId">The <c>kid</c> header when the method returns <c>true</c>; otherwise <see langword="null"/>.</param>
+    /// <param name="keyId">The <c>kid</c> header when the method returns <c>true</c>; otherwise
+    /// <see langword="null"/>.</param>
     /// <returns><c>true</c> when the header is a JSON object with a non-empty string <c>kid</c>.</returns>
     public static bool TryReadKeyId(string? compactJwt, [NotNullWhen(true)] out string? keyId) =>
         TryReadStringMember(compactJwt, HeaderSegment, JoseClaimNames.Header.Kid, out keyId);

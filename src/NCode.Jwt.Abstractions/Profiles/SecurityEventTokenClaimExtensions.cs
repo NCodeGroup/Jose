@@ -24,8 +24,8 @@ public static class SecurityEventTokenClaimExtensions
         /// Reads the token's <c>events</c> claim (<c>RFC 8417</c> §2.2): a JSON object whose members are event type URIs,
         /// each named once, whose values are JSON objects.
         /// </summary>
-        /// <param name="events">The events by type URI, in the order the claim holds them; <see langword="null"/> when the method
-        /// returns <see langword="false"/>.</param>
+        /// <param name="events">The events by type URI, in the order the claim holds them; <see langword="null"/> when
+        /// the method returns <see langword="false"/>.</param>
         /// <returns><see langword="true"/> when the claim is such an object, which may be empty; otherwise,
         /// <see langword="false"/>.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="DecodedJwt"/> instance is <see langword="null"/>.</exception>

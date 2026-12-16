@@ -271,9 +271,9 @@ public interface IJoseSerializer
     );
 
     /// <summary>
-    /// Creates a new <see cref="JoseEncoder"/> with the specified signing parameters. The returned encoder is the single
-    /// entry point for encoding JWS tokens, in any serialization format, and signs asynchronously so a key held by a
-    /// remote key management service signs like a local key.
+    /// Creates a new <see cref="JoseEncoder"/> with the specified signing parameters. The returned encoder is the
+    /// single entry point for encoding JWS tokens, in any serialization format, and signs asynchronously so a key held
+    /// by a remote key management service signs like a local key.
     /// </summary>
     /// <param name="signingParameters">The JOSE signing parameters.</param>
     /// <returns>The newly created <see cref="JoseEncoder"/> instance.</returns>

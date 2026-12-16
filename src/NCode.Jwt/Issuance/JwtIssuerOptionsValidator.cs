@@ -10,7 +10,7 @@ namespace NCode.Jwt.Issuance;
 /// that expire as they are issued stops the host rather than a later issuance.
 /// </summary>
 // See ADR-1690 decision 6.
-internal class JwtIssuerOptionsValidator : IValidateOptions<JwtIssuerOptions>
+internal sealed class JwtIssuerOptionsValidator : IValidateOptions<JwtIssuerOptions>
 {
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, JwtIssuerOptions options)

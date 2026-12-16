@@ -19,7 +19,8 @@ partial class JoseSerializer
         new JoseSigningEncoder(this, signingParameters);
 
     /// <summary>
-    /// Signs a payload as a JWS token in the serialization format the parameters name, and writes the token to a buffer.
+    /// Signs a payload as a JWS token in the serialization format the parameters name, and writes the token to a
+    /// buffer.
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to sign.</param>

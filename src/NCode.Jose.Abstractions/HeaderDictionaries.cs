@@ -15,7 +15,8 @@ internal static class HeaderDictionaries
     /// its names ordinally.
     /// </summary>
     /// <param name="members">The header members to copy, or <see langword="null"/> for none.</param>
-    /// <returns>The copy, or <see langword="null"/> when <paramref name="members"/> is <see langword="null"/>.</returns>
+    /// <returns>The copy, or <see langword="null"/> when <paramref name="members"/> is
+    /// <see langword="null"/>.</returns>
     public static IReadOnlyDictionary<string, object>? CopyInOrder(
         IReadOnlyDictionary<string, object>? members
     ) =>

@@ -103,6 +103,19 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES25
 ```
 <!-- endSnippet -->
 
+## Experimental APIs
+
+The Token Status List follows an Internet-Draft, so `StatusListTokenResolverRegistration`, whose
+`AddStatusListTokenResolver()` registers the resolver, and `DiscoveryHttpClientNames.StatusList` carry
+`[Experimental("NCJEXP0002")]`, as do the types of `NCode.Jose.StatusLists` that the status samples above use. The
+kind `ProviderMetadataKinds.JwtVcIssuer` of `NCode.Jose.Discovery.Abstractions` is an SD-JWT VC API and carries
+`[Experimental("NCJEXP0001")]`.
+
+The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
+with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or
+remove it
+([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
 ## Related Packages
 
 - `NCode.Jose.Discovery.Abstractions` holds the contracts this package implements.

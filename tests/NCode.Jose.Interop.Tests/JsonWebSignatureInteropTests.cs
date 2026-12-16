@@ -32,10 +32,10 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
     #region ValidateAsync Tests
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.RsaSha256, InteropKeys.RsaKind)]
-    [InlineData(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, InteropKeys.RsaKind)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha256, InteropKeys.P256Kind)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha384, InteropKeys.P384Kind)]
+    [InlineData(AlgorithmNames.DigitalSignature.RsaSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmNames.DigitalSignature.RsaSsaPssSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSha256, InteropKeys.P256Kind)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSha384, InteropKeys.P384Kind)]
     public async Task ValidateAsync_WhenJsonWebTokenHandlerSigned_ReadsTheSubject(
         string algorithm,
         string kind
@@ -63,14 +63,14 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
 
     #endregion
 
-    #region EncodeAsync Tests
+    #region IssueAsync Tests
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.RsaSha256, InteropKeys.RsaKind)]
-    [InlineData(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, InteropKeys.RsaKind)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha256, InteropKeys.P256Kind)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha384, InteropKeys.P384Kind)]
-    public async Task EncodeAsync_WhenJsonWebTokenHandlerValidates_ReadsTheSubject(
+    [InlineData(AlgorithmNames.DigitalSignature.RsaSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmNames.DigitalSignature.RsaSsaPssSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSha256, InteropKeys.P256Kind)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSha384, InteropKeys.P384Kind)]
+    public async Task IssueAsync_WhenJsonWebTokenHandlerValidates_ReadsTheSubject(
         string algorithm,
         string kind
     )
@@ -78,7 +78,7 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
         using var pair = InteropKeys.Create(kind);
         var signingKey = InteropKeys.ToSecretKey(KeyFactory, pair, InteropKeys.SigningKeyId);
         var credentials = InteropTokens.CreateSigningCredentials(Services, signingKey, algorithm);
-        var token = await InteropTokens.EncodeAsync(
+        var token = await InteropTokens.IssueAsync(
             Services,
             credentials,
             null,

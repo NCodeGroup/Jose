@@ -48,7 +48,7 @@ public class MoveFromMicrosoftIdentityModelSamples
     /// <summary>
     /// The signature algorithm of the tokens the samples issue.
     /// </summary>
-    private const string Algorithm = "RS256";
+    private const string Algorithm = AlgorithmNames.DigitalSignature.RsaSha256;
 
     /// <summary>
     /// The <c>sub</c> of the tokens the samples issue.
@@ -163,7 +163,7 @@ public class MoveFromMicrosoftIdentityModelSamples
                     SubjectClaims =
                     [
                         new Claim(JoseClaimNames.Payload.Sub, Subject),
-                        new Claim("role", Role),
+                        new Claim(JoseClaimNames.Payload.Role, Role),
                     ],
                 },
                 cancellationToken

@@ -42,12 +42,12 @@ NCode.Jose is eighteen packages, with the NCode.Secrets packages that hold its k
 | Package | What it is for |
 |---|---|
 | `NCode.Jose` | JWS signatures, post-quantum ML-DSA among them, JWE encryption, and DPoP proofs and their validation. |
-| `NCode.Jwt` | Issuing and validating JWTs under a policy you state, with the profiles of access tokens, ID tokens, client assertions, security event and logout tokens, request objects and authorization responses. |
 | `NCode.Jose.EdDsa` | `Ed25519` and `Ed448` signatures, and `ECDH-ES` over X25519 and X448, with no third-party cryptography. |
 | `NCode.Jose.Secp256k1` | `ES256K` signatures over secp256k1, where the platform's cryptography supports the curve. |
-| `NCode.Jwt.SdJwt` | Selective disclosure: issuing, presenting and verifying SD-JWTs and SD-JWT VCs. |
 | `NCode.Jose.Discovery` | A provider's JWK Set and its OAuth 2.0 or OpenID Connect metadata, fetched over HTTPS, cached and refreshed, and status list tokens fetched over HTTP. |
 | `NCode.Jose.DPoP.Http` | DPoP proofs on the requests an `HttpClient` sends. |
+| `NCode.Jwt` | Issuing and validating JWTs under a policy you state, with the profiles of access tokens, ID tokens, client assertions, security event and logout tokens, request objects and authorization responses. |
+| `NCode.Jwt.SdJwt` | Selective disclosure: issuing, presenting and verifying SD-JWTs and SD-JWT VCs. |
 | `NCode.Jwt.AspNetCore` | The Bearer and DPoP authentication schemes and a JWK Set endpoint for ASP.NET Core, the only package that references ASP.NET Core. |
 | `NCode.Cose` | COSE messages over CBOR: signed, MACed or encrypted. |
 | `NCode.Cwt` | Issuing and validating CBOR Web Tokens. |

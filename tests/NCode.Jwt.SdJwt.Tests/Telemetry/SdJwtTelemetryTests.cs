@@ -47,7 +47,7 @@ public class SdJwtTelemetryTests
         CancellationToken cancellationToken
     ) =>
         host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = host.IssuerCredentials,
                 Claims = JsonElement.Parse(ClaimsJson),
@@ -70,7 +70,7 @@ public class SdJwtTelemetryTests
         CancellationToken cancellationToken
     ) =>
         host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = sdJwt, Disclosures = [.. sdJwt.Disclosures] },
+            new SdJwtPresentationParameters { SdJwt = sdJwt, Disclosures = [.. sdJwt.Disclosures] },
             cancellationToken
         );
 
@@ -172,7 +172,7 @@ public class SdJwtTelemetryTests
     {
         await using var host = new SdJwtTestHost();
         using var collector = CreateCollector(host, "ncode.jwt.sd_jwt.issue.duration");
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = JsonElement.Parse(ClaimsJson),

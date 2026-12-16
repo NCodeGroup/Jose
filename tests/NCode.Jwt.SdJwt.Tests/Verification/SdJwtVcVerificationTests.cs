@@ -69,7 +69,7 @@ public sealed class SdJwtVcVerificationTests : BaseTests
             }
             """;
         return Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(claimsJson),

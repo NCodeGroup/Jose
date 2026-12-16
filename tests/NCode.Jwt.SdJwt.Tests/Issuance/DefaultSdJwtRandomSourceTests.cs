@@ -3,7 +3,6 @@
 
 using NCode.Buffers;
 using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Options;
 
 namespace NCode.Jwt.SdJwt.Tests.Issuance;
 

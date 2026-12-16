@@ -137,7 +137,7 @@ public class SdJwtSamples
         parties
             .Provider.GetRequiredService<ISdJwtIssuer>()
             .IssueAsync(
-                new SdJwtIssuanceOptions
+                new SdJwtIssuanceParameters
                 {
                     SigningCredentials = parties.IssuerCredentials,
                     Claims = JsonElement.Parse(
@@ -171,7 +171,7 @@ public class SdJwtSamples
         parties
             .Provider.GetRequiredService<ISdJwtIssuer>()
             .IssueAsync(
-                new SdJwtIssuanceOptions
+                new SdJwtIssuanceParameters
                 {
                     SigningCredentials = parties.IssuerCredentials,
                     Claims = JsonElement.Parse(claims),
@@ -281,7 +281,7 @@ public class SdJwtSamples
 
         // begin-snippet: SiteSdJwtIssue
         var sdJwt = await issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = issuerCredentials,
                 Claims = JsonElement.Parse(
@@ -325,11 +325,11 @@ public class SdJwtSamples
             .Select(claim => claim.Disclosure);
 
         var presentation = await holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = sdJwt,
                 Disclosures = [.. birthdate],
-                KeyBinding = new SdJwtKeyBindingOptions
+                KeyBinding = new SdJwtKeyBindingParameters
                 {
                     SigningCredentials = holderCredentials,
                     Audience = "https://verifier.example",
@@ -355,14 +355,14 @@ public class SdJwtSamples
         var issuerKey = parties.IssuerKey;
         var sdJwt = await IssueAsync(parties, CancellationToken.None);
         var presentation = await holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = sdJwt,
                 Disclosures =
                 [
                     .. sdJwt.Disclosures.Where(d => d.ClaimName == "birthdate"),
                 ],
-                KeyBinding = new SdJwtKeyBindingOptions
+                KeyBinding = new SdJwtKeyBindingParameters
                 {
                     SigningCredentials = parties.HolderCredentials,
                     Audience = "https://verifier.example",
@@ -418,7 +418,7 @@ public class SdJwtSamples
 
         // begin-snippet: SiteSdJwtVcIssue
         var credential = await issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = issuerCredentials,
                 Claims = JsonElement.Parse(
@@ -525,7 +525,7 @@ public class SdJwtSamples
             new X509Certificate2Collection { issuerCertificate, trustAnchor }
         );
         var credential = await issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),
                 Claims = JsonElement.Parse(

@@ -2443,28 +2443,15 @@
       "package": "NCode.Jwt.SdJwt"
     },
     {
-      "id": "ncode-jwt-sdjwt-issuance-sdjwtissuanceoptions",
+      "id": "ncode-jwt-sdjwt-issuance-sdjwtissuanceparameters",
       "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtIssuanceOptions",
+      "type": "SdJwtIssuanceParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.SdJwt.Issuance;",
-        "public sealed class SdJwtIssuanceOptions"
+        "public sealed class SdJwtIssuanceParameters"
       ],
       "summary": "The inputs of issuing a Selective Disclosure JWT (RFC 9901 §5): the claims, which of them the holder may disclose selectively, and the key the issuer signs with.",
-      "page": "/guides/sd-jwt/",
-      "package": "NCode.Jwt.SdJwt"
-    },
-    {
-      "id": "ncode-jwt-sdjwt-options-sdjwtoptions",
-      "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jwt.SdJwt.Options;",
-        "public sealed class SdJwtOptions"
-      ],
-      "summary": "The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },
@@ -2482,26 +2469,26 @@
       "package": "NCode.Jwt.SdJwt"
     },
     {
-      "id": "ncode-jwt-sdjwt-presentation-sdjwtkeybindingoptions",
+      "id": "ncode-jwt-sdjwt-presentation-sdjwtkeybindingparameters",
       "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtKeyBindingOptions",
+      "type": "SdJwtKeyBindingParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.SdJwt.Presentation;",
-        "public sealed class SdJwtKeyBindingOptions"
+        "public sealed class SdJwtKeyBindingParameters"
       ],
       "summary": "The inputs of the Key Binding JWT of a presentation (RFC 9901 §4.3): the holder's key, whose public half the issuer wrote to the `cnf` claim, and the audience and nonce the verifier supplied.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },
     {
-      "id": "ncode-jwt-sdjwt-presentation-sdjwtpresentationoptions",
+      "id": "ncode-jwt-sdjwt-presentation-sdjwtpresentationparameters",
       "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtPresentationOptions",
+      "type": "SdJwtPresentationParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.SdJwt.Presentation;",
-        "public sealed class SdJwtPresentationOptions"
+        "public sealed class SdJwtPresentationParameters"
       ],
       "summary": "The inputs of presenting a Selective Disclosure JWT (RFC 9901 §6): the SD-JWT the holder received, the disclosures it chooses to reveal, and the Key Binding JWT the verifier asked for, if any.",
       "page": "/guides/sd-jwt/",
@@ -2543,6 +2530,19 @@
         "public sealed class SdJwtException"
       ],
       "summary": "The exception that is thrown when a Selective Disclosure JWT (SD-JWT), one of its disclosures or its Key Binding JWT cannot be read or does not satisfy the rules of RFC 9901. The `FailureCode` names the rule, so a caller acts on the code and never on the message text.",
+      "page": "/guides/sd-jwt/",
+      "package": "NCode.Jwt.SdJwt"
+    },
+    {
+      "id": "ncode-jwt-sdjwt-sdjwtoptions",
+      "group": "ncode-jwt-sdjwt",
+      "type": "SdJwtOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.SdJwt;",
+        "public sealed class SdJwtOptions"
+      ],
+      "summary": "The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },

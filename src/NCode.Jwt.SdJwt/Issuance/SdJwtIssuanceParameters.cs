@@ -18,7 +18,7 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// </summary>
 // See ADR-1686.
 [PublicAPI]
-public sealed class SdJwtIssuanceOptions
+public sealed class SdJwtIssuanceParameters
 {
     /// <summary>
     /// Gets the asymmetric key and signature algorithm that sign the issuer-signed JWT.

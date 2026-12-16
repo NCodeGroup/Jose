@@ -30,7 +30,7 @@ public sealed class SdJwtVerificationResultTests : BaseTests
     )
     {
         var issued = await Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(
@@ -41,7 +41,11 @@ public sealed class SdJwtVerificationResultTests : BaseTests
             cancellationToken
         );
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = issued, Disclosures = [.. issued.Disclosures] },
+            new SdJwtPresentationParameters
+            {
+                SdJwt = issued,
+                Disclosures = [.. issued.Disclosures],
+            },
             cancellationToken
         );
         return await Host.Verifier.VerifyAsync(

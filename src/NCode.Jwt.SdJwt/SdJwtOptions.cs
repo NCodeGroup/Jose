@@ -3,7 +3,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jwt.SdJwt.Options;
+namespace NCode.Jwt.SdJwt;
 
 /// <summary>
 /// The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts.

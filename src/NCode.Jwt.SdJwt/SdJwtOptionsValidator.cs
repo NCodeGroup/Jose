@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.Options;
 
-namespace NCode.Jwt.SdJwt.Options;
+namespace NCode.Jwt.SdJwt;
 
 /// <summary>
 /// Validates <see cref="SdJwtOptions"/> when the host starts, so a limit that would weaken a salt or admit an unbounded

@@ -12,7 +12,6 @@ using NCode.Jose.Credentials;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
 using NCode.Jwt.SdJwt.Verification;
@@ -154,7 +153,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     /// <see cref="Nonce"/>.
     /// </summary>
     /// <returns>The options.</returns>
-    public SdJwtKeyBindingOptions CreateKeyBindingOptions() =>
+    public SdJwtKeyBindingParameters CreateKeyBindingOptions() =>
         new()
         {
             SigningCredentials = HolderCredentials,
@@ -175,7 +174,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         CancellationToken cancellationToken
     ) =>
         Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = sdJwt,
                 Disclosures = [.. sdJwt.Disclosures],

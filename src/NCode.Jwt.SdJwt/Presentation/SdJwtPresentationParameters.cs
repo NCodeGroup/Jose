@@ -12,7 +12,7 @@ namespace NCode.Jwt.SdJwt.Presentation;
 /// </summary>
 // See ADR-1686.
 [PublicAPI]
-public sealed class SdJwtPresentationOptions
+public sealed class SdJwtPresentationParameters
 {
     /// <summary>
     /// Gets the SD-JWT the holder received from the issuer. A Key Binding JWT it carries is not presented.
@@ -39,5 +39,5 @@ public sealed class SdJwtPresentationOptions
     /// <summary>
     /// Gets the inputs of the Key Binding JWT, or <c>null</c> for a presentation without key binding.
     /// </summary>
-    public SdJwtKeyBindingOptions? KeyBinding { get; init; }
+    public SdJwtKeyBindingParameters? KeyBinding { get; init; }
 }

@@ -1,9 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using NCode.Jwt.SdJwt.Options;
-
-namespace NCode.Jwt.SdJwt.Tests.Options;
+namespace NCode.Jwt.SdJwt.Tests;
 
 public class SdJwtOptionsValidatorTests
 {

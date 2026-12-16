@@ -20,7 +20,7 @@ public sealed class SdJwtPresentationOptionsTests
     {
         var disclosure = Disclosure.Parse(SpecVectors.EmailDisclosure);
         List<Disclosure> disclosures = [disclosure];
-        var options = new SdJwtPresentationOptions
+        var options = new SdJwtPresentationParameters
         {
             SdJwt = new SelectiveDisclosureJwt(IssuerJwt, [disclosure], keyBindingJwt: null),
             Disclosures = disclosures,
@@ -35,7 +35,7 @@ public sealed class SdJwtPresentationOptionsTests
     public void Disclosures_WhenNull_ThrowsArgumentNullException()
     {
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = new SelectiveDisclosureJwt(IssuerJwt, [], keyBindingJwt: null),
                 Disclosures = null!,

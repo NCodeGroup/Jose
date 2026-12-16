@@ -38,7 +38,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         CancellationToken cancellationToken
     ) =>
         Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(ClaimsJson),
@@ -48,7 +48,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
             cancellationToken
         );
 
-    private SdJwtKeyBindingOptions CreateKeyBinding() =>
+    private SdJwtKeyBindingParameters CreateKeyBinding() =>
         new()
         {
             SigningCredentials = Host.HolderCredentials,
@@ -178,7 +178,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         var chosen = issued.Disclosures.Where(x => x.IsArrayElement).Reverse().ToArray();
 
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = issued, Disclosures = chosen },
+            new SdJwtPresentationParameters { SdJwt = issued, Disclosures = chosen },
             CancellationToken.None
         );
 
@@ -201,7 +201,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         var street = Assert.Single(issued.Disclosures, x => x.ClaimName == "street_address");
 
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = issued, Disclosures = [street] },
+            new SdJwtPresentationParameters { SdJwt = issued, Disclosures = [street] },
             CancellationToken.None
         );
 
@@ -218,7 +218,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         var issued = await IssueAsync(["/given_name"], CancellationToken.None);
 
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = issued },
+            new SdJwtPresentationParameters { SdJwt = issued },
             CancellationToken.None
         );
 
@@ -231,7 +231,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         var issued = await IssueAsync(["/given_name"], CancellationToken.None);
 
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = issued,
                 Disclosures = issued.Disclosures,
@@ -268,7 +268,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
     public async Task CreatePresentationAsync_WithKeyBinding_HashesWithTheSdJwtDigestAlgorithm()
     {
         var issued = await Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(ClaimsJson),
@@ -279,7 +279,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         );
 
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = issued, KeyBinding = CreateKeyBinding() },
+            new SdJwtPresentationParameters { SdJwt = issued, KeyBinding = CreateKeyBinding() },
             CancellationToken.None
         );
 
@@ -303,14 +303,14 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         var issued = await IssueAsync(["/given_name"], CancellationToken.None);
         var bound = Host.Holder.Parse(
             await Host.Holder.CreatePresentationAsync(
-                new SdJwtPresentationOptions { SdJwt = issued, KeyBinding = CreateKeyBinding() },
+                new SdJwtPresentationParameters { SdJwt = issued, KeyBinding = CreateKeyBinding() },
                 CancellationToken.None
             )
         );
         Assert.True(bound.HasKeyBinding);
 
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = bound },
+            new SdJwtPresentationParameters { SdJwt = bound },
             CancellationToken.None
         );
 
@@ -325,7 +325,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await Host.Holder.CreatePresentationAsync(
-                new SdJwtPresentationOptions { SdJwt = issued, Disclosures = other.Disclosures },
+                new SdJwtPresentationParameters { SdJwt = issued, Disclosures = other.Disclosures },
                 CancellationToken.None
             )
         );
@@ -346,7 +346,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
             new KeyMetadata { KeyId = "hmac" },
             new byte[32]
         );
-        var keyBinding = new SdJwtKeyBindingOptions
+        var keyBinding = new SdJwtKeyBindingParameters
         {
             SigningCredentials = Host.CreateCredentials(symmetricKey, "HS256"),
             Audience = Audience,
@@ -355,7 +355,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await Host.Holder.CreatePresentationAsync(
-                new SdJwtPresentationOptions { SdJwt = issued, KeyBinding = keyBinding },
+                new SdJwtPresentationParameters { SdJwt = issued, KeyBinding = keyBinding },
                 CancellationToken.None
             )
         );
@@ -373,7 +373,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
     )
     {
         var issued = await IssueAsync(["/given_name"], CancellationToken.None);
-        var keyBinding = new SdJwtKeyBindingOptions
+        var keyBinding = new SdJwtKeyBindingParameters
         {
             SigningCredentials = Host.HolderCredentials,
             Audience = audience,
@@ -382,7 +382,7 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await Host.Holder.CreatePresentationAsync(
-                new SdJwtPresentationOptions { SdJwt = issued, KeyBinding = keyBinding },
+                new SdJwtPresentationParameters { SdJwt = issued, KeyBinding = keyBinding },
                 CancellationToken.None
             )
         );

@@ -96,7 +96,7 @@ internal static class SdJwtVcRoundTrip
             """;
 
         var sdJwt = await issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),
                 Claims = JsonElement.Parse(claims),

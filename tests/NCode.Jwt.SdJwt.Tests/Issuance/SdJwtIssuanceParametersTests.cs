@@ -19,7 +19,7 @@ public sealed class SdJwtIssuanceOptionsTests
         var claims = JsonElement.Parse("{}");
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Claims = claims,

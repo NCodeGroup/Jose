@@ -4,7 +4,6 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
-using NCode.Jwt.SdJwt.Options;
 
 namespace NCode.Jwt.SdJwt.Issuance;
 

@@ -11,7 +11,7 @@ namespace NCode.Jwt.SdJwt.Presentation;
 /// wrote to the <c>cnf</c> claim, and the audience and nonce the verifier supplied.
 /// </summary>
 [PublicAPI]
-public sealed class SdJwtKeyBindingOptions
+public sealed class SdJwtKeyBindingParameters
 {
     /// <summary>
     /// Gets the holder's asymmetric key and signature algorithm that sign the Key Binding JWT.

@@ -29,11 +29,6 @@
   <!-- NCode.Secrets, the key model every package signs, encrypts and verifies with, in a repository of its own
        (ADR-1592): the packages reference NCode.Secrets.Abstractions, and the tests and the site's samples NCode.Secrets
        and NCode.Secrets.AwsKms. -->
-  <!-- Cooldown exception (project-template ADR-0009 decision 3): 1.1.0 was published on 2026-12-12 and is taken
-       before it is three days old, because NCode.Jose takes each NCode.Secrets release in the pull request that
-       needs it (ADR-1592 decision 6), and 1.1.0 is the release that creates an AKP key from an ML-DSA certificate
-       and imports an AKP public key in the certificate format. Delete this comment once 1.1.0 is three days old,
-       from 2026-12-16. -->
   <ItemGroup>
     <PackageVersion Include="NCode.Secrets" Version="1.1.0" />
     <PackageVersion Include="NCode.Secrets.Abstractions" Version="1.1.0" />

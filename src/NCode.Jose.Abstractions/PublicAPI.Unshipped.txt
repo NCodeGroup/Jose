@@ -386,6 +386,11 @@ NCode.Jose.DPoP.DPoPProofCreationParameters.Nonce.get -> string?
 NCode.Jose.DPoP.DPoPProofCreationParameters.Nonce.init -> void
 NCode.Jose.DPoP.DPoPProofCreationParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jose.DPoP.DPoPProofCreationParameters.SigningCredentials.init -> void
+NCode.Jose.DPoP.DPoPProofValidationResult
+NCode.Jose.DPoP.DPoPProofValidationResult.FailureCode.get -> string?
+NCode.Jose.DPoP.DPoPProofValidationResult.FailureReason.get -> string?
+NCode.Jose.DPoP.DPoPProofValidationResult.IsValid.get -> bool
+NCode.Jose.DPoP.DPoPProofValidationResult.Proof.get -> NCode.Jose.DPoP.DPoPProof?
 NCode.Jose.DPoP.DPoPRequestValidationParameters
 NCode.Jose.DPoP.DPoPRequestValidationParameters.DPoPRequestValidationParameters() -> void
 NCode.Jose.DPoP.DPoPRequestValidationParameters.ExpectedJwkThumbprint.get -> string?
@@ -587,6 +592,8 @@ static NCode.Jose.Certificates.X509AnchoredChain.ThrowIfUnsafe(System.Security.C
 static NCode.Jose.Certificates.X509AnchoredChain.TryBuild(System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2!>! certificates, System.Security.Cryptography.X509Certificates.X509ChainPolicy! policy, System.DateTimeOffset verificationTime, System.Threading.CancellationToken cancellationToken) -> bool
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Fail(string! nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
 static NCode.Jose.DPoP.DPoPNonceValidationResult.Success(string? nextNonce) -> NCode.Jose.DPoP.DPoPNonceValidationResult!
+static NCode.Jose.DPoP.DPoPProofValidationResult.Fail(string! failureCode, string! failureReason) -> NCode.Jose.DPoP.DPoPProofValidationResult!
+static NCode.Jose.DPoP.DPoPProofValidationResult.Success(NCode.Jose.DPoP.DPoPProof! proof) -> NCode.Jose.DPoP.DPoPProofValidationResult!
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, string! failureReason, string? nonce, System.Exception! exception) -> NCode.Jose.DPoP.DPoPRequestValidationResult!
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, string! failureReason, string? nonce) -> NCode.Jose.DPoP.DPoPRequestValidationResult!
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Success(NCode.Jose.DPoP.DPoPProof! proof, string? nonce) -> NCode.Jose.DPoP.DPoPRequestValidationResult!

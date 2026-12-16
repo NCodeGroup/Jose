@@ -97,6 +97,7 @@ public partial class ApiMapTests
             ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProofValidationParameters"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPProofValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPRequestValidationParameters"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPRequestValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPValidationFailureCodes"] = ValidateDPoPPage,

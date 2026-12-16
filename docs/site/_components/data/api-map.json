@@ -688,6 +688,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-dpop-dpopproofvalidationresult",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPProofValidationResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPProofValidationResult"
+      ],
+      "summary": "Represents the outcome of validating one DPoP proof against the HTTP request it accompanies: the proof when every check passes, or the code and reason of the first check that failed.",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-dpop-dpoprequestvalidationparameters",
       "group": "ncode-jose-abstractions",
       "type": "DPoPRequestValidationParameters",

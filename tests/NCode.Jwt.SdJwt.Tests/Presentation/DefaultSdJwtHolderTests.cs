@@ -135,6 +135,26 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
     }
 
+    // "eyJfc2RfYWxnIjoi_yJ9" is the base64url of {"_sd_alg":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public void ResolveDisclosures_WhenTheIssuerJwtPayloadIsNotUtf8_Throws()
+    {
+        var sdJwt = new SelectiveDisclosureJwt(
+            "eyJhbGciOiJFUzI1NiJ9.eyJfc2RfYWxnIjoi_yJ9.c2ln",
+            [],
+            keyBindingJwt: null
+        );
+
+        var exception = Assert.Throws<SdJwtException>(() => Host.Holder.ResolveDisclosures(sdJwt));
+
+        Assert.Equal(SdJwtVerificationFailureCodes.InvalidSdJwt, exception.FailureCode);
+        Assert.Contains(
+            "base64url-encoded JSON object",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
     [Fact]
     public async Task ResolveDisclosures_WhenPayloadIsNotAnObject_Throws()
     {

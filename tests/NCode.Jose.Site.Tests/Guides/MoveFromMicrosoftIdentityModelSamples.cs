@@ -1,12 +1,22 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Discovery;
+using NCode.Jose.JsonWebKeys;
 using NCode.Jwt;
+using NCode.Jwt.AspNetCore;
 using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -49,6 +59,52 @@ public class MoveFromMicrosoftIdentityModelSamples
     /// The <c>role</c> of the tokens the samples issue.
     /// </summary>
     private const string Role = "admin";
+
+    /// <summary>
+    /// The path of the resource server's endpoint.
+    /// </summary>
+    private const string OrdersPath = "/orders";
+
+    /// <summary>
+    /// Gets the fixed time the resource server's clock starts at.
+    /// </summary>
+    private static DateTimeOffset StartTime { get; } =
+        new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// Answers the authority's metadata and its JWK Set, as the provider at <see cref="Issuer"/> would.
+    /// </summary>
+    private sealed class AuthorityHandler : HttpMessageHandler
+    {
+        /// <summary>
+        /// Gets or sets the JWK Set the handler answers at the metadata's <c>jwks_uri</c>.
+        /// </summary>
+        public string KeySet { get; set; } = """{"keys":[]}""";
+
+        /// <inheritdoc />
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            var isMetadata =
+                request.RequestUri?.AbsolutePath == "/.well-known/openid-configuration";
+            var content = new StringContent(
+                isMetadata
+                    ? """{"issuer":"https://issuer.example","jwks_uri":"https://issuer.example/jwks"}"""
+                    : KeySet,
+                SecureEncoding.UTF8
+            );
+            content.Headers.ContentType = new MediaTypeHeaderValue(
+                isMetadata ? "application/json" : "application/jwk-set+json"
+            );
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = content,
+            };
+            return Task.FromResult(response);
+        }
+    }
 
     /// <summary>
     /// Builds the services of NCode.Secrets, NCode.Jose and NCode.Jwt.
@@ -110,6 +166,21 @@ public class MoveFromMicrosoftIdentityModelSamples
                 },
                 cancellationToken
             );
+    }
+
+    /// <summary>
+    /// Writes a JWK Set that holds the public half of a key.
+    /// </summary>
+    /// <param name="services">The services that hold the JSON Web Key projections.</param>
+    /// <param name="key">The key whose public half the set holds.</param>
+    /// <returns>The JWK Set's JSON.</returns>
+    private static string Publish(IServiceProvider services, SecretKey key)
+    {
+        var catalog = services.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        Assert.True(catalog.TryGet(key.KeyType, out var projection));
+        var publicKey = projection.ExportPublicKey(key);
+        Assert.NotNull(publicKey);
+        return $$"""{"keys":[{{publicKey.ToJsonString()}}]}""";
     }
 
     [Fact]
@@ -192,5 +263,69 @@ public class MoveFromMicrosoftIdentityModelSamples
         Assert.True(result.IsValid, result.FailureReason);
         Assert.NotNull(identity);
         Assert.Equal(Subject, identity.FindFirst(JoseClaimNames.Payload.Sub)?.Value);
+    }
+
+    [Fact]
+    public async Task SiteMoveResourceServerSample_Runs()
+    {
+        var authorityHandler = new AuthorityHandler();
+        var builder = WebApplication.CreateSlimBuilder();
+        var time = new FakeTimeProvider(StartTime);
+        builder.Services.AddSingleton<TimeProvider>(time);
+        builder.WebHost.UseTestServer();
+
+        // begin-snippet: SiteMoveResourceServer
+        var jose = builder.Services.AddSecretsLibrary().AddJoseLibrary();
+        var jwt = jose.AddJwtLibrary();
+        jose.AddDiscoveryLibrary()
+            .AddProviderMetadataSource("authority", options =>
+                options.Issuer = "https://issuer.example"
+            );
+        builder
+            .Services.AddAuthentication(JwtAuthenticationDefaults.AuthenticationScheme)
+            .AddJwtAuthentication(jwt, (options, services) =>
+            {
+                var authority = services.GetRequiredKeyedService<IProviderMetadataSource>(
+                    "authority"
+                );
+                options.ValidationParameters = new JwtValidationParameters
+                {
+                    ValidSignatureAlgorithms = ["RS256"],
+                    RoleClaimType = "role",
+                };
+                options
+                    .ValidationParameters.UseProviderMetadataSources(authority)
+                    .ValidateIssuer(authority.Issuer)
+                    .ValidateAudience("https://api.example")
+                    .ValidateTokenLifetime();
+            });
+        builder.Services.AddAuthorization();
+        // end-snippet
+
+        builder
+            .Services.AddHttpClient(DiscoveryHttpClientNames.Default)
+            .ConfigurePrimaryHttpMessageHandler(() => authorityHandler);
+        await using var app = builder.Build();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapGet(OrdersPath, [Authorize(Roles = Role)] (ClaimsPrincipal user) =>
+            user.FindFirst(JoseClaimNames.Payload.Sub)?.Value
+        );
+        var key = CreateKey(app.Services);
+        authorityHandler.KeySet = Publish(app.Services, key);
+        var cancellationToken = CancellationToken.None;
+        await app.StartAsync(cancellationToken);
+        var token = await IssueAsync(app.Services, key, cancellationToken);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, OrdersPath);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var client = app.GetTestClient();
+        using var response = await client.SendAsync(request, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            Subject,
+            await response.Content.ReadAsStringAsync(cancellationToken)
+        );
     }
 }

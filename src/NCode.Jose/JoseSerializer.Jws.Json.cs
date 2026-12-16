@@ -12,6 +12,15 @@ namespace NCode.Jose;
 
 partial class JoseSerializer
 {
+    /// <summary>
+    /// Signs a payload as a JWS in the JSON serialization and writes the token to a buffer. The token is built in a
+    /// sensitive buffer first, since it carries the payload.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to sign.</param>
+    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the signing.</param>
+    /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJsonJwsAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,

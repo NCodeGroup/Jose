@@ -213,6 +213,16 @@ partial class JoseSerializer
         return chain;
     }
 
+    /// <summary>
+    /// Encodes the payload of a JWS, as base64url text or as the text of its UTF-8 characters. The encoded payload goes
+    /// to the token's writer or, when the token detaches it, to a sensitive rental.
+    /// </summary>
+    /// <param name="payload">The payload to encode.</param>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="signingOptions">The options of the JWS.</param>
+    /// <param name="encodedPayloadPart">The encoded payload, without the dot that follows it.</param>
+    /// <returns>The lease of the rental that holds a detached payload, which does nothing when the token's writer holds
+    /// the payload.</returns>
     private static IDisposable EncodeJwsPayload(
         ReadOnlySpan<byte> payload,
         IBufferWriter<char> tokenWriter,
@@ -275,6 +285,14 @@ partial class JoseSerializer
         return owner;
     }
 
+    /// <summary>
+    /// Rents the signing input of a JWS, the encoded header, a dot and the payload, as bytes in a sensitive rental,
+    /// since the payload may be a Nested JWT's plaintext.
+    /// </summary>
+    /// <param name="encodedHeader">The encoded protected header.</param>
+    /// <param name="encodedPayload">The encoded payload.</param>
+    /// <param name="signingInput">The signing input, which stays valid until the returned lease is disposed.</param>
+    /// <returns>The lease that zeroes the signing input and returns it to the pool when it is disposed.</returns>
     private static IDisposable RentJwsSigningInput(
         ReadOnlySpan<char> encodedHeader,
         ReadOnlySpan<char> encodedPayload,

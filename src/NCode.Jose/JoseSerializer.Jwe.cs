@@ -64,6 +64,15 @@ partial class JoseSerializer
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    /// Encrypts a payload as a JWE token in the serialization format the options name, and writes the token to a
+    /// buffer.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to encrypt.</param>
+    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <exception cref="JoseException">The options name no recipient, or more recipients than
+    /// <see cref="JoseSerializerOptions.MaxRecipients"/>, or a header of the caller's names <c>zip</c>.</exception>
     private void Encode(
         IBufferWriter<char> tokenWriter,
         ReadOnlySpan<byte> payload,

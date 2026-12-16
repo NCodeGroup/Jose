@@ -271,6 +271,20 @@ internal partial class DefaultCoseSerializer
         );
     }
 
+    /// <summary>
+    /// Decrypts a <c>COSE_Encrypt0</c> message with the first of the caller's keys that decrypts it, and writes the
+    /// plaintext to the caller's buffer.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="binding">The content encryption algorithm of the message.</param>
+    /// <param name="algorithm">The implementation of the content encryption algorithm.</param>
+    /// <param name="nonce">The initialization vector.</param>
+    /// <param name="ciphertext">The ciphertext, followed by its authentication tag.</param>
+    /// <param name="structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <returns>What decrypted the message.</returns>
+    /// <exception cref="CoseException">No key fits the message, or no key decrypts it.</exception>
     private CoseDecryptedMessage DecryptEncrypt0(
         ParsedCoseMessage parsed,
         CoseDecryptionParameters parameters,
@@ -328,6 +342,21 @@ internal partial class DefaultCoseSerializer
         throw new CoseException(CoseFailureCodes.DecryptionFailed, "The message does not decrypt.");
     }
 
+    /// <summary>
+    /// Decrypts a <c>COSE_Encrypt</c> message with the content key of the first recipient that one of the caller's
+    /// keys unwraps, and writes the plaintext to the caller's buffer.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="binding">The content encryption algorithm of the message.</param>
+    /// <param name="algorithm">The implementation of the content encryption algorithm.</param>
+    /// <param name="nonce">The initialization vector.</param>
+    /// <param name="ciphertext">The ciphertext, followed by its authentication tag.</param>
+    /// <param name="structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <returns>What decrypted the message, the recipient included.</returns>
+    /// <exception cref="CoseException">No recipient uses a permitted algorithm, no key fits a recipient, or no key
+    /// decrypts the message.</exception>
     private CoseDecryptedMessage DecryptEncrypt(
         ParsedCoseMessage parsed,
         CoseDecryptionParameters parameters,

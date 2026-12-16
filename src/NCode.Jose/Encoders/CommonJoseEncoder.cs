@@ -130,6 +130,12 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         return lease;
     }
 
+    /// <summary>
+    /// Encodes text as UTF-8 into a sensitive rental, since the text is a JWE's plaintext or a JWS payload.
+    /// </summary>
+    /// <param name="payload">The text to encode.</param>
+    /// <param name="bytes">The encoded bytes, which stay valid until the returned lease is disposed.</param>
+    /// <returns>The lease that zeroes the bytes and returns them to the pool when it is disposed.</returns>
     private static IDisposable EncodeUtf8(
         ReadOnlySpan<char> payload,
         out ReadOnlyMemory<byte> bytes

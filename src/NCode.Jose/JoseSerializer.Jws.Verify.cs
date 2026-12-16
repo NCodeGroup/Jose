@@ -96,6 +96,14 @@ partial class JoseSerializer
             throw new JoseIntegrityException("Invalid signature, verification failed.");
     }
 
+    /// <summary>
+    /// Rents the signing input of a JWS to verify, the encoded header, a dot and the encoded payload, as UTF-8 bytes in
+    /// a sensitive rental, since the payload may be a Nested JWT's plaintext.
+    /// </summary>
+    /// <param name="encodedHeader">The encoded protected header.</param>
+    /// <param name="encodedPayload">The encoded payload.</param>
+    /// <param name="signatureInput">The signing input, which stays valid until the returned lease is disposed.</param>
+    /// <returns>The lease that zeroes the signing input and returns it to the pool when it is disposed.</returns>
     private static IDisposable GetSignatureInput(
         ReadOnlySpan<char> encodedHeader,
         ReadOnlySpan<char> encodedPayload,

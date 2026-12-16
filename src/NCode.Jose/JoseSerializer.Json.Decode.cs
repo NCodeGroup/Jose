@@ -218,8 +218,9 @@ partial class JoseSerializer
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
     /// <param name="detachedPayload">The payload that the JWS signs and doesn't carry.</param>
     /// <exception cref="InvalidOperationException"><paramref name="jsonJwt"/> is not a JWS.</exception>
-    /// <exception cref="JoseException">The JWS is malformed, such as when a signature that is not a JSON object comes
-    /// before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseException">The JWS carries more signatures than
+    /// <see cref="JoseSerializerOptions.MaxSignatures"/>, or is malformed, such as when a signature that is not a JSON
+    /// object comes before the first signature that the key verifies.</exception>
     /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
     /// key.</exception>
     private void VerifyJwsJson(
@@ -423,8 +424,9 @@ partial class JoseSerializer
     /// <param name="root">The JWS in the JSON serialization.</param>
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
     /// <param name="payloadWriter">The destination for the payload.</param>
-    /// <exception cref="JoseException">The JWS is malformed, such as when it carries no payload, or when a signature
-    /// that is not a JSON object comes before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseException">The JWS carries more signatures than
+    /// <see cref="JoseSerializerOptions.MaxSignatures"/>, or is malformed, such as when it carries no payload, or
+    /// when a signature that is not a JSON object comes before the first signature that the key verifies.</exception>
     /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
     /// key.</exception>
     private void VerifyJsonJws(
@@ -506,8 +508,10 @@ partial class JoseSerializer
     /// <param name="payloadWriter">The destination for the decrypted payload.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes once the payload is written.</returns>
-    /// <exception cref="JoseException">The JWE is malformed, such as when an unprotected header names <c>zip</c>, or when
-    /// a recipient that is not a JSON object comes before the first recipient that the key decrypts.</exception>
+    /// <exception cref="JoseException">The JWE carries more recipients than
+    /// <see cref="JoseSerializerOptions.MaxRecipients"/>, or is malformed, such as when an unprotected header names
+    /// <c>zip</c>, or when a recipient that is not a JSON object comes before the first recipient that the key
+    /// decrypts.</exception>
     /// <exception cref="JoseEncryptionException">None of the JWE's recipients could be decrypted with the
     /// key.</exception>
     /// <exception cref="JoseDecompressionException">The decrypted payload could not be decompressed.</exception>

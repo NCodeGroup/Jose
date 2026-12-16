@@ -14,7 +14,7 @@
   "sidebar": [
     {
       "label": "Start",
-      "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"]
+      "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start", { "slug": "start/choose-your-packages", "label": "Choose your packages" }]
     },
     {
       "label": "Guides",
@@ -43,6 +43,7 @@
         { "slug": "guides/move-from-microsoft-identitymodel", "label": "Move from IdentityModel" }
       ]
     },
+    { "label": "Concepts", "items": [{ "slug": "concepts/how-the-packages-fit-together", "label": "How the packages fit" }] },
     { "label": "Reference", "items": ["reference/api-map", "reference/algorithms", { "slug": "reference/support-policy", "label": "Support policy" }] }
   ],
   "social": [

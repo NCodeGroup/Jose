@@ -1,0 +1,96 @@
+---
+title: Choose your packages
+description: What each NCode.Jose package is for, which ones your task needs, and how to register them.
+---
+
+NCode.Jose is eighteen packages, and most applications install three of them. Each package does one job, so you install the ones your task needs, and the packages they build on come with them. This page says what each package is for, which ones a task needs, and how to register them. [How the packages fit together](/concepts/how-the-packages-fit-together/) explains why they are split this way.
+
+## Start with three
+
+```sh
+dotnet add package NCode.Secrets
+dotnet add package NCode.Jose
+dotnet add package NCode.Jwt
+```
+
+- `NCode.Secrets` holds your keys. It is the key model of [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), a product of its own: every key NCode.Jose signs, encrypts or verifies with is one of its `SecretKey`s, and a key's private material stays encrypted in memory.
+- `NCode.Jose` signs and encrypts: JWS signatures, post-quantum ML-DSA among them, JWE encryption, and DPoP proofs and their validation.
+- `NCode.Jwt` issues and validates JSON Web Tokens under a policy you state, with the profiles of access tokens, ID tokens, client assertions, security event and logout tokens, request objects and authorization responses.
+
+An application that only signs or encrypts needs the first two. `NCode.Jwt` doesn't bring `NCode.Jose` with it, because an implementation never depends on another implementation: install both, since `AddJwtLibrary()` extends the builder that `AddJoseLibrary()` returns.
+
+## Find your task
+
+Find what you need to do, add the packages it names to the three above, and follow its guide:
+
+| I need to | Add | Guide |
+| --- | --- | --- |
+| Sign or verify a JWS | Nothing | [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) |
+| Encrypt or decrypt a JWE | Nothing | [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) |
+| Issue or validate a JWT | Nothing | [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) |
+| Validate DPoP proofs on a server | Nothing | [Validate DPoP proofs](/guides/validate-dpop-proofs/) |
+| Sign with `Ed25519`, `Ed448` or `ES256K` | `NCode.Jose.EdDsa` or `NCode.Jose.Secp256k1` | [Sign with an elliptic-curve key](/guides/sign-and-verify-a-jws/#sign-with-an-elliptic-curve-key) |
+| Validate tokens against a provider's published keys | `NCode.Jose.Discovery` | [Fetch a remote key set](/guides/fetch-a-remote-key-set/) |
+| Read a provider's metadata from its issuer | `NCode.Jose.Discovery` | [Discover a provider](/guides/discover-a-provider/) |
+| Send DPoP proofs from an `HttpClient` | `NCode.Jose.DPoP.Http` | [Send DPoP proofs](/guides/send-dpop-proofs/) |
+| Authenticate bearer or DPoP-bound tokens in ASP.NET Core | `NCode.Jwt.AspNetCore` | [Authenticate bearer tokens](/guides/authenticate-bearer-tokens/) |
+| Publish your JWK Set from ASP.NET Core | `NCode.Jwt.AspNetCore` | [Publish a JWK Set](/guides/publish-a-jwk-set/) |
+| Issue, present or verify an SD-JWT | `NCode.Jwt.SdJwt` | [SD-JWT](/guides/sd-jwt/) |
+| Publish or check token status lists | `NCode.Cwt` for a CWT, `NCode.Jose.Discovery` to fetch lists over HTTP | [Token status lists](/guides/token-status-lists/) |
+| Sign, MAC or encrypt a COSE message, or issue a CWT | `NCode.Cose`, and `NCode.Cwt` for a CWT | [COSE and CWT](/guides/cose-and-cwt/) |
+| Keep keys in AWS KMS, Azure Key Vault or Google Cloud KMS | `NCode.Secrets.AwsKms`, `NCode.Secrets.AzureKeyVault` or `NCode.Secrets.GoogleCloudKms` | [Keys](/guides/keys/#hold-keys-in-a-key-management-service) |
+
+## The packages
+
+Each package says what it is for and the call that registers it. Every registration extends the builder that the call before it returns.
+
+### Keys
+
+- `NCode.Secrets`: the key model, its key factory and key collections. Register it with `AddSecretsLibrary()` on the `IServiceCollection`.
+- `NCode.Secrets.AwsKms`, `NCode.Secrets.AzureKeyVault` and `NCode.Secrets.GoogleCloudKms`: keys whose private half never leaves the key management service that holds them. Each registers with its own call, such as `AddAwsKmsRemoteKeyProvider`, on the builder `AddSecretsLibrary()` returns.
+- `NCode.Jwk`: JSON Web Keys, JWK Sets and their thumbprints, as plain types with no dependency injection and nothing to register. `NCode.Jose` brings it, and you install it on its own only to read keys without the rest.
+
+### JOSE
+
+- `NCode.Jose`: JWS and JWE in the compact serialization, with ML-DSA, RSA, ECDSA and HMAC signatures and the JWE key management and content encryption algorithms, DPoP proofs and the DPoP request validator, and an in-memory replay cache. Register it with `AddJoseLibrary()`.
+- `NCode.Jose.EdDsa`: `Ed25519` and `Ed448` signatures and `ECDH-ES` over X25519 and X448, on OKP keys, written from the specifications with no third-party cryptography. Register it with `AddEdDsa()` on the builder `AddJoseLibrary()` returns.
+- `NCode.Jose.Secp256k1`: `ES256K` signatures over the secp256k1 curve, registered only where the platform's cryptography supports the curve. Register it with `AddSecp256k1()` on the builder `AddJoseLibrary()` returns.
+
+### JWT
+
+- `NCode.Jwt`: the JWT issuer and validator, the token profiles and the JWT form of token status lists. Register it with `AddJwtLibrary()` on the builder `AddJoseLibrary()` returns.
+- `NCode.Jwt.SdJwt`: issuing, presenting and verifying SD-JWTs and SD-JWT VCs. Register it with `AddSdJwt()` on the builder `AddJwtLibrary()` returns.
+
+### Remote keys and metadata
+
+- `NCode.Jose.Discovery`: a provider's JWK Set from its `jwks_uri` and its OAuth 2.0 or OpenID Connect metadata from its issuer, fetched over HTTPS, cached and refreshed when a key rotates, and status list tokens fetched over HTTP. Register it with `AddDiscoveryLibrary()` on the builder `AddJoseLibrary()` returns, then each source with `AddJsonWebKeySetSource` or `AddProviderMetadataSource`, and the status list resolver with `AddStatusListTokenResolver()`.
+
+### HTTP clients
+
+- `NCode.Jose.DPoP.Http`: a fresh DPoP proof on each request an `HttpClient` sends, and one retry when the server asks for a new nonce. Register it with `AddDPoPProofs` on the client's `IHttpClientBuilder`, passing the builder `AddJoseLibrary()` returns.
+
+### ASP.NET Core
+
+- `NCode.Jwt.AspNetCore`: the Bearer and DPoP authentication schemes and an endpoint that publishes your JWK Set. It is the only package that references ASP.NET Core. Register a scheme with `AddJwtAuthentication` or `AddDPoPAuthentication` on ASP.NET Core's `AuthenticationBuilder`, passing the builder `AddJwtLibrary()` returns, and map the endpoint with `MapJsonWebKeySet`.
+
+### COSE and CWT
+
+- `NCode.Cose`: COSE messages over CBOR, signed, MACed or encrypted, with the same keys and algorithms as JOSE. Register it with `AddCoseLibrary()` on the builder `AddJoseLibrary()` returns.
+- `NCode.Cwt`: CBOR Web Tokens, issued and validated under a policy you state, and their status lists. Register it with `AddCwtLibrary()` on the builder `AddCoseLibrary()` returns.
+
+### Contracts and building blocks
+
+The packages above bring these, so you install one yourself only to write code against its contracts or to use it on its own:
+
+- `NCode.Jose.Abstractions`, `NCode.Jwt.Abstractions`, `NCode.Cose.Abstractions`, `NCode.Cwt.Abstractions` and `NCode.Jose.Discovery.Abstractions`: the contracts of each library, its interfaces, parameters, results and failure codes, with no implementation.
+- `NCode.Jose.Json`: the JSON value model that JOSE, JWT, COSE and CWT share, with strict readers for claims.
+- `NCode.Jose.Time`: whole-second time, the precision of a token's `NumericDate`.
+
+## Register what you installed
+
+Each library registers on the builder the library under it returns, so the order is written in code, and a registration whose prerequisite is missing doesn't compile. This sample registers every library and opt-in package; register only the ones you installed:
+
+```cs snippet=SiteRegisterEveryLibrary
+```
+
+A registration on a builder of another kind, such as an `HttpClient`'s or ASP.NET Core's authentication builder, takes the builder of the library it needs as an argument: `AddDPoPProofs` takes the one `AddJoseLibrary()` returns, and `AddJwtAuthentication` and `AddDPoPAuthentication` the one `AddJwtLibrary()` returns.

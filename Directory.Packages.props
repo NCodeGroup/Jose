@@ -99,4 +99,10 @@
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
+
+  <!-- The fuzz harness under tests/NCode.Jose.Fuzz: SharpFuzz runs its targets under libFuzzer, and the sharpfuzz tool
+       in .config/dotnet-tools.json, of the same version, instruments the assemblies it fuzzes (ADR-1692). -->
+  <ItemGroup>
+    <PackageVersion Include="SharpFuzz" Version="2.3.0" />
+  </ItemGroup>
 </Project>

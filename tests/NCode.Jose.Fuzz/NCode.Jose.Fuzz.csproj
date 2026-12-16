@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The fuzz harness: one libFuzzer target per parser that reads untrusted input, which build/Invoke-Fuzz.ps1
+       instruments and runs, and .github/workflows/fuzz.yml runs on a schedule (ADR-1692). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- tests/Directory.Build.props sets it too, but build/Update-Baseline.ps1 and .template/Test-Readme.ps1 read only
+         this file (ADR-1687). -->
+    <IsPackable>false</IsPackable>
+    <RootNamespace>NCode.Jose.Fuzz</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="NCode.Secrets" />
+    <PackageReference Include="SharpFuzz" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt.SdJwt\NCode.Jwt.SdJwt.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Cose\NCode.Cose.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Cwt\NCode.Cwt.csproj" />
+  </ItemGroup>
+
+  <!-- The published examples the tests run against, embedded as text and never compiled here: TestVectors reads their
+       constants as seeds (ADR-1692 decision 4). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\NCode.Cose.Tests\CoseVectors.cs" LogicalName="CoseVectors.cs" />
+    <EmbeddedResource
+      Include="..\NCode.Jwt.SdJwt.Tests\SpecVectors.cs"
+      LogicalName="SpecVectors.cs"
+    />
+  </ItemGroup>
+</Project>

@@ -42,7 +42,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
 
     private static JsonElement Claims => JsonElement.Parse(ClaimsJson);
 
-    private SdJwtIssuanceParameters CreateOptions(params IEnumerable<string> disclosablePaths) =>
+    private SdJwtIssuanceParameters CreateParameters(params IEnumerable<string> disclosablePaths) =>
         new()
         {
             SigningCredentials = Host.IssuerCredentials,
@@ -86,7 +86,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithDisclosableMembers_MovesThemIntoSaltedDisclosures()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/given_name", "/family_name"),
+            CreateParameters("/given_name", "/family_name"),
             CancellationToken.None
         );
 
@@ -122,7 +122,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithNestedPath_PutsTheInnerDigestInTheOuterDisclosure()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/address", "/address/street_address"),
+            CreateParameters("/address", "/address/street_address"),
             CancellationToken.None
         );
 
@@ -145,7 +145,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithArrayElement_WritesAPlaceholderInPlace()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/nationalities/1"),
+            CreateParameters("/nationalities/1"),
             CancellationToken.None
         );
 
@@ -214,7 +214,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithNullValue_DisclosesNull()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/verified"),
+            CreateParameters("/verified"),
             CancellationToken.None
         );
 
@@ -245,7 +245,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithoutDisclosablePaths_WritesNoSdAlg()
     {
-        var sdJwt = await Host.Issuer.IssueAsync(CreateOptions(), CancellationToken.None);
+        var sdJwt = await Host.Issuer.IssueAsync(CreateParameters(), CancellationToken.None);
 
         var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
         Assert.False(payload.TryGetProperty("_sd_alg", out _));
@@ -450,7 +450,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithUnusablePath_Throws(string path, string reason)
     {
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Host.Issuer.IssueAsync(CreateOptions(path), CancellationToken.None)
+            await Host.Issuer.IssueAsync(CreateParameters(path), CancellationToken.None)
         );
 
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
@@ -461,7 +461,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     {
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await Host.Issuer.IssueAsync(
-                CreateOptions("/given_name", "/given_name"),
+                CreateParameters("/given_name", "/given_name"),
                 CancellationToken.None
             )
         );
@@ -804,7 +804,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithoutAStatusListReference_WritesNoStatusClaim()
     {
-        var sdJwt = await Host.Issuer.IssueAsync(CreateOptions(), CancellationToken.None);
+        var sdJwt = await Host.Issuer.IssueAsync(CreateParameters(), CancellationToken.None);
 
         var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
         Assert.False(payload.TryGetProperty("status", out _));

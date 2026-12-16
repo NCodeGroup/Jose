@@ -153,7 +153,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     /// <see cref="Nonce"/>.
     /// </summary>
     /// <returns>The options.</returns>
-    public SdJwtKeyBindingParameters CreateKeyBindingOptions() =>
+    public SdJwtKeyBindingParameters CreateKeyBindingParameters() =>
         new()
         {
             SigningCredentials = HolderCredentials,
@@ -178,7 +178,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
             {
                 SdJwt = sdJwt,
                 Disclosures = [.. sdJwt.Disclosures],
-                KeyBinding = withKeyBinding ? CreateKeyBindingOptions() : null,
+                KeyBinding = withKeyBinding ? CreateKeyBindingParameters() : null,
             },
             cancellationToken
         );

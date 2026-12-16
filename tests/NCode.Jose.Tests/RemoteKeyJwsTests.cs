@@ -106,9 +106,9 @@ public class RemoteKeyJwsTests : BaseTests
 
     #region Helpers
 
-    private SignatureAlgorithm GetSignatureAlgorithm(string code)
+    private SignatureAlgorithm GetSignatureAlgorithm(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm));
         return algorithm;
     }
 

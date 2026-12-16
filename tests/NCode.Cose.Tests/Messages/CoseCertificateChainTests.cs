@@ -12,7 +12,7 @@ public sealed class CoseCertificateChainTests : IDisposable
 {
     private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
 
-    private static CoseEncodingParameters ChainOptions { get; } =
+    private static CoseEncodingParameters ChainEncodingParameters { get; } =
         new() { CertificateHeaders = CoseCertificateHeaders.ProtectedChain };
 
     private CoseTestCertificates Certificates { get; } = new();
@@ -315,7 +315,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-                ChainOptions
+                ChainEncodingParameters
             )
         );
 
@@ -340,7 +340,7 @@ public sealed class CoseCertificateChainTests : IDisposable
                     CoseAlgorithms.HmacSha256,
                     [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
                 ),
-                ChainOptions
+                ChainEncodingParameters
             )
         );
 
@@ -362,7 +362,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             host.Serializer.EncodeEncrypt0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-                ChainOptions
+                ChainEncodingParameters
             )
         );
 
@@ -387,7 +387,7 @@ public sealed class CoseCertificateChainTests : IDisposable
                     CoseAlgorithms.A128Gcm,
                     [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
                 ),
-                ChainOptions
+                ChainEncodingParameters
             )
         );
 

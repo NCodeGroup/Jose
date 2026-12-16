@@ -328,7 +328,7 @@ public class DefaultCwtIssuerTests
     }
 
     [Fact]
-    public async Task Issue_BothEncryptionOptions_Throws()
+    public async Task Issue_BothEncryptionCredentialsAndRecipients_Throws()
     {
         await using var host = new CwtTestHost();
         var key = host.Aes("enc");

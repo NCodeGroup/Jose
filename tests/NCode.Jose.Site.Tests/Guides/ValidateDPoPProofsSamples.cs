@@ -37,7 +37,7 @@ public class ValidateDPoPProofsSamples
         return new JoseSigningCredentials(dpopKey, es256);
     }
 
-    private static DPoPProofCreationParameters CreateProofOptions(
+    private static DPoPProofCreationParameters CreateProofCreationParameters(
         JoseSigningCredentials credentials,
         string? accessToken,
         string? nonce
@@ -79,7 +79,7 @@ public class ValidateDPoPProofsSamples
         var cancellationToken = CancellationToken.None;
         const string accessToken = "access-token-1";
         var proof = await proofService.CreateProofAsync(
-            CreateProofOptions(credentials, accessToken, null),
+            CreateProofCreationParameters(credentials, accessToken, null),
             cancellationToken
         );
         var jkt = ReadThumbprint(proofService, proof);
@@ -120,7 +120,7 @@ public class ValidateDPoPProofsSamples
         var proofParameters = CreateProofParameters();
         var validator = services.GetRequiredService<IDPoPRequestValidator>();
         var proof = await proofService.CreateProofAsync(
-            CreateProofOptions(credentials, null, null),
+            CreateProofCreationParameters(credentials, null, null),
             cancellationToken
         );
 
@@ -138,7 +138,7 @@ public class ValidateDPoPProofsSamples
         Assert.True(askForNonce);
         Assert.False(string.IsNullOrEmpty(dpopNonce));
         var next = await proofService.CreateProofAsync(
-            CreateProofOptions(credentials, null, dpopNonce),
+            CreateProofCreationParameters(credentials, null, dpopNonce),
             cancellationToken
         );
         var accepted = await validator.ValidateAsync(next, parameters, cancellationToken);

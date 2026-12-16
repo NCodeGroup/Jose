@@ -627,6 +627,19 @@ public class JoseSerializerTests : BaseTests
         Assert.Equal("The JOSE header is not valid UTF-8.", exception.Message);
     }
 
+    // "MQ", "W10" and "ImEi" are the base64url of the JSON number 1, the array [] and the string "a", none of them an
+    // object, in a compact JWS, a compact JWE and a JSON serialization.
+    [Theory]
+    [InlineData("MQ.e30.AAAA")]
+    [InlineData("W10.AAAA.AAAA.AAAA.AAAA")]
+    [InlineData("""{"protected":"ImEi","payload":"e30","signature":"AAAA"}""")]
+    public void Parse_WhenTheHeaderIsNotAnObject_ThrowsJoseException(string token)
+    {
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(token));
+
+        Assert.Equal("The JOSE header is not a JSON object.", exception.Message);
+    }
+
     // "eyJzdWIiOiL_In0" is the base64url of {"sub":"?"} whose "?" is the byte 0xFF, which is not UTF-8. The signature
     // is computed over the token's own segments, so the token passes its signature check and only its payload is
     // malformed.

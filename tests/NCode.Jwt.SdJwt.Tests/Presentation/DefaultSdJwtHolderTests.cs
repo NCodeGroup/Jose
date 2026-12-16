@@ -155,6 +155,29 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         );
     }
 
+    // "MQ", "W10", "ImEi", "bnVsbA" and "dHJ1ZQ" are the base64url of the JSON values 1, [], "a", null and true, none
+    // of them an object.
+    [Theory]
+    [InlineData("MQ")]
+    [InlineData("W10")]
+    [InlineData("ImEi")]
+    [InlineData("bnVsbA")]
+    [InlineData("dHJ1ZQ")]
+    public void ResolveDisclosures_WhenTheIssuerJwtHeaderIsNotAnObject_Throws(string encodedHeader)
+    {
+        var sdJwt = new SelectiveDisclosureJwt(
+            $"{encodedHeader}.e30.c2ln",
+            [],
+            keyBindingJwt: null
+        );
+
+        var exception = Assert.Throws<SdJwtException>(() => Host.Holder.ResolveDisclosures(sdJwt));
+
+        Assert.Equal(SdJwtVerificationFailureCodes.InvalidSdJwt, exception.FailureCode);
+        var inner = Assert.IsType<JoseException>(exception.InnerException);
+        Assert.Equal("The JOSE header is not a JSON object.", inner.Message);
+    }
+
     [Fact]
     public async Task ResolveDisclosures_WhenPayloadIsNotAnObject_Throws()
     {

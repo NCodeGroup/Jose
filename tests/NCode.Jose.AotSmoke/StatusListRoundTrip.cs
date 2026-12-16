@@ -148,7 +148,7 @@ internal static class StatusListRoundTrip
 
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
             .UseValidationKeys([key])
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(resolver, listParameters);
         return await validator.ValidateAsync(token, parameters, cancellationToken);
     }

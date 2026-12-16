@@ -111,7 +111,7 @@ public static class ClientAssertionProfileExtensions
                 .AddRequirement(subject)
                 .ValidateAudience(authorizationServerIssuer)
                 .AddRequirement(soleAudience)
-                .ValidateTokenLifeTime(lifetime => lifetime.MaxLifetime = maxLifetime)
+                .ValidateTokenLifetime(lifetime => lifetime.MaxLifetime = maxLifetime)
                 .AddRequirement(tokenId);
         }
     }

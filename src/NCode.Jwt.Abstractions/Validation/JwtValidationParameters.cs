@@ -144,7 +144,7 @@ public class JwtValidationParameters
     /// Gets or sets a delegate that resolves the <see cref="SecretKey"/> instances used to validate the token. When
     /// <c>null</c>, the implementation uses <see cref="ValidationKeys"/> if set, otherwise the default resolver.
     /// </summary>
-    public ResolveValidationKeysAsync? ResolveValidationKeysAsync { get; set; }
+    public ResolveJwtValidationKeysAsync? ResolveValidationKeysAsync { get; set; }
 
     /// <summary>
     /// Gets or sets a delegate that creates a <see cref="ClaimsIdentity"/> instance from a decoded JSON Web Token

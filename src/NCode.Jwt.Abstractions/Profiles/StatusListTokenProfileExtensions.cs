@@ -22,7 +22,7 @@ public static class StatusListTokenProfileExtensions
         /// <summary>
         /// Adds the requirements of the JWT status list token profile (draft-ietf-oauth-status-list-21 §5.1), and
         /// requires an <c>exp</c> claim: see
-        /// <see cref="ValidateStatusListToken(JwtValidationParameters, Action{ValidateTokenLifeTimeOptions}, IEnumerable{string})"/>
+        /// <see cref="ValidateStatusListToken(JwtValidationParameters, Action{ValidateTokenLifetimeOptions}, IEnumerable{string})"/>
         /// to relax that.
         /// </summary>
         /// <param name="validIssuers">The issuers, any of which the <c>iss</c> claim may name.</param>
@@ -54,8 +54,8 @@ public static class StatusListTokenProfileExtensions
         /// URI: the status list token reader does, with each read's URI.
         /// </summary>
         /// <param name="configureLifetime">A callback that configures the lifetime options, such as turning
-        /// <see cref="ValidateTokenLifeTimeOptions.RequireExpirationTime"/> off or setting
-        /// <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/>; <see cref="ValidateTokenLifeTimeOptions.RequireIssuedAt"/>
+        /// <see cref="ValidateTokenLifetimeOptions.RequireExpirationTime"/> off or setting
+        /// <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/>; <see cref="ValidateTokenLifetimeOptions.RequireIssuedAt"/>
         /// stays on.</param>
         /// <param name="validIssuers">The issuers, any of which the <c>iss</c> claim may name.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
@@ -65,11 +65,11 @@ public static class StatusListTokenProfileExtensions
         /// </exception>
         /// <exception cref="ArgumentException">
         /// <paramref name="validIssuers"/> is empty or holds an empty issuer,
-        /// <paramref name="configureLifetime"/> sets a <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/> of zero
+        /// <paramref name="configureLifetime"/> sets a <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/> of zero
         /// or less, or <see cref="JwtValidationParameters.ValidSignatureAlgorithms"/> states no algorithm.
         /// </exception>
         public JwtValidationParameters ValidateStatusListToken(
-            Action<ValidateTokenLifeTimeOptions> configureLifetime,
+            Action<ValidateTokenLifetimeOptions> configureLifetime,
             params IEnumerable<string> validIssuers
         )
         {

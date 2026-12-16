@@ -9,7 +9,7 @@ namespace NCode.Jwt.Validation;
 /// Provides the ability to configure the behavior when validating the lifetime of a JSON Web Token (JWT).
 /// </summary>
 [PublicAPI]
-public sealed class ValidateTokenLifeTimeOptions
+public sealed class ValidateTokenLifetimeOptions
 {
     /// <summary>
     /// Gets or sets a value indicating whether the <c>exp</c> claim is required. The default is <c>true</c>.

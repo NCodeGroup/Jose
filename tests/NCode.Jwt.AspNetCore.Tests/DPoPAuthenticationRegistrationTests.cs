@@ -22,7 +22,7 @@ public class DPoPAuthenticationRegistrationTests
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256"];
         options.ValidationParameters.ValidateIssuer("https://issuer.example");
         options.ValidationParameters.ValidateAudience("https://api.example");
-        options.ValidationParameters.ValidateTokenLifeTime();
+        options.ValidationParameters.ValidateTokenLifetime();
         options.ProofAlgorithms = ["ES256"];
     }
 

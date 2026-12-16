@@ -362,8 +362,8 @@ public partial class ApiMapTests
             + "Span<byte> destination, out int bytesWritten)"
     )]
     [InlineData(
-        typeof(ResolveValidationKeysAsync),
-        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync("
+        typeof(ResolveJwtValidationKeysAsync),
+        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveJwtValidationKeysAsync("
             + "JoseToken token, IPropertyBag propertyBag, "
             + "ISecretKeyCollectionProvider secretKeyCollectionProvider, "
             + "CancellationToken cancellationToken)"

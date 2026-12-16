@@ -88,7 +88,7 @@ public static class SecurityEventTokenProfileExtensions
                 .AddRequirement(tokenType)
                 .ValidateIssuer(issuer)
                 .ValidateAudience(audience)
-                .ValidateTokenLifeTime(static lifetime =>
+                .ValidateTokenLifetime(static lifetime =>
                 {
                     lifetime.RequireExpirationTime = false;
                     lifetime.RequireIssuedAt = true;

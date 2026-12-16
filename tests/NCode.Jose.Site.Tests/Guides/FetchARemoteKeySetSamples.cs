@@ -142,7 +142,7 @@ public class FetchARemoteKeySetSamples
         }
             .UseJsonWebKeySetSource(source)
             .ValidateIssuer("https://issuer.example")
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         // end-snippet
@@ -186,7 +186,7 @@ public class FetchARemoteKeySetSamples
         }
             .UseJsonWebKeySetSource(source)
             .ValidateIssuer("https://issuer.example")
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteDiscoveryFailureCode

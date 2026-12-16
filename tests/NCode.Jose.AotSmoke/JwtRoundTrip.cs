@@ -62,7 +62,7 @@ internal static class JwtRoundTrip
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
             .ValidateTokenType(JoseTokenTypes.Jwt)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         if (!result.IsValid)
             return false;

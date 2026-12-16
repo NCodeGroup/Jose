@@ -83,7 +83,7 @@ internal class JwtAuthenticationOptionsValidator(
         if (!HasLifetime(parameters.Requirements))
         {
             failures.Add(
-                $"The {schemeKind} authentication scheme '{name}' states no token lifetime that requires an expiration time: call ValidationParameters.ValidateTokenLifeTime()."
+                $"The {schemeKind} authentication scheme '{name}' states no token lifetime that requires an expiration time: call ValidationParameters.ValidateTokenLifetime()."
             );
         }
 

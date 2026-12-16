@@ -114,7 +114,7 @@ public class IssueAndValidateAJwtSamples
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
             .ValidateTokenType(JoseTokenTypes.Jwt)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
     /// <summary>
     /// Creates a root and an issuer certificate it issues, both valid around the given time, the issuer certificate
@@ -233,7 +233,7 @@ public class IssueAndValidateAJwtSamples
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
             .ValidateTokenType(JoseTokenTypes.Jwt)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         if (!result.IsValid)
@@ -293,7 +293,7 @@ public class IssueAndValidateAJwtSamples
             token,
             new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
                 .UseX509CertificateChain(resolver, [trustAnchor])
-                .ValidateTokenLifeTime(),
+                .ValidateTokenLifetime(),
             cancellationToken
         );
         // end-snippet
@@ -326,7 +326,7 @@ public class IssueAndValidateAJwtSamples
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenReplay();
 
         var first = await validator.ValidateAsync(token, parameters, cancellationToken);
@@ -435,7 +435,7 @@ public class IssueAndValidateAJwtSamples
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .AddRequirement(new TenantRequirement("contoso"));
         // end-snippet
 

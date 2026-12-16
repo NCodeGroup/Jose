@@ -312,7 +312,7 @@ public class TokenStatusListsSamples
         }
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(resolver, listParameters);
 
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);

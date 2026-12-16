@@ -150,7 +150,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
         // end-snippet
@@ -221,7 +221,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
 
@@ -267,7 +267,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
 
                 // begin-snippet: SiteBearerQueryToken
                 options.Events.OnMessageReceived = (context, _) =>
@@ -334,7 +334,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseProviderMetadataSources(authority)
                     .ValidateIssuer(authority.Issuer)
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
         // end-snippet

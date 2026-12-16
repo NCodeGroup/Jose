@@ -37,8 +37,8 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `ValidateIssuer(…)` | An `iss` string the call names |
 | `ValidateAudience(…)` | An `aud` string the call names, or an array of strings that holds one |
 | `ValidateTokenType(…)` | A `typ` the call names |
-| `ValidateTokenLifeTime()` | An `exp` in the future and any `nbf` in the past, within `ClockSkew`, five minutes by default |
-| `ValidateTokenReplay()` | An `iss` and a `jti` the validator hasn't accepted before, beside `ValidateTokenLifeTime()` |
+| `ValidateTokenLifetime()` | An `exp` in the future and any `nbf` in the past, within `ClockSkew`, five minutes by default |
+| `ValidateTokenReplay()` | An `iss` and a `jti` the validator hasn't accepted before, beside `ValidateTokenLifetime()` |
 | `ValidateClaim(…)` | A claim that is a string the call names, or, where the call allows a collection, an array of strings that holds one |
 | `AddRequirement(new RequiredClaimRequirement(…))` | A payload claim that isn't absent, `null` or empty, else `missing_required_claim`, and of the JSON kind its `ValueKind` names, else `invalid_claim` |
 | `AddRequirement(new TokenTypeRequirement(…) { RequireTokenType = false })` | No `typ`, or a `typ` the requirement names, else `invalid_token_type`, as is a `typ` that isn't a non-empty string |

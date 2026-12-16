@@ -87,7 +87,7 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
     private static JwtValidationParameters CreatePolicy(SecretKey key) =>
         new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
             .UseValidationKeys([key])
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenReplay();
 
     private static ValueTask<JwtValidationResult> ValidateAsync(
@@ -253,7 +253,7 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
             ClockSkew = TimeSpan.MaxValue,
         }
             .UseValidationKeys([key])
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenReplay();
 
         var result = await ValidateAsync(provider, token, policy, CancellationToken.None);

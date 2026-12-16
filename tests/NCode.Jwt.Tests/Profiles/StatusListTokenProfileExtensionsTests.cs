@@ -216,7 +216,7 @@ public sealed class StatusListTokenProfileExtensionsTests
         };
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateStatusListToken((Action<ValidateTokenLifeTimeOptions>)null!, Issuer)
+            parameters.ValidateStatusListToken((Action<ValidateTokenLifetimeOptions>)null!, Issuer)
         );
 
         Assert.Equal("configureLifetime", exception.ParamName);

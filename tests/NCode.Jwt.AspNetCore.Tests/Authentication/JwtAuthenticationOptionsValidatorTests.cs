@@ -31,7 +31,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256"];
         options.ValidationParameters.ValidateIssuer("https://issuer.example");
         options.ValidationParameters.ValidateAudience("https://api.example");
-        options.ValidationParameters.ValidateTokenLifeTime();
+        options.ValidationParameters.ValidateTokenLifetime();
         return options;
     }
 
@@ -146,7 +146,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Contains("ValidateTokenLifeTime()", failure);
+        Assert.Contains("ValidateTokenLifetime()", failure);
     }
 
     [Fact]
@@ -154,13 +154,13 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     {
         var options = CreateStatedOptions();
         options.ValidationParameters.Requirements.RemoveAll(r => r is TokenLifetimeRequirement);
-        options.ValidationParameters.ValidateTokenLifeTime(o => o.RequireExpirationTime = false);
+        options.ValidationParameters.ValidateTokenLifetime(o => o.RequireExpirationTime = false);
 
         var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Contains("ValidateTokenLifeTime()", failure);
+        Assert.Contains("ValidateTokenLifetime()", failure);
     }
 
     [Fact]

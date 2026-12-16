@@ -216,7 +216,7 @@ public static class JwtValidationParametersExtensions
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
         /// <see langword="null"/>.</exception>
-        public JwtValidationParameters ValidateCertificateLifeTime()
+        public JwtValidationParameters ValidateCertificateLifetime()
         {
             ArgumentNullException.ThrowIfNull(parameters);
 
@@ -231,8 +231,8 @@ public static class JwtValidationParametersExtensions
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
         /// <see langword="null"/>.</exception>
-        public JwtValidationParameters ValidateTokenLifeTime() =>
-            parameters.ValidateTokenLifeTime(static _ => { });
+        public JwtValidationParameters ValidateTokenLifetime() =>
+            parameters.ValidateTokenLifetime(static _ => { });
 
         /// <summary>
         /// Adds a <see cref="TokenLifetimeRequirement"/> that asserts the <c>nbf</c>, <c>iat</c>, and <c>exp</c> claims
@@ -243,9 +243,9 @@ public static class JwtValidationParametersExtensions
         /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
         /// <paramref name="configureOptions"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException">The options set a
-        /// <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/> of zero or less.</exception>
-        public JwtValidationParameters ValidateTokenLifeTime(
-            Action<ValidateTokenLifeTimeOptions> configureOptions
+        /// <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/> of zero or less.</exception>
+        public JwtValidationParameters ValidateTokenLifetime(
+            Action<ValidateTokenLifetimeOptions> configureOptions
         )
         {
             ArgumentNullException.ThrowIfNull(parameters);
@@ -263,7 +263,7 @@ public static class JwtValidationParametersExtensions
         /// <summary>
         /// Adds a <see cref="TokenReplayRequirement"/> that refuses a token presented before, keyed by its <c>iss</c> and
         /// <c>jti</c>. The parameters must also hold a <see cref="TokenLifetimeRequirement"/> that requires <c>exp</c>,
-        /// such as the one <c>ValidateTokenLifeTime()</c> adds.
+        /// such as the one <c>ValidateTokenLifetime()</c> adds.
         /// </summary>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is

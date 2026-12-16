@@ -73,7 +73,7 @@ internal sealed class DPoPTestHost(
             ]);
             parameters.ValidateIssuer(Issuer);
             parameters.ValidateAudience(Audience);
-            parameters.ValidateTokenLifeTime();
+            parameters.ValidateTokenLifetime();
         }
 
         var builder = WebApplication.CreateSlimBuilder();

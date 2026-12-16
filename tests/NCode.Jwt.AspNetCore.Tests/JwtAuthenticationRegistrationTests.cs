@@ -21,7 +21,7 @@ public class JwtAuthenticationRegistrationTests
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256"];
         options.ValidationParameters.ValidateIssuer("https://issuer.example");
         options.ValidationParameters.ValidateAudience("https://api.example");
-        options.ValidationParameters.ValidateTokenLifeTime();
+        options.ValidationParameters.ValidateTokenLifetime();
     }
 
     private static ServiceCollection CreateServices(out IServiceBuilder<JwtLibrary> jwt)

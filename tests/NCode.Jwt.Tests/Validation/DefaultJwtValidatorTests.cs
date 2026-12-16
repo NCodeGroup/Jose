@@ -368,7 +368,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime(),
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -398,7 +398,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime(),
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -424,7 +424,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             x =>
             {
                 x.ClockSkew = TimeSpan.MaxValue;
-                x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime();
+                x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime();
             },
             CancellationToken.None
         );
@@ -634,7 +634,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         );
         Action<JwtValidationParameters> configure = withLifetime
             ? x =>
-                x.ValidateTokenLifeTime(o => o.RequireExpirationTime = false).ValidateTokenReplay()
+                x.ValidateTokenLifetime(o => o.RequireExpirationTime = false).ValidateTokenReplay()
             : x => x.ValidateTokenReplay();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
@@ -658,7 +658,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             token,
             x =>
                 x.UseValidationKeys([SigningKey])
-                    .ValidateTokenLifeTime(o =>
+                    .ValidateTokenLifetime(o =>
                     {
                         o.RequireExpirationTime = false;
                         o.MaxLifetime = TimeSpan.FromHours(1);
@@ -1265,7 +1265,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime(),
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 

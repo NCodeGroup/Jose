@@ -22,7 +22,7 @@ The sample registers the libraries, creates a 256-bit HMAC key, issues a token t
 ```cs snippet=QuickStart
 ```
 
-The validator accepts the token only when every requirement you add holds: `HS256` is the one algorithm it accepts, `UseValidationKeys` names the keys that may verify it, and `ValidateIssuer`, `ValidateAudience` and `ValidateTokenLifeTime` check its `iss`, `aud`, `exp` and `nbf`. `result.IsValid` says whether it passed, and `result.FailureCode` says why it didn't.
+The validator accepts the token only when every requirement you add holds: `HS256` is the one algorithm it accepts, `UseValidationKeys` names the keys that may verify it, and `ValidateIssuer`, `ValidateAudience` and `ValidateTokenLifetime` check its `iss`, `aud`, `exp` and `nbf`. `result.IsValid` says whether it passed, and `result.FailureCode` says why it didn't.
 
 ## Next steps
 

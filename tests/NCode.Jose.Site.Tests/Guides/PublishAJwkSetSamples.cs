@@ -220,7 +220,7 @@ public class PublishAJwkSetSamples
         }
             .UseJsonWebKeySetSource(source)
             .ValidateIssuer("https://issuer.example")
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         // end-snippet

@@ -80,7 +80,7 @@ internal sealed class AuthorityTestHost : IAsyncDisposable
                 options.ValidationParameters.UseProviderMetadataSources(authority);
                 options.ValidationParameters.ValidateIssuer(Authority);
                 options.ValidationParameters.ValidateAudience(Audience);
-                options.ValidationParameters.ValidateTokenLifeTime();
+                options.ValidationParameters.ValidateTokenLifetime();
                 configure(options);
             });
         builder.Services.AddAuthorization();

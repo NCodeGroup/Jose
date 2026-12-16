@@ -2131,13 +2131,13 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
-      "id": "ncode-jwt-validation-resolvevalidationkeysasync",
+      "id": "ncode-jwt-validation-resolvejwtvalidationkeysasync",
       "group": "ncode-jwt-abstractions",
-      "type": "ResolveValidationKeysAsync",
+      "type": "ResolveJwtValidationKeysAsync",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
+        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveJwtValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
       ],
       "summary": "Provides the signature for a delegate that returns a collection of `SecretKey` instances that are to be used to validate a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2250,11 +2250,11 @@
     {
       "id": "ncode-jwt-validation-validatetokenlifetimeoptions",
       "group": "ncode-jwt-abstractions",
-      "type": "ValidateTokenLifeTimeOptions",
+      "type": "ValidateTokenLifetimeOptions",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public sealed class ValidateTokenLifeTimeOptions"
+        "public sealed class ValidateTokenLifetimeOptions"
       ],
       "summary": "Provides the ability to configure the behavior when validating the lifetime of a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",

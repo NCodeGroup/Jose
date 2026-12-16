@@ -57,7 +57,7 @@ public class ReadmeSamplesTests
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
         var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
         // end-snippet
 

@@ -79,7 +79,7 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS25
     .UseValidationKeys([key])
     .ValidateIssuer("https://issuer.example")
     .ValidateAudience("https://api.example")
-    .ValidateTokenLifeTime();
+    .ValidateTokenLifetime();
 var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
 ```
 <!-- endSnippet -->

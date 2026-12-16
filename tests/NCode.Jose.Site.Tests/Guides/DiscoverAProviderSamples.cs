@@ -177,7 +177,7 @@ public class DiscoverAProviderSamples
         }
             .UseProviderMetadataSources(source)
             .ValidateIssuer(source.Issuer)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         // end-snippet

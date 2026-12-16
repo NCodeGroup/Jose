@@ -70,7 +70,7 @@ public static class AuthorizationResponseProfileExtensions
                 .ValidateIssuer(issuer)
                 .ValidateAudience(clientId)
                 .AddRequirement(soleAudience)
-                .ValidateTokenLifeTime();
+                .ValidateTokenLifetime();
         }
     }
 }

@@ -210,7 +210,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
     private static JwtValidationParameters CreateStatusParameters(Fixture fixture) =>
         fixture
             .CreateParameters()
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
 
     public static TheoryData<Dictionary<string, object>> InvalidReferences =>
@@ -298,7 +298,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         };
         var parameters = fixture
             .CreateParameters()
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .AddRequirement(requirement);
 
         return await fixture.ValidateAsync(token, parameters, cancellationToken);
@@ -531,7 +531,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         var parameters = fixture
             .CreateParameters()
             .ValidateIssuer("https://other.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
 
         var result = await fixture.ValidateAsync(token, parameters, CancellationToken.None);

@@ -7,7 +7,7 @@ namespace NCode.Jwt.Profiles;
 
 /// <summary>
 /// Checks the arguments that every token profile's validation method and builder take, the issuers and audiences that
-/// <c>ValidateIssuer</c> and <c>ValidateAudience</c> take, and the lifetime options that <c>ValidateTokenLifeTime</c>
+/// <c>ValidateIssuer</c> and <c>ValidateAudience</c> take, and the lifetime options that <c>ValidateTokenLifetime</c>
 /// and <c>ValidateStatusListToken</c> take.
 /// </summary>
 // See ADR-1643 decision 2 and ADR-1671 decision 2.
@@ -46,15 +46,15 @@ internal static class TokenProfileArguments
     /// <param name="paramName">The name of the callback's parameter, which the exception names.</param>
     /// <param name="clockSkew">The clock skew the requirement allows.</param>
     /// <returns>The requirement the options state.</returns>
-    /// <exception cref="ArgumentException">The options set a <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/>
+    /// <exception cref="ArgumentException">The options set a <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/>
     /// of zero or less.</exception>
     public static TokenLifetimeRequirement CreateLifetimeRequirement(
-        Action<ValidateTokenLifeTimeOptions> configureOptions,
+        Action<ValidateTokenLifetimeOptions> configureOptions,
         string paramName,
         TimeSpan clockSkew
     )
     {
-        var options = new ValidateTokenLifeTimeOptions();
+        var options = new ValidateTokenLifetimeOptions();
         configureOptions(options);
 
         if (options.MaxLifetime <= TimeSpan.Zero)

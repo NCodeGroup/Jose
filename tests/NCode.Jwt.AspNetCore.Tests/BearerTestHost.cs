@@ -93,7 +93,7 @@ internal sealed class BearerTestHost(
                 ]);
                 options.ValidationParameters.ValidateIssuer(Issuer);
                 options.ValidationParameters.ValidateAudience(Audience);
-                options.ValidationParameters.ValidateTokenLifeTime();
+                options.ValidationParameters.ValidateTokenLifetime();
                 configure(options);
             });
         builder.Services.AddAuthorization();

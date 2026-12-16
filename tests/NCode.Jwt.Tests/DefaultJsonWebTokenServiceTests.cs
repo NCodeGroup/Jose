@@ -122,7 +122,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
         var validationParameters = new JwtValidationParameters { ClockSkew = options.ClockSkew }
             .UseValidationKeys([SigningKey])
-            .ValidateTokenLifeTime(lifetimeOptions =>
+            .ValidateTokenLifetime(lifetimeOptions =>
             {
                 lifetimeOptions.RequireExpirationTime = options.RequireExpirationTime;
                 lifetimeOptions.MaxLifetime = options.MaxLifetime;
@@ -347,7 +347,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
             .UseValidationKeys([SigningKey])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://audience.example")
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await Validator.ValidateAsync(token, parameters, CancellationToken.None);
 
@@ -474,7 +474,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
         var parameters = new JwtValidationParameters()
             .UseValidationKeys([SigningKey])
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await Validator.ValidateAsync(token, parameters, CancellationToken.None);
 
@@ -543,7 +543,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
     #endregion
 
-    #region ValidateTokenLifeTime NumericDate Tests
+    #region ValidateTokenLifetime NumericDate Tests
 
     [Fact]
     public async Task ValidateAsync_WhenExpIsFractionalAndInFuture_Succeeds()
@@ -665,7 +665,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
     #endregion
 
-    #region ValidateTokenLifeTime Clock Skew and Order Tests
+    #region ValidateTokenLifetime Clock Skew and Order Tests
 
     [Fact]
     public async Task ValidateAsync_WhenExpIsPastWithinClockSkew_Succeeds()
@@ -820,7 +820,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
     #endregion
 
-    #region ValidateTokenLifeTime RequireNotBefore / RequireIssuedAt Tests
+    #region ValidateTokenLifetime RequireNotBefore / RequireIssuedAt Tests
 
     [Fact]
     public async Task ValidateAsync_WhenNotBeforeIsRequiredAndMissing_Fails()
@@ -876,7 +876,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 
     #endregion
 
-    #region ValidateTokenLifeTime MaxLifetime Tests
+    #region ValidateTokenLifetime MaxLifetime Tests
 
     [Fact]
     public async Task ValidateAsync_WhenLifetimeEqualsMaximum_Succeeds()

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
@@ -207,9 +208,9 @@ public sealed class JsonWebKeySet
     /// Attempts to find the key with the specified <c>kid</c>.
     /// </summary>
     /// <param name="keyId">The <c>kid</c> to match.</param>
-    /// <param name="key">When this method returns <c>true</c>, the matching key.</param>
+    /// <param name="key">When this method returns <c>true</c>, the matching key; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> when a matching key was found; otherwise <c>false</c>.</returns>
-    public bool TryGetKey(string keyId, out JsonWebKey? key)
+    public bool TryGetKey(string keyId, [NotNullWhen(true)] out JsonWebKey? key)
     {
         foreach (var candidate in Keys)
         {

@@ -167,7 +167,7 @@ public class KeysSamples
             }
             """
         );
-        if (!jwks.TryGetKey("ec-1", out var jwk) || jwk is null)
+        if (!jwks.TryGetKey("ec-1", out var jwk))
             throw new InvalidOperationException("The set has no key ec-1.");
 
         var thumbprint = jwk.ComputeThumbprint();

@@ -16,12 +16,27 @@ namespace NCode.Jose.EdDsa.KeyTypes;
 /// </summary>
 internal static class OkpKeyEncoder
 {
+    /// <summary>
+    /// The DER identifier octet of a <c>SEQUENCE</c>, which is constructed (X.690 §8.9).
+    /// </summary>
     private const byte SequenceTag = 0x30;
+
+    /// <summary>
+    /// The DER identifier octet of an <c>OCTET STRING</c>, which is primitive (X.690 §8.7).
+    /// </summary>
     private const byte OctetStringTag = 0x04;
 
-    // A tag and a length of one octet: no OKP private key is longer than 57 octets, so every length in its PKCS#8 fits
-    // in one octet.
+    /// <summary>
+    /// The size of a DER tag and its short-form length, one octet each: no OKP private key is longer than 57 octets, so
+    /// every length in its PKCS#8 is at most <see cref="MaxShortFormLength"/>.
+    /// </summary>
     private const int HeaderSize = 2;
+
+    /// <summary>
+    /// The largest length that a DER length octet holds in the short form, 127; a longer content needs the long form
+    /// (X.690 §8.1.3).
+    /// </summary>
+    private const int MaxShortFormLength = 0x7F;
 
     /// <summary>
     /// Gets the DER of the <c>OneAsymmetricKey</c> version that <see cref="WritePkcs8"/> writes, v1, the
@@ -92,21 +107,26 @@ internal static class OkpKeyEncoder
         var algorithmSize = algorithm.GetEncodedLength();
         var curvePrivateKeySize = HeaderSize + privateKey.Length;
         var contentSize = Version.Length + algorithmSize + HeaderSize + curvePrivateKeySize;
-        Debug.Assert(contentSize < 0x80, "Every length of an OKP key's PKCS#8 fits in one octet.");
+        Debug.Assert(
+            contentSize <= MaxShortFormLength,
+            "Every length of an OKP key's PKCS#8 fits in one octet."
+        );
 
         var size = HeaderSize + contentSize;
         var span = destination.GetSpan(size)[..size];
-        span[0] = SequenceTag;
-        span[1] = (byte)contentSize;
-        Version.CopyTo(span[HeaderSize..]);
-
-        var offset = HeaderSize + Version.Length;
+        var offset = 0;
+        span[offset++] = SequenceTag;
+        span[offset++] = (byte)contentSize;
+        Version.CopyTo(span[offset..]);
+        offset += Version.Length;
         offset += algorithm.Encode(span[offset..]);
-        span[offset] = OctetStringTag;
-        span[offset + 1] = (byte)curvePrivateKeySize;
-        span[offset + 2] = OctetStringTag;
-        span[offset + 3] = (byte)privateKey.Length;
-        privateKey.CopyTo(span[(offset + 2 * HeaderSize)..]);
+        span[offset++] = OctetStringTag;
+        span[offset++] = (byte)curvePrivateKeySize;
+        span[offset++] = OctetStringTag;
+        span[offset++] = (byte)privateKey.Length;
+        privateKey.CopyTo(span[offset..]);
+        offset += privateKey.Length;
+        Debug.Assert(offset == size, "The PKCS#8 fills the size computed for it.");
         destination.Advance(size);
     }
 

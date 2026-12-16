@@ -528,7 +528,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     }
 
     [Fact]
-    public async Task ReadAsync_WhenTheBuilderSetsNoIssuedAt_ReadsTheEncodersTime()
+    public async Task ReadAsync_WhenTheBuilderSetsNoIssuedAt_ReadsTheIssuersTime()
     {
         await using var fixture = new Fixture();
         fixture.TimeProvider.Advance(TimeSpan.FromMinutes(10));

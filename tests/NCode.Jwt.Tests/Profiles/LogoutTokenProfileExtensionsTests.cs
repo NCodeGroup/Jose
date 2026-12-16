@@ -48,7 +48,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     /// <summary>
     /// Encodes and signs a token with <c>HS256</c> that carries exactly the given claims.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="key">The key to sign with.</param>
     /// <param name="tokenType">The <c>typ</c> header to write, or empty to write none.</param>
     /// <param name="claims">The payload claims.</param>

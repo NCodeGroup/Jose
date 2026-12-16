@@ -170,7 +170,7 @@ public class IssueAndValidateAJwtSamples
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         await using var provider = services.BuildServiceProvider();
 
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         // end-snippet
     }
@@ -179,13 +179,13 @@ public class IssueAndValidateAJwtSamples
     public async Task SiteJwtIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJwtIssue
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.IssueAsync(
+        var token = await jwtIssuer.IssueAsync(
             new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
@@ -255,7 +255,7 @@ public class IssueAndValidateAJwtSamples
         services.AddSingleton<TimeProvider>(timeProvider);
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         await using var provider = services.BuildServiceProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var resolver = provider.GetRequiredService<IX509ChainKeyResolver>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
@@ -275,7 +275,7 @@ public class IssueAndValidateAJwtSamples
             new X509Certificate2Collection { issuerCertificate, trustAnchor }
         );
         var now = timeProvider.GetUtcNow();
-        var token = await encoder.IssueAsync(
+        var token = await jwtIssuer.IssueAsync(
             new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),

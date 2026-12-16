@@ -12,7 +12,7 @@ namespace NCode.Jose;
 /// <see cref="JoseSerializerOptions.JsonSerializerOptions"/>, so a trimmed or native AOT application serializes them
 /// without reflection.
 /// </summary>
-// See ADR-1647. The numbers are each built-in numeric type of C# but nint and nuint; the JWT encoder writes a
+// See ADR-1647. The numbers are each built-in numeric type of C# but nint and nuint; the JWT issuer writes a
 // UInteger32 claim as a uint, and two claims of one type as a HashSet<object>.
 [JsonSerializable(typeof(object))]
 [JsonSerializable(typeof(string))]

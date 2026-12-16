@@ -74,7 +74,7 @@ public class DefaultJwtValidatorTelemetryTests
     /// <summary>
     /// Encodes a token that is signed with <c>HS256</c> and carries the claim <see cref="ClaimText"/>.
     /// </summary>
-    /// <param name="provider">The container that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The container that holds the JWT issuer and the algorithms.</param>
     /// <param name="key">The key that signs the token.</param>
     /// <param name="cancellationToken">The token that cancels the encoding.</param>
     /// <returns>The task whose result is the token.</returns>
@@ -86,13 +86,13 @@ public class DefaultJwtValidatorTelemetryTests
     {
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(key, hs256),
             SubjectClaims = [new Claim("sub", ClaimText)],
         };
-        return await encoder.IssueAsync(parameters, cancellationToken);
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>

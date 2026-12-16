@@ -53,7 +53,7 @@ public sealed class RequestObjectBuilderTests
     /// Encodes what a builder builds, and validates it with the request object profile, which allows only
     /// <c>HS256</c>, <c>dir</c> and <c>A256GCM</c>.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the validator.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the validator.</param>
     /// <param name="builder">The builder of the request object.</param>
     /// <param name="configureParameters">The action that sets the keys of the validation.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>

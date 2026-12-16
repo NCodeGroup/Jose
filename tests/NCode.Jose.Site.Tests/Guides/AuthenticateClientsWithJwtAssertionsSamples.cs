@@ -68,7 +68,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     /// <summary>
     /// Creates a <c>private_key_jwt</c> client assertion for the client and the authorization server of the samples.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the client.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact client assertion.</returns>
@@ -97,7 +97,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     public async Task SiteClientAssertionCreateSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetAlgorithm(provider, "ES256");
         var (clientKey, _) = CreateClientKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -110,7 +110,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
             authorizationServerIssuer: "https://server.example.com",
             issuedAt: timeProvider.GetUtcNow()
         );
-        var clientAssertion = await encoder.IssueAsync(
+        var clientAssertion = await jwtIssuer.IssueAsync(
             builder.Build(),
             cancellationToken
         );
@@ -231,7 +231,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     public async Task SiteClientAssertionSecretSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var hs256 = GetAlgorithm(provider, "HS256");
@@ -249,7 +249,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
             authorizationServerIssuer: "https://server.example.com",
             issuedAt: TimeProvider.System.GetUtcNow()
         );
-        var clientAssertion = await encoder.IssueAsync(
+        var clientAssertion = await jwtIssuer.IssueAsync(
             builder.Build(),
             cancellationToken
         );

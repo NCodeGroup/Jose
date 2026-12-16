@@ -34,7 +34,7 @@ public sealed class IntrospectionResponseBuilderTests
     /// Signs the response a builder builds from <paramref name="tokenIntrospection"/> with a new key from
     /// <paramref name="provider"/>, and validates it with the introspection response profile.
     /// </summary>
-    /// <param name="provider">The provider that holds the key factory, the encoder and the validator.</param>
+    /// <param name="provider">The provider that holds the key factory, the JWT issuer and the validator.</param>
     /// <param name="tokenIntrospection">The members of the <c>token_introspection</c> claim.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The validation result.</returns>

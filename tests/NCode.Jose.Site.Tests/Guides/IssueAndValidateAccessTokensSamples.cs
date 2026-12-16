@@ -87,7 +87,7 @@ public class IssueAndValidateAccessTokensSamples
     public async Task SiteAccessTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
@@ -107,7 +107,7 @@ public class IssueAndValidateAccessTokensSamples
             Scopes = ["openid", "orders.read"],
             Roles = ["reader"],
         };
-        var token = await encoder.IssueAsync(builder.Build(), cancellationToken);
+        var token = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = token.Split('.');
@@ -180,7 +180,7 @@ public class IssueAndValidateAccessTokensSamples
     public async Task SiteIntrospectionResponseIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
@@ -197,7 +197,7 @@ public class IssueAndValidateAccessTokensSamples
                 ["scope"] = "orders.read",
             }
         );
-        var response = await encoder.IssueAsync(builder.Build(), cancellationToken);
+        var response = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = response.Split('.');

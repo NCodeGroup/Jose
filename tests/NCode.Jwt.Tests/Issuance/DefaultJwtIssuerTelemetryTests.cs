@@ -86,12 +86,12 @@ public class DefaultJwtIssuerTelemetryTests
     public async Task IssueAsync_WhenAwaited_LeavesTheCallersActivityCurrent()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: false);
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
         var callersActivity = Activity.Current;
 
-        await encoder.IssueAsync(parameters, CancellationToken.None);
+        await jwtIssuer.IssueAsync(parameters, CancellationToken.None);
 
         Assert.NotNull(callersActivity);
         Assert.Same(callersActivity, Activity.Current);
@@ -101,9 +101,9 @@ public class DefaultJwtIssuerTelemetryTests
     public async Task IssueAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
 
-        var encoding = encoder.IssueAsync(null!, CancellationToken.None).AsTask();
+        var encoding = jwtIssuer.IssueAsync(null!, CancellationToken.None).AsTask();
 
         await Assert.ThrowsAsync<NullReferenceException>(() => encoding);
     }
@@ -112,10 +112,10 @@ public class DefaultJwtIssuerTelemetryTests
     public async Task IssueAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
-        var encoding = encoder.IssueAsync(null!, CancellationToken.None).AsTask();
+        var encoding = jwtIssuer.IssueAsync(null!, CancellationToken.None).AsTask();
 
         await Assert.ThrowsAsync<NullReferenceException>(() => encoding);
     }
@@ -125,11 +125,11 @@ public class DefaultJwtIssuerTelemetryTests
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: false);
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
-        await encoder.IssueAsync(parameters, CancellationToken.None);
+        await jwtIssuer.IssueAsync(parameters, CancellationToken.None);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         var span = spans.Single(spans.Parent, "ncode.jwt.encode");
@@ -146,10 +146,10 @@ public class DefaultJwtIssuerTelemetryTests
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: false);
 
-        await encoder.IssueAsync(parameters, CancellationToken.None);
+        await jwtIssuer.IssueAsync(parameters, CancellationToken.None);
 
         var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
         Assert.Equal("s", histogram.Unit);
@@ -161,10 +161,10 @@ public class DefaultJwtIssuerTelemetryTests
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: true);
 
-        await encoder.IssueAsync(parameters, CancellationToken.None);
+        await jwtIssuer.IssueAsync(parameters, CancellationToken.None);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("dir", tags["ncode.jose.algorithm"]);
@@ -176,11 +176,11 @@ public class DefaultJwtIssuerTelemetryTests
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
         await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await encoder.IssueAsync(new JwtIssuanceParameters(), CancellationToken.None)
+            await jwtIssuer.IssueAsync(new JwtIssuanceParameters(), CancellationToken.None)
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
@@ -197,13 +197,13 @@ public class DefaultJwtIssuerTelemetryTests
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: true);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await encoder.IssueAsync(parameters, cancellation.Token)
+            await jwtIssuer.IssueAsync(parameters, cancellation.Token)
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;

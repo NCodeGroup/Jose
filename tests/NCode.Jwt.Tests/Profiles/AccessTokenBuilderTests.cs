@@ -49,7 +49,7 @@ public sealed class AccessTokenBuilderTests
     /// Signs the token a builder builds with a new key from <paramref name="provider"/>, and validates it with the
     /// access token profile.
     /// </summary>
-    /// <param name="provider">The provider that holds the key factory, the encoder and the validator.</param>
+    /// <param name="provider">The provider that holds the key factory, the JWT issuer and the validator.</param>
     /// <param name="createBuilder">Creates the builder from the credentials that sign the token.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The validation result.</returns>

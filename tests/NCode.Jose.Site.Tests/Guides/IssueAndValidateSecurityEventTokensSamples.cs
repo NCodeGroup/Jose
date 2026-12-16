@@ -73,7 +73,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     /// <summary>
     /// Issues a security event token of the account-disabled event from the issuer to the receiver.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the issuer.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact token.</returns>
@@ -105,7 +105,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     /// <summary>
     /// Issues a logout token for a subject and a session from the issuer to the client.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the issuer.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact token.</returns>
@@ -133,7 +133,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     /// <summary>
     /// Issues a logout token that carries a <c>nonce</c>, which the builder refuses to write, as a forger would make it.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the issuer.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact token.</returns>
@@ -176,7 +176,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     public async Task SiteSecurityEventIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (issuerKey, _) = CreateIssuerKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -202,7 +202,7 @@ public class IssueAndValidateSecurityEventTokensSamples
             },
             TransactionId = "8675309",
         };
-        var securityEventToken = await encoder.IssueAsync(
+        var securityEventToken = await jwtIssuer.IssueAsync(
             builder.Build(),
             cancellationToken
         );
@@ -260,7 +260,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     public async Task SiteLogoutTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (issuerKey, _) = CreateIssuerKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -277,7 +277,7 @@ public class IssueAndValidateSecurityEventTokensSamples
             Subject = "248289761001",
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
         };
-        var logoutToken = await encoder.IssueAsync(builder.Build(), cancellationToken);
+        var logoutToken = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         Assert.Equal(3, logoutToken.Split('.').Length);

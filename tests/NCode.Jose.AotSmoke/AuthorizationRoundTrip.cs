@@ -30,7 +30,7 @@ internal static class AuthorizationRoundTrip
     /// <summary>
     /// Creates and validates the request object and the authorization response.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator, the key factory and the
+    /// <param name="services">The services that hold the JWT issuer and validator, the key factory and the
     /// algorithms.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns><see langword="true"/> when the request object and the authorization response validate, the request
@@ -41,7 +41,7 @@ internal static class AuthorizationRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -85,7 +85,7 @@ internal static class AuthorizationRoundTrip
                 a256Gcm
             ),
         };
-        var requestObject = await encoder.IssueAsync(
+        var requestObject = await jwtIssuer.IssueAsync(
             requestObjectBuilder.Build(),
             cancellationToken
         );
@@ -120,7 +120,7 @@ internal static class AuthorizationRoundTrip
                 [AuthorizationParameterNames.State] = State,
             }
         );
-        var response = await encoder.IssueAsync(responseBuilder.Build(), cancellationToken);
+        var response = await jwtIssuer.IssueAsync(responseBuilder.Build(), cancellationToken);
         var responseResult = await validator.ValidateAsync(
             response,
             new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }

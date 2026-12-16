@@ -136,7 +136,7 @@ public class JsonWebTokensSimpleTests
     #region JwtIssuanceParameters Tests
 
     [Fact]
-    public void JwtEncodingParameters_Defaults_AreExpected()
+    public void JwtIssuanceParameters_Defaults_AreExpected()
     {
         var parameters = new JwtIssuanceParameters();
 

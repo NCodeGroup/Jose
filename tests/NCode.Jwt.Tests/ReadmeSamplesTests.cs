@@ -30,7 +30,7 @@ public class ReadmeSamplesTests
 
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
 
         var keyBytes = RandomNumberGenerator.GetBytes(32);
@@ -39,7 +39,7 @@ public class ReadmeSamplesTests
             throw new InvalidOperationException("HS256 is not registered.");
 
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.IssueAsync(
+        var token = await jwtIssuer.IssueAsync(
             new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(key, hs256),
@@ -68,7 +68,7 @@ public class ReadmeSamplesTests
     }
 
     [Fact]
-    public async Task JwtRegistrationSample_RegistersTheEncoderAndValidator()
+    public async Task JwtRegistrationSample_RegistersTheIssuerAndValidator()
     {
         var services = new ServiceCollection();
 

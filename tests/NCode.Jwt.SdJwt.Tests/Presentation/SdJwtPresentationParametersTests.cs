@@ -6,7 +6,7 @@ using NCode.Jwt.SdJwt.Presentation;
 namespace NCode.Jwt.SdJwt.Tests.Presentation;
 
 // The options copy the disclosures when they are set (ADR-1686).
-public sealed class SdJwtPresentationOptionsTests
+public sealed class SdJwtPresentationParametersTests
 {
     /// <summary>
     /// The issuer-signed JWT of the SD-JWTs the tests present, which the options never read.

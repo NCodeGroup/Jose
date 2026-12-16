@@ -25,7 +25,7 @@ internal static class JwtProfilesRoundTrip
     /// <summary>
     /// Issues and validates the JWT access token and the JWT introspection response.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator, the key factory and the
+    /// <param name="services">The services that hold the JWT issuer and validator, the key factory and the
     /// algorithms.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns><see langword="true"/> when both tokens validate, the access token's scopes are the issued ones and the
@@ -39,7 +39,7 @@ internal static class JwtProfilesRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -52,7 +52,7 @@ internal static class JwtProfilesRoundTrip
         var credentials = new JoseSigningCredentials(key, hs256);
         var now = TimeProvider.System.GetUtcNow();
 
-        var accessToken = await encoder.IssueAsync(
+        var accessToken = await jwtIssuer.IssueAsync(
             new AccessTokenBuilder(
                 credentials,
                 "https://issuer.example",
@@ -83,7 +83,7 @@ internal static class JwtProfilesRoundTrip
         )
             return false;
 
-        var introspectionResponse = await encoder.IssueAsync(
+        var introspectionResponse = await jwtIssuer.IssueAsync(
             new IntrospectionResponseBuilder(
                 credentials,
                 "https://issuer.example",

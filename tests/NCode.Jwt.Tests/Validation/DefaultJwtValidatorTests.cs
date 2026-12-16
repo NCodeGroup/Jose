@@ -56,7 +56,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         EncryptionKey = CreateRsaKey("server-enc", ServerRsa, use: null, algorithm: null);
     }
 
-    private IJwtIssuer Encoder => ServiceProvider.GetRequiredService<IJwtIssuer>();
+    private IJwtIssuer JwtIssuer => ServiceProvider.GetRequiredService<IJwtIssuer>();
     private IJwtValidator Validator => ServiceProvider.GetRequiredService<IJwtValidator>();
     private IJoseSerializer JoseSerializer => ServiceProvider.GetRequiredService<IJoseSerializer>();
 
@@ -184,7 +184,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         JoseEncryptionCredentials? encryptionCredentials,
         CancellationToken cancellationToken
     ) =>
-        Encoder.IssueAsync(
+        JwtIssuer.IssueAsync(
             new JwtIssuanceParameters
             {
                 SigningCredentials = signingCredentials,
@@ -1497,7 +1497,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             certificate.GetCertHash(HashAlgorithmName.SHA256),
             BinaryTextFormat.Base64UrlStrict
         );
-        var token = await Encoder.IssueAsync(
+        var token = await JwtIssuer.IssueAsync(
             new JwtIssuanceParameters
             {
                 SigningCredentials = CreateSigningCredentials(

@@ -33,9 +33,9 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
     private ServiceProvider ServiceProvider { get; }
 
     /// <summary>
-    /// Gets the encoder under test.
+    /// Gets the JWT issuer under test.
     /// </summary>
-    private IJwtIssuer Encoder { get; }
+    private IJwtIssuer JwtIssuer { get; }
 
     /// <summary>
     /// Gets the HS256 credentials the tests sign with.
@@ -52,7 +52,7 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
         serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
-        Encoder = ServiceProvider.GetRequiredService<IJwtIssuer>();
+        JwtIssuer = ServiceProvider.GetRequiredService<IJwtIssuer>();
 
         var secretKeyFactory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
         var keyBytes = RandomNumberGenerator.GetBytes(32);
@@ -88,7 +88,7 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
         CancellationToken cancellationToken
     )
     {
-        var token = await Encoder.IssueAsync(parameters, cancellationToken);
+        var token = await JwtIssuer.IssueAsync(parameters, cancellationToken);
         var payloadBytes = BinaryTextEncoding.DecodeToArray(
             token.Split('.')[1],
             BinaryTextFormat.Base64UrlStrict
@@ -107,7 +107,7 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
         CancellationToken cancellationToken
     )
     {
-        var token = await Encoder.IssueAsync(parameters, cancellationToken);
+        var token = await JwtIssuer.IssueAsync(parameters, cancellationToken);
         var headerBytes = BinaryTextEncoding.DecodeToArray(
             token.Split('.')[0],
             BinaryTextFormat.Base64UrlStrict
@@ -258,7 +258,7 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Encoder.IssueAsync(parameters, CancellationToken.None)
+            await JwtIssuer.IssueAsync(parameters, CancellationToken.None)
         );
 
         Assert.Equal("parameters", exception.ParamName);
@@ -294,7 +294,7 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Encoder.IssueAsync(parameters, CancellationToken.None)
+            await JwtIssuer.IssueAsync(parameters, CancellationToken.None)
         );
 
         Assert.Equal("parameters", exception.ParamName);

@@ -32,7 +32,7 @@ public sealed class ClientAssertionBuilderTests
     /// Encodes what a builder builds, and validates it with the client assertion profile that refuses an untyped
     /// assertion.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the validator.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the validator.</param>
     /// <param name="builder">The builder of the assertion.</param>
     /// <param name="validationKey">The key that verifies the signature.</param>
     /// <param name="signatureAlgorithm">The only signature algorithm the validation allows.</param>
@@ -463,10 +463,10 @@ public sealed class ClientAssertionBuilderTests
             ServerIssuer,
             UtcNow
         ).Build();
-        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
-            encoder.IssueAsync(parameters, CancellationToken.None).AsTask()
+            jwtIssuer.IssueAsync(parameters, CancellationToken.None).AsTask()
         );
 
         Assert.StartsWith("The secret key", exception.Message, StringComparison.Ordinal);

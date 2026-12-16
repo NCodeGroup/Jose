@@ -7,7 +7,7 @@ using NCode.Jwt.SdJwt.Issuance;
 namespace NCode.Jwt.SdJwt.Tests.Issuance;
 
 // The options copy the disclosable paths when they are set (ADR-1686).
-public sealed class SdJwtIssuanceOptionsTests
+public sealed class SdJwtIssuanceParametersTests
 {
     #region DisclosablePaths Property Tests
 

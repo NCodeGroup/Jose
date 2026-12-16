@@ -8,7 +8,7 @@ public class CoseCountersignatureContractsTests
     #region CoseCountersigningParameters Tests
 
     [Fact]
-    public void CoseCountersigningOptions_Defaults_TargetTheMessage()
+    public void CoseCountersigningParameters_Defaults_TargetTheMessage()
     {
         var options = new CoseCountersigningParameters();
 
@@ -19,7 +19,7 @@ public class CoseCountersignatureContractsTests
     }
 
     [Fact]
-    public void CoseCountersigningOptions_NullTarget_Throws()
+    public void CoseCountersigningParameters_NullTarget_Throws()
     {
         Assert.Throws<ArgumentNullException>(() =>
             new CoseCountersigningParameters { Target = null! }

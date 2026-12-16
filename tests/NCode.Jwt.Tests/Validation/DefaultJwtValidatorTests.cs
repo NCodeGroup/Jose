@@ -1541,10 +1541,10 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     #endregion
 
-    #region Encode Tests
+    #region IssueAsync Tests
 
     [Fact]
-    public async Task Encode_WhenSignedAndEncrypted_MarksEnclosingJweAsJwt()
+    public async Task IssueAsync_WhenSignedAndEncrypted_MarksEnclosingJweAsJwt()
     {
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
@@ -1559,7 +1559,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task Encode_WhenOnlyEncrypted_OmitsContentType()
+    public async Task IssueAsync_WhenOnlyEncrypted_OmitsContentType()
     {
         var token = await EncodeTokenAsync(
             signingCredentials: null,

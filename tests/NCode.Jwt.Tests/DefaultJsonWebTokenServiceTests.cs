@@ -133,10 +133,10 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         return await Validator.ValidateAsync(token, validationParameters, cancellationToken);
     }
 
-    #region EncodeJwt Tests
+    #region IssueAsync Tests
 
     [Fact]
-    public async Task EncodeJwt_WhenSigned_ReturnsThreeSegmentCompactJws()
+    public async Task IssueAsync_WhenSigned_ReturnsThreeSegmentCompactJws()
     {
         var token = await EncodeTokenAsync(new JwtTestTokenOptions(), CancellationToken.None);
 
@@ -144,7 +144,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EncodeJwt_WhenNoCredentials_ThrowsArgumentException()
+    public async Task IssueAsync_WhenNoCredentials_ThrowsArgumentException()
     {
         var parameters = new JwtIssuanceParameters();
 
@@ -154,7 +154,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Encode_WhenLifetimeClaimsAreOmitted_SuppliesDefaults()
+    public async Task IssueAsync_WhenLifetimeClaimsAreOmitted_SuppliesDefaults()
     {
         var parameters = new JwtIssuanceParameters { SigningCredentials = SigningCredentials };
 
@@ -168,7 +168,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Encode_WhenTheJwtIsNotAToken_CarriesOnlyTheTimeClaimsItIsGiven()
+    public async Task IssueAsync_WhenTheJwtIsNotAToken_CarriesOnlyTheTimeClaimsItIsGiven()
     {
         var parameters = new JwtIssuanceParameters
         {
@@ -190,7 +190,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Encode_WhenSingleExtraPayloadClaim_EmitsIt()
+    public async Task IssueAsync_WhenSingleExtraPayloadClaim_EmitsIt()
     {
         var token = await EncodeTokenAsync(
             new JwtTestTokenOptions
@@ -211,7 +211,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
     [Fact]
-    public async Task Encode_WhenTwoSubjectClaimsShareAType_EmitsAnArrayOfBoth()
+    public async Task IssueAsync_WhenTwoSubjectClaimsShareAType_EmitsAnArrayOfBoth()
     {
         var result = await EncodeAndValidateAsync(
             [new Claim("role", "admin"), new Claim("role", "user")],
@@ -231,7 +231,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     /// </summary>
     /// <returns>A task that completes when the test has run.</returns>
     [Fact]
-    public async Task Encode_WhenUInteger32Claim_EmitsANumber()
+    public async Task IssueAsync_WhenUInteger32Claim_EmitsANumber()
     {
         var result = await EncodeAndValidateAsync(
             [new Claim("count", "4294967295", ClaimValueTypes.UInteger32)],
@@ -246,7 +246,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     [InlineData("2024-01-02T03:04:05", "2024-01-02T03:04:05+00:00")]
     [InlineData("2024-01-02T03:04:05Z", "2024-01-02T03:04:05+00:00")]
     [InlineData("2024-01-02T03:04:05+05:00", "2024-01-02T03:04:05+05:00")]
-    public async Task Encode_WhenDateTimeClaim_EmitsIso8601ViaSharedDatePolicy(
+    public async Task IssueAsync_WhenDateTimeClaim_EmitsIso8601ViaSharedDatePolicy(
         string claimValue,
         string expected
     )
@@ -263,7 +263,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     [Theory]
     [InlineData("not a date")]
     [InlineData("0001-01-01T00:00:00+05:00")]
-    public async Task Encode_WhenDateTimeClaimUnparseableOrUnrepresentable_EmitsVerbatimString(
+    public async Task IssueAsync_WhenDateTimeClaimUnparseableOrUnrepresentable_EmitsVerbatimString(
         string claimValue
     )
     {

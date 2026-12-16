@@ -16,9 +16,9 @@ namespace NCode.Jwk;
 /// </summary>
 /// <remarks>
 /// A set deserialized through <c>System.Text.Json</c> types each key with the standard descriptor of its <c>kty</c>
-/// only. The constructor and the <see cref="Parse(string, IEnumerable{JsonWebKeyTypeDescriptor})"/> overload that take
-/// descriptors type the keys of contributed key types. A set whose key carries a private member is refused whole, as
-/// <see cref="JsonWebKey"/> refuses the key.
+/// only. The constructor and the <see cref="Parse(string, IReadOnlyCollection{JsonWebKeyTypeDescriptor})"/> overload
+/// that take descriptors type the keys of contributed key types. A set whose key carries a private member is refused
+/// whole, as <see cref="JsonWebKey"/> refuses the key.
 /// </remarks>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-5">RFC 7517 Section 5 - JWK Set
 /// Format</seealso>
@@ -40,7 +40,7 @@ public sealed class JsonWebKeySet
     /// Initializes a new instance of the <see cref="JsonWebKeySet"/> class with the specified keys.
     /// </summary>
     /// <param name="keys">The keys that make up the set.</param>
-    public JsonWebKeySet(IEnumerable<JsonWebKey> keys)
+    public JsonWebKeySet(IReadOnlyCollection<JsonWebKey> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
         Keys = [.. keys];
@@ -75,7 +75,7 @@ public sealed class JsonWebKeySet
     /// </exception>
     public JsonWebKeySet(
         JsonElement element,
-        IEnumerable<JsonWebKeyTypeDescriptor> keyTypeDescriptors
+        IReadOnlyCollection<JsonWebKeyTypeDescriptor> keyTypeDescriptors
     )
         : this(ReadKeys(element, keyTypeDescriptors, nameof(element))) { }
 
@@ -110,7 +110,7 @@ public sealed class JsonWebKeySet
     /// </exception>
     public static JsonWebKeySet Parse(
         string json,
-        IEnumerable<JsonWebKeyTypeDescriptor> keyTypeDescriptors
+        IReadOnlyCollection<JsonWebKeyTypeDescriptor> keyTypeDescriptors
     )
     {
         ArgumentNullException.ThrowIfNull(json);

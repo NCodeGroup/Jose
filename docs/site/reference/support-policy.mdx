@@ -3,7 +3,7 @@ title: Support and compatibility policy
 description: What a version of the NCode.Jose packages promises, which .NET releases they target, which versions get security fixes, and how a public API is deprecated and removed.
 ---
 
-This page is for an application or a library that depends on the NCode.Jose packages: it says what a version number promises, which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and removed. Each rule links the decision record behind it, and the rules contributors follow to keep these promises are in [docs/api-compatibility.md](https://github.com/NCodeGroup/Jose/blob/main/docs/api-compatibility.md).
+This page is for an application or a library that depends on the NCode.Jose packages: it says what a version number promises, which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and removed. Each rule links the decision record or text behind it, and the rules contributors follow to keep these promises are in [docs/api-compatibility.md](https://github.com/NCodeGroup/Jose/blob/main/docs/api-compatibility.md).
 
 ## One version for every package
 
@@ -13,7 +13,7 @@ From the first stable release, 1.0.0, every package is stable: none stays pre-re
 
 ## Before 1.0.0
 
-While their version is `0.y.z`, the packages are pre-release and keep no compatibility: any release may change or remove a public type or member, a behavior, a setting or a wire format, with no deprecation step and no major version. Only the latest release gets fixes. The rules below bind from 1.0.0 ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md), [ADR-0015](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md), [SECURITY.md](https://github.com/NCodeGroup/Jose/blob/main/SECURITY.md)).
+While their version is `0.y.z`, the packages are pre-release and keep no compatibility: any release may change or remove a public type or member, a behavior, a setting or a wire format, with no deprecation step and no major version. Only the latest release gets fixes. The compatibility rules in the sections on what a version number promises, what Semantic Versioning covers and deprecation and removal bind from 1.0.0 ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md), [ADR-0015](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md), [SECURITY.md](https://github.com/NCodeGroup/Jose/blob/main/SECURITY.md)).
 
 ## What a version number promises
 
@@ -40,7 +40,7 @@ These can change in any release, a minor or a patch included:
 
 ## .NET releases
 
-Every package targets an LTS release of .NET that Microsoft supports, and never an STS release; the [package's page on nuget.org](https://www.nuget.org/packages/NCode.Jose#supportedframeworks-body-tab) names its target framework. When Microsoft ships a new LTS, the packages move to it before the older LTS they target reaches its end of support: the move adds the new LTS as a target framework and drops each target framework whose LTS has reached, or reaches during the move, its end of support. The packages' CI fails a target framework past its end of support ([ADR-0155](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)). Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) gives each release's end of support.
+Every package targets an LTS release of .NET that Microsoft supports, and never an STS release; a package's page on nuget.org, such as [NCode.Jose's](https://www.nuget.org/packages/NCode.Jose#supportedframeworks-body-tab), names its target framework. When Microsoft ships a new LTS, the packages move to it before the older LTS they target reaches its end of support: the move adds the new LTS as a target framework and drops each target framework whose LTS has reached, or reaches during the move, its end of support. The packages' CI fails a target framework past its end of support ([ADR-0155](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)). Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) gives each release's end of support.
 
 ## Security fixes
 

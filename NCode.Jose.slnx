@@ -34,6 +34,7 @@
     <Project Path="tests/NCode.Jose.Discovery.Tests/NCode.Jose.Discovery.Tests.csproj" />
     <Project Path="tests/NCode.Jose.DPoP.Http.Tests/NCode.Jose.DPoP.Http.Tests.csproj" />
     <Project Path="tests/NCode.Jose.EdDsa.Tests/NCode.Jose.EdDsa.Tests.csproj" />
+    <Project Path="tests/NCode.Jose.Fuzz/NCode.Jose.Fuzz.csproj" />
     <Project Path="tests/NCode.Jose.Interop.Tests/NCode.Jose.Interop.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Json.Tests/NCode.Jose.Json.Tests.csproj" />
     <Project Path="tests/NCode.Jose.Secp256k1.Tests/NCode.Jose.Secp256k1.Tests.csproj" />

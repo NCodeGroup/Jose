@@ -590,6 +590,31 @@ public class JoseSerializerTests : BaseTests
         );
     }
 
+    // "ew" is the base64url of "{", truncated JSON, and an empty header decodes to no JSON at all.
+    [Theory]
+    [InlineData("ew.e30.AAAA")]
+    [InlineData(".e30.AAAA")]
+    [InlineData("""{"protected":"ew","payload":"e30","signature":"AAAA"}""")]
+    public void Parse_WhenTheHeaderIsNotJson_ThrowsJoseException(string token)
+    {
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(token));
+
+        Assert.Equal("The JOSE header is not valid JSON.", exception.Message);
+        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("""{"payload":"e30","signature":"AAAA""")]
+    [InlineData("""{"payload":"e30","signature":"AAAA"}x""")]
+    public void Parse_WhenTheJsonSerializationIsNotJson_ThrowsJoseException(string token)
+    {
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(token));
+
+        Assert.Equal("The JOSE JSON serialization is not valid JSON.", exception.Message);
+        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+    }
+
     // The signature is computed over the token's own segments, so the token passes its signature check and only its
     // payload is malformed.
     [Fact]

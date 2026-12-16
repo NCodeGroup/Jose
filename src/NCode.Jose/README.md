@@ -35,6 +35,38 @@ services.AddSecretsLibrary().AddJoseLibrary();
 ```
 <!-- endSnippet -->
 
+### Configuring the options
+
+`AddJoseLibrary` takes a callback for the `JoseSerializerOptions`, and `ConfigureReplayCache` and `ConfigureDPoPNonces`
+on the builder it returns configure the in-memory replay cache and the DPoP nonce service, so a host states its
+settings in one chain. Each is validated when the host starts.
+
+<!-- snippet: JoseConfiguration -->
+```cs
+services
+    .AddSecretsLibrary()
+    .AddJoseLibrary(options => options.MaxDecompressedSizeBytes = 65_536)
+    .ConfigureReplayCache(options => options.MaxEntries = 10_000)
+    .ConfigureDPoPNonces(options => options.RotationPeriod = TimeSpan.FromMinutes(2));
+```
+<!-- endSnippet -->
+
+The same options can be set with `Configure<TOptions>`, or bound from configuration, such as with
+`services.AddOptions<JoseSerializerOptions>().BindConfiguration("Jose")`:
+
+<!-- snippet: JoseLowLevelConfiguration -->
+```cs
+services.AddSecretsLibrary().AddJoseLibrary();
+services.Configure<JoseSerializerOptions>(options =>
+    options.MaxDecompressedSizeBytes = 65_536
+);
+services.Configure<MemoryReplayCacheOptions>(options => options.MaxEntries = 10_000);
+services.Configure<DPoPNonceOptions>(options =>
+    options.RotationPeriod = TimeSpan.FromMinutes(2)
+);
+```
+<!-- endSnippet -->
+
 ## Trimming and Native AOT
 
 The package is trim and native AOT compatible, as is each of NCode.Jose's other library packages.

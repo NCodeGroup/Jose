@@ -1,1 +1,9 @@
 #nullable enable
+NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddJoseLibrary(System.Action<NCode.Jose.JoseSerializerOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+NCode.Jose.JoseLibraryConfigurationRegistration
+NCode.Jose.JoseLibraryConfigurationRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!)
+NCode.Jose.JoseLibraryConfigurationRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).ConfigureDPoPNonces(System.Action<NCode.Jose.DPoP.DPoPNonceOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+NCode.Jose.JoseLibraryConfigurationRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).ConfigureReplayCache(System.Action<NCode.Jose.Replay.MemoryReplayCacheOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+static NCode.Jose.DefaultRegistration.AddJoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder, System.Action<NCode.Jose.JoseSerializerOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+static NCode.Jose.JoseLibraryConfigurationRegistration.ConfigureDPoPNonces(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Jose.DPoP.DPoPNonceOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
+static NCode.Jose.JoseLibraryConfigurationRegistration.ConfigureReplayCache(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Jose.Replay.MemoryReplayCacheOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!

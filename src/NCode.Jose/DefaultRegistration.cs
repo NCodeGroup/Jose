@@ -30,11 +30,26 @@ public static class DefaultRegistration
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the required Jose services and algorithms, layered on the <see cref="SecretsLibrary"/>.
+        /// Registers the required Jose services and algorithms, layered on the <see cref="SecretsLibrary"/>, with the
+        /// default <see cref="JoseSerializerOptions"/>.
         /// </summary>
         /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
-        public IServiceBuilder<JoseLibrary> AddJoseLibrary()
+        public IServiceBuilder<JoseLibrary> AddJoseLibrary() =>
+            builder.AddJoseLibrary(static _ => { });
+
+        /// <summary>
+        /// Registers the required Jose services and algorithms, layered on the <see cref="SecretsLibrary"/>, with the
+        /// <see cref="JoseSerializerOptions"/> the callback configures, validated when the host starts.
+        /// </summary>
+        /// <param name="configureOptions">The callback that configures the <see cref="JoseSerializerOptions"/>.</param>
+        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        public IServiceBuilder<JoseLibrary> AddJoseLibrary(
+            Action<JoseSerializerOptions> configureOptions
+        )
         {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(configureOptions);
+
             var serviceCollection = builder.ServiceCollection;
 
             var newBuilder = builder.NewBuilder<JoseLibrary>();
@@ -94,7 +109,10 @@ public static class DefaultRegistration
             >();
 
             // The serializer's decompression limit is checked when the host starts (ADR-1611).
-            serviceCollection.AddOptions<JoseSerializerOptions>().ValidateOnStart();
+            serviceCollection
+                .AddOptions<JoseSerializerOptions>()
+                .Configure(configureOptions)
+                .ValidateOnStart();
             serviceCollection.AddOptionsValidator<
                 JoseSerializerOptions,
                 JoseSerializerOptionsValidator

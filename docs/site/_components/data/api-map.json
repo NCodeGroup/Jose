@@ -1175,6 +1175,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public interface IStatusListTokenResolver"
       ],
       "summary": "Defines the contract of a resolver that fetches a status list token by the URI a token's status reference names. The caller supplies it, such as the HTTP resolver that `AddStatusListTokenResolver()` of `NCode.Jose.Discovery` registers.",
@@ -1188,6 +1189,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class StatusListException"
       ],
       "summary": "Represents the error that occurs when a status list or its token could not be read. `FailureCode` names why: a format code, or the code of the token's validation.",
@@ -1201,6 +1203,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public static class StatusListFailureCodes"
       ],
       "summary": "Provides the failure codes of a status list that cannot be read.",
@@ -1214,6 +1217,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public static class StatusListMemberNames"
       ],
       "summary": "Provides the member names of a status list and of a token's status reference (draft-ietf-oauth-status-list-21 §4.2, §4.3, §6.2 and §6.3), which the JSON and the CBOR forms share.",
@@ -1227,6 +1231,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class StatusListReference"
       ],
       "summary": "Represents the reference of a token to its status in a Token Status List (draft-ietf-oauth-status-list-21 §6.2): the index of its status and the URI of the list that holds it.",
@@ -1240,6 +1245,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class StatusListToken"
       ],
       "summary": "Represents a status list token that has been read, whichever format it came in: its claims and its list (draft-ietf-oauth-status-list-21 §5 and §6.3).",
@@ -1253,6 +1259,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class TokenStatusList"
       ],
       "summary": "Represents a Token Status List (draft-ietf-oauth-status-list-21 §4.1): the statuses of referenced tokens, each of 1, 2, 4 or 8 bits, packed into bytes, where the status at index `i` occupies bits `i * Bits` up to `(i + 1) * Bits` from the least significant bit of the first byte.",
@@ -1266,6 +1273,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public static class TokenStatuses"
       ],
       "summary": "Provides the status values that draft-ietf-oauth-status-list-21 §7.1 registers. Any other value reaches the caller as it is.",
@@ -1578,6 +1586,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Profiles;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public interface IJwtStatusListTokenReader"
       ],
       "summary": "Reads a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): it counts only when it verifies and its `sub` equals the URI the referencing token names.",
@@ -1760,6 +1769,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Profiles;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class StatusListTokenBuilder"
       ],
       "summary": "Builds the `JwtIssuanceParameters` of a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): a `typ` of `statuslist+jwt` with the `iss`, `sub`, `iat`, `exp` and `status_list` claims, and a `ttl` claim when one is set. The list is compressed when the builder is created, so `Build` is a snapshot of it.",
@@ -1773,6 +1783,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Profiles;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public static class StatusListTokenProfileExtensions"
       ],
       "summary": "Provides the validation method of the JWT status list token profile (draft-ietf-oauth-status-list-21 §5.1) for `JwtValidationParameters`.",
@@ -2163,6 +2174,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed record StatusListTokenRequirement"
       ],
       "summary": "A requirement that checks the `status_list` claim of a JSON Web Token (JWT) status list token (draft-ietf-oauth-status-list-21 §5.1): when the claim is an object, its `bits` member is 1, 2, 4 or 8 and its `lst` member is a base64url string, and a `ttl` claim, when present, is a positive whole number. `ValidateStatusListToken` adds it, and a status list token reader requires it, as the mark that the profile was applied.",
@@ -2215,6 +2227,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class TokenStatusRequirement"
       ],
       "summary": "A requirement that checks a token's status in a Token Status List (draft-ietf-oauth-status-list-21): it reads the token's `status.status_list` reference, fetches the status list token from the `Resolver` the caller supplies, reads it under `StatusListTokenParameters` (it counts only when it verifies and its `sub` equals the reference's `uri`) and accepts the token only when its status is in `AcceptedStatuses`, `Valid` alone by default. It is judged after every other requirement but `TokenReplayRequirement` and does nothing once a requirement has failed, so a token that fails its own rules fetches no list and a revoked token takes no replay entry. A token without `status.status_list` fails it: a caller who adds the requirement requires a status. It reports `InvalidStatusReference`, `StatusListUnavailable`, `StatusListRejected`, `StatusIndexOutOfRange`, `TokenRevoked`, `TokenSuspended` and `TokenStatusRefused`.",
@@ -2800,6 +2813,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Discovery;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class StatusListTokenResolverOptions"
       ],
       "summary": "The limits and lifetimes of the resolver that `AddStatusListTokenResolver()` registers, validated when the host starts. The timeouts and retries of its fetches are those of `DiscoveryOptions`.",
@@ -2891,6 +2905,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Discovery;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public static class StatusListTokenResolverRegistration"
       ],
       "summary": "Provides extension methods for `IServiceBuilder` to register the HTTP resolver of status list tokens.",
@@ -3905,6 +3920,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Cwt.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class CwtStatusListTokenParameters"
       ],
       "summary": "Describes a CWT status list token to issue (draft-ietf-oauth-status-list-21 §5.2): the claims it carries and how it is protected.",
@@ -3918,6 +3934,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Cwt.StatusLists;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public interface ICwtStatusListTokenService"
       ],
       "summary": "Issues and reads CWT status list tokens (draft-ietf-oauth-status-list-21 §5.2) over `ICwtIssuer` and `ICwtValidator`. A read counts a list only when its token verifies and its `sub` equals the URI the referencing token names, within a size limit.",
@@ -3944,6 +3961,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Cwt.Validation;",
+        "[Experimental(\"NCJEXP0002\")]",
         "public sealed class CwtTokenStatusCheck"
       ],
       "summary": "States how the CWT validator checks a token's status in a Token Status List (draft-ietf-oauth-status-list-21): it reads the `status_list` reference of the token's `status` claim, gets the status list token from the `Resolver` the caller supplies, reads it as a CWT under `StatusListTokenParameters`, so that it counts only when it verifies and its `sub` equals the reference's `uri`, and accepts the token only when its status is in `AcceptedStatuses`, `Valid` alone by default. The check runs after every other rule of the validation, so a token that fails its own rules fetches no list, and a token without a reference fails it.",

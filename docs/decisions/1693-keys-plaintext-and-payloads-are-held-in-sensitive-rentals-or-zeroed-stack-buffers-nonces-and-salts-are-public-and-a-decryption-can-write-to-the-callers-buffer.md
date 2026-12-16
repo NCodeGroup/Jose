@@ -53,10 +53,12 @@ plaintext to a buffer the caller owns.**
    into the caller's writer, with only the algorithm identifier through an `AsnWriter`, and read in place with
    `AsnDecoder`, so the key is a slice of the caller's buffer.
 5. **A decryption can write to the caller's buffer.** `ICoseSerializer.Decrypt` has an overload that writes the
-   plaintext to an `IBufferWriter<byte>` and returns a `CoseDecryptedMessage`, which names what decrypted the message,
-   as `IJoseSerializer.DecodeAsync` writes a JWE's plaintext to one. Each key it tries decrypts into a sensitive
-   rental, so a key that fails writes nothing. The members that return the plaintext, as a `string`, an object or a
-   `CoseVerifiedMessage`'s `Content`, decrypt into a sensitive rental and copy it into their result.
+   plaintext to a writer the caller passes by reference, of any type that implements `IBufferWriter<byte>`, a ref struct
+   included, in the generic shape of project-template ADR-0112 decision 1, and returns a `CoseDecryptedMessage`, which
+   names what decrypted the message, as `IJoseSerializer.DecodeAsync` writes a JWE's plaintext to an
+   `IBufferWriter<byte>`. Each key it tries decrypts into a sensitive rental, so a key that fails writes nothing. The
+   members that return the plaintext, as a `string`, an object or a `CoseVerifiedMessage`'s `Content`, decrypt into a
+   sensitive rental and copy it into their result.
 6. **What a call returns is its caller's.** A token the packages write or read as a `string`, a payload decoded as a
    `string` or an object, a validated JWT's claims and enclosed JWS, and a CWT's claims and decrypted message are in
    the types the calls return, which the rule doesn't reach.
@@ -107,6 +109,8 @@ plaintext to a buffer the caller owns.**
   — binary data uses BufferFactory rentals with explicit sensitivity
 - [project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
   — secrets in pinned, pooled buffers, and small ones on the stack
+- [project-template ADR-0112](project-template/0112-binary-data-uses-spans-pooled-buffers-and-cleared-secrets.md)
+  — binary data in spans and caller-owned writers, and the generic shape a struct writer needs
 - [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
   — the COSE package family over `System.Formats.Cbor`
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)

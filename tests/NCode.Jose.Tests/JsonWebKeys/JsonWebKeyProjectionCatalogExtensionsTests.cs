@@ -114,6 +114,26 @@ public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
         Assert.Equal(expected, result);
     }
 
+    [Theory]
+    [InlineData("""{"kty":"RSA","n":"AQ","e":"AQAB","oth":[]}""", false)]
+    [InlineData("""{"kty":"ZZZ","pub":"AQ","oth":[]}""", false)]
+    [InlineData("""{"pub":"AQ","oth":[]}""", false)]
+    [InlineData("""{"kty":"RSA","n":"AQ","e":"AQAB","oth":[{"r":"AQ"}]}""", true)]
+    [InlineData("""{"kty":"ZZZ","pub":"AQ","oth":[{"r":"AQ"}]}""", true)]
+    [InlineData("""{"kty":"ZZZ","pub":"AQ","oth":null}""", true)]
+    public void ContainsPrivateKeyMaterial_WhenOthIsPresent_PassesOnlyAnEmptyArray(
+        string json,
+        bool expected
+    )
+    {
+        var catalog = new DefaultJsonWebKeyProjectionCatalog([new RsaJsonWebKeyProjection()]);
+        var element = JsonElement.Parse(json);
+
+        var result = catalog.ContainsPrivateKeyMaterial(element);
+
+        Assert.Equal(expected, result);
+    }
+
     [Fact]
     public void ContainsPrivateKeyMaterial_WhenElementIsNotAnObject_ThrowsArgumentException()
     {
@@ -258,6 +278,20 @@ public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
 
         Assert.Equal("element", exception.ParamName);
         Assert.StartsWith("The JWK's key type has no registered rules", exception.Message);
+    }
+
+    [Fact]
+    public void TryCreateJsonWebKey_WhenUnregisteredKeyTypeCarriesAnEmptyOth_BuildsKey()
+    {
+        var catalog = new DefaultJsonWebKeyProjectionCatalog([new RsaJsonWebKeyProjection()]);
+        var element = JsonElement.Parse("""{"kty":"ZZZ","pub":"AQ","oth":[]}""");
+
+        var result = catalog.TryCreateJsonWebKey(element, out var key, out var projection);
+
+        Assert.True(result);
+        Assert.Null(projection);
+        Assert.NotNull(key);
+        Assert.Equal("ZZZ", key.KeyType);
     }
 
     [Fact]

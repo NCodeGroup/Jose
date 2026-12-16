@@ -32,7 +32,8 @@ Before it builds a `JsonWebKey` from members it read, such as a key of a JWK Set
 publishes, a caller screens them with `catalog.ContainsPrivateKeyMaterial(element)` on the registered
 `IJsonWebKeyProjectionCatalog`. It resolves the element's `kty` and tests the members under that key type's rules; an
 element whose `kty` is missing, not a non-empty string or not registered counts as private when a member is a standard
-private name or any registered key type's private member.
+private name or any registered key type's private member. Under any rules, an `oth` whose value is an empty array
+lists no prime, so it is no private member.
 
 Then `catalog.TryCreateJsonWebKey(element, out var key, out var projection)` builds the key: an element whose `kty` is
 registered becomes a `JsonWebKey` under that key type's rules and returns its projection, whose `KeyType` finds the key

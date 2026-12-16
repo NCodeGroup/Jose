@@ -64,6 +64,14 @@ public class JsonWebKeyTests
     [InlineData("""{"kty":"oct","k":"c2VjcmV0"}""", "k")]
     [InlineData("""{"kty":"AKP","alg":"ML-DSA-44","pub":"AQID","priv":"c2VjcmV0"}""", "priv")]
     [InlineData("""{"kty":"XYZ","d":"c2VjcmV0"}""", "d")]
+    [InlineData(
+        """{"kty":"RSA","n":"bW9k","e":"AQAB","oth":[{"r":"c2VjcmV0","d":"c2VjcmV0","t":"c2VjcmV0"}]}""",
+        "oth"
+    )]
+    [InlineData("""{"kty":"RSA","n":"bW9k","e":"AQAB","oth":null}""", "oth")]
+    [InlineData("""{"kty":"RSA","n":"bW9k","e":"AQAB","oth":{}}""", "oth")]
+    [InlineData("""{"kty":"RSA","n":"bW9k","e":"AQAB","oth":"c2VjcmV0"}""", "oth")]
+    [InlineData("""{"kty":"RSA","n":"bW9k","e":"AQAB","oth":[],"d":"c2VjcmV0"}""", "d")]
     public void Parse_WhenKeyCarriesPrivateMember_ReportsParamNameJsonAndTheMemberNotItsValue(
         string json,
         string member
@@ -166,6 +174,52 @@ public class JsonWebKeyTests
 
         Assert.Equal("oct", jwk.KeyType);
         Assert.Equal("o", jwk.KeyId);
+    }
+
+    [Theory]
+    [InlineData("""{"kty":"RSA","kid":"r","n":"bW9k","e":"AQAB","oth":[]}""")]
+    [InlineData("""{"kty":"EC","kid":"r","crv":"P-256","x":"eA","y":"eQ","oth":[]}""")]
+    public void Parse_WhenOthIsAnEmptyArray_HoldsTheKeyAndTheMember(string json)
+    {
+        var jwk = JsonWebKey.Parse(json);
+
+        Assert.Equal("r", jwk.KeyId);
+        Assert.Equal(JsonValueKind.Array, jwk.AsElement().GetProperty("oth").ValueKind);
+        Assert.Contains("\"oth\":[]", jwk.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_WhenOthIsAnEmptyArrayAndAnotherWithAPrime_ReportsTheMember()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKey.Parse(
+                """{"kty":"RSA","n":"bW9k","e":"AQAB","oth":[],"oth":[{"r":"c2VjcmV0"}]}"""
+            )
+        );
+
+        Assert.Equal("json", exception.ParamName);
+        Assert.Contains("'oth'", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("c2VjcmV0", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ContainsPrivateKeyMaterial_WhenOthIsAnEmptyArray_ReturnsFalse()
+    {
+        var element = JsonElement.Parse("""{"kty":"RSA","n":"bW9k","e":"AQAB","oth":[]}""");
+
+        Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(element, null));
+        Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(element, JsonWebKeyTypeDescriptors.Rsa));
+    }
+
+    [Fact]
+    public void ContainsPrivateKeyMaterial_WhenOthListsAPrime_ReturnsTrue()
+    {
+        var element = JsonElement.Parse(
+            """{"kty":"RSA","n":"bW9k","e":"AQAB","oth":[{"r":"AQ","d":"AQ","t":"AQ"}]}"""
+        );
+
+        Assert.True(JsonWebKey.ContainsPrivateKeyMaterial(element, null));
+        Assert.True(JsonWebKey.ContainsPrivateKeyMaterial(element, JsonWebKeyTypeDescriptors.Rsa));
     }
 
     [Fact]

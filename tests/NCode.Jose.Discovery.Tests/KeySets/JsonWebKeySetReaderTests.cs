@@ -133,6 +133,40 @@ public class JsonWebKeySetReaderTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Read_WhenEachKeyCarriesAnEmptyOth_ReturnsEveryKey()
+    {
+        var first = DiscoveryTestKeys.CreateSigningKey(Services, "key-1");
+        var second = DiscoveryTestKeys.CreateSigningKey(Services, "key-2");
+        var keySet = DiscoveryTestKeys.CreateKeySet(Services, first, second);
+        var json = keySet.Replace("\"kty\":\"EC\"", "\"kty\":\"EC\",\"oth\":[]");
+        Assert.Equal(2, json.Split("\"oth\":[]").Length - 1);
+        var document = JsonElement.Parse(json);
+
+        var keys = Reader.Read(document, Address);
+
+        Assert.Equal(["key-1", "key-2"], keys.Select(key => key.KeyId));
+        Assert.Empty(ReaderLogger.Collector.GetSnapshot());
+    }
+
+    [Fact]
+    public void Read_WhenAKeysOthListsAPrime_ThrowsPrivateKeyRefusedWithoutTheMaterial()
+    {
+        var keySet = CreateOneKeySet("key-1");
+        var json = keySet.Replace(
+            "\"kty\":\"EC\"",
+            "\"kty\":\"EC\",\"oth\":[{\"r\":\"c2VjcmV0\"}]"
+        );
+        Assert.Contains("c2VjcmV0", json, StringComparison.Ordinal);
+        var document = JsonElement.Parse(json);
+
+        var exception = Assert.Throws<DiscoveryException>(() => Reader.Read(document, Address));
+
+        Assert.Equal(DiscoveryFailureCodes.PrivateKeyRefused, exception.FailureCode);
+        Assert.Contains("position 0", exception.Message);
+        Assert.DoesNotContain("c2VjcmV0", exception.Message);
+    }
+
+    [Fact]
     public void Read_WhenSomeMembersCannotBeImported_SkipsThemAndReturnsTheValidKey()
     {
         const string unusable = """

@@ -178,16 +178,31 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Parse_WhenSystemTextJsonWroteTheEmptyOthList_RefusesTheSet()
+    public void Parse_WhenSystemTextJsonWroteTheSetWithItsDefaults_KeepsEachKeyIdAndThumbprint()
     {
         using var rsa = InteropKeys.Create(InteropKeys.RsaKind);
         using var ecdsa = InteropKeys.Create(InteropKeys.P256Kind);
-        var json = JsonSerializer.Serialize(CreateIdentityModelSet(rsa, ecdsa));
+        var set = CreateIdentityModelSet(rsa, ecdsa);
+        var json = JsonSerializer.Serialize(set);
         Assert.Contains("\"oth\":[]", json, StringComparison.Ordinal);
 
-        var exception = Assert.Throws<ArgumentException>(() => JsonWebKeySet.Parse(json));
+        var read = JsonWebKeySet.Parse(json);
 
-        Assert.Contains("'oth'", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(set.Keys.Select(Describe), read.Keys.Select(Describe));
+    }
+
+    [Fact]
+    public void Deserialize_WhenSystemTextJsonWroteTheSetWithItsDefaults_KeepsEachKeyIdAndThumbprint()
+    {
+        using var rsa = InteropKeys.Create(InteropKeys.RsaKind);
+        using var ecdsa = InteropKeys.Create(InteropKeys.P256Kind);
+        var set = CreateIdentityModelSet(rsa, ecdsa);
+        var json = JsonSerializer.Serialize(set);
+
+        var read = JsonSerializer.Deserialize<JsonWebKeySet>(json);
+
+        Assert.NotNull(read);
+        Assert.Equal(set.Keys.Select(Describe), read.Keys.Select(Describe));
     }
 
     #endregion

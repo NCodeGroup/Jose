@@ -19,6 +19,12 @@ public class JsonWebKeySetTests
     private const string StandardPrivateKeySetJson =
         """{"keys":[{"kty":"RSA","n":"AQ","e":"AQAB","d":"AQ","kid":"p"},{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","kid":"e"}]}""";
 
+    private const string EmptyOthKeySetJson =
+        """{"keys":[{"kty":"RSA","n":"AQ","e":"AQAB","oth":[],"kid":"r"},{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","oth":[],"kid":"e"}]}""";
+
+    private const string OthPrimeKeySetJson =
+        """{"keys":[{"kty":"RSA","n":"AQ","e":"AQAB","oth":[{"r":"AQ","d":"AQ","t":"AQ"}],"kid":"r"},{"kty":"EC","crv":"P-256","x":"eA","y":"eQ","oth":[],"kid":"e"}]}""";
+
     [Fact]
     public void Parse_WhenDescriptorSupplied_TypesTheContributedKey()
     {
@@ -48,6 +54,34 @@ public class JsonWebKeySetTests
 
         Assert.Equal("json", exception.ParamName);
         Assert.Contains("'d'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_WhenEachKeyCarriesAnEmptyOth_HoldsEveryKey()
+    {
+        var set = JsonWebKeySet.Parse(EmptyOthKeySetJson);
+
+        Assert.Equal(["r", "e"], set.Keys.Select(key => key.KeyId));
+    }
+
+    [Fact]
+    public void Deserialize_WhenEachKeyCarriesAnEmptyOth_HoldsEveryKey()
+    {
+        var set = JsonSerializer.Deserialize<JsonWebKeySet>(EmptyOthKeySetJson);
+
+        Assert.NotNull(set);
+        Assert.Equal(["r", "e"], set.Keys.Select(key => key.KeyId));
+    }
+
+    [Fact]
+    public void Parse_WhenAKeysOthListsAPrime_RefusesTheWholeSet()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKeySet.Parse(OthPrimeKeySetJson)
+        );
+
+        Assert.Equal("json", exception.ParamName);
+        Assert.Contains("'oth'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

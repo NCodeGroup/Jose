@@ -28,12 +28,11 @@ ruleset refuses the deletion and the update of each tag that matches `refs/tags/
 takes those tags (read 2026-12-16).
 
 [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)
-makes every package stable from 1.0.0, at one version with no prerelease label. nuget.org lists each of the eighteen
-package IDs at 0.75.0, its newest version, and none at 1.0.0 or later (read 2026-12-16). Before 1.0.0, the public API
-may stay in each project's `PublicAPI.Unshipped.txt`, and `./build/Update-PublicApi.ps1 -Release` moves it into
+makes every package stable from 1.0.0, at one version with no prerelease label. Before 1.0.0, the public API may stay
+in each project's `PublicAPI.Unshipped.txt`, and `./build/Update-PublicApi.ps1 -Release` moves it into
 `PublicAPI.Shipped.txt` ([docs/api-compatibility.md](../api-compatibility.md)). GitHub refuses a release description
-longer than 125,000 characters; the notes that `./.template/Publish-Release.ps1 -Notes v1.0.0` writes are 103,774
-characters long (read 2026-12-16).
+longer than 125,000 characters, and the notes that `./.template/Publish-Release.ps1 -Notes v<major>.0.0` writes grow
+with the changelog's catalog, so they can pass that limit.
 
 ## Decision
 
@@ -100,6 +99,3 @@ ships the public API, and its merge releases nothing.**
   and
   [project-template ADR-0157](project-template/0157-a-pre-release-library-sets-no-package-validation-baseline.md)
 - [docs/api-compatibility.md](../api-compatibility.md) — the commands that publish a candidate
-- [NCodeGroup/project-template#1410](https://github.com/NCodeGroup/project-template/issues/1410) — the template's two
-  statements of the rule on a prerelease label
-- [#199](https://github.com/NCodeGroup/Jose/issues/199) (this decision)

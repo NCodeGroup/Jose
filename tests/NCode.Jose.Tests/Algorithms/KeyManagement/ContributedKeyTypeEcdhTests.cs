@@ -18,7 +18,6 @@ using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
-using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 
@@ -86,9 +85,11 @@ public class ContributedKeyTypeEcdhTests : BaseTests
         return Assert.IsType<XkpSecretKey>(secretKey);
     }
 
-    private KeyManagementAlgorithm GetAlgorithm(string code)
+    private KeyManagementAlgorithm GetAlgorithm(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm));
+        Assert.True(
+            AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
+        );
         return algorithm;
     }
 
@@ -151,9 +152,11 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     [InlineData("ECDH-ES+A128KW")]
     [InlineData("ECDH-ES+A192KW")]
     [InlineData("ECDH-ES+A256KW")]
-    public void KeyTypes_WhenAgreementIsContributed_ListsItsKeyTypeAfterTheCoreOnes(string code)
+    public void KeyTypes_WhenAgreementIsContributed_ListsItsKeyTypeAfterTheCoreOnes(
+        string algorithmName
+    )
     {
-        var algorithm = GetAlgorithm(code);
+        var algorithm = GetAlgorithm(algorithmName);
 
         Assert.Equal(
             [typeof(EccSecretKey), typeof(XkpSecretKey)],
@@ -322,11 +325,17 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     [Theory]
     [InlineData("ECDH-ES", "enc")]
     [InlineData("ECDH-ES+A128KW", "alg")]
-    public void TryUnwrapKey_WhenContributedKeyType_AgreesOnTheSenderKey(string code, string field)
+    public void TryUnwrapKey_WhenContributedKeyType_AgreesOnTheSenderKey(
+        string algorithmName,
+        string field
+    )
     {
-        var algorithm = GetAlgorithm(code);
+        var algorithm = GetAlgorithm(algorithmName);
         var recipientKey = CreateRecipientKey();
-        var header = new Dictionary<string, object> { [field] = code == "ECDH-ES" ? Enc : code };
+        var header = new Dictionary<string, object>
+        {
+            [field] = algorithmName == "ECDH-ES" ? Enc : algorithmName,
+        };
 
         var cek = new byte[16];
         var encryptedCekWriter = new ArrayBufferWriter<byte>();
@@ -432,7 +441,7 @@ public class ContributedKeyTypeEcdhTests : BaseTests
     {
         var recipientKey = CreateRecipientKey();
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
-        var options = new JoseEncryptionOptions(
+        var options = new JoseEncryptionParameters(
             new JoseEncryptionCredentials(recipientKey, GetAlgorithm("ECDH-ES+A256KW"), enc)
         );
         var payload = new Dictionary<string, object> { ["sub"] = "alice" };

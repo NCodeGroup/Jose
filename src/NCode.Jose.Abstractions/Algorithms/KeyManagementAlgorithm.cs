@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using JetBrains.Annotations;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms;
@@ -33,7 +32,7 @@ public abstract class KeyManagementAlgorithm : KeyedAlgorithm
     /// </summary>
     /// <param name="kekSizeBits">The size, int bits, of the key encryption key (KEK).</param>
     /// <returns>The legal sizes, in bytes, of the content encryption key (CEK).</returns>
-    public abstract IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits);
+    public abstract IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits);
 
     /// <summary>
     /// Gets the expected size, in bytes, of the encrypted content encryption key (CEK) given both the size, in bits, of
@@ -140,7 +139,7 @@ public abstract class KeyManagementAlgorithm : KeyedAlgorithm
     {
         if (secretKey is IRemoteSecretKey)
             throw new JoseInvalidAlgorithmException(
-                $"The algorithm '{Code}' cannot unwrap a content key with a key that a key management service holds."
+                $"The algorithm '{Name}' cannot unwrap a content key with a key that a key management service holds."
             );
 
         if (

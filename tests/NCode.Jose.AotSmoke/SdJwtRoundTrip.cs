@@ -57,7 +57,7 @@ internal static class SdJwtRoundTrip
             return false;
 
         var sdJwt = await issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(issuerKey, es256),
                 Claims = JsonElement.Parse(
@@ -69,14 +69,14 @@ internal static class SdJwtRoundTrip
             cancellationToken
         );
 
-        var keyBinding = new SdJwtKeyBindingOptions
+        var keyBinding = new SdJwtKeyBindingParameters
         {
             SigningCredentials = new JoseSigningCredentials(holderKey, es256),
             Audience = "https://verifier.example",
             Nonce = "n-0S6_WzA2Mj",
         };
         var presentation = await holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = sdJwt,
                 Disclosures = [.. sdJwt.Disclosures.Where(d => d.ClaimName == "birthdate")],

@@ -16,7 +16,7 @@ namespace NCode.Jose.Algorithms.Signature;
 internal class EccSignatureAlgorithm : SignatureAlgorithm
 {
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; }
@@ -33,13 +33,13 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
     /// <summary>
     /// Initializes a new instance of the <see cref="EccSignatureAlgorithm"/> class.
     /// </summary>
-    /// <param name="specification">The algorithm's code, the only elliptic curve its keys may use, and the hash
+    /// <param name="specification">The algorithm's name, the only elliptic curve its keys may use, and the hash
     /// function it signs with.</param>
     public EccSignatureAlgorithm(EccSignatureAlgorithmSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(specification);
 
-        Code = specification.Code;
+        Name = specification.Name;
         Curve = specification.Curve.Curve;
         HashAlgorithmName = specification.HashAlgorithmName;
 

@@ -11,7 +11,7 @@ namespace NCode.Jose.Discovery;
 /// </summary>
 [PublicAPI]
 [Serializable]
-public class DiscoveryException : Exception
+public sealed class DiscoveryException : Exception
 {
     /// <summary>
     /// The message of an exception created without one.

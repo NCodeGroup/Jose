@@ -7,7 +7,6 @@ using System.Text.Json;
 using Jose;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;
 
@@ -27,29 +26,29 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         };
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
-        Assert.Equal(code, algorithm.Code);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
+        Assert.Equal(algorithmName, algorithm.Name);
     }
 
     [Fact]
     public void KeyType_ReturnsRsaSecretKey()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
         Assert.Equal(typeof(RsaSecretKey), Assert.Single(algorithm.KeyTypes).KeyClrType);
     }
 
     [Fact]
     public void KeyBitSizes_ReturnsExpected()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
         var result = Assert.Single(Assert.Single(algorithm.KeyTypes).KeyBitSizes);
         Assert.Equal(2048, result.MinSize);
         Assert.Equal(16384, result.MaxSize);
@@ -139,8 +138,8 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         IEnumerable<KeySizes> expected
     )
     {
-        const string code = nameof(code);
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, hashAlgorithmName);
+        const string algorithmName = nameof(algorithmName);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, hashAlgorithmName);
         var result = algorithm.GetLegalCekByteSizes(kekSizeBits);
         Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(result));
     }
@@ -166,9 +165,9 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         int expected
     )
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
         var anyHashAlgorithmName = HashAlgorithmName.SHA256;
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, anyHashAlgorithmName);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, anyHashAlgorithmName);
         var anyCekSizeBytes = RandomNumberGenerator.GetInt32(int.MaxValue);
         var result = algorithm.GetEncryptedContentKeySizeBytes(kekSizeBits, anyCekSizeBytes);
         Assert.Equal(expected, result);
@@ -181,12 +180,12 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         HashAlgorithmName hashAlgorithmName
     )
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         using var key = RSA.Create(kekSizeBits);
         var secretKey = SecretKeyFactory.CreateRsa(default, key);
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, hashAlgorithmName);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, hashAlgorithmName);
         var header = new Dictionary<string, object>();
 
         var cekSizeBytes = algorithm.GetLegalCekByteSizes(kekSizeBits).Single().MaxSize;
@@ -217,14 +216,14 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
     [MemberData(nameof(GetCommonRsaKeyParameterTestData))]
     public void RoundTrip_EncryptsAndDecrypts(int kekSizeBits, HashAlgorithmName hashAlgorithmName)
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
         const string keyId = nameof(keyId);
 
         var metadata = new KeyMetadata { KeyId = keyId };
         using var key = RSA.Create(kekSizeBits);
         var secretKey = SecretKeyFactory.CreateRsa(metadata, key);
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, hashAlgorithmName);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, hashAlgorithmName);
         var headerForWrap = new Dictionary<string, object>();
 
         var cekSizeBytes = algorithm.GetLegalCekByteSizes(kekSizeBits).Single().MaxSize;
@@ -273,7 +272,7 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
     [Fact]
     public async Task UnwrapKeyAsync_RemoteKey_DecryptsThroughTheService()
     {
-        const string code = "RSA-OAEP-256";
+        const string algorithmName = "RSA-OAEP-256";
 
         using var heldRsa = RSA.Create(2048);
         var provider = CreateStrictMock<IRemoteKeyProvider>();
@@ -312,7 +311,7 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
             }
         );
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
         var contentKey = RandomNumberGenerator.GetBytes(32);
         var encryptedContentKeyWriter = new ArrayBufferWriter<byte>(
             algorithm.GetEncryptedContentKeySizeBytes(2048, contentKey.Length)
@@ -346,7 +345,7 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         int length
     )
     {
-        const string code = "RSA-OAEP-256";
+        const string algorithmName = "RSA-OAEP-256";
 
         using var heldRsa = RSA.Create(2048);
         var provider = CreateStrictMock<IRemoteKeyProvider>();
@@ -362,7 +361,7 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
             }
         );
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
         var header = JsonSerializer.SerializeToElement(new Dictionary<string, object>());
 
         await Assert.ThrowsAsync<CryptographicException>(async () =>
@@ -379,12 +378,12 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
     [Fact]
     public async Task UnwrapKeyAsync_LocalKey_UnwrapsSynchronously()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         using var key = RSA.Create(2048);
         var secretKey = SecretKeyFactory.CreateRsa(new KeyMetadata { KeyId = "local" }, key);
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
         var contentKey = RandomNumberGenerator.GetBytes(32);
         var encryptedContentKeyWriter = new ArrayBufferWriter<byte>(
             algorithm.GetEncryptedContentKeySizeBytes(2048, contentKey.Length)
@@ -417,7 +416,7 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
     [Fact]
     public void TryUnwrapKey_RemoteKey_Throws()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         using var heldRsa = RSA.Create(2048);
         var provider = CreateStrictMock<IRemoteKeyProvider>();
@@ -432,7 +431,7 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
             }
         );
 
-        var algorithm = new RsaOaepKeyManagementAlgorithm(code, HashAlgorithmName.SHA256);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
         var header = JsonSerializer.SerializeToElement(new Dictionary<string, object>());
 
         Assert.Throws<JoseInvalidAlgorithmException>(() =>

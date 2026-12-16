@@ -16,7 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -93,7 +93,7 @@ internal sealed class BearerTestHost(
                 ]);
                 options.ValidationParameters.ValidateIssuer(Issuer);
                 options.ValidationParameters.ValidateAudience(Audience);
-                options.ValidationParameters.ValidateTokenLifeTime();
+                options.ValidationParameters.ValidateTokenLifetime();
                 configure(options);
             });
         builder.Services.AddAuthorization();
@@ -164,15 +164,15 @@ internal sealed class BearerTestHost(
 
     public ValueTask<string> IssueAsync(
         SecretKey signingKey,
-        string algorithmCode,
+        string algorithmName,
         string issuer,
         TimeSpan expiresIn,
         CancellationToken cancellationToken
-    ) => IssueAsync(signingKey, algorithmCode, issuer, expiresIn, null, cancellationToken);
+    ) => IssueAsync(signingKey, algorithmName, issuer, expiresIn, null, cancellationToken);
 
     public async ValueTask<string> IssueAsync(
         SecretKey signingKey,
-        string algorithmCode,
+        string algorithmName,
         string issuer,
         TimeSpan expiresIn,
         IReadOnlyDictionary<string, object>? extraPayloadClaims,
@@ -180,18 +180,18 @@ internal sealed class BearerTestHost(
     )
     {
         var algorithms = App.Services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
-            throw new InvalidOperationException($"{algorithmCode} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            throw new InvalidOperationException($"{algorithmName} is not registered.");
 
         var now = Time.GetUtcNow();
         var expires = now + expiresIn;
         var issuedAt = expires < now ? expires.AddMinutes(-10) : now;
 
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, algorithm),
             Issuer = issuer,
-            Audience = Audience,
+            Audiences = [Audience],
             IssuedAt = issuedAt,
             NotBefore = issuedAt,
             Expires = expires,
@@ -199,8 +199,8 @@ internal sealed class BearerTestHost(
             ExtraPayloadClaims = extraPayloadClaims,
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var jwtIssuer = App.Services.GetRequiredService<IJwtIssuer>();
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(CancellationToken cancellationToken) =>

@@ -84,7 +84,7 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
         CancellationToken cancellationToken
     ) =>
         Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = signingKey is null
                     ? Host.IssuerCredentials
@@ -178,7 +178,7 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
             await IssueAsync(claimsJson, null, false, CancellationToken.None)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains(claimName, exception.Message, StringComparison.Ordinal);
     }
 
@@ -222,7 +222,7 @@ public sealed class SdJwtVcIssuanceTests : BaseTests
             await IssueAsync(CreateFullClaimsJson(), null, true, CancellationToken.None)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

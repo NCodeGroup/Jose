@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -86,19 +86,19 @@ public class IssueAndValidateAJwtSamples
         ServiceProvider provider,
         JoseSigningCredentials credentials,
         string issuer,
-        IEnumerable<Claim> claims,
+        IReadOnlyCollection<Claim> claims,
         CancellationToken cancellationToken
     )
     {
         var now = TimeProvider.System.GetUtcNow();
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = credentials,
                     Issuer = issuer,
-                    Audience = "https://api.example",
+                    Audiences = ["https://api.example"],
                     IssuedAt = now,
                     NotBefore = now,
                     Expires = now.AddMinutes(5),
@@ -114,7 +114,7 @@ public class IssueAndValidateAJwtSamples
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
             .ValidateTokenType(JoseTokenTypes.Jwt)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
     /// <summary>
     /// Creates a root and an issuer certificate it issues, both valid around the given time, the issuer certificate
@@ -170,7 +170,7 @@ public class IssueAndValidateAJwtSamples
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         await using var provider = services.BuildServiceProvider();
 
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         // end-snippet
     }
@@ -179,18 +179,18 @@ public class IssueAndValidateAJwtSamples
     public async Task SiteJwtIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJwtIssue
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await jwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Issuer = "https://issuer.example",
-                Audience = "https://api.example",
+                Audiences = ["https://api.example"],
                 IssuedAt = now,
                 NotBefore = now,
                 Expires = now.AddMinutes(5),
@@ -233,7 +233,7 @@ public class IssueAndValidateAJwtSamples
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
             .ValidateTokenType(JoseTokenTypes.Jwt)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         if (!result.IsValid)
@@ -255,7 +255,7 @@ public class IssueAndValidateAJwtSamples
         services.AddSingleton<TimeProvider>(timeProvider);
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         await using var provider = services.BuildServiceProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var resolver = provider.GetRequiredService<IX509ChainKeyResolver>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
@@ -275,8 +275,8 @@ public class IssueAndValidateAJwtSamples
             new X509Certificate2Collection { issuerCertificate, trustAnchor }
         );
         var now = timeProvider.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await jwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),
                 IncludeCertificateChain = true,
@@ -293,7 +293,7 @@ public class IssueAndValidateAJwtSamples
             token,
             new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
                 .UseX509CertificateChain(resolver, [trustAnchor])
-                .ValidateTokenLifeTime(),
+                .ValidateTokenLifetime(),
             cancellationToken
         );
         // end-snippet
@@ -326,7 +326,7 @@ public class IssueAndValidateAJwtSamples
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenReplay();
 
         var first = await validator.ValidateAsync(token, parameters, cancellationToken);
@@ -435,7 +435,7 @@ public class IssueAndValidateAJwtSamples
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .AddRequirement(new TenantRequirement("contoso"));
         // end-snippet
 

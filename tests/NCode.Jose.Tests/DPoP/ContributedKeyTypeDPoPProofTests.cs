@@ -31,7 +31,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 {
     private const string HttpMethod = "POST";
     private const string HttpUri = "https://op.test/token";
-    private const string AlgorithmCode = "XKP256";
+    private const string AlgorithmName = "XKP256";
 
     private ServiceProvider ServiceProvider { get; }
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
@@ -90,7 +90,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 
     private JoseSigningCredentials CreateCredentials(XkpSecretKey secretKey)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(AlgorithmCode, out var algorithm));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(AlgorithmName, out var algorithm));
         return new JoseSigningCredentials(secretKey, algorithm);
     }
 
@@ -99,13 +99,13 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         {
             HttpMethod = HttpMethod,
             HttpUri = HttpUri,
-            AllowedAlgorithms = [AlgorithmCode],
+            AllowedAlgorithms = [AlgorithmName],
             Lifetime = TimeSpan.FromSeconds(60),
         };
 
     private sealed class XkpSignatureAlgorithm : SignatureAlgorithm
     {
-        public override string Code => AlgorithmCode;
+        public override string Name => AlgorithmName;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(XkpSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];
@@ -169,7 +169,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         var exported = new XkpJsonWebKeyProjection().ExportPublicKey(secretKey);
         Assert.NotNull(exported);
         var proof = await ProofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = CreateCredentials(secretKey),
                 HttpMethod = HttpMethod,
@@ -178,16 +178,12 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             CancellationToken.None
         );
 
-        var valid = ProofService.TryValidateProof(
-            proof,
-            CreateParameters(),
-            out var result,
-            out var error
-        );
+        var validation = ProofService.ValidateProof(proof, CreateParameters());
 
-        Assert.True(valid, error);
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var result = validation.Proof;
         Assert.NotNull(result);
-        Assert.Equal(AlgorithmCode, result.Algorithm);
+        Assert.Equal(AlgorithmName, result.Algorithm);
         Assert.Equal(XkpKeyType.JwkKeyType.Name, result.PublicKey.KeyType);
         Assert.Same(XkpKeyType.JwkKeyType, result.PublicKey.KeyTypeDescriptor);
         Assert.Equal(exported.ComputeThumbprint(), result.JwkThumbprint);
@@ -195,10 +191,10 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 
     #endregion
 
-    #region TryValidateProof Tests
+    #region ValidateProof Tests
 
     [Fact]
-    public async Task TryValidateProof_WhenJwkCarriesContributedPrivateMember_Fails()
+    public async Task ValidateProof_WhenJwkCarriesContributedPrivateMember_Fails()
     {
         var secretKey = CreateSigningKey();
         Assert.NotNull(secretKey.Pkcs8PrivateKey);
@@ -219,14 +215,14 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         // Read without the contributed type's rules, 'sk' is not private: only those rules can refuse it.
         var jwkElement = jwk.AsElement();
         Assert.False(JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, null));
-        var signature = new JoseSignatureOptions(CreateCredentials(secretKey))
+        var signature = new JoseSignatureParameters(CreateCredentials(secretKey))
         {
             TokenType = JoseTokenTypes.DPoPJwt,
             AddKeyIdHeader = false,
-            ProtectedHeaders =
-            [
-                new KeyValuePair<string, object>(JoseClaimNames.Header.Jwk, jwk.AsElement()),
-            ],
+            ProtectedHeaders = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                [JoseClaimNames.Header.Jwk] = jwk.AsElement(),
+            },
         };
         var payload = new Dictionary<string, object>
         {
@@ -236,19 +232,15 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             [JoseClaimNames.Payload.Iat] = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds(),
         };
         var proof = await JoseSerializer
-            .CreateEncoder(new JoseSigningOptions(signature))
+            .CreateEncoder(new JoseSigningParameters(signature))
             .EncodeAsync(payload, CancellationToken.None);
 
-        var valid = ProofService.TryValidateProof(
-            proof,
-            CreateParameters(),
-            out var result,
-            out var error
-        );
+        var result = ProofService.ValidateProof(proof, CreateParameters());
 
-        Assert.False(valid);
-        Assert.Null(result);
-        Assert.Contains("private key material", error, StringComparison.Ordinal);
+        Assert.False(result.IsValid);
+        Assert.Null(result.Proof);
+        Assert.Equal(DPoPValidationFailureCodes.InvalidProof, result.FailureCode);
+        Assert.Contains("private key material", result.FailureReason, StringComparison.Ordinal);
     }
 
     #endregion

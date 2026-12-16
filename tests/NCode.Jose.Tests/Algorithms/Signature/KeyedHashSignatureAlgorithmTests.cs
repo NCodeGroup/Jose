@@ -12,22 +12,30 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 public class KeyedHashSignatureAlgorithmTests : BaseTests
 {
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
         var anyValidHashAlgorithmName = HashAlgorithmName.SHA384;
 
-        var algorithm = new KeyedHashSignatureAlgorithm(code, anyValidHashAlgorithmName, null!);
-        Assert.Equal(code, algorithm.Code);
+        var algorithm = new KeyedHashSignatureAlgorithm(
+            algorithmName,
+            anyValidHashAlgorithmName,
+            null!
+        );
+        Assert.Equal(algorithmName, algorithm.Name);
     }
 
     [Fact]
     public void KeyType_ReturnsSymmetricSecretKey()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
         var anyValidHashAlgorithmName = HashAlgorithmName.SHA384;
 
-        var algorithm = new KeyedHashSignatureAlgorithm(code, anyValidHashAlgorithmName, null!);
+        var algorithm = new KeyedHashSignatureAlgorithm(
+            algorithmName,
+            anyValidHashAlgorithmName,
+            null!
+        );
         Assert.Equal(typeof(SymmetricSecretKey), Assert.Single(algorithm.KeyTypes).KeyClrType);
     }
 
@@ -37,11 +45,11 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     [InlineData(512)]
     public void KeyBitSizes_WhenGivenHashSize_ReturnsExpected(int hashSizeBits)
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var hashAlgorithmName = new HashAlgorithmName($"SHA{hashSizeBits}");
 
-        var algorithm = new KeyedHashSignatureAlgorithm(code, hashAlgorithmName, null!);
+        var algorithm = new KeyedHashSignatureAlgorithm(algorithmName, hashAlgorithmName, null!);
         var result = Assert.Single(Assert.Single(algorithm.KeyTypes).KeyBitSizes);
         Assert.Equal(hashSizeBits, result.MinSize);
         Assert.Equal(int.MaxValue, result.MaxSize);
@@ -52,7 +60,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void IsKeyCompatible_WhenKeyLargeEnough_ReturnsTrue()
     {
         var algorithm = new KeyedHashSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             HashAlgorithmName.SHA256,
             HMACSHA256.TryHashData
         );
@@ -66,7 +74,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void IsKeyCompatible_WhenKeyTooSmall_ReturnsFalse()
     {
         var algorithm = new KeyedHashSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             HashAlgorithmName.SHA256,
             HMACSHA256.TryHashData
         );
@@ -80,7 +88,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void IsKeyCompatible_WhenKeyTypeDiffers_ReturnsFalse()
     {
         var algorithm = new KeyedHashSignatureAlgorithm(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             HashAlgorithmName.SHA256,
             HMACSHA256.TryHashData
         );
@@ -97,30 +105,30 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     [InlineData(512)]
     public void GetSignatureSizeBytes_WhenGivenHashSize_ReturnsExpected(int hashSizeBits)
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var hashSizeBytes = (hashSizeBits + 7) >> 3;
         var hashAlgorithmName = new HashAlgorithmName($"SHA{hashSizeBits}");
         var keySizeBits = Random.Shared.Next(128, 1024);
 
-        var algorithm = new KeyedHashSignatureAlgorithm(code, hashAlgorithmName, null!);
+        var algorithm = new KeyedHashSignatureAlgorithm(algorithmName, hashAlgorithmName, null!);
         var result = algorithm.GetSignatureSizeBytes(keySizeBits);
         Assert.Equal(hashSizeBytes, result);
     }
 
     public static IEnumerable<object[]> GetRoundTripTestData()
     {
-        yield return new object[] { 256, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
-        yield return new object[] { 384, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
-        yield return new object[] { 512, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
-        yield return new object[] { 768, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
+        yield return new object[] { 256, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
+        yield return new object[] { 384, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
+        yield return new object[] { 512, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
+        yield return new object[] { 768, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
 
-        yield return new object[] { 384, 384, (KeyedHashFunctionDelegate)HMACSHA384.TryHashData };
-        yield return new object[] { 512, 384, (KeyedHashFunctionDelegate)HMACSHA384.TryHashData };
-        yield return new object[] { 768, 384, (KeyedHashFunctionDelegate)HMACSHA384.TryHashData };
+        yield return new object[] { 384, 384, (KeyedHashFunction)HMACSHA384.TryHashData };
+        yield return new object[] { 512, 384, (KeyedHashFunction)HMACSHA384.TryHashData };
+        yield return new object[] { 768, 384, (KeyedHashFunction)HMACSHA384.TryHashData };
 
-        yield return new object[] { 512, 512, (KeyedHashFunctionDelegate)HMACSHA512.TryHashData };
-        yield return new object[] { 768, 512, (KeyedHashFunctionDelegate)HMACSHA512.TryHashData };
+        yield return new object[] { 512, 512, (KeyedHashFunction)HMACSHA512.TryHashData };
+        yield return new object[] { 768, 512, (KeyedHashFunction)HMACSHA512.TryHashData };
     }
 
     [Theory]
@@ -128,11 +136,11 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void RoundTrip_SignsAndVerifies(
         int keySizeBits,
         int signatureSizeBits,
-        KeyedHashFunctionDelegate keyedHashFunction
+        Delegate keyedHashFunction
     )
     {
         const string keyId = nameof(keyId);
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var keySizeBytes = keySizeBits >> 3;
         var hashSizeBytes = signatureSizeBits >> 3;
@@ -148,7 +156,11 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
         var metadata = new KeyMetadata { KeyId = keyId };
         var secretKey = SecretKeyFactory.CreateSymmetric(metadata, key);
 
-        var algorithm = new KeyedHashSignatureAlgorithm(code, hashAlgorithmName, keyedHashFunction);
+        var algorithm = new KeyedHashSignatureAlgorithm(
+            algorithmName,
+            hashAlgorithmName,
+            (KeyedHashFunction)keyedHashFunction
+        );
 
         var signResult = algorithm.TrySign(
             secretKey,

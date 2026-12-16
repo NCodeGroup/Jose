@@ -19,11 +19,11 @@ CBOR Object Signing and Encryption (COSE, RFC 9052 and RFC 9053) is JOSE for CBO
 ```cs snippet=SiteCoseSign1
 ```
 
-`EncodeSignAsync` makes a `COSE_Sign` with several signers. `CoseEncodingOptions` adds protected and unprotected headers, external additional data, and detached content.
+`EncodeSignAsync` makes a `COSE_Sign` with several signers. `CoseEncodingParameters` adds protected and unprotected headers, external additional data, and detached content.
 
 ## Carry X.509 certificates
 
-A `COSE_Sign1` message, or a `COSE_Sign` signer, carries its key's certificate and its issuers' certificates in the `x5chain` header parameter (RFC 9360) when you set `CertificateHeaders` on `CoseEncodingOptions` or on `CoseSigner`: `ProtectedChain` puts the chain in the protected header bucket, `UnprotectedChain` puts it in the unprotected one under a protected SHA-256 `x5t`, and `Thumbprint` writes the `x5t` alone. The key must carry its certificate, as the key `ISecretKeyFactory.Create` makes from a certificate collection does. `Verify` with a `CertificateChainPolicy` builds the chain to the trust anchors in the policy's `CustomTrustStore`, and verifies with the certificate's key:
+A `COSE_Sign1` message, or a `COSE_Sign` signer, carries its key's certificate and its issuers' certificates in the `x5chain` header parameter (RFC 9360) when you set `CertificateHeaders` on `CoseEncodingParameters` or on `CoseSigner`: `ProtectedChain` puts the chain in the protected header bucket, `UnprotectedChain` puts it in the unprotected one under a protected SHA-256 `x5t`, and `Thumbprint` writes the `x5t` alone. The key must carry its certificate, as the key `ISecretKeyFactory.Create` makes from a certificate collection does. `Verify` with a `CertificateChainPolicy` builds the chain to the trust anchors in the policy's `CustomTrustStore`, and verifies with the certificate's key:
 
 ```cs snippet=SiteCoseX509Sign1
 ```
@@ -41,7 +41,7 @@ A `COSE_Mac0` authenticates content with a shared key. `Verify` reads it too:
 
 ## Countersign a message
 
-A countersignature (RFC 9338) lets a second party, such as a notary, sign over a message's signature, MAC or ciphertext without changing it. `CountersignAsync` adds one with a `CoseSigner` to the body that `CoseCountersigningOptions.Target` names by default, or to a `COSE_Sign` signature or another countersignature, and returns the message with only that layer's unprotected header bucket changed. `VerifyCountersignatures` checks each countersignature against the layer it sits in and reports each one:
+A countersignature (RFC 9338) lets a second party, such as a notary, sign over a message's signature, MAC or ciphertext without changing it. `CountersignAsync` adds one with a `CoseSigner` to the body that `CoseCountersigningParameters.Target` names by default, or to a `COSE_Sign` signature or another countersignature, and returns the message with only that layer's unprotected header bucket changed. `VerifyCountersignatures` checks each countersignature against the layer it sits in and reports each one:
 
 ```cs snippet=SiteCoseCountersign
 ```

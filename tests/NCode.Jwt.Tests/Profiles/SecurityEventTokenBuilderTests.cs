@@ -4,11 +4,10 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -91,7 +90,7 @@ public sealed class SecurityEventTokenBuilderTests
     public void Constructor_WhenTheCredentialsAreNull_ThrowsArgumentNullException()
     {
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new SecurityEventTokenBuilder(null!, Issuer, Audience, UtcNow, CreateEvents())
+            new SecurityEventTokenBuilder(null!, Issuer, [Audience], UtcNow, CreateEvents())
         );
 
         Assert.Equal("signingCredentials", exception.ParamName);
@@ -104,7 +103,7 @@ public sealed class SecurityEventTokenBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new SecurityEventTokenBuilder(credentials, "", Audience, UtcNow, CreateEvents())
+            new SecurityEventTokenBuilder(credentials, "", [Audience], UtcNow, CreateEvents())
         );
 
         Assert.Equal("issuer", exception.ParamName);
@@ -117,16 +116,10 @@ public sealed class SecurityEventTokenBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new SecurityEventTokenBuilder(
-                credentials,
-                Issuer,
-                StringValues.Empty,
-                UtcNow,
-                CreateEvents()
-            )
+            new SecurityEventTokenBuilder(credentials, Issuer, [], UtcNow, CreateEvents())
         );
 
-        Assert.Equal("audience", exception.ParamName);
+        Assert.Equal("audiences", exception.ParamName);
     }
 
     [Fact]
@@ -136,7 +129,7 @@ public sealed class SecurityEventTokenBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new SecurityEventTokenBuilder(credentials, Issuer, Audience, UtcNow, null!)
+            new SecurityEventTokenBuilder(credentials, Issuer, [Audience], UtcNow, null!)
         );
 
         Assert.Equal("events", exception.ParamName);
@@ -152,7 +145,7 @@ public sealed class SecurityEventTokenBuilderTests
             new SecurityEventTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 UtcNow,
                 new Dictionary<string, IReadOnlyDictionary<string, object>>()
             )
@@ -172,7 +165,7 @@ public sealed class SecurityEventTokenBuilderTests
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new SecurityEventTokenBuilder(credentials, Issuer, Audience, UtcNow, events)
+            new SecurityEventTokenBuilder(credentials, Issuer, [Audience], UtcNow, events)
         );
 
         Assert.Equal("events", exception.ParamName);
@@ -189,7 +182,7 @@ public sealed class SecurityEventTokenBuilderTests
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new SecurityEventTokenBuilder(credentials, Issuer, Audience, UtcNow, events)
+            new SecurityEventTokenBuilder(credentials, Issuer, [Audience], UtcNow, events)
         );
 
         Assert.Equal("events", exception.ParamName);
@@ -205,7 +198,13 @@ public sealed class SecurityEventTokenBuilderTests
         {
             [EventType] = members,
         };
-        var builder = new SecurityEventTokenBuilder(credentials, Issuer, Audience, UtcNow, events);
+        var builder = new SecurityEventTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            UtcNow,
+            events
+        );
 
         events["urn:example:event:other"] = new Dictionary<string, object>();
         members["added"] = "later";
@@ -227,7 +226,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
@@ -245,7 +244,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
@@ -263,14 +262,14 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
 
         var parameters = builder.Build();
 
-        Assert.Equal(Audience, Assert.Single(parameters.Audience));
+        Assert.Equal(Audience, Assert.Single(parameters.Audiences));
     }
 
     [Fact]
@@ -281,7 +280,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
@@ -299,7 +298,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
@@ -319,7 +318,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
@@ -342,7 +341,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         );
@@ -363,7 +362,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -385,7 +384,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -407,7 +406,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -442,7 +441,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -463,7 +462,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -484,7 +483,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -512,7 +511,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -541,7 +540,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -566,7 +565,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -587,7 +586,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -620,7 +619,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -644,7 +643,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -672,7 +671,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -696,7 +695,7 @@ public sealed class SecurityEventTokenBuilderTests
         var builder = new SecurityEventTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateEvents()
         )
@@ -705,11 +704,11 @@ public sealed class SecurityEventTokenBuilderTests
             TimeOfEvent = timeOfEvent,
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), CancellationToken.None);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateSecurityEventToken(Issuer, Audience);

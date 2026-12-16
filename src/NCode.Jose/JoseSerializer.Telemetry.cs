@@ -46,12 +46,12 @@ partial class JoseSerializer
         var isJwe = token.ProtectionType == JoseProtectionTypes.Jwe;
         var recorder = isJwe ? Metrics.Decrypt : Metrics.Verify;
         var header = token.Header;
-        var algorithmCode = ReadHeaderString(header, JoseClaimNames.Header.Alg);
-        var encryptionCode = isJwe ? ReadHeaderString(header, JoseClaimNames.Header.Enc) : null;
+        var algorithmName = ReadHeaderString(header, JoseClaimNames.Header.Alg);
+        var encryptionName = isJwe ? ReadHeaderString(header, JoseClaimNames.Header.Enc) : null;
         var algorithm = isJwe
-            ? GetKeyManagementAlgorithmTag(algorithmCode)
-            : GetSignatureAlgorithmTag(algorithmCode);
-        var encryptionAlgorithm = isJwe ? GetEncryptionAlgorithmTag(encryptionCode) : null;
+            ? GetKeyManagementAlgorithmTag(algorithmName)
+            : GetSignatureAlgorithmTag(algorithmName);
+        var encryptionAlgorithm = isJwe ? GetEncryptionAlgorithmTag(encryptionName) : null;
         var measurement = recorder.Start(algorithm, encryptionAlgorithm);
         try
         {
@@ -77,8 +77,8 @@ partial class JoseSerializer
             return;
         }
 
-        var algorithmCode = ReadHeaderString(token.Header, JoseClaimNames.Header.Alg);
-        var algorithm = GetSignatureAlgorithmTag(algorithmCode);
+        var algorithmName = ReadHeaderString(token.Header, JoseClaimNames.Header.Alg);
+        var algorithm = GetSignatureAlgorithmTag(algorithmName);
         var measurement = recorder.Start(algorithm, encryptionAlgorithm: null);
         try
         {
@@ -98,21 +98,21 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to sign.</param>
-    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="signingParameters">The signatures and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the signing.</param>
     /// <returns>A task that completes when the token is written.</returns>
     internal ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
         var recorder = Metrics.Sign;
         if (!recorder.IsEnabled)
-            return EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken);
+            return EncodeJwsAsync(tokenWriter, payload, signingParameters, cancellationToken);
 
-        return EncodeJwsMeasuredAsync(tokenWriter, payload, signingOptions, cancellationToken);
+        return EncodeJwsMeasuredAsync(tokenWriter, payload, signingParameters, cancellationToken);
     }
 
     /// <summary>
@@ -121,23 +121,23 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to sign.</param>
-    /// <param name="signingOptions">The signatures and serialization format of the token.</param>
+    /// <param name="signingParameters">The signatures and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the signing.</param>
     /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJwsMeasuredAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseSigningOptions signingOptions,
+        JoseSigningParameters signingParameters,
         CancellationToken cancellationToken
     )
     {
-        var signature = GetFirstOrDefault(signingOptions.Signatures);
-        var algorithmCode = signature?.SigningCredentials.SignatureAlgorithm.Code;
-        var algorithm = GetSignatureAlgorithmTag(algorithmCode);
+        var signature = GetFirstOrDefault(signingParameters.Signatures);
+        var algorithmName = signature?.SigningCredentials.SignatureAlgorithm.Name;
+        var algorithm = GetSignatureAlgorithmTag(algorithmName);
         var measurement = Metrics.Sign.Start(algorithm, encryptionAlgorithm: null);
         try
         {
-            await EncodeJwsAsync(tokenWriter, payload, signingOptions, cancellationToken)
+            await EncodeJwsAsync(tokenWriter, payload, signingParameters, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -154,21 +154,26 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>
-    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the encryption.</param>
     /// <returns>A task that completes when the token is written.</returns>
     internal ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseEncryptionOptions encryptionOptions,
+        JoseEncryptionParameters encryptionParameters,
         CancellationToken cancellationToken
     )
     {
         var recorder = Metrics.Encrypt;
         if (!recorder.IsEnabled)
-            return EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken);
+            return EncodeJweAsync(tokenWriter, payload, encryptionParameters, cancellationToken);
 
-        return EncodeJweMeasuredAsync(tokenWriter, payload, encryptionOptions, cancellationToken);
+        return EncodeJweMeasuredAsync(
+            tokenWriter,
+            payload,
+            encryptionParameters,
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -177,25 +182,25 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>
-    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the encryption.</param>
     /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJweMeasuredAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseEncryptionOptions encryptionOptions,
+        JoseEncryptionParameters encryptionParameters,
         CancellationToken cancellationToken
     )
     {
-        var recipient = GetFirstOrDefault(encryptionOptions.Recipients);
-        var algorithmCode = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Code;
-        var algorithm = GetKeyManagementAlgorithmTag(algorithmCode);
-        var encryptionCode = encryptionOptions.EncryptionAlgorithm.Code;
-        var encryptionAlgorithm = GetEncryptionAlgorithmTag(encryptionCode);
+        var recipient = GetFirstOrDefault(encryptionParameters.Recipients);
+        var algorithmName = recipient?.KeyManagementCredentials.KeyManagementAlgorithm.Name;
+        var algorithm = GetKeyManagementAlgorithmTag(algorithmName);
+        var encryptionName = encryptionParameters.EncryptionAlgorithm.Name;
+        var encryptionAlgorithm = GetEncryptionAlgorithmTag(encryptionName);
         var measurement = Metrics.Encrypt.Start(algorithm, encryptionAlgorithm);
         try
         {
-            await EncodeJweAsync(tokenWriter, payload, encryptionOptions, cancellationToken)
+            await EncodeJweAsync(tokenWriter, payload, encryptionParameters, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -208,32 +213,36 @@ partial class JoseSerializer
     }
 
     /// <summary>
-    /// Gets the attribute value for a signature algorithm code: the registered algorithm's code, or
+    /// Gets the attribute value for a signature algorithm name: the registered algorithm's name, or
     /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
     /// </summary>
-    private string GetSignatureAlgorithmTag(string? code) =>
-        code is not null && AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm)
-            ? algorithm.Code
+    private string GetSignatureAlgorithmTag(string? algorithmName) =>
+        algorithmName is not null
+        && AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
+            ? algorithm.Name
             : JoseMetrics.Other;
 
     /// <summary>
-    /// Gets the attribute value for a key management algorithm code: the registered algorithm's code, or
+    /// Gets the attribute value for a key management algorithm name: the registered algorithm's name, or
     /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
     /// </summary>
-    private string GetKeyManagementAlgorithmTag(string? code) =>
-        code is not null
-        && AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm)
-            ? algorithm.Code
+    private string GetKeyManagementAlgorithmTag(string? algorithmName) =>
+        algorithmName is not null
+        && AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
+            ? algorithm.Name
             : JoseMetrics.Other;
 
     /// <summary>
-    /// Gets the attribute value for an encryption algorithm code: the registered algorithm's code, or
+    /// Gets the attribute value for an encryption algorithm name: the registered algorithm's name, or
     /// <see cref="JoseMetrics.Other"/> when no such algorithm is registered.
     /// </summary>
-    private string GetEncryptionAlgorithmTag(string? code) =>
-        code is not null
-        && AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
-            ? algorithm.Code
+    private string GetEncryptionAlgorithmTag(string? algorithmName) =>
+        algorithmName is not null
+        && AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(
+            algorithmName,
+            out var algorithm
+        )
+            ? algorithm.Name
             : JoseMetrics.Other;
 
     /// <summary>

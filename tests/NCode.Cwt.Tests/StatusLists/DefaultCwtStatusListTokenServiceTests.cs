@@ -137,7 +137,7 @@ public class DefaultCwtStatusListTokenServiceTests
         host.Serializer.EncodeSign1Async(
             host.Serializer.EncodeMap(claims),
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions
+            new CoseEncodingParameters
             {
                 ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
                 {

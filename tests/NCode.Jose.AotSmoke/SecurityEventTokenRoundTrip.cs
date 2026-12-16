@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -26,7 +26,7 @@ internal static class SecurityEventTokenRoundTrip
     /// <summary>
     /// Issues and validates the security event token and the logout token.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator.</param>
+    /// <param name="services">The services that hold the JWT issuer and validator.</param>
     /// <param name="key">The symmetric key that signs and validates the tokens.</param>
     /// <param name="credentials">The signing credentials of <paramref name="key"/> with HS256.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
@@ -39,7 +39,7 @@ internal static class SecurityEventTokenRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var now = TimeProvider.System.GetUtcNow();
 
@@ -47,11 +47,11 @@ internal static class SecurityEventTokenRoundTrip
         {
             [EventType] = new Dictionary<string, object> { ["reason"] = "hijacking" },
         };
-        var eventToken = await encoder.EncodeAsync(
+        var eventToken = await jwtIssuer.IssueAsync(
             new SecurityEventTokenBuilder(
                 credentials,
                 "https://idp.example.com/",
-                "https://receiver.example.com/",
+                ["https://receiver.example.com/"],
                 now,
                 events
             )
@@ -77,7 +77,7 @@ internal static class SecurityEventTokenRoundTrip
         )
             return false;
 
-        var logoutToken = await encoder.EncodeAsync(
+        var logoutToken = await jwtIssuer.IssueAsync(
             new LogoutTokenBuilder(credentials, "https://server.example.com", "s6BhdRkqt3", now)
             {
                 SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",

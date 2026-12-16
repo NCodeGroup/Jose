@@ -55,7 +55,7 @@ public class DefaultRegistrationTests
         Assert.Single(serviceCollection, x => x.ServiceType == typeof(EccCurveSpecification));
         Assert.Single(serviceCollection, x =>
             x.ServiceType == typeof(EccSignatureAlgorithmSpecification)
-            && x.ImplementationInstance is EccSignatureAlgorithmSpecification { Code: "ES256K" }
+            && x.ImplementationInstance is EccSignatureAlgorithmSpecification { Name: "ES256K" }
         );
 
         await using var serviceProvider = serviceCollection.BuildServiceProvider();

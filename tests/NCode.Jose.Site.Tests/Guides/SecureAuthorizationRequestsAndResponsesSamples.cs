@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -95,7 +95,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
     /// <summary>
     /// Creates a signed request object for the client and the authorization server of the samples.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="clientKey">The private key of the client.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact request object.</returns>
@@ -120,14 +120,14 @@ public class SecureAuthorizationRequestsAndResponsesSamples
             }
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     /// <summary>
     /// Creates a signed authorization response for the authorization server and the client of the samples.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="serverKey">The private key of the authorization server.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact authorization response.</returns>
@@ -149,15 +149,15 @@ public class SecureAuthorizationRequestsAndResponsesSamples
             }
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     [Fact]
     public async Task SiteRequestObjectCreateSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (clientKey, _) = CreateSigningKeys(provider, ClientKeyId);
         var timeProvider = TimeProvider.System;
@@ -179,7 +179,10 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                 ["nonce"] = "n-0S6_WzA2Mj",
             }
         );
-        var requestObject = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var requestObject = await jwtIssuer.IssueAsync(
+            builder.Build(),
+            cancellationToken
+        );
 
         var query = new Dictionary<string, string>
         {
@@ -249,7 +252,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
     public async Task SiteRequestObjectEncryptSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var es256 = GetEs256(provider);
         var algorithms = GetAlgorithms(provider);
@@ -284,7 +287,10 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                 a256Gcm
             ),
         };
-        var requestObject = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var requestObject = await jwtIssuer.IssueAsync(
+            builder.Build(),
+            cancellationToken
+        );
 
         var parameters = new JwtValidationParameters
         {
@@ -313,9 +319,9 @@ public class SecureAuthorizationRequestsAndResponsesSamples
         var (privateKey, publicKey) = CreateSigningKeys(provider, ClientKeyId);
         var now = TimeProvider.System.GetUtcNow();
         var requestObjectForAnotherClient = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     TokenType = "oauth-authz-req+jwt",
                     SigningCredentials = new JoseSigningCredentials(
@@ -323,7 +329,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                         GetEs256(provider)
                     ),
                     Issuer = ClientId,
-                    Audience = ServerIssuer,
+                    Audiences = [ServerIssuer],
                     IssuedAt = now,
                     Expires = now.AddMinutes(5),
                     ExtraPayloadClaims = new Dictionary<string, object>
@@ -359,7 +365,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
     public async Task SiteAuthorizationResponseCreateSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (serverKey, _) = CreateSigningKeys(provider, ServerKeyId);
         var timeProvider = TimeProvider.System;
@@ -377,7 +383,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                 [AuthorizationParameterNames.State] = "af0ifjsldkj",
             }
         );
-        var response = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var response = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
 
         var redirect = $"https://client.example.org/cb?response={response}";
         // end-snippet

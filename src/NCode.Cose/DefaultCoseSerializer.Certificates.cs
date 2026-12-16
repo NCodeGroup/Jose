@@ -86,14 +86,14 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Refuses certificate header parameters on a message that cannot carry them.
     /// </summary>
-    /// <param name="options">The encoding options.</param>
-    /// <exception cref="ArgumentException">The options ask for certificate header parameters.</exception>
-    private static void EnsureNoCertificateHeaders(CoseEncodingOptions options)
+    /// <param name="parameters">The encoding parameters.</param>
+    /// <exception cref="ArgumentException">The encoding parameters ask for certificate headers.</exception>
+    private static void EnsureNoCertificateHeaders(CoseEncodingParameters parameters)
     {
-        if (options.CertificateHeaders != CoseCertificateHeaders.None)
+        if (parameters.CertificateHeaders != CoseCertificateHeaders.None)
             throw new ArgumentException(
                 "Only a COSE_Sign1 message or a COSE_Sign signer carries certificate header parameters.",
-                nameof(options)
+                nameof(parameters)
             );
     }
 

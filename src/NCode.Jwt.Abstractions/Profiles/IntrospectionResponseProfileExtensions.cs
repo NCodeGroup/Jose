@@ -61,7 +61,7 @@ public static class IntrospectionResponseProfileExtensions
                 .ValidateTokenType(JoseTokenTypes.TokenIntrospectionJwt)
                 .ValidateIssuer(issuer)
                 .ValidateAudience(audiences)
-                .ValidateTokenLifeTime(static options =>
+                .ValidateTokenLifetime(static options =>
                 {
                     options.RequireExpirationTime = false;
                     options.RequireIssuedAt = true;

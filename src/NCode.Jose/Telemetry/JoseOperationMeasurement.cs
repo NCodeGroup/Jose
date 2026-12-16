@@ -26,12 +26,12 @@ internal readonly record struct JoseOperationMeasurement
     public Activity? Activity { get; init; }
 
     /// <summary>
-    /// Gets the code of the algorithm, or <see cref="JoseMetrics.Other"/>.
+    /// Gets the name of the algorithm, or <see cref="JoseMetrics.Other"/>.
     /// </summary>
     public required string Algorithm { get; init; }
 
     /// <summary>
-    /// Gets the code of the content encryption algorithm, or <see langword="null"/> for a signing or a verification.
+    /// Gets the name of the content encryption algorithm, or <see langword="null"/> for a signing or a verification.
     /// </summary>
     public string? EncryptionAlgorithm { get; init; }
 

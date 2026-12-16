@@ -118,7 +118,7 @@ public sealed class X509ChainTestCertificates : IDisposable
     public static ValueTask<string> SignAsync(
         IServiceProvider serviceProvider,
         SecretKey signingKey,
-        IEnumerable<KeyValuePair<string, object>>? headers,
+        IReadOnlyDictionary<string, object>? headers,
         string payloadJson,
         CancellationToken cancellationToken
     )
@@ -128,19 +128,21 @@ public sealed class X509ChainTestCertificates : IDisposable
             .Collection;
         if (
             !algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 out var algorithm
             )
         )
             throw new InvalidOperationException("ES256 is not registered.");
 
-        var signature = new JoseSignatureOptions(new JoseSigningCredentials(signingKey, algorithm))
+        var signature = new JoseSignatureParameters(
+            new JoseSigningCredentials(signingKey, algorithm)
+        )
         {
             TokenType = JoseTokenTypes.Jwt,
             ProtectedHeaders = headers,
         };
         var serializer = serviceProvider.GetRequiredService<IJoseSerializer>();
-        var encoder = serializer.CreateEncoder(new JoseSigningOptions(signature));
+        var encoder = serializer.CreateEncoder(new JoseSigningParameters(signature));
         return encoder.EncodeAsync(payloadJson, cancellationToken);
     }
 

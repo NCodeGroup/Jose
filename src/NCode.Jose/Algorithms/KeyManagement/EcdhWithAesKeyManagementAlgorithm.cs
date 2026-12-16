@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
@@ -23,7 +22,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
 /// it.</param>
 /// <param name="aesKeyWrap">Provides the AES key wrap functionality.</param>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="kekSizeBits">Contains the size, in bits, of the derived key encryption key (KEK).</param>
 // See ADR-1575.
@@ -32,14 +31,14 @@ internal class EcdhWithAesKeyManagementAlgorithm(
     IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
     IEnumerable<IEcdhKeyAgreement> keyAgreements,
     IAesKeyWrap aesKeyWrap,
-    string code,
+    string name,
     int kekSizeBits
 )
     : EcdhKeyManagementAlgorithm(
         secretKeyTypeCatalog,
         jsonWebKeyProjectionCatalog,
         keyAgreements,
-        code,
+        name,
         isDirectAgreement: false
     )
 {
@@ -48,7 +47,7 @@ internal class EcdhWithAesKeyManagementAlgorithm(
     private int KekSizeBytes { get; } = (kekSizeBits + 7) >> 3;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
 
     /// <inheritdoc />

@@ -175,7 +175,7 @@ public sealed class StatusListTokenBuilderTests
     }
 
     [Fact]
-    public async Task Build_WhenNoIssuedAtIsSet_LeavesItToTheEncoder()
+    public async Task Build_WhenNoIssuedAtIsSet_LeavesItToTheIssuer()
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);

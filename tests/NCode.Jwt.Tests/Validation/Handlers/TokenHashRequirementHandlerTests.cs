@@ -40,11 +40,11 @@ public sealed class TokenHashRequirementHandlerTests
     /// </summary>
     private sealed class LargeHashSignatureAlgorithm : SignatureAlgorithm
     {
-        public const string AlgorithmCode = "LH-TEST";
+        public const string AlgorithmName = "LH-TEST";
 
         private const int HashSizeBytes = 3 * SHA512.HashSizeInBytes;
 
-        public override string Code => AlgorithmCode;
+        public override string Name => AlgorithmName;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SecretKey), [])];
@@ -53,7 +53,7 @@ public sealed class TokenHashRequirementHandlerTests
 
         public override int GetSignatureSizeBytes(int keySizeBits) => 0;
 
-        public override HashFunctionDelegate GetTokenHashFunction(
+        public override HashFunction GetTokenHashFunction(
             SecretKey secretKey,
             out int hashSizeBytes
         )
@@ -154,7 +154,7 @@ public sealed class TokenHashRequirementHandlerTests
         var context = ValidationContexts.Create(
             provider,
             requirement,
-            $$"""{"alg":"{{LargeHashSignatureAlgorithm.AlgorithmCode}}"}""",
+            $$"""{"alg":"{{LargeHashSignatureAlgorithm.AlgorithmName}}"}""",
             $$"""{"at_hash":"{{tokenHash}}"}"""
         );
         var handler = new TokenHashRequirementHandler(

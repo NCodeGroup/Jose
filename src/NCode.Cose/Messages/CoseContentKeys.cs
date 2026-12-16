@@ -5,8 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Cose.Algorithms;
+using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cose.Messages;

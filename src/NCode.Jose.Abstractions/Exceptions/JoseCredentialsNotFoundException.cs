@@ -3,7 +3,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jose.Exceptions;
+namespace NCode.Jose;
 
 /// <summary>
 /// Represents errors that occur when the <c>Jose</c> implementation is unable to locate a signing or encryption
@@ -11,7 +11,7 @@ namespace NCode.Jose.Exceptions;
 /// </summary>
 [PublicAPI]
 [Serializable]
-public class JoseCredentialsNotFoundException : JoseException
+public sealed class JoseCredentialsNotFoundException : JoseException
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="JoseCredentialsNotFoundException"/> class.

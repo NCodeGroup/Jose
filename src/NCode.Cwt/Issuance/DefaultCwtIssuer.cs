@@ -115,7 +115,7 @@ internal class DefaultCwtIssuer(
         var claims = CwtClaimsWriter.Build(parameters, now, Serializer, KeyConverter);
         var claimsSet = Serializer.EncodeMap(claims);
 
-        var options = new CoseEncodingOptions
+        var encodingParameters = new CoseEncodingParameters
         {
             ProtectedHeaders = parameters.TokenType is { } tokenType
                 ? new Dictionary<CoseLabel, CoseValue>
@@ -128,9 +128,14 @@ internal class DefaultCwtIssuer(
         var authenticated =
             parameters.Credentials.Algorithm.Kind == CoseAlgorithmKind.Signature
                 ? await Serializer
-                    .EncodeSign1Async(claimsSet, parameters.Credentials, options, cancellationToken)
+                    .EncodeSign1Async(
+                        claimsSet,
+                        parameters.Credentials,
+                        encodingParameters,
+                        cancellationToken
+                    )
                     .ConfigureAwait(false)
-                : Serializer.EncodeMac0(claimsSet, parameters.Credentials, options);
+                : Serializer.EncodeMac0(claimsSet, parameters.Credentials, encodingParameters);
 
         var token = EncryptMessage(
             authenticated,
@@ -266,9 +271,14 @@ internal class DefaultCwtIssuer(
         CancellationToken cancellationToken
     )
     {
-        var (message, options) = ReadCountersignedMessage(token, parameters);
+        var (message, countersigningParameters) = ReadCountersignedMessage(token, parameters);
         var countersigned = await Serializer
-            .CountersignAsync(message, parameters.Countersigner, options, cancellationToken)
+            .CountersignAsync(
+                message,
+                parameters.Countersigner,
+                countersigningParameters,
+                cancellationToken
+            )
             .ConfigureAwait(false);
 
         // The message is shorter than the token only when the token carries the CWT tag.
@@ -291,28 +301,28 @@ internal class DefaultCwtIssuer(
         CancellationToken cancellationToken
     )
     {
-        var (message, options) = ReadCountersignedMessage(token, parameters);
+        var (message, countersigningParameters) = ReadCountersignedMessage(token, parameters);
         return await Serializer
             .CountersignStandaloneAsync(
                 message,
                 parameters.Countersigner,
-                options,
+                countersigningParameters,
                 cancellationToken
             )
             .ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Reads the COSE message of a token that is to be countersigned and builds the options of its countersigning.
+    /// Reads the COSE message of a token that is to be countersigned and builds the parameters of its countersigning.
     /// </summary>
     /// <param name="token">The encoded token, with or without the CWT tag.</param>
     /// <param name="parameters">The countersigner, and what the countersignature covers besides the token.</param>
-    /// <returns>The COSE message and the options of its countersigning.</returns>
+    /// <returns>The COSE message and the parameters of its countersigning.</returns>
     /// <exception cref="ArgumentException">The token is encrypted.</exception>
     /// <exception cref="CoseException">The token is malformed.</exception>
     private (
         ReadOnlyMemory<byte> Message,
-        CoseCountersigningOptions Options
+        CoseCountersigningParameters CountersigningParameters
     ) ReadCountersignedMessage(ReadOnlyMemory<byte> token, CwtCountersigningParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -330,12 +340,12 @@ internal class DefaultCwtIssuer(
             );
         }
 
-        var options = new CoseCountersigningOptions
+        var countersigningParameters = new CoseCountersigningParameters
         {
             ExternalAad = parameters.ExternalAad,
             UntaggedMessageType = parameters.UntaggedMessageType,
         };
-        return (message, options);
+        return (message, countersigningParameters);
     }
 
     /// <inheritdoc />
@@ -445,12 +455,12 @@ internal class DefaultCwtIssuer(
         CoseRecipients? recipients
     )
     {
-        var options = new CoseEncodingOptions();
+        var encodingParameters = new CoseEncodingParameters();
         if (credentials is not null)
-            return Serializer.EncodeEncrypt0(message, credentials, options);
+            return Serializer.EncodeEncrypt0(message, credentials, encodingParameters);
 
         if (recipients is not null)
-            return Serializer.EncodeEncrypt(message, recipients, options);
+            return Serializer.EncodeEncrypt(message, recipients, encodingParameters);
 
         return null;
     }

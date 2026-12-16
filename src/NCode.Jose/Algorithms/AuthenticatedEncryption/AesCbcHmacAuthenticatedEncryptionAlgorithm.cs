@@ -5,7 +5,6 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Algorithms.AuthenticatedEncryption;
 
@@ -19,7 +18,7 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     private const int BlockSizeBytes = BlockSizeBits >> 3;
 
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override int ContentKeySizeBytes { get; }
@@ -30,26 +29,26 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     /// <inheritdoc />
     public override int AuthenticationTagSizeBytes { get; }
 
-    private KeyedHashFunctionDelegate KeyedHashFunction { get; }
+    private KeyedHashFunction KeyedHashFunction { get; }
 
     private int ComponentSizeBytes { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AesCbcHmacAuthenticatedEncryptionAlgorithm"/> class.
     /// </summary>
-    /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+    /// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
     /// algorithm.</param>
     /// <param name="keyedHashFunction">Contains a delegate for the <c>keyed hash (HMAC)</c> function to use.</param>
     /// <param name="cekSizeBits">Contains the legal size, in bits, of the content encryption key (CEK).</param>
     public AesCbcHmacAuthenticatedEncryptionAlgorithm(
-        string code,
-        KeyedHashFunctionDelegate keyedHashFunction,
+        string name,
+        KeyedHashFunction keyedHashFunction,
         int cekSizeBits
     )
     {
         var cekSizeBytes = (cekSizeBits + 7) >> 3;
 
-        Code = code;
+        Name = name;
         KeyedHashFunction = keyedHashFunction;
         ContentKeySizeBytes = cekSizeBytes;
         ComponentSizeBytes = cekSizeBytes >> 1; // half of the key size

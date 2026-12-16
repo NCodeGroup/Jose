@@ -21,7 +21,7 @@ internal static class CoseKeyCandidates
     public static List<SecretKey> Select(
         IEnumerable<SecretKey> keys,
         ReadOnlyMemory<byte>? keyId,
-        string algorithmCode,
+        string algorithmName,
         Func<SecretKey, bool> isCompatible,
         string use,
         DateTimeOffset now,
@@ -39,7 +39,7 @@ internal static class CoseKeyCandidates
                 key is null
                 || key.Metadata.IsExpired(expiryCutoff)
                 || (key.Metadata.Use is not null && key.Metadata.Use != use)
-                || (key.Metadata.Algorithm is not null && key.Metadata.Algorithm != algorithmCode)
+                || (key.Metadata.Algorithm is not null && key.Metadata.Algorithm != algorithmName)
                 || !isCompatible(key)
             )
                 continue;

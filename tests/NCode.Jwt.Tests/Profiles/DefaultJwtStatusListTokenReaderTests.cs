@@ -12,7 +12,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -60,7 +60,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
             var algorithms = Provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
             Assert.True(
                 algorithms.TryGetSignatureAlgorithm(
-                    AlgorithmCodes.DigitalSignature.HmacSha256,
+                    AlgorithmNames.DigitalSignature.HmacSha256,
                     out var hs256
                 )
             );
@@ -71,12 +71,12 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         public JwtValidationParameters CreateParameters() =>
             new JwtValidationParameters
             {
-                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+                ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
             }
                 .UseValidationKeys([Key])
                 .ValidateStatusListToken(Issuer);
 
-        public async ValueTask<string> EncodeAsync(
+        public async ValueTask<string> IssueAsync(
             TokenStatusList list,
             TimeSpan? timeToLive,
             CancellationToken cancellationToken
@@ -88,8 +88,8 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
                 TimeToLive = timeToLive,
             };
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(builder.Build(), cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(builder.Build(), cancellationToken);
         }
 
         public async ValueTask<string> EncodeWithoutIssuedAtAsync(
@@ -104,8 +104,8 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
                 Expires
             );
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(builder.Build(), cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(builder.Build(), cancellationToken);
         }
 
         public ValueTask DisposeAsync() => Provider.DisposeAsync();
@@ -116,7 +116,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
         )
         {
             // The token is a placeholder, opaque to the mocked validator: the reader reads only the decoded payload.
-            var token = await EncodeAsync(CreateList(), null, cancellationToken);
+            var token = await IssueAsync(CreateList(), null, cancellationToken);
             var joseToken = Provider.GetRequiredService<IJoseSerializer>().Parse(token);
             return (token, new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), Key));
         }
@@ -143,7 +143,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
                 },
                 [JoseClaimNames.Payload.Ttl] = timeToLive,
             };
-            var parameters = new JwtEncodingParameters
+            var parameters = new JwtIssuanceParameters
             {
                 TokenType = JoseTokenTypes.StatusListJwt,
                 EnsureTokenLifetime = false,
@@ -154,8 +154,8 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
                 ExtraPayloadClaims = claims,
             };
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(parameters, cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(parameters, cancellationToken);
         }
     }
 
@@ -484,7 +484,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheTokenIsValid_ReturnsItsClaimsAndStatuses()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(
+        var token = await fixture.IssueAsync(
             CreateList(),
             TimeSpan.FromHours(12),
             CancellationToken.None
@@ -514,7 +514,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheTokenHasNoTtl_ReturnsNoTimeToLive()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
 
         var statusListToken = await fixture.Reader.ReadAsync(
             token,
@@ -528,7 +528,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     }
 
     [Fact]
-    public async Task ReadAsync_WhenTheBuilderSetsNoIssuedAt_ReadsTheEncodersTime()
+    public async Task ReadAsync_WhenTheBuilderSetsNoIssuedAt_ReadsTheIssuersTime()
     {
         await using var fixture = new Fixture();
         fixture.TimeProvider.Advance(TimeSpan.FromMinutes(10));
@@ -549,7 +549,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenThePayloadIsChanged_FailsWithInvalidSignature()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
         var parts = token.Split('.');
         var payload = SecureEncoding.UTF8.GetString(
             BinaryTextEncoding.DecodeToArray(parts[1], BinaryTextFormat.Base64UrlStrict)
@@ -580,7 +580,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheUriDiffersFromTheSubject_FailsWithInvalidSubject(string uri)
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
 
         var exception = await ReadFailureAsync(
             fixture,
@@ -597,7 +597,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheTokenHasExpired_FailsWithExpired()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
         fixture.TimeProvider.Advance(TimeSpan.FromDays(1) + TimeSpan.FromMinutes(10));
 
         var exception = await ReadFailureAsync(
@@ -615,7 +615,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheListExceedsTheLimit_FailsWithStatusListTooLarge()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
 
         var exception = await ReadFailureAsync(fixture, token, Uri, 1, CancellationToken.None);
 
@@ -644,7 +644,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheUriIsEmpty_ThrowsArgumentException()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await fixture.Reader.ReadAsync(
@@ -663,7 +663,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
 
         var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await fixture.Reader.ReadAsync(
@@ -682,7 +682,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheLimitIsZero_ThrowsArgumentOutOfRangeException()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
 
         var exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
             await fixture.Reader.ReadAsync(
@@ -701,10 +701,10 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheParametersLackTheProfile_ThrowsArgumentException()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }.UseValidationKeys([fixture.Key]);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
@@ -724,7 +724,7 @@ public sealed class DefaultJwtStatusListTokenReaderTests : IDisposable
     public async Task ReadAsync_WhenTheCancellationTokenIsCanceled_ThrowsOperationCanceledException()
     {
         await using var fixture = new Fixture();
-        var token = await fixture.EncodeAsync(CreateList(), null, CancellationToken.None);
+        var token = await fixture.IssueAsync(CreateList(), null, CancellationToken.None);
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 

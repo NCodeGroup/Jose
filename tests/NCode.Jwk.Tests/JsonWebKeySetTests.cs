@@ -25,7 +25,6 @@ public class JsonWebKeySetTests
         var set = JsonWebKeySet.Parse(KeySetJson, [XkpType]);
 
         Assert.True(set.TryGetKey("x", out var key));
-        Assert.NotNull(key);
         Assert.Same(XkpType, key.KeyTypeDescriptor);
     }
 
@@ -134,8 +133,16 @@ public class JsonWebKeySetTests
         var set = JsonWebKeySet.Parse(KeySetJson, [XkpType]);
 
         Assert.True(set.TryGetKey("r", out var key));
-        Assert.NotNull(key);
         Assert.Same(JsonWebKeyTypeDescriptors.Rsa, key.KeyTypeDescriptor);
+    }
+
+    [Fact]
+    public void TryGetKey_WhenNoKeyHasTheKid_ReturnsFalseAndNull()
+    {
+        var set = JsonWebKeySet.Parse(KeySetJson);
+
+        Assert.False(set.TryGetKey("missing", out var key));
+        Assert.Null(key);
     }
 
     [Fact]
@@ -144,7 +151,6 @@ public class JsonWebKeySetTests
         var set = JsonWebKeySet.Parse(KeySetJson);
 
         Assert.True(set.TryGetKey("x", out var key));
-        Assert.NotNull(key);
         Assert.Null(key.KeyTypeDescriptor);
     }
 
@@ -156,7 +162,6 @@ public class JsonWebKeySetTests
         var set = JsonWebKeySet.Parse(KeySetJson, [custom]);
 
         Assert.True(set.TryGetKey("r", out var key));
-        Assert.NotNull(key);
         Assert.Same(custom, key.KeyTypeDescriptor);
     }
 

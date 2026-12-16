@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets;
@@ -48,20 +48,18 @@ public sealed class RequiredClaimRequirementHandlerTests
     private static ValueTask<string> IssueAsync(
         ServiceProvider provider,
         JoseSigningCredentials credentials,
-        IEnumerable<Claim> claims,
+        IReadOnlyCollection<Claim> claims,
         CancellationToken cancellationToken
     )
     {
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = credentials,
             IssuedAt = UtcNow,
             Expires = UtcNow.AddMinutes(5),
             SubjectClaims = claims,
         };
-        return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(parameters, cancellationToken);
+        return provider.GetRequiredService<IJwtIssuer>().IssueAsync(parameters, cancellationToken);
     }
 
     private static async ValueTask<JwtValidationContext> HandleAsync(

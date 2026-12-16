@@ -17,7 +17,19 @@ internal static class ProfileTestParameters
     /// </summary>
     /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
     public static JwtValidationParameters Create() =>
-        new() { ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256] };
+        new() { ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256] };
+
+    /// <summary>
+    /// Creates validation parameters that state the one signature algorithm the tests use and a clock skew.
+    /// </summary>
+    /// <param name="clockSkew">The clock skew of the parameters.</param>
+    /// <returns>The new <see cref="JwtValidationParameters"/>.</returns>
+    public static JwtValidationParameters Create(TimeSpan clockSkew) =>
+        new()
+        {
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256],
+            ClockSkew = clockSkew,
+        };
 
     /// <summary>
     /// Finds the single <see cref="ClaimValueRequirement"/> of a claim.

@@ -7,7 +7,7 @@ A client authenticates to an authorization server's token endpoint with a JWT cl
 
 ## Create an assertion
 
-`ClientAssertionBuilder` takes the signing credentials, your client identifier, the authorization server's issuer identifier and the time. `Build()` returns the `JwtEncodingParameters` of an assertion typed `client-authentication+jwt`, with your client identifier as `iss` and `sub`, the issuer identifier as its only `aud`, a `jti` of 16 random bytes, an `nbf` equal to its `iat` and an `exp` one minute after its `iat`; `Lifetime` sets another lifetime, `TokenId` another `jti`, and `ExtraPayloadClaims` adds claims of your own. Send it in the `client_assertion` parameter, beside `client_assertion_type`, whose value is `ClientAssertionTypes.JwtBearer`:
+`ClientAssertionBuilder` takes the signing credentials, your client identifier, the authorization server's issuer identifier and the time. `Build()` returns the `JwtIssuanceParameters` of an assertion typed `client-authentication+jwt`, with your client identifier as `iss` and `sub`, the issuer identifier as its only `aud`, a `jti` of 16 random bytes, an `nbf` equal to its `iat` and an `exp` one minute after its `iat`; `Lifetime` sets another lifetime, `TokenId` another `jti`, and `ExtraPayloadClaims` adds claims of your own. Send it in the `client_assertion` parameter, beside `client_assertion_type`, whose value is `ClientAssertionTypes.JwtBearer`:
 
 ```cs snippet=SiteClientAssertionCreate
 ```

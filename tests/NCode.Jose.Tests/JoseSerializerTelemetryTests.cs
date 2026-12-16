@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -103,7 +102,7 @@ public class JoseSerializerTelemetryTests
     {
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var options = new JoseSigningOptions(new JoseSigningCredentials(key, hs256));
+        var options = new JoseSigningParameters(new JoseSigningCredentials(key, hs256));
         return provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
     }
 
@@ -113,7 +112,7 @@ public class JoseSerializerTelemetryTests
         Assert.True(algorithms.TryGetKeyManagementAlgorithm("dir", out var direct));
         Assert.True(algorithms.TryGetAuthenticatedEncryptionAlgorithm("A256GCM", out var a256Gcm));
         var credentials = new JoseEncryptionCredentials(key, direct, a256Gcm);
-        var options = new JoseEncryptionOptions(credentials);
+        var options = new JoseEncryptionParameters(credentials);
         return provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
     }
 
@@ -196,11 +195,11 @@ public class JoseSerializerTelemetryTests
         using var collector = CreateCollector(provider, "ncode.jose.sign.duration");
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var signature = new JoseSignatureOptions(
+        var signature = new JoseSignatureParameters(
             new JoseSigningCredentials(CreateKey(provider, 1), hs256)
         );
         // The compact serialization takes exactly one signature, so two fail the signing.
-        var options = new JoseSigningOptions { Signatures = [signature, signature] };
+        var options = new JoseSigningParameters { Signatures = [signature, signature] };
         var signer = provider.GetRequiredService<IJoseSerializer>().CreateEncoder(options);
         using var spans = new SpanCapture();
 
@@ -208,7 +207,7 @@ public class JoseSerializerTelemetryTests
             await signer.EncodeAsync(Payload, CancellationToken.None)
         );
 
-        const string errorType = "NCode.Jose.Exceptions.JoseException";
+        const string errorType = "NCode.Jose.JoseException";
         var tags = SingleTags(collector);
         var span = spans.Single("ncode.jose.sign");
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
@@ -307,7 +306,7 @@ public class JoseSerializerTelemetryTests
             await serializer.DecodeAsync(token, CreateKey(provider, 2), CancellationToken.None)
         );
 
-        const string errorType = "NCode.Jose.Exceptions.JoseIntegrityException";
+        const string errorType = "NCode.Jose.JoseIntegrityException";
         var tags = SingleTags(collector);
         var span = spans.Single("ncode.jose.verify");
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
@@ -332,7 +331,7 @@ public class JoseSerializerTelemetryTests
 
         var tags = SingleTags(collector);
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
-        Assert.Equal("NCode.Jose.Exceptions.JoseEncryptionException", tags["error.type"]);
+        Assert.Equal("NCode.Jose.JoseEncryptionException", tags["error.type"]);
     }
 
     [Fact]

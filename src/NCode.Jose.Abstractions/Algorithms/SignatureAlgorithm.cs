@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using JetBrains.Annotations;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms;
@@ -35,10 +34,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
     /// <param name="secretKey">Contains the key material for the cryptographic algorithm.</param>
     /// <param name="hashSizeBytes">The output size, in bytes, of the returned hash function.</param>
     /// <returns>The hash function to use for the token hash claims.</returns>
-    public virtual HashFunctionDelegate GetTokenHashFunction(
-        SecretKey secretKey,
-        out int hashSizeBytes
-    )
+    public virtual HashFunction GetTokenHashFunction(SecretKey secretKey, out int hashSizeBytes)
     {
         hashSizeBytes = HashAlgorithmName.GetHashSizeBits() >> 3;
         return HashAlgorithmName.GetHashFunction();
@@ -76,7 +72,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
     /// <exception cref="JoseException">The signature buffer is too small, or the remote key's signature does not
     /// verify.</exception>
     // See ADR-1565.
-    public virtual ValueTask<int> SignAsync(
+    public ValueTask<int> SignAsync(
         SecretKey secretKey,
         ReadOnlyMemory<byte> inputData,
         Memory<byte> signature,
@@ -87,7 +83,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
         {
             if (!IsKeyCompatible(secretKey))
                 throw new JoseInvalidAlgorithmException(
-                    $"The key is not compatible with the algorithm '{Code}'."
+                    $"The key is not compatible with the algorithm '{Name}'."
                 );
 
             return SignRemoteAsync(secretKey, remoteKey, inputData, signature, cancellationToken);
@@ -108,7 +104,7 @@ public abstract class SignatureAlgorithm : KeyedAlgorithm
     )
     {
         var bytesWritten = await remoteKey
-            .SignAsync(Code, inputData, signature, cancellationToken)
+            .SignAsync(Name, inputData, signature, cancellationToken)
             .ConfigureAwait(false);
 
         if (!IsRemoteSignatureValid(secretKey, inputData, signature, bytesWritten))

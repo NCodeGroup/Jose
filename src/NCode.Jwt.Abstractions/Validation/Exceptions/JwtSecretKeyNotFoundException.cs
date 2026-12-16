@@ -12,7 +12,7 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 [PublicAPI]
 [Serializable]
-public class JwtSecretKeyNotFoundException : JwtValidationException
+public sealed class JwtSecretKeyNotFoundException : JwtValidationException
 {
     private const string DefaultMessage =
         "Token validation failed. No keys were provided to validate the token.";

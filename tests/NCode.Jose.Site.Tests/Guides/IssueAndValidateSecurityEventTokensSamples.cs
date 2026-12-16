@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -73,7 +73,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     /// <summary>
     /// Issues a security event token of the account-disabled event from the issuer to the receiver.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the issuer.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact token.</returns>
@@ -93,19 +93,19 @@ public class IssueAndValidateSecurityEventTokensSamples
         var builder = new SecurityEventTokenBuilder(
             new JoseSigningCredentials(privateKey, GetEs256(provider)),
             Issuer,
-            Receiver,
+            [Receiver],
             TimeProvider.System.GetUtcNow(),
             events
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     /// <summary>
     /// Issues a logout token for a subject and a session from the issuer to the client.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the issuer.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact token.</returns>
@@ -126,14 +126,14 @@ public class IssueAndValidateSecurityEventTokensSamples
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     /// <summary>
     /// Issues a logout token that carries a <c>nonce</c>, which the builder refuses to write, as a forger would make it.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the issuer.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact token.</returns>
@@ -144,7 +144,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     )
     {
         var now = TimeProvider.System.GetUtcNow();
-        var encodingParameters = new JwtEncodingParameters
+        var encodingParameters = new JwtIssuanceParameters
         {
             TokenType = "logout+jwt",
             SigningCredentials = new JoseSigningCredentials(
@@ -152,7 +152,7 @@ public class IssueAndValidateSecurityEventTokensSamples
                 GetEs256(provider)
             ),
             Issuer = Issuer,
-            Audience = ClientId,
+            Audiences = [ClientId],
             IssuedAt = now,
             Expires = now.AddMinutes(2),
             ExtraPayloadClaims = new Dictionary<string, object>
@@ -168,15 +168,15 @@ public class IssueAndValidateSecurityEventTokensSamples
             },
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
     }
 
     [Fact]
     public async Task SiteSecurityEventIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (issuerKey, _) = CreateIssuerKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -186,7 +186,7 @@ public class IssueAndValidateSecurityEventTokensSamples
         var builder = new SecurityEventTokenBuilder(
             new JoseSigningCredentials(issuerKey, es256),
             issuer: "https://server.example.com",
-            audience: "https://receiver.example.com",
+            audiences: ["https://receiver.example.com"],
             issuedAt: timeProvider.GetUtcNow(),
             events: new Dictionary<string, IReadOnlyDictionary<string, object>>
             {
@@ -202,7 +202,7 @@ public class IssueAndValidateSecurityEventTokensSamples
             },
             TransactionId = "8675309",
         };
-        var securityEventToken = await encoder.EncodeAsync(
+        var securityEventToken = await jwtIssuer.IssueAsync(
             builder.Build(),
             cancellationToken
         );
@@ -260,7 +260,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     public async Task SiteLogoutTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (issuerKey, _) = CreateIssuerKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -277,7 +277,7 @@ public class IssueAndValidateSecurityEventTokensSamples
             Subject = "248289761001",
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
         };
-        var logoutToken = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var logoutToken = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         Assert.Equal(3, logoutToken.Split('.').Length);

@@ -48,8 +48,8 @@ public sealed class JsonWebKeyTypeDescriptor
     /// </exception>
     public JsonWebKeyTypeDescriptor(
         string name,
-        IEnumerable<string> thumbprintMembers,
-        IEnumerable<string> privateMembers
+        IReadOnlyCollection<string> thumbprintMembers,
+        IReadOnlyCollection<string> privateMembers
     )
     {
         ArgumentException.ThrowIfNullOrEmpty(name);

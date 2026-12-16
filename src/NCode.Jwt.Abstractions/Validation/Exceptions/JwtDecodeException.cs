@@ -11,7 +11,7 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 [PublicAPI]
 [Serializable]
-public class JwtDecodeException : JwtValidationException
+public sealed class JwtDecodeException : JwtValidationException
 {
     /// <summary>
     /// Contains the default error message for the <see cref="JwtDecodeException"/> class.

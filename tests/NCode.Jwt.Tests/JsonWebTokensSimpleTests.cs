@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Claims;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.Tests;
@@ -133,12 +133,12 @@ public class JsonWebTokensSimpleTests
 
     #endregion
 
-    #region JwtEncodingParameters Tests
+    #region JwtIssuanceParameters Tests
 
     [Fact]
-    public void JwtEncodingParameters_Defaults_AreExpected()
+    public void JwtIssuanceParameters_Defaults_AreExpected()
     {
-        var parameters = new JwtEncodingParameters();
+        var parameters = new JwtIssuanceParameters();
 
         Assert.Equal("JWT", parameters.TokenType);
         Assert.True(parameters.AddKeyIdHeader);

@@ -22,11 +22,11 @@ The sample registers the libraries, creates a 256-bit HMAC key, issues a token t
 ```cs snippet=QuickStart
 ```
 
-The validator accepts the token only when every requirement you add holds: `HS256` is the one algorithm it accepts, `UseValidationKeys` names the keys that may verify it, and `ValidateIssuer`, `ValidateAudience` and `ValidateTokenLifeTime` check its `iss`, `aud`, `exp` and `nbf`. `result.IsValid` says whether it passed, and `result.FailureCode` says why it didn't.
+The validator accepts the token only when every requirement you add holds: `HS256` is the one algorithm it accepts, `UseValidationKeys` names the keys that may verify it, and `ValidateIssuer`, `ValidateAudience` and `ValidateTokenLifetime` check its `iss`, `aud`, `exp` and `nbf`. `result.IsValid` says whether it passed, and `result.FailureCode` says why it didn't.
 
 ## Next steps
 
-- [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) covers the JOSE layer under the JWT: post-quantum ML-DSA, HMAC, RSA and ECDSA signatures and detached payloads. To sign a JWT with ML-DSA, give the encoder an AKP key and `ML-DSA-65`, and the validator `ML-DSA-65` among its algorithms, in place of the HMAC key and `HS256`.
+- [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) covers the JOSE layer under the JWT: post-quantum ML-DSA, HMAC, RSA and ECDSA signatures and detached payloads. To sign a JWT with ML-DSA, give the issuer an AKP key and `ML-DSA-65`, and the validator `ML-DSA-65` among its algorithms, in place of the HMAC key and `HS256`.
 - [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) encrypts a payload to an RSA key, a shared key or a password.
 - [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) states a full policy, reads the claims and adds a requirement of your own.
 - [Fetch a remote key set](/guides/fetch-a-remote-key-set/) validates JWTs against the keys a provider publishes at its `jwks_uri`, fetched over HTTPS, cached and refreshed when a key rotates.

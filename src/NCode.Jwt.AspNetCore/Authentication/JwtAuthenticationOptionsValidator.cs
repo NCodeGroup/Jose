@@ -21,15 +21,15 @@ internal class JwtAuthenticationOptionsValidator(
 ) : IValidateOptions<JwtAuthenticationOptions>
 {
     /// <summary>
-    /// Lists algorithm codes as a start failure names them: ordered ordinally, separated by commas and enclosed in
+    /// Lists algorithm names as a start failure names them: ordered ordinally, separated by commas and enclosed in
     /// brackets, such as <c>[ES256, PS256]</c>.
     /// </summary>
-    /// <param name="codes">The codes to list, which this method leaves in their order.</param>
-    /// <returns>The list, which is <c>[]</c> when there is no code.</returns>
+    /// <param name="names">The names to list, which this method leaves in their order.</param>
+    /// <returns>The list, which is <c>[]</c> when there is no name.</returns>
     // See ADR-1671 decision 4.
-    internal static string FormatAlgorithmCodes(IEnumerable<string> codes)
+    internal static string FormatAlgorithmNames(IEnumerable<string> names)
     {
-        var ordered = codes.Order(StringComparer.Ordinal);
+        var ordered = names.Order(StringComparer.Ordinal);
         var list = string.Join(", ", ordered);
         return $"[{list}]";
     }
@@ -83,7 +83,7 @@ internal class JwtAuthenticationOptionsValidator(
         if (!HasLifetime(parameters.Requirements))
         {
             failures.Add(
-                $"The {schemeKind} authentication scheme '{name}' states no token lifetime that requires an expiration time: call ValidationParameters.ValidateTokenLifeTime()."
+                $"The {schemeKind} authentication scheme '{name}' states no token lifetime that requires an expiration time: call ValidationParameters.ValidateTokenLifetime()."
             );
         }
 
@@ -221,10 +221,10 @@ internal class JwtAuthenticationOptionsValidator(
     }
 
     /// <summary>
-    /// Lists the codes of the registered algorithms of a type that an algorithm list can name, as
-    /// <see cref="FormatAlgorithmCodes"/> lists them. A list refuses a null or empty name, so an algorithm whose code
-    /// is null or empty is left out, such as the no-compression algorithm, whose code
-    /// <see cref="AlgorithmCodes.Compression.None"/> is empty: a JWE without a <c>zip</c> header needs no name.
+    /// Lists the names of the registered algorithms of a type that an algorithm list can name, as
+    /// <see cref="FormatAlgorithmNames"/> lists them. A list refuses a null or empty name, so an algorithm whose name
+    /// is null or empty is left out, such as the no-compression algorithm, whose name
+    /// <see cref="AlgorithmNames.Compression.None"/> is empty: a JWE without a <c>zip</c> header needs no name.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
     /// <param name="algorithmType">The type of the algorithms to list.</param>
@@ -235,14 +235,14 @@ internal class JwtAuthenticationOptionsValidator(
         AlgorithmType algorithmType
     )
     {
-        var codes = new List<string>();
+        var names = new List<string>();
         foreach (var algorithm in algorithms)
         {
-            if (algorithm.Type == algorithmType && !string.IsNullOrEmpty(algorithm.Code))
-                codes.Add(algorithm.Code);
+            if (algorithm.Type == algorithmType && !string.IsNullOrEmpty(algorithm.Name))
+                names.Add(algorithm.Name);
         }
 
-        return FormatAlgorithmCodes(codes);
+        return FormatAlgorithmNames(names);
     }
 
     /// <summary>
@@ -253,7 +253,7 @@ internal class JwtAuthenticationOptionsValidator(
     /// <param name="algorithm">The name in the list.</param>
     /// <param name="algorithmKind">The kind of the list, such as <c>signature</c>.</param>
     /// <param name="listName">The name of the list.</param>
-    /// <param name="registered">The codes of the registered algorithms that the list can name, as
+    /// <param name="registered">The names of the registered algorithms that the list can name, as
     /// <see cref="ListRegisteredAlgorithms"/> lists them.</param>
     /// <returns>The failure.</returns>
     private static string DescribeRefusedAlgorithm(

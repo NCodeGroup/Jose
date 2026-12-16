@@ -113,7 +113,7 @@ public sealed class DefaultRegistrationTests
     private sealed class StubX509ChainKeyResolver : IX509ChainKeyResolver
     {
         /// <inheritdoc />
-        public ValueTask<IEnumerable<SecretKey>> ResolveAsync(
+        public ValueTask<IReadOnlyCollection<SecretKey>> ResolveAsync(
             JoseToken token,
             IReadOnlyList<X509Certificate2> trustAnchors,
             X509RevocationMode revocationMode,

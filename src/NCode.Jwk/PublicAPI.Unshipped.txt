@@ -1,1 +1,9 @@
 #nullable enable
+*REMOVED*NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKey!>! keys) -> void
+*REMOVED*NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Text.Json.JsonElement element, System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> void
+*REMOVED*NCode.Jwk.JsonWebKeyTypeDescriptor.JsonWebKeyTypeDescriptor(string! name, System.Collections.Generic.IEnumerable<string!>! thumbprintMembers, System.Collections.Generic.IEnumerable<string!>! privateMembers) -> void
+*REMOVED*static NCode.Jwk.JsonWebKeySet.Parse(string! json, System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> NCode.Jwk.JsonWebKeySet!
+NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Jwk.JsonWebKey!>! keys) -> void
+NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Text.Json.JsonElement element, System.Collections.Generic.IReadOnlyCollection<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> void
+NCode.Jwk.JsonWebKeyTypeDescriptor.JsonWebKeyTypeDescriptor(string! name, System.Collections.Generic.IReadOnlyCollection<string!>! thumbprintMembers, System.Collections.Generic.IReadOnlyCollection<string!>! privateMembers) -> void
+static NCode.Jwk.JsonWebKeySet.Parse(string! json, System.Collections.Generic.IReadOnlyCollection<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> NCode.Jwk.JsonWebKeySet!

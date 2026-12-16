@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -22,7 +22,7 @@ internal static class JwtRoundTrip
     /// <summary>
     /// Issues and validates the JWT.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator, the key factory and the
+    /// <param name="services">The services that hold the JWT issuer and validator, the key factory and the
     /// algorithms.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns><see langword="true"/> when the token validates and its claims are the issued ones; otherwise,
@@ -32,7 +32,7 @@ internal static class JwtRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -43,12 +43,12 @@ internal static class JwtRoundTrip
         RandomNumberGenerator.Fill(keyBytes);
         var key = keyFactory.CreateSymmetric(new KeyMetadata { KeyId = "hmac-jwt" }, keyBytes);
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await jwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(key, hs256),
                 Issuer = "https://issuer.example",
-                Audience = "https://api.example",
+                Audiences = ["https://api.example"],
                 IssuedAt = now,
                 NotBefore = now,
                 Expires = now.AddMinutes(5),
@@ -62,7 +62,7 @@ internal static class JwtRoundTrip
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
             .ValidateTokenType(JoseTokenTypes.Jwt)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         if (!result.IsValid)
             return false;

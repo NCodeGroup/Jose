@@ -26,7 +26,7 @@ internal readonly record struct JwtOperationMeasurement
     public Activity? Activity { get; init; }
 
     /// <summary>
-    /// Gets the code of the algorithm, or <see cref="JwtMetrics.Other"/>.
+    /// Gets the name of the algorithm, or <see cref="JwtMetrics.Other"/>.
     /// </summary>
     public required string Algorithm { get; init; }
 

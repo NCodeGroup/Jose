@@ -116,7 +116,7 @@ public static class RequestObjectProfileExtensions
                 .AddRequirement(clientIdClaim)
                 .ValidateAudience(authorizationServerIssuer)
                 .AddRequirement(soleAudience)
-                .ValidateTokenLifeTime(lifetime =>
+                .ValidateTokenLifetime(lifetime =>
                 {
                     lifetime.RequireExpirationTime = false;
                     lifetime.MaxLifetime = maxLifetime;

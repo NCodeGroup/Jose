@@ -11,7 +11,6 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
 using NCode.Jwt.SdJwt.Digests;
-using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Telemetry;

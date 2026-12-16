@@ -19,7 +19,7 @@ internal static class Secp256k1Algorithms
     public static EccSignatureAlgorithmSpecification Es256K { get; } =
         new()
         {
-            Code = AlgorithmCodes.DigitalSignature.EcdsaSecp256k1Sha256,
+            Name = AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256,
             Curve = Secp256k1Curve.Specification,
             HashAlgorithmName = HashAlgorithmName.SHA256,
         };

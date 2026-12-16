@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
 
@@ -62,7 +61,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
             .Collection;
         if (
             !algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.EcdsaSha256,
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
                 out var es256
             )
         )
@@ -127,11 +126,11 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The protected header.</returns>
     private async ValueTask<JsonElement> EncodeHeaderAsync(
-        JoseSignatureOptions signature,
+        JoseSignatureParameters signature,
         CancellationToken cancellationToken
     )
     {
-        var encoder = Serializer.CreateEncoder(new JoseSigningOptions(signature));
+        var encoder = Serializer.CreateEncoder(new JoseSigningParameters(signature));
         var token = await encoder.EncodeAsync("{}", cancellationToken);
         var segment = token[..token.IndexOf('.', StringComparison.Ordinal)];
         var bytes = BinaryTextEncoding.DecodeToArray(segment, BinaryTextFormat.Base64UrlStrict);
@@ -156,7 +155,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     [Fact]
     public async Task EncodeAsync_WhenTheChainIsIncluded_WritesTheKeyCertificateThenItsIssuers()
     {
-        var signature = new JoseSignatureOptions(CreateCertificateCredentials())
+        var signature = new JoseSignatureParameters(CreateCertificateCredentials())
         {
             IncludeCertificateChain = true,
         };
@@ -169,7 +168,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     [Fact]
     public async Task EncodeAsync_WhenProtectedHeadersHoldX5c_ReplacesIt()
     {
-        var signature = new JoseSignatureOptions(CreateCertificateCredentials())
+        var signature = new JoseSignatureParameters(CreateCertificateCredentials())
         {
             IncludeCertificateChain = true,
             ProtectedHeaders = new Dictionary<string, object>
@@ -186,7 +185,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     [Fact]
     public async Task EncodeAsync_WhenTheUnprotectedHeaderHoldsX5cBesideTheChain_ThrowsJoseException()
     {
-        var signature = new JoseSignatureOptions(CreateCertificateCredentials())
+        var signature = new JoseSignatureParameters(CreateCertificateCredentials())
         {
             IncludeCertificateChain = true,
             UnprotectedHeaders = new Dictionary<string, object>
@@ -194,7 +193,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
                 [JoseClaimNames.Header.X5c] = new[] { "AAAA" },
             },
         };
-        var options = new JoseSigningOptions(signature)
+        var options = new JoseSigningParameters(signature)
         {
             Format = JoseSerializationFormat.Flattened,
         };
@@ -213,11 +212,11 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     [Fact]
     public async Task EncodeAsync_WhenTheChainIsIncludedInTheJsonSerialization_WritesItToTheSignaturesProtectedHeader()
     {
-        var signature = new JoseSignatureOptions(CreateCertificateCredentials())
+        var signature = new JoseSignatureParameters(CreateCertificateCredentials())
         {
             IncludeCertificateChain = true,
         };
-        var options = new JoseSigningOptions(signature)
+        var options = new JoseSigningParameters(signature)
         {
             Format = JoseSerializationFormat.General,
         };
@@ -236,7 +235,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     [Fact]
     public async Task EncodeAsync_WhenTheChainIsNotIncluded_WritesNoX5c()
     {
-        var signature = new JoseSignatureOptions(CreateCertificateCredentials());
+        var signature = new JoseSignatureParameters(CreateCertificateCredentials());
 
         var header = await EncodeHeaderAsync(signature, CancellationToken.None);
 
@@ -248,7 +247,7 @@ public sealed class JoseSerializerCertificateChainTests : BaseTests
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var key = SecretKeyFactory.CreateEcc(new KeyMetadata(), ecdsa);
-        var signature = new JoseSignatureOptions(new JoseSigningCredentials(key, Es256))
+        var signature = new JoseSignatureParameters(new JoseSigningCredentials(key, Es256))
         {
             IncludeCertificateChain = true,
         };

@@ -39,7 +39,7 @@ public readonly record struct KeyGenerationDeclaration
     public string? Use { get; init; }
 
     /// <summary>
-    /// Gets the code of the algorithm declared for the key.
+    /// Gets the name of the algorithm declared for the key.
     /// </summary>
     public required string Algorithm { get; init; }
 }

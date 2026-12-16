@@ -103,7 +103,7 @@ public static class JwtValidationParametersDiscoveryExtensions
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The keys whose <c>kid</c> is the token's, or every key when the token names none.</returns>
     /// <exception cref="JwtValidationException">The source could not answer.</exception>
-    private static async ValueTask<IEnumerable<SecretKey>> ResolveAsync(
+    private static async ValueTask<IReadOnlyCollection<SecretKey>> ResolveAsync(
         IJsonWebKeySetSource source,
         JoseToken token,
         CancellationToken cancellationToken
@@ -168,7 +168,7 @@ public static class JwtValidationParametersDiscoveryExtensions
     /// <exception cref="JwtValidationException">
     /// The token names no configured issuer, or the source could not answer.
     /// </exception>
-    private static async ValueTask<IEnumerable<SecretKey>> ResolveByIssuerAsync(
+    private static async ValueTask<IReadOnlyCollection<SecretKey>> ResolveByIssuerAsync(
         FrozenDictionary<string, IProviderMetadataSource> sources,
         JoseToken token,
         CancellationToken cancellationToken
@@ -211,7 +211,7 @@ public static class JwtValidationParametersDiscoveryExtensions
     /// <param name="keys">The keys a source provided.</param>
     /// <param name="keyId">The key identifier the token names, or <see langword="null"/> when it names none.</param>
     /// <returns>The keys whose <c>kid</c> is the token's, or every key when the token names none.</returns>
-    private static IEnumerable<SecretKey> SelectNamed(
+    private static IReadOnlyCollection<SecretKey> SelectNamed(
         IReadOnlyCollection<SecretKey> keys,
         string? keyId
     )
@@ -231,7 +231,7 @@ public static class JwtValidationParametersDiscoveryExtensions
             }
         }
 
-        return named ?? (IEnumerable<SecretKey>)[];
+        return named ?? (IReadOnlyCollection<SecretKey>)[];
     }
 
     /// <summary>

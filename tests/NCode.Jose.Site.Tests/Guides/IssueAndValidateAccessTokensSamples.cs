@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -50,7 +50,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new AccessTokenBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             subject: "alice",
             clientId: "s6BhdRkqt3",
             tokenId: "dbe39bf3a3ba4238",
@@ -61,8 +61,8 @@ public class IssueAndValidateAccessTokensSamples
             Scopes = ["openid", "orders.read"],
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     private static ValueTask<string> IssueIntrospectionResponseAsync(
@@ -74,20 +74,20 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new IntrospectionResponseBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             issuedAt: TimeProvider.System.GetUtcNow(),
             tokenIntrospection: new Dictionary<string, object> { ["active"] = true }
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     [Fact]
     public async Task SiteAccessTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
@@ -96,7 +96,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new AccessTokenBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             subject: "alice",
             clientId: "s6BhdRkqt3",
             tokenId: Guid.NewGuid().ToString("N"),
@@ -107,7 +107,7 @@ public class IssueAndValidateAccessTokensSamples
             Scopes = ["openid", "orders.read"],
             Roles = ["reader"],
         };
-        var token = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var token = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = token.Split('.');
@@ -180,7 +180,7 @@ public class IssueAndValidateAccessTokensSamples
     public async Task SiteIntrospectionResponseIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
@@ -188,7 +188,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new IntrospectionResponseBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             issuedAt: TimeProvider.System.GetUtcNow(),
             tokenIntrospection: new Dictionary<string, object>
             {
@@ -197,7 +197,7 @@ public class IssueAndValidateAccessTokensSamples
                 ["scope"] = "orders.read",
             }
         );
-        var response = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var response = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = response.Split('.');

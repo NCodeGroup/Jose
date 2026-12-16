@@ -10,14 +10,14 @@ namespace NCode.Jose.Algorithms.Signature;
 /// Provides an implementation of <see cref="SignatureAlgorithm"/> that uses an <c>RSA</c> cryptographic algorithm for
 /// digital signatures.
 /// </summary>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="hashAlgorithmName">Contains a <see cref="HashAlgorithmName"/> value that specifies the type of hash
 /// function that is used by this digital signature algorithm.</param>
 /// <param name="padding">Contains a <see cref="RSASignaturePadding"/> value that specifies the type of <c>RSA</c>
 /// padding to use.</param>
 internal class RsaSignatureAlgorithm(
-    string code,
+    string name,
     HashAlgorithmName hashAlgorithmName,
     RSASignaturePadding padding
 ) : SignatureAlgorithm
@@ -27,14 +27,14 @@ internal class RsaSignatureAlgorithm(
         Digital Signature with RSASSA-PSS
         A key of size 2048 bits or larger MUST be used with these algorithms.
     */
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 2048, maxSize: 16384, skipSize: 64)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
     [new(typeof(RsaSecretKey), StaticKeyBitSizes)];
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => StaticKeyTypes;

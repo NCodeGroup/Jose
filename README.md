@@ -52,7 +52,7 @@ await using var provider = services.BuildServiceProvider();
 
 var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
 var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-var encoder = provider.GetRequiredService<IJwtEncoder>();
+var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
 var validator = provider.GetRequiredService<IJwtValidator>();
 
 var keyBytes = RandomNumberGenerator.GetBytes(32);
@@ -61,12 +61,12 @@ if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
     throw new InvalidOperationException("HS256 is not registered.");
 
 var now = TimeProvider.System.GetUtcNow();
-var token = await encoder.EncodeAsync(
-    new JwtEncodingParameters
+var token = await jwtIssuer.IssueAsync(
+    new JwtIssuanceParameters
     {
         SigningCredentials = new JoseSigningCredentials(key, hs256),
         Issuer = "https://issuer.example",
-        Audience = "https://api.example",
+        Audiences = ["https://api.example"],
         IssuedAt = now,
         NotBefore = now,
         Expires = now.AddMinutes(5),
@@ -79,7 +79,7 @@ var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS25
     .UseValidationKeys([key])
     .ValidateIssuer("https://issuer.example")
     .ValidateAudience("https://api.example")
-    .ValidateTokenLifeTime();
+    .ValidateTokenLifetime();
 var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
 ```
 <!-- endSnippet -->

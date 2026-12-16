@@ -8,7 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
@@ -67,14 +67,14 @@ internal static class InteropTokens
     }
 
     /// <summary>
-    /// Encodes a token with NCode.Jwt: signed, and also encrypted when encryption credentials are given.
+    /// Issues a token with NCode.Jwt: signed, and also encrypted when encryption credentials are given.
     /// </summary>
-    /// <param name="services">The services that hold the encoder.</param>
+    /// <param name="services">The services that hold the JWT issuer.</param>
     /// <param name="signingCredentials">The credentials to sign with.</param>
     /// <param name="encryptionCredentials">The credentials to encrypt with, or <c>null</c> for a JWS.</param>
-    /// <param name="cancellationToken">The token that cancels the encoding.</param>
+    /// <param name="cancellationToken">The token that cancels the issuance.</param>
     /// <returns>The compact token.</returns>
-    public static ValueTask<string> EncodeAsync(
+    public static ValueTask<string> IssueAsync(
         IServiceProvider services,
         JoseSigningCredentials signingCredentials,
         JoseEncryptionCredentials? encryptionCredentials,
@@ -82,20 +82,18 @@ internal static class InteropTokens
     )
     {
         var now = TimeProvider.System.GetUtcNow();
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = signingCredentials,
             EncryptionCredentials = encryptionCredentials,
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = [Audience],
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),
             SubjectClaims = [new Claim(JoseClaimNames.Payload.Sub, Subject)],
         };
-        return services
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(parameters, cancellationToken);
+        return services.GetRequiredService<IJwtIssuer>().IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>
@@ -113,7 +111,7 @@ internal static class InteropTokens
             .UseValidationKeys([validationKey])
             .ValidateIssuer(Issuer)
             .ValidateAudience(Audience)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
     /// <summary>
     /// Validates a token with NCode.Jwt, asserts that it is valid and reads its subject.

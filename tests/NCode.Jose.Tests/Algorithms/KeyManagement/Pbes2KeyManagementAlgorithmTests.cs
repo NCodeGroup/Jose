@@ -7,11 +7,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Jose;
 using NCode.Buffers;
-using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Secrets.Keys;
-using JoseEncryptionException = NCode.Jose.Exceptions.JoseEncryptionException;
-using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 
@@ -26,7 +23,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
 
     private Pbes2KeyManagementAlgorithm Create(
         IAesKeyWrap? aesKeyWrap = null,
-        string? code = null,
+        string? algorithmName = null,
         int? keySizeBits = null,
         int? maxIterationCount = null
     )
@@ -41,7 +38,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         };
         return new Pbes2KeyManagementAlgorithm(
             aesKeyWrap ?? MockAesKeyWrap.Object,
-            code ?? "code",
+            algorithmName ?? "name",
             hashAlgorithmName,
             actualKeySizeBits,
             maxIterationCount ?? 310000
@@ -49,10 +46,10 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         var algorithm = Create();
-        Assert.Equal("code", algorithm.Code);
+        Assert.Equal("name", algorithm.Name);
     }
 
     [Fact]
@@ -102,7 +99,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     [Fact]
     public void GetEncryptedContentKeySizeBytes_WhenGivenKeySizeBits_ReturnsExpected()
     {
-        var expected = Enumerable.Empty<KeySizes>();
+        KeySizes[] expected = [];
 
         MockAesKeyWrap.Setup(x => x.LegalCekByteSizes).Returns(expected).Verifiable();
 

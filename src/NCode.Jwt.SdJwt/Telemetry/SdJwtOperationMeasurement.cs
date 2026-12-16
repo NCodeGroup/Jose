@@ -26,7 +26,7 @@ internal readonly record struct SdJwtOperationMeasurement
     public Activity? Activity { get; init; }
 
     /// <summary>
-    /// Gets the code of the algorithm, or <see cref="SdJwtMetrics.Other"/>.
+    /// Gets the name of the algorithm, or <see cref="SdJwtMetrics.Other"/>.
     /// </summary>
     public required string Algorithm { get; init; }
 

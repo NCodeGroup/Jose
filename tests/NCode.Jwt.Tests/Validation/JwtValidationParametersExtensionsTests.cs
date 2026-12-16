@@ -29,7 +29,7 @@ public sealed class JwtValidationParametersExtensionsTests
     public void UseValidationKeys_WhenTheKeysAreNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
-        IEnumerable<SecretKey> secretKeys = null!;
+        IReadOnlyCollection<SecretKey> secretKeys = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.UseValidationKeys(secretKeys)
@@ -85,7 +85,7 @@ public sealed class JwtValidationParametersExtensionsTests
     public void UseDecryptionKeys_WhenTheKeysAreNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
-        IEnumerable<SecretKey> secretKeys = null!;
+        IReadOnlyCollection<SecretKey> secretKeys = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.UseDecryptionKeys(secretKeys)
@@ -199,7 +199,7 @@ public sealed class JwtValidationParametersExtensionsTests
     public void ValidateClaim_WhenTheValidValuesAreNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
-        IEnumerable<string> validValues = null!;
+        IReadOnlyCollection<string> validValues = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateClaim("sub", usePayload: true, allowCollection: false, validValues)
@@ -375,27 +375,27 @@ public sealed class JwtValidationParametersExtensionsTests
 
     #endregion
 
-    #region ValidateTokenLifeTime Tests
+    #region ValidateTokenLifetime Tests
 
     [Fact]
-    public void ValidateTokenLifeTime_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    public void ValidateTokenLifetime_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateTokenLifeTime()
+            parameters.ValidateTokenLifetime()
         );
 
         Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
-    public void ValidateTokenLifeTime_WhenTheCallbackIsNull_ThrowsArgumentNullException()
+    public void ValidateTokenLifetime_WhenTheCallbackIsNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateTokenLifeTime(null!)
+            parameters.ValidateTokenLifetime(null!)
         );
 
         Assert.Equal("configureOptions", exception.ParamName);
@@ -404,14 +404,14 @@ public sealed class JwtValidationParametersExtensionsTests
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]
-    public void ValidateTokenLifeTime_WhenTheMaxLifetimeIsNotPositive_ThrowsArgumentException(
+    public void ValidateTokenLifetime_WhenTheMaxLifetimeIsNotPositive_ThrowsArgumentException(
         long ticks
     )
     {
         var parameters = new JwtValidationParameters();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            parameters.ValidateTokenLifeTime(options =>
+            parameters.ValidateTokenLifetime(options =>
                 options.MaxLifetime = TimeSpan.FromTicks(ticks)
             )
         );
@@ -422,11 +422,11 @@ public sealed class JwtValidationParametersExtensionsTests
     }
 
     [Fact]
-    public void ValidateTokenLifeTime_WhenTheMaxLifetimeIsPositive_AddsItsRequirement()
+    public void ValidateTokenLifetime_WhenTheMaxLifetimeIsPositive_AddsItsRequirement()
     {
         var parameters = new JwtValidationParameters();
 
-        parameters.ValidateTokenLifeTime(options => options.MaxLifetime = TimeSpan.FromTicks(1));
+        parameters.ValidateTokenLifetime(options => options.MaxLifetime = TimeSpan.FromTicks(1));
 
         var requirement = Assert.IsType<TokenLifetimeRequirement>(
             Assert.Single(parameters.Requirements)
@@ -436,15 +436,15 @@ public sealed class JwtValidationParametersExtensionsTests
 
     #endregion
 
-    #region ValidateCertificateLifeTime Tests
+    #region ValidateCertificateLifetime Tests
 
     [Fact]
-    public void ValidateCertificateLifeTime_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    public void ValidateCertificateLifetime_WhenTheParametersAreNull_ThrowsArgumentNullException()
     {
         JwtValidationParameters parameters = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateCertificateLifeTime()
+            parameters.ValidateCertificateLifetime()
         );
 
         Assert.Equal("parameters", exception.ParamName);

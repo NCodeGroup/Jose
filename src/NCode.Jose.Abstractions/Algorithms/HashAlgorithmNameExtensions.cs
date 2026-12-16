@@ -23,7 +23,7 @@ public static class HashAlgorithmNameExtensions
     private static ConcurrentDictionary<string, int> HashSizesBits { get; } =
         new(StringComparer.Ordinal);
 
-    private static ConcurrentDictionary<string, HashFunctionDelegate> HashFunctions { get; } =
+    private static ConcurrentDictionary<string, HashFunction> HashFunctions { get; } =
         new(StringComparer.Ordinal);
 
     // JsonWebKey keeps a copy of this check and of CreateNotSupported's message in GetPermittedHashName and
@@ -57,7 +57,7 @@ public static class HashAlgorithmNameExtensions
         }
     }
 
-    private static HashFunctionDelegate CreateHashFunction(
+    private static HashFunction CreateHashFunction(
         string name,
         HashAlgorithmName hashAlgorithmName
     ) =>
@@ -95,14 +95,14 @@ public static class HashAlgorithmNameExtensions
         }
 
         /// <summary>
-        /// Gets a <see cref="HashFunctionDelegate"/> that can be used to hash data using the specified
+        /// Gets a <see cref="HashFunction"/> that can be used to hash data using the specified
         /// <see cref="HashAlgorithmName"/>.
         /// </summary>
-        /// <returns>The <see cref="HashFunctionDelegate"/> that can be used to hash data using the specified
+        /// <returns>The <see cref="HashFunction"/> that can be used to hash data using the specified
         /// <see cref="HashAlgorithmName"/>.</returns>
         /// <exception cref="ArgumentException">The specified <see cref="HashAlgorithmName"/> is not
         /// supported.</exception>
-        public HashFunctionDelegate GetHashFunction()
+        public HashFunction GetHashFunction()
         {
             // Resolving the size first refuses an algorithm the platform cannot compute before a delegate is handed out.
             hashAlgorithmName.GetHashSizeBits();

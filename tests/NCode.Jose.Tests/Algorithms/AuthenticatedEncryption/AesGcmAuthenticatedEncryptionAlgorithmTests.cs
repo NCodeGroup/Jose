@@ -20,7 +20,7 @@ public class AesGcmAuthenticatedEncryptionAlgorithmTests
     {
         const int cekSizeBits = -1; // dont care
 
-        var algorithm = new AesGcmAuthenticatedEncryptionAlgorithm("code", cekSizeBits);
+        var algorithm = new AesGcmAuthenticatedEncryptionAlgorithm("name", cekSizeBits);
 
         var actual = algorithm.GetCipherTextSizeBytes(plainTextSizeBytes);
         Assert.Equal(expected, actual);
@@ -37,7 +37,7 @@ public class AesGcmAuthenticatedEncryptionAlgorithmTests
     {
         const int cekSizeBits = -1; // dont care
 
-        var algorithm = new AesGcmAuthenticatedEncryptionAlgorithm("code", cekSizeBits);
+        var algorithm = new AesGcmAuthenticatedEncryptionAlgorithm("name", cekSizeBits);
 
         var actual = algorithm.GetMaxPlainTextSizeBytes(cipherTextSizeBytes);
         Assert.Equal(expected, actual);
@@ -78,7 +78,7 @@ public class AesGcmAuthenticatedEncryptionAlgorithmTests
             throw new InvalidOperationException();
         }
 
-        var algorithm = new AesGcmAuthenticatedEncryptionAlgorithm("code", cekSizeBits);
+        var algorithm = new AesGcmAuthenticatedEncryptionAlgorithm("name", cekSizeBits);
 
         Span<byte> cipherText = new byte[plainTextSizeBytes];
         Span<byte> authenticationTag = new byte[16];

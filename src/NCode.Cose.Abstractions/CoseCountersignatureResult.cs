@@ -53,6 +53,11 @@ public sealed class CoseCountersignatureResult
     public string? FailureCode { get; init; }
 
     /// <summary>
+    /// Gets the message that says why the countersignature failed, or <c>null</c> when it verified.
+    /// </summary>
+    public string? FailureReason { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the countersignature verified.
     /// </summary>
     public bool IsVerified => FailureCode is null;

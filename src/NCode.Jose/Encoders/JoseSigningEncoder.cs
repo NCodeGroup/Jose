@@ -10,19 +10,21 @@ namespace NCode.Jose.Encoders;
 /// Provides an implementation of <see cref="JoseEncoder"/> that can be used to sign JWS tokens.
 /// </summary>
 /// <param name="joseSerializer">The <see cref="JoseSerializer"/> instance.</param>
-/// <param name="signingOptions">The JOSE signing credentials and options.</param>
-internal class JoseSigningEncoder(JoseSerializer joseSerializer, JoseSigningOptions signingOptions)
-    : CommonJoseEncoder(joseSerializer)
+/// <param name="signingParameters">The JOSE signing credentials and parameters.</param>
+internal class JoseSigningEncoder(
+    JoseSerializer joseSerializer,
+    JoseSigningParameters signingParameters
+) : CommonJoseEncoder(joseSerializer)
 {
-    private JoseSigningOptions SigningOptions { get; } = signingOptions;
+    private JoseSigningParameters SigningParameters { get; } = signingParameters;
 
     /// <inheritdoc />
-    protected override JsonSerializerOptions? PayloadJsonOptions => SigningOptions.JsonOptions;
+    protected override JsonSerializerOptions? PayloadJsonOptions => SigningParameters.JsonOptions;
 
     /// <inheritdoc />
     public override ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
         CancellationToken cancellationToken
-    ) => JoseSerializer.EncodeAsync(tokenWriter, payload, SigningOptions, cancellationToken);
+    ) => JoseSerializer.EncodeAsync(tokenWriter, payload, SigningParameters, cancellationToken);
 }

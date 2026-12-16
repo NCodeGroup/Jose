@@ -62,7 +62,7 @@ public class CoseMacTests
                     new CoseRecipient(new CoseCredentials(second, CoseAlgorithms.A256Kw)),
                 ]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
         return (encoded, second);
     }
@@ -78,7 +78,7 @@ public class CoseMacTests
         var encoded = host.Serializer.EncodeMac(
             Content,
             Direct(host, CoseAlgorithms.HmacSha256),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -109,7 +109,7 @@ public class CoseMacTests
         var encoded = host.Serializer.EncodeMac(
             Content,
             Direct(host, CoseAlgorithms.HmacSha256Truncated64),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -148,7 +148,7 @@ public class CoseMacTests
             host.Serializer.EncodeMac(
                 Content,
                 new CoseRecipients(CoseAlgorithms.HmacSha256, [direct, wrap]),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -173,7 +173,7 @@ public class CoseMacTests
                     new CoseRecipient(new CoseCredentials(second, CoseAlgorithms.A256Kw)),
                 ]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(0, random.Remaining);
@@ -213,7 +213,7 @@ public class CoseMacTests
                     CoseAlgorithms.HmacSha256,
                     [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
                 ),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -233,7 +233,7 @@ public class CoseMacTests
                     CoseAlgorithms.HmacSha256,
                     [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.A128Gcm))]
                 ),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -249,7 +249,7 @@ public class CoseMacTests
             host.Serializer.EncodeMac(
                 Content,
                 Direct(host, CoseAlgorithms.Es256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -273,7 +273,7 @@ public class CoseMacTests
             host.Serializer.EncodeMac(
                 Content,
                 new CoseRecipients(CoseAlgorithms.HmacSha256, [recipient]),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -281,10 +281,10 @@ public class CoseMacTests
     }
 
     [Fact]
-    public async Task EncodeMac_CallerAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeMac_CallerAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -296,7 +296,7 @@ public class CoseMacTests
             host.Serializer.EncodeMac(Content, Direct(host, CoseAlgorithms.HmacSha256), options)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion
@@ -470,7 +470,7 @@ public class CoseMacTests
                 CoseAlgorithms.HmacSha256,
                 [new CoseRecipient(new CoseCredentials(kek, CoseAlgorithms.A256Kw))]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
         var other = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacCwtKey, "k1");
 

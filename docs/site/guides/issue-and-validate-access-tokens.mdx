@@ -7,7 +7,7 @@ A token profile states the rules of one kind of JWT once. The JWT access token p
 
 ## Issue an access token
 
-`AccessTokenBuilder` takes the claims RFC 9068 requires, `iss`, `aud`, `sub`, `client_id`, `jti`, `iat` and `exp`, and the signing credentials, and its properties take the optional `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` and `entitlements`. `Build()` returns the `JwtEncodingParameters`, with the `typ` `at+jwt`:
+`AccessTokenBuilder` takes the claims RFC 9068 requires, `iss`, `aud`, `sub`, `client_id`, `jti`, `iat` and `exp`, and the signing credentials, and its properties take the optional `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` and `entitlements`. `Build()` returns the `JwtIssuanceParameters`, with the `typ` `at+jwt`:
 
 ```cs snippet=SiteAccessTokenIssue
 ```
@@ -40,7 +40,7 @@ A token of another type fails with `invalid_token_type`, so an ID token, which c
 
 ## Issue an introspection response
 
-`IntrospectionResponseBuilder` takes the issuer, the resource server as the audience, the time of the response and the members of the token introspection response (RFC 7662 §2.2), which become the `token_introspection` claim. The members hold a boolean `active`, and only `active` when it is `false`. The response has the `typ` `token-introspection+jwt` and no `exp`, so it can't pass for an access token:
+`IntrospectionResponseBuilder` takes the issuer, the resource servers as the audiences, the time of the response and the members of the token introspection response (RFC 7662 §2.2), which become the `token_introspection` claim. The members hold a boolean `active`, and only `active` when it is `false`. The response has the `typ` `token-introspection+jwt` and no `exp`, so it can't pass for an access token:
 
 ```cs snippet=SiteIntrospectionResponseIssue
 ```

@@ -17,7 +17,7 @@ internal class NoneCompressionAlgorithm : CompressionAlgorithm
     public static NoneCompressionAlgorithm Singleton { get; } = new();
 
     /// <inheritdoc />
-    public override string Code => AlgorithmCodes.Compression.None;
+    public override string Name => AlgorithmNames.Compression.None;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NoneCompressionAlgorithm"/> class.

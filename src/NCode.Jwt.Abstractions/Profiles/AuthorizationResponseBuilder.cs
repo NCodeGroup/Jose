@@ -6,16 +6,16 @@ using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a JWT secured authorization response (JARM §2.1): the authorization
-/// server as <c>iss</c>, the client as the sole <c>aud</c>, an <c>iat</c> and a short <c>exp</c>, beside the response
-/// parameters it is given, such as <c>code</c> and <c>state</c>, or <c>error</c>. The token has the type <c>JWT</c>,
-/// as JARM defines no other. Signed only, it is a signed response; with <see cref="EncryptionCredentials"/> it is
-/// signed and then encrypted, a nested JWT.
+/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT secured authorization response (JARM §2.1): the
+/// authorization server as <c>iss</c>, the client as the sole <c>aud</c>, an <c>iat</c> and a short <c>exp</c>, beside
+/// the response parameters it is given, such as <c>code</c> and <c>state</c>, or <c>error</c>. The token has the type
+/// <c>JWT</c>, as JARM defines no other. Signed only, it is a signed response; with <see cref="EncryptionCredentials"/>
+/// it is signed and then encrypted, a nested JWT.
 /// </summary>
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 [PublicAPI]
@@ -143,21 +143,21 @@ public sealed class AuthorizationResponseBuilder : JwtProfileBuilder
     public JoseEncryptionCredentials? EncryptionCredentials { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the authorization response.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the authorization response.
     /// </summary>
-    /// <returns>The parameters that encode the response with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the response with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Lifetime"/> is not positive or runs past the largest time, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "response");
         var claims = new Dictionary<string, object>(ResponseParameters, StringComparer.Ordinal);
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.Jwt,
             EnsureTokenLifetime = false,
@@ -168,7 +168,7 @@ public sealed class AuthorizationResponseBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = ClientId,
+            Audiences = [ClientId],
             IssuedAt = IssuedAt,
             Expires = expires,
             ExtraPayloadClaims = claims,

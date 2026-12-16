@@ -30,9 +30,9 @@ public interface ICredentialSelector
     /// <c>false</c>.</returns>
     bool TryGetSigningCredentials(
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredSignatureAlgorithms,
+        IReadOnlyCollection<string> preferredSignatureAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
-        [MaybeNullWhen(false)] out JoseSigningCredentials credentials
+        [NotNullWhen(true)] out JoseSigningCredentials? credentials
     );
 
     /// <summary>
@@ -54,10 +54,10 @@ public interface ICredentialSelector
     /// <c>false</c>.</returns>
     bool TryGetEncryptionCredentials(
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredKeyManagementAlgorithms,
-        IEnumerable<string> preferredAuthenticatedEncryptionAlgorithms,
-        IEnumerable<string> preferredCompressionAlgorithms,
+        IReadOnlyCollection<string> preferredKeyManagementAlgorithms,
+        IReadOnlyCollection<string> preferredAuthenticatedEncryptionAlgorithms,
+        IReadOnlyCollection<string> preferredCompressionAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
-        [MaybeNullWhen(false)] out JoseEncryptionCredentials credentials
+        [NotNullWhen(true)] out JoseEncryptionCredentials? credentials
     );
 }

@@ -56,5 +56,5 @@ internal abstract class EdwardsOkpCurve(
     /// </summary>
     /// <param name="hashSizeBytes">When this method returns, the size, in bytes, of the hash.</param>
     /// <returns>The hash function.</returns>
-    public abstract HashFunctionDelegate GetTokenHashFunction(out int hashSizeBytes);
+    public abstract HashFunction GetTokenHashFunction(out int hashSizeBytes);
 }

@@ -3,7 +3,6 @@
 
 using NCode.Buffers;
 using NCode.Cose.Cbor;
-using NCode.Cose.Options;
 
 namespace NCode.Cose.Tests.Cbor;
 

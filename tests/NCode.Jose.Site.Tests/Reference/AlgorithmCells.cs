@@ -40,11 +40,11 @@ internal static class AlgorithmCells
     )
     {
         var index = Array.FindIndex(eachPackage, registered =>
-            registered.Find(algorithm.Type, algorithm.Code) is not null
+            registered.Find(algorithm.Type, algorithm.Name) is not null
         );
         Assert.True(
             index >= 0,
-            $"No composition of the packages registers {algorithm.Code}."
+            $"No composition of the packages registers {algorithm.Name}."
         );
         return RegisteredAlgorithms.Packages[index].Name;
     }
@@ -69,7 +69,7 @@ internal static class AlgorithmCells
         {
             var text = FormatKeyType(keyType);
             var index = Array.FindIndex(eachPackage, registered =>
-                registered.Find(algorithm.Type, algorithm.Code) is KeyedAlgorithm found
+                registered.Find(algorithm.Type, algorithm.Name) is KeyedAlgorithm found
                 && found.KeyTypes.Any(x => x.KeyClrType == keyType.KeyClrType)
             );
             var keyPackage = RegisteredAlgorithms.Packages[index].Name;

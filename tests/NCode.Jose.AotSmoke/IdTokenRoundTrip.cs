@@ -4,7 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -21,7 +21,7 @@ internal static class IdTokenRoundTrip
     /// <summary>
     /// Issues and validates the ID token.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator.</param>
+    /// <param name="services">The services that hold the JWT issuer and validator.</param>
     /// <param name="key">The symmetric key that signs and validates the token.</param>
     /// <param name="credentials">The signing credentials of <paramref name="key"/> with HS256.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
@@ -34,7 +34,7 @@ internal static class IdTokenRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var hashFunction = credentials.SignatureAlgorithm.GetTokenHashFunction(
             key,
@@ -43,12 +43,12 @@ internal static class IdTokenRoundTrip
         var hashBuffer = new byte[hashSizeBytes];
         var now = TimeProvider.System.GetUtcNow();
 
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await jwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Issuer = "https://server.example.com",
-                Audience = "s6BhdRkqt3",
+                Audiences = ["s6BhdRkqt3"],
                 IssuedAt = now,
                 Expires = now.AddMinutes(5),
                 ExtraPayloadClaims = new Dictionary<string, object>

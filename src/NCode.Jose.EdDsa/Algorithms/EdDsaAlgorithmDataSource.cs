@@ -16,9 +16,9 @@ internal sealed class EdDsaAlgorithmDataSource : ICollectionDataSource<Algorithm
 {
     private static Algorithm[] Algorithms { get; } =
     [
-        new EdDsaSignatureAlgorithm(AlgorithmCodes.DigitalSignature.EdDsa, curve: null),
-        new EdDsaSignatureAlgorithm(AlgorithmCodes.DigitalSignature.Ed25519, OkpCurves.Ed25519),
-        new EdDsaSignatureAlgorithm(AlgorithmCodes.DigitalSignature.Ed448, OkpCurves.Ed448),
+        new EdDsaSignatureAlgorithm(AlgorithmNames.DigitalSignature.EdDsa, curve: null),
+        new EdDsaSignatureAlgorithm(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519),
+        new EdDsaSignatureAlgorithm(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448),
     ];
 
     /// <inheritdoc />

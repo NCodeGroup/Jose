@@ -14,11 +14,11 @@ internal sealed class DelegatingKeyManagementAlgorithm(KeyManagementAlgorithm in
 {
     private KeyManagementAlgorithm Inner { get; } = inner;
 
-    public override string Code => Inner.Code;
+    public override string Name => Inner.Name;
 
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => Inner.KeyTypes;
 
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         Inner.GetLegalCekByteSizes(kekSizeBits);
 
     public override int GetEncryptedContentKeySizeBytes(int kekSizeBits, int cekSizeBytes) =>

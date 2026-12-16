@@ -9,7 +9,7 @@ using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Tests.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -74,7 +74,7 @@ public class DefaultJwtValidatorTelemetryTests
     /// <summary>
     /// Encodes a token that is signed with <c>HS256</c> and carries the claim <see cref="ClaimText"/>.
     /// </summary>
-    /// <param name="provider">The container that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The container that holds the JWT issuer and the algorithms.</param>
     /// <param name="key">The key that signs the token.</param>
     /// <param name="cancellationToken">The token that cancels the encoding.</param>
     /// <returns>The task whose result is the token.</returns>
@@ -86,13 +86,13 @@ public class DefaultJwtValidatorTelemetryTests
     {
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
-        var parameters = new JwtEncodingParameters
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(key, hs256),
             SubjectClaims = [new Claim("sub", ClaimText)],
         };
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>
@@ -313,8 +313,11 @@ public class DefaultJwtValidatorTelemetryTests
         var token = await CreateTokenAsync(provider, key, CancellationToken.None);
         using var collector = CreateCollector(provider);
         var validator = provider.GetRequiredService<IJwtValidator>();
-        var parameters = CreateParameters(key);
-        parameters.ClockSkew = TimeSpan.FromSeconds(-1);
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+            ClockSkew = TimeSpan.FromSeconds(-1),
+        }.UseValidationKeys([key]);
 
         await Assert.ThrowsAsync<ArgumentException>(async () =>
             await validator.ValidateAsync(token, parameters, CancellationToken.None)

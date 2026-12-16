@@ -7,7 +7,7 @@ using System.Diagnostics.Metrics;
 namespace NCode.Jwt.Telemetry;
 
 /// <summary>
-/// Starts the measurement of one kind of operation: a JWT encoding or a JWT validation.
+/// Starts the measurement of one kind of operation: a JWT issuance or a JWT validation.
 /// </summary>
 /// <param name="histogram">The duration histogram, or <see langword="null"/> when the host registers no meter
 /// factory.</param>
@@ -36,7 +36,7 @@ internal sealed class JwtOperationRecorder(Histogram<double>? histogram, string 
     /// <summary>
     /// Starts the span and the clock of one operation.
     /// </summary>
-    /// <param name="algorithm">The code of the algorithm, or <see cref="JwtMetrics.Other"/>.</param>
+    /// <param name="algorithm">The name of the algorithm, or <see cref="JwtMetrics.Other"/>.</param>
     /// <returns>The <see cref="JwtOperationMeasurement"/> that records the outcome when the operation ends.</returns>
     public JwtOperationMeasurement Start(string algorithm)
     {

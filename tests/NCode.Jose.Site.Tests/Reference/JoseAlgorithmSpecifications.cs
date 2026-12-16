@@ -13,7 +13,7 @@ internal static class JoseAlgorithmSpecifications
     /// Gets the specification of each JOSE algorithm, by its <c>alg</c>, <c>enc</c> or
     /// <c>zip</c> identifier.
     /// </summary>
-    public static Dictionary<string, string> ByCode { get; } =
+    public static Dictionary<string, string> ByName { get; } =
         new(StringComparer.Ordinal)
         {
             ["HS256"] = "RFC 7518 §3.2",

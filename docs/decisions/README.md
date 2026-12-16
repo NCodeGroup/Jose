@@ -78,6 +78,7 @@ deviation.
 - Name a pinned tool, package, action or template version by the file that pins it, such as a workflow or
   `.copier-answers.yml`, never by its version number, so a routine pin bump leaves the record true.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
+- An issue a record's References link says what the issue is or asked for, such as `(this decision)` or a few words naming it, never a workflow note such as `(the plan whose follow-up this is)`.
 
 ## The Template's Decisions
 

@@ -1,0 +1,66 @@
+name: Fuzz
+
+# Runs each fuzz target of tests/NCode.Jose.Fuzz under libFuzzer for a fixed time through build/Invoke-Fuzz.ps1: five
+# minutes each day, and one minute on a pull request that changes the harness, the test files it embeds, the script, the
+# pinned sharpfuzz tool, this workflow, the install-dotnet action or the script that action runs (ADR-1692). A target
+# that fails keeps the input that failed it as an artifact for 14 days, to reduce to a regression test; a failure that
+# is a vulnerability goes to a private security advisory, as SECURITY.md says. This workflow has no push trigger: a
+# scheduled run tests the default branch's newest commit.
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - tests/NCode.Jose.Fuzz/**
+      - tests/NCode.Cose.Tests/CoseVectors.cs
+      - tests/NCode.Jwt.SdJwt.Tests/SpecVectors.cs
+      - build/Invoke-Fuzz.ps1
+      - .config/dotnet-tools.json
+      - .github/workflows/fuzz.yml
+      - .github/actions/install-dotnet/**
+      - build/Get-TestRuntimes.ps1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the run it supersedes; a scheduled or manual run of the default branch is
+# never cancelled, because its group holds its run's id.
+concurrency:
+  group: fuzz-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    # ubuntu-latest has clang, which builds libfuzzer-dotnet.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [cbor, cose, cwt, dpop, jose, jwk, jwt, sd-jwt]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nerdbank.GitVersioning computes the version from the history, which a shallow clone lacks.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/install-dotnet
+      - name: Fuzz the target
+        env:
+          FUZZ_TARGET: ${{ matrix.target }}
+          FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && '60' || '300' }}
+        run: ./build/Invoke-Fuzz.ps1 -Target $env:FUZZ_TARGET -Seconds $env:FUZZ_SECONDS
+      - name: Upload the failing input
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-findings-${{ matrix.target }}
+          path: artifacts/fuzz/findings/
+          retention-days: 14
+          if-no-files-found: ignore

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using JetBrains.Annotations;
 using NCode.Jose;
@@ -113,6 +114,7 @@ public sealed class JwtIssuanceParameters
     /// <c>status</c> claim (draft-ietf-oauth-status-list-21 §6.2). It replaces a <c>status</c> claim that
     /// <see cref="SubjectClaims"/> or <see cref="ExtraPayloadClaims"/> holds, as each typed claim does.
     /// </summary>
+    [Experimental("NCJEXP0002")]
     public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>

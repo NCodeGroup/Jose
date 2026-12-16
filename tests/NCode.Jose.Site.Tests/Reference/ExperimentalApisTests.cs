@@ -63,6 +63,35 @@ public class ExperimentalApisTests
         );
     }
 
+    [Fact]
+    public void GetExperimentalApis_WhenGivenJwtAbstractions_ListsItsDraftApis()
+    {
+        var apis = ExperimentalApis.GetExperimentalApis(
+            GetTypes("NCode.Jwt.Abstractions")
+        );
+
+        Assert.Equal(
+            [
+                "NCJEXP0002 F:JwtValidationFailureCodes.InvalidStatusList",
+                "NCJEXP0002 F:JwtValidationFailureCodes.InvalidStatusReference",
+                "NCJEXP0002 F:JwtValidationFailureCodes.StatusIndexOutOfRange",
+                "NCJEXP0002 F:JwtValidationFailureCodes.StatusListRejected",
+                "NCJEXP0002 F:JwtValidationFailureCodes.StatusListTooLarge",
+                "NCJEXP0002 F:JwtValidationFailureCodes.StatusListUnavailable",
+                "NCJEXP0002 F:JwtValidationFailureCodes.TokenStatusRefused",
+                "NCJEXP0002 M:JwtValidationParametersExtensions.ValidateTokenStatus",
+                "NCJEXP0002 P:JwtIssuanceParameters.StatusListReference",
+                "NCJEXP0002 P:JwtProfileBuilder.StatusListReference",
+                "NCJEXP0002 T:IJwtStatusListTokenReader",
+                "NCJEXP0002 T:StatusListTokenBuilder",
+                "NCJEXP0002 T:StatusListTokenProfileExtensions",
+                "NCJEXP0002 T:StatusListTokenRequirement",
+                "NCJEXP0002 T:TokenStatusRequirement",
+            ],
+            apis
+        );
+    }
+
     #endregion
 
     #region GetUnmarkedUses Tests

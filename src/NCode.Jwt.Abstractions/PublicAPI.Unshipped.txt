@@ -1,6 +1,17 @@
 #nullable enable
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidStatusReference = "invalid_status_reference" -> string!
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+[NCJEXP0002]const NCode.Jwt.Validation.JwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+[NCJEXP0002]NCode.Jwt.Issuance.JwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+[NCJEXP0002]NCode.Jwt.Issuance.JwtIssuanceParameters.StatusListReference.init -> void
 [NCJEXP0002]NCode.Jwt.Profiles.IJwtStatusListTokenReader
 [NCJEXP0002]NCode.Jwt.Profiles.IJwtStatusListTokenReader.ReadAsync(string! token, string! uri, NCode.Jwt.Validation.JwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
+[NCJEXP0002]NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+[NCJEXP0002]NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.init -> void
 [NCJEXP0002]NCode.Jwt.Profiles.StatusListTokenBuilder
 [NCJEXP0002]NCode.Jwt.Profiles.StatusListTokenBuilder.Bits.get -> int
 [NCJEXP0002]NCode.Jwt.Profiles.StatusListTokenBuilder.CompressedStatusList.get -> System.ReadOnlyMemory<byte>
@@ -17,6 +28,7 @@
 [NCJEXP0002]NCode.Jwt.Profiles.StatusListTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 [NCJEXP0002]NCode.Jwt.Profiles.StatusListTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateStatusListToken(params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
 [NCJEXP0002]NCode.Jwt.Profiles.StatusListTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateStatusListToken(System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureLifetime, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+[NCJEXP0002]NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenStatus(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 [NCJEXP0002]NCode.Jwt.Validation.StatusListTokenRequirement
 [NCJEXP0002]NCode.Jwt.Validation.StatusListTokenRequirement.<Clone>$() -> NCode.Jwt.Validation.StatusListTokenRequirement!
 [NCJEXP0002]NCode.Jwt.Validation.StatusListTokenRequirement.Equals(NCode.Jwt.Validation.StatusListTokenRequirement? other) -> bool
@@ -35,10 +47,22 @@
 [NCJEXP0002]override NCode.Jwt.Validation.StatusListTokenRequirement.ToString() -> string!
 [NCJEXP0002]static NCode.Jwt.Profiles.StatusListTokenProfileExtensions.ValidateStatusListToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
 [NCJEXP0002]static NCode.Jwt.Profiles.StatusListTokenProfileExtensions.ValidateStatusListToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureLifetime, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+[NCJEXP0002]static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenStatus(this NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 [NCJEXP0002]static NCode.Jwt.Validation.StatusListTokenRequirement.operator !=(NCode.Jwt.Validation.StatusListTokenRequirement? left, NCode.Jwt.Validation.StatusListTokenRequirement? right) -> bool
 [NCJEXP0002]static NCode.Jwt.Validation.StatusListTokenRequirement.operator ==(NCode.Jwt.Validation.StatusListTokenRequirement? left, NCode.Jwt.Validation.StatusListTokenRequirement? right) -> bool
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidStatusReference = "invalid_status_reference" -> string!
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+*REMOVED*const NCode.Jwt.Validation.JwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+*REMOVED*NCode.Jwt.Issuance.JwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+*REMOVED*NCode.Jwt.Issuance.JwtIssuanceParameters.StatusListReference.init -> void
 *REMOVED*NCode.Jwt.Profiles.IJwtStatusListTokenReader
 *REMOVED*NCode.Jwt.Profiles.IJwtStatusListTokenReader.ReadAsync(string! token, string! uri, NCode.Jwt.Validation.JwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
+*REMOVED*NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+*REMOVED*NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.init -> void
 *REMOVED*NCode.Jwt.Profiles.StatusListTokenBuilder
 *REMOVED*NCode.Jwt.Profiles.StatusListTokenBuilder.Bits.get -> int
 *REMOVED*NCode.Jwt.Profiles.StatusListTokenBuilder.CompressedStatusList.get -> System.ReadOnlyMemory<byte>
@@ -55,6 +79,7 @@
 *REMOVED*NCode.Jwt.Profiles.StatusListTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 *REMOVED*NCode.Jwt.Profiles.StatusListTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateStatusListToken(params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*NCode.Jwt.Profiles.StatusListTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateStatusListToken(System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureLifetime, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+*REMOVED*NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenStatus(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*NCode.Jwt.Validation.StatusListTokenRequirement
 *REMOVED*NCode.Jwt.Validation.StatusListTokenRequirement.<Clone>$() -> NCode.Jwt.Validation.StatusListTokenRequirement!
 *REMOVED*NCode.Jwt.Validation.StatusListTokenRequirement.Equals(NCode.Jwt.Validation.StatusListTokenRequirement? other) -> bool
@@ -73,5 +98,6 @@
 *REMOVED*override NCode.Jwt.Validation.StatusListTokenRequirement.ToString() -> string!
 *REMOVED*static NCode.Jwt.Profiles.StatusListTokenProfileExtensions.ValidateStatusListToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*static NCode.Jwt.Profiles.StatusListTokenProfileExtensions.ValidateStatusListToken(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureLifetime, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+*REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenStatus(this NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*static NCode.Jwt.Validation.StatusListTokenRequirement.operator !=(NCode.Jwt.Validation.StatusListTokenRequirement? left, NCode.Jwt.Validation.StatusListTokenRequirement? right) -> bool
 *REMOVED*static NCode.Jwt.Validation.StatusListTokenRequirement.operator ==(NCode.Jwt.Validation.StatusListTokenRequirement? left, NCode.Jwt.Validation.StatusListTokenRequirement? right) -> bool

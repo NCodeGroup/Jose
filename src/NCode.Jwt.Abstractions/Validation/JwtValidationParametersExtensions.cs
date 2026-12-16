@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
@@ -298,6 +299,7 @@ public static class JwtValidationParametersExtensions
         /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="statusListTokenParameters"/> has no status list token
         /// profile, or checks a status itself.</exception>
+        [Experimental("NCJEXP0002")]
         public JwtValidationParameters ValidateTokenStatus(
             IStatusListTokenResolver resolver,
             JwtValidationParameters statusListTokenParameters

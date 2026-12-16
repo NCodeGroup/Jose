@@ -24,9 +24,9 @@ accepting a larger number of iterations."
 
 Other libraries bound the count lower. The `jose` package for Node.js (v6.3.1, `src/lib/key_management.ts`, read
 2026-12-15) writes 2048 iterations by default and refuses a `p2c` above its `maxPBES2Count` option, 10 000 by default.
-jose-jwt for .NET (v5.3.0, `jose-jwt/JWTSettings.cs`, read 2026-12-15), which this repository's tests use as a
-reference implementation, writes 8192 and refuses more than 310 000, 250 000 and 120 000 iterations for
-`PBES2-HS256+A128KW`, `PBES2-HS384+A192KW` and `PBES2-HS512+A256KW`.
+jose-jwt for .NET (the version `Directory.Packages.props` pins, `jose-jwt/JWTSettings.cs`, read 2026-12-15), which
+this repository's tests use as a reference implementation, writes 8192 and refuses more than 310 000, 250 000 and
+120 000 iterations for `PBES2-HS256+A128KW`, `PBES2-HS384+A192KW` and `PBES2-HS512+A256KW`.
 
 ## Decision
 
@@ -74,9 +74,10 @@ decrypts. No option changes the counts.**
 ## Consequences
 
 - Each derivation costs its sender or its recipient the count's work. Measured on an Intel Core i7-10700K at 3.8 GHz
-  under Windows 11 Pro with the .NET 10 SDK 10.0.405, `Rfc2898DeriveBytes.Pbkdf2` takes about 0.25 s for 600 000
-  iterations of HMAC-SHA-256 and about 0.45 s to 0.55 s for 1 200 000, and about 0.15 s for 220 000 iterations of
-  HMAC-SHA-384 or HMAC-SHA-512 and about 0.3 s to 0.35 s for 440 000 (medians of five runs, 2026-12-15).
+  under Windows 11 Pro with the SDK that `global.json` selects, `Rfc2898DeriveBytes.Pbkdf2` takes about 0.25 s for
+  600 000 iterations of HMAC-SHA-256 and about 0.45 s to 0.55 s for 1 200 000, and about 0.15 s for 220 000
+  iterations of HMAC-SHA-384 or HMAC-SHA-512 and about 0.3 s to 0.35 s for 440 000 (medians of five runs,
+  2026-12-15).
 - A JWE in the JSON serialization costs its recipient one derivation, of up to the maximum, for each of its recipients
   that names a PBES2 algorithm the caller's key fits, so what one token can demand grows with its recipients.
 - A recipient with a lower maximum refuses a token encrypted with the default count, such as one with the `jose`

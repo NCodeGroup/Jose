@@ -13,22 +13,22 @@ compressed before encryption take `isSensitive: true`, which pins it and zeroes 
 [project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
 rule 3 lets a small buffer of constant size live on the stack instead. An audit of every place under `src/` that holds
 a private or symmetric key, a password, a content encryption key, decrypted plaintext or a payload before it is
-encrypted, made on 2026-12-15, found decision 3 wrong in one place and the code short of it in six:
+encrypted, made on 2026-12-15, shows decision 3 wrong in one place and the code short of it in six:
 
 - A nonce, an initialization vector or a salt is public: its token carries it in the clear. None is a sensitive
   rental: the JWE initialization vector, the AES key wrap's `iv`, the PBES2 salt and the COSE nonce are spans on the
   stack, unpinned arrays or rentals with `isSensitive: false`.
-- `CommonJoseEncoder` encoded a payload given as text to UTF-8 in a plain rental, while the same payload serialized
-  from an object was a sensitive one.
-- The JOSE serializer held a JWS payload's encoded text and its signing input in plain rentals. A JWS payload is public
-  in its token, unless the JWS is the plaintext of a Nested JWT, which the serializer can't tell.
-- The JWT encoder held a Nested JWT's signed token, the plaintext of the enclosing JWE, in a `string`.
-- `OkpKeyEncoder` wrote and read an OKP key's PKCS#8 through `AsnWriter` and `AsnReader`, which keep what they write
-  in an array of their own and return each octet string as a new one, so the private key passed through arrays the
+- `CommonJoseEncoder` encodes a payload given as text to UTF-8 in a plain rental, while the same payload serialized
+  from an object is a sensitive one.
+- The JOSE serializer holds a JWS payload's encoded text and its signing input in plain rentals. A JWS payload is
+  public in its token, unless the JWS is the plaintext of a Nested JWT, which the serializer can't tell.
+- The JWT encoder holds a Nested JWT's signed token, the plaintext of the enclosing JWE, in a `string`.
+- `OkpKeyEncoder` writes and reads an OKP key's PKCS#8 through `AsnWriter` and `AsnReader`, which keep what they write
+  in an array of their own and return each octet string as a new one, so the private key passes through arrays the
   collector can move.
-- The COSE serializer decrypted a message's plaintext into a new array, and its API gave a caller no other way to
+- The COSE serializer decrypts a message's plaintext into a new array, and its API gives a caller no other way to
   receive it, while the JOSE serializer also writes a JWE's plaintext to the caller's writer.
-- The remote key prover encrypted and decrypted its challenge in plain rentals.
+- The remote key prover encrypts and decrypts its challenge in plain rentals.
 
 ## Decision
 
@@ -40,7 +40,7 @@ plaintext to a buffer the caller owns.**
 
 1. **Decision 3 names no nonce.** A nonce, an initialization vector, a salt, an authentication tag, ciphertext, an
    encrypted key, a header, a signature and a public key are public in the token that carries them, and are rented
-   with `isSensitive: false`. This amends ADR-1567 decision 3, whose list of what is always sensitive named nonces.
+   with `isSensitive: false`. This amends ADR-1567 decision 3, whose list of what is always sensitive names nonces.
 2. **Decision 3 governs rentals, and the stack follows project-template ADR-0156 rule 3.** A secret of a small, fixed
    size, such as an EdDSA seed or an X25519 or X448 ephemeral private key, may live in a `stackalloc` span, which the
    code zeroes with `CryptographicOperations.ZeroMemory` in a `finally` once the operation ends.
@@ -63,7 +63,7 @@ plaintext to a buffer the caller owns.**
 
 ## Options considered
 
-- **(a) Nonces rented as sensitive, as decision 3 said.** Rejected: a nonce is public in its token, so pinning and
+- **(a) Nonces rented as sensitive, as decision 3 states.** Rejected: a nonce is public in its token, so pinning and
   zeroing it protects nothing.
 - **(b) A JWS payload treated as public.** Rejected: a Nested JWT's JWS is the plaintext of its JWE, and the serializer
   that signs or verifies it can't tell.

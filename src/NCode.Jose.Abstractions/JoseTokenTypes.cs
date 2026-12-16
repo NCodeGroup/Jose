@@ -73,12 +73,14 @@ public static class JoseTokenTypes
     /// Specifies that the content is the issuer-signed JWT of an <c>SD-JWT-based Verifiable Credential</c>
     /// (<c>dc+sd-jwt</c>). https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc
     /// </summary>
+    [Experimental("NCJEXP0001")]
     public const string SdJwtVc = "dc+sd-jwt";
 
     /// <summary>
     /// Specifies that the content is a <c>Token Status List</c> in JWT form (<c>statuslist+jwt</c>).
     /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
     /// </summary>
+    [Experimental("NCJEXP0002")]
     public const string StatusListJwt = "statuslist+jwt";
 
     /// <summary>

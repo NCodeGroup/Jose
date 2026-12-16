@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 
 namespace NCode.Jose.Site.Reference;
 
@@ -32,6 +33,36 @@ public class ExperimentalApisTests
         );
     }
 
+    [Fact]
+    public void GetExperimentalApis_WhenGivenJoseAbstractions_ListsItsDraftApis()
+    {
+        var apis = ExperimentalApis.GetExperimentalApis(
+            GetTypes("NCode.Jose.Abstractions")
+        );
+
+        Assert.Equal(
+            [
+                "NCJEXP0001 F:JoseClaimNames.Payload.AkaVcts",
+                "NCJEXP0001 F:JoseClaimNames.Payload.Vct",
+                "NCJEXP0001 F:JoseClaimNames.Payload.VctIntegrity",
+                "NCJEXP0001 F:JoseTokenTypes.SdJwtVc",
+                "NCJEXP0002 F:JoseClaimNames.Payload.Status",
+                "NCJEXP0002 F:JoseClaimNames.Payload.StatusList",
+                "NCJEXP0002 F:JoseClaimNames.Payload.Ttl",
+                "NCJEXP0002 F:JoseTokenTypes.StatusListJwt",
+                "NCJEXP0002 T:IStatusListTokenResolver",
+                "NCJEXP0002 T:StatusListException",
+                "NCJEXP0002 T:StatusListFailureCodes",
+                "NCJEXP0002 T:StatusListMemberNames",
+                "NCJEXP0002 T:StatusListReference",
+                "NCJEXP0002 T:StatusListToken",
+                "NCJEXP0002 T:TokenStatusList",
+                "NCJEXP0002 T:TokenStatuses",
+            ],
+            apis
+        );
+    }
+
     #endregion
 
     #region GetUnmarkedUses Tests
@@ -53,6 +84,12 @@ public class ExperimentalApisTests
     }
 
     #endregion
+
+    /// <summary>
+    /// Gets the exported types of the package assembly with the given name.
+    /// </summary>
+    private static Type[] GetTypes(string package) =>
+        Assembly.Load(new AssemblyName(package)).GetExportedTypes();
 
     /// <summary>
     /// A type that carries the attribute itself, as an experimental package type does.

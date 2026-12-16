@@ -1,4 +1,12 @@
 #nullable enable
+[NCJEXP0001]const NCode.Jose.JoseClaimNames.Payload.AkaVcts = "aka_vcts" -> string!
+[NCJEXP0001]const NCode.Jose.JoseClaimNames.Payload.Vct = "vct" -> string!
+[NCJEXP0001]const NCode.Jose.JoseClaimNames.Payload.VctIntegrity = "vct#integrity" -> string!
+[NCJEXP0001]const NCode.Jose.JoseTokenTypes.SdJwtVc = "dc+sd-jwt" -> string!
+[NCJEXP0002]const NCode.Jose.JoseClaimNames.Payload.Status = "status" -> string!
+[NCJEXP0002]const NCode.Jose.JoseClaimNames.Payload.StatusList = "status_list" -> string!
+[NCJEXP0002]const NCode.Jose.JoseClaimNames.Payload.Ttl = "ttl" -> string!
+[NCJEXP0002]const NCode.Jose.JoseTokenTypes.StatusListJwt = "statuslist+jwt" -> string!
 [NCJEXP0002]const NCode.Jose.StatusLists.StatusListFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
 [NCJEXP0002]const NCode.Jose.StatusLists.StatusListFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
 [NCJEXP0002]const NCode.Jose.StatusLists.StatusListFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
@@ -56,6 +64,14 @@
 [NCJEXP0002]static NCode.Jose.StatusLists.StatusListToken.TryGetTimeToLive(long seconds, out System.TimeSpan timeToLive) -> bool
 [NCJEXP0002]static NCode.Jose.StatusLists.TokenStatusList.Decompress(int bits, System.ReadOnlySpan<byte> compressed, int maxDecompressedSizeBytes) -> NCode.Jose.StatusLists.TokenStatusList!
 [NCJEXP0002]static NCode.Jose.StatusLists.TokenStatusList.IsSupportedBits(int bits) -> bool
+*REMOVED*const NCode.Jose.JoseClaimNames.Payload.AkaVcts = "aka_vcts" -> string!
+*REMOVED*const NCode.Jose.JoseClaimNames.Payload.Status = "status" -> string!
+*REMOVED*const NCode.Jose.JoseClaimNames.Payload.StatusList = "status_list" -> string!
+*REMOVED*const NCode.Jose.JoseClaimNames.Payload.Ttl = "ttl" -> string!
+*REMOVED*const NCode.Jose.JoseClaimNames.Payload.Vct = "vct" -> string!
+*REMOVED*const NCode.Jose.JoseClaimNames.Payload.VctIntegrity = "vct#integrity" -> string!
+*REMOVED*const NCode.Jose.JoseTokenTypes.SdJwtVc = "dc+sd-jwt" -> string!
+*REMOVED*const NCode.Jose.JoseTokenTypes.StatusListJwt = "statuslist+jwt" -> string!
 *REMOVED*const NCode.Jose.StatusLists.StatusListFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
 *REMOVED*const NCode.Jose.StatusLists.StatusListFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
 *REMOVED*const NCode.Jose.StatusLists.StatusListFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!

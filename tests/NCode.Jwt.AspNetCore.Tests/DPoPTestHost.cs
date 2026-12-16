@@ -258,7 +258,7 @@ internal sealed class DPoPTestHost(
         {
             SigningCredentials = new JoseSigningCredentials(Key, algorithm),
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = [Audience],
             IssuedAt = issuedAt,
             NotBefore = issuedAt,
             Expires = expires,

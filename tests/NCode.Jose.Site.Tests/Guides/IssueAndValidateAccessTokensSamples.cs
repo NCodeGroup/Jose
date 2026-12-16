@@ -50,7 +50,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new AccessTokenBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             subject: "alice",
             clientId: "s6BhdRkqt3",
             tokenId: "dbe39bf3a3ba4238",
@@ -74,7 +74,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new IntrospectionResponseBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             issuedAt: TimeProvider.System.GetUtcNow(),
             tokenIntrospection: new Dictionary<string, object> { ["active"] = true }
         );
@@ -96,7 +96,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new AccessTokenBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             subject: "alice",
             clientId: "s6BhdRkqt3",
             tokenId: Guid.NewGuid().ToString("N"),
@@ -188,7 +188,7 @@ public class IssueAndValidateAccessTokensSamples
         var builder = new IntrospectionResponseBuilder(
             credentials,
             issuer: "https://issuer.example",
-            audience: "https://api.example",
+            audiences: ["https://api.example"],
             issuedAt: TimeProvider.System.GetUtcNow(),
             tokenIntrospection: new Dictionary<string, object>
             {

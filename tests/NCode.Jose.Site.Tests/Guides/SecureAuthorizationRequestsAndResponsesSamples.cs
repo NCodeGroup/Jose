@@ -323,7 +323,7 @@ public class SecureAuthorizationRequestsAndResponsesSamples
                         GetEs256(provider)
                     ),
                     Issuer = ClientId,
-                    Audience = ServerIssuer,
+                    Audiences = [ServerIssuer],
                     IssuedAt = now,
                     Expires = now.AddMinutes(5),
                     ExtraPayloadClaims = new Dictionary<string, object>

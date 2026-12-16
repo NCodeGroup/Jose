@@ -338,7 +338,7 @@ public sealed class AuthorizationResponseBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ClientId, Assert.Single(parameters.Audience));
+        Assert.Equal(ClientId, Assert.Single(parameters.Audiences));
     }
 
     [Fact]

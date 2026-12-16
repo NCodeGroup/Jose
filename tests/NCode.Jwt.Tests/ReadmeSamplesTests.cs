@@ -44,7 +44,7 @@ public class ReadmeSamplesTests
             {
                 SigningCredentials = new JoseSigningCredentials(key, hs256),
                 Issuer = "https://issuer.example",
-                Audience = "https://api.example",
+                Audiences = ["https://api.example"],
                 IssuedAt = now,
                 NotBefore = now,
                 Expires = now.AddMinutes(5),

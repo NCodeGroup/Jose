@@ -48,7 +48,7 @@ internal static class IdTokenRoundTrip
             {
                 SigningCredentials = credentials,
                 Issuer = "https://server.example.com",
-                Audience = "s6BhdRkqt3",
+                Audiences = ["s6BhdRkqt3"],
                 IssuedAt = now,
                 Expires = now.AddMinutes(5),
                 ExtraPayloadClaims = new Dictionary<string, object>

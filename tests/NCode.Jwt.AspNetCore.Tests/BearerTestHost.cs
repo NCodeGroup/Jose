@@ -191,7 +191,7 @@ internal sealed class BearerTestHost(
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, algorithm),
             Issuer = issuer,
-            Audience = Audience,
+            Audiences = [Audience],
             IssuedAt = issuedAt,
             NotBefore = issuedAt,
             Expires = expires,

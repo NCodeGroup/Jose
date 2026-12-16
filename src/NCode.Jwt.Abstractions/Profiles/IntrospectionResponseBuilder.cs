@@ -4,7 +4,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Issuance;
@@ -49,7 +48,7 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the response.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the authorization server that responds.</param>
-    /// <param name="audience">The value of the <c>aud</c> claim, the resource servers the response is for.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the resource servers the response is for.</param>
     /// <param name="issuedAt">The value of the <c>iat</c> claim, when the response is issued.</param>
     /// <param name="tokenIntrospection">
     /// The members of the <c>token_introspection</c> claim, the introspection response of <c>RFC 7662</c> §2.2, with a
@@ -59,26 +58,26 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
     /// <paramref name="signingCredentials"/> or <paramref name="tokenIntrospection"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="issuer"/> is <see langword="null"/> or empty, <paramref name="audience"/> is empty or holds an
+    /// <paramref name="issuer"/> is <see langword="null"/> or empty, <paramref name="audiences"/> is empty or holds an
     /// empty audience, <paramref name="tokenIntrospection"/> has no boolean <c>active</c> member, or it is inactive and
     /// holds another member.
     /// </exception>
     public IntrospectionResponseBuilder(
         JoseSigningCredentials signingCredentials,
         string issuer,
-        StringValues audience,
+        IReadOnlyList<string> audiences,
         DateTimeOffset issuedAt,
         IReadOnlyDictionary<string, object> tokenIntrospection
     )
     {
         ArgumentNullException.ThrowIfNull(signingCredentials);
         ArgumentException.ThrowIfNullOrEmpty(issuer);
-        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audience);
+        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audiences);
         ThrowIfNotAResponse(tokenIntrospection);
 
         SigningCredentials = signingCredentials;
         Issuer = issuer;
-        Audience = audience;
+        Audiences = [.. audiences];
         IssuedAt = issuedAt;
         TokenIntrospection = tokenIntrospection.ToFrozenDictionary(StringComparer.Ordinal);
     }
@@ -94,9 +93,9 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
     public string Issuer { get; }
 
     /// <summary>
-    /// Gets the value of the <c>aud</c> claim.
+    /// Gets the audiences of the token, the value of its <c>aud</c> claim.
     /// </summary>
-    public StringValues Audience { get; }
+    public IReadOnlyList<string> Audiences { get; }
 
     /// <summary>
     /// Gets the value of the <c>iat</c> claim.
@@ -157,7 +156,7 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = Audiences,
             IssuedAt = IssuedAt,
             ExtraPayloadClaims = claims,
         };

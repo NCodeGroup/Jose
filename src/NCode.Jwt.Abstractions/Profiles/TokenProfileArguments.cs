@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using Microsoft.Extensions.Primitives;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.Profiles;
@@ -133,14 +132,22 @@ internal static class TokenProfileArguments
     }
 
     /// <summary>
-    /// Checks that <paramref name="audience"/> holds an audience, none of them empty.
+    /// Checks that <paramref name="audiences"/> holds an audience, none of them empty.
     /// </summary>
-    /// <param name="audience">The audience of a token to issue.</param>
+    /// <param name="audiences">The audiences of a token to issue.</param>
     /// <exception cref="ArgumentException">
-    /// <paramref name="audience"/> is empty or holds a <see langword="null"/> or empty audience.
+    /// <paramref name="audiences"/> is empty or holds a <see langword="null"/> or empty audience.
     /// </exception>
-    public static void ThrowIfAnyAudienceIsEmpty(StringValues audience) =>
-        ThrowIfNoneOrAnyEmpty(audience, nameof(audience), NoAudienceMessage, EmptyAudienceMessage);
+    public static void ThrowIfAnyAudienceIsEmpty(IReadOnlyList<string> audiences)
+    {
+        ArgumentNullException.ThrowIfNull(audiences);
+        ThrowIfNoneOrAnyEmpty(
+            audiences,
+            nameof(audiences),
+            NoAudienceMessage,
+            EmptyAudienceMessage
+        );
+    }
 
     /// <summary>
     /// Determines whether <paramref name="values"/> holds a <see langword="null"/> or empty value.

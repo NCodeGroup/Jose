@@ -140,7 +140,7 @@ public sealed class ClientAssertionBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audience));
+        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audiences));
     }
 
     [Fact]

@@ -107,7 +107,7 @@ public class AuthenticateBearerTokensSamples
                 {
                     SigningCredentials = new JoseSigningCredentials(key, algorithm),
                     Issuer = "https://issuer.example",
-                    Audience = "https://api.example",
+                    Audiences = ["https://api.example"],
                     IssuedAt = now,
                     NotBefore = now,
                     Expires = now.AddMinutes(5),

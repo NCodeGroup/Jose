@@ -56,7 +56,7 @@ internal static class JwtProfilesRoundTrip
             new AccessTokenBuilder(
                 credentials,
                 "https://issuer.example",
-                "https://api.example",
+                ["https://api.example"],
                 "alice",
                 "s6BhdRkqt3",
                 "dbe39bf3a3ba4238",
@@ -87,7 +87,7 @@ internal static class JwtProfilesRoundTrip
             new IntrospectionResponseBuilder(
                 credentials,
                 "https://issuer.example",
-                "https://api.example",
+                ["https://api.example"],
                 now,
                 new Dictionary<string, object> { ["active"] = true, ["scope"] = "orders.read" }
             ).Build(),

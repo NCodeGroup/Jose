@@ -3,7 +3,6 @@
 
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -285,12 +284,14 @@ internal sealed class DefaultJwtIssuer(
             payload[JoseClaimNames.Payload.Iss] = parameters.Issuer;
         }
 
-        if (!StringValues.IsNullOrEmpty(parameters.Audience))
+        var audiences = parameters.Audiences;
+        if (audiences.Count > 1)
         {
-            payload[JoseClaimNames.Payload.Aud] =
-                parameters.Audience.Count == 1
-                    ? parameters.Audience.ToString()
-                    : parameters.Audience.ToArray();
+            payload[JoseClaimNames.Payload.Aud] = audiences.ToArray();
+        }
+        else if (audiences.Count == 1 && !string.IsNullOrEmpty(audiences[0]))
+        {
+            payload[JoseClaimNames.Payload.Aud] = audiences[0];
         }
 
         if (parameters.IssuedAt.HasValue)

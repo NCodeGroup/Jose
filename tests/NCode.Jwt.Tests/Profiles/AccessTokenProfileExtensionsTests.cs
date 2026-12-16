@@ -89,7 +89,7 @@ public sealed class AccessTokenProfileExtensionsTests
             EnsureTokenLifetime = false,
             SigningCredentials = credentials,
             Issuer = issuer,
-            Audience = audience,
+            Audiences = [audience],
             IssuedAt = issuedAt,
             Expires = expires,
             ExtraPayloadClaims = claims,

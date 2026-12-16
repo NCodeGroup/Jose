@@ -140,7 +140,7 @@ internal sealed class AuthorityTestHost : IAsyncDisposable
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, algorithm),
             Issuer = issuer,
-            Audience = audience,
+            Audiences = [audience],
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),

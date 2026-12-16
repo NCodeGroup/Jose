@@ -98,7 +98,7 @@ public class IssueAndValidateAJwtSamples
                 {
                     SigningCredentials = credentials,
                     Issuer = issuer,
-                    Audience = "https://api.example",
+                    Audiences = ["https://api.example"],
                     IssuedAt = now,
                     NotBefore = now,
                     Expires = now.AddMinutes(5),
@@ -190,7 +190,7 @@ public class IssueAndValidateAJwtSamples
             {
                 SigningCredentials = credentials,
                 Issuer = "https://issuer.example",
-                Audience = "https://api.example",
+                Audiences = ["https://api.example"],
                 IssuedAt = now,
                 NotBefore = now,
                 Expires = now.AddMinutes(5),

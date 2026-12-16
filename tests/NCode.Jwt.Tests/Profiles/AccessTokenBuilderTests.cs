@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -38,7 +37,7 @@ public sealed class AccessTokenBuilderTests
         new(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -89,7 +88,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 "",
                 ClientId,
                 TokenId,
@@ -111,7 +110,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                default,
+                [],
                 Subject,
                 ClientId,
                 TokenId,
@@ -120,7 +119,7 @@ public sealed class AccessTokenBuilderTests
             )
         );
 
-        Assert.Equal("audience", exception.ParamName);
+        Assert.Equal("audiences", exception.ParamName);
     }
 
     [Fact]
@@ -133,7 +132,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 TokenId,
@@ -153,7 +152,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 null!,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 TokenId,
@@ -175,7 +174,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 credentials,
                 "",
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 TokenId,
@@ -197,7 +196,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 "",
                 TokenId,
@@ -219,7 +218,7 @@ public sealed class AccessTokenBuilderTests
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 "",
@@ -236,13 +235,13 @@ public sealed class AccessTokenBuilderTests
     {
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
-        var audience = new StringValues([Audience, ""]);
+        IReadOnlyList<string> audiences = [Audience, ""];
 
         var exception = Assert.Throws<ArgumentException>(() =>
             new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                audience,
+                audiences,
                 Subject,
                 ClientId,
                 TokenId,
@@ -251,7 +250,7 @@ public sealed class AccessTokenBuilderTests
             )
         );
 
-        Assert.Equal("audience", exception.ParamName);
+        Assert.Equal("audiences", exception.ParamName);
     }
 
     #endregion
@@ -278,7 +277,7 @@ public sealed class AccessTokenBuilderTests
         var parameters = CreateBuilder(credentials).Build();
 
         Assert.Equal(Issuer, parameters.Issuer);
-        Assert.Equal(Audience, parameters.Audience.ToString());
+        Assert.Equal(Audience, Assert.Single(parameters.Audiences));
         Assert.Equal(UtcNow, parameters.IssuedAt);
         Assert.Equal(UtcNow.AddMinutes(5), parameters.Expires);
         Assert.NotNull(parameters.ExtraPayloadClaims);
@@ -295,7 +294,7 @@ public sealed class AccessTokenBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -324,7 +323,7 @@ public sealed class AccessTokenBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -346,7 +345,7 @@ public sealed class AccessTokenBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -371,7 +370,7 @@ public sealed class AccessTokenBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -412,7 +411,7 @@ public sealed class AccessTokenBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -443,7 +442,7 @@ public sealed class AccessTokenBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -473,7 +472,7 @@ public sealed class AccessTokenBuilderTests
             credentials => new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 TokenId,
@@ -504,7 +503,7 @@ public sealed class AccessTokenBuilderTests
             credentials => new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 TokenId,

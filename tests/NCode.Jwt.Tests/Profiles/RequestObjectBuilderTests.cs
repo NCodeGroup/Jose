@@ -307,7 +307,7 @@ public sealed class RequestObjectBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audience));
+        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audiences));
     }
 
     [Fact]

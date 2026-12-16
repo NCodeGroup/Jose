@@ -4,7 +4,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jwt.Issuance;
@@ -87,7 +86,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the transmitter that issues the token.</param>
-    /// <param name="audience">The value of the <c>aud</c> claim, the receivers the token is for.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the receivers the token is for.</param>
     /// <param name="issuedAt">The value of the <c>iat</c> claim, when the token is issued.</param>
     /// <param name="events">The members of the <c>events</c> claim: each event's type URI, with the members of its
     /// payload.</param>
@@ -95,26 +94,26 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// <paramref name="signingCredentials"/> or <paramref name="events"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="issuer"/> is <see langword="null"/> or empty, <paramref name="audience"/> is empty or holds an
+    /// <paramref name="issuer"/> is <see langword="null"/> or empty, <paramref name="audiences"/> is empty or holds an
     /// empty audience, <paramref name="events"/> is empty, or it holds an empty event type or a <see langword="null"/>
     /// event.
     /// </exception>
     public SecurityEventTokenBuilder(
         JoseSigningCredentials signingCredentials,
         string issuer,
-        StringValues audience,
+        IReadOnlyList<string> audiences,
         DateTimeOffset issuedAt,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, object>> events
     )
     {
         ArgumentNullException.ThrowIfNull(signingCredentials);
         ArgumentException.ThrowIfNullOrEmpty(issuer);
-        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audience);
+        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audiences);
         var copiedEvents = CopyEvents(events);
 
         SigningCredentials = signingCredentials;
         Issuer = issuer;
-        Audience = audience;
+        Audiences = [.. audiences];
         IssuedAt = issuedAt;
         Events = copiedEvents;
     }
@@ -130,9 +129,9 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     public string Issuer { get; }
 
     /// <summary>
-    /// Gets the value of the <c>aud</c> claim.
+    /// Gets the audiences of the token, the value of its <c>aud</c> claim.
     /// </summary>
-    public StringValues Audience { get; }
+    public IReadOnlyList<string> Audiences { get; }
 
     /// <summary>
     /// Gets the value of the <c>iat</c> claim.
@@ -245,7 +244,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = Audiences,
             IssuedAt = IssuedAt,
             Expires = Expires,
             ExtraPayloadClaims = claims,

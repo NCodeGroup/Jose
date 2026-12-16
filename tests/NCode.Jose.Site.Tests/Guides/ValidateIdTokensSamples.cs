@@ -62,7 +62,7 @@ public class ValidateIdTokensSamples
                 {
                     SigningCredentials = credentials,
                     Issuer = "https://server.example.com",
-                    Audience = "s6BhdRkqt3",
+                    Audiences = ["s6BhdRkqt3"],
                     IssuedAt = now,
                     Expires = now.AddMinutes(5),
                     ExtraPayloadClaims = new Dictionary<string, object>
@@ -174,7 +174,7 @@ public class ValidateIdTokensSamples
         var builder = new AccessTokenBuilder(
             credentials,
             issuer: "https://server.example.com",
-            audience: "s6BhdRkqt3",
+            audiences: ["s6BhdRkqt3"],
             subject: "24400320",
             clientId: "s6BhdRkqt3",
             tokenId: "dbe39bf3a3ba4238",

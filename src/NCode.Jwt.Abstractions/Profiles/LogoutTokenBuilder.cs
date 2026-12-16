@@ -186,7 +186,7 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = ClientId,
+            Audiences = [ClientId],
             IssuedAt = IssuedAt,
             Expires = expires,
             ExtraPayloadClaims = claims,

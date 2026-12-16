@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jwt.Issuance;
@@ -50,7 +49,7 @@ public sealed class IntrospectionResponseBuilderTests
         var builder = new IntrospectionResponseBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             tokenIntrospection
         );
@@ -82,7 +81,7 @@ public sealed class IntrospectionResponseBuilderTests
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, response)
+            new IntrospectionResponseBuilder(credentials, Issuer, [Audience], UtcNow, response)
         );
 
         Assert.Equal("tokenIntrospection", exception.ParamName);
@@ -100,7 +99,7 @@ public sealed class IntrospectionResponseBuilderTests
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, response)
+            new IntrospectionResponseBuilder(credentials, Issuer, [Audience], UtcNow, response)
         );
 
         Assert.Equal("tokenIntrospection", exception.ParamName);
@@ -117,7 +116,7 @@ public sealed class IntrospectionResponseBuilderTests
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, response)
+            new IntrospectionResponseBuilder(credentials, Issuer, [Audience], UtcNow, response)
         );
 
         Assert.Equal("tokenIntrospection", exception.ParamName);
@@ -130,7 +129,7 @@ public sealed class IntrospectionResponseBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new IntrospectionResponseBuilder(credentials, Issuer, Audience, UtcNow, null!)
+            new IntrospectionResponseBuilder(credentials, Issuer, [Audience], UtcNow, null!)
         );
 
         Assert.Equal("tokenIntrospection", exception.ParamName);
@@ -142,7 +141,7 @@ public sealed class IntrospectionResponseBuilderTests
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            new IntrospectionResponseBuilder(null!, Issuer, Audience, UtcNow, response)
+            new IntrospectionResponseBuilder(null!, Issuer, [Audience], UtcNow, response)
         );
 
         Assert.Equal("signingCredentials", exception.ParamName);
@@ -156,7 +155,7 @@ public sealed class IntrospectionResponseBuilderTests
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new IntrospectionResponseBuilder(credentials, "", Audience, UtcNow, response)
+            new IntrospectionResponseBuilder(credentials, "", [Audience], UtcNow, response)
         );
 
         Assert.Equal("issuer", exception.ParamName);
@@ -170,10 +169,10 @@ public sealed class IntrospectionResponseBuilderTests
         var response = CreateResponse();
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new IntrospectionResponseBuilder(credentials, Issuer, default, UtcNow, response)
+            new IntrospectionResponseBuilder(credentials, Issuer, [], UtcNow, response)
         );
 
-        Assert.Equal("audience", exception.ParamName);
+        Assert.Equal("audiences", exception.ParamName);
     }
 
     [Fact]
@@ -182,13 +181,13 @@ public sealed class IntrospectionResponseBuilderTests
         await using var provider = ValidationContexts.CreateProvider();
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
         var response = CreateResponse();
-        var audience = new StringValues([Audience, ""]);
+        IReadOnlyList<string> audiences = [Audience, ""];
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            new IntrospectionResponseBuilder(credentials, Issuer, audience, UtcNow, response)
+            new IntrospectionResponseBuilder(credentials, Issuer, audiences, UtcNow, response)
         );
 
-        Assert.Equal("audience", exception.ParamName);
+        Assert.Equal("audiences", exception.ParamName);
     }
 
     #endregion
@@ -204,7 +203,7 @@ public sealed class IntrospectionResponseBuilderTests
         var parameters = new IntrospectionResponseBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateResponse()
         ).Build();
@@ -228,7 +227,7 @@ public sealed class IntrospectionResponseBuilderTests
         var builder = new IntrospectionResponseBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateResponse()
         )
@@ -257,7 +256,7 @@ public sealed class IntrospectionResponseBuilderTests
         var builder = new IntrospectionResponseBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateResponse()
         )
@@ -282,7 +281,7 @@ public sealed class IntrospectionResponseBuilderTests
         var builder = new IntrospectionResponseBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             UtcNow,
             CreateResponse()
         )

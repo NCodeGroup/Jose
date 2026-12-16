@@ -96,8 +96,8 @@ NCode.Jwt.Issuance.IJwtIssuer.IssueAsync(NCode.Jwt.Issuance.JwtIssuanceParameter
 NCode.Jwt.Issuance.JwtIssuanceParameters
 NCode.Jwt.Issuance.JwtIssuanceParameters.AddKeyIdHeader.get -> bool
 NCode.Jwt.Issuance.JwtIssuanceParameters.AddKeyIdHeader.init -> void
-NCode.Jwt.Issuance.JwtIssuanceParameters.Audience.get -> Microsoft.Extensions.Primitives.StringValues
-NCode.Jwt.Issuance.JwtIssuanceParameters.Audience.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.Audiences.get -> System.Collections.Generic.IReadOnlyList<string!>!
+NCode.Jwt.Issuance.JwtIssuanceParameters.Audiences.init -> void
 NCode.Jwt.Issuance.JwtIssuanceParameters.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Issuance.JwtIssuanceParameters.EncryptionCredentials.init -> void
 NCode.Jwt.Issuance.JwtIssuanceParameters.EnsureTokenLifetime.get -> bool
@@ -132,8 +132,8 @@ NCode.Jwt.Issuance.JwtIssuerOptions.DefaultTokenLifetime.get -> System.TimeSpan
 NCode.Jwt.Issuance.JwtIssuerOptions.DefaultTokenLifetime.set -> void
 NCode.Jwt.Issuance.JwtIssuerOptions.JwtIssuerOptions() -> void
 NCode.Jwt.Profiles.AccessTokenBuilder
-NCode.Jwt.Profiles.AccessTokenBuilder.AccessTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, string! subject, string! clientId, string! tokenId, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
-NCode.Jwt.Profiles.AccessTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Profiles.AccessTokenBuilder.AccessTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, System.Collections.Generic.IReadOnlyList<string!>! audiences, string! subject, string! clientId, string! tokenId, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.Audiences.get -> System.Collections.Generic.IReadOnlyList<string!>!
 NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationContextClass.get -> string?
 NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationContextClass.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationMethods.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
@@ -216,12 +216,12 @@ NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtVa
 NCode.Jwt.Profiles.IJwtStatusListTokenReader
 NCode.Jwt.Profiles.IJwtStatusListTokenReader.ReadAsync(string! token, string! uri, NCode.Jwt.Validation.JwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
 NCode.Jwt.Profiles.IntrospectionResponseBuilder
-NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audiences.get -> System.Collections.Generic.IReadOnlyList<string!>!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.init -> void
-NCode.Jwt.Profiles.IntrospectionResponseBuilder.IntrospectionResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! tokenIntrospection) -> void
+NCode.Jwt.Profiles.IntrospectionResponseBuilder.IntrospectionResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, System.Collections.Generic.IReadOnlyList<string!>! audiences, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! tokenIntrospection) -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Issuer.get -> string!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
@@ -281,7 +281,7 @@ NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation
 NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer, System.Action<NCode.Jwt.Profiles.ValidateRequestObjectOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder
-NCode.Jwt.Profiles.SecurityEventTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.Audiences.get -> System.Collections.Generic.IReadOnlyList<string!>!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Events.get -> System.Collections.Frozen.FrozenDictionary<string!, System.Collections.Frozen.FrozenDictionary<string!, object!>!>!
@@ -291,7 +291,7 @@ NCode.Jwt.Profiles.SecurityEventTokenBuilder.ExtraPayloadClaims.get -> System.Co
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.ExtraPayloadClaims.init -> void
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Issuer.get -> string!
-NCode.Jwt.Profiles.SecurityEventTokenBuilder.SecurityEventTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, object!>!>! events) -> void
+NCode.Jwt.Profiles.SecurityEventTokenBuilder.SecurityEventTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, System.Collections.Generic.IReadOnlyList<string!>! audiences, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, object!>!>! events) -> void
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Subject.get -> string?
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Subject.init -> void

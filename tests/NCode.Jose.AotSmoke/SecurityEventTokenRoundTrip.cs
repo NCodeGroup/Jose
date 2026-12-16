@@ -51,7 +51,7 @@ internal static class SecurityEventTokenRoundTrip
             new SecurityEventTokenBuilder(
                 credentials,
                 "https://idp.example.com/",
-                "https://receiver.example.com/",
+                ["https://receiver.example.com/"],
                 now,
                 events
             )

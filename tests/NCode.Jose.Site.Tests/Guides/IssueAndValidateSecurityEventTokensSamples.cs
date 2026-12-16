@@ -93,7 +93,7 @@ public class IssueAndValidateSecurityEventTokensSamples
         var builder = new SecurityEventTokenBuilder(
             new JoseSigningCredentials(privateKey, GetEs256(provider)),
             Issuer,
-            Receiver,
+            [Receiver],
             TimeProvider.System.GetUtcNow(),
             events
         );
@@ -152,7 +152,7 @@ public class IssueAndValidateSecurityEventTokensSamples
                 GetEs256(provider)
             ),
             Issuer = Issuer,
-            Audience = ClientId,
+            Audiences = [ClientId],
             IssuedAt = now,
             Expires = now.AddMinutes(2),
             ExtraPayloadClaims = new Dictionary<string, object>
@@ -186,7 +186,7 @@ public class IssueAndValidateSecurityEventTokensSamples
         var builder = new SecurityEventTokenBuilder(
             new JoseSigningCredentials(issuerKey, es256),
             issuer: "https://server.example.com",
-            audience: "https://receiver.example.com",
+            audiences: ["https://receiver.example.com"],
             issuedAt: timeProvider.GetUtcNow(),
             events: new Dictionary<string, IReadOnlyDictionary<string, object>>
             {

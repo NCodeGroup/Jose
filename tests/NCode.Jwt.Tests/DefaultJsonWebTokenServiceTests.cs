@@ -5,7 +5,6 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -74,7 +73,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         {
             SigningCredentials = SigningCredentials,
             Issuer = options.Issuer ?? "https://issuer.example",
-            Audience = new StringValues(options.Audience ?? ["https://audience.example"]),
+            Audiences = options.Audience ?? ["https://audience.example"],
             IssuedAt = now,
             NotBefore = options.NotBefore ?? now.AddMinutes(-1),
             Expires = options.Expires ?? now.AddHours(1),

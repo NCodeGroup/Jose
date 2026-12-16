@@ -289,7 +289,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
                         GetAlgorithm(provider, "ES256")
                     ),
                     Issuer = ClientId,
-                    Audience = "https://server.example.com/token",
+                    Audiences = ["https://server.example.com/token"],
                     IssuedAt = now,
                     Expires = now.AddMinutes(1),
                     ExtraPayloadClaims = new Dictionary<string, object>

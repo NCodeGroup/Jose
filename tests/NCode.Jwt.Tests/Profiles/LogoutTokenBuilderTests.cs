@@ -107,7 +107,7 @@ public sealed class LogoutTokenBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ClientId, Assert.Single(parameters.Audience));
+        Assert.Equal(ClientId, Assert.Single(parameters.Audiences));
     }
 
     [Fact]

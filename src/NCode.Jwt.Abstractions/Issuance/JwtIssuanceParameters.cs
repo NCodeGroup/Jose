@@ -4,7 +4,6 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
@@ -70,9 +69,19 @@ public class JwtIssuanceParameters
     public string? Issuer { get; init; }
 
     /// <summary>
-    /// Gets the value of the <c>aud</c> claim.
+    /// Gets the audiences of the token, the value of its <c>aud</c> claim: one is written as a string, several as an
+    /// array, and none as no claim. The collection is copied when it is set.
     /// </summary>
-    public StringValues Audience { get; init; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyList<string> Audiences
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 
     /// <summary>
     /// Gets the value of the <c>iat</c> claim.

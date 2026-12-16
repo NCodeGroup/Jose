@@ -146,7 +146,7 @@ public sealed class ClientAssertionBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = ClientId,
-            Audience = AuthorizationServerIssuer,
+            Audiences = [AuthorizationServerIssuer],
             IssuedAt = IssuedAt,
             NotBefore = IssuedAt,
             Expires = expires,

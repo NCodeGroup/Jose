@@ -194,6 +194,22 @@ public class ExperimentalApisTests
         );
     }
 
+    [Fact]
+    public void GetUnmarkedUses_WhenGivenEveryPackage_ReturnsNone()
+    {
+        var source = Path.Combine(RepositoryRoot.Find(), "src");
+        var types = Directory
+            .GetDirectories(source)
+            .Select(Path.GetFileName)
+            .OfType<string>()
+            .Where(name => File.Exists(Path.Combine(source, name, name + ".csproj")))
+            .SelectMany(GetTypes);
+
+        var uses = ExperimentalApis.GetUnmarkedUses(types);
+
+        Assert.Empty(uses);
+    }
+
     #endregion
 
     /// <summary>

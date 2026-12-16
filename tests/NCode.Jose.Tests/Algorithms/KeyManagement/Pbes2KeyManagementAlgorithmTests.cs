@@ -111,6 +111,8 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         Assert.Same(expected, algorithm.GetLegalCekByteSizes(kekSizeBits));
     }
 
+    #region WrapKey Tests
+
     [Fact]
     public void WrapKey_GivenMissingAlgHeader_ThenThrows()
     {
@@ -131,29 +133,15 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         Assert.Equal("The JWT header is missing the 'alg' field.", exception.Message);
     }
 
-    [Fact]
-    public void WrapKey_GivenTooSmallIterationCount_ThenThrows()
-    {
-        const string password = nameof(password);
-
-        var algorithm = Create();
-
-        var secretKey = SecretKeyFactory.CreateSymmetric(default, password);
-
-        var header = new Dictionary<string, object> { ["alg"] = "anything", ["p2c"] = 1 };
-
-        var contentKey = Array.Empty<byte>();
-        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
-
-        var exception = Assert.Throws<JoseException>(() =>
-            algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter)
-        );
-
-        Assert.Equal("The 'p2c' field in the JWT header must be at least 1000", exception.Message);
-    }
-
-    [Fact]
-    public void WrapKey_GivenTooLargeIterationCount_ThenThrows()
+    [Theory]
+    [InlineData(1, "The 'p2c' field in the JWT header must be at least 1000")]
+    [InlineData(999, "The 'p2c' field in the JWT header must be at least 1000")]
+    [InlineData(4001, "The 'p2c' field in the JWT header must be at most 4000")]
+    [InlineData(int.MaxValue, "The 'p2c' field in the JWT header must be at most 4000")]
+    public void WrapKey_GivenIterationCountOutOfRange_ThenThrows(
+        int iterationCount,
+        string expected
+    )
     {
         const string password = nameof(password);
 
@@ -164,7 +152,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         var header = new Dictionary<string, object>
         {
             ["alg"] = "anything",
-            ["p2c"] = int.MaxValue,
+            ["p2c"] = iterationCount,
         };
 
         var contentKey = Array.Empty<byte>();
@@ -174,7 +162,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
             algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter)
         );
 
-        Assert.Equal("The 'p2c' field in the JWT header must be at most 4000", exception.Message);
+        Assert.Equal(expected, exception.Message);
     }
 
     [Fact]
@@ -264,6 +252,8 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         );
         Assert.Equal(16, saltInput.Length);
     }
+
+    #endregion
 
     [Theory]
     [InlineData(128, 384)]

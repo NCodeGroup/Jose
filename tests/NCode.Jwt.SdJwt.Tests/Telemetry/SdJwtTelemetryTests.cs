@@ -115,7 +115,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task IssueAsync_WhenTheOptionsAreNullAndNothingListens_ReturnsAFaultedTask()
+    public async Task IssueAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
 
@@ -125,7 +125,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task IssueAsync_WhenTheOptionsAreNullAndASpanListens_ReturnsAFaultedTask()
+    public async Task IssueAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
         using var spans = new SpanCapture(SdJwtTelemetry.ActivitySourceName);
@@ -222,7 +222,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task CreatePresentationAsync_WhenTheOptionsAreNullAndNothingListens_ReturnsAFaultedTask()
+    public async Task CreatePresentationAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
 
@@ -234,7 +234,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task CreatePresentationAsync_WhenTheOptionsAreNullAndASpanListens_ReturnsAFaultedTask()
+    public async Task CreatePresentationAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
         using var spans = new SpanCapture(SdJwtTelemetry.ActivitySourceName);

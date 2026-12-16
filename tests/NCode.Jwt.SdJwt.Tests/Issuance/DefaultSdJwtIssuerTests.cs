@@ -66,7 +66,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     #region IssueAsync Tests
 
     [Fact]
-    public async Task IssueAsync_WhenTheCallersPathsChangeAfterTheOptionsAreBuilt_DisclosesThePathsItWasGiven()
+    public async Task IssueAsync_WhenTheCallersPathsChangeAfterTheParametersAreBuilt_DisclosesThePathsItWasGiven()
     {
         List<string> paths = ["/given_name"];
         var options = new SdJwtIssuanceParameters

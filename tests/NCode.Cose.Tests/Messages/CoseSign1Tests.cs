@@ -677,7 +677,7 @@ public class CoseSign1Tests
     }
 
     [Fact]
-    public async Task EncodeSign1_IndefiniteLengthHeaderValue_ThrowsNamingOptions()
+    public async Task EncodeSign1_IndefiniteLengthHeaderValue_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var options = new CoseEncodingParameters

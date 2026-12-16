@@ -319,7 +319,7 @@ public class CoseSignTests
     }
 
     [Fact]
-    public async Task EncodeSign_BodyAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeSign_BodyAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var ecKey = host.KeyFactory.CreateEcc(

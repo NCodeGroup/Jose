@@ -281,7 +281,7 @@ public class CoseMacTests
     }
 
     [Fact]
-    public async Task EncodeMac_CallerAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeMac_CallerAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var options = new CoseEncodingParameters

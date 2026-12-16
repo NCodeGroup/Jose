@@ -148,7 +148,7 @@ internal class DPoPProofHandler(
         var httpMethod = request.Method.Method;
         var httpUri = requestUri.AbsoluteUri;
         var accessToken = GetAccessToken(request);
-        var options = new DPoPProofCreationParameters
+        var creationParameters = new DPoPProofCreationParameters
         {
             SigningCredentials = SigningCredentials,
             HttpMethod = httpMethod,
@@ -158,7 +158,7 @@ internal class DPoPProofHandler(
         };
 
         var proof = await ProofService
-            .CreateProofAsync(options, cancellationToken)
+            .CreateProofAsync(creationParameters, cancellationToken)
             .ConfigureAwait(false);
 
         request.Headers.Remove(DPoPHttpNames.ProofHeader);

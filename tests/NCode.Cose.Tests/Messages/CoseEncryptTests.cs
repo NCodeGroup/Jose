@@ -277,7 +277,7 @@ public class CoseEncryptTests
     }
 
     [Fact]
-    public async Task EncodeEncrypt_CallerAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeEncrypt_CallerAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "k");

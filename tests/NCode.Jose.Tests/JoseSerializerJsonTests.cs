@@ -878,7 +878,7 @@ public class JoseSerializerJsonTests : BaseTests
     }
 
     [Fact]
-    public async Task EncodeJws_WhenTheCallersHeadersChangeAfterTheOptionsAreBuilt_WritesTheHeadersAsSet()
+    public async Task EncodeJws_WhenTheCallersHeadersChangeAfterTheParametersAreBuilt_WritesTheHeadersAsSet()
     {
         var protectedHeaders = new Dictionary<string, object> { ["foo"] = "bar" };
         var unprotectedHeaders = new Dictionary<string, object> { ["baz"] = "qux" };
@@ -910,7 +910,7 @@ public class JoseSerializerJsonTests : BaseTests
     }
 
     [Fact]
-    public async Task EncodeJwe_WhenTheCallersHeadersChangeAfterTheOptionsAreBuilt_WritesTheHeadersAsSet()
+    public async Task EncodeJwe_WhenTheCallersHeadersChangeAfterTheParametersAreBuilt_WritesTheHeadersAsSet()
     {
         var sharedHeaders = new Dictionary<string, object> { ["foo"] = "bar" };
         var recipientHeaders = new Dictionary<string, object> { ["baz"] = "qux" };

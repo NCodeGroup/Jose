@@ -127,7 +127,7 @@ public class CoseMac0Tests
     }
 
     [Fact]
-    public async Task EncodeMac0_CallerAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeMac0_CallerAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);

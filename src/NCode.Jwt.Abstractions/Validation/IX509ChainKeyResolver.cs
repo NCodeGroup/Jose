@@ -46,7 +46,7 @@ public interface IX509ChainKeyResolver
     /// (<see cref="JwtValidationFailureCodes.InvalidCertificate"/>).</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled before the header
     /// is read or before a build of the chain starts.</exception>
-    ValueTask<IEnumerable<SecretKey>> ResolveAsync(
+    ValueTask<IReadOnlyCollection<SecretKey>> ResolveAsync(
         JoseToken token,
         IReadOnlyList<X509Certificate2> trustAnchors,
         X509RevocationMode revocationMode,

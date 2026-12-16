@@ -98,7 +98,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     }
 
     private async ValueTask<JwtValidationResult> EncodeAndValidateAsync(
-        IEnumerable<Claim> subjectClaims,
+        IReadOnlyCollection<Claim> subjectClaims,
         CancellationToken cancellationToken
     )
     {
@@ -326,7 +326,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         );
         var firstResult = await ValidateTokenAsync(firstToken, CancellationToken.None);
         var identity = await firstResult.GetClaimsIdentityAsync(CancellationToken.None);
-        var claims = identity.FindAll("custom");
+        var claims = identity.FindAll("custom").ToList();
 
         var secondResult = await EncodeAndValidateAsync(claims, CancellationToken.None);
 

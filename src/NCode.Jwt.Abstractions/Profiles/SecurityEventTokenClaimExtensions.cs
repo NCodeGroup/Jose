@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jose;
@@ -24,16 +24,18 @@ public static class SecurityEventTokenClaimExtensions
         /// Reads the token's <c>events</c> claim (<c>RFC 8417</c> §2.2): a JSON object whose members are event type URIs,
         /// each named once, whose values are JSON objects.
         /// </summary>
-        /// <param name="events">The events by type URI, in the order the claim holds them; empty when the method returns
-        /// <see langword="false"/>.</param>
+        /// <param name="events">The events by type URI, in the order the claim holds them; <see langword="null"/> when the method
+        /// returns <see langword="false"/>.</param>
         /// <returns><see langword="true"/> when the claim is such an object, which may be empty; otherwise,
         /// <see langword="false"/>.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="DecodedJwt"/> instance is <see langword="null"/>.</exception>
-        public bool TryGetSecurityEvents(out IReadOnlyDictionary<string, JsonElement> events)
+        public bool TryGetSecurityEvents(
+            [NotNullWhen(true)] out IReadOnlyDictionary<string, JsonElement>? events
+        )
         {
             ArgumentNullException.ThrowIfNull(decodedJwt);
 
-            events = FrozenDictionary<string, JsonElement>.Empty;
+            events = null;
             if (
                 !decodedJwt.Payload.TryGetProperty(JoseClaimNames.Payload.Events, out var claim)
                 || claim.ValueKind != JsonValueKind.Object

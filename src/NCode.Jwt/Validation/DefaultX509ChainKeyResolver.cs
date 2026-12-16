@@ -53,7 +53,7 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <inheritdoc />
-    public ValueTask<IEnumerable<SecretKey>> ResolveAsync(
+    public ValueTask<IReadOnlyCollection<SecretKey>> ResolveAsync(
         JoseToken token,
         IReadOnlyList<X509Certificate2> trustAnchors,
         X509RevocationMode revocationMode,
@@ -88,7 +88,7 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
             var key = CreateKey(leaf);
             var issuer = new X509ChainIssuer(leaf.Subject, uriNames);
             propertyBag.SetValue(X509ChainIssuer.PropertyKey, issuer);
-            return ValueTask.FromResult<IEnumerable<SecretKey>>([key]);
+            return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([key]);
         }
         finally
         {

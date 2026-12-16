@@ -363,7 +363,7 @@ public partial class ApiMapTests
     )]
     [InlineData(
         typeof(ResolveJwtValidationKeysAsync),
-        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveJwtValidationKeysAsync("
+        "public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveJwtValidationKeysAsync("
             + "JoseToken token, IPropertyBag propertyBag, "
             + "ISecretKeyCollectionProvider secretKeyCollectionProvider, "
             + "CancellationToken cancellationToken)"

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Buffers;
@@ -22,18 +23,18 @@ public static class UnverifiedJwt
     /// Reads the <c>iss</c> claim of a compact JWT without verifying it.
     /// </summary>
     /// <param name="compactJwt">The compact JWT, which has exactly three parts separated by periods.</param>
-    /// <param name="issuer">The <c>iss</c> claim when the method returns <c>true</c>; otherwise empty.</param>
+    /// <param name="issuer">The <c>iss</c> claim when the method returns <c>true</c>; otherwise <see langword="null"/>.</param>
     /// <returns><c>true</c> when the payload is a JSON object with a non-empty string <c>iss</c>.</returns>
-    public static bool TryReadIssuer(string? compactJwt, out string issuer) =>
+    public static bool TryReadIssuer(string? compactJwt, [NotNullWhen(true)] out string? issuer) =>
         TryReadStringMember(compactJwt, PayloadSegment, JoseClaimNames.Payload.Iss, out issuer);
 
     /// <summary>
     /// Reads the <c>kid</c> header of a compact JWT without verifying it.
     /// </summary>
     /// <param name="compactJwt">The compact JWT, which has exactly three parts separated by periods.</param>
-    /// <param name="keyId">The <c>kid</c> header when the method returns <c>true</c>; otherwise empty.</param>
+    /// <param name="keyId">The <c>kid</c> header when the method returns <c>true</c>; otherwise <see langword="null"/>.</param>
     /// <returns><c>true</c> when the header is a JSON object with a non-empty string <c>kid</c>.</returns>
-    public static bool TryReadKeyId(string? compactJwt, out string keyId) =>
+    public static bool TryReadKeyId(string? compactJwt, [NotNullWhen(true)] out string? keyId) =>
         TryReadStringMember(compactJwt, HeaderSegment, JoseClaimNames.Header.Kid, out keyId);
 
     /// <summary>
@@ -42,16 +43,16 @@ public static class UnverifiedJwt
     /// <param name="compactJwt">The compact JWT, which has exactly three parts separated by periods.</param>
     /// <param name="segmentIndex">The zero-based index of the header or payload segment.</param>
     /// <param name="memberName">The name of the member to read.</param>
-    /// <param name="value">The member when the method returns <c>true</c>; otherwise empty.</param>
+    /// <param name="value">The member when the method returns <c>true</c>; otherwise <see langword="null"/>.</param>
     /// <returns><c>true</c> when the segment is a JSON object with a non-empty string member of that name.</returns>
     private static bool TryReadStringMember(
         string? compactJwt,
         int segmentIndex,
         string memberName,
-        out string value
+        [NotNullWhen(true)] out string? value
     )
     {
-        value = string.Empty;
+        value = null;
         if (string.IsNullOrEmpty(compactJwt))
             return false;
 

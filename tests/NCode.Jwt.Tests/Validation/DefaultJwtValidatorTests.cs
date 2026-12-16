@@ -697,7 +697,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                 x.ResolveValidationKeysAsync = (_, _, _, _) =>
                 {
                     x.Requirements.Add(added);
-                    return ValueTask.FromResult<IEnumerable<SecretKey>>([SigningKey]);
+                    return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([SigningKey]);
                 };
             },
             CancellationToken.None
@@ -734,7 +734,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                 x.ResolveValidationKeysAsync = (_, _, _, _) =>
                 {
                     x.ClockSkew = TimeSpan.FromMinutes(-10);
-                    return ValueTask.FromResult<IEnumerable<SecretKey>>([justExpiredKey]);
+                    return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([justExpiredKey]);
                 },
             CancellationToken.None
         );
@@ -1545,7 +1545,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                         .ResolveValidationKeys(joseToken.ProtectionType, joseToken.Header, keys)
                         .ToList();
                     resolvedKeys = resolved;
-                    return ValueTask.FromResult<IEnumerable<SecretKey>>(resolved);
+                    return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>(resolved);
                 },
             CancellationToken.None
         );

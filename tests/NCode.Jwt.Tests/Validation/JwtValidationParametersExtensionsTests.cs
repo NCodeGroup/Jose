@@ -29,7 +29,7 @@ public sealed class JwtValidationParametersExtensionsTests
     public void UseValidationKeys_WhenTheKeysAreNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
-        IEnumerable<SecretKey> secretKeys = null!;
+        IReadOnlyCollection<SecretKey> secretKeys = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.UseValidationKeys(secretKeys)
@@ -85,7 +85,7 @@ public sealed class JwtValidationParametersExtensionsTests
     public void UseDecryptionKeys_WhenTheKeysAreNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
-        IEnumerable<SecretKey> secretKeys = null!;
+        IReadOnlyCollection<SecretKey> secretKeys = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.UseDecryptionKeys(secretKeys)
@@ -199,7 +199,7 @@ public sealed class JwtValidationParametersExtensionsTests
     public void ValidateClaim_WhenTheValidValuesAreNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
-        IEnumerable<string> validValues = null!;
+        IReadOnlyCollection<string> validValues = null!;
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
             parameters.ValidateClaim("sub", usePayload: true, allowCollection: false, validValues)

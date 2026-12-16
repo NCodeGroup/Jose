@@ -14,7 +14,7 @@ namespace NCode.Jwt.Validation;
 /// used to validate a JSON Web Token (JWT).
 /// </summary>
 [PublicAPI]
-public delegate ValueTask<IEnumerable<SecretKey>> ResolveJwtValidationKeysAsync(
+public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveJwtValidationKeysAsync(
     JoseToken token,
     IPropertyBag propertyBag,
     ISecretKeyCollectionProvider secretKeyCollectionProvider,

@@ -53,6 +53,7 @@ public sealed class SecurityEventTokenClaimExtensionsTests
         var read = decodedJwt.TryGetSecurityEvents(out var events);
 
         Assert.True(read);
+        Assert.NotNull(events);
         Assert.Equal<string>([Event1, Event2], events.Keys);
         Assert.Equal("hijacking", events[Event1].GetProperty("reason").GetString());
     }
@@ -65,6 +66,7 @@ public sealed class SecurityEventTokenClaimExtensionsTests
         var read = decodedJwt.TryGetSecurityEvents(out var events);
 
         Assert.True(read);
+        Assert.NotNull(events);
         Assert.Empty(events);
     }
 
@@ -86,7 +88,7 @@ public sealed class SecurityEventTokenClaimExtensionsTests
         var read = decodedJwt.TryGetSecurityEvents(out var events);
 
         Assert.False(read);
-        Assert.Empty(events);
+        Assert.Null(events);
     }
 
     [Fact]

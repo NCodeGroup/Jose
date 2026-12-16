@@ -102,7 +102,7 @@ public class JwtIssuanceParameters
     /// Gets the collection of <see cref="Claim"/> values that will be added to the payload. The collection is copied
     /// when it is set.
     /// </summary>
-    public IEnumerable<Claim>? SubjectClaims
+    public IReadOnlyCollection<Claim>? SubjectClaims
     {
         get;
         init => field = value?.ToImmutableArray();

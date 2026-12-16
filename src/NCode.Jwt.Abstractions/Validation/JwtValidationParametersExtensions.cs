@@ -33,7 +33,7 @@ public static class JwtValidationParametersExtensions
         /// <paramref name="secretKeys"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
         /// key.</exception>
-        public JwtValidationParameters UseValidationKeys(IEnumerable<SecretKey> secretKeys)
+        public JwtValidationParameters UseValidationKeys(IReadOnlyCollection<SecretKey> secretKeys)
         {
             ArgumentNullException.ThrowIfNull(parameters);
 
@@ -51,7 +51,7 @@ public static class JwtValidationParametersExtensions
         /// <paramref name="secretKeys"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="secretKeys"/> holds a <see langword="null"/>
         /// key.</exception>
-        public JwtValidationParameters UseDecryptionKeys(IEnumerable<SecretKey> secretKeys)
+        public JwtValidationParameters UseDecryptionKeys(IReadOnlyCollection<SecretKey> secretKeys)
         {
             ArgumentNullException.ThrowIfNull(parameters);
 
@@ -116,7 +116,7 @@ public static class JwtValidationParametersExtensions
             string claimName,
             bool usePayload,
             bool allowCollection,
-            IEnumerable<string> validValues
+            IReadOnlyCollection<string> validValues
         )
         {
             ArgumentNullException.ThrowIfNull(parameters);

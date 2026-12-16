@@ -48,7 +48,7 @@ public sealed class RequiredClaimRequirementHandlerTests
     private static ValueTask<string> IssueAsync(
         ServiceProvider provider,
         JoseSigningCredentials credentials,
-        IEnumerable<Claim> claims,
+        IReadOnlyCollection<Claim> claims,
         CancellationToken cancellationToken
     )
     {

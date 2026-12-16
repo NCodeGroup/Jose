@@ -2137,7 +2137,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveJwtValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
+        "public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveJwtValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
       ],
       "summary": "Provides the signature for a delegate that returns a collection of `SecretKey` instances that are to be used to validate a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",

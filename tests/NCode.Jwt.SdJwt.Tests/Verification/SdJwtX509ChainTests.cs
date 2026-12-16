@@ -258,7 +258,7 @@ public sealed class SdJwtX509ChainTests : BaseTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(new ValueTask<IEnumerable<SecretKey>>([key]))
+            .Returns(new ValueTask<IReadOnlyCollection<SecretKey>>([key]))
             .Verifiable();
         var parameters = new SdJwtVerificationParameters
         {

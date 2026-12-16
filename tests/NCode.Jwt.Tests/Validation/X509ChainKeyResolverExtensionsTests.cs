@@ -149,7 +149,7 @@ public sealed class X509ChainKeyResolverExtensionsTests : IAsyncLifetime, IDispo
                 IPropertyBag,
                 CancellationToken
             >((_, _, _, bag, _) => bag.SetValue(X509ChainIssuer.PropertyKey, Issuer))
-            .Returns(new ValueTask<IEnumerable<SecretKey>>(expected))
+            .Returns(new ValueTask<IReadOnlyCollection<SecretKey>>(expected))
             .Verifiable();
         var resolve = parameters.ResolveValidationKeysAsync;
         Assert.NotNull(resolve);
@@ -297,7 +297,7 @@ public sealed class X509ChainKeyResolverExtensionsTests : IAsyncLifetime, IDispo
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(new ValueTask<IEnumerable<SecretKey>>([key]))
+            .Returns(new ValueTask<IReadOnlyCollection<SecretKey>>([key]))
             .Verifiable();
 
         var result = await ValidateAsync(jwt, resolver.Object, CancellationToken.None);

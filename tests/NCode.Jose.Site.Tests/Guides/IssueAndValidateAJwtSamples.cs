@@ -86,7 +86,7 @@ public class IssueAndValidateAJwtSamples
         ServiceProvider provider,
         JoseSigningCredentials credentials,
         string issuer,
-        IEnumerable<Claim> claims,
+        IReadOnlyCollection<Claim> claims,
         CancellationToken cancellationToken
     )
     {

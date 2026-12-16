@@ -15,8 +15,9 @@ says that a release candidate gates a major version, and that a tag such as `v1.
 `major.minor.patch` version: `.template/Publish-Release.ps1`, which `.github/workflows/tag-release.yml` runs as a pull
 request merges, refuses a `Release:` line with a prerelease label and tags nothing, and it counts only a tag shaped
 like `v1.2.3` as a version tag, as `.template/Get-PlanState.ps1` does. Its decision 3 says that nuget.org gets
-releases only, and its decision 4 leaves a labelled tag to a person, who makes and publishes it by hand. The template
-owns both scripts and the workflow.
+releases only, and its decision 4 lets only the container image and Helm chart workflows take a labelled tag that a
+person makes and publishes by hand, so it gives a package no such path. The template owns both scripts and the
+workflow.
 
 `.github/workflows/publish.yml` runs when a GitHub release is published. It takes a tag such as `v1.2.3` or
 `v1.2.3-rc.1`, packs every package at the tag's version, which `version.json` must hold, pushes the packages to

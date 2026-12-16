@@ -20,7 +20,7 @@ namespace NCode.Jwt.Tests.Issuance;
 // Each test reads its own container's measurements, and the spans under a parent activity it starts (ADR-1635).
 public class DefaultJwtIssuerTelemetryTests
 {
-    private const string Duration = "ncode.jwt.encode.duration";
+    private const string Duration = "ncode.jwt.issue.duration";
 
     /// <summary>
     /// The name of the meter, as ADR-1636 decision 1 gives it.
@@ -40,7 +40,7 @@ public class DefaultJwtIssuerTelemetryTests
     }
 
     /// <summary>
-    /// Collects the measurements of the JWT encode duration histogram in the container.
+    /// Collects the measurements of the JWT issue duration histogram in the container.
     /// </summary>
     /// <param name="provider">The container that owns the meter factory.</param>
     /// <returns>The collector.</returns>
@@ -103,9 +103,9 @@ public class DefaultJwtIssuerTelemetryTests
         await using var provider = CreateProvider();
         var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
 
-        var encoding = jwtIssuer.IssueAsync(null!, CancellationToken.None).AsTask();
+        var issuance = jwtIssuer.IssueAsync(null!, CancellationToken.None).AsTask();
 
-        await Assert.ThrowsAsync<NullReferenceException>(() => encoding);
+        await Assert.ThrowsAsync<NullReferenceException>(() => issuance);
     }
 
     [Fact]
@@ -115,13 +115,13 @@ public class DefaultJwtIssuerTelemetryTests
         var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
-        var encoding = jwtIssuer.IssueAsync(null!, CancellationToken.None).AsTask();
+        var issuance = jwtIssuer.IssueAsync(null!, CancellationToken.None).AsTask();
 
-        await Assert.ThrowsAsync<NullReferenceException>(() => encoding);
+        await Assert.ThrowsAsync<NullReferenceException>(() => issuance);
     }
 
     [Fact]
-    public async Task IssueAsync_WhenAJwtIsSigned_RecordsTheEncodeDurationAndSpan()
+    public async Task IssueAsync_WhenAJwtIsSigned_RecordsTheIssueDurationAndSpan()
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
@@ -132,7 +132,7 @@ public class DefaultJwtIssuerTelemetryTests
         await jwtIssuer.IssueAsync(parameters, CancellationToken.None);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
-        var span = spans.Single(spans.Parent, "ncode.jwt.encode");
+        var span = spans.Single(spans.Parent, "ncode.jwt.issue");
         Assert.Equal("HS256", tags["ncode.jose.algorithm"]);
         Assert.Equal("success", tags["ncode.jose.outcome"]);
         Assert.False(tags.ContainsKey("error.type"));
@@ -184,7 +184,7 @@ public class DefaultJwtIssuerTelemetryTests
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
-        var span = spans.Single(spans.Parent, "ncode.jwt.encode");
+        var span = spans.Single(spans.Parent, "ncode.jwt.issue");
         Assert.Equal("_OTHER", tags["ncode.jose.algorithm"]);
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
         Assert.Equal("System.ArgumentException", tags["error.type"]);

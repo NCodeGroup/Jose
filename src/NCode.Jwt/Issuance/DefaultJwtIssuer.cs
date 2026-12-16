@@ -22,8 +22,8 @@ namespace NCode.Jwt.Issuance;
 /// <param name="joseSerializer">An <see cref="IJoseSerializer"/> instance that provides the core <c>JOSE</c>
 /// implementation.</param>
 /// <param name="algorithmCollectionProvider">An <see cref="IAlgorithmCollectionProvider"/> that provides the registered
-/// algorithms, which tag each encoding's telemetry.</param>
-/// <param name="metrics">The <see cref="JwtMetrics"/> that record each encoding's duration and span.</param>
+/// algorithms, which tag each issuance's telemetry.</param>
+/// <param name="metrics">The <see cref="JwtMetrics"/> that record each issuance's duration and span.</param>
 internal sealed class DefaultJwtIssuer(
     IOptions<JwtIssuerOptions> optionsAccessor,
     TimeProvider timeProvider,
@@ -43,7 +43,7 @@ internal sealed class DefaultJwtIssuer(
         algorithmCollectionProvider;
 
     /// <summary>
-    /// Gets the metrics that record each encoding's duration and span.
+    /// Gets the metrics that record each issuance's duration and span.
     /// </summary>
     private JwtMetrics Metrics { get; } = metrics;
 
@@ -54,30 +54,30 @@ internal sealed class DefaultJwtIssuer(
     )
     {
         // One check, and no extra state machine when nothing listens (ADR-1639).
-        if (!Metrics.Encode.IsEnabled)
-            return EncodeTokenAsync(parameters, cancellationToken);
+        if (!Metrics.Issue.IsEnabled)
+            return IssueTokenAsync(parameters, cancellationToken);
 
-        return EncodeMeasuredAsync(parameters, cancellationToken);
+        return IssueMeasuredAsync(parameters, cancellationToken);
     }
 
     /// <summary>
-    /// Encodes a JWT and records the encoding's duration and span. The span starts inside this asynchronous method, so
+    /// Issues a JWT and records the issuance's duration and span. The span starts inside this asynchronous method, so
     /// the caller's current activity is the same before and after the call.
     /// </summary>
-    /// <param name="parameters">The parameters of the encoding.</param>
-    /// <param name="cancellationToken">The token to cancel the encoding.</param>
+    /// <param name="parameters">The parameters of the issuance.</param>
+    /// <param name="cancellationToken">The token to cancel the issuance.</param>
     /// <returns>The encoded token.</returns>
-    private async ValueTask<string> EncodeMeasuredAsync(
+    private async ValueTask<string> IssueMeasuredAsync(
         JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
         var algorithm = GetAlgorithmTag(parameters);
-        var measurement = Metrics.Encode.Start(algorithm);
+        var measurement = Metrics.Issue.Start(algorithm);
         string token;
         try
         {
-            token = await EncodeTokenAsync(parameters, cancellationToken).ConfigureAwait(false);
+            token = await IssueTokenAsync(parameters, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -90,10 +90,10 @@ internal sealed class DefaultJwtIssuer(
     }
 
     /// <summary>
-    /// Gets the attribute value for the algorithm of an encoding's outermost header: the key management algorithm of an
+    /// Gets the attribute value for the algorithm of the token's outermost header: the key management algorithm of an
     /// encrypted token, and otherwise the signature algorithm.
     /// </summary>
-    /// <param name="parameters">The parameters of the encoding, or <see langword="null"/>, which the encoding itself
+    /// <param name="parameters">The parameters of the issuance, or <see langword="null"/>, which the issuance itself
     /// reports.</param>
     /// <returns>The registered algorithm's name, or <see cref="JwtMetrics.Other"/>.</returns>
     private string GetAlgorithmTag(JwtIssuanceParameters? parameters)
@@ -105,12 +105,12 @@ internal sealed class DefaultJwtIssuer(
     }
 
     /// <summary>
-    /// Encodes a JWT: signs its payload, encrypts it, or signs it and encloses the signed token in an encrypted one.
+    /// Issues a JWT: signs its payload, encrypts it, or signs it and encloses the signed token in an encrypted one.
     /// </summary>
-    /// <param name="parameters">The parameters of the encoding.</param>
-    /// <param name="cancellationToken">The token to cancel the encoding.</param>
+    /// <param name="parameters">The parameters of the issuance.</param>
+    /// <param name="cancellationToken">The token to cancel the issuance.</param>
     /// <returns>The encoded token.</returns>
-    private async ValueTask<string> EncodeTokenAsync(
+    private async ValueTask<string> IssueTokenAsync(
         JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )

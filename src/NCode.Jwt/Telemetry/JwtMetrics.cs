@@ -10,7 +10,7 @@ using NCode.Jose.Algorithms;
 namespace NCode.Jwt.Telemetry;
 
 /// <summary>
-/// Holds the activity source and the duration histograms of the JWT encoding and validation operations, the names of
+/// Holds the activity source and the duration histograms of the JWT issuance and validation operations, the names of
 /// their attributes, and the reading of the algorithm they are tagged with.
 /// </summary>
 // See ADR-1635 to ADR-1637.
@@ -103,14 +103,14 @@ internal sealed class JwtMetrics
     {
         var meter = meterFactory?.Create(JwtTelemetry.MeterName);
 
-        Encode = CreateRecorder(meter, "ncode.jwt.encode", "The duration of a JWT encoding.");
+        Issue = CreateRecorder(meter, "ncode.jwt.issue", "The duration of a JWT issuance.");
         Validate = CreateRecorder(meter, "ncode.jwt.validate", "The duration of a JWT validation.");
     }
 
     /// <summary>
-    /// Gets the recorder of the JWT encodings.
+    /// Gets the recorder of the JWT issuances.
     /// </summary>
-    public JwtOperationRecorder Encode { get; }
+    public JwtOperationRecorder Issue { get; }
 
     /// <summary>
     /// Gets the recorder of the JWT validations.

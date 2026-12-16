@@ -2321,7 +2321,7 @@
         "namespace NCode.Jwt;",
         "public static class JwtTelemetry"
       ],
-      "summary": "Provides the names under which the JWT library records the metrics and traces of its encoding and validation, so a host can subscribe to them.",
+      "summary": "Provides the names under which the JWT library records the metrics and traces of its issuance and validation, so a host can subscribe to them.",
       "page": "/guides/collect-metrics-and-traces/",
       "package": "NCode.Jwt"
     },

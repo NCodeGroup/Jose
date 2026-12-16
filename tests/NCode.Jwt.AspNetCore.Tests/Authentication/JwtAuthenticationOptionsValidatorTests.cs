@@ -400,7 +400,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         "content encryption",
         "[A128CBC-HS256, A128GCM, A192CBC-HS384, A192GCM, A256CBC-HS512, A256GCM]"
     )]
-    // The registered no-compression algorithm, whose code AlgorithmNames.Compression.None is empty, is never listed:
+    // The registered no-compression algorithm, whose name AlgorithmNames.Compression.None is empty, is never listed:
     // no list can name it (ADR-1682 decision 2).
     [InlineData(nameof(JwtValidationParameters.ValidCompressionAlgorithms), "compression", "[DEF]")]
     public void Validate_WhenAnEncryptionAlgorithmIsNotRegistered_FailsNamingIt(
@@ -531,43 +531,43 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
 
     #endregion
 
-    #region FormatAlgorithmCodes Tests
+    #region FormatAlgorithmNames Tests
 
     [Fact]
-    public void FormatAlgorithmCodes_WhenTheCodesAreUnordered_ListsThemOrdinallyInBrackets()
+    public void FormatAlgorithmNames_WhenTheNamesAreUnordered_ListsThemOrdinallyInBrackets()
     {
-        List<string> codes =
+        List<string> names =
         [
             AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
             AlgorithmNames.DigitalSignature.EcdsaSha256,
         ];
 
-        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmNames(names);
 
         Assert.Equal("[ES256, PS256]", list);
     }
 
     [Fact]
-    public void FormatAlgorithmCodes_WhenThereIsNoCode_ListsNone()
+    public void FormatAlgorithmNames_WhenThereIsNoName_ListsNone()
     {
-        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes([]);
+        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmNames([]);
 
         Assert.Equal("[]", list);
     }
 
     [Fact]
-    public void FormatAlgorithmCodes_WhenGivenAList_LeavesItsOrder()
+    public void FormatAlgorithmNames_WhenGivenAList_LeavesItsOrder()
     {
         string[] given =
         [
             AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
             AlgorithmNames.DigitalSignature.EcdsaSha256,
         ];
-        List<string> codes = [.. given];
+        List<string> names = [.. given];
 
-        _ = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+        _ = JwtAuthenticationOptionsValidator.FormatAlgorithmNames(names);
 
-        Assert.Equal(given, codes);
+        Assert.Equal(given, names);
     }
 
     #endregion

@@ -77,7 +77,7 @@ internal static class AlgorithmTables
                 {
                     $"`{x.Name}`",
                     AlgorithmSpecifications.LinkOf(
-                        JoseAlgorithmSpecifications.ByCode,
+                        JoseAlgorithmSpecifications.ByName,
                         x.Name
                     ),
                     AlgorithmCells.PackageOf(eachPackage, x),

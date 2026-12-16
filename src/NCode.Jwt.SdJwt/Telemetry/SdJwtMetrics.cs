@@ -26,7 +26,7 @@ namespace NCode.Jwt.SdJwt.Telemetry;
 internal sealed class SdJwtMetrics
 {
     /// <summary>
-    /// The name of the attribute that holds the code of the algorithm of the token's outermost header.
+    /// The name of the attribute that holds the name of the algorithm of the token's outermost header.
     /// </summary>
     public const string AlgorithmAttribute = "ncode.jose.algorithm";
 
@@ -167,7 +167,7 @@ internal sealed class SdJwtMetrics
     }
 
     /// <summary>
-    /// Gets the attribute value for an algorithm name: the code of the registered signature or key management
+    /// Gets the attribute value for an algorithm name: the name of the registered signature or key management
     /// algorithm, or <see cref="Other"/> when no such algorithm is registered.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>

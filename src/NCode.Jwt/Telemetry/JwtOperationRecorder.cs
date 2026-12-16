@@ -36,7 +36,7 @@ internal sealed class JwtOperationRecorder(Histogram<double>? histogram, string 
     /// <summary>
     /// Starts the span and the clock of one operation.
     /// </summary>
-    /// <param name="algorithm">The code of the algorithm, or <see cref="JwtMetrics.Other"/>.</param>
+    /// <param name="algorithm">The name of the algorithm, or <see cref="JwtMetrics.Other"/>.</param>
     /// <returns>The <see cref="JwtOperationMeasurement"/> that records the outcome when the operation ends.</returns>
     public JwtOperationMeasurement Start(string algorithm)
     {

@@ -68,7 +68,7 @@ internal static class ProfileTestKeys
     /// </summary>
     /// <param name="provider">The provider that holds the algorithms.</param>
     /// <param name="key">The key to sign with.</param>
-    /// <param name="signatureAlgorithm">The code of the signature algorithm.</param>
+    /// <param name="signatureAlgorithm">The name of the signature algorithm.</param>
     /// <returns>The new credentials.</returns>
     public static JoseSigningCredentials CreateSigningCredentials(
         ServiceProvider provider,

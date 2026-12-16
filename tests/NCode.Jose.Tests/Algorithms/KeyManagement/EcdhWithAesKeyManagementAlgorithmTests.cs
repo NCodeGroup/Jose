@@ -233,7 +233,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
 
     #region UnwrapKeyAsync Tests
 
-    private const string RemoteAlgorithmCode = "ECDH-ES+A256KW";
+    private const string RemoteAlgorithmName = "ECDH-ES+A256KW";
 
     private EcdhWithAesKeyManagementAlgorithm CreateRemoteAlgorithm() =>
         new(
@@ -241,7 +241,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
             ProjectionCatalog,
             [new EccEcdhKeyAgreement()],
             DefaultAesKeyWrap.Singleton,
-            RemoteAlgorithmCode,
+            RemoteAlgorithmName,
             kekSizeBits: 256
         );
 
@@ -259,7 +259,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
                 Algorithm = new RemoteKeyAgreementAlgorithm
                 {
                     Provider = RemoteKeyProviderNames.AwsKms,
-                    Algorithm = RemoteAlgorithmCode,
+                    Algorithm = RemoteAlgorithmName,
                     SecretType = "ecc",
                     KeySizeBits = 256,
                     Curve = "P-256",
@@ -309,7 +309,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
 
         var header = new Dictionary<string, object>
         {
-            ["alg"] = RemoteAlgorithmCode,
+            ["alg"] = RemoteAlgorithmName,
             ["apu"] = BinaryTextEncoding.EncodeToString(
                 RandomNumberGenerator.GetBytes(16),
                 BinaryTextFormat.Base64UrlStrict
@@ -335,7 +335,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
         Assert.Equal(cekSizeBytes, bytesWritten);
         Assert.Equal(contentKey, decrypted);
         Assert.NotNull(capturedRequest);
-        Assert.Equal(RemoteAlgorithmCode, capturedRequest.Algorithm.Algorithm);
+        Assert.Equal(RemoteAlgorithmName, capturedRequest.Algorithm.Algorithm);
     }
 
     [Fact]
@@ -346,7 +346,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
         var secretKey = CreateRemoteKey(heldKey, provider);
         var algorithm = CreateRemoteAlgorithm();
 
-        var header = new Dictionary<string, object> { ["alg"] = RemoteAlgorithmCode };
+        var header = new Dictionary<string, object> { ["alg"] = RemoteAlgorithmName };
         var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
         algorithm.WrapNewKey(secretKey, header, new byte[32], encryptedContentKeyWriter);
 
@@ -373,7 +373,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
         var secretKey = CreateRemoteKey(heldKey, provider);
         var algorithm = CreateRemoteAlgorithm();
 
-        var header = new Dictionary<string, object> { ["alg"] = RemoteAlgorithmCode };
+        var header = new Dictionary<string, object> { ["alg"] = RemoteAlgorithmName };
         var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
         algorithm.WrapNewKey(secretKey, header, new byte[32], encryptedContentKeyWriter);
 

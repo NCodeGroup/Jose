@@ -90,10 +90,10 @@ internal sealed class RegisteredAlgorithms(
     /// Gets the registered JOSE algorithm of a type and identifier.
     /// </summary>
     /// <param name="type">The type of the algorithm.</param>
-    /// <param name="code">The identifier of the algorithm.</param>
+    /// <param name="algorithmName">The name of the algorithm.</param>
     /// <returns>The algorithm, or <c>null</c> when none is registered.</returns>
-    public Algorithm? Find(AlgorithmType type, string code) =>
-        Algorithms.FirstOrDefault(x => x.Type == type && x.Name == code);
+    public Algorithm? Find(AlgorithmType type, string algorithmName) =>
+        Algorithms.FirstOrDefault(x => x.Type == type && x.Name == algorithmName);
 
     /// <summary>
     /// Gets the registered JOSE algorithm that implements a COSE algorithm, failing when

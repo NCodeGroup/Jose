@@ -35,15 +35,18 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     /// Gets a signature algorithm, which fails the test when it is not registered.
     /// </summary>
     /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="code">The code of the signature algorithm.</param>
+    /// <param name="algorithmName">The name of the signature algorithm.</param>
     /// <returns>The signature algorithm.</returns>
-    private static SignatureAlgorithm GetAlgorithm(ServiceProvider provider, string code)
+    private static SignatureAlgorithm GetAlgorithm(
+        ServiceProvider provider,
+        string algorithmName
+    )
     {
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(code, out var algorithm))
-            Assert.Fail($"{code} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            Assert.Fail($"{algorithmName} is not registered.");
         return algorithm;
     }
 

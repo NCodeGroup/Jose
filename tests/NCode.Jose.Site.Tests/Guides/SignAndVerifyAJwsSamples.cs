@@ -27,14 +27,14 @@ public partial class SignAndVerifyAJwsSamples
 
     private static SignatureAlgorithm GetSignatureAlgorithm(
         ServiceProvider provider,
-        string code
+        string algorithmName
     )
     {
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(code, out var algorithm))
-            Assert.Fail($"{code} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            Assert.Fail($"{algorithmName} is not registered.");
         return algorithm;
     }
 

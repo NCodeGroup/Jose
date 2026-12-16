@@ -31,7 +31,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 {
     private const string HttpMethod = "POST";
     private const string HttpUri = "https://op.test/token";
-    private const string AlgorithmCode = "XKP256";
+    private const string AlgorithmName = "XKP256";
 
     private ServiceProvider ServiceProvider { get; }
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; }
@@ -90,7 +90,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 
     private JoseSigningCredentials CreateCredentials(XkpSecretKey secretKey)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(AlgorithmCode, out var algorithm));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(AlgorithmName, out var algorithm));
         return new JoseSigningCredentials(secretKey, algorithm);
     }
 
@@ -99,13 +99,13 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         {
             HttpMethod = HttpMethod,
             HttpUri = HttpUri,
-            AllowedAlgorithms = [AlgorithmCode],
+            AllowedAlgorithms = [AlgorithmName],
             Lifetime = TimeSpan.FromSeconds(60),
         };
 
     private sealed class XkpSignatureAlgorithm : SignatureAlgorithm
     {
-        public override string Name => AlgorithmCode;
+        public override string Name => AlgorithmName;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(XkpSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];
@@ -183,7 +183,7 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
         Assert.True(validation.IsValid, validation.FailureReason);
         var result = validation.Proof;
         Assert.NotNull(result);
-        Assert.Equal(AlgorithmCode, result.Algorithm);
+        Assert.Equal(AlgorithmName, result.Algorithm);
         Assert.Equal(XkpKeyType.JwkKeyType.Name, result.PublicKey.KeyType);
         Assert.Same(XkpKeyType.JwkKeyType, result.PublicKey.KeyTypeDescriptor);
         Assert.Equal(exported.ComputeThumbprint(), result.JwkThumbprint);

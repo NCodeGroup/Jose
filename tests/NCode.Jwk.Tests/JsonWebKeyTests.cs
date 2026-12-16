@@ -42,6 +42,23 @@ public class JsonWebKeyTests
         Assert.Equal("json", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("{")]
+    [InlineData("""{"kty":"oct"}x""")]
+    public void Parse_WhenTheTextIsNotJson_ReportsParamNameJson(string json)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => JsonWebKey.Parse(json));
+
+        Assert.Equal("json", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK is not valid JSON.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+    }
+
     [Fact]
     public void Serialize_RoundTripsThroughSystemTextJson()
     {

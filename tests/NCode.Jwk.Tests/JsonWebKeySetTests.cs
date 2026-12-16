@@ -94,6 +94,28 @@ public class JsonWebKeySetTests
         Assert.Equal("json", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("{")]
+    [InlineData("""{"keys":[]}x""")]
+    public void Parse_WhenTheTextIsNotJson_ReportsParamNameJson(string json)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => JsonWebKeySet.Parse(json));
+        var withDescriptors = Assert.Throws<ArgumentException>(() =>
+            JsonWebKeySet.Parse(json, [XkpType])
+        );
+
+        Assert.Equal("json", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK Set is not valid JSON.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.Equal("json", withDescriptors.ParamName);
+        Assert.IsAssignableFrom<JsonException>(withDescriptors.InnerException);
+    }
+
     [Fact]
     public void Constructor_WhenKeyCarriesStandardPrivateMember_Throws()
     {

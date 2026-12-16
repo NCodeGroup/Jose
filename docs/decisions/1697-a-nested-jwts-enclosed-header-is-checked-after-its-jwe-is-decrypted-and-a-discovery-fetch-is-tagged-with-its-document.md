@@ -77,4 +77,4 @@ document and outcome, never an algorithm.**
 - [src/NCode.Jwt/Validation/DefaultJwtValidator.cs](../../src/NCode.Jwt/Validation/DefaultJwtValidator.cs) and
   [src/NCode.Jose.Discovery/Telemetry/DiscoveryFetchMeasurement.cs](../../src/NCode.Jose.Discovery/Telemetry/DiscoveryFetchMeasurement.cs)
 - [#360](https://github.com/NCodeGroup/Jose/issues/360) (the lesson that a page takes each fact from the code, which
-  asks for these two corrections)
+  names these two records as ones that could be amended)

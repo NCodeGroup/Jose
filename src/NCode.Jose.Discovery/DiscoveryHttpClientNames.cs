@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.Discovery;
@@ -26,5 +27,6 @@ public static class DiscoveryHttpClientNames
     /// The name of the client that fetches status list tokens, from public addresses only.
     /// </summary>
     // See ADR-1676 decision 2.
+    [Experimental("NCJEXP0002")]
     public const string StatusList = "NCode.Jose.Discovery.StatusList";
 }

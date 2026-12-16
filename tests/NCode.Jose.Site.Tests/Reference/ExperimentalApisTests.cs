@@ -143,6 +143,37 @@ public class ExperimentalApisTests
         );
     }
 
+    [Fact]
+    public void GetExperimentalApis_WhenGivenDiscoveryAbstractions_ListsItsDraftApis()
+    {
+        var apis = ExperimentalApis.GetExperimentalApis(
+            GetTypes("NCode.Jose.Discovery.Abstractions")
+        );
+
+        Assert.Equal(
+            [
+                "NCJEXP0001 F:ProviderMetadataKinds.JwtVcIssuer",
+                "NCJEXP0001 P:ProviderMetadata.Jwks",
+                "NCJEXP0002 T:StatusListTokenResolverOptions",
+            ],
+            apis
+        );
+    }
+
+    [Fact]
+    public void GetExperimentalApis_WhenGivenDiscovery_ListsItsDraftApis()
+    {
+        var apis = ExperimentalApis.GetExperimentalApis(GetTypes("NCode.Jose.Discovery"));
+
+        Assert.Equal(
+            [
+                "NCJEXP0002 F:DiscoveryHttpClientNames.StatusList",
+                "NCJEXP0002 T:StatusListTokenResolverRegistration",
+            ],
+            apis
+        );
+    }
+
     #endregion
 
     #region GetUnmarkedUses Tests

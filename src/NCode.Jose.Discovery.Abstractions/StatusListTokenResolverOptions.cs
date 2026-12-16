@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.Discovery;
@@ -11,6 +12,7 @@ namespace NCode.Jose.Discovery;
 /// </summary>
 // See ADR-1676.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class StatusListTokenResolverOptions
 {
     /// <summary>

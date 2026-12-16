@@ -94,3 +94,15 @@ Each library registers on the builder the library under it returns, so the order
 ```
 
 A registration on a builder of another kind, such as an `HttpClient`'s or ASP.NET Core's authentication builder, takes the builder of the library it needs as an argument: `AddDPoPProofs` takes the one `AddJoseLibrary()` returns, and `AddJwtAuthentication` and `AddDPoPAuthentication` the one `AddJwtLibrary()` returns.
+
+## Configure the options in the same chain
+
+`AddJoseLibrary` takes a callback for the `JoseSerializerOptions`, like `AddJwtLibrary`, `AddCoseLibrary` and `AddSdJwt` take one for theirs. `ConfigureReplayCache` and `ConfigureDPoPNonces` on the builder it returns set the in-memory replay cache's bound and the DPoP nonce rotation period, so a host states its settings where it registers the library. The host checks each when it starts:
+
+```cs snippet=SiteConfigureInOneChain
+```
+
+This is the same as the low-level setup, which stays available. Register the library, then configure each options type with `Configure<TOptions>`, or bind it from configuration with `AddOptions<TOptions>().BindConfiguration(...)`:
+
+```cs snippet=SiteConfigureWithOptions
+```

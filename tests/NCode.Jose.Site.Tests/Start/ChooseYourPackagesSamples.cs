@@ -8,7 +8,9 @@ using NCode.Cwt;
 using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Discovery;
+using NCode.Jose.DPoP;
 using NCode.Jose.EdDsa;
+using NCode.Jose.Replay;
 using NCode.Jose.Secp256k1;
 using NCode.Jwt;
 using NCode.Jwt.SdJwt;
@@ -60,6 +62,70 @@ public class ChooseYourPackagesSamples
 
         await using var validatedProvider = services.BuildServiceProvider(
             new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
+        );
+    }
+
+    /// <summary>
+    /// Configures the core library's options in the registration chain and checks that each value reaches its
+    /// options.
+    /// </summary>
+    [Fact]
+    public async Task SiteConfigureInOneChainSample_Runs()
+    {
+        // begin-snippet: SiteConfigureInOneChain
+        var services = new ServiceCollection();
+        services
+            .AddSecretsLibrary()
+            .AddJoseLibrary(options => options.MaxDecompressedSizeBytes = 65_536)
+            .ConfigureReplayCache(options => options.MaxEntries = 10_000)
+            .ConfigureDPoPNonces(options =>
+                options.RotationPeriod = TimeSpan.FromMinutes(2)
+            );
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        Assert.Equal(
+            65_536,
+            provider
+                .GetRequiredService<IOptions<JoseSerializerOptions>>()
+                .Value.MaxDecompressedSizeBytes
+        );
+        Assert.Equal(
+            10_000,
+            provider
+                .GetRequiredService<IOptions<MemoryReplayCacheOptions>>()
+                .Value.MaxEntries
+        );
+        Assert.Equal(
+            TimeSpan.FromMinutes(2),
+            provider.GetRequiredService<IOptions<DPoPNonceOptions>>().Value.RotationPeriod
+        );
+    }
+
+    /// <summary>
+    /// Configures the same options with <c>Configure&lt;TOptions&gt;</c>, the low-level setup that the chained methods
+    /// wrap.
+    /// </summary>
+    [Fact]
+    public async Task SiteConfigureWithOptionsSample_Runs()
+    {
+        // begin-snippet: SiteConfigureWithOptions
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary();
+        services.Configure<JoseSerializerOptions>(options =>
+            options.MaxDecompressedSizeBytes = 65_536
+        );
+        services.Configure<MemoryReplayCacheOptions>(options =>
+            options.MaxEntries = 10_000
+        );
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        Assert.Equal(
+            65_536,
+            provider
+                .GetRequiredService<IOptions<JoseSerializerOptions>>()
+                .Value.MaxDecompressedSizeBytes
         );
     }
 }

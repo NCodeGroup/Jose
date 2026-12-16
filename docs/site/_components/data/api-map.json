@@ -1294,6 +1294,19 @@
       "package": "NCode.Jose"
     },
     {
+      "id": "ncode-jose-joselibraryconfigurationregistration",
+      "group": "ncode-jose",
+      "type": "JoseLibraryConfigurationRegistration",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public static class JoseLibraryConfigurationRegistration"
+      ],
+      "summary": "Provides extension methods for `IServiceBuilder` to configure the options of the services that `AddJoseLibrary` registers, in the same chain as the registration.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose"
+    },
+    {
       "id": "ncode-jose-josetelemetry",
       "group": "ncode-jose",
       "type": "JoseTelemetry",

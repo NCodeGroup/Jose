@@ -37,6 +37,12 @@ partial class JoseSerializer
         if (signingOptions.Signatures.Count == 0)
             throw new JoseException("At least one signature is required to encode a JWS token.");
 
+        // The serializer writes no JWS that it refuses to read (ADR-1694).
+        if (signingOptions.Signatures.Count > JoseSerializerOptions.MaxSignatures)
+            throw new JoseException(
+                "The JWS would carry more signatures than the configured maximum."
+            );
+
         switch (signingOptions.Format)
         {
             case JoseSerializationFormat.Compact:

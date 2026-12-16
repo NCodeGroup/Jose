@@ -307,4 +307,53 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     }
 
     #endregion
+
+    #region EncodeAsync Tests
+
+    // The encoder writes a JWS at the limit, as the tests above show, and one past it only without the count.
+    [Fact]
+    public async Task EncodeAsync_WhenTheJwsWouldCarryMoreSignaturesThanTheMaximum_ThrowsJoseException()
+    {
+        var options = CreateSigningOptions(
+            [
+                CreateSymmetricKey("first"),
+                CreateSymmetricKey("second"),
+                CreateSymmetricKey("third"),
+            ],
+            detachPayload: false
+        );
+        var encoder = JoseSerializer.CreateEncoder(options);
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await encoder.EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The JWS would carry more signatures than the configured maximum.",
+            exception.Message
+        );
+    }
+
+    // The encoder writes a JWE at the limit, as the tests above show, and one past it only without the count.
+    [Fact]
+    public async Task EncodeAsync_WhenTheJweWouldCarryMoreRecipientsThanTheMaximum_ThrowsJoseException()
+    {
+        var options = CreateEncryptionOptions([
+            CreateSymmetricKey("first"),
+            CreateSymmetricKey("second"),
+            CreateSymmetricKey("third"),
+        ]);
+        var encoder = JoseSerializer.CreateEncoder(options);
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await encoder.EncodeAsync(Payload, CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The JWE would carry more recipients than the configured maximum.",
+            exception.Message
+        );
+    }
+
+    #endregion
 }

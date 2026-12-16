@@ -73,6 +73,12 @@ partial class JoseSerializer
         if (encryptionOptions.Recipients.Count == 0)
             throw new JoseException("At least one recipient is required to encode a JWE token.");
 
+        // The serializer writes no JWE that it refuses to read (ADR-1694).
+        if (encryptionOptions.Recipients.Count > JoseSerializerOptions.MaxRecipients)
+            throw new JoseException(
+                "The JWE would carry more recipients than the configured maximum."
+            );
+
         // RFC 7516 §4.1.3: 'zip' names the compression the payload carries and may occur only in the protected header,
         // so the serializer writes it from CompressionAlgorithm alone and refuses a caller's 'zip' before anything is
         // encrypted. See ADR-1688 decision 2.

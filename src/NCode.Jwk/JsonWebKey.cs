@@ -228,7 +228,7 @@ public sealed class JsonWebKey
     /// <c>d</c>, the AKP <c>priv</c> seed or the symmetric <c>k</c>, so a caller can refuse them before it builds a
     /// <see cref="JsonWebKey"/>, which never holds such a member. A member counts as private when it is a standard
     /// private member name or one of the <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/> of the supplied
-    /// descriptor.
+    /// descriptor, except an <c>oth</c> member whose value is an empty JSON array, which lists no prime.
     /// </summary>
     /// <param name="element">The JWK members as a JSON object.</param>
     /// <param name="keyTypeDescriptor">
@@ -274,6 +274,7 @@ public sealed class JsonWebKey
     /// <summary>
     /// Finds the first member of <paramref name="element"/>, in document order, whose name is a standard private member
     /// name or one of the <see cref="JsonWebKeyTypeDescriptor.PrivateMembers"/> of <paramref name="keyTypeDescriptor"/>.
+    /// An <c>oth</c> member whose value is an empty JSON array lists no prime, so it is not private.
     /// </summary>
     /// <param name="element">The JWK members as a JSON object.</param>
     /// <param name="keyTypeDescriptor">
@@ -287,6 +288,9 @@ public sealed class JsonWebKey
     {
         foreach (var member in element.EnumerateObject())
         {
+            if (IsEmptyOtherPrimesInfo(member))
+                continue;
+
             if (
                 JsonWebKeyTypeDescriptors.StandardPrivateMembers.Contains(member.Name)
                 || (keyTypeDescriptor?.PrivateMembers.Contains(member.Name) ?? false)
@@ -296,6 +300,18 @@ public sealed class JsonWebKey
 
         return null;
     }
+
+    /// <summary>
+    /// Determines whether <paramref name="member"/> is an <c>oth</c> member whose value is an empty JSON array, which
+    /// lists no prime and so carries no private key material (RFC 7518 §6.3.2.7).
+    /// </summary>
+    /// <param name="member">A member of the JWK.</param>
+    /// <returns><c>true</c> when the member is an empty <c>oth</c> array; otherwise, <c>false</c>.</returns>
+    // See ADR-1699.
+    private static bool IsEmptyOtherPrimesInfo(JsonProperty member) =>
+        member.NameEquals(JsonWebKeyParameterNames.OtherPrimesInfo)
+        && member.Value.ValueKind == JsonValueKind.Array
+        && member.Value.GetArrayLength() == 0;
 
     /// <summary>
     /// Initializes a new <see cref="JsonWebKey"/> from the supplied members, which must carry a non-empty string

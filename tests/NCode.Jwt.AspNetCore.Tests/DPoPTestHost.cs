@@ -266,8 +266,8 @@ internal sealed class DPoPTestHost(
             ExtraPayloadClaims = extraPayloadClaims,
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtIssuer>();
-        return await encoder.IssueAsync(parameters, cancellationToken);
+        var jwtIssuer = App.Services.GetRequiredService<IJwtIssuer>();
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(string? jkt, CancellationToken cancellationToken) =>

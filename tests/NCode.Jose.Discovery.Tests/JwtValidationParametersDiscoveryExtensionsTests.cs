@@ -67,8 +67,8 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.True(provider.Collection.TryGetSignatureAlgorithm("ES256", out var es256));
 
         var now = host.TimeProvider.GetUtcNow();
-        var encoder = host.Services.GetRequiredService<IJwtIssuer>();
-        return await encoder.IssueAsync(
+        var jwtIssuer = host.Services.GetRequiredService<IJwtIssuer>();
+        return await jwtIssuer.IssueAsync(
             new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),

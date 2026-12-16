@@ -64,7 +64,7 @@ public class StatusListTokenResolverRegistrationTests
     /// <summary>
     /// Encodes a status list token whose first status is VALID and second INVALID, signed with the given key.
     /// </summary>
-    /// <param name="host">The test host that supplies the encoder and the clock.</param>
+    /// <param name="host">The test host that supplies the JWT issuer and the clock.</param>
     /// <param name="signingKey">The key that signs the token.</param>
     /// <param name="cancellationToken">A token that cancels the encoding.</param>
     /// <returns>The bytes of the token.</returns>
@@ -91,15 +91,15 @@ public class StatusListTokenResolverRegistrationTests
             IssuedAt = now,
             TimeToLive = TimeSpan.FromMinutes(5),
         };
-        var encoder = host.Services.GetRequiredService<IJwtIssuer>();
-        var token = await encoder.IssueAsync(builder.Build(), cancellationToken);
+        var jwtIssuer = host.Services.GetRequiredService<IJwtIssuer>();
+        var token = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         return SecureEncoding.UTF8.GetBytes(token);
     }
 
     /// <summary>
     /// Encodes a token whose status claim references the given index of the status list.
     /// </summary>
-    /// <param name="host">The test host that supplies the encoder and the clock.</param>
+    /// <param name="host">The test host that supplies the JWT issuer and the clock.</param>
     /// <param name="signingKey">The key that signs the token.</param>
     /// <param name="index">The index of the token's status in the list.</param>
     /// <param name="cancellationToken">A token that cancels the encoding.</param>
@@ -131,8 +131,8 @@ public class StatusListTokenResolverRegistrationTests
             Expires = now.AddMinutes(5),
             ExtraPayloadClaims = claims,
         };
-        var encoder = host.Services.GetRequiredService<IJwtIssuer>();
-        return await encoder.IssueAsync(parameters, cancellationToken);
+        var jwtIssuer = host.Services.GetRequiredService<IJwtIssuer>();
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>

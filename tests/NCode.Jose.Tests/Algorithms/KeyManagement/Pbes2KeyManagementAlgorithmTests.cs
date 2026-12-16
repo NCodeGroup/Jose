@@ -23,7 +23,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
 
     private Pbes2KeyManagementAlgorithm Create(
         IAesKeyWrap? aesKeyWrap = null,
-        string? code = null,
+        string? algorithmName = null,
         int? keySizeBits = null,
         int? maxIterationCount = null
     )
@@ -38,7 +38,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         };
         return new Pbes2KeyManagementAlgorithm(
             aesKeyWrap ?? MockAesKeyWrap.Object,
-            code ?? "code",
+            algorithmName ?? "name",
             hashAlgorithmName,
             actualKeySizeBits,
             maxIterationCount ?? 310000
@@ -49,7 +49,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     public void Name_ReturnsName()
     {
         var algorithm = Create();
-        Assert.Equal("code", algorithm.Name);
+        Assert.Equal("name", algorithm.Name);
     }
 
     [Fact]

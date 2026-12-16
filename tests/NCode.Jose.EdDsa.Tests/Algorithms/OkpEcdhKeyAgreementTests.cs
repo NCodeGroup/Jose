@@ -68,9 +68,11 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
 
     #region Scaffolding
 
-    private KeyManagementAlgorithm GetAlgorithm(string code)
+    private KeyManagementAlgorithm GetAlgorithm(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm));
+        Assert.True(
+            AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
+        );
         return algorithm;
     }
 
@@ -234,9 +236,9 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     [InlineData("ECDH-ES+A128KW")]
     [InlineData("ECDH-ES+A192KW")]
     [InlineData("ECDH-ES+A256KW")]
-    public void KeyTypes_WhenEdDsaPackageIsAdded_ListsOkpAfterEc(string code)
+    public void KeyTypes_WhenEdDsaPackageIsAdded_ListsOkpAfterEc(string algorithmName)
     {
-        var algorithm = GetAlgorithm(code);
+        var algorithm = GetAlgorithm(algorithmName);
 
         Assert.Equal(
             [typeof(EccSecretKey), typeof(OkpSecretKey)],
@@ -274,12 +276,12 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     [InlineData("EdDSA", OkpCurves.X448Name, 448)]
     [InlineData("Ed448", OkpCurves.X448Name, 448)]
     public void IsKeyCompatible_WhenSignatureAlgorithmIsGivenAKeyAgreementKey_ReturnsFalse(
-        string code,
+        string algorithmName,
         string curve,
         int keySizeBits
     )
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm));
 
         Assert.False(algorithm.IsKeyCompatible(GenerateKey(curve, keySizeBits)));
     }
@@ -662,15 +664,18 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     [InlineData("ECDH-ES", "enc", OkpCurves.X448Name, 448)]
     [InlineData("ECDH-ES+A256KW", "alg", OkpCurves.X448Name, 448)]
     public void TryUnwrapKey_WhenSenderAgreed_ReturnsTheSameKey(
-        string code,
+        string algorithmName,
         string field,
         string curve,
         int keySizeBits
     )
     {
-        var algorithm = GetAlgorithm(code);
+        var algorithm = GetAlgorithm(algorithmName);
         var recipientKey = GenerateKey(curve, keySizeBits);
-        var header = new Dictionary<string, object> { [field] = field == "enc" ? Enc : code };
+        var header = new Dictionary<string, object>
+        {
+            [field] = field == "enc" ? Enc : algorithmName,
+        };
         var contentKey = new byte[16];
         var encryptedContentKey = new ArrayBufferWriter<byte>();
         algorithm.WrapNewKey(recipientKey, header, contentKey, encryptedContentKey);
@@ -703,7 +708,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
     [InlineData("ECDH-ES+A192KW", OkpCurves.X448Name, 448)]
     [InlineData("ECDH-ES+A256KW", OkpCurves.X448Name, 448)]
     public async Task Decode_WhenJweIsEncryptedToOkpKey_ReturnsThePayload(
-        string code,
+        string algorithmName,
         string curve,
         int keySizeBits
     )
@@ -717,7 +722,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
         );
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
         var options = new JoseEncryptionParameters(
-            new JoseEncryptionCredentials(recipientKey, GetAlgorithm(code), enc)
+            new JoseEncryptionCredentials(recipientKey, GetAlgorithm(algorithmName), enc)
         );
         var payload = new Dictionary<string, object> { ["sub"] = "alice" };
 

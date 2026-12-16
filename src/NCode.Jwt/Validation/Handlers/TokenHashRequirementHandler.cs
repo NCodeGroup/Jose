@@ -69,8 +69,10 @@ internal class TokenHashRequirementHandler(IAlgorithmCollectionProvider algorith
 
         var algorithms = AlgorithmCollectionProvider.Collection;
         if (
-            !decodedJwt.Header.TryGetPropertyValue<string>(JoseClaimNames.Header.Alg, out var code)
-            || !algorithms.TryGetSignatureAlgorithm(code, out var algorithm)
+            !decodedJwt.Header.TryGetPropertyValue<string>(
+                JoseClaimNames.Header.Alg,
+                out var algorithmName
+            ) || !algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
         )
         {
             context.Fail(

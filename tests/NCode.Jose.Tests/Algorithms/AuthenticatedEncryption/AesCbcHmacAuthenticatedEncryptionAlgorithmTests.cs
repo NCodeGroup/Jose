@@ -42,7 +42,7 @@ public class AesCbcHmacAuthenticatedEncryptionAlgorithmTests
         const int cekSizeBits = -1; // don't care
 
         var algorithm = new AesCbcHmacAuthenticatedEncryptionAlgorithm(
-            "code",
+            "name",
             KeyedHashFunctionNotImplemented,
             cekSizeBits
         );
@@ -63,7 +63,7 @@ public class AesCbcHmacAuthenticatedEncryptionAlgorithmTests
         const int cekSizeBits = -1; // don't care
 
         var algorithm = new AesCbcHmacAuthenticatedEncryptionAlgorithm(
-            "code",
+            "name",
             KeyedHashFunctionNotImplemented,
             cekSizeBits
         );
@@ -147,7 +147,7 @@ public class AesCbcHmacAuthenticatedEncryptionAlgorithmTests
             }
 
             var algorithm = new AesCbcHmacAuthenticatedEncryptionAlgorithm(
-                "code",
+                "name",
                 (KeyedHashFunction)keyedHashFunction,
                 cekSizeBits
             );

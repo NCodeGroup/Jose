@@ -46,7 +46,7 @@ internal sealed class DefaultRemoteKeyProver(
             );
 
         var reference = remoteKey.Binding.Reference;
-        var code = remoteKey.Binding.Algorithm.Algorithm;
+        var algorithmName = remoteKey.Binding.Algorithm.Algorithm;
 
         // An ML-KEM key's row is a key encapsulation row, whose algorithm names a parameter set that no registered
         // algorithm names, so the key's type selects its proof. See ADR-1604 decision 7 in NCodeGroup/Secrets.
@@ -75,13 +75,13 @@ internal sealed class DefaultRemoteKeyProver(
 
         if (
             !AlgorithmCollectionProvider.Collection.TryGetKeyedAlgorithm(
-                code,
+                algorithmName,
                 out var keyedAlgorithm,
                 out _
             )
         )
         {
-            throw NotRegistered(code);
+            throw NotRegistered(algorithmName);
         }
 
         switch (keyedAlgorithm)
@@ -102,12 +102,14 @@ internal sealed class DefaultRemoteKeyProver(
                 break;
 
             default:
-                throw NotRegistered(code);
+                throw NotRegistered(algorithmName);
         }
     }
 
-    private static RemoteKeyRefusedException NotRegistered(string code) =>
-        new($"The algorithm '{code}' is not a registered signature or key-management algorithm.");
+    private static RemoteKeyRefusedException NotRegistered(string algorithmName) =>
+        new(
+            $"The algorithm '{algorithmName}' is not a registered signature or key-management algorithm."
+        );
 
     private static async ValueTask ProveSigningAsync(
         SecretKey key,

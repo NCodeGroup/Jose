@@ -14,27 +14,27 @@ public class RsaSignatureAlgorithmTests : BaseTests
     [Fact]
     public void Name_ReturnsName()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = new RsaSignatureAlgorithm(code, default, null!);
-        Assert.Equal(code, algorithm.Name);
+        var algorithm = new RsaSignatureAlgorithm(algorithmName, default, null!);
+        Assert.Equal(algorithmName, algorithm.Name);
     }
 
     [Fact]
     public void KeyType_ReturnsRsaSecretKey()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = new RsaSignatureAlgorithm(code, default, null!);
+        var algorithm = new RsaSignatureAlgorithm(algorithmName, default, null!);
         Assert.Equal(typeof(RsaSecretKey), Assert.Single(algorithm.KeyTypes).KeyClrType);
     }
 
     [Fact]
     public void KeyBitSizes_ReturnsExpected()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = new RsaSignatureAlgorithm(code, default, null!);
+        var algorithm = new RsaSignatureAlgorithm(algorithmName, default, null!);
         var result = Assert.Single(Assert.Single(algorithm.KeyTypes).KeyBitSizes);
         Assert.Equal(2048, result.MinSize);
         Assert.Equal(16384, result.MaxSize);
@@ -44,10 +44,10 @@ public class RsaSignatureAlgorithmTests : BaseTests
     [Fact]
     public void GetTokenHashFunction_ReturnsHashOfHashAlgorithmName()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var algorithm = new RsaSignatureAlgorithm(
-            code,
+            algorithmName,
             HashAlgorithmName.SHA384,
             RSASignaturePadding.Pss
         );
@@ -76,10 +76,10 @@ public class RsaSignatureAlgorithmTests : BaseTests
     [MemberData(nameof(GetSignatureSizeBitsTestData))]
     public void GetSignatureSizeBytes_WhenGivenKeySize_ReturnsExpected(int keySizeBits)
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var expected = (keySizeBits + 7) >> 3;
-        var algorithm = new RsaSignatureAlgorithm(code, default, null!);
+        var algorithm = new RsaSignatureAlgorithm(algorithmName, default, null!);
         var result = algorithm.GetSignatureSizeBytes(keySizeBits);
         Assert.Equal(expected, result);
     }
@@ -112,13 +112,13 @@ public class RsaSignatureAlgorithmTests : BaseTests
     )
     {
         const string keyId = nameof(keyId);
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var metadata = new KeyMetadata { KeyId = keyId };
         using var key = RSA.Create(keySizeBits);
         var secretKey = SecretKeyFactory.CreateRsa(metadata, key);
 
-        var algorithm = new RsaSignatureAlgorithm(code, hashAlgorithmName, padding);
+        var algorithm = new RsaSignatureAlgorithm(algorithmName, hashAlgorithmName, padding);
 
         var dataSizeBytes = Random.Shared.Next(128, 1024);
         var signatureSizeBytes = algorithm.GetSignatureSizeBytes(keySizeBits);

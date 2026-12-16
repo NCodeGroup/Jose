@@ -13,13 +13,13 @@ namespace NCode.Jose.Algorithms.Signature;
 /// applied before signing; the context string is empty per RFC 9964.
 /// </summary>
 internal sealed class MlDsaSignatureAlgorithm(
-    string code,
+    string name,
     MLDsaAlgorithm algorithm,
     HashAlgorithmName hashAlgorithmName
 ) : SignatureAlgorithm
 {
     /// <inheritdoc />
-    public override string Name => code;
+    public override string Name => name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =

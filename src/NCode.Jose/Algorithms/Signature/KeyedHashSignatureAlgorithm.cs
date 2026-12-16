@@ -32,20 +32,20 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
     /// <summary>
     /// Initializes a new instance of the <see cref="KeyedHashSignatureAlgorithm"/> class.
     /// </summary>
-    /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+    /// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
     /// algorithm.</param>
     /// <param name="hashAlgorithmName">Contains a <see cref="HashAlgorithmName"/> value that specifies the type of hash
     /// function that is used by this digital signature algorithm.</param>
     /// <param name="keyedHashFunction">Contains a delegate for the <c>keyed hash (HMAC)</c> function to use.</param>
     public KeyedHashSignatureAlgorithm(
-        string code,
+        string name,
         HashAlgorithmName hashAlgorithmName,
         KeyedHashFunction keyedHashFunction
     )
     {
         var signatureSizeBits = hashAlgorithmName.GetHashSizeBits();
 
-        Name = code;
+        Name = name;
         HashAlgorithmName = hashAlgorithmName;
         SignatureSizeBytes = (signatureSizeBits + 7) >> 3;
         KeyedHashFunction = keyedHashFunction;

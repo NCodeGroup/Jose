@@ -20,10 +20,10 @@ partial class JoseSerializer
             );
     }
 
-    private SignatureAlgorithm GetSignatureAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm)
+    private SignatureAlgorithm GetSignatureAlgorithm(string algorithmName) =>
+        !AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for digital signatures."
+                $"The `{algorithmName}` algorithm is not supported for digital signatures."
             )
             : AssertEnabled(algorithm);
 

@@ -15,10 +15,10 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// Provides an implementation of <see cref="KeyManagementAlgorithm"/> that uses the <c>AES GCM</c> cryptographic
 /// algorithm for key management.
 /// </summary>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="kekSizeBits">Contains the legal size, in bits, of the key encryption key (KEK).</param>
-internal class AesGcmKeyManagementAlgorithm(string code, int kekSizeBits)
+internal class AesGcmKeyManagementAlgorithm(string name, int kekSizeBits)
     : CommonKeyManagementAlgorithm
 {
     private const int IvSizeBytes = 96 >> 3;
@@ -28,7 +28,7 @@ internal class AesGcmKeyManagementAlgorithm(string code, int kekSizeBits)
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <inheritdoc />
-    public override string Name { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =

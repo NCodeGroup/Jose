@@ -22,13 +22,13 @@ public class AesKeyManagementAlgorithmTests : BaseTests
     private AesKeyManagementAlgorithm CreateAlgorithm(
         int? kekSizeBits = null,
         IAesKeyWrap? aesKeyWrap = null
-    ) => new(aesKeyWrap ?? MockAesKeyWrap.Object, "code", kekSizeBits ?? 128);
+    ) => new(aesKeyWrap ?? MockAesKeyWrap.Object, "name", kekSizeBits ?? 128);
 
     [Fact]
     public void Name_ReturnsName()
     {
         var algorithm = CreateAlgorithm();
-        Assert.Equal("code", algorithm.Name);
+        Assert.Equal("name", algorithm.Name);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 internal static class EccSignatureAlgorithmFactory
 {
     public static EccSignatureAlgorithm Create(
-        string code,
+        string algorithmName,
         ECCurve curve,
         HashAlgorithmName hashAlgorithmName
     )
@@ -31,7 +31,7 @@ internal static class EccSignatureAlgorithmFactory
             ? known
             : new EccCurveSpecification
             {
-                CurveName = curve.Oid.FriendlyName ?? curve.Oid.Value ?? code,
+                CurveName = curve.Oid.FriendlyName ?? curve.Oid.Value ?? algorithmName,
                 CurveSizeBits = curveSizeBits,
                 Curve = curve,
                 Domain = EccCurveDomain.FromCurve(curve),
@@ -40,7 +40,7 @@ internal static class EccSignatureAlgorithmFactory
         return new EccSignatureAlgorithm(
             new EccSignatureAlgorithmSpecification
             {
-                Name = code,
+                Name = algorithmName,
                 Curve = specification,
                 HashAlgorithmName = hashAlgorithmName,
             }

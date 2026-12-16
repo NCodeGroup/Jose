@@ -9,14 +9,14 @@ namespace NCode.Jose.Algorithms.AuthenticatedEncryption;
 /// Provides an implementation of <see cref="AuthenticatedEncryptionAlgorithm"/> that uses the <c>AES GCM</c>
 /// cryptographic algorithm for authenticated encryption (AEAD).
 /// </summary>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="cekSizeBits">Contains the legal size, in bits, of the content encryption key (CEK).</param>
-internal class AesGcmAuthenticatedEncryptionAlgorithm(string code, int cekSizeBits)
+internal class AesGcmAuthenticatedEncryptionAlgorithm(string name, int cekSizeBits)
     : CommonAuthenticatedEncryptionAlgorithm
 {
     /// <inheritdoc />
-    public override string Name { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override int ContentKeySizeBytes { get; } = (cekSizeBits + 7) >> 3;

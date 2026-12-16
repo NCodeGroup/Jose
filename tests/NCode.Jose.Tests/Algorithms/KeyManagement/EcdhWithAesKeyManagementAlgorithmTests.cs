@@ -52,7 +52,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
             ProjectionCatalog,
             [new EccEcdhKeyAgreement()],
             aesKeyWrap ?? MockAesKeyWrap.Object,
-            "code",
+            "name",
             kekSizeBits ?? Random.Shared.Next()
         );
 

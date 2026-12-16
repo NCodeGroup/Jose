@@ -13,12 +13,12 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// <c>RSA-OAEP</c>, <c>RSA-OAEP-256</c>, <c>RSA-OAEP-384</c> and <c>RSA-OAEP-512</c>, with a local key, or through the
 /// key management service that holds a remote key.
 /// </summary>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="hashAlgorithmName">The hash function that <c>OAEP</c> and its <c>MGF1</c> mask generation function
 /// use.</param>
 // See ADR-1575.
-internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hashAlgorithmName)
+internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hashAlgorithmName)
     : CommonKeyManagementAlgorithm
 {
     private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
@@ -28,7 +28,7 @@ internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hash
     [new(typeof(RsaSecretKey), StaticKeyBitSizes)];
 
     /// <inheritdoc />
-    public override string Name { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => StaticKeyTypes;

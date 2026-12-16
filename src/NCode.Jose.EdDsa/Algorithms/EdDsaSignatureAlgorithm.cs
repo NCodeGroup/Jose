@@ -18,15 +18,15 @@ namespace NCode.Jose.EdDsa.Algorithms;
 /// <c>Ed448</c>, each of which accepts only keys on its own curve. An <c>OKP</c> key on a key-agreement curve (X25519,
 /// X448) is never accepted, even though its key size matches an Ed25519 key's.
 /// </summary>
-/// <param name="code">The <c>JOSE</c> algorithm name.</param>
+/// <param name="name">The <c>JOSE</c> algorithm name.</param>
 /// <param name="curve">The curve the algorithm is fixed to, or <see langword="null"/> to accept either curve.</param>
-internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curve)
+internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curve)
     : SignatureAlgorithm
 {
     private EdwardsOkpCurve? Curve { get; } = curve;
 
     /// <inheritdoc />
-    public override string Name { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =

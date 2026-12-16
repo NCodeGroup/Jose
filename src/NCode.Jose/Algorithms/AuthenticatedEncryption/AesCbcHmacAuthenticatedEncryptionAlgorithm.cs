@@ -36,19 +36,19 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     /// <summary>
     /// Initializes a new instance of the <see cref="AesCbcHmacAuthenticatedEncryptionAlgorithm"/> class.
     /// </summary>
-    /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+    /// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
     /// algorithm.</param>
     /// <param name="keyedHashFunction">Contains a delegate for the <c>keyed hash (HMAC)</c> function to use.</param>
     /// <param name="cekSizeBits">Contains the legal size, in bits, of the content encryption key (CEK).</param>
     public AesCbcHmacAuthenticatedEncryptionAlgorithm(
-        string code,
+        string name,
         KeyedHashFunction keyedHashFunction,
         int cekSizeBits
     )
     {
         var cekSizeBytes = (cekSizeBits + 7) >> 3;
 
-        Name = code;
+        Name = name;
         KeyedHashFunction = keyedHashFunction;
         ContentKeySizeBytes = cekSizeBytes;
         ComponentSizeBytes = cekSizeBytes >> 1; // half of the key size

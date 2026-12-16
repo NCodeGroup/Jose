@@ -14,10 +14,13 @@ public class EdDsaSignatureAlgorithmTests
 {
     #region Helpers
 
-    private static EdDsaSignatureAlgorithm CreateFixedAlgorithm(string code, string curveName)
+    private static EdDsaSignatureAlgorithm CreateFixedAlgorithm(
+        string algorithmName,
+        string curveName
+    )
     {
         Assert.True(OkpCurves.TryGetByName(curveName, out EdwardsOkpCurve? curve));
-        return new(code, curve);
+        return new(algorithmName, curve);
     }
 
     private sealed class StubOkpSecretKey(string curve, int keySizeBits)
@@ -42,9 +45,9 @@ public class EdDsaSignatureAlgorithmTests
     [Theory]
     [InlineData(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519Name)]
     [InlineData(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448Name)]
-    public void KeyTypes_WhenFullySpecified_NamesTheCurve(string code, string curveName)
+    public void KeyTypes_WhenFullySpecified_NamesTheCurve(string algorithmName, string curveName)
     {
-        var algorithm = CreateFixedAlgorithm(code, curveName);
+        var algorithm = CreateFixedAlgorithm(algorithmName, curveName);
 
         Assert.Equal(curveName, Assert.Single(Assert.Single(algorithm.KeyTypes).Curves).Name);
     }
@@ -73,12 +76,12 @@ public class EdDsaSignatureAlgorithmTests
     [InlineData(AlgorithmNames.DigitalSignature.Ed25519, OkpCurves.Ed25519Name, 256)]
     [InlineData(AlgorithmNames.DigitalSignature.Ed448, OkpCurves.Ed448Name, 456)]
     public void IsKeyCompatible_WhenSizeAndCurveMatch_ReturnsTrue(
-        string code,
+        string algorithmName,
         string curveName,
         int keySizeBits
     )
     {
-        var algorithm = CreateFixedAlgorithm(code, curveName);
+        var algorithm = CreateFixedAlgorithm(algorithmName, curveName);
         var secretKey = new StubOkpSecretKey(curveName, keySizeBits);
 
         Assert.True(algorithm.IsKeyCompatible(secretKey));
@@ -98,13 +101,13 @@ public class EdDsaSignatureAlgorithmTests
         456
     )]
     public void IsKeyCompatible_WhenSizeMatchesAndCurveDiffers_ReturnsFalse(
-        string code,
+        string algorithmName,
         string algorithmCurveName,
         string keyCurveName,
         int keySizeBits
     )
     {
-        var algorithm = CreateFixedAlgorithm(code, algorithmCurveName);
+        var algorithm = CreateFixedAlgorithm(algorithmName, algorithmCurveName);
         var secretKey = new StubOkpSecretKey(keyCurveName, keySizeBits);
 
         Assert.False(algorithm.IsKeyCompatible(secretKey));
@@ -128,15 +131,15 @@ public class EdDsaSignatureAlgorithmTests
         456
     )]
     public void IsKeyCompatible_WhenKeyAgreementCurve_ReturnsFalse(
-        string code,
+        string algorithmName,
         string? algorithmCurveName,
         string keyCurveName,
         int keySizeBits
     )
     {
         var algorithm = algorithmCurveName is null
-            ? new EdDsaSignatureAlgorithm(code, curve: null)
-            : CreateFixedAlgorithm(code, algorithmCurveName);
+            ? new EdDsaSignatureAlgorithm(algorithmName, curve: null)
+            : CreateFixedAlgorithm(algorithmName, algorithmCurveName);
         var secretKey = new StubOkpSecretKey(keyCurveName, keySizeBits);
 
         Assert.True(algorithm.TryGetKeyType(secretKey.GetType(), out var keyType));
@@ -181,13 +184,13 @@ public class EdDsaSignatureAlgorithmTests
         456
     )]
     public void TrySign_WhenSizeMatchesAndCurveDiffers_Throws(
-        string code,
+        string algorithmName,
         string algorithmCurveName,
         string keyCurveName,
         int keySizeBits
     )
     {
-        var algorithm = CreateFixedAlgorithm(code, algorithmCurveName);
+        var algorithm = CreateFixedAlgorithm(algorithmName, algorithmCurveName);
         var secretKey = new StubOkpSecretKey(keyCurveName, keySizeBits);
         var signature = new byte[algorithm.GetSignatureSizeBytes(keySizeBits)];
 
@@ -196,7 +199,7 @@ public class EdDsaSignatureAlgorithmTests
         );
 
         Assert.Equal(
-            $"The OKP curve '{keyCurveName}' is not supported by the '{code}' algorithm.",
+            $"The OKP curve '{keyCurveName}' is not supported by the '{algorithmName}' algorithm.",
             exception.Message
         );
     }
@@ -219,13 +222,13 @@ public class EdDsaSignatureAlgorithmTests
         456
     )]
     public void Verify_WhenSizeMatchesAndCurveDiffers_Throws(
-        string code,
+        string algorithmName,
         string algorithmCurveName,
         string keyCurveName,
         int keySizeBits
     )
     {
-        var algorithm = CreateFixedAlgorithm(code, algorithmCurveName);
+        var algorithm = CreateFixedAlgorithm(algorithmName, algorithmCurveName);
         var secretKey = new StubOkpSecretKey(keyCurveName, keySizeBits);
         var signature = new byte[algorithm.GetSignatureSizeBytes(keySizeBits)];
 
@@ -234,7 +237,7 @@ public class EdDsaSignatureAlgorithmTests
         );
 
         Assert.Equal(
-            $"The OKP curve '{keyCurveName}' is not supported by the '{code}' algorithm.",
+            $"The OKP curve '{keyCurveName}' is not supported by the '{algorithmName}' algorithm.",
             exception.Message
         );
     }

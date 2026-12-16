@@ -173,9 +173,11 @@ internal partial class JoseSerializer(
     private TAlgorithm AssertEnabled<TAlgorithm>(TAlgorithm algorithm)
         where TAlgorithm : Algorithm
     {
-        var code = algorithm.Name;
-        if (JoseSerializerOptions.DisabledAlgorithms.Contains(code))
-            throw new JoseInvalidAlgorithmException($"The algorithm '{code}' is disabled.");
+        var algorithmName = algorithm.Name;
+        if (JoseSerializerOptions.DisabledAlgorithms.Contains(algorithmName))
+            throw new JoseInvalidAlgorithmException(
+                $"The algorithm '{algorithmName}' is disabled."
+            );
 
         return algorithm;
     }

@@ -17,24 +17,29 @@ namespace NCode.Jose;
 
 partial class JoseSerializer
 {
-    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm)
+    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string algorithmName) =>
+        !AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for key management."
+                $"The `{algorithmName}` algorithm is not supported for key management."
             )
             : AssertEnabled(algorithm);
 
-    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
+    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(
+        string algorithmName
+    ) =>
+        !AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(
+            algorithmName,
+            out var algorithm
+        )
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for AEAD encryption."
+                $"The `{algorithmName}` algorithm is not supported for AEAD encryption."
             )
             : AssertEnabled(algorithm);
 
-    private CompressionAlgorithm GetCompressionAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetCompressionAlgorithm(code, out var algorithm)
+    private CompressionAlgorithm GetCompressionAlgorithm(string algorithmName) =>
+        !AlgorithmCollection.TryGetCompressionAlgorithm(algorithmName, out var algorithm)
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for compression."
+                $"The `{algorithmName}` algorithm is not supported for compression."
             )
             : AssertEnabled(algorithm);
 

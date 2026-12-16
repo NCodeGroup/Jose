@@ -393,7 +393,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// <c>epk</c>.</param>
     /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
     /// it.</param>
-    /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+    /// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
     /// algorithm.</param>
     /// <param name="isDirectAgreement"><c>true</c> if the algorithm is to use direct key agreement mode; otherwise,
     /// <c>false</c> if the algorithm is to use key agreement with key wrapping mode.</param>
@@ -401,14 +401,14 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         ISecretKeyTypeCatalog secretKeyTypeCatalog,
         IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
         IEnumerable<IEcdhKeyAgreement> keyAgreements,
-        string code,
+        string name,
         bool isDirectAgreement
     )
     {
         SecretKeyTypeCatalog = secretKeyTypeCatalog;
         JsonWebKeyProjectionCatalog = jsonWebKeyProjectionCatalog;
         KeyAgreements = [.. keyAgreements];
-        Name = code;
+        Name = name;
         IsDirectAgreement = isDirectAgreement;
         AlgorithmField = isDirectAgreement ? JoseClaimNames.Header.Enc : JoseClaimNames.Header.Alg;
         KeyTypes = MergeKeyTypes(KeyAgreements);

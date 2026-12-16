@@ -11,7 +11,7 @@ namespace NCode.Jose.Algorithms;
 /// </summary>
 internal class DefaultAlgorithmCollection(IEnumerable<Algorithm> items) : IAlgorithmCollection
 {
-    private Dictionary<(AlgorithmType type, string code), Algorithm> AlgorithmLookup { get; } =
+    private Dictionary<(AlgorithmType type, string name), Algorithm> AlgorithmLookup { get; } =
         items.ToDictionary(algorithm => (algorithm.Type, algorithm.Name));
 
     /// <inheritdoc />

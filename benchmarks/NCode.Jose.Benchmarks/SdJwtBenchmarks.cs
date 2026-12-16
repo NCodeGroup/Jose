@@ -79,8 +79,6 @@ public class SdJwtBenchmarks
         using var holderEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var holderKey = keyFactory.CreateEcc(new KeyMetadata { KeyId = "holder" }, holderEcdsa);
         var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        if (!projections.TryGet(holderKey.KeyType, out var projection))
-            throw new InvalidOperationException($"No JSON Web Key form for {holderKey.KeyType}.");
 
         IssuanceParameters = new SdJwtIssuanceParameters
         {
@@ -96,10 +94,7 @@ public class SdJwtBenchmarks
                 """
             ),
             DisclosablePaths = ["/" + GivenName, "/" + FamilyName, "/" + Birthdate],
-            HolderKey = projection.ExportPublicKey(holderKey)
-                ?? throw new InvalidOperationException(
-                    "The holder key has no public JSON Web Key."
-                ),
+            HolderKey = PublicJsonWebKeys.Export(projections, holderKey),
         };
         HolderCredentials = new JoseSigningCredentials(holderKey, es256);
         VerificationParameters = new SdJwtVerificationParameters

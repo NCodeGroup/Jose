@@ -31,7 +31,7 @@ public class JwkSetBenchmarks
 
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var keyTypes = provider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         using var rsa = RSA.Create(BenchmarkInputs.RsaKeySizeBits);
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         SecretKey[] keys =
@@ -46,13 +46,8 @@ public class JwkSetBenchmarks
             ),
             OkpKeys.GenerateEd25519(keyTypes, new KeyMetadata { KeyId = BenchmarkInputs.OkpKeyId }),
         ];
-        KeySet = $$"""{"keys":[{{string.Join(",", keys.Select(Export))}}]}""";
+        KeySet = PublicJsonWebKeys.ExportKeySet(projections, keys);
     }
-
-    /// <summary>
-    /// Gets the catalog that exports a key as a JSON Web Key.
-    /// </summary>
-    private IJsonWebKeyProjectionCatalog Projections { get; }
 
     /// <summary>
     /// Gets the JWK Set that <see cref="Parse"/> parses.
@@ -65,18 +60,4 @@ public class JwkSetBenchmarks
     /// <returns>The parsed JWK Set.</returns>
     [Benchmark]
     public JsonWebKeySet Parse() => JsonWebKeySet.Parse(KeySet);
-
-    /// <summary>
-    /// Exports the public part of a key as the JSON of a JSON Web Key.
-    /// </summary>
-    /// <param name="key">The key to export.</param>
-    /// <returns>The JSON of the public JSON Web Key.</returns>
-    private string Export(SecretKey key)
-    {
-        if (!Projections.TryGet(key.KeyType, out var projection))
-            throw new InvalidOperationException($"No JSON Web Key form for {key.KeyType}.");
-        var publicKey = projection.ExportPublicKey(key)
-            ?? throw new InvalidOperationException($"{key.KeyType} has no public JSON Web Key.");
-        return publicKey.ToJsonString();
-    }
 }

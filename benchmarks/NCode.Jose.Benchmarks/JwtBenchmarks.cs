@@ -94,11 +94,7 @@ public class JwtBenchmarks
         var signingKey = keyFactory.CreateEcc(metadata, ecdsa);
         var verificationKey = keyFactory.CreateEccPublicKey(metadata, ecdsa);
         var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        if (!projections.TryGet(signingKey.KeyType, out var projection))
-            throw new InvalidOperationException($"No JSON Web Key form for {signingKey.KeyType}.");
-        var publicKey = projection.ExportPublicKey(signingKey)
-            ?? throw new InvalidOperationException("The key has no public JSON Web Key.");
-        Handler.KeySet = $$"""{"keys":[{{publicKey.ToJsonString()}}]}""";
+        Handler.KeySet = PublicJsonWebKeys.ExportKeySet(projections, [signingKey]);
 
         var now = provider.GetRequiredService<TimeProvider>().GetUtcNow();
         IssuanceParameters = new JwtIssuanceParameters

@@ -58,7 +58,9 @@ record, and the old record's status and index row say so. When the new record ch
 old one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)".
 The old record's text is not edited beyond its status line.
 
-A record that only a plan's branch holds, not yet on the default branch, is edited in place, its title included, and its index row follows; the rule above, that an accepted record's decision is never rewritten, applies once the record reaches the default branch.
+A record that only a plan's branch holds, not yet on the default branch, is edited in place, its title included, and
+its index row follows; the rule above, that an accepted record's decision is never rewritten, applies once the
+record reaches the default branch.
 
 ## What a Record Is
 
@@ -80,7 +82,8 @@ deviation.
 - Name a pinned tool, package, action or template version by the file that pins it, such as a workflow or
   `.copier-answers.yml`, never by its version number, so a routine pin bump leaves the record true.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
-- An issue a record's References link says what the issue is or asked for, such as `(this decision)` or a few words naming it, never a workflow note such as `(the plan whose follow-up this is)`.
+- An issue a record's References link says what the issue is or asked for, such as `(this decision)` or a few words
+  naming it, never a workflow note such as `(the plan whose follow-up this is)`.
 
 ## The Template's Decisions
 

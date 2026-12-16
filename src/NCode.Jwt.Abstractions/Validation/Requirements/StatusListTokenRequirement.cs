@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jwt.Validation;
@@ -14,4 +15,5 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 // See ADR-1650 and ADR-1651 decision 3.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed record StatusListTokenRequirement : IJwtValidationRequirement;

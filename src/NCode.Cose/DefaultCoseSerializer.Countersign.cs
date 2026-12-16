@@ -29,7 +29,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignAbbreviatedMessageAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -85,7 +85,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignMessageAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -121,7 +121,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignStandaloneMessageAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -155,7 +155,7 @@ internal partial class DefaultCoseSerializer
     )> CreateFullCountersignatureAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -260,7 +260,7 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Reads a message and finds the layer that the countersigning options name.
+    /// Reads a message and finds the layer that the countersigning parameters name.
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="options">The layer to counter, and the type to assume when the message carries no tag.</param>
@@ -270,7 +270,7 @@ internal partial class DefaultCoseSerializer
     /// <exception cref="CoseException">The message is malformed.</exception>
     private (ParsedCoseMessage Parsed, IReadOnlyList<ParsedCoseLayer> Chain) ReadCountersignTarget(
         ReadOnlyMemory<byte> message,
-        CoseCountersigningOptions options
+        CoseCountersigningParameters options
     )
     {
         var parsed = ReadBelowCountersignatureLimit(message, options.UntaggedMessageType);

@@ -12,7 +12,7 @@ public sealed class CoseCertificateChainTests : IDisposable
 {
     private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
 
-    private static CoseEncodingOptions ChainOptions { get; } =
+    private static CoseEncodingParameters ChainOptions { get; } =
         new() { CertificateHeaders = CoseCertificateHeaders.ProtectedChain };
 
     private CoseTestCertificates Certificates { get; } = new();
@@ -30,7 +30,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         return await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.Es256),
-            new CoseEncodingOptions { CertificateHeaders = certificateHeaders },
+            new CoseEncodingParameters { CertificateHeaders = certificateHeaders },
             cancellationToken
         );
     }
@@ -72,7 +72,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         return await host.Serializer.EncodeSignAsync(
             Content,
             [signer],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
     }
@@ -154,7 +154,10 @@ public sealed class CoseCertificateChainTests : IDisposable
         var message = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.Es256),
-            new CoseEncodingOptions { CertificateHeaders = CoseCertificateHeaders.ProtectedChain },
+            new CoseEncodingParameters
+            {
+                CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+            },
             CancellationToken.None
         );
 
@@ -179,7 +182,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
-                new CoseEncodingOptions
+                new CoseEncodingParameters
                 {
                     CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
                 },
@@ -196,7 +199,7 @@ public sealed class CoseCertificateChainTests : IDisposable
     {
         await using var host = new CoseTestHost();
         var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
@@ -226,7 +229,10 @@ public sealed class CoseCertificateChainTests : IDisposable
     {
         await using var host = new CoseTestHost();
         var key = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
-        var options = new CoseEncodingOptions { CertificateHeaders = (CoseCertificateHeaders)99 };
+        var options = new CoseEncodingParameters
+        {
+            CertificateHeaders = (CoseCertificateHeaders)99,
+        };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await host.Serializer.EncodeSign1Async(
@@ -258,7 +264,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         var message = await host.Serializer.EncodeSignAsync(
             Content,
             [signer],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -283,7 +289,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [signer],
-                new CoseEncodingOptions
+                new CoseEncodingParameters
                 {
                     CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
                 },
@@ -576,7 +582,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         var message = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -650,7 +656,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         var message = await host.Serializer.EncodeSignAsync(
             Content,
             [untrustedSigner, trustedSigner],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -683,7 +689,7 @@ public sealed class CoseCertificateChainTests : IDisposable
         var message = await host.Serializer.EncodeSignAsync(
             Content,
             [untrustedSigner, plainSigner],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 

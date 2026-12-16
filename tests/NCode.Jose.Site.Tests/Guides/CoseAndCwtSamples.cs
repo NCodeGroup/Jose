@@ -64,7 +64,7 @@ public class CoseAndCwtSamples
         var message = await serializer.EncodeSign1Async(
             content,
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
 
@@ -135,7 +135,7 @@ public class CoseAndCwtSamples
         var message = await serializer.EncodeSign1Async(
             "Hello"u8.ToArray(),
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions
+            new CoseEncodingParameters
             {
                 CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
             },
@@ -182,7 +182,7 @@ public class CoseAndCwtSamples
         var message = serializer.EncodeMac0(
             content,
             new CoseCredentials(macKey, CoseAlgorithms.HmacSha256),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var verified = serializer.Verify(
@@ -213,7 +213,7 @@ public class CoseAndCwtSamples
         var message = await serializer.EncodeSign1Async(
             "Hello"u8.ToArray(),
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
 
@@ -232,7 +232,7 @@ public class CoseAndCwtSamples
         var countersigned = await serializer.CountersignAsync(
             message,
             new CoseSigner(new CoseCredentials(notaryKey, CoseAlgorithms.Es256)),
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             cancellationToken
         );
 
@@ -265,7 +265,7 @@ public class CoseAndCwtSamples
         var message = await serializer.EncodeSign1Async(
             "Hello"u8.ToArray(),
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
 
@@ -284,7 +284,7 @@ public class CoseAndCwtSamples
         var countersignature = await serializer.CountersignStandaloneAsync(
             message,
             new CoseSigner(new CoseCredentials(notaryKey, CoseAlgorithms.Es256)),
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             cancellationToken
         );
 

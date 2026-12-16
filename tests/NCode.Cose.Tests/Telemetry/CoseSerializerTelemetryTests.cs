@@ -87,7 +87,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         return await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
     }
@@ -171,7 +171,7 @@ public class CoseSerializerTelemetryTests : IDisposable
                 CreateSymmetricKey(host, CoseTestKeys.AesKey),
                 CoseAlgorithms.A128Gcm
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
     /// <summary>
@@ -212,7 +212,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             .Serializer.EncodeSign1Async(
                 Content,
                 null!,
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
             .AsTask();
@@ -231,7 +231,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             .Serializer.EncodeSign1Async(
                 Content,
                 null!,
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
             .AsTask();
@@ -297,7 +297,7 @@ public class CoseSerializerTelemetryTests : IDisposable
                 .Serializer.EncodeSign1Async(
                     Content,
                     new CoseCredentials(key, CoseAlgorithms.Es256),
-                    new CoseEncodingOptions(),
+                    new CoseEncodingParameters(),
                     canceled.Token
                 )
                 .AsTask()
@@ -333,7 +333,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         await host.Serializer.EncodeSignAsync(
             Content,
             [signer],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -354,7 +354,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             .Serializer.EncodeSignAsync(
                 Content,
                 [],
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
             .AsTask();
@@ -384,7 +384,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         host.Serializer.EncodeMac0(
             Content,
             new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.NotNull(callersActivity);
@@ -398,7 +398,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
 
         Assert.Throws<ArgumentNullException>(() =>
-            host.Serializer.EncodeMac0(Content, null!, new CoseEncodingOptions())
+            host.Serializer.EncodeMac0(Content, null!, new CoseEncodingParameters())
         );
     }
 
@@ -413,7 +413,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         host.Serializer.EncodeMac0(
             Content,
             new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
@@ -438,7 +438,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -465,7 +465,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         host.Serializer.EncodeMac(
             Content,
             new CoseRecipients(CoseAlgorithms.HmacSha256, [recipient]),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
@@ -504,7 +504,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
 
         Assert.Throws<ArgumentNullException>(() =>
-            host.Serializer.EncodeEncrypt0(Content, null!, new CoseEncodingOptions())
+            host.Serializer.EncodeEncrypt0(Content, null!, new CoseEncodingParameters())
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
@@ -533,7 +533,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         host.Serializer.EncodeEncrypt(
             Content,
             new CoseRecipients(CoseAlgorithms.A128Gcm, [recipient]),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
@@ -622,7 +622,10 @@ public class CoseSerializerTelemetryTests : IDisposable
         var message = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.Es256),
-            new CoseEncodingOptions { CertificateHeaders = CoseCertificateHeaders.ProtectedChain },
+            new CoseEncodingParameters
+            {
+                CertificateHeaders = CoseCertificateHeaders.ProtectedChain,
+            },
             CancellationToken.None
         );
         var policy = certificates.CreatePolicy();
@@ -752,7 +755,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         await host.Serializer.CountersignAsync(
             CoseTestKeys.Hex(CoseVectors.V7Mac0),
             countersigner,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -780,7 +783,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         await host.Serializer.CountersignAsync(
             CoseTestKeys.Hex(CoseVectors.V7Mac0),
             countersigner,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -801,7 +804,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             CoseTestKeys.EcP256D
         );
         var countersigner = new CoseSigner(new CoseCredentials(key, CoseAlgorithms.Es256));
-        var options = new CoseCountersigningOptions
+        var options = new CoseCountersigningParameters
         {
             Target = CoseCountersignatureTarget.Signature(0),
         };
@@ -840,7 +843,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         await host.Serializer.CountersignAsync(
             CoseTestKeys.Hex(CoseVectors.V7Mac0),
             countersigner,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -858,7 +861,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             .Serializer.CountersignAsync(
                 CoseTestKeys.Hex(CoseVectors.V7Mac0),
                 null!,
-                new CoseCountersigningOptions(),
+                new CoseCountersigningParameters(),
                 CancellationToken.None
             )
             .AsTask();
@@ -876,7 +879,7 @@ public class CoseSerializerTelemetryTests : IDisposable
             .Serializer.CountersignAbbreviatedAsync(
                 CoseTestKeys.Hex(CoseVectors.V7Mac0),
                 null!,
-                new CoseCountersigningOptions(),
+                new CoseCountersigningParameters(),
                 CancellationToken.None
             )
             .AsTask();
@@ -900,7 +903,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         await host.Serializer.CountersignAbbreviatedAsync(
             CoseTestKeys.Hex(CoseVectors.V7Mac0),
             new CoseCredentials(key, CoseAlgorithms.Es256),
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -1044,7 +1047,7 @@ public class CoseSerializerTelemetryTests : IDisposable
         await host.Serializer.CountersignStandaloneAsync(
             CoseTestKeys.Hex(CoseVectors.V7Mac0),
             countersigner,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 

@@ -3288,13 +3288,13 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
-      "id": "ncode-cose-cosecountersigningoptions",
+      "id": "ncode-cose-cosecountersigningparameters",
       "group": "ncode-cose-abstractions",
-      "type": "CoseCountersigningOptions",
+      "type": "CoseCountersigningParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Cose;",
-        "public sealed class CoseCountersigningOptions"
+        "public sealed class CoseCountersigningParameters"
       ],
       "summary": "Describes where a countersignature goes and what it covers besides the message.",
       "page": "/guides/cose-and-cwt/",
@@ -3327,13 +3327,13 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
-      "id": "ncode-cose-coseencodingoptions",
+      "id": "ncode-cose-coseencodingparameters",
       "group": "ncode-cose-abstractions",
-      "type": "CoseEncodingOptions",
+      "type": "CoseEncodingParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Cose;",
-        "public sealed class CoseEncodingOptions"
+        "public sealed class CoseEncodingParameters"
       ],
       "summary": "Describes how a COSE message is encoded: the header parameters of its body, the external data it is bound to, and whether its content is detached or its tag omitted. Each header bucket is copied when it is set and refuses `null`, so a change the caller makes to its own dictionary afterwards changes nothing the serializer checks or writes.",
       "page": "/guides/cose-and-cwt/",

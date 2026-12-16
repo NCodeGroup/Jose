@@ -15,7 +15,7 @@ namespace NCode.Cose;
 /// </summary>
 // See ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
-public sealed class CoseEncodingOptions
+public sealed class CoseEncodingParameters
 {
     /// <summary>
     /// Gets the extra parameters of the protected header bucket of the message body. The library owns <c>alg</c>,

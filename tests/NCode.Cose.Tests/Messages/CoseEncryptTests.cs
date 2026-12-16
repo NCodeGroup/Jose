@@ -48,7 +48,7 @@ public class CoseEncryptTests
                     new CoseRecipient(new CoseCredentials(rsa, CoseAlgorithms.RsaesOaepSha256)),
                 ]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
         return (encoded, rsa);
     }
@@ -92,7 +92,7 @@ public class CoseEncryptTests
                     CoseAlgorithms.A128Gcm,
                     [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
                 ),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -113,7 +113,7 @@ public class CoseEncryptTests
                 CoseAlgorithms.A128Gcm,
                 [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -144,7 +144,7 @@ public class CoseEncryptTests
                 CoseAlgorithms.A128Gcm,
                 [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.A128Kw))]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -170,7 +170,7 @@ public class CoseEncryptTests
                 CoseAlgorithms.A128Gcm,
                 [new CoseRecipient(new CoseCredentials(rsa, CoseAlgorithms.RsaesOaepSha256))]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var decrypted = host.Serializer.Decrypt(
@@ -202,11 +202,11 @@ public class CoseEncryptTests
             CoseAlgorithms.A128Gcm,
             [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
         );
-        var full = host.Serializer.EncodeEncrypt(Content, recipients, new CoseEncodingOptions());
+        var full = host.Serializer.EncodeEncrypt(Content, recipients, new CoseEncodingParameters());
         var detached = host.Serializer.EncodeEncrypt(
             Content,
             recipients,
-            new CoseEncodingOptions { DetachContent = true }
+            new CoseEncodingParameters { DetachContent = true }
         );
 
         Assert.True(host.Serializer.Inspect(detached, null).IsContentDetached);
@@ -245,7 +245,7 @@ public class CoseEncryptTests
                     CoseAlgorithms.HmacSha256,
                     [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.Direct))]
                 ),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -269,7 +269,7 @@ public class CoseEncryptTests
             host.Serializer.EncodeEncrypt(
                 Content,
                 new CoseRecipients(CoseAlgorithms.A128Gcm, [recipient]),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -281,7 +281,7 @@ public class CoseEncryptTests
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "k");
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -322,7 +322,7 @@ public class CoseEncryptTests
                     new CoseRecipient(new CoseCredentials(rsa, CoseAlgorithms.RsaesOaepSha256)),
                 ]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var decrypted = host.Serializer.Decrypt(
@@ -428,7 +428,7 @@ public class CoseEncryptTests
                 CoseAlgorithms.A128Gcm,
                 [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.A128Kw))]
             ),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(

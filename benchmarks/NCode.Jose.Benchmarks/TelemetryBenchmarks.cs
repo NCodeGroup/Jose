@@ -150,7 +150,7 @@ public class TelemetryBenchmarks
     /// <summary>
     /// Gets the options that the <c>COSE_Mac0</c> authentication uses.
     /// </summary>
-    private CoseEncodingOptions EncodingOptions { get; } = new();
+    private CoseEncodingParameters EncodingOptions { get; } = new();
 
     /// <summary>
     /// Gets or sets the <c>COSE_Mac0</c> message that <see cref="VerifyCoseMac0"/> verifies.

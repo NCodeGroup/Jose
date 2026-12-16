@@ -222,7 +222,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host, "h'a1b2c3d4'"), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -256,7 +256,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -280,7 +280,7 @@ public class CoseSign1Tests
     public async Task Verify_CriticalHeaderNotUnderstood_Throws()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -322,7 +322,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
         var encryptionOnly = CoseTestKeys.CreateEcP256(
@@ -366,7 +366,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
         var unidentified = EcPublic(host, keyId: null);
@@ -387,7 +387,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
         var recentlyExpired = CoseTestKeys.CreateEcP256(
@@ -448,7 +448,7 @@ public class CoseSign1Tests
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -483,7 +483,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.Ed25519),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -502,7 +502,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -526,7 +526,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.Ps256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -557,7 +557,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(key, CoseAlgorithms.MlDsa44),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -575,7 +575,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions { DetachContent = true },
+            new CoseEncodingParameters { DetachContent = true },
             CancellationToken.None
         );
         var key = EcPublic(host);
@@ -608,7 +608,7 @@ public class CoseSign1Tests
         var encoded = await host.Serializer.EncodeSign1Async(
             Content,
             new CoseCredentials(EcPrivate(host), CoseAlgorithms.Es256),
-            new CoseEncodingOptions { OmitTag = true },
+            new CoseEncodingParameters { OmitTag = true },
             CancellationToken.None
         );
 
@@ -626,7 +626,7 @@ public class CoseSign1Tests
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
         );
@@ -644,7 +644,7 @@ public class CoseSign1Tests
             await host.Serializer.EncodeSign1Async(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
         );
@@ -656,7 +656,7 @@ public class CoseSign1Tests
     public async Task EncodeSign1_CallerAlgorithmHeader_Throws()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -680,7 +680,7 @@ public class CoseSign1Tests
     public async Task EncodeSign1_IndefiniteLengthHeaderValue_ThrowsNamingOptions()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             UnprotectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {

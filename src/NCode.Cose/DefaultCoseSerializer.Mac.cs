@@ -26,7 +26,7 @@ internal partial class DefaultCoseSerializer
     private byte[] EncodeMac0Message(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         ArgumentNullException.ThrowIfNull(credentials);
@@ -82,7 +82,7 @@ internal partial class DefaultCoseSerializer
     private byte[] EncodeMacMessage(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         ArgumentNullException.ThrowIfNull(recipients);

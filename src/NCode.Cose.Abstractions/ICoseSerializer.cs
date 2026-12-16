@@ -28,7 +28,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="credentials">The signing key and its signature algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded message.</returns>
     /// <exception cref="ArgumentException">The algorithm is not a registered signature algorithm, the key does not suit
@@ -36,7 +36,7 @@ public interface ICoseSerializer
     ValueTask<byte[]> EncodeSign1Async(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     );
 
@@ -45,7 +45,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="signers">The signers; at least one.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded message.</returns>
     /// <exception cref="ArgumentException">There is no signer or too many, an algorithm is not a registered signature
@@ -54,7 +54,7 @@ public interface ICoseSerializer
     ValueTask<byte[]> EncodeSignAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingOptions options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     );
 
@@ -74,14 +74,14 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="credentials">The symmetric key and its message authentication code algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     /// <exception cref="ArgumentException">The algorithm is not a registered message authentication code algorithm, the
     /// key does not suit it, or a header parameter is owned by the library or invalid.</exception>
     byte[] EncodeMac0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     );
 
     /// <summary>
@@ -89,7 +89,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="recipients">The message authentication code algorithm and the recipients.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     /// <exception cref="ArgumentException">An algorithm is not registered for its use, a key does not suit its
     /// algorithm, a direct recipient is not alone, or a header parameter is owned by the library or
@@ -97,7 +97,7 @@ public interface ICoseSerializer
     byte[] EncodeMac(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     );
 
     /// <summary>
@@ -105,14 +105,14 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="content">The plaintext.</param>
     /// <param name="credentials">The symmetric key and its content encryption algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     /// <exception cref="ArgumentException">The algorithm is not a registered content encryption algorithm, the key is
     /// not exactly the size the algorithm needs, or a header parameter is owned by the library or invalid.</exception>
     byte[] EncodeEncrypt0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     );
 
     /// <summary>
@@ -120,7 +120,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="content">The plaintext.</param>
     /// <param name="recipients">The content encryption algorithm and the recipients.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     /// <exception cref="ArgumentException">An algorithm is not registered for its use, a key does not suit its
     /// algorithm, a direct recipient is not alone, or a header parameter is owned by the library or
@@ -128,7 +128,7 @@ public interface ICoseSerializer
     byte[] EncodeEncrypt(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     );
 
     /// <summary>
@@ -166,7 +166,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded message with the countersignature added.</returns>
     /// <exception cref="ArgumentException">The algorithm is not a registered signature algorithm, the key does not suit
@@ -178,7 +178,7 @@ public interface ICoseSerializer
     ValueTask<byte[]> CountersignAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     );
 
@@ -189,7 +189,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="credentials">The countersigner's key and its signature algorithm.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded message with the countersignature added.</returns>
     /// <exception cref="ArgumentException">The algorithm is not a registered signature algorithm, the key does not suit
@@ -201,7 +201,7 @@ public interface ICoseSerializer
     ValueTask<byte[]> CountersignAbbreviatedAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     );
 
@@ -212,7 +212,7 @@ public interface ICoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded standalone countersignature.</returns>
     /// <exception cref="ArgumentException">The algorithm is not a registered signature algorithm, the key does not suit
@@ -224,7 +224,7 @@ public interface ICoseSerializer
     ValueTask<byte[]> CountersignStandaloneAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     );
 

@@ -43,7 +43,7 @@ internal static class CoseRoundTrip
         var message = await serializer.EncodeSign1Async(
             content,
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
         var verified = serializer.Verify(
@@ -64,7 +64,7 @@ internal static class CoseRoundTrip
         var countersigned = await serializer.CountersignAsync(
             message,
             new CoseSigner(new CoseCredentials(notaryKey, CoseAlgorithms.Es256)),
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             cancellationToken
         );
         var results = serializer.VerifyCountersignatures(

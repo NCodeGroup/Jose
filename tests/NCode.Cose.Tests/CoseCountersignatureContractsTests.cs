@@ -5,12 +5,12 @@ namespace NCode.Cose.Tests;
 
 public class CoseCountersignatureContractsTests
 {
-    #region CoseCountersigningOptions Tests
+    #region CoseCountersigningParameters Tests
 
     [Fact]
     public void CoseCountersigningOptions_Defaults_TargetTheMessage()
     {
-        var options = new CoseCountersigningOptions();
+        var options = new CoseCountersigningParameters();
 
         Assert.Equal(CoseCountersignatureTarget.Message, options.Target);
         Assert.True(options.ExternalAad.IsEmpty);
@@ -22,7 +22,7 @@ public class CoseCountersignatureContractsTests
     public void CoseCountersigningOptions_NullTarget_Throws()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            new CoseCountersigningOptions { Target = null! }
+            new CoseCountersigningParameters { Target = null! }
         );
     }
 

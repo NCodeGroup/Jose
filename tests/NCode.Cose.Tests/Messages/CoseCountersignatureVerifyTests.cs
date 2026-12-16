@@ -125,7 +125,7 @@ public class CoseCountersignatureVerifyTests
         return await host.Serializer.CountersignAsync(
             Hex(CoseVectors.V7Mac0),
             countersigner,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             cancellationToken
         );
     }
@@ -559,7 +559,7 @@ public class CoseCountersignatureVerifyTests
         var countersigned = await host.Serializer.CountersignAsync(
             Hex(CoseVectors.V7Mac0),
             signer,
-            new CoseCountersigningOptions { ExternalAad = aad },
+            new CoseCountersigningParameters { ExternalAad = aad },
             CancellationToken.None
         );
         var parameters = new CoseCountersignatureParameters
@@ -582,7 +582,7 @@ public class CoseCountersignatureVerifyTests
         var countersigned = await host.Serializer.CountersignAsync(
             Hex(CoseVectors.V7Mac0),
             signer,
-            new CoseCountersigningOptions { ExternalAad = new byte[] { 1, 2 } },
+            new CoseCountersigningParameters { ExternalAad = new byte[] { 1, 2 } },
             CancellationToken.None
         );
         var parameters = Parameters(CoseAlgorithmIdentifiers.EdDsa, Ed25519(host));

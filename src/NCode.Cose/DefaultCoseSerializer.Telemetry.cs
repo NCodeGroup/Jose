@@ -15,7 +15,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> EncodeSign1Async(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options,
+        CoseEncodingParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -37,7 +37,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> EncodeSign1MeasuredAsync(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options,
+        CoseEncodingParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -69,7 +69,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> EncodeSignAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingOptions options,
+        CoseEncodingParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -91,7 +91,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> EncodeSignMeasuredAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingOptions options,
+        CoseEncodingParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -146,7 +146,7 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeMac0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         var recorder = Metrics.Mac;
@@ -175,7 +175,7 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeMac(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         var recorder = Metrics.Mac;
@@ -204,7 +204,7 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeEncrypt0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         var recorder = Metrics.Encrypt;
@@ -233,7 +233,7 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeEncrypt(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         var recorder = Metrics.Encrypt;
@@ -290,7 +290,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> CountersignAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -312,7 +312,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignMeasuredAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -344,7 +344,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> CountersignAbbreviatedAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -376,7 +376,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignAbbreviatedMeasuredAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -409,7 +409,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> CountersignStandaloneAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -442,7 +442,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignStandaloneMeasuredAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -615,7 +615,7 @@ internal partial class DefaultCoseSerializer
     private (string Algorithm, string MessageType) GetCountersignTags(
         ReadOnlyMemory<byte> message,
         CoseCredentials? credentials,
-        CoseCountersigningOptions? options
+        CoseCountersigningParameters? options
     )
     {
         var algorithm = GetAlgorithmTag(credentials);
@@ -634,7 +634,7 @@ internal partial class DefaultCoseSerializer
     private (string Algorithm, string MessageType) GetCountersignTags(
         ReadOnlyMemory<byte> message,
         CoseSigner? countersigner,
-        CoseCountersigningOptions? options
+        CoseCountersigningParameters? options
     )
     {
         var credentials = countersigner?.Credentials;

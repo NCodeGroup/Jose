@@ -10,7 +10,7 @@ namespace NCode.Cose;
 /// </summary>
 // See ADR-1655.
 [PublicAPI]
-public sealed class CoseCountersigningOptions
+public sealed class CoseCountersigningParameters
 {
     /// <summary>
     /// Gets the layer the countersignature counters. The default value is the message body.

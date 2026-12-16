@@ -115,7 +115,7 @@ internal class DefaultCwtIssuer(
         var claims = CwtClaimsWriter.Build(parameters, now, Serializer, KeyConverter);
         var claimsSet = Serializer.EncodeMap(claims);
 
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = parameters.TokenType is { } tokenType
                 ? new Dictionary<CoseLabel, CoseValue>
@@ -312,7 +312,7 @@ internal class DefaultCwtIssuer(
     /// <exception cref="CoseException">The token is malformed.</exception>
     private (
         ReadOnlyMemory<byte> Message,
-        CoseCountersigningOptions Options
+        CoseCountersigningParameters Options
     ) ReadCountersignedMessage(ReadOnlyMemory<byte> token, CwtCountersigningParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -330,7 +330,7 @@ internal class DefaultCwtIssuer(
             );
         }
 
-        var options = new CoseCountersigningOptions
+        var options = new CoseCountersigningParameters
         {
             ExternalAad = parameters.ExternalAad,
             UntaggedMessageType = parameters.UntaggedMessageType,
@@ -445,7 +445,7 @@ internal class DefaultCwtIssuer(
         CoseRecipients? recipients
     )
     {
-        var options = new CoseEncodingOptions();
+        var options = new CoseEncodingParameters();
         if (credentials is not null)
             return Serializer.EncodeEncrypt0(message, credentials, options);
 

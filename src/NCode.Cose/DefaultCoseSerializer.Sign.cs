@@ -25,7 +25,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> EncodeSign1MessageAsync(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options,
+        CoseEncodingParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -86,7 +86,7 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> EncodeSignMessageAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingOptions options,
+        CoseEncodingParameters options,
         CancellationToken cancellationToken
     )
     {
@@ -346,7 +346,7 @@ internal partial class DefaultCoseSerializer
 
     private static ReadOnlyMemory<byte>? CarriedContent(
         ReadOnlySpan<byte> content,
-        CoseEncodingOptions options
+        CoseEncodingParameters options
     )
     {
         if (options.DetachContent)

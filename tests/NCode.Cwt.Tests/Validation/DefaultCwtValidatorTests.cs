@@ -115,7 +115,7 @@ public class DefaultCwtValidatorTests
         host.Serializer.EncodeSign1Async(
             host.Serializer.EncodeMap(claims),
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
 
@@ -833,7 +833,7 @@ public class DefaultCwtValidatorTests
         var token = host.Serializer.EncodeEncrypt0(
             claims,
             new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         var result = await ValidateAsync(
@@ -870,8 +870,16 @@ public class DefaultCwtValidatorTests
             }
         );
         var credentials = new CoseCredentials(key, CoseAlgorithms.A128Gcm);
-        var inner = host.Serializer.EncodeEncrypt0(claims, credentials, new CoseEncodingOptions());
-        var token = host.Serializer.EncodeEncrypt0(inner, credentials, new CoseEncodingOptions());
+        var inner = host.Serializer.EncodeEncrypt0(
+            claims,
+            credentials,
+            new CoseEncodingParameters()
+        );
+        var token = host.Serializer.EncodeEncrypt0(
+            inner,
+            credentials,
+            new CoseEncodingParameters()
+        );
 
         var result = await ValidateAsync(
             host,
@@ -905,7 +913,7 @@ public class DefaultCwtValidatorTests
         var token = await host.Serializer.EncodeSign1Async(
             claims,
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -921,7 +929,7 @@ public class DefaultCwtValidatorTests
         var token = await host.Serializer.EncodeSign1Async(
             Hex("01"),
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -1146,7 +1154,7 @@ public class DefaultCwtValidatorTests
         var token = await host.Serializer.EncodeSign1Async(
             claims,
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions
+            new CoseEncodingParameters
             {
                 ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
                 {

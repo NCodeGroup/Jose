@@ -22,6 +22,7 @@ internal static class FuzzTargets
             ["cbor"] = new(CborTarget.Run, CborTarget.WriteSeedsAsync),
             ["cose"] = new(CoseTarget.Run, CoseTarget.WriteSeedsAsync),
             ["cwt"] = new(CwtTarget.Run, CwtTarget.WriteSeedsAsync),
+            ["dpop"] = new(DPoPTarget.Run, DPoPTarget.WriteSeedsAsync),
             ["jose"] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
             ["jwk"] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
             ["jwt"] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),

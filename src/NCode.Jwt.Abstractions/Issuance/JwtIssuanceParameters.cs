@@ -15,7 +15,7 @@ namespace NCode.Jwt.Issuance;
 /// </summary>
 // See ADR-1686.
 [PublicAPI]
-public class JwtIssuanceParameters
+public sealed class JwtIssuanceParameters
 {
     /// <summary>
     /// Gets the value that will be used in the <c>typ</c> header parameter. The default value is <c>JWT</c>.

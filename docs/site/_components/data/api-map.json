@@ -1409,7 +1409,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Issuance;",
-        "public class JwtIssuanceParameters"
+        "public sealed class JwtIssuanceParameters"
       ],
       "summary": "Contains the parameters used to issue a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2007,7 +2007,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public class JwtDecodeException"
+        "public sealed class JwtDecodeException"
       ],
       "summary": "Represents errors that occur when decoding a `JSON Web Token (JWT)` fails. The failure code defaults to `InvalidSignature`.",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2020,7 +2020,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public class JwtSecretKeyNotFoundException"
+        "public sealed class JwtSecretKeyNotFoundException"
       ],
       "summary": "Represents errors that occur when a `SecretKey` is not found during `JSON Web Token (JWT)` validation. The failure code defaults to `KeyNotFound`.",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2072,7 +2072,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public class JwtValidationParameters"
+        "public sealed class JwtValidationParameters"
       ],
       "summary": "Contains the data-only set of parameters that are used to validate a JSON Web Token (JWT). Built-in validators are expressed declaratively as `IJwtValidationRequirement` instances in `Requirements` (added via the fluent extension methods) and are executed by registered `IJwtValidationHandler` strategies; this type carries no validation logic.",
       "page": "/guides/issue-and-validate-a-jwt/",

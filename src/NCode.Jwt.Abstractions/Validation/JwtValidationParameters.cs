@@ -34,7 +34,7 @@ namespace NCode.Jwt.Validation;
 /// </remarks>
 // See ADR-1686.
 [PublicAPI]
-public class JwtValidationParameters
+public sealed class JwtValidationParameters
 {
     /// <summary>
     /// Gets an <see cref="IPropertyBag"/> that carries additional user-defined information about the validation. Each

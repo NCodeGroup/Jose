@@ -29,7 +29,7 @@ The defaults differ, and the sections below name each one. The Microsoft default
 
 1. Replace `AddJwtBearer` with `AddJwtAuthentication`, which takes the builder `AddJwtLibrary()` returns.
 2. Replace `Authority` with a provider metadata source for the authority's issuer, which `UseProviderMetadataSources` binds, and `Audience` with `ValidateAudience`.
-3. State the checks `TokenValidationParameters` made by default: the signature algorithms, the issuer, the audience and the token's lifetime. The host refuses to start when the policy leaves one out or states no algorithm.
+3. State the signature algorithms, and the checks `TokenValidationParameters` made by default: the issuer, the audience and the token's lifetime. The host refuses to start when the policy leaves one out or states no algorithm.
 4. Read each claim by its JWT name: `sub` stays `sub`, and a `role` claim counts for `IsInRole` and `[Authorize(Roles = …)]` once `RoleClaimType` is `role`.
 
 ```cs snippet=SiteMoveResourceServer
@@ -65,15 +65,15 @@ Publish the issuer's public keys with `MapJsonWebKeySet`, as [Publish a JWK Set]
 
 `TokenValidationParameters.ClockSkew` and `JwtValidationParameters.ClockSkew` are both five minutes by default. Here `ClockSkew` is set only in the object initializer, as the sample does, and `ValidateTokenLifetime()` reads it when it adds its requirement.
 
-Within the skew, a token whose `exp` has passed or whose `nbf` hasn't come is refused, as there, and so is one whose `iat` is in the future, which `TokenValidationParameters` doesn't check.
+A token is refused once its `exp` has passed by more than the skew, or while its `nbf` is ahead of now by more than the skew, as there, and so is one whose `iat` is ahead of now by more than the skew, which `TokenValidationParameters` doesn't check.
 
-The same skew decides when a key has expired: a key whose `ExpiresWhen` has passed verifies no token. `TokenValidationParameters` checks the validity period of an `X509SecurityKey`'s certificate alone, and only when `ValidateIssuerSigningKey` is on, which it isn't by default.
+The same skew decides when a key has expired: a key verifies no token once its `ExpiresWhen` has passed by more than the skew. `TokenValidationParameters` checks the validity period of an `X509SecurityKey`'s certificate alone, and only when `ValidateIssuerSigningKey` is on, which it isn't by default.
 
 ### Required claims
 
 `TokenValidationParameters` validates the issuer, the audience and the lifetime unless each is turned off, and requires an `exp` (`RequireExpirationTime`) and an audience (`RequireAudience`). With no `ValidIssuer`, `ValidIssuers` or authority to name the issuer, or no `ValidAudience` or `ValidAudiences`, every token fails.
 
-`JwtValidationParameters` checks only the requirements you add. With none, a token whose signature verifies under a permitted algorithm and key is valid, whatever its claims. `ValidateTokenLifetime()` requires an `exp` and leaves `nbf` and `iat` optional, as `ValidateTokenLifetimeOptions` says, and `ValidateIssuer` and `ValidateAudience` require their claim. The `Bearer` scheme's host refuses to start without all four, so only a policy you pass to `IJwtValidator` yourself can leave one out.
+`JwtValidationParameters` checks only the requirements you add. With none, a token whose signature verifies under a permitted algorithm and key is valid, whatever its claims. `ValidateTokenLifetime()` requires an `exp` and leaves `nbf` and `iat` optional, as `ValidateTokenLifetimeOptions` says, and `ValidateIssuer` and `ValidateAudience` require their claim. The `Bearer` scheme's host refuses to start without a list of signature algorithms and all three of those requirements, so only a policy you pass to `IJwtValidator` yourself can leave one out.
 
 `TokenValidationParameters` ignores a trailing `/` when it compares audiences (`IgnoreTrailingSlashWhenValidatingAudience`). `ValidateIssuer` and `ValidateAudience` compare each value character for character, so `https://api.example/` and `https://api.example` are two audiences.
 

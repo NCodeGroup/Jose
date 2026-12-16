@@ -741,9 +741,10 @@ public class CoseSerializerTelemetryTests : IDisposable
         var message = Encrypt(host);
         using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
         var parameters = CreateDecryption(host, CoseTestKeys.AesKey);
-        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
 
-        host.Serializer.Decrypt(message, parameters, plaintext);
+        host.Serializer.Decrypt(message, parameters, ref plaintext);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);

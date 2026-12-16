@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using NCode.Buffers;
 using NCode.Cose.Messages;
 using NCode.Cose.Telemetry;
 
@@ -260,50 +261,46 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <inheritdoc />
+    // The overload that takes a writer decrypts and records the decryption, so it is recorded in one place, and its
+    // writer here is a sensitive buffer, so only the content the call returns is an array (ADR-1693).
     public CoseVerifiedMessage Decrypt(
         ReadOnlyMemory<byte> message,
         CoseDecryptionParameters parameters
     )
     {
-        var recorder = Metrics.Decrypt;
-        if (!recorder.IsEnabled)
-            return DecryptMessage(message, parameters);
-
-        var (algorithm, messageType) = GetMessageTags(message, parameters);
-        var measurement = recorder.Start(algorithm, messageType);
-        CoseVerifiedMessage decrypted;
-        try
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+        var decrypted = Decrypt(message, parameters, ref plaintext);
+        return new CoseVerifiedMessage
         {
-            decrypted = DecryptMessage(message, parameters);
-        }
-        catch (Exception exception)
-        {
-            var failureCode = CoseMetrics.GetFailureCode(exception);
-            measurement.RecordException(exception, failureCode, CancellationToken.None);
-            throw;
-        }
-
-        measurement.RecordSuccess();
-        return decrypted;
+            MessageType = decrypted.MessageType,
+            Content = buffer.WrittenSpan.ToArray(),
+            ProtectedHeaders = decrypted.ProtectedHeaders,
+            UnprotectedHeaders = decrypted.UnprotectedHeaders,
+            Algorithm = decrypted.Algorithm,
+            Key = decrypted.Key,
+            Recipient = decrypted.Recipient,
+        };
     }
 
     /// <inheritdoc />
-    public CoseDecryptedMessage Decrypt(
+    public CoseDecryptedMessage Decrypt<TWriter>(
         ReadOnlyMemory<byte> message,
         CoseDecryptionParameters parameters,
-        IBufferWriter<byte> plaintext
+        ref TWriter plaintext
     )
+        where TWriter : IBufferWriter<byte>, allows ref struct
     {
         var recorder = Metrics.Decrypt;
         if (!recorder.IsEnabled)
-            return DecryptMessage(message, parameters, plaintext);
+            return DecryptMessage(message, parameters, ref plaintext);
 
         var (algorithm, messageType) = GetMessageTags(message, parameters);
         var measurement = recorder.Start(algorithm, messageType);
         CoseDecryptedMessage decrypted;
         try
         {
-            decrypted = DecryptMessage(message, parameters, plaintext);
+            decrypted = DecryptMessage(message, parameters, ref plaintext);
         }
         catch (Exception exception)
         {

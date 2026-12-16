@@ -146,22 +146,26 @@ public interface ICoseSerializer
     CoseVerifiedMessage Decrypt(ReadOnlyMemory<byte> message, CoseDecryptionParameters parameters);
 
     /// <summary>
-    /// Decrypts an encrypted message and writes its plaintext to a buffer the caller owns, such as a sensitive one. The
-    /// algorithm must be one the caller permits and must be protected, and the authentication tag must verify with one
-    /// of the caller's keys; the plaintext is written only when it does, and a key that fails writes nothing.
+    /// Decrypts an encrypted message and writes its plaintext to a writer the caller owns, such as one over a sensitive
+    /// buffer. The algorithm must be one the caller permits and must be protected, and the authentication tag must
+    /// verify with one of the caller's keys; the plaintext is written only when it does, and a key that fails writes
+    /// nothing.
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="parameters">What the decrypting party accepts.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <param name="plaintext">The writer that receives the plaintext, passed by reference, so a struct writer
+    /// advances in place.</param>
+    /// <typeparam name="TWriter">The type of the writer, which may be a ref struct.</typeparam>
     /// <returns>What decrypted the message.</returns>
     /// <exception cref="ArgumentException">A parameter is invalid.</exception>
     /// <exception cref="CoseException">The message is malformed, exceeds a limit, or does not decrypt.</exception>
     // See ADR-1693.
-    CoseDecryptedMessage Decrypt(
+    CoseDecryptedMessage Decrypt<TWriter>(
         ReadOnlyMemory<byte> message,
         CoseDecryptionParameters parameters,
-        IBufferWriter<byte> plaintext
-    );
+        ref TWriter plaintext
+    )
+        where TWriter : IBufferWriter<byte>, allows ref struct;
 
     /// <summary>
     /// Verifies each version 2 countersignature (RFC 9338) of the body, of each signature and of each full

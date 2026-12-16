@@ -164,49 +164,26 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Decrypts an encrypted message and returns its plaintext as an array the caller owns.
-    /// </summary>
-    /// <param name="message">The encoded message.</param>
-    /// <param name="parameters">What the decrypting party accepts.</param>
-    /// <returns>The decrypted message.</returns>
-    private CoseVerifiedMessage DecryptMessage(
-        ReadOnlyMemory<byte> message,
-        CoseDecryptionParameters parameters
-    )
-    {
-        // The plaintext is decrypted into a sensitive buffer, and only the content the call returns is an array
-        // (ADR-1693).
-        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
-        var decrypted = DecryptMessage(message, parameters, plaintext);
-        return new CoseVerifiedMessage
-        {
-            MessageType = decrypted.MessageType,
-            Content = plaintext.WrittenSpan.ToArray(),
-            ProtectedHeaders = decrypted.ProtectedHeaders,
-            UnprotectedHeaders = decrypted.UnprotectedHeaders,
-            Algorithm = decrypted.Algorithm,
-            Key = decrypted.Key,
-            Recipient = decrypted.Recipient,
-        };
-    }
-
-    /// <summary>
     /// Decrypts an encrypted message and writes its plaintext to the caller's buffer. The algorithm must be one the
     /// caller permits and must be protected, and the authentication tag must verify with one of the caller's keys; the
     /// plaintext is written only when it does.
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="parameters">What the decrypting party accepts.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <param name="plaintext">The writer that receives the plaintext.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
     /// <returns>What decrypted the message.</returns>
-    private CoseDecryptedMessage DecryptMessage(
+    private CoseDecryptedMessage DecryptMessage<TWriter>(
         ReadOnlyMemory<byte> message,
         CoseDecryptionParameters parameters,
-        IBufferWriter<byte> plaintext
+        ref TWriter plaintext
     )
+        where TWriter : IBufferWriter<byte>, allows ref struct
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        ArgumentNullException.ThrowIfNull(plaintext);
+        // ThrowIfNull takes an object, which a ref struct can't be converted to.
+        if (plaintext is null)
+            throw new ArgumentNullException(nameof(plaintext));
 
         if (parameters.ValidAlgorithms.Count == 0)
             throw new ArgumentException(
@@ -260,7 +237,7 @@ internal partial class DefaultCoseSerializer
                 nonce,
                 ciphertext,
                 structure,
-                plaintext
+                ref plaintext
             );
 
         return DecryptEncrypt(
@@ -271,7 +248,7 @@ internal partial class DefaultCoseSerializer
             nonce,
             ciphertext,
             structure,
-            plaintext
+            ref plaintext
         );
     }
 
@@ -286,10 +263,11 @@ internal partial class DefaultCoseSerializer
     /// <param name="nonce">The initialization vector.</param>
     /// <param name="ciphertext">The ciphertext, followed by its authentication tag.</param>
     /// <param name="structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <param name="plaintext">The writer that receives the plaintext.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
     /// <returns>What decrypted the message.</returns>
     /// <exception cref="CoseException">No key fits the message, or no key decrypts it.</exception>
-    private CoseDecryptedMessage DecryptEncrypt0(
+    private CoseDecryptedMessage DecryptEncrypt0<TWriter>(
         ParsedCoseMessage parsed,
         CoseDecryptionParameters parameters,
         CoseAlgorithmBinding binding,
@@ -297,8 +275,9 @@ internal partial class DefaultCoseSerializer
         ReadOnlyMemory<byte> nonce,
         ReadOnlyMemory<byte> ciphertext,
         byte[] structure,
-        IBufferWriter<byte> plaintext
+        ref TWriter plaintext
     )
+        where TWriter : IBufferWriter<byte>, allows ref struct
     {
         var candidates = SelectKeys(
             parsed.Body,
@@ -330,7 +309,7 @@ internal partial class DefaultCoseSerializer
                     nonce.Span,
                     ciphertext.Span,
                     structure,
-                    plaintext
+                    ref plaintext
                 )
             )
                 return new CoseDecryptedMessage
@@ -357,11 +336,12 @@ internal partial class DefaultCoseSerializer
     /// <param name="nonce">The initialization vector.</param>
     /// <param name="ciphertext">The ciphertext, followed by its authentication tag.</param>
     /// <param name="structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <param name="plaintext">The writer that receives the plaintext.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
     /// <returns>What decrypted the message, the recipient included.</returns>
     /// <exception cref="CoseException">No recipient uses a permitted algorithm, no key fits a recipient, or no key
     /// decrypts the message.</exception>
-    private CoseDecryptedMessage DecryptEncrypt(
+    private CoseDecryptedMessage DecryptEncrypt<TWriter>(
         ParsedCoseMessage parsed,
         CoseDecryptionParameters parameters,
         CoseAlgorithmBinding binding,
@@ -369,8 +349,9 @@ internal partial class DefaultCoseSerializer
         ReadOnlyMemory<byte> nonce,
         ReadOnlyMemory<byte> ciphertext,
         byte[] structure,
-        IBufferWriter<byte> plaintext
+        ref TWriter plaintext
     )
+        where TWriter : IBufferWriter<byte>, allows ref struct
     {
         var eligible = ResolveEligibleRecipients(
             parsed.Recipients,
@@ -444,7 +425,7 @@ internal partial class DefaultCoseSerializer
                         nonce.Span,
                         ciphertext.Span,
                         structure,
-                        plaintext
+                        ref plaintext
                     )
                 )
                     return new CoseDecryptedMessage
@@ -542,17 +523,19 @@ internal partial class DefaultCoseSerializer
     /// <param name="nonce">The initialization vector.</param>
     /// <param name="ciphertextAndTag">The ciphertext, followed by its authentication tag.</param>
     /// <param name="structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
-    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <param name="plaintext">The writer that receives the plaintext.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
     /// <returns><c>true</c> when the content key decrypts the ciphertext.</returns>
     // Each try decrypts into a sensitive rental, so a key that fails writes nothing to the caller's buffer (ADR-1693).
-    private static bool TryDecrypt(
+    private static bool TryDecrypt<TWriter>(
         AuthenticatedEncryptionAlgorithm algorithm,
         ReadOnlySpan<byte> contentKey,
         ReadOnlySpan<byte> nonce,
         ReadOnlySpan<byte> ciphertextAndTag,
         byte[] structure,
-        IBufferWriter<byte> plaintext
+        ref TWriter plaintext
     )
+        where TWriter : IBufferWriter<byte>, allows ref struct
     {
         var cipherTextSize = ciphertextAndTag.Length - algorithm.AuthenticationTagSizeBytes;
         var plainTextSize = algorithm.GetMaxPlainTextSizeBytes(cipherTextSize);
@@ -584,7 +567,9 @@ internal partial class DefaultCoseSerializer
             return false;
         }
 
-        plaintext.Write(decrypted[..written]);
+        var destination = plaintext.GetSpan(written);
+        decrypted[..written].CopyTo(destination);
+        plaintext.Advance(written);
         return true;
     }
 }

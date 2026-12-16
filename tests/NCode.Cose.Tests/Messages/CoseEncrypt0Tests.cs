@@ -271,19 +271,32 @@ public class CoseEncrypt0Tests
     }
 
     [Fact]
-    public async Task Decrypt_IntoAWriter_WritesThePlaintextAndReturnsTheKey()
+    public async Task Decrypt_IntoAWriter_WritesThePlaintext()
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
-        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        host.Serializer.Decrypt(Hex(CoseVectors.V11Encrypt0), Parameters(key), ref plaintext);
+
+        Assert.Equal(Content, buffer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoAWriter_ReturnsWhatDecryptedTheMessage()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
 
         var decrypted = host.Serializer.Decrypt(
             Hex(CoseVectors.V11Encrypt0),
             Parameters(key),
-            plaintext
+            ref plaintext
         );
 
-        Assert.Equal(Content, plaintext.WrittenSpan.ToArray());
         Assert.Equal(CoseMessageType.Encrypt0, decrypted.MessageType);
         Assert.Equal(CoseAlgorithmIdentifiers.A128Gcm, decrypted.Algorithm.Identifier);
         Assert.Same(key, decrypted.Key);
@@ -304,12 +317,13 @@ public class CoseEncrypt0Tests
             new CoseCredentials(key, CoseAlgorithms.A128Gcm),
             new CoseEncodingParameters()
         );
-        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
 
-        var decrypted = host.Serializer.Decrypt(encoded, Parameters(otherKey, key), plaintext);
+        var decrypted = host.Serializer.Decrypt(encoded, Parameters(otherKey, key), ref plaintext);
 
         Assert.Same(key, decrypted.Key);
-        Assert.Equal(Content, plaintext.WrittenSpan.ToArray());
+        Assert.Equal(Content, buffer.WrittenSpan.ToArray());
     }
 
     [Fact]
@@ -319,13 +333,14 @@ public class CoseEncrypt0Tests
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
         var message = Hex(CoseVectors.V11Encrypt0);
         message[^20] ^= 0x01;
-        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
 
         Assert.Equal(
             CoseFailureCodes.DecryptionFailed,
-            FailureCode(() => host.Serializer.Decrypt(message, Parameters(key), plaintext))
+            FailureCode(() => host.Serializer.Decrypt(message, Parameters(key), ref plaintext))
         );
-        Assert.Equal(0, plaintext.WrittenCount);
+        Assert.Equal(0, buffer.WrittenCount);
     }
 
     [Fact]

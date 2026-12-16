@@ -68,7 +68,7 @@
   <ItemGroup>
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="NCode.Buffers" Version="5.7.1" />
-    <PackageVersion Include="NCode.Disposables" Version="9.1.0" />
+    <PackageVersion Include="NCode.Disposables" Version="9.1.1" />
     <PackageVersion Include="NCode.LiveCollections" Version="5.1.0" />
     <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="5.1.0" />
     <PackageVersion Include="NCode.PropertyBag" Version="2.1.3" />

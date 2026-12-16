@@ -16,7 +16,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Discovery;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -136,7 +136,7 @@ internal sealed class AuthorityTestHost : IAsyncDisposable
             throw new InvalidOperationException("ES256 is not registered.");
 
         var now = Time.GetUtcNow();
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, algorithm),
             Issuer = issuer,
@@ -147,8 +147,8 @@ internal sealed class AuthorityTestHost : IAsyncDisposable
             SubjectClaims = [new Claim("sub", "alice")],
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var encoder = App.Services.GetRequiredService<IJwtIssuer>();
+        return await encoder.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(

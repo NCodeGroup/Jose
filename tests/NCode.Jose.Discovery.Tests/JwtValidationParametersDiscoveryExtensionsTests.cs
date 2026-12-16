@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets.Collections;
@@ -47,16 +47,16 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         return await resolve(token, propertyBag, secretKeyCollectionProvider, cancellationToken);
     }
 
-    private static async ValueTask<string> EncodeAsync(
+    private static async ValueTask<string> IssueAsync(
         DiscoveryTestHost host,
         SecretKey signingKey,
         CancellationToken cancellationToken
     )
     {
-        return await EncodeAsync(host, signingKey, Issuer, cancellationToken);
+        return await IssueAsync(host, signingKey, Issuer, cancellationToken);
     }
 
-    private static async ValueTask<string> EncodeAsync(
+    private static async ValueTask<string> IssueAsync(
         DiscoveryTestHost host,
         SecretKey signingKey,
         string issuer,
@@ -67,9 +67,9 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         Assert.True(provider.Collection.TryGetSignatureAlgorithm("ES256", out var es256));
 
         var now = host.TimeProvider.GetUtcNow();
-        var encoder = host.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var encoder = host.Services.GetRequiredService<IJwtIssuer>();
+        return await encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),
                 Issuer = issuer,
@@ -199,7 +199,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
         host.Stub.Enqueue(StubHttpMessageHandler.Json(keySet));
-        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var token = await IssueAsync(host, signingKey, CancellationToken.None);
 
         var result = await ValidateAsync(host, token, CancellationToken.None);
 
@@ -217,8 +217,8 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var secondSet = DiscoveryTestKeys.CreateKeySet(host.Services, key1, key2);
         host.Stub.Enqueue(StubHttpMessageHandler.Json(firstSet));
         host.Stub.Enqueue(StubHttpMessageHandler.Json(secondSet));
-        var firstToken = await EncodeAsync(host, key1, CancellationToken.None);
-        var secondToken = await EncodeAsync(host, key2, CancellationToken.None);
+        var firstToken = await IssueAsync(host, key1, CancellationToken.None);
+        var secondToken = await IssueAsync(host, key2, CancellationToken.None);
 
         var first = await ValidateAsync(host, firstToken, CancellationToken.None);
         host.TimeProvider.Advance(TimeSpan.FromSeconds(30));
@@ -237,7 +237,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
         var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, key2);
         host.Stub.Enqueue(StubHttpMessageHandler.Json(keySet));
-        var token = await EncodeAsync(host, key1, CancellationToken.None);
+        var token = await IssueAsync(host, key1, CancellationToken.None);
 
         var result = await ValidateAsync(host, token, CancellationToken.None);
 
@@ -251,7 +251,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         await using var host = new DiscoveryTestHost();
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         host.Stub.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
-        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var token = await IssueAsync(host, signingKey, CancellationToken.None);
 
         var result = await ValidateAsync(host, token, CancellationToken.None);
 
@@ -421,7 +421,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
         host.Stub.Enqueue(CreateMetadata(Issuer));
         host.Stub.Enqueue(StubHttpMessageHandler.Json(keySet));
-        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var token = await IssueAsync(host, signingKey, CancellationToken.None);
 
         var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
 
@@ -440,7 +440,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
     {
         await using var host = CreateProviderHost();
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
-        var token = await EncodeAsync(
+        var token = await IssueAsync(
             host,
             signingKey,
             "https://other.example",
@@ -460,7 +460,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         await using var host = CreateProviderHost();
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         host.Stub.Enqueue(CreateMetadata("https://issuer.example/"));
-        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var token = await IssueAsync(host, signingKey, CancellationToken.None);
 
         var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
 
@@ -478,7 +478,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
         host.Stub.Enqueue(CreateJwtVcIssuerMetadata(Issuer, keySet));
-        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var token = await IssueAsync(host, signingKey, CancellationToken.None);
 
         var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
 
@@ -497,7 +497,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var signingKey = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-1");
         var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, signingKey);
         host.Stub.Enqueue(CreateJwtVcIssuerMetadata("https://other.example", keySet));
-        var token = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var token = await IssueAsync(host, signingKey, CancellationToken.None);
 
         var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
 
@@ -513,7 +513,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
         var key2 = DiscoveryTestKeys.CreateSigningKey(host.Services, "key-2");
         var keySet = DiscoveryTestKeys.CreateKeySet(host.Services, key2);
         host.Stub.Enqueue(CreateJwtVcIssuerMetadata(Issuer, keySet));
-        var token = await EncodeAsync(host, key1, CancellationToken.None);
+        var token = await IssueAsync(host, key1, CancellationToken.None);
 
         var result = await ValidateByIssuerAsync(host, token, CancellationToken.None);
 
@@ -547,7 +547,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
             .Setup(x => x.GetKeysAsync("key-1", It.IsAny<CancellationToken>()))
             .ReturnsAsync(served)
             .Verifiable();
-        var encoded = await EncodeAsync(host, signingKey, secondIssuer, CancellationToken.None);
+        var encoded = await IssueAsync(host, signingKey, secondIssuer, CancellationToken.None);
         var serializer = host.Services.GetRequiredService<IJoseSerializer>();
         var token = serializer.Parse(encoded);
 
@@ -572,7 +572,7 @@ public class JwtValidationParametersDiscoveryExtensionsTests : IDisposable
             .Setup(x => x.GetKeysAsync("key-1", cancellation.Token))
             .ThrowsAsync(new OperationCanceledException(cancellation.Token))
             .Verifiable();
-        var encoded = await EncodeAsync(host, signingKey, CancellationToken.None);
+        var encoded = await IssueAsync(host, signingKey, CancellationToken.None);
         var serializer = host.Services.GetRequiredService<IJoseSerializer>();
         var token = serializer.Parse(encoded);
 

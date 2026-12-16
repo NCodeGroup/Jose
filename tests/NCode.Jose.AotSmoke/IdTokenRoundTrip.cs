@@ -4,7 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -34,7 +34,7 @@ internal static class IdTokenRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var hashFunction = credentials.SignatureAlgorithm.GetTokenHashFunction(
             key,
@@ -43,8 +43,8 @@ internal static class IdTokenRoundTrip
         var hashBuffer = new byte[hashSizeBytes];
         var now = TimeProvider.System.GetUtcNow();
 
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Issuer = "https://server.example.com",

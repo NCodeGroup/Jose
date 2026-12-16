@@ -13,7 +13,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Replay;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -119,8 +119,8 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
                 IssuedAt = UtcNow,
             };
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(builder.Build(), cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(builder.Build(), cancellationToken);
         }
 
         public async ValueTask<string> EncodeReferencedTokenAsync(
@@ -128,7 +128,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
             CancellationToken cancellationToken
         )
         {
-            var encodingParameters = new JwtEncodingParameters
+            var encodingParameters = new JwtIssuanceParameters
             {
                 SigningCredentials = Credentials,
                 Issuer = Issuer,
@@ -137,8 +137,8 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
                 ExtraPayloadClaims = claims,
             };
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(encodingParameters, cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(encodingParameters, cancellationToken);
         }
 
         public void SetupAnswer(string listToken) =>

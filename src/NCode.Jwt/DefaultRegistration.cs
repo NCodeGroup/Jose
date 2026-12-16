@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose;
 using NCode.Jwt.Claims;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Telemetry;
 using NCode.Jwt.Validation;
@@ -16,7 +16,7 @@ using NCode.Registration;
 namespace NCode.Jwt;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register the services needed for encoding and
+/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register the services needed for issuing and
 /// validating JSON Web Tokens (JWT).
 /// </summary>
 [PublicAPI]
@@ -27,7 +27,7 @@ public static class DefaultRegistration
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
-        /// Registers the JSON Web Token (JWT) encoder, validator, built-in validation handlers and
+        /// Registers the JSON Web Token (JWT) issuer, validator, built-in validation handlers and
         /// <see cref="IX509ChainKeyResolver"/>, which takes a token's key from its <c>x5c</c> certificate chain, layered
         /// on the <see cref="JoseLibrary"/>.
         /// </summary>
@@ -45,7 +45,7 @@ public static class DefaultRegistration
                 return new JwtMetrics(meterFactory);
             });
 
-            serviceCollection.TryAddSingleton<IJwtEncoder, DefaultJwtEncoder>();
+            serviceCollection.TryAddSingleton<IJwtIssuer, DefaultJwtIssuer>();
             serviceCollection.TryAddSingleton<
                 IClaimsIdentityFactory,
                 DefaultClaimsIdentityFactory

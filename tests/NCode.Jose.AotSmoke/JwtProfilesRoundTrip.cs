@@ -6,7 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -39,7 +39,7 @@ internal static class JwtProfilesRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -52,7 +52,7 @@ internal static class JwtProfilesRoundTrip
         var credentials = new JoseSigningCredentials(key, hs256);
         var now = TimeProvider.System.GetUtcNow();
 
-        var accessToken = await encoder.EncodeAsync(
+        var accessToken = await encoder.IssueAsync(
             new AccessTokenBuilder(
                 credentials,
                 "https://issuer.example",
@@ -83,7 +83,7 @@ internal static class JwtProfilesRoundTrip
         )
             return false;
 
-        var introspectionResponse = await encoder.EncodeAsync(
+        var introspectionResponse = await encoder.IssueAsync(
             new IntrospectionResponseBuilder(
                 credentials,
                 "https://issuer.example",

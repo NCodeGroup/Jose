@@ -4,14 +4,14 @@
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// The base of every token profile's builder. It takes what the JWT encoder writes beside a profile's type and claims:
+/// The base of every token profile's builder. It takes what the JWT issuer writes beside a profile's type and claims:
 /// the signature header's <c>kid</c>, <c>x5c</c> and other parameters, and the token's <c>status</c> claim, which each
-/// builder's <see cref="Build"/> passes to the <see cref="JwtEncodingParameters"/> it returns.
+/// builder's <see cref="Build"/> passes to the <see cref="JwtIssuanceParameters"/> it returns.
 /// </summary>
 // See ADR-1685.
 [PublicAPI]
@@ -25,21 +25,21 @@ public abstract class JwtProfileBuilder
 
     /// <summary>
     /// Gets a value indicating whether the signature header carries the signing key's <c>kid</c>, when the key has
-    /// one, as <see cref="JwtEncodingParameters.AddKeyIdHeader"/> does. The default value is <see langword="true"/>.
+    /// one, as <see cref="JwtIssuanceParameters.AddKeyIdHeader"/> does. The default value is <see langword="true"/>.
     /// </summary>
     public bool AddKeyIdHeader { get; init; } = true;
 
     /// <summary>
     /// Gets a value indicating whether the signature header carries the <c>x5c</c> header parameter, the signing key's
-    /// certificate and the certificates of its issuers, as <see cref="JwtEncodingParameters.IncludeCertificateChain"/>
-    /// does: the encoder throws <see cref="ArgumentException"/> when the signing key carries no certificate. The
+    /// certificate and the certificates of its issuers, as <see cref="JwtIssuanceParameters.IncludeCertificateChain"/>
+    /// does: the issuer throws <see cref="ArgumentException"/> when the signing key carries no certificate. The
     /// default value is <see langword="false"/>.
     /// </summary>
     public bool IncludeCertificateChain { get; init; }
 
     /// <summary>
     /// Gets other parameters of the signature header, such as <c>x5t#S256</c>, or <see langword="null"/> (the default)
-    /// for none, as <see cref="JwtEncodingParameters.ExtraSignatureHeaderClaims"/> takes them: the encoder's own
+    /// for none, as <see cref="JwtIssuanceParameters.ExtraSignatureHeaderClaims"/> takes them: the issuer's own
     /// <c>typ</c>, <c>alg</c>, <c>kid</c> and <c>x5c</c> replace one of the same name. The builder copies them, in their
     /// order, when they are set, so a later change to the caller's dictionary doesn't reach the token.
     /// </summary>
@@ -51,23 +51,23 @@ public abstract class JwtProfileBuilder
     }
 
     /// <summary>
-    /// Gets the token's reference to its status in a Token Status List, which the encoder writes as the
-    /// <c>status</c> claim, as <see cref="JwtEncodingParameters.StatusListReference"/> does, or
+    /// Gets the token's reference to its status in a Token Status List, which the issuer writes as the
+    /// <c>status</c> claim, as <see cref="JwtIssuanceParameters.StatusListReference"/> does, or
     /// <see langword="null"/> (the default) for none. While it is set, <see cref="Build"/> refuses a <c>status</c>
     /// claim among the builder's extra claims or parameters.
     /// </summary>
     public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the token: the profile's type and claims, and the settings of
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the token: the profile's type and claims, and the settings of
     /// this class.
     /// </summary>
-    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// A value the builder writes is not valid, or <see cref="StatusListReference"/> is set and the builder's extra
     /// claims or parameters hold a <c>status</c> claim.
     /// </exception>
-    public abstract JwtEncodingParameters Build();
+    public abstract JwtIssuanceParameters Build();
 
     /// <summary>
     /// Refuses a <c>status</c> claim among the claims a builder writes while <see cref="StatusListReference"/> is

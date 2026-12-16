@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
@@ -39,7 +39,7 @@ internal static class SecurityEventTokenRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var now = TimeProvider.System.GetUtcNow();
 
@@ -47,7 +47,7 @@ internal static class SecurityEventTokenRoundTrip
         {
             [EventType] = new Dictionary<string, object> { ["reason"] = "hijacking" },
         };
-        var eventToken = await encoder.EncodeAsync(
+        var eventToken = await encoder.IssueAsync(
             new SecurityEventTokenBuilder(
                 credentials,
                 "https://idp.example.com/",
@@ -77,7 +77,7 @@ internal static class SecurityEventTokenRoundTrip
         )
             return false;
 
-        var logoutToken = await encoder.EncodeAsync(
+        var logoutToken = await encoder.IssueAsync(
             new LogoutTokenBuilder(credentials, "https://server.example.com", "s6BhdRkqt3", now)
             {
                 SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",

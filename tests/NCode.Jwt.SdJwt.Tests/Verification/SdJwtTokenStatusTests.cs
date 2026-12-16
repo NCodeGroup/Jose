@@ -5,7 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Presentation;
@@ -54,8 +54,8 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             IssuedAt = issuedAt,
         };
         return await Host
-            .ServiceProvider.GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .ServiceProvider.GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     private async ValueTask<SdJwtVerificationResult> IssueAndVerifyAsync(

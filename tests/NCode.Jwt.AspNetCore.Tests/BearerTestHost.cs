@@ -16,7 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -187,7 +187,7 @@ internal sealed class BearerTestHost(
         var expires = now + expiresIn;
         var issuedAt = expires < now ? expires.AddMinutes(-10) : now;
 
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, algorithm),
             Issuer = issuer,
@@ -199,8 +199,8 @@ internal sealed class BearerTestHost(
             ExtraPayloadClaims = extraPayloadClaims,
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var encoder = App.Services.GetRequiredService<IJwtIssuer>();
+        return await encoder.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(CancellationToken cancellationToken) =>

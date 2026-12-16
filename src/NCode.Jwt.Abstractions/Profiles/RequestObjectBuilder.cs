@@ -6,12 +6,12 @@ using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a request object (<c>RFC 9101</c> §4 and §5): a <c>typ</c> of
+/// Builds the <see cref="JwtIssuanceParameters"/> of a request object (<c>RFC 9101</c> §4 and §5): a <c>typ</c> of
 /// <c>oauth-authz-req+jwt</c>, the client as <c>iss</c> and as the <c>client_id</c> claim, the issuer identifier of the
 /// authorization server as the sole <c>aud</c>, a random <c>jti</c>, an <c>nbf</c> equal to <c>iat</c> and a short
 /// <c>exp</c>, beside the authorization request parameters it is given. Signed only, it is a signed request object;
@@ -169,14 +169,14 @@ public sealed class RequestObjectBuilder : JwtProfileBuilder
     public JoseEncryptionCredentials? EncryptionCredentials { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the request object.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the request object.
     /// </summary>
-    /// <returns>The parameters that encode the request object with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the request object with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Lifetime"/> is not positive or runs past the largest time, <see cref="TokenId"/> is empty, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "request object");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
@@ -189,7 +189,7 @@ public sealed class RequestObjectBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.AuthorizationRequestJwt,
             SigningCredentials = SigningCredentials,

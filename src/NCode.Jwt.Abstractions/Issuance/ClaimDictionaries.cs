@@ -1,10 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-namespace NCode.Jwt.Encoding;
+namespace NCode.Jwt.Issuance;
 
 /// <summary>
-/// Copies the dictionaries of extra claims and header parameters that the encoding parameters and the token profile
+/// Copies the dictionaries of extra claims and header parameters that the issuance parameters and the token profile
 /// builders take, so each keeps one rule for its copy.
 /// </summary>
 // See ADR-1686 decision 2.

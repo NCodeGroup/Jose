@@ -5,12 +5,12 @@ using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a JWT client assertion (<c>RFC 7523</c> §2.2, as
+/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT client assertion (<c>RFC 7523</c> §2.2, as
 /// <c>RFC 10070</c> updates it): a <c>typ</c> of <c>client-authentication+jwt</c>, the client as <c>iss</c> and
 /// <c>sub</c>, the issuer identifier of the authorization server as the sole <c>aud</c>, a random <c>jti</c>, an
 /// <c>nbf</c> equal to <c>iat</c> and a short <c>exp</c>. The client's private key makes a <c>private_key_jwt</c>
@@ -117,15 +117,15 @@ public sealed class ClientAssertionBuilder : JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the client assertion.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the client assertion.
     /// </summary>
-    /// <returns>The parameters that encode the assertion with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the assertion with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Lifetime"/> is not positive or runs past the largest time, <see cref="TokenId"/> is empty,
     /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var expires = TokenProfileClaims.GetExpires(IssuedAt, Lifetime, "assertion");
         var tokenId = TokenProfileClaims.GetTokenId(TokenId);
@@ -136,7 +136,7 @@ public sealed class ClientAssertionBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.ClientAuthenticationJwt,
             SigningCredentials = SigningCredentials,

@@ -8,7 +8,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -65,7 +65,7 @@ public sealed class StatusListTokenProfileExtensionsTests
             },
         };
 
-    private static JwtEncodingParameters CreateEncodingParameters(
+    private static JwtIssuanceParameters CreateEncodingParameters(
         JoseSigningCredentials credentials,
         string tokenType,
         string issuer,
@@ -85,7 +85,7 @@ public sealed class StatusListTokenProfileExtensionsTests
         };
 
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
-        Func<JoseSigningCredentials, JwtEncodingParameters> createEncodingParameters,
+        Func<JoseSigningCredentials, JwtIssuanceParameters> createEncodingParameters,
         Func<JwtValidationParameters, JwtValidationParameters> configure,
         CancellationToken cancellationToken
     )
@@ -94,8 +94,8 @@ public sealed class StatusListTokenProfileExtensionsTests
         var (key, credentials) = CreateSigning(provider);
         var encodingParameters = createEncodingParameters(credentials);
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
         var validationParameters = configure(
             new JwtValidationParameters
             {

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Claims;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
-namespace NCode.Jwt.Tests.Encoding;
+namespace NCode.Jwt.Tests.Issuance;
 
 // The parameters copy each collection when it is set (ADR-1686).
-public sealed class JwtEncodingParametersTests
+public sealed class JwtIssuanceParametersTests
 {
     #region ExtraPayloadClaims Property Tests
 
@@ -18,7 +18,7 @@ public sealed class JwtEncodingParametersTests
         {
             ["given_name"] = "John",
         };
-        var parameters = new JwtEncodingParameters { ExtraPayloadClaims = claims };
+        var parameters = new JwtIssuanceParameters { ExtraPayloadClaims = claims };
 
         claims["family_name"] = "Doe";
 
@@ -35,7 +35,7 @@ public sealed class JwtEncodingParametersTests
             ["alpha"] = 2,
             ["mid"] = 3,
         };
-        var parameters = new JwtEncodingParameters { ExtraPayloadClaims = claims };
+        var parameters = new JwtIssuanceParameters { ExtraPayloadClaims = claims };
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
         Assert.Equal(["zeta", "alpha", "mid"], parameters.ExtraPayloadClaims.Keys);
@@ -49,7 +49,7 @@ public sealed class JwtEncodingParametersTests
     public void ExtraSignatureHeaderClaims_WhenTheCallersDictionaryChanges_KeepsTheClaimsItWasGiven()
     {
         var claims = new Dictionary<string, object>(StringComparer.Ordinal) { ["x5t#S256"] = "x" };
-        var parameters = new JwtEncodingParameters { ExtraSignatureHeaderClaims = claims };
+        var parameters = new JwtIssuanceParameters { ExtraSignatureHeaderClaims = claims };
 
         claims["late"] = "y";
 
@@ -66,7 +66,7 @@ public sealed class JwtEncodingParametersTests
             ["alpha"] = 2,
             ["mid"] = 3,
         };
-        var parameters = new JwtEncodingParameters { ExtraSignatureHeaderClaims = claims };
+        var parameters = new JwtIssuanceParameters { ExtraSignatureHeaderClaims = claims };
 
         Assert.NotNull(parameters.ExtraSignatureHeaderClaims);
         Assert.Equal(["zeta", "alpha", "mid"], parameters.ExtraSignatureHeaderClaims.Keys);
@@ -80,7 +80,7 @@ public sealed class JwtEncodingParametersTests
     public void ExtraEncryptionHeaderClaims_WhenTheCallersDictionaryChanges_KeepsTheClaimsItWasGiven()
     {
         var claims = new Dictionary<string, object>(StringComparer.Ordinal) { ["x5t#S256"] = "x" };
-        var parameters = new JwtEncodingParameters { ExtraEncryptionHeaderClaims = claims };
+        var parameters = new JwtIssuanceParameters { ExtraEncryptionHeaderClaims = claims };
 
         claims["late"] = "y";
 
@@ -97,7 +97,7 @@ public sealed class JwtEncodingParametersTests
             ["alpha"] = 2,
             ["mid"] = 3,
         };
-        var parameters = new JwtEncodingParameters { ExtraEncryptionHeaderClaims = claims };
+        var parameters = new JwtIssuanceParameters { ExtraEncryptionHeaderClaims = claims };
 
         Assert.NotNull(parameters.ExtraEncryptionHeaderClaims);
         Assert.Equal(["zeta", "alpha", "mid"], parameters.ExtraEncryptionHeaderClaims.Keys);
@@ -111,7 +111,7 @@ public sealed class JwtEncodingParametersTests
     public void SubjectClaims_WhenTheCallersListChanges_KeepsTheClaimsItWasGiven()
     {
         List<Claim> claims = [new("sub", "alice")];
-        var parameters = new JwtEncodingParameters { SubjectClaims = claims };
+        var parameters = new JwtIssuanceParameters { SubjectClaims = claims };
 
         claims.Add(new Claim("name", "Alice"));
 

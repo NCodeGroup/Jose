@@ -19,7 +19,7 @@ using NCode.Jose.Discovery;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwt;
 using NCode.Jwt.AspNetCore;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -101,9 +101,9 @@ public class AuthenticateBearerTokensSamples
 
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         return services
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = new JoseSigningCredentials(key, algorithm),
                     Issuer = "https://issuer.example",

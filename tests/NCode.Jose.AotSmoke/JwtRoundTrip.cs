@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -32,7 +32,7 @@ internal static class JwtRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -43,8 +43,8 @@ internal static class JwtRoundTrip
         RandomNumberGenerator.Fill(keyBytes);
         var key = keyFactory.CreateSymmetric(new KeyMetadata { KeyId = "hmac-jwt" }, keyBytes);
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(key, hs256),
                 Issuer = "https://issuer.example",

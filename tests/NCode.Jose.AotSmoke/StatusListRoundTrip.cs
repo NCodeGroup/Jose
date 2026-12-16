@@ -11,7 +11,7 @@ using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -60,7 +60,7 @@ internal static class StatusListRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
@@ -79,7 +79,7 @@ internal static class StatusListRoundTrip
         {
             IssuedAt = now,
         };
-        var listToken = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var listToken = await encoder.IssueAsync(builder.Build(), cancellationToken);
 
         var resolver = new StoredTokenResolver(listToken);
         var listParameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
@@ -130,12 +130,12 @@ internal static class StatusListRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var now = TimeProvider.System.GetUtcNow();
 
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Issuer = Issuer,

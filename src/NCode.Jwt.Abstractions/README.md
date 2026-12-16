@@ -4,7 +4,7 @@
 [![CI](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FJose%2Fmain%2Fsrc%2FNCode.Jwt.Abstractions%2FNCode.Jwt.Abstractions.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Jwt.Abstractions#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-jose.ncode.io-512BD4)](https://jose.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Jose)](https://github.com/NCodeGroup/Jose/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-The contracts of the NCode.Jose product's JWT library: `IJwtEncoder` and `JwtEncodingParameters`, `IJwtValidator` with
+The contracts of the NCode.Jose product's JWT library: `IJwtIssuer` and `JwtIssuanceParameters`, `IJwtValidator` with
 `JwtValidationParameters`, its requirements (`TokenLifetimeRequirement`, `TokenTypeRequirement`,
 `ClaimValueRequirement`, `RequiredClaimRequirement` and others) and `IJwtValidationHandler`, the decoded token
 (`DecodedJwt`, `UnverifiedJwt`), the validation result and failure codes, and the `JwtLibrary` marker. The token
@@ -34,7 +34,7 @@ For a key from an `x5c` certificate chain, `UseX509CertificateChain` takes the k
 once the chain builds to the trust anchors you name, `X509ChainIssuer` holds the end-entity certificate's subject and
 URI names that the resolver records, and `X509ChainIssuerRequirement`, which `UseX509CertificateChain` adds, binds the
 token's `iss` to one of those names. An issuer writes the chain into `x5c` by setting `IncludeCertificateChain` on
-`JwtEncodingParameters` or on a profile's builder, and signing with a key made from its certificate. Each builder
+`JwtIssuanceParameters` or on a profile's builder, and signing with a key made from its certificate. Each builder
 derives from `JwtProfileBuilder`, whose `AddKeyIdHeader`, `IncludeCertificateChain`, `ExtraSignatureHeaderClaims`
 and `StatusListReference` set the signature header and the `status` claim of the token it builds.
 

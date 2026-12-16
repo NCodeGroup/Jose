@@ -7,7 +7,7 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -91,7 +91,7 @@ public sealed class IdTokenProfileExtensionsTests
             );
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm(signatureAlgorithm, out var algorithm));
-        var encodingParameters = new JwtEncodingParameters
+        var encodingParameters = new JwtIssuanceParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
@@ -99,8 +99,8 @@ public sealed class IdTokenProfileExtensionsTests
             ExtraPayloadClaims = claims,
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = ["HS256"],

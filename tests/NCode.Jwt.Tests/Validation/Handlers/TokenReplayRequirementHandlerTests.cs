@@ -12,7 +12,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Replay;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.PropertyBag;
 using NCode.Secrets;
@@ -72,7 +72,7 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
     )
     {
         Claim[] claims = jti is null ? [] : [new Claim("jti", jti)];
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = credentials,
             Issuer = issuer,
@@ -81,9 +81,7 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
             Expires = UtcNow.AddMinutes(5),
             SubjectClaims = claims,
         };
-        return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(parameters, cancellationToken);
+        return provider.GetRequiredService<IJwtIssuer>().IssueAsync(parameters, cancellationToken);
     }
 
     private static JwtValidationParameters CreatePolicy(SecretKey key) =>

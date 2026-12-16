@@ -7,12 +7,12 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a security event token (<c>RFC 8417</c> §2): a <c>typ</c> of
+/// Builds the <see cref="JwtIssuanceParameters"/> of a security event token (<c>RFC 8417</c> §2): a <c>typ</c> of
 /// <c>secevent+jwt</c> with the <c>iss</c>, <c>aud</c>, <c>iat</c>, <c>jti</c> and <c>events</c> claims, the optional
 /// <c>sub</c>, <c>sub_id</c> (<c>RFC 9493</c>), <c>txn</c>, <c>toe</c> and <c>exp</c> claims that are set, and no
 /// <c>nonce</c>, so that it can't pass for an ID token.
@@ -194,9 +194,9 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the security event token.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the security event token.
     /// </summary>
-    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Subject"/> or <see cref="TransactionId"/> is empty, <see cref="SubjectIdentifier"/> has no non-empty
     /// string <c>format</c> member, <see cref="Expires"/> is not after <see cref="IssuedAt"/>,
@@ -204,7 +204,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// prohibits, or <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c>
     /// claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var subjectIdentifier = CopySubjectIdentifier();
         ThrowIfInvalid(subjectIdentifier);
@@ -234,7 +234,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.SecurityEventJwt,
             EnsureTokenLifetime = false,
@@ -288,7 +288,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     }
 
     /// <summary>
-    /// Creates the value of the <c>events</c> claim, a copy that the encoder can write.
+    /// Creates the value of the <c>events</c> claim, a copy that the issuer can write.
     /// </summary>
     /// <returns>An ordinal dictionary of the events, each an ordinal dictionary of its members.</returns>
     private Dictionary<string, object> CreateEventsClaim()

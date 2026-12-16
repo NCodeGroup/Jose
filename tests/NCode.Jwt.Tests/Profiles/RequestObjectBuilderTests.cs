@@ -6,7 +6,7 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -66,8 +66,8 @@ public sealed class RequestObjectBuilderTests
     )
     {
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
@@ -624,8 +624,8 @@ public sealed class RequestObjectBuilderTests
         var key = ProfileTestKeys.CreateSigningKey(provider);
         var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider, key));
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), CancellationToken.None);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],

@@ -15,7 +15,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.LiveCollections;
 using NCode.PropertyBag;
@@ -56,7 +56,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         EncryptionKey = CreateRsaKey("server-enc", ServerRsa, use: null, algorithm: null);
     }
 
-    private IJwtEncoder Encoder => ServiceProvider.GetRequiredService<IJwtEncoder>();
+    private IJwtIssuer Encoder => ServiceProvider.GetRequiredService<IJwtIssuer>();
     private IJwtValidator Validator => ServiceProvider.GetRequiredService<IJwtValidator>();
     private IJoseSerializer JoseSerializer => ServiceProvider.GetRequiredService<IJoseSerializer>();
 
@@ -184,8 +184,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         JoseEncryptionCredentials? encryptionCredentials,
         CancellationToken cancellationToken
     ) =>
-        Encoder.EncodeAsync(
-            new JwtEncodingParameters
+        Encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = signingCredentials,
                 EncryptionCredentials = encryptionCredentials,
@@ -1515,8 +1515,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             certificate.GetCertHash(HashAlgorithmName.SHA256),
             BinaryTextFormat.Base64UrlStrict
         );
-        var token = await Encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await Encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = CreateSigningCredentials(
                     signingKey,

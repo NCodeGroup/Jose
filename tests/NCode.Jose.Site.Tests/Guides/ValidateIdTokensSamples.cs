@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -56,9 +56,9 @@ public class ValidateIdTokensSamples
         var hashBuffer = new byte[hashSizeBytes];
         var now = TimeProvider.System.GetUtcNow();
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = credentials,
                     Issuer = "https://server.example.com",
@@ -182,8 +182,8 @@ public class ValidateIdTokensSamples
             expires: now.AddMinutes(5)
         );
         var accessToken = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), CancellationToken.None);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
         var parameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = ["HS256"],

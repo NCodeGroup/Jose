@@ -10,7 +10,7 @@ using NCode.Jose.Credentials;
 using NCode.Jose.Discovery.StatusLists;
 using NCode.Jose.Discovery.Tests.StatusLists;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Registration;
@@ -91,8 +91,8 @@ public class StatusListTokenResolverRegistrationTests
             IssuedAt = now,
             TimeToLive = TimeSpan.FromMinutes(5),
         };
-        var encoder = host.Services.GetRequiredService<IJwtEncoder>();
-        var token = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var encoder = host.Services.GetRequiredService<IJwtIssuer>();
+        var token = await encoder.IssueAsync(builder.Build(), cancellationToken);
         return SecureEncoding.UTF8.GetBytes(token);
     }
 
@@ -123,7 +123,7 @@ public class StatusListTokenResolverRegistrationTests
             },
         };
         var now = host.TimeProvider.GetUtcNow();
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = CreateCredentials(host, signingKey),
             Issuer = Issuer,
@@ -131,8 +131,8 @@ public class StatusListTokenResolverRegistrationTests
             Expires = now.AddMinutes(5),
             ExtraPayloadClaims = claims,
         };
-        var encoder = host.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var encoder = host.Services.GetRequiredService<IJwtIssuer>();
+        return await encoder.IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>

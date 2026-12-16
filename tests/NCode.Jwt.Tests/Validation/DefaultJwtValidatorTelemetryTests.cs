@@ -9,7 +9,7 @@ using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Tests.Telemetry;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -86,13 +86,13 @@ public class DefaultJwtValidatorTelemetryTests
     {
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
-        var parameters = new JwtEncodingParameters
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(key, hs256),
             SubjectClaims = [new Claim("sub", ClaimText)],
         };
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        return await encoder.IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>

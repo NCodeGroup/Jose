@@ -7,7 +7,7 @@ A token profile states the rules of one kind of JWT once. The JWT access token p
 
 ## Issue an access token
 
-`AccessTokenBuilder` takes the claims RFC 9068 requires, `iss`, `aud`, `sub`, `client_id`, `jti`, `iat` and `exp`, and the signing credentials, and its properties take the optional `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` and `entitlements`. `Build()` returns the `JwtEncodingParameters`, with the `typ` `at+jwt`:
+`AccessTokenBuilder` takes the claims RFC 9068 requires, `iss`, `aud`, `sub`, `client_id`, `jti`, `iat` and `exp`, and the signing credentials, and its properties take the optional `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` and `entitlements`. `Build()` returns the `JwtIssuanceParameters`, with the `typ` `at+jwt`:
 
 ```cs snippet=SiteAccessTokenIssue
 ```

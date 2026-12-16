@@ -3,13 +3,13 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jwt.Encoding;
+namespace NCode.Jwt.Issuance;
 
 /// <summary>
-/// Contains configurable options for <see cref="DefaultJwtEncoder"/>.
+/// Contains configurable options for <see cref="DefaultJwtIssuer"/>.
 /// </summary>
 [PublicAPI]
-public sealed class JwtEncoderOptions
+public sealed class JwtIssuerOptions
 {
     /// <summary>
     /// Gets or sets a value indicating whether generated tokens will have default values for the 'iat', 'nbf', and

@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -47,8 +47,8 @@ public sealed class ClientAssertionBuilderTests
     )
     {
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = [signatureAlgorithm],
@@ -463,10 +463,10 @@ public sealed class ClientAssertionBuilderTests
             ServerIssuer,
             UtcNow
         ).Build();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
-            encoder.EncodeAsync(parameters, CancellationToken.None).AsTask()
+            encoder.IssueAsync(parameters, CancellationToken.None).AsTask()
         );
 
         Assert.StartsWith("The secret key", exception.Message, StringComparison.Ordinal);

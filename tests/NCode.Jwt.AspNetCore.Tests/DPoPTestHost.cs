@@ -17,7 +17,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -254,7 +254,7 @@ internal sealed class DPoPTestHost(
                 extraPayloadClaims[name] = value;
         }
 
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(Key, algorithm),
             Issuer = Issuer,
@@ -266,8 +266,8 @@ internal sealed class DPoPTestHost(
             ExtraPayloadClaims = extraPayloadClaims,
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var encoder = App.Services.GetRequiredService<IJwtIssuer>();
+        return await encoder.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(string? jkt, CancellationToken cancellationToken) =>

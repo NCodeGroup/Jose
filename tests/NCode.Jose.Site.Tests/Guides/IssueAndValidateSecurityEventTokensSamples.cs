@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -98,8 +98,8 @@ public class IssueAndValidateSecurityEventTokensSamples
             events
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     /// <summary>
@@ -126,8 +126,8 @@ public class IssueAndValidateSecurityEventTokensSamples
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     /// <summary>
@@ -144,7 +144,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     )
     {
         var now = TimeProvider.System.GetUtcNow();
-        var encodingParameters = new JwtEncodingParameters
+        var encodingParameters = new JwtIssuanceParameters
         {
             TokenType = "logout+jwt",
             SigningCredentials = new JoseSigningCredentials(
@@ -168,15 +168,15 @@ public class IssueAndValidateSecurityEventTokensSamples
             },
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
     }
 
     [Fact]
     public async Task SiteSecurityEventIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (issuerKey, _) = CreateIssuerKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -202,7 +202,7 @@ public class IssueAndValidateSecurityEventTokensSamples
             },
             TransactionId = "8675309",
         };
-        var securityEventToken = await encoder.EncodeAsync(
+        var securityEventToken = await encoder.IssueAsync(
             builder.Build(),
             cancellationToken
         );
@@ -260,7 +260,7 @@ public class IssueAndValidateSecurityEventTokensSamples
     public async Task SiteLogoutTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetEs256(provider);
         var (issuerKey, _) = CreateIssuerKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -277,7 +277,7 @@ public class IssueAndValidateSecurityEventTokensSamples
             Subject = "248289761001",
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
         };
-        var logoutToken = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var logoutToken = await encoder.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         Assert.Equal(3, logoutToken.Split('.').Length);

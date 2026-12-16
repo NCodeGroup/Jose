@@ -8,7 +8,7 @@ using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -705,8 +705,8 @@ public sealed class SecurityEventTokenBuilderTests
             TimeOfEvent = timeOfEvent,
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), CancellationToken.None);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],

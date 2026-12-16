@@ -7,12 +7,12 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a JWT introspection response (<c>RFC 9701</c> §5): a <c>typ</c>
+/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT introspection response (<c>RFC 9701</c> §5): a <c>typ</c>
 /// of <c>token-introspection+jwt</c> with the <c>iss</c>, <c>aud</c>, <c>iat</c> and <c>token_introspection</c>
 /// claims and no <c>exp</c> or <c>nbf</c>, so that it can't pass for an access token.
 /// </summary>
@@ -122,14 +122,14 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the introspection response.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the introspection response.
     /// </summary>
-    /// <returns>The parameters that encode the response with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the response with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var claims = TokenProfileClaims.CopyExtraClaims(
             ExtraPayloadClaims,
@@ -146,7 +146,7 @@ public sealed class IntrospectionResponseBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.TokenIntrospectionJwt,
             EnsureTokenLifetime = false,

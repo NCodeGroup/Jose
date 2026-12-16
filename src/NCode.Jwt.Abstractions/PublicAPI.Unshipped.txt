@@ -2,6 +2,38 @@
 *REMOVED*NCode.Jwt.DecodedJwt.DecodedJwt(NCode.Jose.JoseToken! token, System.Text.Json.JsonElement payload, NCode.Jose.Secrets.Keys.SecretKey! signingKey) -> void
 *REMOVED*NCode.Jwt.DecodedJwt.DecryptionKey.get -> NCode.Jose.Secrets.Keys.SecretKey?
 *REMOVED*NCode.Jwt.DecodedJwt.SigningKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
+*REMOVED*NCode.Jwt.Encoding.IJwtEncoder
+*REMOVED*NCode.Jwt.Encoding.IJwtEncoder.EncodeAsync(NCode.Jwt.Encoding.JwtEncodingParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.AddKeyIdHeader.get -> bool
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.AddKeyIdHeader.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.Audience.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.EncryptionCredentials.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.EnsureTokenLifetime.get -> bool
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.EnsureTokenLifetime.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.Expires.get -> System.DateTimeOffset?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.Expires.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.ExtraEncryptionHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.ExtraEncryptionHeaderClaims.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.ExtraPayloadClaims.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.ExtraSignatureHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.ExtraSignatureHeaderClaims.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.IssuedAt.get -> System.DateTimeOffset?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.IssuedAt.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.Issuer.get -> string?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.Issuer.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.JwtEncodingParameters() -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.NotBefore.get -> System.DateTimeOffset?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.NotBefore.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.SigningCredentials.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.SubjectClaims.get -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>?
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.SubjectClaims.init -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.TokenType.get -> string!
+*REMOVED*NCode.Jwt.Encoding.JwtEncodingParameters.TokenType.init -> void
 *REMOVED*NCode.Jwt.Validation.ClaimValueRequirement.AllowCollection.init -> void
 *REMOVED*NCode.Jwt.Validation.ClaimValueRequirement.ClaimName.init -> void
 *REMOVED*NCode.Jwt.Validation.ClaimValueRequirement.ClaimValueRequirement(string! ClaimName, bool UsePayload, bool AllowCollection, System.Collections.Generic.IReadOnlyCollection<string!>! ValidValues) -> void
@@ -22,6 +54,7 @@
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseDecryptionKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*static NCode.Jwt.Validation.JwtValidationParametersExtensions.UseValidationKeys(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> NCode.Jwt.Validation.JwtValidationParameters!
 *REMOVED*virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Jose.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>!>
+abstract NCode.Jwt.Profiles.JwtProfileBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
 const NCode.Jwt.Profiles.AuthorizationParameterNames.Code = "code" -> string!
 const NCode.Jwt.Profiles.AuthorizationParameterNames.Error = "error" -> string!
 const NCode.Jwt.Profiles.AuthorizationParameterNames.ErrorDescription = "error_description" -> string!
@@ -58,10 +91,42 @@ const NCode.Jwt.Validation.JwtValidationFailureCodes.TokenSuspended = "token_sus
 NCode.Jwt.DecodedJwt.DecodedJwt(NCode.Jose.JoseToken! token, System.Text.Json.JsonElement payload, NCode.Secrets.Keys.SecretKey! signingKey) -> void
 NCode.Jwt.DecodedJwt.DecryptionKey.get -> NCode.Secrets.Keys.SecretKey?
 NCode.Jwt.DecodedJwt.SigningKey.get -> NCode.Secrets.Keys.SecretKey!
-NCode.Jwt.Encoding.JwtEncodingParameters.IncludeCertificateChain.get -> bool
-NCode.Jwt.Encoding.JwtEncodingParameters.IncludeCertificateChain.init -> void
-NCode.Jwt.Encoding.JwtEncodingParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
-NCode.Jwt.Encoding.JwtEncodingParameters.StatusListReference.init -> void
+NCode.Jwt.Issuance.IJwtIssuer
+NCode.Jwt.Issuance.IJwtIssuer.IssueAsync(NCode.Jwt.Issuance.JwtIssuanceParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+NCode.Jwt.Issuance.JwtIssuanceParameters
+NCode.Jwt.Issuance.JwtIssuanceParameters.AddKeyIdHeader.get -> bool
+NCode.Jwt.Issuance.JwtIssuanceParameters.AddKeyIdHeader.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.Audience.get -> Microsoft.Extensions.Primitives.StringValues
+NCode.Jwt.Issuance.JwtIssuanceParameters.Audience.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Issuance.JwtIssuanceParameters.EncryptionCredentials.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.EnsureTokenLifetime.get -> bool
+NCode.Jwt.Issuance.JwtIssuanceParameters.EnsureTokenLifetime.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.Expires.get -> System.DateTimeOffset?
+NCode.Jwt.Issuance.JwtIssuanceParameters.Expires.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.ExtraEncryptionHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Issuance.JwtIssuanceParameters.ExtraEncryptionHeaderClaims.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Issuance.JwtIssuanceParameters.ExtraPayloadClaims.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.ExtraSignatureHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Issuance.JwtIssuanceParameters.ExtraSignatureHeaderClaims.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.IncludeCertificateChain.get -> bool
+NCode.Jwt.Issuance.JwtIssuanceParameters.IncludeCertificateChain.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.IssuedAt.get -> System.DateTimeOffset?
+NCode.Jwt.Issuance.JwtIssuanceParameters.IssuedAt.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.Issuer.get -> string?
+NCode.Jwt.Issuance.JwtIssuanceParameters.Issuer.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.JwtIssuanceParameters() -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.NotBefore.get -> System.DateTimeOffset?
+NCode.Jwt.Issuance.JwtIssuanceParameters.NotBefore.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials?
+NCode.Jwt.Issuance.JwtIssuanceParameters.SigningCredentials.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+NCode.Jwt.Issuance.JwtIssuanceParameters.StatusListReference.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.SubjectClaims.get -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>?
+NCode.Jwt.Issuance.JwtIssuanceParameters.SubjectClaims.init -> void
+NCode.Jwt.Issuance.JwtIssuanceParameters.TokenType.get -> string!
+NCode.Jwt.Issuance.JwtIssuanceParameters.TokenType.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder
 NCode.Jwt.Profiles.AccessTokenBuilder.AccessTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, string! subject, string! clientId, string! tokenId, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
@@ -71,17 +136,6 @@ NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationMethods.get -> System.Collec
 NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationMethods.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationTime.get -> System.DateTimeOffset?
 NCode.Jwt.Profiles.AccessTokenBuilder.AuthenticationTime.init -> void
-NCode.Jwt.Profiles.JwtProfileBuilder
-NCode.Jwt.Profiles.JwtProfileBuilder.AddKeyIdHeader.get -> bool
-NCode.Jwt.Profiles.JwtProfileBuilder.AddKeyIdHeader.init -> void
-NCode.Jwt.Profiles.JwtProfileBuilder.ExtraSignatureHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
-NCode.Jwt.Profiles.JwtProfileBuilder.ExtraSignatureHeaderClaims.init -> void
-NCode.Jwt.Profiles.JwtProfileBuilder.IncludeCertificateChain.get -> bool
-NCode.Jwt.Profiles.JwtProfileBuilder.IncludeCertificateChain.init -> void
-NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
-NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.init -> void
-abstract NCode.Jwt.Profiles.JwtProfileBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
-override NCode.Jwt.Profiles.AccessTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.AccessTokenBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.AccessTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.AccessTokenBuilder.EncryptionCredentials.init -> void
@@ -120,7 +174,6 @@ NCode.Jwt.Profiles.AuthorizationParameterClaimExtensions.extension(NCode.Jwt.Dec
 NCode.Jwt.Profiles.AuthorizationParameterNames
 NCode.Jwt.Profiles.AuthorizationResponseBuilder
 NCode.Jwt.Profiles.AuthorizationResponseBuilder.AuthorizationResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! clientId, System.DateTimeOffset issuedAt, System.Collections.Generic.IReadOnlyDictionary<string!, object!>! responseParameters) -> void
-override NCode.Jwt.Profiles.AuthorizationResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.AuthorizationResponseBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.AuthorizationResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.AuthorizationResponseBuilder.EncryptionCredentials.init -> void
@@ -135,7 +188,6 @@ NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Va
 NCode.Jwt.Profiles.AuthorizationResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateAuthorizationResponse(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.ClientAssertionBuilder
 NCode.Jwt.Profiles.ClientAssertionBuilder.AuthorizationServerIssuer.get -> string!
-override NCode.Jwt.Profiles.ClientAssertionBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.ClientAssertionBuilder.ClientAssertionBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! clientId, string! authorizationServerIssuer, System.DateTimeOffset issuedAt) -> void
 NCode.Jwt.Profiles.ClientAssertionBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.ClientAssertionBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
@@ -161,7 +213,6 @@ NCode.Jwt.Profiles.IJwtStatusListTokenReader
 NCode.Jwt.Profiles.IJwtStatusListTokenReader.ReadAsync(string! token, string! uri, NCode.Jwt.Validation.JwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
 NCode.Jwt.Profiles.IntrospectionResponseBuilder
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
-override NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.IntrospectionResponseBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
@@ -174,8 +225,16 @@ NCode.Jwt.Profiles.IntrospectionResponseBuilder.TokenIntrospection.get -> System
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIntrospectionResponse(string! issuer, params System.Collections.Generic.IEnumerable<string!>! validAudiences) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Profiles.JwtProfileBuilder
+NCode.Jwt.Profiles.JwtProfileBuilder.AddKeyIdHeader.get -> bool
+NCode.Jwt.Profiles.JwtProfileBuilder.AddKeyIdHeader.init -> void
+NCode.Jwt.Profiles.JwtProfileBuilder.ExtraSignatureHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.JwtProfileBuilder.ExtraSignatureHeaderClaims.init -> void
+NCode.Jwt.Profiles.JwtProfileBuilder.IncludeCertificateChain.get -> bool
+NCode.Jwt.Profiles.JwtProfileBuilder.IncludeCertificateChain.init -> void
+NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+NCode.Jwt.Profiles.JwtProfileBuilder.StatusListReference.init -> void
 NCode.Jwt.Profiles.LogoutTokenBuilder
-override NCode.Jwt.Profiles.LogoutTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.LogoutTokenBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.LogoutTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.LogoutTokenBuilder.EncryptionCredentials.init -> void
@@ -202,7 +261,6 @@ NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.J
 NCode.Jwt.Profiles.LogoutTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateLogoutToken(string! issuer, string! clientId) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.RequestObjectBuilder
 NCode.Jwt.Profiles.RequestObjectBuilder.AuthorizationServerIssuer.get -> string!
-override NCode.Jwt.Profiles.RequestObjectBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.RequestObjectBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.RequestObjectBuilder.EncryptionCredentials.init -> void
@@ -220,7 +278,6 @@ NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation
 NCode.Jwt.Profiles.RequestObjectProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateRequestObject(string! clientId, string! authorizationServerIssuer) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues
-override NCode.Jwt.Profiles.SecurityEventTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.SecurityEventTokenBuilder.Events.get -> System.Collections.Frozen.FrozenDictionary<string!, System.Collections.Frozen.FrozenDictionary<string!, object!>!>!
@@ -256,7 +313,6 @@ NCode.Jwt.Profiles.SecurityEventTokenProfileExtensions.extension(NCode.Jwt.Valid
 NCode.Jwt.Profiles.SecurityEventTypes
 NCode.Jwt.Profiles.StatusListTokenBuilder
 NCode.Jwt.Profiles.StatusListTokenBuilder.Bits.get -> int
-override NCode.Jwt.Profiles.StatusListTokenBuilder.Build() -> NCode.Jwt.Encoding.JwtEncodingParameters!
 NCode.Jwt.Profiles.StatusListTokenBuilder.CompressedStatusList.get -> System.ReadOnlyMemory<byte>
 NCode.Jwt.Profiles.StatusListTokenBuilder.Expires.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.StatusListTokenBuilder.IssuedAt.get -> System.DateTimeOffset?
@@ -334,6 +390,8 @@ NCode.Jwt.Validation.AuthorizedPartyRequirement.AuthorizedPartyRequirement(strin
 NCode.Jwt.Validation.AuthorizedPartyRequirement.Equals(NCode.Jwt.Validation.AuthorizedPartyRequirement? other) -> bool
 NCode.Jwt.Validation.ClaimValueRequirement.ClaimValueRequirement(string! claimName, bool usePayload, bool allowCollection, System.Collections.Generic.IReadOnlyCollection<string!>! validValues) -> void
 NCode.Jwt.Validation.ClaimValueRequirement.ValidValues.get -> System.Collections.Frozen.FrozenSet<string!>!
+NCode.Jwt.Validation.IX509ChainKeyResolver
+NCode.Jwt.Validation.IX509ChainKeyResolver.ResolveAsync(NCode.Jose.JoseToken! token, System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2!>! trustAnchors, System.Security.Cryptography.X509Certificates.X509RevocationMode revocationMode, NCode.PropertyBag.IPropertyBag! propertyBag, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!>
 NCode.Jwt.Validation.JwtValidationContext.JwtValidationContext(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Jwt.DecodedJwt! decodedJwt, System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.Validation.IJwtValidationRequirement!>! requirements, NCode.PropertyBag.IPropertyBag! propertyBag, System.IServiceProvider! serviceProvider, System.TimeProvider! timeProvider) -> void
 NCode.Jwt.Validation.JwtValidationContext.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Jwt.Validation.JwtValidationParameters.DecryptionKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
@@ -406,12 +464,18 @@ NCode.Jwt.Validation.X509ChainIssuerRequirement
 NCode.Jwt.Validation.X509ChainIssuerRequirement.<Clone>$() -> NCode.Jwt.Validation.X509ChainIssuerRequirement!
 NCode.Jwt.Validation.X509ChainIssuerRequirement.Equals(NCode.Jwt.Validation.X509ChainIssuerRequirement? other) -> bool
 NCode.Jwt.Validation.X509ChainIssuerRequirement.X509ChainIssuerRequirement() -> void
-NCode.Jwt.Validation.IX509ChainKeyResolver
-NCode.Jwt.Validation.IX509ChainKeyResolver.ResolveAsync(NCode.Jose.JoseToken! token, System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2!>! trustAnchors, System.Security.Cryptography.X509Certificates.X509RevocationMode revocationMode, NCode.PropertyBag.IPropertyBag! propertyBag, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!>
 NCode.Jwt.Validation.X509ChainKeyResolverExtensions
 NCode.Jwt.Validation.X509ChainKeyResolverExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Validation.X509ChainKeyResolverExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseX509CertificateChain(NCode.Jwt.Validation.IX509ChainKeyResolver! resolver, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>! trustAnchors, System.Security.Cryptography.X509Certificates.X509RevocationMode revocationMode) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.X509ChainKeyResolverExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseX509CertificateChain(NCode.Jwt.Validation.IX509ChainKeyResolver! resolver, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>! trustAnchors) -> NCode.Jwt.Validation.JwtValidationParameters!
+override NCode.Jwt.Profiles.AccessTokenBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.AuthorizationResponseBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.ClientAssertionBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.IntrospectionResponseBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.LogoutTokenBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.RequestObjectBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.SecurityEventTokenBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.StatusListTokenBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
 override NCode.Jwt.Validation.AnyRequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.AnyRequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.AnyRequiredClaimRequirement.ToString() -> string!
@@ -507,6 +571,6 @@ static NCode.Jwt.Validation.X509ChainIssuer.operator ==(NCode.Jwt.Validation.X50
 static NCode.Jwt.Validation.X509ChainIssuer.PropertyKey.get -> NCode.PropertyBag.PropertyBagKey<NCode.Jwt.Validation.X509ChainIssuer!>
 static NCode.Jwt.Validation.X509ChainIssuerRequirement.operator !=(NCode.Jwt.Validation.X509ChainIssuerRequirement? left, NCode.Jwt.Validation.X509ChainIssuerRequirement? right) -> bool
 static NCode.Jwt.Validation.X509ChainIssuerRequirement.operator ==(NCode.Jwt.Validation.X509ChainIssuerRequirement? left, NCode.Jwt.Validation.X509ChainIssuerRequirement? right) -> bool
-virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!>
 static NCode.Jwt.Validation.X509ChainKeyResolverExtensions.UseX509CertificateChain(this NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.Jwt.Validation.IX509ChainKeyResolver! resolver, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>! trustAnchors, System.Security.Cryptography.X509Certificates.X509RevocationMode revocationMode) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.X509ChainKeyResolverExtensions.UseX509CertificateChain(this NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.Jwt.Validation.IX509ChainKeyResolver! resolver, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>! trustAnchors) -> NCode.Jwt.Validation.JwtValidationParameters!
+virtual NCode.Jwt.Validation.ResolveValidationKeysAsync.Invoke(NCode.Jose.JoseToken! token, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Secrets.Collections.ISecretKeyCollectionProvider! secretKeyCollectionProvider, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>!>

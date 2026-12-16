@@ -15,7 +15,7 @@ using NCode.Jose.Discovery;
 using NCode.Jwk;
 using NCode.Jwt;
 using NCode.Jwt.AspNetCore;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.Collections;
@@ -79,9 +79,9 @@ public class PublishAJwkSetSamples
             Assert.Fail("ES256 is not registered.");
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         return services
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = new JoseSigningCredentials(key, es256),
                     Issuer = "https://issuer.example",

@@ -9,14 +9,14 @@ using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
 
-namespace NCode.Jwt.Encoding;
+namespace NCode.Jwt.Issuance;
 
 /// <summary>
-/// Contains the parameters used to encode a JSON Web Token (JWT) security token.
+/// Contains the parameters used to issue a JSON Web Token (JWT).
 /// </summary>
 // See ADR-1686.
 [PublicAPI]
-public class JwtEncodingParameters
+public class JwtIssuanceParameters
 {
     /// <summary>
     /// Gets the value that will be used in the <c>typ</c> header parameter. The default value is <c>JWT</c>.
@@ -24,8 +24,8 @@ public class JwtEncodingParameters
     public string TokenType { get; init; } = JoseTokenTypes.Jwt;
 
     /// <summary>
-    /// Gets a value indicating whether the encoder supplies the lifetime claims the JWT does not set — <c>iat</c>,
-    /// <c>nbf</c>, and <c>exp</c> — when the encoder is configured to. Set it to <c>false</c> for a JWT that is not a
+    /// Gets a value indicating whether the issuer supplies the lifetime claims the JWT does not set — <c>iat</c>,
+    /// <c>nbf</c>, and <c>exp</c> — when the issuer is configured to. Set it to <c>false</c> for a JWT that is not a
     /// token with a lifetime, such as a JWT token introspection response (RFC 9701), which carries <c>iat</c> but no
     /// <c>exp</c> so it cannot pass for an access token. The default value is <c>true</c>.
     /// </summary>

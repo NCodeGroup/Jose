@@ -1,4 +1,14 @@
 #nullable enable
+*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions
+*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.DefaultTokenLifetime.get -> System.TimeSpan
+*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.EnsureTokenLifetime.get -> bool
+*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.EnsureTokenLifetime.set -> void
+*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.JwtEncoderOptions() -> void
 const NCode.Jwt.JwtTelemetry.ActivitySourceName = "NCode.Jwt" -> string!
 const NCode.Jwt.JwtTelemetry.MeterName = "NCode.Jwt" -> string!
+NCode.Jwt.Issuance.JwtIssuerOptions
+NCode.Jwt.Issuance.JwtIssuerOptions.DefaultTokenLifetime.get -> System.TimeSpan
+NCode.Jwt.Issuance.JwtIssuerOptions.EnsureTokenLifetime.get -> bool
+NCode.Jwt.Issuance.JwtIssuerOptions.EnsureTokenLifetime.set -> void
+NCode.Jwt.Issuance.JwtIssuerOptions.JwtIssuerOptions() -> void
 NCode.Jwt.JwtTelemetry

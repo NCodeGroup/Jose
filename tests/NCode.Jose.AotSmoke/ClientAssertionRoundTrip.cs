@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -33,7 +33,7 @@ internal static class ClientAssertionRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -55,7 +55,7 @@ internal static class ClientAssertionRoundTrip
             "https://server.example.com",
             now
         );
-        var assertion = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var assertion = await encoder.IssueAsync(builder.Build(), cancellationToken);
 
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }
             .UseValidationKeys([publicKey])

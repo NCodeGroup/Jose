@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -41,7 +41,7 @@ internal static class AuthorizationRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var encoder = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -85,7 +85,7 @@ internal static class AuthorizationRoundTrip
                 a256Gcm
             ),
         };
-        var requestObject = await encoder.EncodeAsync(
+        var requestObject = await encoder.IssueAsync(
             requestObjectBuilder.Build(),
             cancellationToken
         );
@@ -120,7 +120,7 @@ internal static class AuthorizationRoundTrip
                 [AuthorizationParameterNames.State] = State,
             }
         );
-        var response = await encoder.EncodeAsync(responseBuilder.Build(), cancellationToken);
+        var response = await encoder.IssueAsync(responseBuilder.Build(), cancellationToken);
         var responseResult = await validator.ValidateAsync(
             response,
             new JwtValidationParameters { ValidSignatureAlgorithms = ["ES256"] }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -63,8 +63,8 @@ public sealed class AccessTokenBuilderTests
         var key = ProfileTestKeys.CreateSigningKey(provider);
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(createBuilder(credentials).Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(createBuilder(credentials).Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],

@@ -13,27 +13,27 @@ using NCode.Jwt.Claims;
 using NCode.Jwt.Telemetry;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Encoding;
+namespace NCode.Jwt.Issuance;
 
 /// <summary>
-/// Provides a default implementation for the <see cref="IJwtEncoder"/> interface.
+/// Provides a default implementation for the <see cref="IJwtIssuer"/> interface.
 /// </summary>
-/// <param name="optionsAccessor">An accessor that provides <see cref="JwtEncoderOptions"/>.</param>
+/// <param name="optionsAccessor">An accessor that provides <see cref="JwtIssuerOptions"/>.</param>
 /// <param name="timeProvider">A <see cref="TimeProvider"/> that can be used to get the current time.</param>
 /// <param name="joseSerializer">An <see cref="IJoseSerializer"/> instance that provides the core <c>JOSE</c>
 /// implementation.</param>
 /// <param name="algorithmCollectionProvider">An <see cref="IAlgorithmCollectionProvider"/> that provides the registered
 /// algorithms, which tag each encoding's telemetry.</param>
 /// <param name="metrics">The <see cref="JwtMetrics"/> that record each encoding's duration and span.</param>
-internal sealed class DefaultJwtEncoder(
-    IOptions<JwtEncoderOptions> optionsAccessor,
+internal sealed class DefaultJwtIssuer(
+    IOptions<JwtIssuerOptions> optionsAccessor,
     TimeProvider timeProvider,
     IJoseSerializer joseSerializer,
     IAlgorithmCollectionProvider algorithmCollectionProvider,
     JwtMetrics metrics
-) : IJwtEncoder
+) : IJwtIssuer
 {
-    private JwtEncoderOptions Options { get; } = optionsAccessor.Value;
+    private JwtIssuerOptions Options { get; } = optionsAccessor.Value;
     private TimeProvider TimeProvider { get; } = timeProvider;
     private IJoseSerializer JoseSerializer { get; } = joseSerializer;
 
@@ -49,8 +49,8 @@ internal sealed class DefaultJwtEncoder(
     private JwtMetrics Metrics { get; } = metrics;
 
     /// <inheritdoc />
-    public ValueTask<string> EncodeAsync(
-        JwtEncodingParameters parameters,
+    public ValueTask<string> IssueAsync(
+        JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -69,7 +69,7 @@ internal sealed class DefaultJwtEncoder(
     /// <param name="cancellationToken">The token to cancel the encoding.</param>
     /// <returns>The encoded token.</returns>
     private async ValueTask<string> EncodeMeasuredAsync(
-        JwtEncodingParameters parameters,
+        JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -97,7 +97,7 @@ internal sealed class DefaultJwtEncoder(
     /// <param name="parameters">The parameters of the encoding, or <see langword="null"/>, which the encoding itself
     /// reports.</param>
     /// <returns>The registered algorithm's name, or <see cref="JwtMetrics.Other"/>.</returns>
-    private string GetAlgorithmTag(JwtEncodingParameters? parameters)
+    private string GetAlgorithmTag(JwtIssuanceParameters? parameters)
     {
         var code = parameters?.EncryptionCredentials?.KeyManagementAlgorithm.Name
             ?? parameters?.SigningCredentials?.SignatureAlgorithm.Name;
@@ -112,7 +112,7 @@ internal sealed class DefaultJwtEncoder(
     /// <param name="cancellationToken">The token to cancel the encoding.</param>
     /// <returns>The encoded token.</returns>
     private async ValueTask<string> EncodeTokenAsync(
-        JwtEncodingParameters parameters,
+        JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -193,7 +193,7 @@ internal sealed class DefaultJwtEncoder(
     // RFC 7519 §5.2: the JWE that encloses a signed JWT (a Nested JWT) must carry a 'cty' of 'JWT', which is how a
     // recipient knows its content is itself a JWT to validate.
     private static IReadOnlyDictionary<string, object>? GetEncryptionHeaders(
-        JwtEncodingParameters parameters,
+        JwtIssuanceParameters parameters,
         bool isNested
     )
     {
@@ -210,7 +210,7 @@ internal sealed class DefaultJwtEncoder(
         return headers;
     }
 
-    private Dictionary<string, object> GetEffectivePayload(JwtEncodingParameters parameters)
+    private Dictionary<string, object> GetEffectivePayload(JwtIssuanceParameters parameters)
     {
         var payload = new Dictionary<string, object>(StringComparer.Ordinal);
 
@@ -277,7 +277,7 @@ internal sealed class DefaultJwtEncoder(
 
     private static void ProcessRequestClaims(
         Dictionary<string, object> payload,
-        JwtEncodingParameters parameters
+        JwtIssuanceParameters parameters
     )
     {
         if (!string.IsNullOrEmpty(parameters.Issuer))

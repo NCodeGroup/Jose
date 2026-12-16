@@ -15,7 +15,7 @@ using NCode.Jose.Credentials;
 using NCode.Jose.Discovery;
 using NCode.Jose.StatusLists;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -75,8 +75,8 @@ public class TokenStatusListsSamples
             now.AddHours(1)
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     private static ValueTask<string> IssueReferencingTokenAsync(
@@ -87,7 +87,7 @@ public class TokenStatusListsSamples
     )
     {
         var now = TimeProvider.System.GetUtcNow();
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = credentials,
             Issuer = "https://issuer.example",
@@ -96,8 +96,8 @@ public class TokenStatusListsSamples
             StatusListReference = new StatusListReference(index, ListUri),
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(parameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(parameters, cancellationToken);
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public class TokenStatusListsSamples
     public async Task SiteStatusListTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var list = CreateList();
         var cancellationToken = CancellationToken.None;
@@ -199,7 +199,7 @@ public class TokenStatusListsSamples
         {
             TimeToLive = TimeSpan.FromMinutes(5),
         };
-        var token = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var token = await encoder.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = token.Split('.');
@@ -211,7 +211,7 @@ public class TokenStatusListsSamples
     public async Task SiteStatusReferenceIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var list = new TokenStatusList(1);
         var cancellationToken = CancellationToken.None;
@@ -219,7 +219,7 @@ public class TokenStatusListsSamples
         // begin-snippet: SiteStatusReferenceIssue
         var index = list.Add(TokenStatuses.Valid);
         var now = TimeProvider.System.GetUtcNow();
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = credentials,
             Issuer = "https://issuer.example",
@@ -229,7 +229,7 @@ public class TokenStatusListsSamples
                 "https://issuer.example/statuslists/1"
             ),
         };
-        var token = await encoder.EncodeAsync(parameters, cancellationToken);
+        var token = await encoder.IssueAsync(parameters, cancellationToken);
         // end-snippet
 
         var parts = token.Split('.');

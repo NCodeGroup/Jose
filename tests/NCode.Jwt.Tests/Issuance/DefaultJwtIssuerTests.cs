@@ -9,18 +9,18 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Tests.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Tests.Encoding;
+namespace NCode.Jwt.Tests.Issuance;
 
 /// <summary>
-/// Provides unit tests for the <see cref="DefaultJwtEncoder"/> class.
+/// Provides unit tests for the <see cref="DefaultJwtIssuer"/> class.
 /// </summary>
-public class DefaultJwtEncoderTests : IAsyncLifetime
+public class DefaultJwtIssuerTests : IAsyncLifetime
 {
     /// <summary>
     /// The URI of the status list the tests' tokens reference.
@@ -35,7 +35,7 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     /// <summary>
     /// Gets the encoder under test.
     /// </summary>
-    private IJwtEncoder Encoder { get; }
+    private IJwtIssuer Encoder { get; }
 
     /// <summary>
     /// Gets the HS256 credentials the tests sign with.
@@ -43,16 +43,16 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     private JoseSigningCredentials SigningCredentials { get; }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="DefaultJwtEncoderTests"/> class with a service provider and signing
+    /// Initializes a new instance of the <see cref="DefaultJwtIssuerTests"/> class with a service provider and signing
     /// credentials.
     /// </summary>
-    public DefaultJwtEncoderTests()
+    public DefaultJwtIssuerTests()
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
-        Encoder = ServiceProvider.GetRequiredService<IJwtEncoder>();
+        Encoder = ServiceProvider.GetRequiredService<IJwtIssuer>();
 
         var secretKeyFactory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
         var keyBytes = RandomNumberGenerator.GetBytes(32);
@@ -84,11 +84,11 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     /// <param name="cancellationToken">A token that cancels the encoding.</param>
     /// <returns>The payload of the token.</returns>
     private async ValueTask<JsonElement> EncodePayloadAsync(
-        JwtEncodingParameters parameters,
+        JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var token = await Encoder.EncodeAsync(parameters, cancellationToken);
+        var token = await Encoder.IssueAsync(parameters, cancellationToken);
         var payloadBytes = BinaryTextEncoding.DecodeToArray(
             token.Split('.')[1],
             BinaryTextFormat.Base64UrlStrict
@@ -103,11 +103,11 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     /// <param name="cancellationToken">A token that cancels the encoding.</param>
     /// <returns>The header of the token.</returns>
     private async ValueTask<JsonElement> EncodeHeaderAsync(
-        JwtEncodingParameters parameters,
+        JwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var token = await Encoder.EncodeAsync(parameters, cancellationToken);
+        var token = await Encoder.IssueAsync(parameters, cancellationToken);
         var headerBytes = BinaryTextEncoding.DecodeToArray(
             token.Split('.')[0],
             BinaryTextFormat.Base64UrlStrict
@@ -118,9 +118,9 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     #region StatusListReference Tests
 
     [Fact]
-    public async Task EncodeAsync_WhenAStatusListReferenceIsSet_WritesTheStatusClaim()
+    public async Task IssueAsync_WhenAStatusListReferenceIsSet_WritesTheStatusClaim()
     {
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = SigningCredentials,
             StatusListReference = new StatusListReference(7, ListUri),
@@ -136,9 +136,9 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenAStatusClaimIsAlsoExtra_TheReferenceWins()
+    public async Task IssueAsync_WhenAStatusClaimIsAlsoExtra_TheReferenceWins()
     {
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = SigningCredentials,
             ExtraPayloadClaims = new Dictionary<string, object> { ["status"] = "active" },
@@ -152,9 +152,9 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenNoStatusListReferenceIsSet_WritesNoStatusClaim()
+    public async Task IssueAsync_WhenNoStatusListReferenceIsSet_WritesNoStatusClaim()
     {
-        var parameters = new JwtEncodingParameters { SigningCredentials = SigningCredentials };
+        var parameters = new JwtIssuanceParameters { SigningCredentials = SigningCredentials };
 
         var payload = await EncodePayloadAsync(parameters, CancellationToken.None);
 
@@ -166,7 +166,7 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     #region IncludeCertificateChain Tests
 
     [Fact]
-    public async Task EncodeAsync_WhenTheCertificateChainIsIncluded_WritesX5cLeafIntermediateRoot()
+    public async Task IssueAsync_WhenTheCertificateChainIsIncluded_WritesX5cLeafIntermediateRoot()
     {
         using var certificates = new X509ChainTestCertificates();
         var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
@@ -181,7 +181,7 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
             )
         )
             throw new InvalidOperationException("ES256 is not registered.");
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, es256),
             IncludeCertificateChain = true,
@@ -205,9 +205,9 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenTheCertificateChainIsNotIncluded_WritesNoX5c()
+    public async Task IssueAsync_WhenTheCertificateChainIsNotIncluded_WritesNoX5c()
     {
-        var parameters = new JwtEncodingParameters { SigningCredentials = SigningCredentials };
+        var parameters = new JwtIssuanceParameters { SigningCredentials = SigningCredentials };
 
         var header = await EncodeHeaderAsync(parameters, CancellationToken.None);
 
@@ -215,23 +215,23 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenTheCertificateChainIsIncludedAndTheKeyHasNoCertificate_Throws()
+    public async Task IssueAsync_WhenTheCertificateChainIsIncludedAndTheKeyHasNoCertificate_Throws()
     {
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = SigningCredentials,
             IncludeCertificateChain = true,
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Encoder.EncodeAsync(parameters, CancellationToken.None)
+            await Encoder.IssueAsync(parameters, CancellationToken.None)
         );
 
         Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenTheCertificateChainIsIncludedWithoutSigningCredentials_Throws()
+    public async Task IssueAsync_WhenTheCertificateChainIsIncludedWithoutSigningCredentials_Throws()
     {
         var factory = ServiceProvider.GetRequiredService<ISecretKeyFactory>();
         var keyBytes = RandomNumberGenerator.GetBytes(32);
@@ -253,14 +253,14 @@ public class DefaultJwtEncoderTests : IAsyncLifetime
             )
         )
             throw new InvalidOperationException("A256GCM is not registered.");
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             EncryptionCredentials = new JoseEncryptionCredentials(encryptionKey, direct, a256Gcm),
             IncludeCertificateChain = true,
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Encoder.EncodeAsync(parameters, CancellationToken.None)
+            await Encoder.IssueAsync(parameters, CancellationToken.None)
         );
 
         Assert.Equal("parameters", exception.ParamName);

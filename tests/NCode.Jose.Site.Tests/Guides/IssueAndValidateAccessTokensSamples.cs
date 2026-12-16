@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -61,8 +61,8 @@ public class IssueAndValidateAccessTokensSamples
             Scopes = ["openid", "orders.read"],
         };
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     private static ValueTask<string> IssueIntrospectionResponseAsync(
@@ -79,15 +79,15 @@ public class IssueAndValidateAccessTokensSamples
             tokenIntrospection: new Dictionary<string, object> { ["active"] = true }
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     [Fact]
     public async Task SiteAccessTokenIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
@@ -107,7 +107,7 @@ public class IssueAndValidateAccessTokensSamples
             Scopes = ["openid", "orders.read"],
             Roles = ["reader"],
         };
-        var token = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var token = await encoder.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = token.Split('.');
@@ -180,7 +180,7 @@ public class IssueAndValidateAccessTokensSamples
     public async Task SiteIntrospectionResponseIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
@@ -197,7 +197,7 @@ public class IssueAndValidateAccessTokensSamples
                 ["scope"] = "orders.read",
             }
         );
-        var response = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var response = await encoder.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet
 
         var parts = response.Split('.');

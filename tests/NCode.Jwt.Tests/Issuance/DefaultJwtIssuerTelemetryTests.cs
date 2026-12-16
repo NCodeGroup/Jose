@@ -9,16 +9,16 @@ using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Tests.Telemetry;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 
-namespace NCode.Jwt.Tests.Encoding;
+namespace NCode.Jwt.Tests.Issuance;
 
 // Each test reads its own container's measurements, and the spans under a parent activity it starts (ADR-1635).
-public class DefaultJwtEncoderTelemetryTests
+public class DefaultJwtIssuerTelemetryTests
 {
     private const string Duration = "ncode.jwt.encode.duration";
 
@@ -54,7 +54,7 @@ public class DefaultJwtEncoderTelemetryTests
     /// <param name="provider">The container that holds the algorithms and the key factory.</param>
     /// <param name="encrypt">Whether to encrypt the token instead of signing it.</param>
     /// <returns>The parameters.</returns>
-    private static JwtEncodingParameters CreateParameters(IServiceProvider provider, bool encrypt)
+    private static JwtIssuanceParameters CreateParameters(IServiceProvider provider, bool encrypt)
     {
         var key = provider
             .GetRequiredService<ISecretKeyFactory>()
@@ -64,7 +64,7 @@ public class DefaultJwtEncoderTelemetryTests
         if (!encrypt)
         {
             Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-            return new JwtEncodingParameters
+            return new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(key, hs256),
                 SubjectClaims = [new Claim("sub", "alice")],
@@ -73,63 +73,63 @@ public class DefaultJwtEncoderTelemetryTests
 
         Assert.True(algorithms.TryGetKeyManagementAlgorithm("dir", out var direct));
         Assert.True(algorithms.TryGetAuthenticatedEncryptionAlgorithm("A256GCM", out var a256Gcm));
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             EncryptionCredentials = new JoseEncryptionCredentials(key, direct, a256Gcm),
             SubjectClaims = [new Claim("sub", "alice")],
         };
     }
 
-    #region EncodeAsync Tests
+    #region IssueAsync Tests
 
     [Fact]
-    public async Task EncodeAsync_WhenAwaited_LeavesTheCallersActivityCurrent()
+    public async Task IssueAsync_WhenAwaited_LeavesTheCallersActivityCurrent()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: false);
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
         var callersActivity = Activity.Current;
 
-        await encoder.EncodeAsync(parameters, CancellationToken.None);
+        await encoder.IssueAsync(parameters, CancellationToken.None);
 
         Assert.NotNull(callersActivity);
         Assert.Same(callersActivity, Activity.Current);
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
+    public async Task IssueAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
 
-        var encoding = encoder.EncodeAsync(null!, CancellationToken.None).AsTask();
+        var encoding = encoder.IssueAsync(null!, CancellationToken.None).AsTask();
 
         await Assert.ThrowsAsync<NullReferenceException>(() => encoding);
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
+    public async Task IssueAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
-        var encoding = encoder.EncodeAsync(null!, CancellationToken.None).AsTask();
+        var encoding = encoder.IssueAsync(null!, CancellationToken.None).AsTask();
 
         await Assert.ThrowsAsync<NullReferenceException>(() => encoding);
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenAJwtIsSigned_RecordsTheEncodeDurationAndSpan()
+    public async Task IssueAsync_WhenAJwtIsSigned_RecordsTheEncodeDurationAndSpan()
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: false);
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
-        await encoder.EncodeAsync(parameters, CancellationToken.None);
+        await encoder.IssueAsync(parameters, CancellationToken.None);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         var span = spans.Single(spans.Parent, "ncode.jwt.encode");
@@ -142,14 +142,14 @@ public class DefaultJwtEncoderTelemetryTests
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenAJwtIsSigned_RecordsSecondsInTheAdvisedBuckets()
+    public async Task IssueAsync_WhenAJwtIsSigned_RecordsSecondsInTheAdvisedBuckets()
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: false);
 
-        await encoder.EncodeAsync(parameters, CancellationToken.None);
+        await encoder.IssueAsync(parameters, CancellationToken.None);
 
         var histogram = Assert.IsType<Histogram<double>>(collector.Instrument);
         Assert.Equal("s", histogram.Unit);
@@ -157,14 +157,14 @@ public class DefaultJwtEncoderTelemetryTests
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenAJwtIsEncrypted_RecordsTheKeyManagementAlgorithm()
+    public async Task IssueAsync_WhenAJwtIsEncrypted_RecordsTheKeyManagementAlgorithm()
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: true);
 
-        await encoder.EncodeAsync(parameters, CancellationToken.None);
+        await encoder.IssueAsync(parameters, CancellationToken.None);
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("dir", tags["ncode.jose.algorithm"]);
@@ -172,15 +172,15 @@ public class DefaultJwtEncoderTelemetryTests
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenNoCredentialsAreGiven_RecordsTheExceptionType()
+    public async Task IssueAsync_WhenNoCredentialsAreGiven_RecordsTheExceptionType()
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         using var spans = new SpanCapture(JwtTelemetry.ActivitySourceName);
 
         await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await encoder.EncodeAsync(new JwtEncodingParameters(), CancellationToken.None)
+            await encoder.IssueAsync(new JwtIssuanceParameters(), CancellationToken.None)
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
@@ -193,17 +193,17 @@ public class DefaultJwtEncoderTelemetryTests
     }
 
     [Fact]
-    public async Task EncodeAsync_WhenTheCallersTokenIsCanceled_RecordsCanceled()
+    public async Task IssueAsync_WhenTheCallersTokenIsCanceled_RecordsCanceled()
     {
         await using var provider = CreateProvider();
         using var collector = CreateCollector(provider);
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var parameters = CreateParameters(provider, encrypt: true);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await encoder.EncodeAsync(parameters, cancellation.Token)
+            await encoder.IssueAsync(parameters, cancellation.Token)
         );
 
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;

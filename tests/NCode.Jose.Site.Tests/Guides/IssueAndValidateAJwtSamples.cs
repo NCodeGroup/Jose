@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -92,9 +92,9 @@ public class IssueAndValidateAJwtSamples
     {
         var now = TimeProvider.System.GetUtcNow();
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = credentials,
                     Issuer = issuer,
@@ -170,7 +170,7 @@ public class IssueAndValidateAJwtSamples
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         await using var provider = services.BuildServiceProvider();
 
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         // end-snippet
     }
@@ -179,14 +179,14 @@ public class IssueAndValidateAJwtSamples
     public async Task SiteJwtIssueSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var (_, credentials) = CreateSigning(provider);
         var cancellationToken = CancellationToken.None;
 
         // begin-snippet: SiteJwtIssue
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Issuer = "https://issuer.example",
@@ -255,7 +255,7 @@ public class IssueAndValidateAJwtSamples
         services.AddSingleton<TimeProvider>(timeProvider);
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         await using var provider = services.BuildServiceProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var encoder = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var resolver = provider.GetRequiredService<IX509ChainKeyResolver>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
@@ -275,8 +275,8 @@ public class IssueAndValidateAJwtSamples
             new X509Certificate2Collection { issuerCertificate, trustAnchor }
         );
         var now = timeProvider.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await encoder.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(signingKey, es256),
                 IncludeCertificateChain = true,

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -21,7 +21,7 @@ namespace NCode.Jwt.Tests;
 public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
 {
     private ServiceProvider ServiceProvider { get; }
-    private IJwtEncoder Encoder { get; }
+    private IJwtIssuer Encoder { get; }
     private IJwtValidator Validator { get; }
     private IJoseSerializer JoseSerializer { get; }
     private SecretKey SigningKey { get; }
@@ -36,7 +36,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
         serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         ServiceProvider = serviceCollection.BuildServiceProvider();
 
-        Encoder = ServiceProvider.GetRequiredService<IJwtEncoder>();
+        Encoder = ServiceProvider.GetRequiredService<IJwtIssuer>();
         Validator = ServiceProvider.GetRequiredService<IJwtValidator>();
         JoseSerializer = ServiceProvider.GetRequiredService<IJoseSerializer>();
 
@@ -70,7 +70,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     )
     {
         var now = UtcNow;
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = SigningCredentials,
             Issuer = options.Issuer ?? "https://issuer.example",
@@ -82,7 +82,7 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
             ExtraPayloadClaims = options.ExtraPayloadClaims,
             TokenType = options.TokenType ?? JoseTokenTypes.Jwt,
         };
-        return Encoder.EncodeAsync(parameters, cancellationToken);
+        return Encoder.IssueAsync(parameters, cancellationToken);
     }
 
     private async ValueTask<JwtValidationResult> ValidateTokenAsync(
@@ -147,19 +147,19 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     [Fact]
     public async Task EncodeJwt_WhenNoCredentials_ThrowsArgumentException()
     {
-        var parameters = new JwtEncodingParameters();
+        var parameters = new JwtIssuanceParameters();
 
         await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Encoder.EncodeAsync(parameters, CancellationToken.None)
+            await Encoder.IssueAsync(parameters, CancellationToken.None)
         );
     }
 
     [Fact]
     public async Task Encode_WhenLifetimeClaimsAreOmitted_SuppliesDefaults()
     {
-        var parameters = new JwtEncodingParameters { SigningCredentials = SigningCredentials };
+        var parameters = new JwtIssuanceParameters { SigningCredentials = SigningCredentials };
 
-        var token = await Encoder.EncodeAsync(parameters, CancellationToken.None);
+        var token = await Encoder.IssueAsync(parameters, CancellationToken.None);
 
         var validated = await ValidateTokenAsync(token, CancellationToken.None);
         var payload = Assert.IsType<DecodedJwt>(validated.DecodedJwt).Payload;
@@ -171,14 +171,14 @@ public class DefaultJsonWebTokenServiceTests : IAsyncLifetime
     [Fact]
     public async Task Encode_WhenTheJwtIsNotAToken_CarriesOnlyTheTimeClaimsItIsGiven()
     {
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = SigningCredentials,
             EnsureTokenLifetime = false,
             IssuedAt = UtcNow,
         };
 
-        var token = await Encoder.EncodeAsync(parameters, CancellationToken.None);
+        var token = await Encoder.IssueAsync(parameters, CancellationToken.None);
 
         var validated = await ValidateTokenAsync(token, CancellationToken.None);
         var payload = Assert.IsType<DecodedJwt>(validated.DecodedJwt).Payload;

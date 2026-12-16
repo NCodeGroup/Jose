@@ -60,4 +60,4 @@ With `dir`, the shared key is the content key itself, so it must have the size `
 - The library implements no `RSA1_5`: its padding oracle is a known attack. Use `RSA-OAEP-256`.
 - With `dir`, every token shares one content key. Prefer a key management algorithm that wraps a fresh content key for each token.
 - A password is only as strong as its guessability: use `PBES2` for keys a person types, such as a backup's, and a random key otherwise.
-- To sign and encrypt a JWT, issue a Nested JWT with `IJwtEncoder`, which signs first and encrypts the signed token ([Issue and validate a JWT](/guides/issue-and-validate-a-jwt/)).
+- To sign and encrypt a JWT, issue a Nested JWT with `IJwtIssuer`, which signs first and encrypts the signed token ([Issue and validate a JWT](/guides/issue-and-validate-a-jwt/)).

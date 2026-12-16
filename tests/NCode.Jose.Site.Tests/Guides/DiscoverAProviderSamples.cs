@@ -13,7 +13,7 @@ using NCode.Jose.Credentials;
 using NCode.Jose.Discovery;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -103,9 +103,9 @@ public class DiscoverAProviderSamples
             Assert.Fail("ES256 is not registered.");
         var now = TimeProvider.System.GetUtcNow();
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = new JoseSigningCredentials(key, es256),
                     Issuer = "https://issuer.example",

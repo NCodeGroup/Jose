@@ -27,7 +27,7 @@ OpenTelemetry takes them with `AddMeter("NCode.*")` and `AddSource("NCode.*")`, 
 | `ncode.jose.verify.duration` | `VerifyJws`, and a `DecodeAsync` or `DeserializeAsync` of a JWS | `ncode.jose.algorithm` |
 | `ncode.jose.encrypt.duration` | An encoder's JWE encryption | `ncode.jose.algorithm`, `ncode.jose.encryption_algorithm` |
 | `ncode.jose.decrypt.duration` | A `DecodeAsync` or `DeserializeAsync` of a JWE | `ncode.jose.algorithm`, `ncode.jose.encryption_algorithm` |
-| `ncode.jwt.encode.duration` | `IJwtEncoder.EncodeAsync` | `ncode.jose.algorithm` |
+| `ncode.jwt.encode.duration` | `IJwtIssuer.IssueAsync` | `ncode.jose.algorithm` |
 | `ncode.jwt.validate.duration` | `IJwtValidator.ValidateAsync` | `ncode.jose.algorithm` |
 | `ncode.jwt.sd_jwt.issue.duration` | `ISdJwtIssuer.IssueAsync` | `ncode.jose.algorithm` |
 | `ncode.jwt.sd_jwt.present.duration` | `ISdJwtHolder.CreatePresentationAsync` | `ncode.jose.algorithm` |

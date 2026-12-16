@@ -1390,28 +1390,28 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
-      "id": "ncode-jwt-encoding-ijwtencoder",
+      "id": "ncode-jwt-issuance-ijwtissuer",
       "group": "ncode-jwt-abstractions",
-      "type": "IJwtEncoder",
+      "type": "IJwtIssuer",
       "member": null,
       "signatures": [
-        "namespace NCode.Jwt.Encoding;",
-        "public interface IJwtEncoder"
+        "namespace NCode.Jwt.Issuance;",
+        "public interface IJwtIssuer"
       ],
-      "summary": "Provides the ability to encode a JSON Web Token (JWT) using JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515",
+      "summary": "Provides the ability to issue a JSON Web Token (JWT) in the JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
     {
-      "id": "ncode-jwt-encoding-jwtencodingparameters",
+      "id": "ncode-jwt-issuance-jwtissuanceparameters",
       "group": "ncode-jwt-abstractions",
-      "type": "JwtEncodingParameters",
+      "type": "JwtIssuanceParameters",
       "member": null,
       "signatures": [
-        "namespace NCode.Jwt.Encoding;",
-        "public class JwtEncodingParameters"
+        "namespace NCode.Jwt.Issuance;",
+        "public class JwtIssuanceParameters"
       ],
-      "summary": "Contains the parameters used to encode a JSON Web Token (JWT) security token.",
+      "summary": "Contains the parameters used to issue a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1437,7 +1437,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class AccessTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT access token (`RFC 9068` §2): a `typ` of `at+jwt`, the required claims, and the optional claims that are set.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT access token (`RFC 9068` §2): a `typ` of `at+jwt`, the required claims, and the optional claims that are set.",
       "page": "/guides/issue-and-validate-access-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1502,7 +1502,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class AuthorizationResponseBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT secured authorization response (JARM §2.1): the authorization server as `iss`, the client as the sole `aud`, an `iat` and a short `exp`, beside the response parameters it is given, such as `code` and `state`, or `error`. The token has the type `JWT`, as JARM defines no other. Signed only, it is a signed response; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT secured authorization response (JARM §2.1): the authorization server as `iss`, the client as the sole `aud`, an `iat` and a short `exp`, beside the response parameters it is given, such as `code` and `state`, or `error`. The token has the type `JWT`, as JARM defines no other. Signed only, it is a signed response; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
       "page": "/guides/secure-authorization-requests-and-responses/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1528,7 +1528,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class ClientAssertionBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
       "page": "/guides/authenticate-clients-with-jwt-assertions/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1593,7 +1593,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class IntrospectionResponseBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT introspection response (`RFC 9701` §5): a `typ` of `token-introspection+jwt` with the `iss`, `aud`, `iat` and `token_introspection` claims and no `exp` or `nbf`, so that it can't pass for an access token.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT introspection response (`RFC 9701` §5): a `typ` of `token-introspection+jwt` with the `iss`, `aud`, `iat` and `token_introspection` claims and no `exp` or `nbf`, so that it can't pass for an access token.",
       "page": "/guides/issue-and-validate-access-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1619,7 +1619,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public abstract class JwtProfileBuilder"
       ],
-      "summary": "The base of every token profile's builder. It takes what the JWT encoder writes beside a profile's type and claims: the signature header's `kid`, `x5c` and other parameters, and the token's `status` claim, which each builder's `Build` passes to the `JwtEncodingParameters` it returns.",
+      "summary": "The base of every token profile's builder. It takes what the JWT issuer writes beside a profile's type and claims: the signature header's `kid`, `x5c` and other parameters, and the token's `status` claim, which each builder's `Build` passes to the `JwtIssuanceParameters` it returns.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1632,7 +1632,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class LogoutTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a logout token (`OpenID Connect Back-Channel Logout 1.0` §2.4): a `typ` of `logout+jwt` with the `iss`, `aud`, `iat`, `exp`, `jti` and `events` claims, the `sub` and `sid` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
+      "summary": "Builds the `JwtIssuanceParameters` of a logout token (`OpenID Connect Back-Channel Logout 1.0` §2.4): a `typ` of `logout+jwt` with the `iss`, `aud`, `iat`, `exp`, `jti` and `events` claims, the `sub` and `sid` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
       "page": "/guides/issue-and-validate-security-event-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1671,7 +1671,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class RequestObjectBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a request object (`RFC 9101` §4 and §5): a `typ` of `oauth-authz-req+jwt`, the client as `iss` and as the `client_id` claim, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`, beside the authorization request parameters it is given. Signed only, it is a signed request object; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
+      "summary": "Builds the `JwtIssuanceParameters` of a request object (`RFC 9101` §4 and §5): a `typ` of `oauth-authz-req+jwt`, the client as `iss` and as the `client_id` claim, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`, beside the authorization request parameters it is given. Signed only, it is a signed request object; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
       "page": "/guides/secure-authorization-requests-and-responses/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1697,7 +1697,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class SecurityEventTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a security event token (`RFC 8417` §2): a `typ` of `secevent+jwt` with the `iss`, `aud`, `iat`, `jti` and `events` claims, the optional `sub`, `sub_id` (`RFC 9493`), `txn`, `toe` and `exp` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
+      "summary": "Builds the `JwtIssuanceParameters` of a security event token (`RFC 8417` §2): a `typ` of `secevent+jwt` with the `iss`, `aud`, `iat`, `jti` and `events` claims, the optional `sub`, `sub_id` (`RFC 9493`), `txn`, `toe` and `exp` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
       "page": "/guides/issue-and-validate-security-event-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1749,7 +1749,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class StatusListTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): a `typ` of `statuslist+jwt` with the `iss`, `sub`, `iat`, `exp` and `status_list` claims, and a `ttl` claim when one is set. The list is compressed when the builder is created, so `Build` is a snapshot of it.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): a `typ` of `statuslist+jwt` with the `iss`, `sub`, `iat`, `exp` and `status_list` claims, and a `ttl` claim when one is set. The list is compressed when the builder is created, so `Build` is a snapshot of it.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -2295,20 +2295,20 @@
         "namespace NCode.Jwt;",
         "public static class DefaultRegistration"
       ],
-      "summary": "Provides extension methods for `IServiceBuilder` to register the services needed for encoding and validating JSON Web Tokens (JWT).",
+      "summary": "Provides extension methods for `IServiceBuilder` to register the services needed for issuing and validating JSON Web Tokens (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt"
     },
     {
-      "id": "ncode-jwt-encoding-jwtencoderoptions",
+      "id": "ncode-jwt-issuance-jwtissueroptions",
       "group": "ncode-jwt",
-      "type": "JwtEncoderOptions",
+      "type": "JwtIssuerOptions",
       "member": null,
       "signatures": [
-        "namespace NCode.Jwt.Encoding;",
-        "public sealed class JwtEncoderOptions"
+        "namespace NCode.Jwt.Issuance;",
+        "public sealed class JwtIssuerOptions"
       ],
-      "summary": "Contains configurable options for `DefaultJwtEncoder`.",
+      "summary": "Contains configurable options for `DefaultJwtIssuer`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt"
     },

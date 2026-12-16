@@ -34,9 +34,12 @@ const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.RsaesOaepSha1 = -40 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.RsaesOaepSha256 = -41 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.RsaesOaepSha512 = -42 -> int
 const NCode.Cose.CoseFailureCodes.AlgorithmNotPermitted = "algorithm_not_permitted" -> string!
+const NCode.Cose.CoseFailureCodes.CertificateKeyMismatch = "certificate_key_mismatch" -> string!
+const NCode.Cose.CoseFailureCodes.CertificateThumbprintMismatch = "certificate_thumbprint_mismatch" -> string!
 const NCode.Cose.CoseFailureCodes.CriticalHeaderNotUnderstood = "critical_header_not_understood" -> string!
 const NCode.Cose.CoseFailureCodes.DecryptionFailed = "decryption_failed" -> string!
 const NCode.Cose.CoseFailureCodes.DetachedContent = "detached_content" -> string!
+const NCode.Cose.CoseFailureCodes.InvalidCertificate = "invalid_certificate" -> string!
 const NCode.Cose.CoseFailureCodes.InvalidHeader = "invalid_header" -> string!
 const NCode.Cose.CoseFailureCodes.InvalidKey = "invalid_key" -> string!
 const NCode.Cose.CoseFailureCodes.InvalidMessage = "invalid_message" -> string!
@@ -48,8 +51,11 @@ const NCode.Cose.CoseFailureCodes.UnsupportedAlgorithm = "unsupported_algorithm"
 const NCode.Cose.CoseFailureCodes.UnsupportedKeyType = "unsupported_key_type" -> string!
 const NCode.Cose.CoseFailureCodes.UnsupportedMessageType = "unsupported_message_type" -> string!
 const NCode.Cose.CoseFailureCodes.UntaggedMessage = "untagged_message" -> string!
+const NCode.Cose.CoseFailureCodes.UntrustedCertificate = "untrusted_certificate" -> string!
 const NCode.Cose.CoseHeaderLabels.Algorithm = 1 -> long
 const NCode.Cose.CoseHeaderLabels.ContentType = 3 -> long
+const NCode.Cose.CoseHeaderLabels.Countersignature = 11 -> long
+const NCode.Cose.CoseHeaderLabels.Countersignature0 = 12 -> long
 const NCode.Cose.CoseHeaderLabels.Critical = 2 -> long
 const NCode.Cose.CoseHeaderLabels.CwtClaims = 15 -> long
 const NCode.Cose.CoseHeaderLabels.InitializationVector = 5 -> long
@@ -58,8 +64,9 @@ const NCode.Cose.CoseHeaderLabels.PartialInitializationVector = 6 -> long
 const NCode.Cose.CoseHeaderLabels.Type = 16 -> long
 const NCode.Cose.CoseHeaderLabels.X509Bag = 32 -> long
 const NCode.Cose.CoseHeaderLabels.X509Chain = 33 -> long
-const NCode.Cose.CoseHeaderLabels.X509ThumbprintSha256 = 34 -> long
+const NCode.Cose.CoseHeaderLabels.X509Thumbprint = 34 -> long
 const NCode.Cose.CoseHeaderLabels.X509Url = 35 -> long
+const NCode.Cose.CoseTags.Countersignature = 19 -> ulong
 const NCode.Cose.CoseTags.Encrypt = 96 -> ulong
 const NCode.Cose.CoseTags.Encrypt0 = 16 -> ulong
 const NCode.Cose.CoseTags.Mac = 97 -> ulong
@@ -100,8 +107,8 @@ NCode.Cose.Algorithms.CoseAlgorithm
 NCode.Cose.Algorithms.CoseAlgorithm.CoseAlgorithm() -> void
 NCode.Cose.Algorithms.CoseAlgorithm.Identifier.get -> int
 NCode.Cose.Algorithms.CoseAlgorithm.Identifier.init -> void
-NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmCode.get -> string!
-NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmCode.init -> void
+NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmName.get -> string!
+NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmName.init -> void
 NCode.Cose.Algorithms.CoseAlgorithm.Kind.get -> NCode.Cose.Algorithms.CoseAlgorithmKind
 NCode.Cose.Algorithms.CoseAlgorithm.Kind.init -> void
 NCode.Cose.Algorithms.CoseAlgorithm.Name.get -> string!
@@ -122,10 +129,83 @@ NCode.Cose.Algorithms.CoseAlgorithms
 NCode.Cose.Algorithms.ICoseAlgorithmCatalog
 NCode.Cose.Algorithms.ICoseAlgorithmCatalog.Algorithms.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.Algorithms.CoseAlgorithmBinding!>!
 NCode.Cose.Algorithms.ICoseAlgorithmCatalog.TryGet(int identifier, out NCode.Cose.Algorithms.CoseAlgorithmBinding? binding) -> bool
+NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.ProtectedChain = 1 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.Thumbprint = 3 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCertificateHeaders.UnprotectedChain = 2 -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseCountersignatureParameters
+NCode.Cose.CoseCountersignatureParameters.AbbreviatedAlgorithm.get -> int?
+NCode.Cose.CoseCountersignatureParameters.AbbreviatedAlgorithm.init -> void
+NCode.Cose.CoseCountersignatureParameters.CertificateChainPolicy.get -> System.Security.Cryptography.X509Certificates.X509ChainPolicy?
+NCode.Cose.CoseCountersignatureParameters.CertificateChainPolicy.init -> void
+NCode.Cose.CoseCountersignatureParameters.ClockSkew.get -> System.TimeSpan
+NCode.Cose.CoseCountersignatureParameters.ClockSkew.init -> void
+NCode.Cose.CoseCountersignatureParameters.CoseCountersignatureParameters() -> void
+NCode.Cose.CoseCountersignatureParameters.DetachedContent.get -> System.ReadOnlyMemory<byte>?
+NCode.Cose.CoseCountersignatureParameters.DetachedContent.init -> void
+NCode.Cose.CoseCountersignatureParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
+NCode.Cose.CoseCountersignatureParameters.ExternalAad.init -> void
+NCode.Cose.CoseCountersignatureParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseCountersignatureParameters.Keys.init -> void
+NCode.Cose.CoseCountersignatureParameters.UnderstoodCriticalHeaders.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
+NCode.Cose.CoseCountersignatureParameters.UnderstoodCriticalHeaders.init -> void
+NCode.Cose.CoseCountersignatureParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
+NCode.Cose.CoseCountersignatureParameters.UntaggedMessageType.init -> void
+NCode.Cose.CoseCountersignatureParameters.ValidAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<int>!
+NCode.Cose.CoseCountersignatureParameters.ValidAlgorithms.init -> void
+NCode.Cose.CoseCountersignatureResult
+NCode.Cose.CoseCountersignatureResult.Algorithm.get -> NCode.Cose.Algorithms.CoseAlgorithm?
+NCode.Cose.CoseCountersignatureResult.Algorithm.init -> void
+NCode.Cose.CoseCountersignatureResult.CoseCountersignatureResult() -> void
+NCode.Cose.CoseCountersignatureResult.FailureCode.get -> string?
+NCode.Cose.CoseCountersignatureResult.FailureCode.init -> void
+NCode.Cose.CoseCountersignatureResult.FailureReason.get -> string?
+NCode.Cose.CoseCountersignatureResult.FailureReason.init -> void
+NCode.Cose.CoseCountersignatureResult.Headers.get -> NCode.Cose.CoseLayerHeaders?
+NCode.Cose.CoseCountersignatureResult.Headers.init -> void
+NCode.Cose.CoseCountersignatureResult.Index.get -> int
+NCode.Cose.CoseCountersignatureResult.Index.init -> void
+NCode.Cose.CoseCountersignatureResult.IsAbbreviated.get -> bool
+NCode.Cose.CoseCountersignatureResult.IsAbbreviated.init -> void
+NCode.Cose.CoseCountersignatureResult.IsVerified.get -> bool
+NCode.Cose.CoseCountersignatureResult.Key.get -> NCode.Secrets.Keys.SecretKey?
+NCode.Cose.CoseCountersignatureResult.Key.init -> void
+NCode.Cose.CoseCountersignatureResult.Target.get -> NCode.Cose.CoseCountersignatureTarget!
+NCode.Cose.CoseCountersignatureResult.Target.init -> void
+NCode.Cose.CoseCountersignatureTarget
+NCode.Cose.CoseCountersignatureTarget.Countersignature(int index) -> NCode.Cose.CoseCountersignatureTarget!
+NCode.Cose.CoseCountersignatureTarget.CountersignatureIndexes.get -> System.Collections.Immutable.ImmutableArray<int>
+NCode.Cose.CoseCountersignatureTarget.Equals(NCode.Cose.CoseCountersignatureTarget? other) -> bool
+NCode.Cose.CoseCountersignatureTarget.SignatureIndex.get -> int?
+NCode.Cose.CoseCountersigningParameters
+NCode.Cose.CoseCountersigningParameters.CoseCountersigningParameters() -> void
+NCode.Cose.CoseCountersigningParameters.DetachedContent.get -> System.ReadOnlyMemory<byte>?
+NCode.Cose.CoseCountersigningParameters.DetachedContent.init -> void
+NCode.Cose.CoseCountersigningParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
+NCode.Cose.CoseCountersigningParameters.ExternalAad.init -> void
+NCode.Cose.CoseCountersigningParameters.Target.get -> NCode.Cose.CoseCountersignatureTarget!
+NCode.Cose.CoseCountersigningParameters.Target.init -> void
+NCode.Cose.CoseCountersigningParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
+NCode.Cose.CoseCountersigningParameters.UntaggedMessageType.init -> void
 NCode.Cose.CoseCredentials
 NCode.Cose.CoseCredentials.Algorithm.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-NCode.Cose.CoseCredentials.CoseCredentials(NCode.Jose.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
-NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
+NCode.Cose.CoseCredentials.CoseCredentials(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
+NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.CoseDecryptedMessage
+NCode.Cose.CoseDecryptedMessage.Algorithm.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+NCode.Cose.CoseDecryptedMessage.Algorithm.init -> void
+NCode.Cose.CoseDecryptedMessage.CoseDecryptedMessage() -> void
+NCode.Cose.CoseDecryptedMessage.Key.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.CoseDecryptedMessage.Key.init -> void
+NCode.Cose.CoseDecryptedMessage.MessageType.get -> NCode.Cose.CoseMessageType
+NCode.Cose.CoseDecryptedMessage.MessageType.init -> void
+NCode.Cose.CoseDecryptedMessage.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
+NCode.Cose.CoseDecryptedMessage.ProtectedHeaders.init -> void
+NCode.Cose.CoseDecryptedMessage.Recipient.get -> NCode.Cose.CoseLayerHeaders?
+NCode.Cose.CoseDecryptedMessage.Recipient.init -> void
+NCode.Cose.CoseDecryptedMessage.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
+NCode.Cose.CoseDecryptedMessage.UnprotectedHeaders.init -> void
 NCode.Cose.CoseDecryptionParameters
 NCode.Cose.CoseDecryptionParameters.ClockSkew.get -> System.TimeSpan
 NCode.Cose.CoseDecryptionParameters.ClockSkew.init -> void
@@ -134,7 +214,7 @@ NCode.Cose.CoseDecryptionParameters.DetachedContent.get -> System.ReadOnlyMemory
 NCode.Cose.CoseDecryptionParameters.DetachedContent.init -> void
 NCode.Cose.CoseDecryptionParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
 NCode.Cose.CoseDecryptionParameters.ExternalAad.init -> void
-NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseDecryptionParameters.Keys.init -> void
 NCode.Cose.CoseDecryptionParameters.UnderstoodCriticalHeaders.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
 NCode.Cose.CoseDecryptionParameters.UnderstoodCriticalHeaders.init -> void
@@ -144,18 +224,20 @@ NCode.Cose.CoseDecryptionParameters.ValidAlgorithms.get -> System.Collections.Ge
 NCode.Cose.CoseDecryptionParameters.ValidAlgorithms.init -> void
 NCode.Cose.CoseDecryptionParameters.ValidKeyDistributionAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<int>!
 NCode.Cose.CoseDecryptionParameters.ValidKeyDistributionAlgorithms.init -> void
-NCode.Cose.CoseEncodingOptions
-NCode.Cose.CoseEncodingOptions.CoseEncodingOptions() -> void
-NCode.Cose.CoseEncodingOptions.DetachContent.get -> bool
-NCode.Cose.CoseEncodingOptions.DetachContent.init -> void
-NCode.Cose.CoseEncodingOptions.ExternalAad.get -> System.ReadOnlyMemory<byte>
-NCode.Cose.CoseEncodingOptions.ExternalAad.init -> void
-NCode.Cose.CoseEncodingOptions.OmitTag.get -> bool
-NCode.Cose.CoseEncodingOptions.OmitTag.init -> void
-NCode.Cose.CoseEncodingOptions.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
-NCode.Cose.CoseEncodingOptions.ProtectedHeaders.init -> void
-NCode.Cose.CoseEncodingOptions.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
-NCode.Cose.CoseEncodingOptions.UnprotectedHeaders.init -> void
+NCode.Cose.CoseEncodingParameters
+NCode.Cose.CoseEncodingParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseEncodingParameters.CertificateHeaders.init -> void
+NCode.Cose.CoseEncodingParameters.CoseEncodingParameters() -> void
+NCode.Cose.CoseEncodingParameters.DetachContent.get -> bool
+NCode.Cose.CoseEncodingParameters.DetachContent.init -> void
+NCode.Cose.CoseEncodingParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
+NCode.Cose.CoseEncodingParameters.ExternalAad.init -> void
+NCode.Cose.CoseEncodingParameters.OmitTag.get -> bool
+NCode.Cose.CoseEncodingParameters.OmitTag.init -> void
+NCode.Cose.CoseEncodingParameters.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
+NCode.Cose.CoseEncodingParameters.ProtectedHeaders.init -> void
+NCode.Cose.CoseEncodingParameters.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
+NCode.Cose.CoseEncodingParameters.UnprotectedHeaders.init -> void
 NCode.Cose.CoseException
 NCode.Cose.CoseException.CoseException(string! failureCode, string! message, System.Exception! inner) -> void
 NCode.Cose.CoseException.CoseException(string! failureCode, string! message) -> void
@@ -201,6 +283,18 @@ NCode.Cose.CoseMessageType.Mac = 4 -> NCode.Cose.CoseMessageType
 NCode.Cose.CoseMessageType.Mac0 = 5 -> NCode.Cose.CoseMessageType
 NCode.Cose.CoseMessageType.Sign = 0 -> NCode.Cose.CoseMessageType
 NCode.Cose.CoseMessageType.Sign1 = 1 -> NCode.Cose.CoseMessageType
+NCode.Cose.CoseOptions
+NCode.Cose.CoseOptions.CoseOptions() -> void
+NCode.Cose.CoseOptions.MaxCountersignatures.get -> int
+NCode.Cose.CoseOptions.MaxCountersignatures.set -> void
+NCode.Cose.CoseOptions.MaxMessageSizeBytes.get -> int
+NCode.Cose.CoseOptions.MaxMessageSizeBytes.set -> void
+NCode.Cose.CoseOptions.MaxNestingDepth.get -> int
+NCode.Cose.CoseOptions.MaxNestingDepth.set -> void
+NCode.Cose.CoseOptions.MaxRecipients.get -> int
+NCode.Cose.CoseOptions.MaxRecipients.set -> void
+NCode.Cose.CoseOptions.MaxSignatures.get -> int
+NCode.Cose.CoseOptions.MaxSignatures.set -> void
 NCode.Cose.CoseRecipient
 NCode.Cose.CoseRecipient.CoseRecipient(NCode.Cose.CoseCredentials! credentials) -> void
 NCode.Cose.CoseRecipient.Credentials.get -> NCode.Cose.CoseCredentials!
@@ -211,6 +305,8 @@ NCode.Cose.CoseRecipients.ContentAlgorithm.get -> NCode.Cose.Algorithms.CoseAlgo
 NCode.Cose.CoseRecipients.CoseRecipients(NCode.Cose.Algorithms.CoseAlgorithm! contentAlgorithm, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseRecipient!>! recipients) -> void
 NCode.Cose.CoseRecipients.Recipients.get -> System.Collections.Immutable.ImmutableArray<NCode.Cose.CoseRecipient!>
 NCode.Cose.CoseSigner
+NCode.Cose.CoseSigner.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
+NCode.Cose.CoseSigner.CertificateHeaders.init -> void
 NCode.Cose.CoseSigner.CoseSigner(NCode.Cose.CoseCredentials! credentials) -> void
 NCode.Cose.CoseSigner.Credentials.get -> NCode.Cose.CoseCredentials!
 NCode.Cose.CoseSigner.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
@@ -227,6 +323,8 @@ NCode.Cose.CoseValue.TryGetDouble(out double value) -> bool
 NCode.Cose.CoseValue.TryGetInt64(out long value) -> bool
 NCode.Cose.CoseValue.TryGetTextString(out string? value) -> bool
 NCode.Cose.CoseVerificationParameters
+NCode.Cose.CoseVerificationParameters.CertificateChainPolicy.get -> System.Security.Cryptography.X509Certificates.X509ChainPolicy?
+NCode.Cose.CoseVerificationParameters.CertificateChainPolicy.init -> void
 NCode.Cose.CoseVerificationParameters.ClockSkew.get -> System.TimeSpan
 NCode.Cose.CoseVerificationParameters.ClockSkew.init -> void
 NCode.Cose.CoseVerificationParameters.CoseVerificationParameters() -> void
@@ -234,7 +332,7 @@ NCode.Cose.CoseVerificationParameters.DetachedContent.get -> System.ReadOnlyMemo
 NCode.Cose.CoseVerificationParameters.DetachedContent.init -> void
 NCode.Cose.CoseVerificationParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
 NCode.Cose.CoseVerificationParameters.ExternalAad.init -> void
-NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseVerificationParameters.Keys.init -> void
 NCode.Cose.CoseVerificationParameters.UnderstoodCriticalHeaders.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
 NCode.Cose.CoseVerificationParameters.UnderstoodCriticalHeaders.init -> void
@@ -250,7 +348,7 @@ NCode.Cose.CoseVerifiedMessage.Algorithm.init -> void
 NCode.Cose.CoseVerifiedMessage.Content.get -> System.ReadOnlyMemory<byte>
 NCode.Cose.CoseVerifiedMessage.Content.init -> void
 NCode.Cose.CoseVerifiedMessage.CoseVerifiedMessage() -> void
-NCode.Cose.CoseVerifiedMessage.Key.get -> NCode.Jose.Secrets.Keys.SecretKey!
+NCode.Cose.CoseVerifiedMessage.Key.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.CoseVerifiedMessage.Key.init -> void
 NCode.Cose.CoseVerifiedMessage.MessageType.get -> NCode.Cose.CoseMessageType
 NCode.Cose.CoseVerifiedMessage.MessageType.init -> void
@@ -263,17 +361,24 @@ NCode.Cose.CoseVerifiedMessage.Signature.init -> void
 NCode.Cose.CoseVerifiedMessage.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.CoseVerifiedMessage.UnprotectedHeaders.init -> void
 NCode.Cose.ICoseSerializer
+NCode.Cose.ICoseSerializer.AttachCountersignature(System.ReadOnlyMemory<byte> message, System.ReadOnlyMemory<byte> countersignature, NCode.Cose.CoseCountersignatureTarget! target, NCode.Cose.CoseMessageType? untaggedMessageType) -> byte[]!
+NCode.Cose.ICoseSerializer.CountersignAbbreviatedAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cose.ICoseSerializer.CountersignAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseSigner! countersigner, NCode.Cose.CoseCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cose.ICoseSerializer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseSigner! countersigner, NCode.Cose.CoseCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.DecodeMap(System.ReadOnlyMemory<byte> encodedMap) -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.ICoseSerializer.Decrypt(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters) -> NCode.Cose.CoseVerifiedMessage!
-NCode.Cose.ICoseSerializer.EncodeEncrypt(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingOptions! options) -> byte[]!
-NCode.Cose.ICoseSerializer.EncodeEncrypt0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingOptions! options) -> byte[]!
-NCode.Cose.ICoseSerializer.EncodeMac(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingOptions! options) -> byte[]!
-NCode.Cose.ICoseSerializer.EncodeMac0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingOptions! options) -> byte[]!
+NCode.Cose.ICoseSerializer.Decrypt<TWriter>(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, ref TWriter plaintext) -> NCode.Cose.CoseDecryptedMessage!
+NCode.Cose.ICoseSerializer.EncodeEncrypt(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
+NCode.Cose.ICoseSerializer.EncodeEncrypt0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
+NCode.Cose.ICoseSerializer.EncodeMac(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
+NCode.Cose.ICoseSerializer.EncodeMac0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
 NCode.Cose.ICoseSerializer.EncodeMap(System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>! map) -> byte[]!
-NCode.Cose.ICoseSerializer.EncodeSign1Async(System.ReadOnlyMemory<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
-NCode.Cose.ICoseSerializer.EncodeSignAsync(System.ReadOnlyMemory<byte> content, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseSigner!>! signers, NCode.Cose.CoseEncodingOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cose.ICoseSerializer.EncodeSign1Async(System.ReadOnlyMemory<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cose.ICoseSerializer.EncodeSignAsync(System.ReadOnlyMemory<byte> content, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseSigner!>! signers, NCode.Cose.CoseEncodingParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.Inspect(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseMessageType? untaggedMessageType) -> NCode.Cose.CoseMessageInfo!
 NCode.Cose.ICoseSerializer.Verify(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseVerificationParameters! parameters) -> NCode.Cose.CoseVerifiedMessage!
+NCode.Cose.ICoseSerializer.VerifyCountersignatures(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseCountersignatureParameters! parameters) -> System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>!
+NCode.Cose.ICoseSerializer.VerifyStandaloneCountersignature(System.ReadOnlyMemory<byte> message, System.ReadOnlyMemory<byte> countersignature, NCode.Cose.CoseCountersignatureTarget! target, NCode.Cose.CoseCountersignatureParameters! parameters) -> NCode.Cose.CoseCountersignatureResult!
 NCode.Cose.Keys.CoseEllipticCurve
 NCode.Cose.Keys.CoseEllipticCurve.CoseEllipticCurve() -> void
 NCode.Cose.Keys.CoseEllipticCurve.Identifier.get -> int
@@ -302,10 +407,10 @@ NCode.Cose.Keys.CoseKeyParameterEncoding.Curve = 1 -> NCode.Cose.Keys.CoseKeyPar
 NCode.Cose.Keys.CoseKeyParameterLabels
 NCode.Cose.Keys.CoseKeyTypeDescriptor
 NCode.Cose.Keys.CoseKeyTypeDescriptor.CoseKeyTypeDescriptor() -> void
+NCode.Cose.Keys.CoseKeyTypeDescriptor.Identifier.get -> int
+NCode.Cose.Keys.CoseKeyTypeDescriptor.Identifier.init -> void
 NCode.Cose.Keys.CoseKeyTypeDescriptor.JwkKeyType.get -> string!
 NCode.Cose.Keys.CoseKeyTypeDescriptor.JwkKeyType.init -> void
-NCode.Cose.Keys.CoseKeyTypeDescriptor.KeyType.get -> int
-NCode.Cose.Keys.CoseKeyTypeDescriptor.KeyType.init -> void
 NCode.Cose.Keys.CoseKeyTypeDescriptor.Parameters.get -> System.Collections.Immutable.ImmutableArray<NCode.Cose.Keys.CoseKeyParameter!>
 NCode.Cose.Keys.CoseKeyTypeDescriptor.Parameters.init -> void
 NCode.Cose.Keys.CoseKeyTypeDescriptor.RequiresAlgorithm.get -> bool
@@ -313,10 +418,10 @@ NCode.Cose.Keys.CoseKeyTypeDescriptor.RequiresAlgorithm.init -> void
 NCode.Cose.Keys.CoseKeyTypeDescriptors
 NCode.Cose.Keys.CoseKeyTypeIdentifiers
 NCode.Cose.Keys.ICoseKeyConverter
-NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Jose.Secrets.Keys.SecretKey!
-NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Secrets.Keys.SecretKey!>!
-NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> byte[]!
-NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IEnumerable<NCode.Jose.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
+NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!
+NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
 NCode.Cose.Keys.ICoseKeyTypeCatalog
 NCode.Cose.Keys.ICoseKeyTypeCatalog.Curves.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.Keys.CoseEllipticCurve!>!
 NCode.Cose.Keys.ICoseKeyTypeCatalog.KeyTypes.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.Keys.CoseKeyTypeDescriptor!>!
@@ -324,6 +429,9 @@ NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetCurve(int keyType, int identifier, out
 NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetCurveByJwkName(int keyType, string! jwkCurveName, out NCode.Cose.Keys.CoseEllipticCurve? curve) -> bool
 NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetKeyType(int keyType, out NCode.Cose.Keys.CoseKeyTypeDescriptor? descriptor) -> bool
 NCode.Cose.Keys.ICoseKeyTypeCatalog.TryGetKeyTypeByJwkKeyType(string! jwkKeyType, out NCode.Cose.Keys.CoseKeyTypeDescriptor? descriptor) -> bool
+override NCode.Cose.CoseCountersignatureTarget.Equals(object? obj) -> bool
+override NCode.Cose.CoseCountersignatureTarget.GetHashCode() -> int
+override NCode.Cose.CoseCountersignatureTarget.ToString() -> string!
 override NCode.Cose.CoseLabel.GetHashCode() -> int
 override NCode.Cose.CoseLabel.ToString() -> string!
 static NCode.Cose.Algorithms.CoseAlgorithms.A128Gcm.get -> NCode.Cose.Algorithms.CoseAlgorithm!
@@ -359,6 +467,8 @@ static NCode.Cose.Algorithms.CoseAlgorithms.Rs512.get -> NCode.Cose.Algorithms.C
 static NCode.Cose.Algorithms.CoseAlgorithms.RsaesOaepSha1.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.RsaesOaepSha256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.RsaesOaepSha512.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.CoseCountersignatureTarget.Message.get -> NCode.Cose.CoseCountersignatureTarget!
+static NCode.Cose.CoseCountersignatureTarget.Signature(int index) -> NCode.Cose.CoseCountersignatureTarget!
 static NCode.Cose.CoseLabel.implicit operator NCode.Cose.CoseLabel(long value) -> NCode.Cose.CoseLabel
 static NCode.Cose.CoseLabel.implicit operator NCode.Cose.CoseLabel(string! value) -> NCode.Cose.CoseLabel
 static NCode.Cose.CoseLabel.operator !=(NCode.Cose.CoseLabel left, NCode.Cose.CoseLabel right) -> bool

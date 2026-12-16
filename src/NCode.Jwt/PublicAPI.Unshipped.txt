@@ -1,11 +1,1 @@
 #nullable enable
-*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions
-*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.DefaultTokenLifetime.get -> System.TimeSpan
-*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.EnsureTokenLifetime.get -> bool
-*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.EnsureTokenLifetime.set -> void
-*REMOVED*NCode.Jwt.Encoding.JwtEncoderOptions.JwtEncoderOptions() -> void
-const NCode.Jwt.JwtTelemetry.ActivitySourceName = "NCode.Jwt" -> string!
-const NCode.Jwt.JwtTelemetry.MeterName = "NCode.Jwt" -> string!
-NCode.Jwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).AddJwtLibrary(System.Action<NCode.Jwt.Issuance.JwtIssuerOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
-NCode.Jwt.JwtTelemetry
-static NCode.Jwt.DefaultRegistration.AddJwtLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Jwt.Issuance.JwtIssuerOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!

@@ -1,1 +1,142 @@
 #nullable enable
+const NCode.Jwt.AspNetCore.DPoPAuthenticationDefaults.AuthenticationScheme = "DPoP" -> string!
+const NCode.Jwt.AspNetCore.JwtAuthenticationDefaults.AuthenticationScheme = "Bearer" -> string!
+NCode.Jwt.AspNetCore.DPoPAuthenticationDefaults
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.DPoPAuthenticationEvents() -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnAuthenticationFailed.get -> System.Func<NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnAuthenticationFailed.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnChallenge.get -> System.Func<NCode.Jwt.AspNetCore.DPoPChallengeContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnChallenge.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnForbidden.get -> System.Func<NCode.Jwt.AspNetCore.DPoPForbiddenContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnForbidden.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnTokenValidated.get -> System.Func<NCode.Jwt.AspNetCore.DPoPTokenValidatedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.OnTokenValidated.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext.DPoPAuthenticationFailedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, string! failureCode) -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext.FailureCode.get -> string!
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext.ProofValidationResult.get -> NCode.Jose.DPoP.DPoPRequestValidationResult?
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext.ProofValidationResult.init -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult?
+NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext.ValidationResult.init -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.DPoPAuthenticationOptions() -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.Events.get -> NCode.Jwt.AspNetCore.DPoPAuthenticationEvents!
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.Events.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofAlgorithms.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofLifetime.get -> System.TimeSpan
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ProofLifetime.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.RequireNonce.get -> bool
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.RequireNonce.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.get -> bool
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ValidationParameters.set -> void
+NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration
+NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!)
+NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddDPoPAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddDPoPAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddDPoPAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddDPoPAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.DPoPChallengeContext
+NCode.Jwt.AspNetCore.DPoPChallengeContext.AuthenticateFailure.get -> System.Exception?
+NCode.Jwt.AspNetCore.DPoPChallengeContext.AuthenticateFailure.init -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.DPoPChallengeContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Error.get -> string?
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Error.set -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.DPoPChallengeContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Nonce.get -> string?
+NCode.Jwt.AspNetCore.DPoPChallengeContext.Nonce.set -> void
+NCode.Jwt.AspNetCore.DPoPChallengeContext.StatusCode.get -> int
+NCode.Jwt.AspNetCore.DPoPChallengeContext.StatusCode.set -> void
+NCode.Jwt.AspNetCore.DPoPForbiddenContext
+NCode.Jwt.AspNetCore.DPoPForbiddenContext.DPoPForbiddenContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.DPoPForbiddenContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.DPoPForbiddenContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.DPoPTokenValidatedContext
+NCode.Jwt.AspNetCore.DPoPTokenValidatedContext.DPoPTokenValidatedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.DPoPAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult, NCode.Jose.DPoP.DPoPRequestValidationResult! proofValidationResult) -> void
+NCode.Jwt.AspNetCore.DPoPTokenValidatedContext.ProofValidationResult.get -> NCode.Jose.DPoP.DPoPRequestValidationResult!
+NCode.Jwt.AspNetCore.DPoPTokenValidatedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult!
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.get -> System.TimeSpan
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.CacheMaxAge.set -> void
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.JsonWebKeySetEndpointOptions() -> void
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.KeyCollectionProvider.get -> NCode.Secrets.Collections.ISecretKeyCollectionProvider?
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions.KeyCollectionProvider.set -> void
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions.extension(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!)
+NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions.extension(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!).MapJsonWebKeySet(string! pattern, System.Action<NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions!>? configureOptions = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+NCode.Jwt.AspNetCore.JwtAuthenticationDefaults
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.JwtAuthenticationEvents() -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnAuthenticationFailed.get -> System.Func<NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnAuthenticationFailed.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnChallenge.get -> System.Func<NCode.Jwt.AspNetCore.JwtChallengeContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnChallenge.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnForbidden.get -> System.Func<NCode.Jwt.AspNetCore.JwtForbiddenContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnForbidden.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnMessageReceived.get -> System.Func<NCode.Jwt.AspNetCore.JwtMessageReceivedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnMessageReceived.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnTokenValidated.get -> System.Func<NCode.Jwt.AspNetCore.JwtTokenValidatedContext!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>!
+NCode.Jwt.AspNetCore.JwtAuthenticationEvents.OnTokenValidated.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext
+NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext.JwtAuthenticationFailedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult) -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult!
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.Events.get -> NCode.Jwt.AspNetCore.JwtAuthenticationEvents!
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.Events.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.JwtAuthenticationOptions() -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.get -> bool
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.ValidationParameters.set -> void
+NCode.Jwt.AspNetCore.JwtAuthenticationRegistration
+NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!)
+NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddJwtAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddJwtAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddJwtAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddJwtAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+NCode.Jwt.AspNetCore.JwtChallengeContext
+NCode.Jwt.AspNetCore.JwtChallengeContext.AuthenticateFailure.get -> System.Exception?
+NCode.Jwt.AspNetCore.JwtChallengeContext.AuthenticateFailure.init -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.Error.get -> string?
+NCode.Jwt.AspNetCore.JwtChallengeContext.Error.set -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.JwtChallengeContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.JwtChallengeContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.JwtChallengeContext.StatusCode.get -> int
+NCode.Jwt.AspNetCore.JwtChallengeContext.StatusCode.set -> void
+NCode.Jwt.AspNetCore.JwtForbiddenContext
+NCode.Jwt.AspNetCore.JwtForbiddenContext.Handled.get -> bool
+NCode.Jwt.AspNetCore.JwtForbiddenContext.HandleResponse() -> void
+NCode.Jwt.AspNetCore.JwtForbiddenContext.JwtForbiddenContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, Microsoft.AspNetCore.Authentication.AuthenticationProperties! properties) -> void
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Fail(System.Exception! failure) -> void
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext.JwtMessageReceivedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options) -> void
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext.NoResult() -> void
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Result.get -> Microsoft.AspNetCore.Authentication.AuthenticateResult?
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Token.get -> string?
+NCode.Jwt.AspNetCore.JwtMessageReceivedContext.Token.set -> void
+NCode.Jwt.AspNetCore.JwtTokenValidatedContext
+NCode.Jwt.AspNetCore.JwtTokenValidatedContext.JwtTokenValidatedContext(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authentication.AuthenticationScheme! scheme, NCode.Jwt.AspNetCore.JwtAuthenticationOptions! options, NCode.Jwt.Validation.JwtValidationResult! validationResult) -> void
+NCode.Jwt.AspNetCore.JwtTokenValidatedContext.ValidationResult.get -> NCode.Jwt.Validation.JwtValidationResult!
+static NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.AddDPoPAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.AddDPoPAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.AddDPoPAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.AddDPoPAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions.MapJsonWebKeySet(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, System.Action<NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions!>? configureOptions = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.AddJwtAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.AddJwtAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.AddJwtAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.AddJwtAuthentication(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+virtual NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.AuthenticationFailedAsync(NCode.Jwt.AspNetCore.DPoPAuthenticationFailedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.ChallengeAsync(NCode.Jwt.AspNetCore.DPoPChallengeContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.ForbiddenAsync(NCode.Jwt.AspNetCore.DPoPForbiddenContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.DPoPAuthenticationEvents.TokenValidatedAsync(NCode.Jwt.AspNetCore.DPoPTokenValidatedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.AuthenticationFailedAsync(NCode.Jwt.AspNetCore.JwtAuthenticationFailedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.ChallengeAsync(NCode.Jwt.AspNetCore.JwtChallengeContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.ForbiddenAsync(NCode.Jwt.AspNetCore.JwtForbiddenContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.MessageReceivedAsync(NCode.Jwt.AspNetCore.JwtMessageReceivedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+virtual NCode.Jwt.AspNetCore.JwtAuthenticationEvents.TokenValidatedAsync(NCode.Jwt.AspNetCore.JwtTokenValidatedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask

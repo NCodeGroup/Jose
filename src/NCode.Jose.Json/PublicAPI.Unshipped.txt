@@ -1,5 +1,1 @@
 #nullable enable
-NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetPropertyWholeInt64(string! propertyName, out long value) -> bool
-NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetWholeInt64(out long value) -> bool
-static NCode.Jose.Json.JsonElements.TryGetPropertyWholeInt64(this System.Text.Json.JsonElement jsonElement, string! propertyName, out long value) -> bool
-static NCode.Jose.Json.JsonElements.TryGetWholeInt64(this System.Text.Json.JsonElement jsonElement, out long value) -> bool

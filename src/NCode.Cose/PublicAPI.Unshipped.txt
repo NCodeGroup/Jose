@@ -1,18 +1,1 @@
 #nullable enable
-*REMOVED*NCode.Cose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).AddCoseLibrary(System.Action<NCode.Cose.Options.CoseOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!
-*REMOVED*NCode.Cose.Options.CoseOptions
-*REMOVED*NCode.Cose.Options.CoseOptions.CoseOptions() -> void
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxMessageSizeBytes.get -> int
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxMessageSizeBytes.set -> void
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxNestingDepth.get -> int
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxNestingDepth.set -> void
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxRecipients.get -> int
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxRecipients.set -> void
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxSignatures.get -> int
-*REMOVED*NCode.Cose.Options.CoseOptions.MaxSignatures.set -> void
-*REMOVED*static NCode.Cose.DefaultRegistration.AddCoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Cose.Options.CoseOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!
-const NCode.Cose.CoseTelemetry.ActivitySourceName = "NCode.Cose" -> string!
-const NCode.Cose.CoseTelemetry.MeterName = "NCode.Cose" -> string!
-NCode.Cose.CoseTelemetry
-NCode.Cose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).AddCoseLibrary(System.Action<NCode.Cose.CoseOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!
-static NCode.Cose.DefaultRegistration.AddCoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Cose.CoseOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Cose.CoseLibrary>!

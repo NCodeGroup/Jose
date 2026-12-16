@@ -537,6 +537,95 @@ public class JoseSerializerTests : BaseTests
         );
     }
 
+    // A compact JWS whose header names an algorithm that the key's type, size or curve doesn't suit, with a signature
+    // of the size that algorithm gives for the key, so the signature's size passes and only the key check refuses it.
+    [Theory]
+    [InlineData("PS256", "oct", 32)]
+    [InlineData("RS256", "EC", 32)]
+    [InlineData("HS256", "RSA", 32)]
+    [InlineData("HS256", "EC", 32)]
+    [InlineData("HS384", "oct", 48)]
+    [InlineData("ES256", "oct", 64)]
+    [InlineData("ES256", "RSA", 64)]
+    [InlineData("ES384", "EC", 96)]
+    public async Task DecodeAsync_WhenTheJwsAlgorithmDoesNotSuitTheKey_ThrowsJoseInvalidAlgorithmException(
+        string algorithm,
+        string keyType,
+        int signatureSizeBytes
+    )
+    {
+        var (controlKey, secretKey) = CreateRandomKeyOfType(keyType);
+        using var disposableNativeKey = controlKey as IDisposable ?? Disposable.Empty;
+        var header = EncodeHeader(new Dictionary<string, object> { ["alg"] = algorithm });
+        var signature = BinaryTextEncoding.EncodeToString(
+            new byte[signatureSizeBytes],
+            BinaryTextFormat.Base64UrlStrict
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseInvalidAlgorithmException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                $"{header}.e30.{signature}",
+                secretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The key is not compatible with the algorithm '{algorithm}'.",
+            exception.Message
+        );
+    }
+
+    // A compact JWE whose header names a key management algorithm that the key's type, size or curve doesn't suit. The
+    // key is checked before any segment is used, so the segments need only be base64url.
+    [Theory]
+    [InlineData("RSA-OAEP-256", "oct")]
+    [InlineData("A256KW", "RSA")]
+    [InlineData("A128KW", "oct")]
+    [InlineData("ECDH-ES", "oct")]
+    [InlineData("ECDH-ES", "RSA")]
+    [InlineData("dir", "EC")]
+    public async Task DecodeAsync_WhenTheJweAlgorithmDoesNotSuitTheKey_ThrowsJoseInvalidAlgorithmException(
+        string algorithm,
+        string keyType
+    )
+    {
+        var (controlKey, secretKey) = CreateRandomKeyOfType(keyType);
+        using var disposableNativeKey = controlKey as IDisposable ?? Disposable.Empty;
+        var header = EncodeHeader(
+            new Dictionary<string, object> { ["alg"] = algorithm, ["enc"] = "A128GCM" }
+        );
+
+        var exception = await Assert.ThrowsAsync<JoseInvalidAlgorithmException>(async () =>
+            await JoseSerializer.DecodeAsync(
+                $"{header}.AAAA.AAAA.AAAA.AAAA",
+                secretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            $"The key is not compatible with the algorithm '{algorithm}'.",
+            exception.Message
+        );
+    }
+
+    // "oct" is a symmetric key of 256 bits, "RSA" an RSA key of 2048 bits and "EC" a P-256 key.
+    private static (object controlKey, SecretKey secretKey) CreateRandomKeyOfType(string keyType) =>
+        keyType switch
+        {
+            "oct" => CreateRandomSymmetricKey("key-1", 256),
+            "RSA" => CreateRandomRsaKey("key-1"),
+            "EC" => CreateRandomEcdsaKey("key-1", ECCurve.NamedCurves.nistP256),
+            _ => throw new ArgumentOutOfRangeException(nameof(keyType), keyType, null),
+        };
+
+    private static string EncodeHeader(Dictionary<string, object> header) =>
+        BinaryTextEncoding.EncodeToString(
+            JsonSerializer.SerializeToUtf8Bytes(header),
+            BinaryTextFormat.Base64UrlStrict
+        );
+
     [Fact]
     public void DecodeBase64Url_WhenTheDataIsBase64Url_DecodesIt()
     {

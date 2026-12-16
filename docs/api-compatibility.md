@@ -1,5 +1,10 @@
 # Public API compatibility
 
+This page holds the rules contributors follow to keep the packages compatible. What a version promises to the
+applications that use the packages, which .NET releases they target, which versions get security fixes and how a
+public API is deprecated and removed are in the
+[support and compatibility policy](https://jose.ncode.io/reference/support-policy/) on the documentation site.
+
 After its first stable release, the public API of a published package evolves additively. The rules are in
 [ADR-0131](decisions/project-template/0131-public-api-is-tracked-and-evolves-compatibly.md),
 [ADR-0136](decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md),

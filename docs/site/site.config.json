@@ -43,7 +43,7 @@
         { "slug": "guides/move-from-microsoft-identitymodel", "label": "Move from IdentityModel" }
       ]
     },
-    { "label": "Reference", "items": ["reference/api-map", "reference/algorithms"] }
+    { "label": "Reference", "items": ["reference/api-map", "reference/algorithms", { "slug": "reference/support-policy", "label": "Support policy" }] }
   ],
   "social": [
     { "label": "GitHub", "href": "https://github.com/NCodeGroup/Jose" },

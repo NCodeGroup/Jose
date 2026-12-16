@@ -27,6 +27,8 @@ Outside issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Installation
 
+Before you depend on the packages, read the [support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises, which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and removed.
+
 Add the package to a project:
 
 ```shell

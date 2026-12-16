@@ -44,7 +44,7 @@ internal sealed class DefaultAlgorithmDataSource(
     )
     {
         var composed = new List<EccSignatureAlgorithmSpecification>();
-        var codes = new HashSet<string>(StringComparer.Ordinal);
+        var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var specification in registered)
         {
             if (specification is null)
@@ -57,11 +57,11 @@ internal sealed class DefaultAlgorithmDataSource(
             if (string.IsNullOrWhiteSpace(specification.Name))
             {
                 throw new InvalidOperationException(
-                    "A registered ECDSA signature algorithm has an empty or whitespace code."
+                    "A registered ECDSA signature algorithm has an empty or whitespace name."
                 );
             }
 
-            if (!codes.Add(specification.Name))
+            if (!names.Add(specification.Name))
             {
                 throw new InvalidOperationException(
                     $"The ECDSA signature algorithm '{specification.Name}' is registered more than once."

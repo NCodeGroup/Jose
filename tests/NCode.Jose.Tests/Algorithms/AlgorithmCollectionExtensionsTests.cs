@@ -635,23 +635,29 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     [InlineData(AlgorithmNames.DigitalSignature.RsaSsaPssSha256)]
     [InlineData(AlgorithmNames.DigitalSignature.MlDsa44)]
     public void TryGetAsymmetricSignatureAlgorithm_WhenItAcceptsOnlyAsymmetricKeys_ReturnsIt(
-        string code
+        string algorithmName
     )
     {
-        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(code, out var algorithm);
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(
+            algorithmName,
+            out var algorithm
+        );
 
         Assert.True(found);
         Assert.NotNull(algorithm);
-        Assert.Equal(code, algorithm.Name);
+        Assert.Equal(algorithmName, algorithm.Name);
     }
 
     [Theory]
     [InlineData(AlgorithmNames.DigitalSignature.HmacSha256)]
-    public void TryGetAsymmetricSignatureAlgorithm_WhenItIsAMac_ReturnsFalse(string code)
+    public void TryGetAsymmetricSignatureAlgorithm_WhenItIsAMac_ReturnsFalse(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out _));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out _));
 
-        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(code, out var algorithm);
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(
+            algorithmName,
+            out var algorithm
+        );
 
         Assert.False(found);
         Assert.Null(algorithm);
@@ -661,20 +667,23 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     [InlineData(AlgorithmNames.DigitalSignature.None)]
     [InlineData(AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256)]
     [InlineData(AlgorithmNames.KeyManagement.RsaOaep)]
-    public void TryGetAsymmetricSignatureAlgorithm_WhenNoSignatureAlgorithmHasTheCode_ReturnsFalse(
-        string code
+    public void TryGetAsymmetricSignatureAlgorithm_WhenNoSignatureAlgorithmHasTheName_ReturnsFalse(
+        string algorithmName
     )
     {
-        Assert.False(AlgorithmCollection.TryGetSignatureAlgorithm(code, out _));
+        Assert.False(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out _));
 
-        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(code, out var algorithm);
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(
+            algorithmName,
+            out var algorithm
+        );
 
         Assert.False(found);
         Assert.Null(algorithm);
     }
 
     [Fact]
-    public void TryGetAsymmetricSignatureAlgorithm_WhenTheCodeIsNull_Throws()
+    public void TryGetAsymmetricSignatureAlgorithm_WhenTheNameIsNull_Throws()
     {
         var exception = Assert.Throws<ArgumentNullException>(() =>
             AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(null!, out _)

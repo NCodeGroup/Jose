@@ -58,6 +58,8 @@ record, and the old record's status and index row say so. When the new record ch
 old one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)".
 The old record's text is not edited beyond its status line.
 
+A record that only a plan's branch holds, not yet on the default branch, is edited in place, its title included, and its index row follows; the rule above, that an accepted record's decision is never rewritten, applies once the record reaches the default branch.
+
 ## What a Record Is
 
 A record is a decision the project made, not an authority. Where an external standard or current security practice

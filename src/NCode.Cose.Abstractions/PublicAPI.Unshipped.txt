@@ -1,5 +1,7 @@
 #nullable enable
 *REMOVED*const NCode.Cose.CoseHeaderLabels.X509ThumbprintSha256 = 34 -> long
+*REMOVED*NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmCode.get -> string!
+*REMOVED*NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmCode.init -> void
 *REMOVED*NCode.Cose.CoseCredentials.CoseCredentials(NCode.Jose.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
 *REMOVED*NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
 *REMOVED*NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.Secrets.Keys.SecretKey!>!
@@ -23,6 +25,8 @@
 *REMOVED*NCode.Cose.ICoseSerializer.EncodeMac0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingOptions! options) -> byte[]!
 *REMOVED*NCode.Cose.ICoseSerializer.EncodeSign1Async(System.ReadOnlyMemory<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 *REMOVED*NCode.Cose.ICoseSerializer.EncodeSignAsync(System.ReadOnlyMemory<byte> content, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseSigner!>! signers, NCode.Cose.CoseEncodingOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+*REMOVED*NCode.Cose.Keys.CoseKeyTypeDescriptor.KeyType.get -> int
+*REMOVED*NCode.Cose.Keys.CoseKeyTypeDescriptor.KeyType.init -> void
 *REMOVED*NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Jose.Secrets.Keys.SecretKey!
 *REMOVED*NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Secrets.Keys.SecretKey!>!
 *REMOVED*NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Jose.Secrets.Keys.SecretKey! secretKey) -> byte[]!
@@ -35,6 +39,8 @@ const NCode.Cose.CoseHeaderLabels.Countersignature = 11 -> long
 const NCode.Cose.CoseHeaderLabels.Countersignature0 = 12 -> long
 const NCode.Cose.CoseHeaderLabels.X509Thumbprint = 34 -> long
 const NCode.Cose.CoseTags.Countersignature = 19 -> ulong
+NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmName.get -> string!
+NCode.Cose.Algorithms.CoseAlgorithm.JoseAlgorithmName.init -> void
 NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.None = 0 -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseCertificateHeaders.ProtectedChain = 1 -> NCode.Cose.CoseCertificateHeaders
@@ -127,6 +133,8 @@ NCode.Cose.ICoseSerializer.EncodeSign1Async(System.ReadOnlyMemory<byte> content,
 NCode.Cose.ICoseSerializer.EncodeSignAsync(System.ReadOnlyMemory<byte> content, System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseSigner!>! signers, NCode.Cose.CoseEncodingParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.VerifyCountersignatures(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseCountersignatureParameters! parameters) -> System.Collections.Generic.IReadOnlyList<NCode.Cose.CoseCountersignatureResult!>!
 NCode.Cose.ICoseSerializer.VerifyStandaloneCountersignature(System.ReadOnlyMemory<byte> message, System.ReadOnlyMemory<byte> countersignature, NCode.Cose.CoseCountersignatureTarget! target, NCode.Cose.CoseCountersignatureParameters! parameters) -> NCode.Cose.CoseCountersignatureResult!
+NCode.Cose.Keys.CoseKeyTypeDescriptor.Identifier.get -> int
+NCode.Cose.Keys.CoseKeyTypeDescriptor.Identifier.init -> void
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!

@@ -24,7 +24,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Es256,
             Name = "ES256",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
     /// <summary>
@@ -36,7 +36,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Es384,
             Name = "ES384",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha384,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha384,
         };
 
     /// <summary>
@@ -48,7 +48,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Es512,
             Name = "ES512",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha512,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha512,
         };
 
     /// <summary>
@@ -60,7 +60,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Esp256,
             Name = "ESP256",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
     /// <summary>
@@ -72,7 +72,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Esp384,
             Name = "ESP384",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha384,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha384,
         };
 
     /// <summary>
@@ -84,7 +84,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Esp512,
             Name = "ESP512",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha512,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha512,
         };
 
     /// <summary>
@@ -96,7 +96,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Es256K,
             Name = "ES256K",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256,
         };
 
     /// <summary>
@@ -108,7 +108,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EdDsa,
             Name = "EdDSA",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EdDsa,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EdDsa,
         };
 
     /// <summary>
@@ -120,7 +120,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Ed25519,
             Name = "Ed25519",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.Ed25519,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.Ed25519,
         };
 
     /// <summary>
@@ -132,7 +132,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Ed448,
             Name = "Ed448",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.Ed448,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.Ed448,
         };
 
     /// <summary>
@@ -144,7 +144,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Ps256,
             Name = "PS256",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
         };
 
     /// <summary>
@@ -156,7 +156,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Ps384,
             Name = "PS384",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.RsaSsaPssSha384,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.RsaSsaPssSha384,
         };
 
     /// <summary>
@@ -168,7 +168,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Ps512,
             Name = "PS512",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.RsaSsaPssSha512,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.RsaSsaPssSha512,
         };
 
     /// <summary>
@@ -180,7 +180,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.MlDsa44,
             Name = "ML-DSA-44",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.MlDsa44,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.MlDsa44,
         };
 
     /// <summary>
@@ -192,7 +192,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.MlDsa65,
             Name = "ML-DSA-65",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.MlDsa65,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.MlDsa65,
         };
 
     /// <summary>
@@ -204,7 +204,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.MlDsa87,
             Name = "ML-DSA-87",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.MlDsa87,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.MlDsa87,
         };
 
     /// <summary>
@@ -217,7 +217,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Rs256,
             Name = "RS256",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.RsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.RsaSha256,
         };
 
     /// <summary>
@@ -230,7 +230,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Rs384,
             Name = "RS384",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.RsaSha384,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.RsaSha384,
         };
 
     /// <summary>
@@ -243,7 +243,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Rs512,
             Name = "RS512",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.RsaSha512,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.RsaSha512,
         };
 
     /// <summary>
@@ -256,7 +256,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.HmacSha256Truncated64,
             Name = "HMAC 256/64",
             Kind = CoseAlgorithmKind.Mac,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.HmacSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.HmacSha256,
             TagSizeBytes = 8,
         };
 
@@ -269,7 +269,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.HmacSha256,
             Name = "HMAC 256/256",
             Kind = CoseAlgorithmKind.Mac,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.HmacSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.HmacSha256,
         };
 
     /// <summary>
@@ -281,7 +281,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.HmacSha384,
             Name = "HMAC 384/384",
             Kind = CoseAlgorithmKind.Mac,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.HmacSha384,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.HmacSha384,
         };
 
     /// <summary>
@@ -293,7 +293,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.HmacSha512,
             Name = "HMAC 512/512",
             Kind = CoseAlgorithmKind.Mac,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.HmacSha512,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.HmacSha512,
         };
 
     /// <summary>
@@ -305,7 +305,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.A128Gcm,
             Name = "A128GCM",
             Kind = CoseAlgorithmKind.ContentEncryption,
-            JoseAlgorithmCode = AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
+            JoseAlgorithmName = AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
         };
 
     /// <summary>
@@ -317,7 +317,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.A192Gcm,
             Name = "A192GCM",
             Kind = CoseAlgorithmKind.ContentEncryption,
-            JoseAlgorithmCode = AlgorithmNames.AuthenticatedEncryption.Aes192Gcm,
+            JoseAlgorithmName = AlgorithmNames.AuthenticatedEncryption.Aes192Gcm,
         };
 
     /// <summary>
@@ -329,7 +329,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.A256Gcm,
             Name = "A256GCM",
             Kind = CoseAlgorithmKind.ContentEncryption,
-            JoseAlgorithmCode = AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
+            JoseAlgorithmName = AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
         };
 
     /// <summary>
@@ -341,7 +341,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.Direct,
             Name = "direct",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.Direct,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.Direct,
         };
 
     /// <summary>
@@ -353,7 +353,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.A128Kw,
             Name = "A128KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.Aes128,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.Aes128,
         };
 
     /// <summary>
@@ -365,7 +365,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.A192Kw,
             Name = "A192KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.Aes192,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.Aes192,
         };
 
     /// <summary>
@@ -377,7 +377,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.A256Kw,
             Name = "A256KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.Aes256,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.Aes256,
         };
 
     /// <summary>
@@ -389,7 +389,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.RsaesOaepSha1,
             Name = "RSAES-OAEP w/ RFC 8017 default parameters",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.RsaOaep,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.RsaOaep,
         };
 
     /// <summary>
@@ -401,7 +401,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.RsaesOaepSha256,
             Name = "RSAES-OAEP w/ SHA-256",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.RsaOaep256,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.RsaOaep256,
         };
 
     /// <summary>
@@ -413,6 +413,6 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.RsaesOaepSha512,
             Name = "RSAES-OAEP w/ SHA-512",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.KeyManagement.RsaOaep512,
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.RsaOaep512,
         };
 }

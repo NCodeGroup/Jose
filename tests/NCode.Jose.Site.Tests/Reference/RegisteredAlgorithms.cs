@@ -109,7 +109,7 @@ internal sealed class RegisteredAlgorithms(
             CoseAlgorithmKind.KeyDistribution => AlgorithmType.KeyManagement,
             _ => AlgorithmType.DigitalSignature,
         };
-        var found = Find(type, algorithm.JoseAlgorithmCode);
+        var found = Find(type, algorithm.JoseAlgorithmName);
         Assert.NotNull(found);
         return found;
     }

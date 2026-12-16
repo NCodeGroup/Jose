@@ -20,7 +20,7 @@ public static class CoseKeyTypeDescriptors
     public static CoseKeyTypeDescriptor Okp { get; } =
         new()
         {
-            KeyType = CoseKeyTypeIdentifiers.Okp,
+            Identifier = CoseKeyTypeIdentifiers.Okp,
             JwkKeyType = JsonWebKeyTypes.Okp,
             RequiresAlgorithm = false,
             Parameters =
@@ -55,7 +55,7 @@ public static class CoseKeyTypeDescriptors
     public static CoseKeyTypeDescriptor Ec2 { get; } =
         new()
         {
-            KeyType = CoseKeyTypeIdentifiers.Ec2,
+            Identifier = CoseKeyTypeIdentifiers.Ec2,
             JwkKeyType = JsonWebKeyTypes.Ec,
             RequiresAlgorithm = false,
             Parameters =
@@ -97,7 +97,7 @@ public static class CoseKeyTypeDescriptors
     public static CoseKeyTypeDescriptor Rsa { get; } =
         new()
         {
-            KeyType = CoseKeyTypeIdentifiers.Rsa,
+            Identifier = CoseKeyTypeIdentifiers.Rsa,
             JwkKeyType = JsonWebKeyTypes.Rsa,
             RequiresAlgorithm = false,
             Parameters =
@@ -174,7 +174,7 @@ public static class CoseKeyTypeDescriptors
     public static CoseKeyTypeDescriptor Symmetric { get; } =
         new()
         {
-            KeyType = CoseKeyTypeIdentifiers.Symmetric,
+            Identifier = CoseKeyTypeIdentifiers.Symmetric,
             JwkKeyType = JsonWebKeyTypes.Oct,
             RequiresAlgorithm = false,
             Parameters =
@@ -195,7 +195,7 @@ public static class CoseKeyTypeDescriptors
     public static CoseKeyTypeDescriptor Akp { get; } =
         new()
         {
-            KeyType = CoseKeyTypeIdentifiers.Akp,
+            Identifier = CoseKeyTypeIdentifiers.Akp,
             JwkKeyType = JsonWebKeyTypes.Akp,
             RequiresAlgorithm = true,
             Parameters =

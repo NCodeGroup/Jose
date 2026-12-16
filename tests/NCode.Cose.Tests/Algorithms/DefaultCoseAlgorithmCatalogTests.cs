@@ -149,7 +149,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = " ",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         Assert.Throws<InvalidOperationException>(() => CreateCatalog([algorithm]));
@@ -163,7 +163,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.HmacSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.HmacSha256,
         };
 
         Assert.Throws<InvalidOperationException>(() => CreateCatalog([algorithm]));
@@ -177,7 +177,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.Mac,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         Assert.Throws<InvalidOperationException>(() => CreateCatalog([algorithm]));
@@ -191,7 +191,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.ContentEncryption,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         var catalog = CreateCatalog([algorithm]);
@@ -207,7 +207,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmNames.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         var catalog = CreateCatalog([algorithm]);
@@ -230,7 +230,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = kind,
-            JoseAlgorithmCode = joseCode,
+            JoseAlgorithmName = joseCode,
             TagSizeBytes = tagSize,
         };
 
@@ -245,7 +245,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "unavailable",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = "no-such-algorithm",
+            JoseAlgorithmName = "no-such-algorithm",
         };
 
         var catalog = CreateCatalog([algorithm]);

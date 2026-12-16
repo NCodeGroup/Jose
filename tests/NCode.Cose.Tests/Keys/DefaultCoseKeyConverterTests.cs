@@ -158,7 +158,7 @@ public class DefaultCoseKeyConverterTests
             [
                 new CoseKeyTypeDescriptor
                 {
-                    KeyType = 2,
+                    Identifier = 2,
                     JwkKeyType = "EC",
                     RequiresAlgorithm = false,
                     Parameters =
@@ -613,7 +613,7 @@ public class DefaultCoseKeyConverterTests
             [
                 new CoseKeyTypeDescriptor
                 {
-                    KeyType = ec2.KeyType,
+                    Identifier = ec2.Identifier,
                     JwkKeyType = ec2.JwkKeyType,
                     RequiresAlgorithm = ec2.RequiresAlgorithm,
                     Parameters =

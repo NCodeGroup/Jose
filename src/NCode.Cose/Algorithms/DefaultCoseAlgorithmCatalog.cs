@@ -55,7 +55,7 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
                     $"The COSE algorithm {algorithm.Identifier} has an empty name."
                 );
 
-            if (string.IsNullOrWhiteSpace(algorithm.JoseAlgorithmCode))
+            if (string.IsNullOrWhiteSpace(algorithm.JoseAlgorithmName))
                 throw new InvalidOperationException(
                     $"The COSE algorithm {algorithm.Identifier} names no JOSE algorithm."
                 );
@@ -79,7 +79,7 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
             if (
                 !joseAlgorithms.TryGetAlgorithm<Algorithm>(
                     algorithmType,
-                    algorithm.JoseAlgorithmCode,
+                    algorithm.JoseAlgorithmName,
                     out var joseAlgorithm
                 )
             )

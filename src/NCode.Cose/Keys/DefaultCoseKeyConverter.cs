@@ -164,7 +164,7 @@ internal class DefaultCoseKeyConverter(
 
         var map = new Dictionary<CoseLabel, CoseValue>
         {
-            [CoseKeyParameterLabels.KeyType] = CoseValue.FromInt64(descriptor.KeyType),
+            [CoseKeyParameterLabels.KeyType] = CoseValue.FromInt64(descriptor.Identifier),
         };
 
         if (!string.IsNullOrEmpty(secretKey.KeyId))
@@ -233,7 +233,7 @@ internal class DefaultCoseKeyConverter(
                 default:
                     if (
                         !KeyTypeCatalog.TryGetCurveByJwkName(
-                            descriptor.KeyType,
+                            descriptor.Identifier,
                             member,
                             out var curve
                         )
@@ -296,7 +296,7 @@ internal class DefaultCoseKeyConverter(
                     "The algorithm of the COSE_Key is not registered."
                 );
 
-            joseAlgorithm = binding.Algorithm.JoseAlgorithmCode;
+            joseAlgorithm = binding.Algorithm.JoseAlgorithmName;
         }
 
         string[]? keyOperations = null;
@@ -340,7 +340,7 @@ internal class DefaultCoseKeyConverter(
                 if (
                     curveLong is < int.MinValue or > int.MaxValue
                     || !KeyTypeCatalog.TryGetCurve(
-                        descriptor.KeyType,
+                        descriptor.Identifier,
                         (int)curveLong,
                         out var curve
                     )

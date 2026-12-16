@@ -21,23 +21,10 @@ internal static class KnownFindings
     /// <param name="exception">The exception the target's read threw.</param>
     /// <returns><see langword="true"/> for a known finding of the target; otherwise, <see langword="false"/>.</returns>
     public static bool Matches(string target, Exception exception) =>
-        IsJsonException(target, exception)
-        || IsInvalidUtf8String(target, exception)
+        IsInvalidUtf8String(target, exception)
         || IsWrongJsonKind(target, exception)
         || IsKeyOfAnotherType(target, exception)
         || IsIndexOutOfRange(target, exception);
-
-    /// <summary>
-    /// Gets whether the <c>jose</c> or <c>jwk</c> target threw a <see cref="JsonException"/>, which
-    /// <c>IJoseSerializer.Parse</c>, <c>JsonWebKey.Parse</c> and <c>JsonWebKeySet.Parse</c> throw for text that is not
-    /// JSON.
-    /// </summary>
-    /// <param name="target">The name of the target whose read threw the exception.</param>
-    /// <param name="exception">The exception the target's read threw.</param>
-    /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
-    // The follow-up "Refuse text that is not JSON with each parser's documented exception" tracks it.
-    private static bool IsJsonException(string target, Exception exception) =>
-        target is JoseTarget.Name or JwkTarget.Name && exception is JsonException;
 
     /// <summary>
     /// Gets whether the <c>dpop</c>, <c>jose</c>, <c>jwt</c> or <c>sd-jwt</c> target threw an

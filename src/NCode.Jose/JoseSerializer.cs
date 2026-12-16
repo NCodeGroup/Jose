@@ -208,10 +208,24 @@ internal partial class JoseSerializer(
         return new CompactJoseToken(protectionType, header, token, segments);
     }
 
+    /// <summary>
+    /// Decodes a base64url-encoded JOSE header and parses its JSON.
+    /// </summary>
+    /// <param name="encodedHeader">The base64url-encoded header.</param>
+    /// <returns>The header as a JSON element.</returns>
+    /// <exception cref="JoseException">The header is not valid base64url, or its text is not valid JSON.</exception>
+    // See ADR-1690 decision 8.
     private static JsonElement DeserializeHeader(ReadOnlySpan<char> encodedHeader)
     {
         using var _ = DecodeBase64Url(encodedHeader, isSensitive: false, out var utf8Json);
-        return JsonElement.Parse(utf8Json);
+        try
+        {
+            return JsonElement.Parse(utf8Json);
+        }
+        catch (JsonException exception)
+        {
+            throw new JoseException("The JOSE header is not valid JSON.", exception);
+        }
     }
 
     /// <summary>

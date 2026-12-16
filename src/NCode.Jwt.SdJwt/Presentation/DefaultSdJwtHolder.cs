@@ -260,7 +260,7 @@ internal class DefaultSdJwtHolder(
                     "The issuer-signed JWT must be a compact JWS."
                 );
         }
-        catch (Exception exception) when (exception is JoseException or JsonException)
+        catch (JoseException exception)
         {
             throw new SdJwtException(
                 SdJwtVerificationFailureCodes.InvalidSdJwt,

@@ -13,7 +13,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// element for private key material and build a <see cref="JsonWebKey"/> from it under the registered projections'
 /// rules.
 /// </summary>
-// See ADR-1584, ADR-1585 and ADR-1592.
+// See ADR-1584, ADR-1585, ADR-1592 and ADR-1699.
 [PublicAPI]
 public static class JsonWebKeyProjectionCatalogExtensions
 {
@@ -24,7 +24,8 @@ public static class JsonWebKeyProjectionCatalogExtensions
         /// Determines whether a JSON Web Key element carries private or secret key material. The element is screened
         /// under the rules of its registered key type; an element whose <c>kty</c> is missing, not a non-empty string
         /// or not registered counts as private when a member is a standard private member name or any registered key
-        /// type's private member.
+        /// type's private member. An <c>oth</c> member whose value is an empty JSON array lists no prime, so it is
+        /// not private under any rules.
         /// </summary>
         /// <param name="element">The JWK members as a JSON object.</param>
         /// <returns><c>true</c> when a member is private; otherwise <c>false</c>.</returns>
@@ -46,13 +47,10 @@ public static class JsonWebKeyProjectionCatalogExtensions
             if (JsonWebKey.ContainsPrivateKeyMaterial(element, keyTypeDescriptor: null))
                 return true;
 
-            foreach (var member in element.EnumerateObject())
+            foreach (var projection in catalog.Projections)
             {
-                foreach (var projection in catalog.Projections)
-                {
-                    if (projection.JwkKeyType.PrivateMembers.Contains(member.Name))
-                        return true;
-                }
+                if (JsonWebKey.ContainsPrivateKeyMaterial(element, projection.JwkKeyType))
+                    return true;
             }
 
             return false;

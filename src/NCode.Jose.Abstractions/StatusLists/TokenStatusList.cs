@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 using JetBrains.Annotations;
 using NCode.Buffers;
@@ -16,6 +17,7 @@ namespace NCode.Jose.StatusLists;
 /// </summary>
 // See ADR-1650 decision 1.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class TokenStatusList
 {
     /// <summary>

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 
@@ -13,6 +14,7 @@ namespace NCode.Jose.StatusLists;
 // A sealed class, not a readonly record struct: a struct's default value would skip the constructor's checks and carry
 // a null Uri.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class StatusListReference
 {
     /// <summary>

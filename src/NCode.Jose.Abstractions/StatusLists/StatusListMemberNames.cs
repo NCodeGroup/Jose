@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.StatusLists;
@@ -10,6 +11,7 @@ namespace NCode.Jose.StatusLists;
 /// §4.3, §6.2 and §6.3), which the JSON and the CBOR forms share.
 /// </summary>
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public static class StatusListMemberNames
 {
     /// <summary>

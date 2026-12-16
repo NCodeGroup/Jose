@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.StatusLists;
@@ -10,6 +11,7 @@ namespace NCode.Jose.StatusLists;
 /// (draft-ietf-oauth-status-list-21 §5 and §6.3).
 /// </summary>
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class StatusListToken
 {
     /// <summary>

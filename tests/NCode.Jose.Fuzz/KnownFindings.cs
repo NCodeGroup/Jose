@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Text;
 using System.Text.Json;
 
 namespace NCode.Jose.Fuzz;
@@ -21,26 +20,9 @@ internal static class KnownFindings
     /// <param name="exception">The exception the target's read threw.</param>
     /// <returns><see langword="true"/> for a known finding of the target; otherwise, <see langword="false"/>.</returns>
     public static bool Matches(string target, Exception exception) =>
-        IsInvalidUtf8String(target, exception)
-        || IsWrongJsonKind(target, exception)
+        IsWrongJsonKind(target, exception)
         || IsKeyOfAnotherType(target, exception)
         || IsIndexOutOfRange(target, exception);
-
-    /// <summary>
-    /// Gets whether the <c>dpop</c>, <c>jose</c>, <c>jwt</c> or <c>sd-jwt</c> target threw an
-    /// <see cref="InvalidOperationException"/> from a <see cref="DecoderFallbackException"/>, which
-    /// <c>IDPoPProofService.ValidateProof</c>, <c>IJoseSerializer.DecodeAsync</c>, <c>ISdJwtHolder.Parse</c>,
-    /// <c>ISdJwtVerifier.VerifyAsync</c> and <c>JwtValidationResult.GetClaimsIdentityAsync</c> throw for a JSON string
-    /// of invalid UTF-8.
-    /// </summary>
-    /// <param name="target">The name of the target whose read threw the exception.</param>
-    /// <param name="exception">The exception the target's read threw.</param>
-    /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
-    // The follow-up "Refuse a JSON string that holds invalid UTF-8 where a token, a proof or a disclosure is read"
-    // tracks it.
-    private static bool IsInvalidUtf8String(string target, Exception exception) =>
-        target is DPoPTarget.Name or JoseTarget.Name or JwtTarget.Name or SdJwtTarget.Name
-        && exception is InvalidOperationException { InnerException: DecoderFallbackException };
 
     /// <summary>
     /// Gets whether the <c>sd-jwt</c> target threw System.Text.Json's <see cref="InvalidOperationException"/> for a

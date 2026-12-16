@@ -34,11 +34,20 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="token">The JWS or JWE in the JSON serialization.</param>
     /// <returns>The parsed token.</returns>
-    /// <exception cref="JoseException">The token is malformed, or carries more signatures or recipients than the
-    /// options allow.</exception>
+    /// <exception cref="JoseException">The token is not valid JSON, is malformed, or carries more signatures or
+    /// recipients than the options allow.</exception>
+    // See ADR-1690 decision 8.
     private JsonJoseToken ParseJson(string token)
     {
-        var root = JsonElement.Parse(token);
+        JsonElement root;
+        try
+        {
+            root = JsonElement.Parse(token);
+        }
+        catch (JsonException exception)
+        {
+            throw new JoseException("The JOSE JSON serialization is not valid JSON.", exception);
+        }
 
         if (root.ValueKind != JsonValueKind.Object)
             throw new JoseException("The JOSE JSON serialization must be a JSON object.");

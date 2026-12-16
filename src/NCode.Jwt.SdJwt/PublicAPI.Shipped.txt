@@ -3,7 +3,9 @@ const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.DefaultName = "sha-256" -> s
 const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha256Name = "sha-256" -> string!
 const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha384Name = "sha-384" -> string!
 const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha512Name = "sha-512" -> string!
-const NCode.Jwt.SdJwt.Options.SdJwtOptions.MinimumSaltSizeBytes = 16 -> int
+const NCode.Jwt.SdJwt.SdJwtOptions.MinimumSaltSizeBytes = 16 -> int
+const NCode.Jwt.SdJwt.SdJwtTelemetry.ActivitySourceName = "NCode.Jwt.SdJwt" -> string!
+const NCode.Jwt.SdJwt.SdJwtTelemetry.MeterName = "NCode.Jwt.SdJwt" -> string!
 const NCode.Jwt.SdJwt.SelectiveDisclosureJwt.Separator = '~' -> char
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.DisclosureLimitExceeded = "disclosure_limit_exceeded" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.DisclosureMismatch = "disclosure_mismatch" -> string!
@@ -11,12 +13,14 @@ const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.DuplicateClaim 
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.DuplicateDigest = "duplicate_digest" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.DuplicateDisclosure = "duplicate_disclosure" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.HolderKeyNotFound = "holder_key_not_found" -> string!
+const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidCredentialType = "invalid_credential_type" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidDigestStructure = "invalid_digest_structure" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidDisclosure = "invalid_disclosure" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidKeyBinding = "invalid_key_binding" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidNonce = "invalid_nonce" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidSdHash = "invalid_sd_hash" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidSdJwt = "invalid_sd_jwt" -> string!
+const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.InvalidVctIntegrity = "invalid_vct_integrity" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.KeyBindingNotFresh = "key_binding_not_fresh" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.KeyBindingRequired = "key_binding_required" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.MissingRequiredClaim = "missing_required_claim" -> string!
@@ -25,10 +29,11 @@ const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.ProtectedClaimD
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.ReservedClaimName = "reserved_claim_name" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.UnreferencedDisclosure = "unreferenced_disclosure" -> string!
 const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.UnsupportedDigestAlgorithm = "unsupported_digest_algorithm" -> string!
+const NCode.Jwt.SdJwt.Verification.SdJwtVerificationFailureCodes.VctIntegrityMismatch = "vct_integrity_mismatch" -> string!
 NCode.Jwt.SdJwt.DefaultRegistration
 NCode.Jwt.SdJwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!)
 NCode.Jwt.SdJwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!).AddSdJwt() -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
-NCode.Jwt.SdJwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!).AddSdJwt(System.Action<NCode.Jwt.SdJwt.Options.SdJwtOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
+NCode.Jwt.SdJwt.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!).AddSdJwt(System.Action<NCode.Jwt.SdJwt.SdJwtOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
 NCode.Jwt.SdJwt.Digests.ISdJwtDigestAlgorithmCatalog
 NCode.Jwt.SdJwt.Digests.ISdJwtDigestAlgorithmCatalog.Algorithms.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm!>!
 NCode.Jwt.SdJwt.Digests.ISdJwtDigestAlgorithmCatalog.TryGet(string! name, out NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm? algorithm) -> bool
@@ -54,75 +59,80 @@ NCode.Jwt.SdJwt.Disclosure.IsArrayElement.get -> bool
 NCode.Jwt.SdJwt.Disclosure.Salt.get -> string!
 NCode.Jwt.SdJwt.Disclosure.Value.get -> System.Text.Json.JsonElement
 NCode.Jwt.SdJwt.Issuance.ISdJwtIssuer
-NCode.Jwt.SdJwt.Issuance.ISdJwtIssuer.IssueAsync(NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jwt.SdJwt.SelectiveDisclosureJwt!>
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.Claims.get -> System.Text.Json.JsonElement
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.Claims.init -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.DecoyDigestCount.get -> int
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.DecoyDigestCount.init -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.DigestAlgorithm.get -> string!
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.DigestAlgorithm.init -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.DisclosablePaths.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.DisclosablePaths.init -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.HolderKey.get -> NCode.Jwk.JsonWebKey?
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.HolderKey.init -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.Profile.get -> NCode.Jwt.SdJwt.Profiles.SdJwtProfile?
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.Profile.init -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.SdJwtIssuanceOptions() -> void
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
-NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceOptions.SigningCredentials.init -> void
-NCode.Jwt.SdJwt.Options.SdJwtOptions
-NCode.Jwt.SdJwt.Options.SdJwtOptions.MaxDisclosureCount.get -> int
-NCode.Jwt.SdJwt.Options.SdJwtOptions.MaxDisclosureCount.set -> void
-NCode.Jwt.SdJwt.Options.SdJwtOptions.MaxNestingDepth.get -> int
-NCode.Jwt.SdJwt.Options.SdJwtOptions.MaxNestingDepth.set -> void
-NCode.Jwt.SdJwt.Options.SdJwtOptions.SaltSizeBytes.get -> int
-NCode.Jwt.SdJwt.Options.SdJwtOptions.SaltSizeBytes.set -> void
-NCode.Jwt.SdJwt.Options.SdJwtOptions.SdJwtOptions() -> void
+NCode.Jwt.SdJwt.Issuance.ISdJwtIssuer.IssueAsync(NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jwt.SdJwt.SelectiveDisclosureJwt!>
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.Claims.get -> System.Text.Json.JsonElement
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.Claims.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.DecoyDigestCount.get -> int
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.DecoyDigestCount.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.DigestAlgorithm.get -> string!
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.DigestAlgorithm.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.DisclosablePaths.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.DisclosablePaths.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.HolderKey.get -> NCode.Jwk.JsonWebKey?
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.HolderKey.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.IncludeCertificateChain.get -> bool
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.IncludeCertificateChain.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.Profile.get -> NCode.Jwt.SdJwt.Profiles.SdJwtProfile?
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.Profile.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.SdJwtIssuanceParameters() -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.SigningCredentials.init -> void
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+NCode.Jwt.SdJwt.Issuance.SdJwtIssuanceParameters.StatusListReference.init -> void
 NCode.Jwt.SdJwt.Presentation.ISdJwtHolder
-NCode.Jwt.SdJwt.Presentation.ISdJwtHolder.CreatePresentationAsync(NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+NCode.Jwt.SdJwt.Presentation.ISdJwtHolder.CreatePresentationAsync(NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jwt.SdJwt.Presentation.ISdJwtHolder.Parse(string! serialized) -> NCode.Jwt.SdJwt.SelectiveDisclosureJwt!
 NCode.Jwt.SdJwt.Presentation.ISdJwtHolder.ResolveDisclosures(NCode.Jwt.SdJwt.SelectiveDisclosureJwt! sdJwt) -> System.Collections.Generic.IReadOnlyList<NCode.Jwt.SdJwt.DisclosedClaim!>!
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.Audience.get -> string!
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.Audience.init -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.Nonce.get -> string!
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.Nonce.init -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.SdJwtKeyBindingOptions() -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
-NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions.SigningCredentials.init -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.Disclosures.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.SdJwt.Disclosure!>!
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.Disclosures.init -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.KeyBinding.get -> NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingOptions?
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.KeyBinding.init -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.SdJwt.get -> NCode.Jwt.SdJwt.SelectiveDisclosureJwt!
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.SdJwt.init -> void
-NCode.Jwt.SdJwt.Presentation.SdJwtPresentationOptions.SdJwtPresentationOptions() -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.Audience.get -> string!
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.Audience.init -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.Nonce.get -> string!
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.Nonce.init -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.SdJwtKeyBindingParameters() -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters.SigningCredentials.init -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.Disclosures.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.SdJwt.Disclosure!>!
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.Disclosures.init -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.KeyBinding.get -> NCode.Jwt.SdJwt.Presentation.SdJwtKeyBindingParameters?
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.KeyBinding.init -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.SdJwt.get -> NCode.Jwt.SdJwt.SelectiveDisclosureJwt!
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.SdJwt.init -> void
+NCode.Jwt.SdJwt.Presentation.SdJwtPresentationParameters.SdJwtPresentationParameters() -> void
 NCode.Jwt.SdJwt.Profiles.SdJwtProfile
 NCode.Jwt.SdJwt.Profiles.SdJwtProfile.Name.get -> string!
 NCode.Jwt.SdJwt.Profiles.SdJwtProfile.ProtectedClaims.get -> System.Collections.Frozen.FrozenSet<string!>!
 NCode.Jwt.SdJwt.Profiles.SdJwtProfile.RequiredClaims.get -> System.Collections.Frozen.FrozenSet<string!>!
-NCode.Jwt.SdJwt.Profiles.SdJwtProfile.SdJwtProfile(string! name, string! tokenType, System.Collections.Generic.IEnumerable<string!>! requiredClaims, System.Collections.Generic.IEnumerable<string!>! protectedClaims) -> void
+NCode.Jwt.SdJwt.Profiles.SdJwtProfile.SdJwtProfile(string! name, string! tokenType, System.Collections.Generic.IReadOnlyCollection<string!>! requiredClaims, System.Collections.Generic.IReadOnlyCollection<string!>! protectedClaims) -> void
 NCode.Jwt.SdJwt.Profiles.SdJwtProfile.TokenType.get -> string!
 NCode.Jwt.SdJwt.Profiles.SdJwtProfiles
 NCode.Jwt.SdJwt.SdJwtException
 NCode.Jwt.SdJwt.SdJwtException.FailureCode.get -> string!
 NCode.Jwt.SdJwt.SdJwtException.SdJwtException(string! failureCode, string! message, System.Exception! inner) -> void
 NCode.Jwt.SdJwt.SdJwtException.SdJwtException(string! failureCode, string! message) -> void
+NCode.Jwt.SdJwt.SdJwtOptions
+NCode.Jwt.SdJwt.SdJwtOptions.MaxDisclosureCount.get -> int
+NCode.Jwt.SdJwt.SdJwtOptions.MaxDisclosureCount.set -> void
+NCode.Jwt.SdJwt.SdJwtOptions.MaxNestingDepth.get -> int
+NCode.Jwt.SdJwt.SdJwtOptions.MaxNestingDepth.set -> void
+NCode.Jwt.SdJwt.SdJwtOptions.SaltSizeBytes.get -> int
+NCode.Jwt.SdJwt.SdJwtOptions.SaltSizeBytes.set -> void
+NCode.Jwt.SdJwt.SdJwtOptions.SdJwtOptions() -> void
+NCode.Jwt.SdJwt.SdJwtTelemetry
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt.Disclosures.get -> System.Collections.Immutable.ImmutableArray<NCode.Jwt.SdJwt.Disclosure!>
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt.HasKeyBinding.get -> bool
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt.IssuerSignedJwt.get -> string!
 NCode.Jwt.SdJwt.SelectiveDisclosureJwt.KeyBindingJwt.get -> string?
-NCode.Jwt.SdJwt.SelectiveDisclosureJwt.SelectiveDisclosureJwt(string! issuerSignedJwt, System.Collections.Generic.IEnumerable<NCode.Jwt.SdJwt.Disclosure!>! disclosures, string? keyBindingJwt) -> void
+NCode.Jwt.SdJwt.SelectiveDisclosureJwt.SelectiveDisclosureJwt(string! issuerSignedJwt, System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.SdJwt.Disclosure!>! disclosures, string? keyBindingJwt) -> void
 NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver
 NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.Member.get -> string!
-NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.Secrets.Keys.SecretKey?>
+NCode.Jwt.SdJwt.Verification.IConfirmationKeyResolver.ResolveAsync(System.Text.Json.JsonElement confirmation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Secrets.Keys.SecretKey?>
 NCode.Jwt.SdJwt.Verification.ISdJwtVerifier
 NCode.Jwt.SdJwt.Verification.ISdJwtVerifier.VerifyAsync(string! presentation, NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!>
 NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding
-NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Jose.Secrets.Keys.SecretKey!
+NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.get -> NCode.Secrets.Keys.SecretKey!
 NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.HolderKey.init -> void
 NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding.IssuedAt.init -> void
@@ -152,18 +162,23 @@ NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.KeyBinding.init -> void
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.Profile.get -> NCode.Jwt.SdJwt.Profiles.SdJwtProfile?
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.Profile.init -> void
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.SdJwtVerificationParameters() -> void
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.TypeMetadataDocument.get -> System.ReadOnlyMemory<byte>?
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.TypeMetadataDocument.init -> void
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Claims.get -> System.Text.Json.JsonElement
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.CredentialType.get -> string?
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.CredentialTypeAliases.get -> System.Collections.Immutable.ImmutableArray<string!>
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Disclosures.get -> System.Collections.Immutable.ImmutableArray<NCode.Jwt.SdJwt.DisclosedClaim!>
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.FailureCode.get -> string?
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.FailureReason.get -> string?
+NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.IssuerCertificateSubject.get -> string?
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.IssuerJwt.get -> NCode.Jwt.DecodedJwt?
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.IsValid.get -> bool
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.KeyBinding.get -> NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding?
 NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.SdJwt.get -> NCode.Jwt.SdJwt.SelectiveDisclosureJwt?
 override NCode.Jwt.SdJwt.Disclosure.ToString() -> string!
 override NCode.Jwt.SdJwt.SelectiveDisclosureJwt.ToString() -> string!
-static NCode.Jwt.SdJwt.DefaultRegistration.AddSdJwt(this NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! builder, System.Action<NCode.Jwt.SdJwt.Options.SdJwtOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
+static NCode.Jwt.SdJwt.DefaultRegistration.AddSdJwt(this NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! builder, System.Action<NCode.Jwt.SdJwt.SdJwtOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
 static NCode.Jwt.SdJwt.DefaultRegistration.AddSdJwt(this NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>!
 static NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha256.get -> NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm!
 static NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha384.get -> NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithm!
@@ -174,4 +189,5 @@ static NCode.Jwt.SdJwt.Disclosure.Parse(string! encoded) -> NCode.Jwt.SdJwt.Disc
 static NCode.Jwt.SdJwt.Disclosure.TryParse(string! encoded, out NCode.Jwt.SdJwt.Disclosure? disclosure, out string? error) -> bool
 static NCode.Jwt.SdJwt.Profiles.SdJwtProfiles.SdJwtVc.get -> NCode.Jwt.SdJwt.Profiles.SdJwtProfile!
 static NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Fail(string! failureCode, string! failureReason) -> NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!
-static NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Success(NCode.Jwt.SdJwt.SelectiveDisclosureJwt! sdJwt, NCode.Jwt.DecodedJwt! issuerJwt, System.Text.Json.JsonElement claims, System.Collections.Generic.IEnumerable<NCode.Jwt.SdJwt.DisclosedClaim!>! disclosures, NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding? keyBinding) -> NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!
+static NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Success(NCode.Jwt.SdJwt.SelectiveDisclosureJwt! sdJwt, NCode.Jwt.DecodedJwt! issuerJwt, System.Text.Json.JsonElement claims, System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.SdJwt.DisclosedClaim!>! disclosures, NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding? keyBinding, string? credentialType, System.Collections.Generic.IReadOnlyCollection<string!>! credentialTypeAliases, string? issuerCertificateSubject) -> NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!
+static NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.Success(NCode.Jwt.SdJwt.SelectiveDisclosureJwt! sdJwt, NCode.Jwt.DecodedJwt! issuerJwt, System.Text.Json.JsonElement claims, System.Collections.Generic.IReadOnlyCollection<NCode.Jwt.SdJwt.DisclosedClaim!>! disclosures, NCode.Jwt.SdJwt.Verification.SdJwtKeyBinding? keyBinding) -> NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult!

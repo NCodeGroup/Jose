@@ -1,1 +1,34 @@
 #nullable enable
+const NCode.Jose.Discovery.DiscoveryHttpClientNames.Default = "NCode.Jose.Discovery" -> string!
+const NCode.Jose.Discovery.DiscoveryHttpClientNames.PrivateNetwork = "NCode.Jose.Discovery.PrivateNetwork" -> string!
+const NCode.Jose.Discovery.DiscoveryHttpClientNames.StatusList = "NCode.Jose.Discovery.StatusList" -> string!
+const NCode.Jose.Discovery.DiscoveryTelemetry.ActivitySourceName = "NCode.Jose.Discovery" -> string!
+const NCode.Jose.Discovery.DiscoveryTelemetry.MeterName = "NCode.Jose.Discovery" -> string!
+NCode.Jose.Discovery.DefaultRegistration
+NCode.Jose.Discovery.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!)
+NCode.Jose.Discovery.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).AddDiscoveryLibrary() -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+NCode.Jose.Discovery.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!).AddDiscoveryLibrary(System.Action<NCode.Jose.Discovery.DiscoveryOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+NCode.Jose.Discovery.DiscoveryHttpClientNames
+NCode.Jose.Discovery.DiscoveryTelemetry
+NCode.Jose.Discovery.JsonWebKeySetSourceRegistration
+NCode.Jose.Discovery.JsonWebKeySetSourceRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!)
+NCode.Jose.Discovery.JsonWebKeySetSourceRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddJsonWebKeySetSource(string! name, System.Action<NCode.Jose.Discovery.JsonWebKeySetSourceOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+NCode.Jose.Discovery.JwtValidationParametersDiscoveryExtensions
+NCode.Jose.Discovery.JwtValidationParametersDiscoveryExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
+NCode.Jose.Discovery.JwtValidationParametersDiscoveryExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseJsonWebKeySetSource(NCode.Jose.Discovery.IJsonWebKeySetSource! source) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jose.Discovery.JwtValidationParametersDiscoveryExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).UseProviderMetadataSources(params System.Collections.Generic.IEnumerable<NCode.Jose.Discovery.IProviderMetadataSource!>! sources) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jose.Discovery.ProviderMetadataSourceRegistration
+NCode.Jose.Discovery.ProviderMetadataSourceRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!)
+NCode.Jose.Discovery.ProviderMetadataSourceRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddProviderMetadataSource(string! name, System.Action<NCode.Jose.Discovery.ProviderMetadataSourceOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+NCode.Jose.Discovery.StatusListTokenResolverRegistration
+NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!)
+NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddStatusListTokenResolver() -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddStatusListTokenResolver(System.Action<NCode.Jose.Discovery.StatusListTokenResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+static NCode.Jose.Discovery.DefaultRegistration.AddDiscoveryLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder, System.Action<NCode.Jose.Discovery.DiscoveryOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+static NCode.Jose.Discovery.DefaultRegistration.AddDiscoveryLibrary(this NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+static NCode.Jose.Discovery.JsonWebKeySetSourceRegistration.AddJsonWebKeySetSource(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder, string! name, System.Action<NCode.Jose.Discovery.JsonWebKeySetSourceOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+static NCode.Jose.Discovery.JwtValidationParametersDiscoveryExtensions.UseJsonWebKeySetSource(this NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.Jose.Discovery.IJsonWebKeySetSource! source) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jose.Discovery.JwtValidationParametersDiscoveryExtensions.UseProviderMetadataSources(this NCode.Jwt.Validation.JwtValidationParameters! parameters, params System.Collections.Generic.IEnumerable<NCode.Jose.Discovery.IProviderMetadataSource!>! sources) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jose.Discovery.ProviderMetadataSourceRegistration.AddProviderMetadataSource(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder, string! name, System.Action<NCode.Jose.Discovery.ProviderMetadataSourceOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+static NCode.Jose.Discovery.StatusListTokenResolverRegistration.AddStatusListTokenResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder, System.Action<NCode.Jose.Discovery.StatusListTokenResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+static NCode.Jose.Discovery.StatusListTokenResolverRegistration.AddStatusListTokenResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!

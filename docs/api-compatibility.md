@@ -27,7 +27,34 @@ Run `./build/Update-PublicApi.ps1` and review the `PublicAPI.Unshipped.txt` diff
 
 ## Releasing and the baseline
 
-The release change sets `version.json`, and from 1.0.0 on it also runs `./build/Update-PublicApi.ps1 -Release`, which moves the `PublicAPI.Unshipped.txt` entries into `PublicAPI.Shipped.txt`: before 1.0, the whole surface may stay in `PublicAPI.Unshipped.txt`, and the 1.0.0 release moves it. The project sets `<PackageValidationBaselineVersion>` once, to the last version on nuget.org, in `Directory.Build.props` after the import or in the packable project's `.csproj`; `.\.template\Update-Project.ps1` and the template's `Adopt-Project.ps1` name that version. From then on `./build/Update-Baseline.ps1 -Version <version>` raises it once nuget.org lists a release, and on GitHub `.github/workflows/raise-baseline.yml` runs it after each release, pushes its branch and opens an issue whose link opens the pull request to merge. A baseline one release behind still compares against a real release and only misses the breaks since then, so a late raise is safe too. A pre-release project, whose `AGENTS.md` Landing section says `pre-release: untracked` and that has no version tag of 1.0.0 or later, sets no baseline before its first stable release reaches nuget.org, and the scripts name none until then ([ADR-0157](decisions/project-template/0157-a-pre-release-library-sets-no-package-validation-baseline.md)).
+The release change sets `version.json`, and from 1.0.0 on it also runs `./build/Update-PublicApi.ps1 -Release`, which moves the `PublicAPI.Unshipped.txt` entries into `PublicAPI.Shipped.txt`: before 1.0, the whole surface may stay in `PublicAPI.Unshipped.txt`, and the change that prepares a release candidate of 1.0.0 moves it too, so `PublicAPI.Unshipped.txt` then shows what changes after the candidate, as [A release candidate](#a-release-candidate) says. The project sets `<PackageValidationBaselineVersion>` once, to the last version on nuget.org, in `Directory.Build.props` after the import or in the packable project's `.csproj`; `.\.template\Update-Project.ps1` and the template's `Adopt-Project.ps1` name that version. From then on `./build/Update-Baseline.ps1 -Version <version>` raises it once nuget.org lists a release, and on GitHub `.github/workflows/raise-baseline.yml` runs it after each release, pushes its branch and opens an issue whose link opens the pull request to merge. A baseline one release behind still compares against a real release and only misses the breaks since then, so a late raise is safe too. A pre-release project, whose `AGENTS.md` Landing section says `pre-release: untracked` and that has no version tag of 1.0.0 or later, sets no baseline before its first stable release reaches nuget.org, and the scripts name none until then ([ADR-0157](decisions/project-template/0157-a-pre-release-library-sets-no-package-validation-baseline.md)).
+
+## A release candidate
+
+Before a major version's first release, its release candidates, `<major>.0.0-rc.<n>` with `n` from 1, such as `1.0.0-rc.1`, go to nuget.org as prereleases, published by hand, because `.template/Publish-Release.ps1` releases no version with a prerelease label ([ADR-1696](decisions/1696-a-major-versions-release-candidates-are-published-by-hand-as-prereleases-and-each-ships-the-public-api.md)).
+
+1. The change that prepares one sets `version` in `version.json` to the candidate's version and runs `./build/Update-PublicApi.ps1 -Release`. Its pull request has no `Release:` line, so its merge tags and publishes nothing.
+2. Once it merges and every Actions run on its merge commit has passed, a maintainer publishes it from a clone of the repository, in PowerShell 7 at its root, with `$sha` set to the pull request's merge commit and `$tag` to `v` and the candidate's version. The tag push and the release can't be undone.
+
+```powershell
+$sha = '<the merge commit>'; $tag = 'v1.0.0-rc.1'
+git fetch origin --tags
+git merge-base --is-ancestor $sha origin/main; if ($LASTEXITCODE) { throw "$sha isn't on main." }
+if ((git show "${sha}:version.json" | ConvertFrom-Json).version -cne $tag.Substring(1)) { throw "version.json at $sha doesn't hold $($tag.Substring(1))." }
+$notes = Join-Path ([IO.Path]::GetTempPath()) "release-notes-$tag.md"
+./.template/Publish-Release.ps1 -Notes ($tag -replace '-.*$') -Commit $sha -OutFile $notes
+git tag -a $tag -m $tag $sha
+git push origin "refs/tags/$tag"
+if ((Get-Content -Raw -LiteralPath $notes).Length -lt 125000) {
+    gh release create $tag --verify-tag --prerelease --latest=false --title $tag --notes-file $notes
+} else {
+    gh release create $tag --verify-tag --prerelease --latest=false --title $tag --notes "The notes are attached as release-notes-$tag.md." $notes
+}
+```
+
+3. The release's publication starts `.github/workflows/publish.yml`, which packs every package at the tag's version, pushes them to nuget.org, attaches them and their provenance to the release and, for a version with a label, raises no package validation baseline. Check that its run passed and that nuget.org lists every package at the candidate's version.
+
+A candidate's tag can't be moved or deleted, and nuget.org never takes a version twice, so a candidate with a fault is followed by the next one, never replaced. The changelog gets no section for a candidate, and `.template/Publish-Release.ps1` and `.template/Get-PlanState.ps1` count no labelled tag as a version tag, so the project stays pre-release until 1.0.0, and a later plan with a `Release:` line sets `version.json` to its unlabelled version.
 
 ## An intended break
 

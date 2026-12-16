@@ -68,15 +68,15 @@ NCode.Jwk.JsonWebKey.X509Url.get -> string?
 NCode.Jwk.JsonWebKeyOperations
 NCode.Jwk.JsonWebKeyParameterNames
 NCode.Jwk.JsonWebKeySet
-NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKey!>! keys) -> void
-NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Text.Json.JsonElement element, System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> void
+NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Jwk.JsonWebKey!>! keys) -> void
+NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Text.Json.JsonElement element, System.Collections.Generic.IReadOnlyCollection<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> void
 NCode.Jwk.JsonWebKeySet.JsonWebKeySet(System.Text.Json.JsonElement element) -> void
 NCode.Jwk.JsonWebKeySet.Keys.get -> System.Collections.Immutable.ImmutableArray<NCode.Jwk.JsonWebKey!>
 NCode.Jwk.JsonWebKeySet.ToJsonString() -> string!
 NCode.Jwk.JsonWebKeySet.TryGetKey(string! keyId, out NCode.Jwk.JsonWebKey? key) -> bool
 NCode.Jwk.JsonWebKeySetParameterNames
 NCode.Jwk.JsonWebKeyTypeDescriptor
-NCode.Jwk.JsonWebKeyTypeDescriptor.JsonWebKeyTypeDescriptor(string! name, System.Collections.Generic.IEnumerable<string!>! thumbprintMembers, System.Collections.Generic.IEnumerable<string!>! privateMembers) -> void
+NCode.Jwk.JsonWebKeyTypeDescriptor.JsonWebKeyTypeDescriptor(string! name, System.Collections.Generic.IReadOnlyCollection<string!>! thumbprintMembers, System.Collections.Generic.IReadOnlyCollection<string!>! privateMembers) -> void
 NCode.Jwk.JsonWebKeyTypeDescriptor.Name.get -> string!
 NCode.Jwk.JsonWebKeyTypeDescriptor.PrivateMembers.get -> System.Collections.Frozen.FrozenSet<string!>!
 NCode.Jwk.JsonWebKeyTypeDescriptor.ThumbprintMembers.get -> System.Collections.Immutable.ImmutableArray<string!>
@@ -88,7 +88,7 @@ override NCode.Jwk.JsonWebKeySet.ToString() -> string!
 static NCode.Jwk.JsonWebKey.ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element, NCode.Jwk.JsonWebKeyTypeDescriptor? keyTypeDescriptor) -> bool
 static NCode.Jwk.JsonWebKey.Parse(string! json) -> NCode.Jwk.JsonWebKey!
 static NCode.Jwk.JsonWebKeySet.Empty.get -> NCode.Jwk.JsonWebKeySet!
-static NCode.Jwk.JsonWebKeySet.Parse(string! json, System.Collections.Generic.IEnumerable<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> NCode.Jwk.JsonWebKeySet!
+static NCode.Jwk.JsonWebKeySet.Parse(string! json, System.Collections.Generic.IReadOnlyCollection<NCode.Jwk.JsonWebKeyTypeDescriptor!>! keyTypeDescriptors) -> NCode.Jwk.JsonWebKeySet!
 static NCode.Jwk.JsonWebKeySet.Parse(string! json) -> NCode.Jwk.JsonWebKeySet!
 static NCode.Jwk.JsonWebKeyTypeDescriptors.Akp.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!
 static NCode.Jwk.JsonWebKeyTypeDescriptors.Ec.get -> NCode.Jwk.JsonWebKeyTypeDescriptor!

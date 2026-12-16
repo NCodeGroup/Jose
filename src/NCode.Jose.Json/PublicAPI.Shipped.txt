@@ -8,8 +8,10 @@ NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetNumer
 NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetPropertyNumericDate(string! propertyName, out System.DateTimeOffset value) -> bool
 NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetPropertyValue<T>(string! propertyName, out T value) -> bool
 NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetPropertyWholeInt32(string! propertyName, out int value) -> bool
+NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetPropertyWholeInt64(string! propertyName, out long value) -> bool
 NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetValue<T>(out T value) -> bool
 NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetWholeInt32(out int value) -> bool
+NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetWholeInt64(out long value) -> bool
 NCode.Jose.Json.ObjectGraphExtensions
 NCode.Jose.Json.ObjectGraphExtensions.extension(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>!)
 NCode.Jose.Json.ObjectGraphExtensions.extension(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>!).TryGetValue<T>(string! key, out T value) -> bool
@@ -59,8 +61,10 @@ static NCode.Jose.Json.JsonElements.TryGetNumericDate(this System.Text.Json.Json
 static NCode.Jose.Json.JsonElements.TryGetPropertyNumericDate(this System.Text.Json.JsonElement jsonElement, string! propertyName, out System.DateTimeOffset value) -> bool
 static NCode.Jose.Json.JsonElements.TryGetPropertyValue<T>(this System.Text.Json.JsonElement jsonElement, string! propertyName, out T value) -> bool
 static NCode.Jose.Json.JsonElements.TryGetPropertyWholeInt32(this System.Text.Json.JsonElement jsonElement, string! propertyName, out int value) -> bool
+static NCode.Jose.Json.JsonElements.TryGetPropertyWholeInt64(this System.Text.Json.JsonElement jsonElement, string! propertyName, out long value) -> bool
 static NCode.Jose.Json.JsonElements.TryGetValue<T>(this System.Text.Json.JsonElement jsonElement, out T value) -> bool
 static NCode.Jose.Json.JsonElements.TryGetWholeInt32(this System.Text.Json.JsonElement jsonElement, out int value) -> bool
+static NCode.Jose.Json.JsonElements.TryGetWholeInt64(this System.Text.Json.JsonElement jsonElement, out long value) -> bool
 static NCode.Jose.Json.ObjectGraphExtensions.TryGetValue<T>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>! collection, string! key, out T value) -> bool
 static NCode.Jose.Json.ObjectJsonConverter.Default.get -> NCode.Jose.Json.ObjectJsonConverter!
 static NCode.Jose.Json.ObjectJsonConverterOptions.Default.get -> NCode.Jose.Json.ObjectJsonConverterOptions!

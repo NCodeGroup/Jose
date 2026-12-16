@@ -202,12 +202,14 @@ public static class JwtValidationFailureCodes
     /// The token's status is <c>INVALID</c> and the requirement does not accept it.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string TokenRevoked = "token_revoked";
 
     /// <summary>
     /// The token's status is <c>SUSPENDED</c> and the requirement does not accept it.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string TokenSuspended = "token_suspended";
 
     /// <summary>

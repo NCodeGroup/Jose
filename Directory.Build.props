@@ -5,7 +5,8 @@
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
   <!-- The repository's own projects use the experimental SD-JWT VC and Token Status List APIs (ADR-1689 decision 3);
-       ExperimentalApisTests in tests/NCode.Jose.Site.Tests checks what the suppression hides. -->
+       ExperimentalApisTests in tests/NCode.Jose.Site.Tests checks what the suppression hides. Each ID's suppression
+       goes when its draft's attribute does, once the RFC that replaces the draft is taken. -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>
   </PropertyGroup>

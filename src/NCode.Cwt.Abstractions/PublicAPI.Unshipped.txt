@@ -8,7 +8,9 @@
 [NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
 [NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
 [NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenRevoked = "token_revoked" -> string!
 [NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenSuspended = "token_suspended" -> string!
 [NCJEXP0002]NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
 [NCJEXP0002]NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.init -> void
 [NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters
@@ -49,7 +51,9 @@
 *REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
 *REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
 *REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenRevoked = "token_revoked" -> string!
 *REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenSuspended = "token_suspended" -> string!
 *REMOVED*NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
 *REMOVED*NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.init -> void
 *REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters

@@ -1,6 +1,6 @@
 # 1282. The JOSE library implements neither none nor RSA1_5, and a failed JWE decryption reveals no cause
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1700)
 - **Date:** 2026-10-29
 - **Deciders:** NCode Group
 

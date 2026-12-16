@@ -1,6 +1,6 @@
 # 1389. One algorithm name serves every key type and curve it declares, and ECDH-ES agreements are registered
 
-- **Status:** Accepted (amended by 1592)
+- **Status:** Accepted (amended by 1592, 1700)
 - **Date:** 2026-11-02
 - **Deciders:** NCode Group
 

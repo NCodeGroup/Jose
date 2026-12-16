@@ -254,25 +254,21 @@ internal class Pbes2KeyManagementAlgorithm(
         }
 
         var algByteCount = SecureEncoding.ASCII.GetByteCount(alg);
-        var maxSaltInputByteCount = BinaryTextEncoding.GetMaxDecodedLength(
-            saltInputString.Length,
-            BinaryTextFormat.Base64UrlStrict
-        );
-        var maxSaltByteCount = algByteCount + 1 + maxSaltInputByteCount;
+        var saltInputByteCount = GetSaltInputSize(saltInputString);
+        var saltByteCount = algByteCount + 1 + saltInputByteCount;
 
         // The salt input's bounds keep this buffer small, whatever size the header names.
-        var saltBuffer =
-            maxSaltByteCount <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[maxSaltByteCount]
-                : GC.AllocateUninitializedArray<byte>(maxSaltByteCount, pinned: false);
+        var salt =
+            saltByteCount <= JoseConstants.MaxStackAlloc
+                ? stackalloc byte[saltByteCount]
+                : GC.AllocateUninitializedArray<byte>(saltByteCount, pinned: false);
 
-        var algBytesWritten = SecureEncoding.ASCII.GetBytes(alg, saltBuffer);
+        var algBytesWritten = SecureEncoding.ASCII.GetBytes(alg, salt);
         Debug.Assert(algBytesWritten == algByteCount);
 
-        saltBuffer[algByteCount] = 0x00;
+        salt[algByteCount] = 0x00;
 
-        var saltInputByteCount = DecodeSaltInput(saltInputString, saltBuffer[(algByteCount + 1)..]);
-        var salt = saltBuffer[..(algByteCount + 1 + saltInputByteCount)];
+        DecodeSaltInput(saltInputString, salt[(algByteCount + 1)..]);
 
         using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
             isSensitive: true,
@@ -298,14 +294,39 @@ internal class Pbes2KeyManagementAlgorithm(
     }
 
     /// <summary>
+    /// Gets the number of octets that the salt input a JWE's header names decodes to, which follows from its length,
+    /// since it is base64url without padding.
+    /// </summary>
+    /// <param name="saltInputString">The base64url <c>p2s</c> value of the header.</param>
+    /// <returns>The number of octets the salt input decodes to.</returns>
+    /// <exception cref="JoseException">No base64url value has the length of
+    /// <paramref name="saltInputString"/>.</exception>
+    private static int GetSaltInputSize(string saltInputString)
+    {
+        try
+        {
+            return BinaryTextEncoding.GetDecodedLength(
+                saltInputString.Length,
+                BinaryTextFormat.Base64UrlStrict
+            );
+        }
+        catch (FormatException exception)
+        {
+            throw new JoseException(
+                "The salt input ('p2s') in the JWT header is not valid base64url.",
+                exception
+            );
+        }
+    }
+
+    /// <summary>
     /// Decodes the salt input that a JWE's header names into the salt it is part of.
     /// </summary>
     /// <param name="saltInputString">The base64url <c>p2s</c> value of the header.</param>
-    /// <param name="saltInput">The part of the salt that receives the decoded salt input, as long as the most octets
-    /// that a value of that length decodes to.</param>
-    /// <returns>The number of octets the salt input decodes to.</returns>
+    /// <param name="saltInput">The part of the salt that receives the decoded salt input, exactly as long as the octets
+    /// it decodes to.</param>
     /// <exception cref="JoseException">The value is not base64url.</exception>
-    private static int DecodeSaltInput(string saltInputString, Span<byte> saltInput)
+    private static void DecodeSaltInput(string saltInputString, Span<byte> saltInput)
     {
         // The salt input is read from the JWE header, so a value that is not base64url is refused before any key is
         // derived from it.
@@ -328,13 +349,11 @@ internal class Pbes2KeyManagementAlgorithm(
             );
         }
 
-        if (!decoded)
+        if (!decoded || bytesWritten != saltInput.Length)
         {
             throw new JoseException(
                 "The salt input ('p2s') in the JWT header is not valid base64url."
             );
         }
-
-        return bytesWritten;
     }
 }

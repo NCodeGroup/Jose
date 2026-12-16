@@ -37,7 +37,7 @@ dotnet add package NCode.Jose
 
 ### Which packages to install
 
-NCode.Jose is eighteen packages, so an application installs only what its task needs. Most start with three: `NCode.Secrets`, the key model from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), `NCode.Jose`, which signs and encrypts, and `NCode.Jwt`, which issues and validates JSON Web Tokens. Add an opt-in package when you need what it does:
+NCode.Jose is eighteen packages, with the NCode.Secrets packages that hold its keys, so an application installs only what its task needs. Most start with three: `NCode.Secrets`, the key model from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), `NCode.Jose`, which signs and encrypts, and `NCode.Jwt`, which issues and validates JSON Web Tokens. Add an opt-in package when you need what it does:
 
 | Package | What it is for |
 |---|---|

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NCode.Cose;
 using NCode.Cwt;
 using NCode.Cwt.Validation;
+using NCode.Jose.Algorithms;
 using NCode.Jose.Discovery;
 using NCode.Jose.EdDsa;
 using NCode.Jose.Secp256k1;
@@ -22,8 +24,10 @@ namespace NCode.Jose.Site.Start;
 public class ChooseYourPackagesSamples
 {
     /// <summary>
-    /// Registers every library and opt-in package in the order their builders require, then resolves one service of
-    /// each library: <c>GetRequiredService</c> throws when a registration didn't run.
+    /// Registers every library and opt-in package in the order their builders require, resolves one service of each
+    /// library and checks that the EdDsa package added its algorithm: <c>GetRequiredService</c> throws when a
+    /// registration didn't run. A second provider, built with <c>ValidateOnBuild</c> and <c>ValidateScopes</c>, proves
+    /// that every registered service can be constructed.
     /// </summary>
     [Fact]
     public async Task SiteRegisterEveryLibrarySample_Runs()
@@ -38,9 +42,24 @@ public class ChooseYourPackagesSamples
         await using var provider = services.BuildServiceProvider();
         // end-snippet
 
-        Assert.NotNull(provider.GetRequiredService<IJwtValidator>());
-        Assert.NotNull(provider.GetRequiredService<ISdJwtIssuer>());
-        Assert.NotNull(provider.GetRequiredService<ICoseSerializer>());
-        Assert.NotNull(provider.GetRequiredService<ICwtValidator>());
+        _ = provider.GetRequiredService<IJwtValidator>();
+        _ = provider.GetRequiredService<ISdJwtIssuer>();
+        _ = provider.GetRequiredService<ICoseSerializer>();
+        _ = provider.GetRequiredService<ICwtValidator>();
+        _ = provider.GetRequiredService<IOptions<DiscoveryOptions>>().Value;
+
+        var algorithms = provider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+        Assert.True(
+            algorithms.TryGetSignatureAlgorithm(
+                AlgorithmNames.DigitalSignature.Ed25519,
+                out _
+            )
+        );
+
+        await using var validatedProvider = services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
+        );
     }
 }

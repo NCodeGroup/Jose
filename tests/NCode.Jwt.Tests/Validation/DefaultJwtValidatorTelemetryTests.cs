@@ -313,8 +313,11 @@ public class DefaultJwtValidatorTelemetryTests
         var token = await CreateTokenAsync(provider, key, CancellationToken.None);
         using var collector = CreateCollector(provider);
         var validator = provider.GetRequiredService<IJwtValidator>();
-        var parameters = CreateParameters(key);
-        parameters.ClockSkew = TimeSpan.FromSeconds(-1);
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+            ClockSkew = TimeSpan.FromSeconds(-1),
+        }.UseValidationKeys([key]);
 
         await Assert.ThrowsAsync<ArgumentException>(async () =>
             await validator.ValidateAsync(token, parameters, CancellationToken.None)

@@ -25,9 +25,17 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         return services.BuildServiceProvider();
     }
 
-    private static JwtAuthenticationOptions CreateStatedOptions()
+    private static JwtAuthenticationOptions CreateStatedOptions() =>
+        CreateStatedOptions(new JwtValidationParameters());
+
+    /// <summary>
+    /// Creates options whose validation parameters, the ones given, state every policy the validator requires.
+    /// </summary>
+    /// <param name="parameters">The validation parameters the options take.</param>
+    /// <returns>The options.</returns>
+    private static JwtAuthenticationOptions CreateStatedOptions(JwtValidationParameters parameters)
     {
-        var options = new JwtAuthenticationOptions();
+        var options = new JwtAuthenticationOptions { ValidationParameters = parameters };
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256"];
         options.ValidationParameters.ValidateIssuer("https://issuer.example");
         options.ValidationParameters.ValidateAudience("https://api.example");
@@ -217,16 +225,16 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     [Fact]
     public void Validate_WhenTheClockSkewIsNegative_FailsNamingIt()
     {
-        var options = CreateStatedOptions();
-        options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
+        var options = CreateStatedOptions(
+            new JwtValidationParameters { ClockSkew = TimeSpan.FromTicks(-1) }
+        );
 
         var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
-        var failure = Assert.Single(result.Failures);
-        Assert.Equal(
+        Assert.Contains(
             "The JWT authentication scheme 'Bearer' states a ClockSkew of -00:00:00.0000001: set ValidationParameters.ClockSkew to zero or more.",
-            failure
+            result.Failures
         );
     }
 
@@ -254,8 +262,9 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     [Fact]
     public void Validate_WhenEveryClockSkewIsZero_Succeeds()
     {
-        var options = CreateStatedOptions();
-        options.ValidationParameters.ClockSkew = TimeSpan.Zero;
+        var options = CreateStatedOptions(
+            new JwtValidationParameters { ClockSkew = TimeSpan.Zero }
+        );
         options.ValidationParameters.Requirements.Add(
             CreateRequirement(nameof(TokenLifetimeRequirement), TimeSpan.Zero)
         );

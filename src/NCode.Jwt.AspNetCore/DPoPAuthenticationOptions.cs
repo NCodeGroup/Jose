@@ -42,12 +42,21 @@ public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
     }
 
     /// <summary>
-    /// Gets the parameters each access token is validated under. The host fails to start unless they state the
+    /// Gets or sets the parameters each access token is validated under. The host fails to start unless they state the
     /// signature algorithms, the issuer, the audience and a token lifetime that requires an expiration time, or when
     /// they hold a negative clock skew or maximum age, a maximum lifetime of zero or less, or an algorithm name that is
     /// null, empty or not registered for its list's kind.
     /// </summary>
-    public JwtValidationParameters ValidationParameters { get; } = new();
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public JwtValidationParameters ValidationParameters
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = new();
 
     /// <summary>
     /// Gets or sets the <c>alg</c> values a proof may use, which each challenge lists as <c>algs</c> in this order.

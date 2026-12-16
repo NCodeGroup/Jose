@@ -86,8 +86,11 @@ public class DPoPAuthenticationRegistrationTests
         await using var provider = BuildProvider(
             options =>
             {
+                options.ValidationParameters = new JwtValidationParameters
+                {
+                    ClockSkew = TimeSpan.FromTicks(-1),
+                };
                 StatePolicy(options);
-                options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
             },
             out _
         );
@@ -96,8 +99,12 @@ public class DPoPAuthenticationRegistrationTests
             provider.GetRequiredService<IStartupValidator>().Validate()
         );
 
-        var failure = Assert.Single(exception.Failures);
-        Assert.StartsWith("The DPoP authentication scheme 'Api' states a ClockSkew of ", failure);
+        Assert.Contains(exception.Failures, failure =>
+            failure.StartsWith(
+                "The DPoP authentication scheme 'Api' states a ClockSkew of ",
+                StringComparison.Ordinal
+            )
+        );
     }
 
     [Fact]

@@ -266,8 +266,7 @@ public sealed class RequestObjectProfileExtensionsTests
     [Fact]
     public void ValidateRequestObject_WhenCalled_CapturesTheClockSkew()
     {
-        var parameters = ProfileTestParameters.Create();
-        parameters.ClockSkew = TimeSpan.FromMinutes(1);
+        var parameters = ProfileTestParameters.Create(TimeSpan.FromMinutes(1));
 
         parameters.ValidateRequestObject(ClientId, ServerIssuer);
 

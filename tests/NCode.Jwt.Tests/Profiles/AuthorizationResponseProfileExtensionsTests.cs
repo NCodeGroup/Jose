@@ -202,8 +202,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_CapturesTheClockSkew()
     {
-        var parameters = ProfileTestParameters.Create();
-        parameters.ClockSkew = TimeSpan.FromMinutes(1);
+        var parameters = ProfileTestParameters.Create(TimeSpan.FromMinutes(1));
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
 

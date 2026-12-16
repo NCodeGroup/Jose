@@ -238,6 +238,26 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     /// <summary>
+    /// Validates a token with new validation parameters of a clock skew, which the callback configures further.
+    /// </summary>
+    /// <param name="token">The token to validate.</param>
+    /// <param name="clockSkew">The clock skew of the parameters.</param>
+    /// <param name="configure">The callback that configures the parameters.</param>
+    /// <param name="cancellationToken">A token that cancels the validation.</param>
+    /// <returns>The result of the validation.</returns>
+    private async ValueTask<JwtValidationResult> ValidateAsync(
+        string token,
+        TimeSpan clockSkew,
+        Action<JwtValidationParameters> configure,
+        CancellationToken cancellationToken
+    )
+    {
+        var parameters = new JwtValidationParameters { ClockSkew = clockSkew };
+        configure(parameters);
+        return await Validator.ValidateAsync(token, parameters, cancellationToken);
+    }
+
+    /// <summary>
     /// Returns a self-signed certificate of <paramref name="mlDsa"/>, with its private key, valid from an hour before
     /// <see cref="UtcNow"/> to an hour after it.
     /// </summary>
@@ -421,11 +441,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x =>
-            {
-                x.ClockSkew = TimeSpan.MaxValue;
-                x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime();
-            },
+            TimeSpan.MaxValue,
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -445,9 +462,10 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             CancellationToken.None
         );
         var negative = TimeSpan.FromSeconds(-1);
+        var clockSkew = source == "parameters" ? negative : new JwtValidationParameters().ClockSkew;
         Action<JwtValidationParameters> configure = source switch
         {
-            "parameters" => x => x.ClockSkew = negative,
+            "parameters" => _ => { },
             "token lifetime requirement" => x =>
                 x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
             "certificate lifetime requirement" => x =>
@@ -460,7 +478,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await ValidateAsync(token, configure, CancellationToken.None)
+            await ValidateAsync(token, clockSkew, configure, CancellationToken.None)
         );
 
         Assert.StartsWith("The clock skew must not be negative", exception.Message);
@@ -708,39 +726,6 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.NotNull(parameters);
         var requirement = Assert.Single(parameters.Requirements);
         Assert.Same(added, requirement);
-        Assert.True(result.IsValid, result.Exception?.Message);
-    }
-
-    /// <summary>
-    /// A clock skew the key resolver sets during a validation isn't applied to that validation: the validator filters
-    /// the keys with the clock skew it read when it started.
-    /// </summary>
-    [Fact]
-    public async Task ValidateAsync_WhenTheKeyResolverSetsANegativeClockSkew_FiltersTheKeysWithTheSkewItChecked()
-    {
-        var justExpiredKey = CreateRsaKey(
-            ClientRsa,
-            new KeyMetadata { KeyId = "client-just-expired", ExpiresWhen = UtcNow.AddMinutes(-1) }
-        );
-        var token = await EncodeTokenAsync(
-            CreateSigningCredentials(SigningKey),
-            encryptionCredentials: null,
-            CancellationToken.None
-        );
-
-        var result = await ValidateAsync(
-            token,
-            x =>
-                x.ResolveValidationKeysAsync = (_, _, _, _) =>
-                {
-                    x.ClockSkew = TimeSpan.FromMinutes(-10);
-                    return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([justExpiredKey]);
-                },
-            CancellationToken.None
-        );
-
-        // The key expired a minute ago, so the default skew of five minutes, which the validator checked, keeps it,
-        // while the skew set during the validation would drop it.
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
@@ -1312,11 +1297,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x =>
-            {
-                x.ClockSkew = TimeSpan.MaxValue;
-                x.UseValidationKeys([expiredKey]);
-            },
+            TimeSpan.MaxValue,
+            x => x.UseValidationKeys([expiredKey]),
             CancellationToken.None
         );
 

@@ -191,6 +191,19 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         new() { ValidationKeys = [issuerKey ?? IssuerKey], ValidSignatureAlgorithms = [Es256] };
 
     /// <summary>
+    /// Creates the parameters that validate the issuer-signed JWT with the issuer's key and a clock skew.
+    /// </summary>
+    /// <param name="clockSkew">The clock skew of the parameters.</param>
+    /// <returns>The parameters.</returns>
+    public JwtValidationParameters CreateIssuerJwtParameters(TimeSpan clockSkew) =>
+        new()
+        {
+            ValidationKeys = [IssuerKey],
+            ValidSignatureAlgorithms = [Es256],
+            ClockSkew = clockSkew,
+        };
+
+    /// <summary>
     /// Signs a hand-built issuer-signed JWT payload with the issuer's key, for presentations the issuer never makes.
     /// </summary>
     public ValueTask<string> SignIssuerJwtAsync(

@@ -43,30 +43,29 @@ public sealed class JwtValidationParameters
     public IPropertyBag PropertyBag { get; } = new PropertyBagDictionary();
 
     /// <summary>
-    /// Gets or sets the <c>AuthenticationType</c> that is used when creating <see cref="ClaimsIdentity"/> instances.
+    /// Gets the <c>AuthenticationType</c> that is used when creating <see cref="ClaimsIdentity"/> instances.
     /// The default value is <c>AuthenticationTypes.Federation</c>.
     /// </summary>
-    public string AuthenticationType { get; set; } = "AuthenticationTypes.Federation";
+    public string AuthenticationType { get; init; } = "AuthenticationTypes.Federation";
 
     /// <summary>
-    /// Gets or sets a <see cref="string"/> that specifies which <see cref="Claim.Type"/> is used to store the
+    /// Gets a <see cref="string"/> that specifies which <see cref="Claim.Type"/> is used to store the
     /// <c>Name</c> claim for a <see cref="ClaimsIdentity"/> instance.
     /// </summary>
-    public string NameClaimType { get; set; } = ClaimsIdentity.DefaultNameClaimType;
+    public string NameClaimType { get; init; } = ClaimsIdentity.DefaultNameClaimType;
 
     /// <summary>
-    /// Gets or sets a <see cref="string"/> that specifies which <see cref="Claim.Type"/> is used to store the
+    /// Gets a <see cref="string"/> that specifies which <see cref="Claim.Type"/> is used to store the
     /// <c>Role</c> claim for a <see cref="ClaimsIdentity"/> instance.
     /// </summary>
-    public string RoleClaimType { get; set; } = ClaimsIdentity.DefaultRoleClaimType;
+    public string RoleClaimType { get; init; } = ClaimsIdentity.DefaultRoleClaimType;
 
     /// <summary>
-    /// Gets or sets the amount of time to allow for clock skew when validating <see cref="DateTime"/> claims. The
-    /// default is <c>300</c> seconds (5 minutes). Lifetime and certificate requirements capture this value when added.
-    /// It must not be negative: the validator refuses a negative skew with an <see cref="ArgumentException"/>. The
-    /// validator reads it once, when a validation starts, so a value set during a validation counts from the next one.
+    /// Gets the amount of time to allow for clock skew when validating <see cref="DateTime"/> claims. The default is
+    /// <c>300</c> seconds (5 minutes). Lifetime and certificate requirements capture this value when added. It must
+    /// not be negative: the validator refuses a negative skew with an <see cref="ArgumentException"/>.
     /// </summary>
-    public TimeSpan ClockSkew { get; set; } = TimeSpan.FromMinutes(5.0);
+    public TimeSpan ClockSkew { get; init; } = TimeSpan.FromMinutes(5.0);
 
     /// <summary>
     /// Gets or sets an explicit collection of <see cref="SecretKey"/> instances to use for validation. When set (and
@@ -147,8 +146,8 @@ public sealed class JwtValidationParameters
     public ResolveJwtValidationKeysAsync? ResolveValidationKeysAsync { get; set; }
 
     /// <summary>
-    /// Gets or sets a delegate that creates a <see cref="ClaimsIdentity"/> instance from a decoded JSON Web Token
+    /// Gets a delegate that creates a <see cref="ClaimsIdentity"/> instance from a decoded JSON Web Token
     /// (JWT). When <c>null</c>, the implementation uses its default claims-identity factory.
     /// </summary>
-    public CreateClaimsIdentityAsync? CreateClaimsIdentityAsync { get; set; }
+    public CreateClaimsIdentityAsync? CreateClaimsIdentityAsync { get; init; }
 }

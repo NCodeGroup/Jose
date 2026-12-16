@@ -172,8 +172,7 @@ public sealed class ClientAssertionProfileExtensionsTests
     [Fact]
     public void ValidateClientAssertion_WhenCalled_RequiresAnExpirationWithinTenMinutes()
     {
-        var parameters = ProfileTestParameters.Create();
-        parameters.ClockSkew = TimeSpan.FromMinutes(1);
+        var parameters = ProfileTestParameters.Create(TimeSpan.FromMinutes(1));
 
         parameters.ValidateClientAssertion(ClientId, ServerIssuer);
 

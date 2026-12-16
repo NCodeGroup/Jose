@@ -84,8 +84,11 @@ public class JwtAuthenticationRegistrationTests
         await using var provider = BuildProvider(
             options =>
             {
+                options.ValidationParameters = new JwtValidationParameters
+                {
+                    ClockSkew = TimeSpan.FromTicks(-1),
+                };
                 StatePolicy(options);
-                options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
             },
             out _
         );
@@ -94,8 +97,12 @@ public class JwtAuthenticationRegistrationTests
             provider.GetRequiredService<IStartupValidator>().Validate()
         );
 
-        var failure = Assert.Single(exception.Failures);
-        Assert.StartsWith("The JWT authentication scheme 'Api' states a ClockSkew of ", failure);
+        Assert.Contains(exception.Failures, failure =>
+            failure.StartsWith(
+                "The JWT authentication scheme 'Api' states a ClockSkew of ",
+                StringComparison.Ordinal
+            )
+        );
     }
 
     [Fact]

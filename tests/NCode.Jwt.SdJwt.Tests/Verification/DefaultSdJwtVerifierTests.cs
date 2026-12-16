@@ -429,9 +429,8 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         );
         var parameters = new SdJwtVerificationParameters
         {
-            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(TimeSpan.FromSeconds(-1)),
         };
-        parameters.IssuerJwtParameters.ClockSkew = TimeSpan.FromSeconds(-1);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await VerifyAsync(presentation, parameters, CancellationToken.None)

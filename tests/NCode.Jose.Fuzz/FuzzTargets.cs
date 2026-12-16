@@ -17,9 +17,10 @@ internal static class FuzzTargets
     /// code, which once instrumented runs only under libFuzzer.
     /// </summary>
     private static FrozenDictionary<string, FuzzTarget> Targets { get; } =
-        new Dictionary<string, FuzzTarget>(StringComparer.Ordinal).ToFrozenDictionary(
-            StringComparer.Ordinal
-        );
+        new Dictionary<string, FuzzTarget>(StringComparer.Ordinal)
+        {
+            ["jose"] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
+        }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets the names of the targets, in ordinal order.

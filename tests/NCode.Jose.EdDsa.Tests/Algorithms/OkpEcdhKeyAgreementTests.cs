@@ -91,18 +91,23 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
         return Assert.IsType<OkpSecretKey>(secretKey, exactMatch: false);
     }
 
-    private OkpSecretKey CreatePrivateKey(OkpCurve curve, string privateKey) =>
-        Assert.IsType<OkpSecretKey>(
+    private OkpSecretKey CreatePrivateKey(OkpCurve curve, string privateKey)
+    {
+        var pkcs8 = BufferFactory.CreateArrayBufferWriter();
+        OkpKeyEncoder.WritePkcs8(
+            curve,
+            BinaryTextEncoding.DecodeToArray(privateKey, BinaryTextFormat.Base64UrlStrict),
+            ref pkcs8
+        );
+        return Assert.IsType<OkpSecretKey>(
             Descriptor.DeserializeKeyMaterial(
                 new KeyMetadata { KeyId = "recipient" },
                 SecretEncodings.Pkcs8,
-                OkpKeyEncoder.BuildPkcs8(
-                    curve,
-                    BinaryTextEncoding.DecodeToArray(privateKey, BinaryTextFormat.Base64UrlStrict)
-                )
+                pkcs8.WrittenSpan
             ),
             exactMatch: false
         );
+    }
 
     private OkpSecretKey ImportPublicKey(string curve, string x)
     {

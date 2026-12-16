@@ -62,12 +62,9 @@ public sealed class OkpSecretKeyTypeDescriptor(
 
         Span<byte> seed = stackalloc byte[curve.PrivateKeySize];
         RandomNumberGenerator.Fill(seed);
-        var pkcs8 = OkpKeyEncoder.BuildPkcs8(curve, seed);
         try
         {
-            var pkcs8Span = keyMaterial.GetSpan(pkcs8.Length);
-            pkcs8.CopyTo(pkcs8Span);
-            keyMaterial.Advance(pkcs8.Length);
+            OkpKeyEncoder.WritePkcs8(curve, seed, ref keyMaterial);
 
             Span<byte> publicKey = stackalloc byte[curve.PublicKeySize];
             curve.GeneratePublicKey(seed, publicKey);
@@ -96,7 +93,6 @@ public sealed class OkpSecretKeyTypeDescriptor(
         finally
         {
             CryptographicOperations.ZeroMemory(seed);
-            CryptographicOperations.ZeroMemory(pkcs8);
         }
     }
 
@@ -135,34 +131,24 @@ public sealed class OkpSecretKeyTypeDescriptor(
         {
             case SecretEncodings.Pkcs8:
             {
-                if (
-                    !OkpKeyEncoder.TryParsePkcs8(keyMaterial, out var curve, out var seed)
-                    || curve is null
-                    || seed is null
-                )
+                if (!OkpKeyEncoder.TryReadPkcs8(keyMaterial, out var curve, out var seed))
                 {
                     throw new InvalidOperationException(
                         "The stored OKP PKCS#8 material is malformed."
                     );
                 }
 
-                try
-                {
-                    var publicKey = new byte[curve.PublicKeySize];
-                    curve.GeneratePublicKey(seed, publicKey);
-                    var protectedSeed = Protector.Protect(seed);
-                    return new DefaultOkpSecretKey(
-                        Protector,
-                        metadata,
-                        curve,
-                        protectedSeed,
-                        publicKey
-                    );
-                }
-                finally
-                {
-                    CryptographicOperations.ZeroMemory(seed);
-                }
+                // The seed is read in place from the caller's key material, which the caller zeroes.
+                var publicKey = new byte[curve.PublicKeySize];
+                curve.GeneratePublicKey(seed, publicKey);
+                var protectedSeed = Protector.Protect(seed);
+                return new DefaultOkpSecretKey(
+                    Protector,
+                    metadata,
+                    curve,
+                    protectedSeed,
+                    publicKey
+                );
             }
 
             case SecretEncodings.Spki:

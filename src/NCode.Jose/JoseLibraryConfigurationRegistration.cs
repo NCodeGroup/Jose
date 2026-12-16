@@ -29,6 +29,7 @@ public static class JoseLibraryConfigurationRegistration
             Action<MemoryReplayCacheOptions> configureOptions
         )
         {
+            ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configureOptions);
 
             builder.ServiceCollection.Configure(configureOptions);
@@ -45,6 +46,7 @@ public static class JoseLibraryConfigurationRegistration
             Action<DPoPNonceOptions> configureOptions
         )
         {
+            ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configureOptions);
 
             builder.ServiceCollection.Configure(configureOptions);

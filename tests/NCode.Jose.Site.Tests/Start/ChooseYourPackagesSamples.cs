@@ -121,11 +121,13 @@ public class ChooseYourPackagesSamples
         // end-snippet
 
         await using var provider = services.BuildServiceProvider();
-        Assert.Equal(
-            65_536,
-            provider
-                .GetRequiredService<IOptions<JoseSerializerOptions>>()
-                .Value.MaxDecompressedSizeBytes
-        );
+        var serializerOptions = provider
+            .GetRequiredService<IOptions<JoseSerializerOptions>>()
+            .Value;
+        var replayOptions = provider
+            .GetRequiredService<IOptions<MemoryReplayCacheOptions>>()
+            .Value;
+        Assert.Equal(65_536, serializerOptions.MaxDecompressedSizeBytes);
+        Assert.Equal(10_000, replayOptions.MaxEntries);
     }
 }

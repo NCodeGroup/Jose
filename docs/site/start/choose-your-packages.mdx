@@ -102,7 +102,7 @@ A registration on a builder of another kind, such as an `HttpClient`'s or ASP.NE
 ```cs snippet=SiteConfigureInOneChain
 ```
 
-This is the same as the low-level setup, which stays available. Register the library, then configure each options type with `Configure<TOptions>`, or bind it from configuration with `AddOptions<TOptions>().BindConfiguration(...)`:
+The same options can be set with `Configure<TOptions>`, or bound from configuration with `AddOptions<TOptions>().BindConfiguration(...)`:
 
 ```cs snippet=SiteConfigureWithOptions
 ```

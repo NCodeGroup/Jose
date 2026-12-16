@@ -51,8 +51,8 @@ services
 ```
 <!-- endSnippet -->
 
-It is the same as the low-level setup, which stays available and which a host that binds the options from
-configuration, such as with `services.AddOptions<JoseSerializerOptions>().BindConfiguration("Jose")`, still uses:
+The same options can be set with `Configure<TOptions>`, or bound from configuration, such as with
+`services.AddOptions<JoseSerializerOptions>().BindConfiguration("Jose")`:
 
 <!-- snippet: JoseLowLevelConfiguration -->
 ```cs

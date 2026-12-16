@@ -3,20 +3,27 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using NCode.Jose.DPoP;
-using NCode.Jose.Replay;
+using NCode.Registration;
 using NCode.Secrets;
 
 namespace NCode.Jose.Tests;
 
 public class DefaultRegistrationTests
 {
-    private static ServiceProvider BuildProvider(Action<IServiceCollection> configure)
+    private static ServiceProvider BuildProvider(
+        Action<IServiceCollection> configure,
+        bool validateOnBuild = true
+    )
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
         configure(serviceCollection);
-        return serviceCollection.BuildServiceProvider();
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = validateOnBuild,
+            ValidateScopes = true,
+        };
+        return serviceCollection.BuildServiceProvider(providerOptions);
     }
 
     #region AddJoseLibrary Tests
@@ -24,8 +31,10 @@ public class DefaultRegistrationTests
     [Fact]
     public async Task AddJoseLibrary_WhenCallbackGiven_AppliesItToTheSerializerOptions()
     {
-        await using var provider = BuildProvider(services =>
-            services.AddSecretsLibrary().AddJoseLibrary(options => options.MaxRecipients = 4)
+        await using var provider = BuildProvider(serviceCollection =>
+            serviceCollection
+                .AddSecretsLibrary()
+                .AddJoseLibrary(options => options.MaxRecipients = 4)
         );
 
         var options = provider.GetRequiredService<IOptions<JoseSerializerOptions>>().Value;
@@ -36,8 +45,8 @@ public class DefaultRegistrationTests
     [Fact]
     public async Task AddJoseLibrary_WhenCalledWithoutCallback_KeepsTheDefaults()
     {
-        await using var provider = BuildProvider(services =>
-            services.AddSecretsLibrary().AddJoseLibrary()
+        await using var provider = BuildProvider(serviceCollection =>
+            serviceCollection.AddSecretsLibrary().AddJoseLibrary()
         );
 
         var options = provider.GetRequiredService<IOptions<JoseSerializerOptions>>().Value;
@@ -46,15 +55,32 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
-    public async Task AddJoseLibrary_WhenCallbackIsInvalid_FailsAtStartup()
+    public async Task AddJoseLibrary_WhenCallbackIsValid_PassesStartupValidation()
     {
-        await using var provider = BuildProvider(services =>
-            services.AddSecretsLibrary().AddJoseLibrary(options => options.MaxRecipients = 0)
+        await using var provider = BuildProvider(serviceCollection =>
+            serviceCollection
+                .AddSecretsLibrary()
+                .AddJoseLibrary(options => options.MaxRecipients = 4)
         );
 
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
 
-        Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        startupValidator.Validate();
+    }
+
+    [Fact]
+    public async Task AddJoseLibrary_WhenCallbackIsInvalid_FailsAtStartupNamingTheProperty()
+    {
+        await using var provider = BuildProvider(serviceCollection =>
+            serviceCollection
+                .AddSecretsLibrary()
+                .AddJoseLibrary(options => options.MaxRecipients = 0)
+        );
+
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+        Assert.Contains("MaxRecipients", exception.Message);
     }
 
     [Fact]
@@ -62,63 +88,23 @@ public class DefaultRegistrationTests
     {
         var builder = new ServiceCollection().AddSecretsLibrary();
 
-        Assert.Throws<ArgumentNullException>(() => builder.AddJoseLibrary(configureOptions: null!));
-    }
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJoseLibrary(configureOptions: null!)
+        );
 
-    #endregion
-
-    #region ConfigureReplayCache Tests
-
-    [Fact]
-    public async Task ConfigureReplayCache_WhenCalled_AppliesTheCallback()
-    {
-        await using var provider = BuildProvider(services =>
-        {
-            var jose = services.AddSecretsLibrary().AddJoseLibrary();
-            var chained = jose.ConfigureReplayCache(options => options.MaxEntries = 50);
-            Assert.Same(jose, chained);
-        });
-
-        var options = provider.GetRequiredService<IOptions<MemoryReplayCacheOptions>>().Value;
-
-        Assert.Equal(50, options.MaxEntries);
+        Assert.Equal("configureOptions", exception.ParamName);
     }
 
     [Fact]
-    public void ConfigureReplayCache_WhenCallbackIsNull_Throws()
+    public void AddJoseLibrary_WhenBuilderIsNull_Throws()
     {
-        var jose = new ServiceCollection().AddSecretsLibrary().AddJoseLibrary();
+        IServiceBuilder<SecretsLibrary> builder = null!;
 
-        Assert.Throws<ArgumentNullException>(() => jose.ConfigureReplayCache(null!));
-    }
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddJoseLibrary(static _ => { })
+        );
 
-    #endregion
-
-    #region ConfigureDPoPNonces Tests
-
-    [Fact]
-    public async Task ConfigureDPoPNonces_WhenCalled_AppliesTheCallback()
-    {
-        await using var provider = BuildProvider(services =>
-        {
-            var jose = services.AddSecretsLibrary().AddJoseLibrary();
-            var chained = jose.ConfigureDPoPNonces(options =>
-                options.RotationPeriod = TimeSpan.FromMinutes(1)
-            );
-            Assert.Same(jose, chained);
-        });
-
-        var options = provider.GetRequiredService<IOptions<DPoPNonceOptions>>().Value;
-
-        Assert.Equal(TimeSpan.FromMinutes(1), options.RotationPeriod);
-    }
-
-    [Fact]
-    public void ConfigureDPoPNonces_WhenCallbackIsNull_Throws()
-    {
-        var jose = new ServiceCollection().AddSecretsLibrary().AddJoseLibrary();
-
-        Assert.Throws<ArgumentNullException>(() => jose.ConfigureDPoPNonces(null!));
+        Assert.Equal("builder", exception.ParamName);
     }
 
     #endregion

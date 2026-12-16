@@ -47,6 +47,7 @@ public static class DefaultRegistration
             Action<JoseSerializerOptions> configureOptions
         )
         {
+            ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configureOptions);
 
             var serviceCollection = builder.ServiceCollection;

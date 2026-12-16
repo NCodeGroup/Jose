@@ -47,6 +47,10 @@ public class ReadmeSamplesTests
             .GetRequiredService<IOptions<JoseSerializerOptions>>()
             .Value;
         Assert.Equal(65_536, serializerOptions.MaxDecompressedSizeBytes);
+        var replayOptions = provider.GetRequiredService<IOptions<MemoryReplayCacheOptions>>().Value;
+        Assert.Equal(10_000, replayOptions.MaxEntries);
+        var nonceOptions = provider.GetRequiredService<IOptions<DPoPNonceOptions>>().Value;
+        Assert.Equal(TimeSpan.FromMinutes(2), nonceOptions.RotationPeriod);
     }
 
     [Fact]
@@ -70,5 +74,9 @@ public class ReadmeSamplesTests
             .GetRequiredService<IOptions<JoseSerializerOptions>>()
             .Value;
         Assert.Equal(65_536, serializerOptions.MaxDecompressedSizeBytes);
+        var replayOptions = provider.GetRequiredService<IOptions<MemoryReplayCacheOptions>>().Value;
+        Assert.Equal(10_000, replayOptions.MaxEntries);
+        var nonceOptions = provider.GetRequiredService<IOptions<DPoPNonceOptions>>().Value;
+        Assert.Equal(TimeSpan.FromMinutes(2), nonceOptions.RotationPeriod);
     }
 }

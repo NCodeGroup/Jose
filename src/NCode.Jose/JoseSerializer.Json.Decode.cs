@@ -344,7 +344,7 @@ partial class JoseSerializer
 
         return JsonSerializer.SerializeToElement(
             merged,
-            JoseJsonSerializerContext.Default.JsonObject
+            MergedHeaderJsonSerializerContext.Default.JsonObject
         );
     }
 

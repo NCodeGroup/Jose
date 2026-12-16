@@ -14,7 +14,7 @@ namespace NCode.Jose;
 public sealed class JoseSerializerOptions
 {
     /// <summary>
-    /// Gets or sets a list containing the codes of all the disabled algorithms.
+    /// Gets or sets a list containing the names of all the disabled algorithms.
     /// </summary>
     public List<string> DisabledAlgorithms { get; set; } = [];
 

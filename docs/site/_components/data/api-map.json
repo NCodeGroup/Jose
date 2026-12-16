@@ -1026,6 +1026,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-joseserializeroptions",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseSerializerOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseSerializerOptions"
+      ],
+      "summary": "Contains options for Jose services and algorithms.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-josesignatureparameters",
       "group": "ncode-jose-abstractions",
       "type": "JoseSignatureParameters",
@@ -1269,19 +1282,6 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Provides extension methods for `IServiceCollection` to register the required services needed for using Jose algorithms.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose"
-    },
-    {
-      "id": "ncode-jose-joseserializeroptions",
-      "group": "ncode-jose",
-      "type": "JoseSerializerOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose;",
-        "public sealed class JoseSerializerOptions"
-      ],
-      "summary": "Contains options for Jose services and algorithms.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose"
     },

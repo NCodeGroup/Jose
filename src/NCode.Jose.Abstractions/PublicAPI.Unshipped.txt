@@ -488,6 +488,13 @@ NCode.Jose.JoseRecipientParameters.Headers.get -> System.Collections.Generic.IRe
 NCode.Jose.JoseRecipientParameters.Headers.init -> void
 NCode.Jose.JoseRecipientParameters.JoseRecipientParameters(NCode.Jose.Credentials.JoseKeyManagementCredentials! keyManagementCredentials) -> void
 NCode.Jose.JoseRecipientParameters.KeyManagementCredentials.get -> NCode.Jose.Credentials.JoseKeyManagementCredentials!
+NCode.Jose.JoseSerializerOptions
+NCode.Jose.JoseSerializerOptions.DisabledAlgorithms.get -> System.Collections.Generic.List<string!>!
+NCode.Jose.JoseSerializerOptions.DisabledAlgorithms.set -> void
+NCode.Jose.JoseSerializerOptions.JoseSerializerOptions() -> void
+NCode.Jose.JoseSerializerOptions.JsonSerializerOptions.get -> System.Text.Json.JsonSerializerOptions!
+NCode.Jose.JoseSerializerOptions.MaxDecompressedSizeBytes.get -> int
+NCode.Jose.JoseSerializerOptions.MaxDecompressedSizeBytes.set -> void
 NCode.Jose.JoseSignatureParameters
 NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.get -> bool
 NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.init -> void

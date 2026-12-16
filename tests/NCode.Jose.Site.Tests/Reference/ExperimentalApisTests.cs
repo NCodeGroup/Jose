@@ -34,6 +34,26 @@ public class ExperimentalApisTests
 
     #endregion
 
+    #region GetUnmarkedUses Tests
+
+    [Fact]
+    public void GetUnmarkedUses_WhenGivenFixtures_ListsTheUnmarkedMember()
+    {
+        var uses = ExperimentalApis.GetUnmarkedUses([
+            typeof(ExperimentalFixture),
+            typeof(StableFixture),
+        ]);
+
+        Assert.Equal(
+            [
+                $"{Fixtures}.StableFixture.UnmarkedUse names {Fixtures}.ExperimentalFixture",
+            ],
+            uses
+        );
+    }
+
+    #endregion
+
     /// <summary>
     /// A type that carries the attribute itself, as an experimental package type does.
     /// </summary>

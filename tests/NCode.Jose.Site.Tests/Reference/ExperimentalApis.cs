@@ -48,6 +48,86 @@ internal static class ExperimentalApis
     }
 
     /// <summary>
+    /// Lists each public member, of a type that isn't experimental, that names an
+    /// experimental type in its signature without being experimental itself, as
+    /// <c>&lt;member&gt; names &lt;experimental type&gt;</c>, in ordinal order.
+    /// </summary>
+    /// <param name="types">The types to read, such as an assembly's exported types.</param>
+    /// <returns>The members that name an experimental type unmarked.</returns>
+    public static IReadOnlyList<string> GetUnmarkedUses(IEnumerable<Type> types)
+    {
+        var uses = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var type in types.Where(IsReadable))
+        {
+            if (FindExperimental(type) is not null)
+                continue;
+
+            foreach (var member in type.GetMembers(DeclaredMembers).Where(IsVisible))
+            {
+                if (GetDiagnosticId(member) is not null)
+                    continue;
+
+                foreach (var used in GetSignatureTypes(member))
+                {
+                    if (FindExperimental(used) is { } experimental)
+                        uses.Add(
+                            $"{GetName(type)}.{member.Name} names {GetName(experimental)}"
+                        );
+                }
+            }
+        }
+
+        return [.. uses];
+    }
+
+    /// <summary>
+    /// Finds the experimental type a type is, is nested in, or takes as an element or a
+    /// type argument, or returns <see langword="null"/> when there is none.
+    /// </summary>
+    private static Type? FindExperimental(Type type)
+    {
+        if (type.HasElementType && type.GetElementType() is { } element)
+            return FindExperimental(element);
+
+        if (type.IsGenericParameter)
+            return null;
+
+        for (var current = type; current is not null; current = current.DeclaringType)
+        {
+            if (GetDiagnosticId(current) is not null)
+                return current;
+        }
+
+        return type.GetGenericArguments()
+            .Select(FindExperimental)
+            .FirstOrDefault(found => found is not null);
+    }
+
+    /// <summary>
+    /// Gets the types a member's signature names: a field's type, a property's type and
+    /// index parameters, and a method's return type and parameters.
+    /// </summary>
+    private static IEnumerable<Type> GetSignatureTypes(MemberInfo member) =>
+        member switch
+        {
+            FieldInfo field => [field.FieldType],
+            PropertyInfo property =>
+            [
+                property.PropertyType,
+                .. property.GetIndexParameters().Select(x => x.ParameterType),
+            ],
+            MethodInfo method =>
+            [
+                method.ReturnType,
+                .. method.GetParameters().Select(x => x.ParameterType),
+            ],
+            ConstructorInfo constructor => constructor
+                .GetParameters()
+                .Select(x => x.ParameterType),
+            _ => [],
+        };
+
+    /// <summary>
     /// Gets the diagnostic ID of the <see cref="ExperimentalAttribute"/> a type or member
     /// carries itself, or <see langword="null"/> when it carries none.
     /// </summary>

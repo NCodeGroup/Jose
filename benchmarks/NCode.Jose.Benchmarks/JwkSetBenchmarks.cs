@@ -32,13 +32,19 @@ public class JwkSetBenchmarks
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var keyTypes = provider.GetRequiredService<ISecretKeyTypeCatalog>();
         Projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        using var rsa = RSA.Create(2048);
+        using var rsa = RSA.Create(BenchmarkInputs.RsaKeySizeBits);
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         SecretKey[] keys =
         [
-            keyFactory.CreateRsaPublicKey(new KeyMetadata { KeyId = "rsa-1" }, rsa),
-            keyFactory.CreateEccPublicKey(new KeyMetadata { KeyId = "ec-1" }, ecdsa),
-            OkpKeys.GenerateEd25519(keyTypes, new KeyMetadata { KeyId = "okp-1" }),
+            keyFactory.CreateRsaPublicKey(
+                new KeyMetadata { KeyId = BenchmarkInputs.RsaKeyId },
+                rsa
+            ),
+            keyFactory.CreateEccPublicKey(
+                new KeyMetadata { KeyId = BenchmarkInputs.EcKeyId },
+                ecdsa
+            ),
+            OkpKeys.GenerateEd25519(keyTypes, new KeyMetadata { KeyId = BenchmarkInputs.OkpKeyId }),
         ];
         KeySet = $$"""{"keys":[{{string.Join(",", keys.Select(Export))}}]}""";
     }

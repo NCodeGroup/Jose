@@ -29,16 +29,6 @@ namespace NCode.Jose.Benchmarks;
 public class JwtBenchmarks
 {
     /// <summary>
-    /// The issuer that the JWT names and the validation requires.
-    /// </summary>
-    private const string Issuer = "https://issuer.example";
-
-    /// <summary>
-    /// The name of the signature algorithm.
-    /// </summary>
-    private const string Es256 = "ES256";
-
-    /// <summary>
     /// The name of the key set source whose answer is cached.
     /// </summary>
     private const string CachedSource = "cached";
@@ -51,12 +41,17 @@ public class JwtBenchmarks
     /// <summary>
     /// The address of the cached JWK Set.
     /// </summary>
-    private const string CachedAddress = "https://issuer.example/cached/jwks.json";
+    private const string CachedAddress = BenchmarkInputs.Issuer + "/cached/jwks.json";
 
     /// <summary>
     /// The address of the JWK Set that is fetched again on every lookup.
     /// </summary>
-    private const string UncachedAddress = "https://issuer.example/uncached/jwks.json";
+    private const string UncachedAddress = BenchmarkInputs.Issuer + "/uncached/jwks.json";
+
+    /// <summary>
+    /// Gets the shortest minimum lifetime and refresh cooldown that the discovery options accept.
+    /// </summary>
+    private static TimeSpan ShortestInterval { get; } = TimeSpan.FromTicks(1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="JwtBenchmarks"/> class.
@@ -70,8 +65,8 @@ public class JwtBenchmarks
         jose.AddDiscoveryLibrary(options =>
             {
                 // A no-cache answer lives for the minimum lifetime, so the uncached set expires at once.
-                options.MinimumLifetime = TimeSpan.FromTicks(1);
-                options.RefreshCooldown = TimeSpan.FromTicks(1);
+                options.MinimumLifetime = ShortestInterval;
+                options.RefreshCooldown = ShortestInterval;
             })
             .AddJsonWebKeySetSource(CachedSource, options => options.Address = CachedAddress)
             .AddJsonWebKeySetSource(UncachedSource, options => options.Address = UncachedAddress);
@@ -87,11 +82,15 @@ public class JwtBenchmarks
         Validator = provider.GetRequiredService<IJwtValidator>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(Es256, out var es256))
-            throw new InvalidOperationException($"{Es256} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(BenchmarkInputs.Es256, out var es256))
+            throw new InvalidOperationException($"{BenchmarkInputs.Es256} is not registered.");
 
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var metadata = new KeyMetadata { KeyId = "ec-1", Algorithm = Es256 };
+        var metadata = new KeyMetadata
+        {
+            KeyId = BenchmarkInputs.EcKeyId,
+            Algorithm = BenchmarkInputs.Es256,
+        };
         var signingKey = keyFactory.CreateEcc(metadata, ecdsa);
         var verificationKey = keyFactory.CreateEccPublicKey(metadata, ecdsa);
         var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
@@ -105,10 +104,10 @@ public class JwtBenchmarks
         IssuanceParameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, es256),
-            Issuer = Issuer,
+            Issuer = BenchmarkInputs.Issuer,
             IssuedAt = now,
             NotBefore = now,
-            Expires = now.AddHours(1),
+            Expires = now.Add(BenchmarkInputs.TokenLifetime),
             SubjectClaims = [new Claim("sub", "alice")],
         };
         KeyParameters = CreatePolicy().UseValidationKeys([verificationKey]);
@@ -216,8 +215,8 @@ public class JwtBenchmarks
     /// </summary>
     /// <returns>The validation parameters, which still need a source of keys.</returns>
     private static JwtValidationParameters CreatePolicy() =>
-        new JwtValidationParameters { ValidSignatureAlgorithms = [Es256] }
-            .ValidateIssuer(Issuer)
+        new JwtValidationParameters { ValidSignatureAlgorithms = [BenchmarkInputs.Es256] }
+            .ValidateIssuer(BenchmarkInputs.Issuer)
             .ValidateTokenLifetime();
 
     /// <summary>

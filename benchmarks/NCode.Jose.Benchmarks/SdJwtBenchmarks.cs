@@ -31,11 +31,6 @@ namespace NCode.Jose.Benchmarks;
 public class SdJwtBenchmarks
 {
     /// <summary>
-    /// The issuer that the SD-JWT names and the verification requires.
-    /// </summary>
-    private const string Issuer = "https://issuer.example";
-
-    /// <summary>
     /// The audience that the key binding names and the verification requires.
     /// </summary>
     private const string Audience = "https://verifier.example";
@@ -46,9 +41,19 @@ public class SdJwtBenchmarks
     private const string Nonce = "n-0S6_WzA2Mj";
 
     /// <summary>
-    /// The name of the signature algorithm.
+    /// The name of a disclosable claim that the presentation withholds.
     /// </summary>
-    private const string Es256 = "ES256";
+    private const string GivenName = "given_name";
+
+    /// <summary>
+    /// The name of another disclosable claim that the presentation withholds.
+    /// </summary>
+    private const string FamilyName = "family_name";
+
+    /// <summary>
+    /// The name of the disclosable claim that the presentation discloses.
+    /// </summary>
+    private const string Birthdate = "birthdate";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SdJwtBenchmarks"/> class.
@@ -64,8 +69,8 @@ public class SdJwtBenchmarks
         Verifier = provider.GetRequiredService<ISdJwtVerifier>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(Es256, out var es256))
-            throw new InvalidOperationException($"{Es256} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(BenchmarkInputs.Es256, out var es256))
+            throw new InvalidOperationException($"{BenchmarkInputs.Es256} is not registered.");
 
         using var issuerEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var issuerMetadata = new KeyMetadata { KeyId = "issuer" };
@@ -81,16 +86,16 @@ public class SdJwtBenchmarks
         {
             SigningCredentials = new JoseSigningCredentials(issuerKey, es256),
             Claims = JsonElement.Parse(
-                """
+                $$"""
                 {
-                  "iss": "https://issuer.example",
-                  "given_name": "Alice",
-                  "family_name": "Smith",
-                  "birthdate": "1990-04-01"
+                  "iss": "{{BenchmarkInputs.Issuer}}",
+                  "{{GivenName}}": "Alice",
+                  "{{FamilyName}}": "Smith",
+                  "{{Birthdate}}": "1990-04-01"
                 }
                 """
             ),
-            DisclosablePaths = ["/given_name", "/family_name", "/birthdate"],
+            DisclosablePaths = ["/" + GivenName, "/" + FamilyName, "/" + Birthdate],
             HolderKey = projection.ExportPublicKey(holderKey)
                 ?? throw new InvalidOperationException(
                     "The holder key has no public JSON Web Key."
@@ -99,15 +104,18 @@ public class SdJwtBenchmarks
         HolderCredentials = new JoseSigningCredentials(holderKey, es256);
         VerificationParameters = new SdJwtVerificationParameters
         {
-            IssuerJwtParameters = new JwtValidationParameters { ValidSignatureAlgorithms = [Es256] }
+            IssuerJwtParameters = new JwtValidationParameters
+            {
+                ValidSignatureAlgorithms = [BenchmarkInputs.Es256],
+            }
                 .UseValidationKeys([issuerPublicKey])
-                .ValidateIssuer(Issuer),
+                .ValidateIssuer(BenchmarkInputs.Issuer),
             KeyBinding = new SdJwtKeyBindingRequirement
             {
                 Audience = Audience,
                 Nonce = Nonce,
-                ValidSignatureAlgorithms = [Es256],
-                MaxAge = TimeSpan.FromHours(1),
+                ValidSignatureAlgorithms = [BenchmarkInputs.Es256],
+                MaxAge = BenchmarkInputs.TokenLifetime,
             },
         };
     }
@@ -164,7 +172,7 @@ public class SdJwtBenchmarks
         PresentationParameters = new SdJwtPresentationParameters
         {
             SdJwt = sdJwt,
-            Disclosures = [.. sdJwt.Disclosures.Where(d => d.ClaimName == "birthdate")],
+            Disclosures = [.. sdJwt.Disclosures.Where(d => d.ClaimName == Birthdate)],
             KeyBinding = new SdJwtKeyBindingParameters
             {
                 SigningCredentials = HolderCredentials,

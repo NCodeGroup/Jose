@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Secrets;
@@ -24,7 +25,7 @@ public class CoseBenchmarks
     /// <summary>
     /// Gets the content that the message signs.
     /// </summary>
-    private static byte[] Content { get; } = """{"sub":"alice","scope":"read write"}"""u8.ToArray();
+    private static byte[] Content { get; } = SecureEncoding.UTF8.GetBytes(BenchmarkInputs.Payload);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CoseBenchmarks"/> class.
@@ -38,7 +39,7 @@ public class CoseBenchmarks
         Serializer = provider.GetRequiredService<ICoseSerializer>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var metadata = new KeyMetadata { KeyId = "ec-1" };
+        var metadata = new KeyMetadata { KeyId = BenchmarkInputs.EcKeyId };
         Credentials = new CoseCredentials(
             keyFactory.CreateEcc(metadata, ecdsa),
             CoseAlgorithms.Es256

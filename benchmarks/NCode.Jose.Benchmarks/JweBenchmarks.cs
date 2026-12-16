@@ -23,11 +23,6 @@ namespace NCode.Jose.Benchmarks;
 public class JweBenchmarks
 {
     /// <summary>
-    /// The claims that each benchmark encrypts.
-    /// </summary>
-    private const string Payload = """{"sub":"alice","scope":"read write"}""";
-
-    /// <summary>
     /// The name of the RSA key management algorithm.
     /// </summary>
     private const string RsaOaep256 = "RSA-OAEP-256";
@@ -106,7 +101,7 @@ public class JweBenchmarks
     public async Task SetupAsync()
     {
         (Encoder, DecryptionKey) = CreateEncryption(Algorithm);
-        Jwe = await Encoder.EncodeAsync(Payload, CancellationToken.None);
+        Jwe = await Encoder.EncodeAsync(BenchmarkInputs.Payload, CancellationToken.None);
     }
 
     /// <summary>
@@ -114,7 +109,8 @@ public class JweBenchmarks
     /// </summary>
     /// <returns>A task whose result is the compact JWE.</returns>
     [Benchmark]
-    public ValueTask<string> Encrypt() => Encoder.EncodeAsync(Payload, CancellationToken.None);
+    public ValueTask<string> Encrypt() =>
+        Encoder.EncodeAsync(BenchmarkInputs.Payload, CancellationToken.None);
 
     /// <summary>
     /// Decrypts the JWE and decodes its payload.
@@ -154,8 +150,8 @@ public class JweBenchmarks
     /// <returns>The public key that encrypts and the private key that decrypts.</returns>
     private (SecretKey Encryption, SecretKey Decryption) CreateRsaKeys()
     {
-        using var rsa = RSA.Create(2048);
-        var metadata = new KeyMetadata { KeyId = "rsa-1" };
+        using var rsa = RSA.Create(BenchmarkInputs.RsaKeySizeBits);
+        var metadata = new KeyMetadata { KeyId = BenchmarkInputs.RsaKeyId };
         return (KeyFactory.CreateRsaPublicKey(metadata, rsa), KeyFactory.CreateRsa(metadata, rsa));
     }
 
@@ -165,8 +161,8 @@ public class JweBenchmarks
     /// <returns>The encryption key and the decryption key, which are the same key.</returns>
     private (SecretKey Encryption, SecretKey Decryption) CreateAesKeys()
     {
-        var keyBytes = new byte[32];
-        new Random(8032).NextBytes(keyBytes);
+        var keyBytes = new byte[BenchmarkInputs.SymmetricKeySizeBytes];
+        new Random(BenchmarkInputs.SymmetricKeySeed).NextBytes(keyBytes);
         var key = KeyFactory.CreateSymmetric(new KeyMetadata { KeyId = "aes-1" }, keyBytes);
         return (key, key);
     }

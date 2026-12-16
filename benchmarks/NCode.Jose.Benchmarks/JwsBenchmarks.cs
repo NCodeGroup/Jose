@@ -25,11 +25,6 @@ namespace NCode.Jose.Benchmarks;
 public class JwsBenchmarks
 {
     /// <summary>
-    /// The claims that each benchmark signs.
-    /// </summary>
-    private const string Payload = """{"sub":"alice","scope":"read write"}""";
-
-    /// <summary>
     /// The name of the HMAC algorithm.
     /// </summary>
     private const string Hs256 = "HS256";
@@ -38,11 +33,6 @@ public class JwsBenchmarks
     /// The name of the RSA algorithm.
     /// </summary>
     private const string Rs256 = "RS256";
-
-    /// <summary>
-    /// The name of the ECDSA algorithm.
-    /// </summary>
-    private const string Es256 = "ES256";
 
     /// <summary>
     /// The name of the EdDSA algorithm.
@@ -63,7 +53,7 @@ public class JwsBenchmarks
         {
             yield return Hs256;
             yield return Rs256;
-            yield return Es256;
+            yield return BenchmarkInputs.Es256;
             yield return Ed25519;
             if (MLDsa.IsSupported)
                 yield return MlDsa65;
@@ -135,7 +125,7 @@ public class JwsBenchmarks
     public async Task SetupAsync()
     {
         (Encoder, VerificationKey) = CreateSigning(Algorithm);
-        Jws = await Encoder.EncodeAsync(Payload, CancellationToken.None);
+        Jws = await Encoder.EncodeAsync(BenchmarkInputs.Payload, CancellationToken.None);
     }
 
     /// <summary>
@@ -143,7 +133,8 @@ public class JwsBenchmarks
     /// </summary>
     /// <returns>A task whose result is the compact JWS.</returns>
     [Benchmark]
-    public ValueTask<string> Sign() => Encoder.EncodeAsync(Payload, CancellationToken.None);
+    public ValueTask<string> Sign() =>
+        Encoder.EncodeAsync(BenchmarkInputs.Payload, CancellationToken.None);
 
     /// <summary>
     /// Verifies the JWS and decodes its payload.
@@ -167,7 +158,7 @@ public class JwsBenchmarks
         {
             Hs256 => CreateHmacKeys(),
             Rs256 => CreateRsaKeys(),
-            Es256 => CreateEcKeys(),
+            BenchmarkInputs.Es256 => CreateEcKeys(),
             Ed25519 => CreateOkpKeys(),
             MlDsa65 => CreateMlDsaKeys(),
             _ => throw new InvalidOperationException($"No key is made for {algorithmName}."),
@@ -183,8 +174,8 @@ public class JwsBenchmarks
     /// <returns>The signing key and the verification key, which are the same key.</returns>
     private (SecretKey Signing, SecretKey Verification) CreateHmacKeys()
     {
-        var keyBytes = new byte[32];
-        new Random(8032).NextBytes(keyBytes);
+        var keyBytes = new byte[BenchmarkInputs.SymmetricKeySizeBytes];
+        new Random(BenchmarkInputs.SymmetricKeySeed).NextBytes(keyBytes);
         var key = KeyFactory.CreateSymmetric(new KeyMetadata { KeyId = "hmac-1" }, keyBytes);
         return (key, key);
     }
@@ -195,8 +186,8 @@ public class JwsBenchmarks
     /// <returns>The private key and the public key.</returns>
     private (SecretKey Signing, SecretKey Verification) CreateRsaKeys()
     {
-        using var rsa = RSA.Create(2048);
-        var metadata = new KeyMetadata { KeyId = "rsa-1" };
+        using var rsa = RSA.Create(BenchmarkInputs.RsaKeySizeBits);
+        var metadata = new KeyMetadata { KeyId = BenchmarkInputs.RsaKeyId };
         return (KeyFactory.CreateRsa(metadata, rsa), KeyFactory.CreateRsaPublicKey(metadata, rsa));
     }
 
@@ -207,7 +198,7 @@ public class JwsBenchmarks
     private (SecretKey Signing, SecretKey Verification) CreateEcKeys()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var metadata = new KeyMetadata { KeyId = "ec-1" };
+        var metadata = new KeyMetadata { KeyId = BenchmarkInputs.EcKeyId };
         return (
             KeyFactory.CreateEcc(metadata, ecdsa),
             KeyFactory.CreateEccPublicKey(metadata, ecdsa)
@@ -220,7 +211,10 @@ public class JwsBenchmarks
     /// <returns>The signing key and the verification key, which are the same key.</returns>
     private (SecretKey Signing, SecretKey Verification) CreateOkpKeys()
     {
-        var key = OkpKeys.GenerateEd25519(KeyTypes, new KeyMetadata { KeyId = "okp-1" });
+        var key = OkpKeys.GenerateEd25519(
+            KeyTypes,
+            new KeyMetadata { KeyId = BenchmarkInputs.OkpKeyId }
+        );
         return (key, key);
     }
 

@@ -624,9 +624,9 @@ public class JoseSerializerJsonTests : BaseTests
         var token = await JoseSerializer
             .CreateEncoder(options)
             .EncodeAsync(Payload, CancellationToken.None);
-        // The ES256 signature fails with an ArgumentException, since the key is not an EC key, and the RS256 signature,
-        // whose value is made malformed here, with a JoseException: the decode skips both for the signature the key
-        // verifies.
+        // The ES256 signature fails with a JoseInvalidAlgorithmException, since the key is not an EC key, and the RS256
+        // signature, whose value is made malformed here, with a JoseException: the decode skips both for the signature
+        // the key verifies.
         var tamperedToken = EditToken(token, static root =>
             Assert.IsType<JsonObject>(
                 Assert.IsType<JsonArray>(root[JoseClaimNames.Json.Signatures])[1]

@@ -73,7 +73,7 @@ With `DetachPayload`, the token carries no payload, `header..signature`, and the
 
 - Options without a resolver throw `InvalidOperationException`, and a payload type that no resolver of the options supplies throws `NotSupportedException`: pass options whose `TypeInfoResolverChain` holds a resolver for it.
 - A signature that doesn't verify throws `JoseIntegrityException`, a `JoseException`. `DecodeAsync` never returns a payload it couldn't verify.
-- `DecodeAsync` verifies with the algorithm the token's `alg` names, when the key you pass serves it. To accept only the algorithms your policy allows, validate a JWT with `IJwtValidator`, whose `ValidSignatureAlgorithms` is checked before any key is used ([Issue and validate a JWT](/guides/issue-and-validate-a-jwt/)).
+- `DecodeAsync` verifies with the algorithm the token's `alg` names, and throws `JoseInvalidAlgorithmException` when the key you pass doesn't serve it, by its type, size or curve. To accept only the algorithms your policy allows, validate a JWT with `IJwtValidator`, whose `ValidSignatureAlgorithms` is checked before any key is used ([Issue and validate a JWT](/guides/issue-and-validate-a-jwt/)).
 - Choose the key yourself, from keys you hold. A token's header is data its sender wrote, so use its `kid` only to look up one of your keys.
 - The library implements no `none` algorithm: an unsecured JWS can't be made or verified.
 - `TryGetSignatureAlgorithm` returns `false` for an algorithm no package registered, such as `Ed25519` without `AddEdDsa()`.

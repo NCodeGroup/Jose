@@ -94,4 +94,27 @@ public class UnverifiedJwtTests
         Assert.False(result);
         Assert.Null(keyId);
     }
+
+    // "eyJpc3MiOiL_In0" is the base64url of {"iss":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public void TryReadIssuer_WhenTheIssuerIsNotUtf8_ReturnsFalse()
+    {
+        var result = UnverifiedJwt.TryReadIssuer(
+            "eyJhbGciOiJub25lIn0.eyJpc3MiOiL_In0.sig",
+            out var issuer
+        );
+
+        Assert.False(result);
+        Assert.Null(issuer);
+    }
+
+    // "eyJraWQiOiL_In0" is the base64url of {"kid":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public void TryReadKeyId_WhenTheKeyIdIsNotUtf8_ReturnsFalse()
+    {
+        var result = UnverifiedJwt.TryReadKeyId("eyJraWQiOiL_In0.e30.sig", out var keyId);
+
+        Assert.False(result);
+        Assert.Null(keyId);
+    }
 }

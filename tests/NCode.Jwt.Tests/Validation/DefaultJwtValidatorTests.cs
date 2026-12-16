@@ -366,6 +366,31 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.Null(decodedJwt.DecryptionKey);
     }
 
+    // The payload's "sub" holds the byte 0xFF, which is not UTF-8, in a token whose signature verifies.
+    [Fact]
+    public async Task ValidateAsync_WhenAPayloadStringIsNotUtf8_Fails()
+    {
+        ReadOnlyMemory<byte> payload = (byte[])
+            [.. "{\"iss\":\"https://issuer.example\",\"sub\":\""u8, 0xFF, .. "\"}"u8];
+        var token = await JoseSerializer
+            .CreateEncoder(new JoseSigningParameters(CreateSigningCredentials(SigningKey)))
+            .EncodeAsync(payload, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            token,
+            x => x.UseValidationKeys([SigningKey]),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        var exception = Assert.IsType<JwtDecodeException>(result.Exception);
+        Assert.Contains(
+            "System.Text.Json.JsonException",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
     [Theory]
     [InlineData(-60, 60)]
     [InlineData(1, 60)]

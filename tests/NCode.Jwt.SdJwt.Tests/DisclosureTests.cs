@@ -86,6 +86,20 @@ public class DisclosureTests
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
     }
 
+    // Each is the base64url of a disclosure with a string whose "?" is the byte 0xFF, which is not UTF-8:
+    // ["?","a",1], ["c2FsdA","?",1] and ["c2FsdA","a","?"].
+    [Theory]
+    [InlineData("WyL_IiwiYSIsMV0")]
+    [InlineData("WyJjMkZzZEEiLCL_IiwxXQ")]
+    [InlineData("WyJjMkZzZEEiLCJhIiwi_yJd")]
+    public void Parse_WhenAStringIsNotUtf8_Throws(string encoded)
+    {
+        var exception = Assert.Throws<SdJwtException>(() => Disclosure.Parse(encoded));
+
+        Assert.Equal(SdJwtVerificationFailureCodes.InvalidDisclosure, exception.FailureCode);
+        Assert.Contains("JSON array", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Parse_WhenNull_ThrowsArgumentNull()
     {

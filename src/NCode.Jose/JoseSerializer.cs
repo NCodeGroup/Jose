@@ -3,9 +3,12 @@
 
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using System.Text.Unicode;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Disposables;
@@ -213,11 +216,16 @@ internal partial class JoseSerializer(
     /// </summary>
     /// <param name="encodedHeader">The base64url-encoded header.</param>
     /// <returns>The header as a JSON element.</returns>
-    /// <exception cref="JoseException">The header is not valid base64url, or its text is not valid JSON.</exception>
-    // See ADR-1690 decision 8.
+    /// <exception cref="JoseException">The header is not valid base64url, is not valid UTF-8, or its text is not valid
+    /// JSON.</exception>
+    // See ADR-1690 decision 8. System.Text.Json checks a string's UTF-8 only when the string is read, so the header is
+    // checked whole before it is parsed.
     private static JsonElement DeserializeHeader(ReadOnlySpan<char> encodedHeader)
     {
         using var _ = DecodeBase64Url(encodedHeader, isSensitive: false, out var utf8Json);
+        if (!Utf8.IsValid(utf8Json))
+            throw new JoseException("The JOSE header is not valid UTF-8.");
+
         try
         {
             return JsonElement.Parse(utf8Json);
@@ -357,11 +365,26 @@ internal partial class JoseSerializer(
         return DeserializeAsync<T>(parsedToken, secretKey, jsonOptions, cancellationToken);
     }
 
+    /// <summary>
+    /// Deserializes the JSON of a decoded payload as <typeparamref name="T"/>.
+    /// </summary>
+    /// <param name="byteSequence">The decoded payload.</param>
+    /// <param name="jsonOptions">The options to deserialize with, or <see langword="null"/> for the serializer's
+    /// configured options.</param>
+    /// <typeparam name="T">The type of the payload.</typeparam>
+    /// <returns>The deserialized payload.</returns>
+    /// <exception cref="JsonException">The payload is not valid UTF-8, or is not JSON that
+    /// <typeparamref name="T"/> reads.</exception>
+    // System.Text.Json checks a string's UTF-8 only when the string is read, so the payload is checked whole before it
+    // is read, and no JsonElement it returns holds a string that throws when it is read.
     private T? Deserialize<T>(
         ReadOnlySequence<byte> byteSequence,
         JsonSerializerOptions? jsonOptions
     )
     {
+        if (!IsValidUtf8(byteSequence))
+            throw new JsonException("The JOSE payload is not valid UTF-8.");
+
         var options = jsonOptions ?? JoseSerializerOptions.JsonSerializerOptions;
         var readerOptions = new JsonReaderOptions
         {
@@ -372,6 +395,48 @@ internal partial class JoseSerializer(
         var reader = new Utf8JsonReader(byteSequence, readerOptions);
         var typeInfo = GetJsonTypeInfo<T>(options);
         return JsonSerializer.Deserialize(ref reader, typeInfo);
+    }
+
+    /// <summary>
+    /// Gets whether a sequence of bytes is valid UTF-8 as a whole, including a character that spans two segments.
+    /// </summary>
+    /// <param name="bytes">The bytes to check.</param>
+    /// <returns><see langword="true"/> when the bytes are valid UTF-8; otherwise, <see langword="false"/>.</returns>
+    // A sequence of several segments goes through one strict decoder a segment at a time, which carries a character
+    // that spans two segments into the next, so the payload is never copied whole.
+    internal static bool IsValidUtf8(ReadOnlySequence<byte> bytes)
+    {
+        if (bytes.IsSingleSegment)
+            return Utf8.IsValid(bytes.FirstSpan);
+
+        var decoder = SecureEncoding.UTF8.GetDecoder();
+        Span<char> chars = stackalloc char[256];
+        try
+        {
+            foreach (var segment in bytes)
+            {
+                var span = segment.Span;
+                while (!span.IsEmpty)
+                {
+                    decoder.Convert(span, chars, flush: false, out var bytesUsed, out _, out _);
+                    span = span[bytesUsed..];
+                }
+            }
+
+            // Flushing refuses a character that the last segment leaves incomplete.
+            decoder.Convert(ReadOnlySpan<byte>.Empty, chars, flush: true, out _, out _, out _);
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
+        finally
+        {
+            // A payload may carry secrets, so the text decoded from it is zeroed.
+            var charBytes = MemoryMarshal.AsBytes(chars);
+            CryptographicOperations.ZeroMemory(charBytes);
+        }
     }
 
     /// <summary>

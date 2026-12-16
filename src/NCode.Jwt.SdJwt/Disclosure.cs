@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jwt.SdJwt.Digests;
@@ -21,6 +22,12 @@ public sealed class Disclosure
 {
     private const int ObjectPropertyLength = 3;
     private const int ArrayElementLength = 2;
+
+    /// <summary>
+    /// The reason a disclosure that does not decode to a JSON array is refused.
+    /// </summary>
+    private const string NotJsonArrayError =
+        "A disclosure must be the base64url encoding of a JSON array.";
 
     private static JsonWriterOptions WriterOptions { get; } = new() { Indented = false };
 
@@ -144,17 +151,25 @@ public sealed class Disclosure
         try
         {
             using var lease = DecodeBase64Url(encoded, out var utf8Json);
+            // System.Text.Json checks a string's UTF-8 only when the string is read, so a disclosure that is not valid
+            // UTF-8 is refused before it is parsed.
+            if (!Utf8.IsValid(utf8Json))
+            {
+                error = NotJsonArrayError;
+                return false;
+            }
+
             array = JsonElement.Parse(utf8Json);
         }
         catch (Exception exception) when (exception is FormatException or JsonException)
         {
-            error = "A disclosure must be the base64url encoding of a JSON array.";
+            error = NotJsonArrayError;
             return false;
         }
 
         if (array.ValueKind != JsonValueKind.Array)
         {
-            error = "A disclosure must be the base64url encoding of a JSON array.";
+            error = NotJsonArrayError;
             return false;
         }
 

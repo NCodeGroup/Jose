@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
+using System.Text.Unicode;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose;
@@ -288,6 +289,14 @@ internal class DefaultSdJwtHolder(
                 isSensitive: false,
                 out Span<byte> utf8Json
             );
+
+            // System.Text.Json checks a string's UTF-8 only when the string is read, so a payload that is not valid
+            // UTF-8 is refused before it is parsed.
+            if (!Utf8.IsValid(utf8Json))
+                throw new SdJwtException(
+                    SdJwtVerificationFailureCodes.InvalidSdJwt,
+                    "The issuer-signed JWT payload must be a base64url-encoded JSON object."
+                );
 
             var payload = JsonElement.Parse(utf8Json);
             if (payload.ValueKind != JsonValueKind.Object)

@@ -743,10 +743,10 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
         Assert.Equal(JsonSerializer.Serialize(payload), decoded);
     }
 
-    // An Ed25519 key has the type and size of an X25519 key; configuring it to decrypt is the caller's error, reported as
-    // such rather than as a failed authentication tag.
+    // An Ed25519 key has the type and size of an X25519 key; ECDH-ES refuses it by its curve as a key it doesn't
+    // accept, rather than as a failed authentication tag.
     [Fact]
-    public async Task Decode_WhenDecryptionKeyIsOnASigningCurve_ThrowsTheConfigurationError()
+    public async Task Decode_WhenDecryptionKeyIsOnASigningCurve_ThrowsJoseInvalidAlgorithmException()
     {
         var privateKey = GenerateKey(OkpCurves.X25519Name, 256);
         Assert.True(AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(Enc, out var enc));
@@ -761,7 +761,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
             );
         var signingKey = GenerateKey(OkpCurves.Ed25519Name, 256);
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<JoseInvalidAlgorithmException>(async () =>
             await JoseSerializer.DecodeAsync(
                 JoseSerializer.Parse(token),
                 signingKey,
@@ -769,8 +769,7 @@ public sealed class OkpEcdhKeyAgreementTests : IAsyncDisposable
             )
         );
 
-        Assert.Equal("secretKey", exception.ParamName);
-        Assert.Contains("curve", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("The key is not compatible with the algorithm 'ECDH-ES'.", exception.Message);
     }
 
     #endregion

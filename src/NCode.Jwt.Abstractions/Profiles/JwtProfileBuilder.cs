@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.StatusLists;
@@ -56,6 +57,7 @@ public abstract class JwtProfileBuilder
     /// <see langword="null"/> (the default) for none. While it is set, <see cref="Build"/> refuses a <c>status</c>
     /// claim among the builder's extra claims or parameters.
     /// </summary>
+    [Experimental("NCJEXP0002")]
     public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>

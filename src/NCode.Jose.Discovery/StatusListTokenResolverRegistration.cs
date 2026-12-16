@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,6 +18,7 @@ namespace NCode.Jose.Discovery;
 /// </summary>
 // See ADR-1676 decision 1.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public static class StatusListTokenResolverRegistration
 {
     /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="DiscoveryLibrary"/>.</param>

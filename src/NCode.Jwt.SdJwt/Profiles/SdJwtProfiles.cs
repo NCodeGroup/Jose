@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jose;
 
@@ -20,6 +21,7 @@ public static class SdJwtProfiles
     /// to the verified claims as the issuer wrote it.
     /// </summary>
     // See ADR-1405 and ADR-1648 decision 4.
+    [Experimental("NCJEXP0001")]
     public static SdJwtProfile SdJwtVc { get; } =
         new(
             "SD-JWT VC",

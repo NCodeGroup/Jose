@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose;
@@ -18,6 +19,7 @@ namespace NCode.Jwt.Profiles;
 /// </summary>
 // See ADR-1643 decision 6 and ADR-1650 decision 6.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class StatusListTokenBuilder : JwtProfileBuilder
 {
     /// <summary>

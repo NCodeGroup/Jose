@@ -43,6 +43,18 @@ and `StatusListReference` set the signature header and the `status` claim of the
 The package holds contracts only and registers nothing: `AddJwtLibrary()` from `NCode.Jwt` registers their
 implementations. `UseValidationKeys`, `UseDecryptionKeys` and `AddRequirement` build the parameters of one validation.
 
+## Experimental APIs
+
+The Token Status List follows an Internet-Draft, so its APIs here carry `[Experimental("NCJEXP0002")]`:
+`StatusListTokenBuilder`, `StatusListTokenProfileExtensions`, `IJwtStatusListTokenReader`, `TokenStatusRequirement`,
+`StatusListTokenRequirement`, `ValidateTokenStatus`, the `StatusListReference` of `JwtIssuanceParameters` and of
+`JwtProfileBuilder`, and the status failure codes of `JwtValidationFailureCodes`, such as `TokenStatusRefused`.
+
+The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
+with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or
+remove it
+([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
 ## Related Packages
 
 - `NCode.Jwt` is the implementation.

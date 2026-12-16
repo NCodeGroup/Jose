@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Secrets.Keys;
@@ -37,6 +38,7 @@ public sealed class ProviderMetadata
     /// when the document omits it or is of another kind.
     /// </summary>
     // See ADR-1652 decision 2.
+    [Experimental("NCJEXP0001")]
     public IReadOnlyCollection<SecretKey>? Jwks { get; init; }
 
     /// <summary>

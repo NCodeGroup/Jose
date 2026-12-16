@@ -52,6 +52,7 @@ public sealed class SdJwtVerificationResult
     /// <param name="issuerCertificateSubject">The subject of the <c>x5c</c> end-entity certificate whose key verified
     /// the issuer-signed JWT, or <c>null</c>.</param>
     /// <returns>The result.</returns>
+    [Experimental("NCJEXP0001")]
     public static SdJwtVerificationResult Success(
         SelectiveDisclosureJwt sdJwt,
         DecodedJwt issuerJwt,
@@ -143,17 +144,20 @@ public sealed class SdJwtVerificationResult
     /// Gets the <c>vct</c> of the credential under a profile that requires it, or <c>null</c> when no such profile
     /// applied or the presentation is invalid.
     /// </summary>
+    [Experimental("NCJEXP0001")]
     public string? CredentialType { get; private init; }
 
     /// <summary>
     /// Gets the <c>aka_vcts</c> of the credential: a credential is of its <see cref="CredentialType"/> and of each of
     /// these, compared ordinally; empty when it has none or the presentation is invalid.
     /// </summary>
+    [Experimental("NCJEXP0001")]
     public ImmutableArray<string> CredentialTypeAliases { get; private init; } = [];
 
     /// <summary>
     /// Gets the subject of the <c>x5c</c> end-entity certificate whose key verified the issuer-signed JWT, or
     /// <c>null</c> when the issuer's key did not come from an <c>x5c</c> chain or the presentation is invalid.
     /// </summary>
+    [Experimental("NCJEXP0001")]
     public string? IssuerCertificateSubject { get; private init; }
 }

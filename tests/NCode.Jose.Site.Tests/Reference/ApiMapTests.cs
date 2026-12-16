@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -11,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
@@ -380,6 +382,25 @@ public partial class ApiMapTests
 
     #endregion
 
+    #region GetSignatures Tests
+
+    [Fact]
+    public void GetSignatures_WhenTypeIsExperimental_PutsItsAttributeFirst()
+    {
+        var signatures = GetSignatures(typeof(TokenStatusList));
+
+        Assert.Equal(
+            [
+                "namespace NCode.Jose.StatusLists;",
+                "[Experimental(\"NCJEXP0002\")]",
+                "public sealed class TokenStatusList",
+            ],
+            signatures
+        );
+    }
+
+    #endregion
+
     #region FormatName Tests
 
     [Theory]
@@ -498,7 +519,7 @@ public partial class ApiMapTests
         var name = FormatName(type);
         var ns = type.Namespace ?? string.Empty;
         var id = ToId(ns + "." + name);
-        string[] signatures = [$"namespace {ns};", GetDeclaration(type)];
+        var signatures = GetSignatures(type);
         return new ApiMapEntry(
             id,
             group,
@@ -529,6 +550,20 @@ public partial class ApiMapTests
         var outerCount = type.DeclaringType?.GetGenericArguments().Length ?? 0;
         var parameters = type.GetGenericArguments().Skip(outerCount).Select(x => x.Name);
         return name[..tick] + "<" + string.Join(", ", parameters) + ">";
+    }
+
+    /// <summary>
+    /// Gets the lines of code the map shows for a type: its namespace, the attribute that
+    /// marks it experimental when it is one (ADR-1689 decision 3) and its declaration.
+    /// </summary>
+    private static string[] GetSignatures(Type type)
+    {
+        var ns = $"namespace {type.Namespace};";
+        var declaration = GetDeclaration(type);
+        var experimental = type.GetCustomAttribute<ExperimentalAttribute>(inherit: false);
+        return experimental is null
+            ? [ns, declaration]
+            : [ns, $"[Experimental(\"{experimental.DiagnosticId}\")]", declaration];
     }
 
     // The type's declaration as C# writes it, without its base types: a delegate with

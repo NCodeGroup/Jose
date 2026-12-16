@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jose.StatusLists;
 
@@ -179,6 +180,7 @@ public static class JwtValidationFailureCodes
     /// number, or a <c>uri</c> that is not a string.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string InvalidStatusReference = "invalid_status_reference";
 
     /// <summary>
@@ -186,30 +188,35 @@ public static class JwtValidationFailureCodes
     /// was not checked and the validation failed closed. An outage, as <see cref="ReplayCacheUnavailable"/> is.
     /// </summary>
     // See ADR-1651 decisions 6 and 7.
+    [Experimental("NCJEXP0002")]
     public const string StatusListUnavailable = "status_list_unavailable";
 
     /// <summary>
     /// The status list token failed its read: the read's exception, with its own code, is the inner one.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string StatusListRejected = "status_list_rejected";
 
     /// <summary>
     /// The token's status is <c>INVALID</c> and the requirement does not accept it.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string TokenRevoked = "token_revoked";
 
     /// <summary>
     /// The token's status is <c>SUSPENDED</c> and the requirement does not accept it.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string TokenSuspended = "token_suspended";
 
     /// <summary>
     /// The token's status is any other value that the requirement does not accept.
     /// </summary>
     // See ADR-1651 decision 6.
+    [Experimental("NCJEXP0002")]
     public const string TokenStatusRefused = "token_status_refused";
 
     /// <summary>
@@ -217,6 +224,7 @@ public static class JwtValidationFailureCodes
     /// <see cref="StatusListFailureCodes.InvalidStatusList"/>.
     /// </summary>
     // See ADR-1650.
+    [Experimental("NCJEXP0002")]
     public const string InvalidStatusList = StatusListFailureCodes.InvalidStatusList;
 
     /// <summary>
@@ -224,6 +232,7 @@ public static class JwtValidationFailureCodes
     /// <see cref="StatusListFailureCodes.StatusListTooLarge"/>.
     /// </summary>
     // See ADR-1650.
+    [Experimental("NCJEXP0002")]
     public const string StatusListTooLarge = StatusListFailureCodes.StatusListTooLarge;
 
     /// <summary>
@@ -231,5 +240,6 @@ public static class JwtValidationFailureCodes
     /// <see cref="StatusListFailureCodes.StatusIndexOutOfRange"/>.
     /// </summary>
     // See ADR-1650.
+    [Experimental("NCJEXP0002")]
     public const string StatusIndexOutOfRange = StatusListFailureCodes.StatusIndexOutOfRange;
 }

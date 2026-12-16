@@ -13,6 +13,17 @@ its `DiscoveryFailureCodes`, and the `DiscoveryLibrary` marker.
 
 The package registers nothing: `AddDiscoveryLibrary()` from `NCode.Jose.Discovery` registers the implementations.
 
+## Experimental APIs
+
+SD-JWT VC and the Token Status List follow Internet-Drafts, so their APIs here carry `ExperimentalAttribute`:
+`ProviderMetadataKinds.JwtVcIssuer` and `ProviderMetadata.Jwks`, which read JWT VC Issuer Metadata, carry
+`[Experimental("NCJEXP0001")]`, and `StatusListTokenResolverOptions` carries `[Experimental("NCJEXP0002")]`.
+
+The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
+with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or
+remove it
+([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
 ## Related Packages
 
 - `NCode.Jose.Discovery` is the implementation.

@@ -60,6 +60,19 @@ their chains through it, and a key resolver of your own can too.
 A signer writes such a chain with `JoseSignatureParameters.IncludeCertificateChain`: the JOSE serializer puts the signing
 key's certificate and its issuers' certificates in the signature's protected `x5c`.
 
+## Experimental APIs
+
+The Token Status List and SD-JWT VC follow Internet-Drafts, so their APIs here carry `ExperimentalAttribute`: every
+type of `NCode.Jose.StatusLists`, the claim names `JoseClaimNames.Payload.Status`, `StatusList` and `Ttl` and the
+token type `JoseTokenTypes.StatusListJwt` carry `[Experimental("NCJEXP0002")]`, and the claim names
+`JoseClaimNames.Payload.Vct`, `VctIntegrity` and `AkaVcts` and the token type `JoseTokenTypes.SdJwtVc` carry
+`[Experimental("NCJEXP0001")]`.
+
+The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
+with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or
+remove it
+([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
 ## Related Packages
 
 - `NCode.Jose` is the implementation.

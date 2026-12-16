@@ -3,6 +3,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Cose;
 using NCode.Jose.StatusLists;
@@ -84,6 +85,7 @@ public sealed class CwtIssuanceParameters
     /// <c>status</c> claim, key 65535 (draft-ietf-oauth-status-list-21 §6.3). With it set,
     /// <see cref="AdditionalClaims"/> must not hold the <c>status</c> claim.
     /// </summary>
+    [Experimental("NCJEXP0002")]
     public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>

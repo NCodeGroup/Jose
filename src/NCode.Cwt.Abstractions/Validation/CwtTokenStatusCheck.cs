@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jose.StatusLists;
 
@@ -18,6 +19,7 @@ namespace NCode.Cwt.Validation;
 /// </summary>
 // See ADR-1651 and ADR-1666.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class CwtTokenStatusCheck
 {
     /// <summary>

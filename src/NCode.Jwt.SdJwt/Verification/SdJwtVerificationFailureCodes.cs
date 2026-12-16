@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jwt.Validation;
 
@@ -131,6 +132,7 @@ public static class SdJwtVerificationFailureCodes
     /// its <c>vct</c> claim.
     /// </summary>
     // See ADR-1653 decision 2.
+    [Experimental("NCJEXP0001")]
     public const string InvalidCredentialType = "invalid_credential_type";
 
     /// <summary>
@@ -138,6 +140,7 @@ public static class SdJwtVerificationFailureCodes
     /// algorithm, a dash and a base64 digest, with optional options, separated by spaces.
     /// </summary>
     // See ADR-1653 decision 3.
+    [Experimental("NCJEXP0001")]
     public const string InvalidVctIntegrity = "invalid_vct_integrity";
 
     /// <summary>
@@ -146,5 +149,6 @@ public static class SdJwtVerificationFailureCodes
     /// names none of them.
     /// </summary>
     // See ADR-1653 decision 4.
+    [Experimental("NCJEXP0001")]
     public const string VctIntegrityMismatch = "vct_integrity_mismatch";
 }

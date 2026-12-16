@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jose.Credentials;
@@ -77,6 +78,7 @@ public sealed class SdJwtIssuanceParameters
     /// pointer of <see cref="DisclosablePaths"/> names <c>status</c> or anything beneath it, so the verifier reads the
     /// status from the issuer-signed payload.
     /// </summary>
+    [Experimental("NCJEXP0002")]
     public StatusListReference? StatusListReference { get; init; }
 
     /// <summary>

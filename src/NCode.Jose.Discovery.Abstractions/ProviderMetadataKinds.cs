@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.Discovery;
@@ -33,5 +34,6 @@ public static class ProviderMetadataKinds
     /// (draft-ietf-oauth-sd-jwt-vc-28 §4).
     /// </summary>
     // See ADR-1652 decisions 1 and 2.
+    [Experimental("NCJEXP0001")]
     public const string JwtVcIssuer = "jwt-vc-issuer";
 }

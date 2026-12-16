@@ -17,6 +17,19 @@ token's own status in such a list.
 The package holds contracts only and registers nothing: `AddCwtLibrary()` from `NCode.Cwt` registers their
 implementations.
 
+## Experimental APIs
+
+The Token Status List follows an Internet-Draft, so its APIs here carry `[Experimental("NCJEXP0002")]`:
+`CwtStatusListTokenParameters`, `ICwtStatusListTokenService`, `CwtTokenStatusCheck`,
+`CwtValidationParameters.TokenStatusCheck`, `CwtIssuanceParameters.StatusListReference`, the claim keys
+`CwtClaimKeys.Status`, `StatusList` and `TimeToLive`, and the status failure codes of `CwtValidationFailureCodes`,
+such as `TokenStatusRefused`.
+
+The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
+with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or
+remove it
+([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
 ## Related Packages
 
 - `NCode.Cwt` is the implementation.

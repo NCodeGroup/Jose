@@ -1,1 +1,39 @@
 #nullable enable
+[NCJEXP0001]const NCode.Jose.Discovery.ProviderMetadataKinds.JwtVcIssuer = "jwt-vc-issuer" -> string!
+[NCJEXP0001]NCode.Jose.Discovery.ProviderMetadata.Jwks.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
+[NCJEXP0001]NCode.Jose.Discovery.ProviderMetadata.Jwks.init -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxCachedTokens.get -> int
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxCachedTokens.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaximumLifetime.get -> System.TimeSpan
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaximumLifetime.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxRedirects.get -> int
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxRedirects.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxResponseSizeBytes.get -> int
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxResponseSizeBytes.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MinimumLifetime.get -> System.TimeSpan
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.MinimumLifetime.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.RefreshCooldown.get -> System.TimeSpan
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.RefreshCooldown.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.StaleLifetime.get -> System.TimeSpan
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.StaleLifetime.set -> void
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverOptions.StatusListTokenResolverOptions() -> void
+*REMOVED*const NCode.Jose.Discovery.ProviderMetadataKinds.JwtVcIssuer = "jwt-vc-issuer" -> string!
+*REMOVED*NCode.Jose.Discovery.ProviderMetadata.Jwks.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
+*REMOVED*NCode.Jose.Discovery.ProviderMetadata.Jwks.init -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxCachedTokens.get -> int
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxCachedTokens.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaximumLifetime.get -> System.TimeSpan
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaximumLifetime.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxRedirects.get -> int
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxRedirects.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxResponseSizeBytes.get -> int
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MaxResponseSizeBytes.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MinimumLifetime.get -> System.TimeSpan
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.MinimumLifetime.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.RefreshCooldown.get -> System.TimeSpan
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.RefreshCooldown.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.StaleLifetime.get -> System.TimeSpan
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.StaleLifetime.set -> void
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverOptions.StatusListTokenResolverOptions() -> void

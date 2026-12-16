@@ -1,1 +1,15 @@
 #nullable enable
+[NCJEXP0002]const NCode.Jose.Discovery.DiscoveryHttpClientNames.StatusList = "NCode.Jose.Discovery.StatusList" -> string!
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverRegistration
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!)
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddStatusListTokenResolver() -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+[NCJEXP0002]NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddStatusListTokenResolver(System.Action<NCode.Jose.Discovery.StatusListTokenResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+[NCJEXP0002]static NCode.Jose.Discovery.StatusListTokenResolverRegistration.AddStatusListTokenResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder, System.Action<NCode.Jose.Discovery.StatusListTokenResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+[NCJEXP0002]static NCode.Jose.Discovery.StatusListTokenResolverRegistration.AddStatusListTokenResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+*REMOVED*const NCode.Jose.Discovery.DiscoveryHttpClientNames.StatusList = "NCode.Jose.Discovery.StatusList" -> string!
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverRegistration
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!)
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddStatusListTokenResolver() -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+*REMOVED*NCode.Jose.Discovery.StatusListTokenResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddStatusListTokenResolver(System.Action<NCode.Jose.Discovery.StatusListTokenResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+*REMOVED*static NCode.Jose.Discovery.StatusListTokenResolverRegistration.AddStatusListTokenResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder, System.Action<NCode.Jose.Discovery.StatusListTokenResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
+*REMOVED*static NCode.Jose.Discovery.StatusListTokenResolverRegistration.AddStatusListTokenResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!

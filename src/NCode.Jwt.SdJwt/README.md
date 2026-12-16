@@ -18,6 +18,20 @@ key from an `x5c` chain built to the trust anchors you name.
 with options validated when the host starts. It is safe to call more than once. The `IX509ChainKeyResolver` that
 `UseX509CertificateChain` takes for an issuer's `x5c` chain is the one `AddJwtLibrary()` registers.
 
+## Experimental APIs
+
+SD-JWT VC and the Token Status List follow Internet-Drafts, so their APIs here carry `ExperimentalAttribute`:
+`SdJwtProfiles.SdJwtVc`, `SdJwtVerificationParameters.TypeMetadataDocument`, the `CredentialType`,
+`CredentialTypeAliases` and `IssuerCertificateSubject` of `SdJwtVerificationResult` and the `Success` overload that
+takes them, and the failure codes `InvalidCredentialType`, `InvalidVctIntegrity` and `VctIntegrityMismatch` of
+`SdJwtVerificationFailureCodes` carry `[Experimental("NCJEXP0001")]`, and `SdJwtIssuanceParameters.StatusListReference`
+carries `[Experimental("NCJEXP0002")]`. The rest of SD-JWT, RFC 9901, is stable.
+
+The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
+with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or
+remove it
+([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
 ## Related Packages
 
 - `NCode.Jwt` is the JWT library whose validator the verifier runs over.

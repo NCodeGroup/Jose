@@ -267,6 +267,7 @@ public static class JoseClaimNames
         /// Credential beside its <c>vct</c>.
         /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc-28#section-2.2.2.2
         /// </summary>
+        [Experimental("NCJEXP0001")]
         public const string AkaVcts = "aka_vcts";
 
         /// <summary>
@@ -538,6 +539,7 @@ public static class JoseClaimNames
         /// with the same name, <see cref="StatusLists.StatusListMemberNames.StatusList"/>.
         /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
         /// </summary>
+        [Experimental("NCJEXP0002")]
         public const string StatusList = "status_list";
 
         /// <summary>
@@ -545,6 +547,7 @@ public static class JoseClaimNames
         /// Credential, such as a Token Status List reference.
         /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc
         /// </summary>
+        [Experimental("NCJEXP0002")]
         public const string Status = "status";
 
         /// <summary>
@@ -580,6 +583,7 @@ public static class JoseClaimNames
         /// Contains a constant with the value: <c>ttl</c>, the number of seconds a consumer may cache a status list
         /// token. https://datatracker.ietf.org/doc/html/draft-ietf-oauth-status-list-21#section-5.1
         /// </summary>
+        [Experimental("NCJEXP0002")]
         public const string Ttl = "ttl";
 
         /// <summary>
@@ -598,12 +602,14 @@ public static class JoseClaimNames
         /// Contains a constant with the value: <c>vct</c>, the type of an SD-JWT-based Verifiable Credential.
         /// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc
         /// </summary>
+        [Experimental("NCJEXP0001")]
         public const string Vct = "vct";
 
         /// <summary>
         /// Contains a constant with the value: <c>vct#integrity</c>, the integrity metadata of the type of an
         /// SD-JWT-based Verifiable Credential. https://datatracker.ietf.org/doc/html/draft-ietf-oauth-sd-jwt-vc
         /// </summary>
+        [Experimental("NCJEXP0001")]
         public const string VctIntegrity = "vct#integrity";
 
         /// <summary>

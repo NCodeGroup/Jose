@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jose.StatusLists;
 
@@ -24,6 +25,7 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 // See ADR-1651 decision 4.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public sealed class TokenStatusRequirement : IJwtValidationRequirement
 {
     /// <summary>

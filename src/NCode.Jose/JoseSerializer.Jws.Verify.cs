@@ -71,6 +71,9 @@ partial class JoseSerializer
 
         var signatureAlgorithm = GetSignatureAlgorithm(signatureAlgorithmName);
 
+        // Before the signature's size, which the algorithm computes from the key's size, is checked.
+        AssertKeyCompatible(signatureAlgorithm, secretKey);
+
         using var signatureLease = DecodeBase64Url(
             encodedSignature,
             isSensitive: false,

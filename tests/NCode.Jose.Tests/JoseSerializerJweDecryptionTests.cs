@@ -351,7 +351,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
     }
 
     [Fact]
-    public async Task Decode_WhenTheKeyDoesNotFitTheAlgorithm_ReportsTheConfigurationError()
+    public async Task Decode_WhenTheKeyDoesNotFitTheAlgorithm_ThrowsJoseInvalidAlgorithmException()
     {
         var secretKey = CreateRsaKey();
         var token = await EncryptAsync(
@@ -360,8 +360,13 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
             CancellationToken.None
         );
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<JoseInvalidAlgorithmException>(async () =>
             await JoseSerializer.DecodeAsync(token, CreateSymmetricKey(128), CancellationToken.None)
+        );
+
+        Assert.Equal(
+            "The key is not compatible with the algorithm 'RSA-OAEP-256'.",
+            exception.Message
         );
     }
 

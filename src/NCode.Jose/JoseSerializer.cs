@@ -185,6 +185,23 @@ internal partial class JoseSerializer(
         return algorithm;
     }
 
+    /// <summary>
+    /// Refuses a key whose type, size or curve the algorithm that a message's header names doesn't accept, before the
+    /// key is used, so a message can't make a key serve an algorithm it wasn't made for.
+    /// </summary>
+    /// <param name="algorithm">The algorithm that the message's header names.</param>
+    /// <param name="secretKey">The caller's key.</param>
+    /// <exception cref="JoseInvalidAlgorithmException">The algorithm doesn't accept the key.</exception>
+    // See ADR-1700. The message names the algorithm alone, never the key, and the check reads only the key and the
+    // algorithm, so it reveals nothing about a JWE's encrypted key or ciphertext (RFC 7516 §11.5).
+    private static void AssertKeyCompatible(KeyedAlgorithm algorithm, SecretKey secretKey)
+    {
+        if (!algorithm.IsKeyCompatible(secretKey))
+            throw new JoseInvalidAlgorithmException(
+                $"The key is not compatible with the algorithm '{algorithm.Name}'."
+            );
+    }
+
     /// <inheritdoc />
     public JoseToken Parse(string token)
     {

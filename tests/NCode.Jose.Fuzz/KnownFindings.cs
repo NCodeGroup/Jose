@@ -20,9 +20,7 @@ internal static class KnownFindings
     /// <param name="exception">The exception the target's read threw.</param>
     /// <returns><see langword="true"/> for a known finding of the target; otherwise, <see langword="false"/>.</returns>
     public static bool Matches(string target, Exception exception) =>
-        IsLoneSurrogate(target, exception)
-        || IsKeyOfAnotherType(target, exception)
-        || IsIndexOutOfRange(target, exception);
+        IsLoneSurrogate(target, exception) || IsIndexOutOfRange(target, exception);
 
     /// <summary>
     /// Gets whether the <c>sd-jwt</c> target threw System.Text.Json's <see cref="InvalidOperationException"/> for a
@@ -41,19 +39,6 @@ internal static class KnownFindings
         && exception.TargetSite.Name
             is "ThrowInvalidOperationException_ReadIncompleteUTF16"
                 or "ThrowInvalidOperationException_ReadInvalidUTF16";
-
-    /// <summary>
-    /// Gets whether the <c>jose</c> target threw an <see cref="ArgumentException"/> for the <c>secretKey</c>
-    /// parameter, which <c>IJoseSerializer.DecodeAsync</c> throws for a message whose algorithm doesn't suit the
-    /// caller's key.
-    /// </summary>
-    /// <param name="target">The name of the target whose read threw the exception.</param>
-    /// <param name="exception">The exception the target's read threw.</param>
-    /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
-    // The follow-up "Refuse a JOSE message whose algorithm doesn't suit the caller's key with a JoseException" tracks
-    // it.
-    private static bool IsKeyOfAnotherType(string target, Exception exception) =>
-        target is JoseTarget.Name && exception is ArgumentException { ParamName: "secretKey" };
 
     /// <summary>
     /// Gets whether the <c>dpop</c> or <c>jwk</c> target threw an <see cref="IndexOutOfRangeException"/>, which

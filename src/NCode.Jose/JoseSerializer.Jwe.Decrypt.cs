@@ -22,10 +22,12 @@ partial class JoseSerializer
     /// Unwraps the content encryption key (CEK) asynchronously, so a key that a key management service holds can unwrap
     /// it, and substitutes random bytes for it when the encrypted key cannot be unwrapped to a key of the required
     /// length, so the decryption fails at the authentication tag like any tampered JWE and a recipient never reveals a
-    /// format, padding or length error of the encrypted key (RFC 7516 §11.5). A key of the wrong type, size or curve
-    /// for the algorithm is the caller's configuration error and is still reported. Any other exception, such as a
-    /// transport failure of a key management service or cancellation, propagates.
+    /// format, padding or length error of the encrypted key (RFC 7516 §11.5). A key whose type, size or curve the
+    /// algorithm doesn't accept is refused first, with a <see cref="JoseInvalidAlgorithmException"/>, by a check that
+    /// reads only the key and the algorithm. Any other exception, such as a transport failure of a key management
+    /// service or cancellation, propagates.
     /// </summary>
+    // See ADR-1700.
     private static async ValueTask UnwrapContentKeyOrSubstituteAsync(
         KeyManagementAlgorithm keyManagementAlgorithm,
         SecretKey secretKey,
@@ -35,7 +37,7 @@ partial class JoseSerializer
         CancellationToken cancellationToken
     )
     {
-        ValidateDecryptionKey(keyManagementAlgorithm, secretKey);
+        AssertKeyCompatible(keyManagementAlgorithm, secretKey);
 
         int bytesWritten;
         try
@@ -53,48 +55,6 @@ partial class JoseSerializer
         if (bytesWritten != contentKey.Length)
         {
             RandomNumberGenerator.Fill(contentKey.Span);
-        }
-    }
-
-    private static void ValidateDecryptionKey(
-        KeyManagementAlgorithm keyManagementAlgorithm,
-        SecretKey secretKey
-    )
-    {
-        // See ADR-1389: an algorithm may accept several key types, each with its own sizes.
-        var secretKeyType = secretKey.GetType();
-        if (!keyManagementAlgorithm.TryGetKeyType(secretKeyType, out var algorithmKeyType))
-        {
-            var keyTypes = keyManagementAlgorithm.KeyTypes;
-            var keyTypeNames = new List<string?>(keyTypes.Count);
-            foreach (var keyType in keyTypes)
-                keyTypeNames.Add(keyType.KeyClrType.FullName);
-
-            var expected = string.Join("', '", keyTypeNames);
-            var actualTypeName = secretKeyType.FullName;
-            throw new ArgumentException(
-                $"The secret key was expected to be a type of '{expected}', but '{actualTypeName}' was given instead.",
-                nameof(secretKey)
-            );
-        }
-
-        if (!algorithmKeyType.IsLegalSize(secretKey.KeySizeBits))
-        {
-            throw new ArgumentException(
-                "The secret key does not have a valid size for this cryptographic algorithm.",
-                nameof(secretKey)
-            );
-        }
-
-        // Two curves can share a type and a size, such as Ed25519 and X25519, so the algorithm also judges the key. The
-        // check reads only the configured key, never the token, so it reveals nothing about a ciphertext
-        // (RFC 7516 §11.5).
-        if (!keyManagementAlgorithm.IsKeyCompatible(secretKey))
-        {
-            throw new ArgumentException(
-                "The secret key's curve or parameters are not valid for this cryptographic algorithm.",
-                nameof(secretKey)
-            );
         }
     }
 

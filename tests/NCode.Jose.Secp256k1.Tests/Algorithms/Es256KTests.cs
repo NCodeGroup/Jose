@@ -222,9 +222,11 @@ public sealed class Es256KTests : IAsyncDisposable
     {
         var p256Key = Services.GenerateKey("P-256");
 
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var exception = await Assert.ThrowsAsync<JoseInvalidAlgorithmException>(async () =>
             await Services.JoseSerializer.DecodeAsync(KnownJws, p256Key, CancellationToken.None)
         );
+
+        Assert.Equal("The key is not compatible with the algorithm 'ES256K'.", exception.Message);
     }
 
     #endregion

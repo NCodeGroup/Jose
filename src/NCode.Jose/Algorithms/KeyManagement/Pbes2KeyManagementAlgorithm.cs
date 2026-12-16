@@ -22,18 +22,20 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// <param name="hashAlgorithmName">Contains a <see cref="HashAlgorithmName"/> value that specifies the type of hash
 /// function to use.</param>
 /// <param name="keySizeBits">Contains the size, in bits, of the derived key encryption key (KEK).</param>
-/// <param name="maxIterationCount">Contains the maximum number of iterations allowed for the PBKDF2 algorithm.</param>
+/// <param name="defaultIterationCount">Contains the number of PBKDF2 iterations written to a header that names no
+/// <c>p2c</c>, OWASP's count for the hash function (ADR-1692).</param>
 internal class Pbes2KeyManagementAlgorithm(
     IAesKeyWrap aesKeyWrap,
     string code,
     HashAlgorithmName hashAlgorithmName,
     int keySizeBits,
-    int maxIterationCount
+    int defaultIterationCount
 ) : CommonKeyManagementAlgorithm
 {
     internal const int SaltInputSizeBytes = 12;
+
+    // RFC 7518 §4.8.1.2 recommends at least 1000 iterations.
     internal const int MinIterationCount = 1000;
-    private const int DefaultIterationCount = 8192;
 
     private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 8, maxSize: int.MaxValue, skipSize: 8)];
@@ -53,7 +55,16 @@ internal class Pbes2KeyManagementAlgorithm(
 
     internal int KeySizeBytes { get; } = (keySizeBits + 7) >> 3;
 
-    private int MaxIterationCount { get; } = maxIterationCount;
+    /// <summary>
+    /// Gets the number of PBKDF2 iterations written to a header that names no <c>p2c</c>.
+    /// </summary>
+    internal int DefaultIterationCount { get; } = defaultIterationCount;
+
+    /// <summary>
+    /// Gets the largest <c>p2c</c> a header may name, twice <see cref="DefaultIterationCount"/>, as
+    /// draft-ietf-oauth-rfc8725bis §3.13 recommends (ADR-1692).
+    /// </summary>
+    internal int MaxIterationCount => DefaultIterationCount * 2;
 
     /// <inheritdoc />
     public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
@@ -78,9 +89,15 @@ internal class Pbes2KeyManagementAlgorithm(
             throw new JoseException("The JWT header is missing the 'alg' field.");
         }
 
-        if (!header.TryGetValue<int>(JoseClaimNames.Header.P2c, out var iterationCount))
+        // A p2c the caller names but that isn't an integer is refused, never given the default in its place.
+        int iterationCount;
+        if (!header.ContainsKey(JoseClaimNames.Header.P2c))
         {
             iterationCount = DefaultIterationCount;
+        }
+        else if (!header.TryGetValue<int>(JoseClaimNames.Header.P2c, out iterationCount))
+        {
+            throw new JoseException("The 'p2c' field in the JWT header must be an integer.");
         }
 
         if (iterationCount < MinIterationCount)

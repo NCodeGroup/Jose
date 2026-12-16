@@ -17,6 +17,10 @@ namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 
 public class Pbes2KeyManagementAlgorithmTests : BaseTests
 {
+    // A default count the tests declare, so the maximum is 4000; DefaultAlgorithmDataSourceTests pins the built-in
+    // counts.
+    private const int DefaultIterationCount = 2000;
+
     private Mock<IAesKeyWrap> MockAesKeyWrap { get; }
 
     public Pbes2KeyManagementAlgorithmTests()
@@ -27,8 +31,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     private Pbes2KeyManagementAlgorithm Create(
         IAesKeyWrap? aesKeyWrap = null,
         string? code = null,
-        int? keySizeBits = null,
-        int? maxIterationCount = null
+        int? keySizeBits = null
     )
     {
         var actualKeySizeBits = keySizeBits ?? 128;
@@ -44,7 +47,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
             code ?? "code",
             hashAlgorithmName,
             actualKeySizeBits,
-            maxIterationCount ?? 310000
+            DefaultIterationCount
         );
     }
 
@@ -174,7 +177,72 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
             algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter)
         );
 
-        Assert.Equal("The 'p2c' field in the JWT header must be at most 310000", exception.Message);
+        Assert.Equal("The 'p2c' field in the JWT header must be at most 4000", exception.Message);
+    }
+
+    [Fact]
+    public void WrapKey_GivenIterationCountThatIsNotAnInteger_ThenThrows()
+    {
+        const string password = nameof(password);
+
+        var algorithm = Create();
+
+        var secretKey = SecretKeyFactory.CreateSymmetric(default, password);
+
+        var header = new Dictionary<string, object> { ["alg"] = "anything", ["p2c"] = "2000" };
+
+        var contentKey = Array.Empty<byte>();
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
+
+        var exception = Assert.Throws<JoseException>(() =>
+            algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter)
+        );
+
+        Assert.Equal("The 'p2c' field in the JWT header must be an integer.", exception.Message);
+    }
+
+    [Fact]
+    public void WrapKey_GivenNoIterationCount_ThenWritesTheDefaultIterationCount()
+    {
+        const string password = nameof(password);
+
+        var algorithm = Create(aesKeyWrap: DefaultAesKeyWrap.Singleton);
+
+        var secretKey = SecretKeyFactory.CreateSymmetric(default, password);
+
+        var header = new Dictionary<string, object> { ["alg"] = "PBES2-HS256+A128KW" };
+
+        var contentKey = new byte[32];
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
+
+        algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter);
+
+        Assert.Equal(DefaultIterationCount, Assert.IsType<int>(Assert.Contains("p2c", header)));
+    }
+
+    [Theory]
+    [InlineData(Pbes2KeyManagementAlgorithm.MinIterationCount)]
+    [InlineData(DefaultIterationCount * 2)]
+    public void WrapKey_GivenIterationCountAtABound_ThenWritesIt(int iterationCount)
+    {
+        const string password = nameof(password);
+
+        var algorithm = Create(aesKeyWrap: DefaultAesKeyWrap.Singleton);
+
+        var secretKey = SecretKeyFactory.CreateSymmetric(default, password);
+
+        var header = new Dictionary<string, object>
+        {
+            ["alg"] = "PBES2-HS256+A128KW",
+            ["p2c"] = iterationCount,
+        };
+
+        var contentKey = new byte[32];
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
+
+        algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter);
+
+        Assert.Equal(iterationCount, Assert.IsType<int>(Assert.Contains("p2c", header)));
     }
 
     [Theory]
@@ -199,7 +267,10 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         var secretKey = SecretKeyFactory.CreateSymmetric(metadata, keyBytes);
 
         // ReSharper disable once InconsistentNaming
-        var p2c = Random.Shared.Next(Pbes2KeyManagementAlgorithm.MinIterationCount, 310000);
+        var p2c = Random.Shared.Next(
+            Pbes2KeyManagementAlgorithm.MinIterationCount,
+            algorithm.MaxIterationCount + 1
+        );
         var saltSize = alg.Length + 1 + Pbes2KeyManagementAlgorithm.SaltInputSizeBytes;
 
         var header = new Dictionary<string, object> { [nameof(alg)] = alg, [nameof(p2c)] = p2c };
@@ -325,7 +396,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
     [Theory]
     [InlineData(0, "The 'p2c' field in the JWT header must be at least 1000")]
     [InlineData(999, "The 'p2c' field in the JWT header must be at least 1000")]
-    [InlineData(310001, "The 'p2c' field in the JWT header must be at most 310000")]
+    [InlineData(4001, "The 'p2c' field in the JWT header must be at most 4000")]
     public void TryUnwrapKey_GivenIterationCountOutOfRange_ThenThrows(
         int iterationCount,
         string expected

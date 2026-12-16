@@ -83,6 +83,7 @@ try {
     $harness = Join-Path $publish 'NCode.Jose.Fuzz'
 
     $targets = @(& $harness list)
+    if ($LASTEXITCODE) { throw "The harness exited $LASTEXITCODE listing its targets." }
     if ($Target -cnotin $targets) { throw "No fuzz target '$Target': the targets are $($targets -join ', ')." }
 
     # The harness writes the seed corpus before its assemblies are instrumented: instrumented code runs only under

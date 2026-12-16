@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NCode.Jose.Interop.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Microsoft.IdentityModel writes an ECDH-ES JWE's epk, and its recipient's kid, and reads the epk back, as RFC 7518
+       §4.6.1.1 defines them only under this AppContext switch, which the test host reads from the runtimeconfig.json
+       this item writes. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption
+      Include="Switch.Microsoft.IdentityModel.UseRfcDefinitionOfEpkAndKid"
+      Value="true"
+    />
+  </ItemGroup>
+
+  <!-- Microsoft.IdentityModel is a test dependency of this project alone, so no shipping package takes it.
+       Microsoft.Bcl.Cryptography is the one Microsoft.IdentityModel.Tokens depends on, taken at the band's version
+       Directory.Packages.props pins, since the version it names has a known vulnerability. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
+    <PackageReference Include="NCode.Secrets" />
+  </ItemGroup>
+</Project>

@@ -21,6 +21,30 @@ public class JoseSerializerOptionsTests
 
     #endregion
 
+    #region MaxSignatures Property Tests
+
+    [Fact]
+    public void MaxSignatures_WhenNotSet_IsSixteen()
+    {
+        var options = new JoseSerializerOptions();
+
+        Assert.Equal(16, options.MaxSignatures);
+    }
+
+    #endregion
+
+    #region MaxRecipients Property Tests
+
+    [Fact]
+    public void MaxRecipients_WhenNotSet_IsSixteen()
+    {
+        var options = new JoseSerializerOptions();
+
+        Assert.Equal(16, options.MaxRecipients);
+    }
+
+    #endregion
+
     #region JsonSerializerOptions Property Tests
 
     [Fact]

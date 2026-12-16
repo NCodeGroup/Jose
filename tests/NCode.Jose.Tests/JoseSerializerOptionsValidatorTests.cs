@@ -19,6 +19,14 @@ public class JoseSerializerOptionsValidatorTests
         return serviceCollection;
     }
 
+    // Sets the limit that the property names, so one test covers each limit.
+    private static void SetLimit(JoseSerializerOptions options, string property, int value)
+    {
+        var propertyInfo = typeof(JoseSerializerOptions).GetProperty(property);
+        Assert.NotNull(propertyInfo);
+        propertyInfo.SetValue(options, value);
+    }
+
     #region Validate Tests
 
     [Fact]
@@ -53,6 +61,59 @@ public class JoseSerializerOptionsValidatorTests
             nameof(JoseSerializerOptions.MaxDecompressedSizeBytes),
             result.FailureMessage
         );
+    }
+
+    [Fact]
+    public void Validate_WhenMaxSignaturesAndMaxRecipientsAreOne_Succeeds()
+    {
+        var options = new JoseSerializerOptions { MaxSignatures = 1, MaxRecipients = 1 };
+
+        var result = Validator.Validate(null, options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(nameof(JoseSerializerOptions.MaxSignatures), 0)]
+    [InlineData(nameof(JoseSerializerOptions.MaxSignatures), -1)]
+    [InlineData(nameof(JoseSerializerOptions.MaxRecipients), 0)]
+    [InlineData(nameof(JoseSerializerOptions.MaxRecipients), -1)]
+    public void Validate_WhenMaxSignaturesOrMaxRecipientsIsBelowOne_FailsNamingTheOption(
+        string property,
+        int value
+    )
+    {
+        var options = new JoseSerializerOptions();
+        SetLimit(options, property, value);
+
+        var result = Validator.Validate(null, options);
+
+        Assert.True(result.Failed);
+        Assert.Contains(
+            $"{nameof(JoseSerializerOptions)}.{property} must be at least 1; it is {value}.",
+            result.FailureMessage
+        );
+    }
+
+    [Fact]
+    public void Validate_WhenEveryLimitIsBelowOne_FailsNamingEachOption()
+    {
+        var options = new JoseSerializerOptions
+        {
+            MaxDecompressedSizeBytes = 0,
+            MaxSignatures = 0,
+            MaxRecipients = 0,
+        };
+
+        var result = Validator.Validate(null, options);
+
+        Assert.True(result.Failed);
+        Assert.Contains(
+            nameof(JoseSerializerOptions.MaxDecompressedSizeBytes),
+            result.FailureMessage
+        );
+        Assert.Contains(nameof(JoseSerializerOptions.MaxSignatures), result.FailureMessage);
+        Assert.Contains(nameof(JoseSerializerOptions.MaxRecipients), result.FailureMessage);
     }
 
     [Fact]
@@ -91,6 +152,28 @@ public class JoseSerializerOptionsValidatorTests
         var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
 
         Assert.Contains(nameof(JoseSerializerOptions.MaxDecompressedSizeBytes), exception.Message);
+    }
+
+    [Theory]
+    [InlineData(nameof(JoseSerializerOptions.MaxSignatures))]
+    [InlineData(nameof(JoseSerializerOptions.MaxRecipients))]
+    public async Task Validate_WhenTheHostStartsWithASignatureOrRecipientLimitBelowOne_FailsTheHost(
+        string property
+    )
+    {
+        var serviceCollection = CreateServiceCollection();
+        serviceCollection.Configure<JoseSerializerOptions>(options =>
+            SetLimit(options, property, 0)
+        );
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
+        var startupValidator = serviceProvider.GetRequiredService<IStartupValidator>();
+
+        var exception = Assert.Throws<OptionsValidationException>(startupValidator.Validate);
+
+        Assert.Contains(
+            $"{nameof(JoseSerializerOptions)}.{property} must be at least 1",
+            exception.Message
+        );
     }
 
     [Fact]

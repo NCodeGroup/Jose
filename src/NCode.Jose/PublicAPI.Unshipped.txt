@@ -8,5 +8,9 @@ NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCod
 NCode.Jose.DefaultRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>!).AddJoseLibrary() -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!
 NCode.Jose.JoseSerializerOptions.MaxDecompressedSizeBytes.get -> int
 NCode.Jose.JoseSerializerOptions.MaxDecompressedSizeBytes.set -> void
+NCode.Jose.JoseSerializerOptions.MaxRecipients.get -> int
+NCode.Jose.JoseSerializerOptions.MaxRecipients.set -> void
+NCode.Jose.JoseSerializerOptions.MaxSignatures.get -> int
+NCode.Jose.JoseSerializerOptions.MaxSignatures.set -> void
 NCode.Jose.JoseTelemetry
 static NCode.Jose.DefaultRegistration.AddJoseLibrary(this NCode.Registration.IServiceBuilder<NCode.Secrets.SecretsLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.JoseLibrary>!

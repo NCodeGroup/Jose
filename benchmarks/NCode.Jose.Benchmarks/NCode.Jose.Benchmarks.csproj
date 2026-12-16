@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="NCode.Secrets" />
   </ItemGroup>
 
@@ -26,7 +27,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NCode.Cose\NCode.Cose.csproj" />
     <ProjectReference Include="..\..\src\NCode.Cwt\NCode.Cwt.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jose.Discovery\NCode.Jose.Discovery.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jose.EdDsa\NCode.Jose.EdDsa.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jose\NCode.Jose.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwk\NCode.Jwk.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Jwt.SdJwt\NCode.Jwt.SdJwt.csproj" />
     <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
   </ItemGroup>
 </Project>

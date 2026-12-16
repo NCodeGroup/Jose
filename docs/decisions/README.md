@@ -84,6 +84,11 @@ deviation.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
 - An issue a record's References link says what the issue is or asked for, such as `(this decision)` or a few words
   naming it, never a workflow note such as `(the plan whose follow-up this is)`.
+- Each entry of a record's References is cited in its body where it applies, such as a link in the decision that rests
+  on it, or it is dropped: a reader of the body can then tell which claim each reference supports.
+- Wrap prose at 120 columns, in this README and in each record, so a plan step that adds a paragraph or a bullet here
+  wraps it, and a bullet's later lines start two spaces in. A line runs longer only where it can't break: a line that
+  holds a link, a table row, a heading, or a code span too long for the room left on its line.
 
 ## The Template's Decisions
 

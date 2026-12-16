@@ -342,12 +342,21 @@ public sealed class JsonWebKey
     /// <param name="json">The JWK JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKey"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The key lacks a non-empty string <c>kty</c> or carries a standard private member.
+    /// The text is not valid JSON, or the key lacks a non-empty string <c>kty</c> or carries a standard private member.
     /// </exception>
     public static JsonWebKey Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        var element = JsonElement.Parse(json);
+        JsonElement element;
+        try
+        {
+            element = JsonElement.Parse(json);
+        }
+        catch (JsonException exception)
+        {
+            throw new ArgumentException("The JWK is not valid JSON.", nameof(json), exception);
+        }
+
         return new JsonWebKey(element, keyTypeDescriptor: null, nameof(json));
     }
 

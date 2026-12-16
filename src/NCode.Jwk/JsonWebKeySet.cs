@@ -86,12 +86,13 @@ public sealed class JsonWebKeySet
     /// <param name="json">The JWK Set JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The document is not a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
+    /// The text is not valid JSON, the document is not a JSON object carrying a <c>keys</c> array, or a key carries a
+    /// standard private member.
     /// </exception>
     public static JsonWebKeySet Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        var element = JsonElement.Parse(json);
+        var element = ParseDocument(json);
         var keys = ReadKeys(element, [], nameof(json));
         return new JsonWebKeySet(keys);
     }
@@ -106,8 +107,9 @@ public sealed class JsonWebKeySet
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The document is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
-    /// share one name, or a key carries a private member under the descriptor it is read with.
+    /// The text is not valid JSON, the document is not a JSON object carrying a <c>keys</c> array, a descriptor is
+    /// <c>null</c>, two descriptors share one name, or a key carries a private member under the descriptor it is read
+    /// with.
     /// </exception>
     public static JsonWebKeySet Parse(
         string json,
@@ -115,9 +117,28 @@ public sealed class JsonWebKeySet
     )
     {
         ArgumentNullException.ThrowIfNull(json);
-        var element = JsonElement.Parse(json);
+        var element = ParseDocument(json);
         var keys = ReadKeys(element, keyTypeDescriptors, nameof(json));
         return new JsonWebKeySet(keys);
+    }
+
+    /// <summary>
+    /// Parses the JSON text of a JWK Set, refusing text that is not valid JSON as the caller's argument.
+    /// </summary>
+    /// <param name="json">The JWK Set JSON text.</param>
+    /// <returns>The document as a JSON element.</returns>
+    /// <exception cref="ArgumentException">The text is not valid JSON.</exception>
+    // See ADR-1690 decision 8.
+    private static JsonElement ParseDocument(string json)
+    {
+        try
+        {
+            return JsonElement.Parse(json);
+        }
+        catch (JsonException exception)
+        {
+            throw new ArgumentException("The JWK Set is not valid JSON.", nameof(json), exception);
+        }
     }
 
     private static Dictionary<string, JsonWebKeyTypeDescriptor> IndexByName(

@@ -85,7 +85,7 @@ The same skew decides when a key has expired: a key verifies no token once its `
 
 ### Key resolution
 
-`JsonWebTokenHandler` takes the key whose ID is the `kid` or the `x5t` the token names, compared ignoring case, from the authority's signing keys, then from `IssuerSigningKey` and `IssuerSigningKeys`. When none matches, `TryAllIssuerSigningKeys`, on by default, tries every one.
+`JsonWebTokenHandler` takes the key from the authority's signing keys, then from `IssuerSigningKey` and `IssuerSigningKeys`. An `X509SecurityKey` matches when its `KeyId` is the `kid`, or its thumbprint is the `x5t`, that the token names, ignoring case; any other key matches when its `KeyId` is the `kid` or the `x5t`, character for character. When none matches, `TryAllIssuerSigningKeys`, on by default, tries every one.
 
 `UseValidationKeys` tries every key it holds that hasn't expired, whose `Use`, when it names one, is for signatures, and whose `Algorithm`, when it names one, is the token's. A provider metadata source keeps the keys of the set at its issuer's `jwks_uri` whose `kid` is the token's, compared character for character, or every key when the token names none. When a token names a `kid` the cached set lacks, the set is fetched again, at most once every 30 seconds.
 

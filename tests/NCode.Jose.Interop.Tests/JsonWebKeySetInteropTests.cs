@@ -103,15 +103,17 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
         AsymmetricAlgorithm ecdsa
     )
     {
+        using var rsaPublicKey = InteropKeys.CreatePublic(rsa);
+        using var ecdsaPublicKey = InteropKeys.CreatePublic(ecdsa);
         var set = new IdentityModelJsonWebKeySet();
         set.Keys.Add(
             IdentityModelJsonWebKeyConverter.ConvertFromSecurityKey(
-                InteropKeys.ToPublicSecurityKey(rsa, "rsa-1")
+                InteropKeys.ToSecurityKey(rsaPublicKey, "rsa-1")
             )
         );
         set.Keys.Add(
             IdentityModelJsonWebKeyConverter.ConvertFromSecurityKey(
-                InteropKeys.ToPublicSecurityKey(ecdsa, "ec-1")
+                InteropKeys.ToSecurityKey(ecdsaPublicKey, "ec-1")
             )
         );
         return set;

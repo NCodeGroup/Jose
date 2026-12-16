@@ -79,7 +79,8 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
             null,
             CancellationToken.None
         );
-        var validationKey = InteropKeys.ToPublicSecurityKey(pair, "sig-1");
+        using var publicKey = InteropKeys.CreatePublic(pair);
+        var validationKey = InteropKeys.ToSecurityKey(publicKey, "sig-1");
         var parameters = InteropTokens.CreateTokenValidationParameters(validationKey);
         parameters.ValidAlgorithms = [algorithm];
 

@@ -56,26 +56,38 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Creates the ephemeral key pair with which <see cref="JsonWebTokenHandler"/> encrypts to a recipient under
+    /// ECDH-ES: a new key pair on the recipient's curve, or <c>null</c> for an RSA recipient, which takes none.
+    /// </summary>
+    /// <param name="recipient">The recipient's key pair.</param>
+    /// <returns>The new key pair, which the caller disposes, or <c>null</c>.</returns>
+    private static ECDsa? CreateEphemeralKey(AsymmetricAlgorithm recipient) =>
+        recipient is ECDsa ecdsa ? ECDsa.Create(ecdsa.ExportParameters(false).Curve) : null;
+
+    /// <summary>
     /// Creates the encrypting credentials with which <see cref="JsonWebTokenHandler"/> encrypts to a recipient.
     /// Under the <c>Switch.Microsoft.IdentityModel.UseRfcDefinitionOfEpkAndKid</c> switch that the project file sets,
     /// the handler writes the <c>kid</c> of <see cref="EncryptingCredentials.KeyExchangePublicKey"/>, the recipient's
     /// key, and for ECDH-ES the public key of <see cref="EncryptingCredentials.Key"/> as the <c>epk</c>, so that key is
-    /// a new key pair on the recipient's curve, and for RSA the recipient's key itself.
+    /// the ephemeral key pair, and for RSA the recipient's key itself. The credentials never dispose either key pair,
+    /// which the caller keeps and disposes.
     /// </summary>
-    /// <param name="recipient">The recipient's key pair.</param>
+    /// <param name="recipient">The recipient's public key, from <see cref="InteropKeys.CreatePublic"/>.</param>
+    /// <param name="ephemeralKey">
+    /// The ephemeral key pair from <see cref="CreateEphemeralKey"/>, or <c>null</c> for an RSA recipient.
+    /// </param>
     /// <param name="keyManagement">The JWE <c>alg</c>.</param>
     /// <param name="contentEncryption">The JWE <c>enc</c>.</param>
     /// <returns>The encrypting credentials.</returns>
     private static EncryptingCredentials CreateEncryptingCredentials(
         AsymmetricAlgorithm recipient,
+        ECDsa? ephemeralKey,
         string keyManagement,
         string contentEncryption
     )
     {
-        var recipientKey = InteropKeys.ToPublicSecurityKey(recipient, "enc-1");
-        SecurityKey key = recipient is ECDsa ecdsa
-            ? new ECDsaSecurityKey(ECDsa.Create(ecdsa.ExportParameters(false).Curve))
-            : recipientKey;
+        var recipientKey = InteropKeys.ToSecurityKey(recipient, "enc-1");
+        SecurityKey key = ephemeralKey is null ? recipientKey : new ECDsaSecurityKey(ephemeralKey);
         return new EncryptingCredentials(key, keyManagement, contentEncryption)
         {
             KeyExchangePublicKey = recipientKey,
@@ -98,7 +110,14 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
         using var recipient = InteropKeys.Create(kind);
         var signingKey = InteropKeys.ToSecurityKey(signer, "sig-1");
         var signing = new SigningCredentials(signingKey, "RS256");
-        var encrypting = CreateEncryptingCredentials(recipient, keyManagement, contentEncryption);
+        using var recipientPublicKey = InteropKeys.CreatePublic(recipient);
+        using var ephemeralKey = CreateEphemeralKey(recipient);
+        var encrypting = CreateEncryptingCredentials(
+            recipientPublicKey,
+            ephemeralKey,
+            keyManagement,
+            contentEncryption
+        );
         var token = InteropTokens.CreateToken(signing, encrypting);
         var validationKey = InteropKeys.ToPublicSecretKey(KeyFactory, signer, "sig-1");
         var parameters = InteropTokens.CreateValidationParameters("RS256", validationKey);
@@ -151,7 +170,8 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
         );
         var header = new JsonWebToken(token);
         Assert.Equal((keyManagement, contentEncryption), (header.Alg, header.Enc));
-        var signatureKey = InteropKeys.ToPublicSecurityKey(signer, "sig-1");
+        using var signerPublicKey = InteropKeys.CreatePublic(signer);
+        var signatureKey = InteropKeys.ToSecurityKey(signerPublicKey, "sig-1");
         var parameters = InteropTokens.CreateTokenValidationParameters(signatureKey);
         parameters.TokenDecryptionKey = InteropKeys.ToSecurityKey(recipient, "enc-1");
 

@@ -67,33 +67,30 @@ internal static class InteropKeys
         };
 
     /// <summary>
-    /// Creates the Microsoft.IdentityModel key that holds the pair's private key.
+    /// Creates a new key pair that holds the public key of a pair alone.
+    /// </summary>
+    /// <param name="pair">The key pair.</param>
+    /// <returns>The new public key, which the caller disposes.</returns>
+    public static AsymmetricAlgorithm CreatePublic(AsymmetricAlgorithm pair) =>
+        pair switch
+        {
+            RSA rsa => RSA.Create(rsa.ExportParameters(false)),
+            ECDsa ecdsa => ECDsa.Create(ecdsa.ExportParameters(false)),
+            _ => throw new ArgumentOutOfRangeException(nameof(pair), pair, null),
+        };
+
+    /// <summary>
+    /// Creates the Microsoft.IdentityModel key that wraps a pair, which holds its private key unless it comes from
+    /// <see cref="CreatePublic"/>. The key never disposes the pair, which the caller keeps and disposes.
     /// </summary>
     /// <param name="pair">The key pair.</param>
     /// <param name="keyId">The key's <c>kid</c>.</param>
-    /// <returns>The private key.</returns>
+    /// <returns>The key.</returns>
     public static SecurityKey ToSecurityKey(AsymmetricAlgorithm pair, string keyId) =>
         pair switch
         {
             RSA rsa => new RsaSecurityKey(rsa) { KeyId = keyId },
             ECDsa ecdsa => new ECDsaSecurityKey(ecdsa) { KeyId = keyId },
-            _ => throw new ArgumentOutOfRangeException(nameof(pair), pair, null),
-        };
-
-    /// <summary>
-    /// Creates the Microsoft.IdentityModel key that holds the pair's public key alone.
-    /// </summary>
-    /// <param name="pair">The key pair.</param>
-    /// <param name="keyId">The key's <c>kid</c>.</param>
-    /// <returns>The public key.</returns>
-    public static SecurityKey ToPublicSecurityKey(AsymmetricAlgorithm pair, string keyId) =>
-        pair switch
-        {
-            RSA rsa => new RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = keyId },
-            ECDsa ecdsa => new ECDsaSecurityKey(ECDsa.Create(ecdsa.ExportParameters(false)))
-            {
-                KeyId = keyId,
-            },
             _ => throw new ArgumentOutOfRangeException(nameof(pair), pair, null),
         };
 }

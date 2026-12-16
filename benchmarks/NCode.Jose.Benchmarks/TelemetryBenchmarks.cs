@@ -150,7 +150,7 @@ public class TelemetryBenchmarks
     /// <summary>
     /// Gets the options that the <c>COSE_Mac0</c> authentication uses.
     /// </summary>
-    private CoseEncodingParameters EncodingOptions { get; } = new();
+    private CoseEncodingParameters EncodingParameters { get; } = new();
 
     /// <summary>
     /// Gets or sets the <c>COSE_Mac0</c> message that <see cref="VerifyCoseMac0"/> verifies.
@@ -213,7 +213,7 @@ public class TelemetryBenchmarks
                 result.Exception
             );
 
-        Mac0 = CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingOptions);
+        Mac0 = CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingParameters);
         var expiresAt = DateTimeOffset.UtcNow.AddHours(1);
         var issuance = new CwtIssuanceParameters
         {
@@ -261,7 +261,7 @@ public class TelemetryBenchmarks
     /// <returns>The encoded message.</returns>
     [Benchmark]
     public byte[] EncodeCoseMac0() =>
-        CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingOptions);
+        CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingParameters);
 
     /// <summary>
     /// Verifies the HMAC 256/256 <c>COSE_Mac0</c> message.

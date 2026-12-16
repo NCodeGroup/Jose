@@ -290,14 +290,14 @@ public class JoseSerializerTests : BaseTests
             compressionAlgorithm
         );
 
-        var encryptingOptions = new JoseEncryptionParameters(encryptingCredentials)
+        var encryptionParameters = new JoseEncryptionParameters(encryptingCredentials)
         {
             JsonOptions = JsonSerializerOptions,
             ProtectedHeaders = originalExtraHeaders,
         };
 
         var token = await JoseSerializer
-            .CreateEncoder(encryptingOptions)
+            .CreateEncoder(encryptionParameters)
             .EncodeAsync(originalPayload, CancellationToken.None);
 
         var originalJson = JsonSerializer.Serialize(

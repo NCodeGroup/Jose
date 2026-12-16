@@ -57,7 +57,7 @@ internal sealed class JwtMetrics
     public const string Canceled = "canceled";
 
     /// <summary>
-    /// The value of an attribute for an algorithm or an exception type that has no code to record.
+    /// The value of an attribute for an algorithm or an exception type that has no name or code to record.
     /// </summary>
     public const string Other = "_OTHER";
 
@@ -122,10 +122,11 @@ internal sealed class JwtMetrics
     /// algorithm, or <see cref="Other"/> when no such algorithm is registered.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
-    /// <param name="code">The algorithm name, or <see langword="null"/> when there is none.</param>
+    /// <param name="algorithmName">The algorithm name, or <see langword="null"/> when there is none.</param>
     /// <returns>The attribute value.</returns>
-    public static string GetAlgorithmTag(IAlgorithmCollection algorithms, string? code) =>
-        code is not null && algorithms.TryGetKeyedAlgorithm(code, out var algorithm, out _)
+    public static string GetAlgorithmTag(IAlgorithmCollection algorithms, string? algorithmName) =>
+        algorithmName is not null
+        && algorithms.TryGetKeyedAlgorithm(algorithmName, out var algorithm, out _)
             ? algorithm.Name
             : Other;
 
@@ -157,13 +158,13 @@ internal sealed class JwtMetrics
             return Other;
         }
 
-        var code =
+        var algorithmName =
             header.ValueKind == JsonValueKind.Object
             && header.TryGetProperty(JoseClaimNames.Header.Alg, out var value)
             && value.ValueKind == JsonValueKind.String
                 ? value.GetString()
                 : null;
-        return GetAlgorithmTag(algorithms, code);
+        return GetAlgorithmTag(algorithms, algorithmName);
     }
 
     /// <summary>

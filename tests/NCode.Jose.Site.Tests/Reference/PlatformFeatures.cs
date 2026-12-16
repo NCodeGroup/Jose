@@ -54,8 +54,8 @@ internal static class PlatformFeatures
                 .OrderBy(x => x.Kind)
                 .ThenBy(x => x.Name, StringComparer.Ordinal)
                 .Select(x => $"`{x.Identifier}`");
-            var joseCodes = string.Join(", ", jose.Select(x => $"`{x.Name}`"));
-            var algorithms = $"{joseCodes}<br />COSE {string.Join(", ", cose)}";
+            var joseNames = string.Join(", ", jose.Select(x => $"`{x.Name}`"));
+            var algorithms = $"{joseNames}<br />COSE {string.Join(", ", cose)}";
             return new[] { feature.Name, algorithms, feature.AvailableOn };
         });
         return MarkdownTable.Write(["Feature", "Algorithms", "Available on"], rows);

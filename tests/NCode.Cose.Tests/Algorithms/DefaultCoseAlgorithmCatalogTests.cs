@@ -221,7 +221,7 @@ public class DefaultCoseAlgorithmCatalogTests
     [InlineData(CoseAlgorithmKind.Mac, AlgorithmNames.DigitalSignature.HmacSha256, 33)]
     public void Constructor_UnusableTagSize_Throws(
         CoseAlgorithmKind kind,
-        string joseCode,
+        string joseAlgorithmName,
         int tagSize
     )
     {
@@ -230,7 +230,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = kind,
-            JoseAlgorithmName = joseCode,
+            JoseAlgorithmName = joseAlgorithmName,
             TagSizeBytes = tagSize,
         };
 

@@ -98,10 +98,10 @@ internal sealed class DefaultJwtIssuer(
     /// <returns>The registered algorithm's name, or <see cref="JwtMetrics.Other"/>.</returns>
     private string GetAlgorithmTag(JwtIssuanceParameters? parameters)
     {
-        var code = parameters?.EncryptionCredentials?.KeyManagementAlgorithm.Name
+        var algorithmName = parameters?.EncryptionCredentials?.KeyManagementAlgorithm.Name
             ?? parameters?.SigningCredentials?.SignatureAlgorithm.Name;
         var algorithms = AlgorithmCollectionProvider.Collection;
-        return JwtMetrics.GetAlgorithmTag(algorithms, code);
+        return JwtMetrics.GetAlgorithmTag(algorithms, algorithmName);
     }
 
     /// <summary>
@@ -164,7 +164,7 @@ internal sealed class DefaultJwtIssuer(
                 AddKeyIdHeader = parameters.AddKeyIdHeader,
             };
 
-            var encryptingOptions = new JoseEncryptionParameters(
+            var encryptionParameters = new JoseEncryptionParameters(
                 encryptionCredentials.AuthenticatedEncryptionAlgorithm
             )
             {
@@ -175,14 +175,14 @@ internal sealed class DefaultJwtIssuer(
             };
 
             encodedToken = await JoseSerializer
-                .CreateEncoder(encryptingOptions)
+                .CreateEncoder(encryptionParameters)
                 .EncodeAsync(valueToEncode, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (encodedToken == null)
             throw new ArgumentException(
-                "Both SigningOptions and EncryptingOptions cannot be null.",
+                "Both SigningCredentials and EncryptionCredentials cannot be null.",
                 nameof(parameters)
             );
 

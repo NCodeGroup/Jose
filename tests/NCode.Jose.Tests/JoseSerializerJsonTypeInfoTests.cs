@@ -41,7 +41,7 @@ public sealed class JoseSerializerJsonTypeInfoTests
     /// <param name="provider">The services that hold the key factory and the algorithms.</param>
     /// <param name="jsonOptions">The payload's JSON options, or <see langword="null"/> for the serializer's own.</param>
     /// <returns>The key and the signing parameters.</returns>
-    private static (SecretKey Key, JoseSigningParameters SigningOptions) CreateSigning(
+    private static (SecretKey Key, JoseSigningParameters SigningParameters) CreateSigning(
         ServiceProvider provider,
         JsonSerializerOptions? jsonOptions
     )

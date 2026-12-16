@@ -55,7 +55,7 @@ internal sealed class JoseMetrics
     public const string Canceled = "canceled";
 
     /// <summary>
-    /// The value of an attribute for an algorithm or an exception type that has no code to record.
+    /// The value of an attribute for an algorithm or an exception type that has no name or code to record.
     /// </summary>
     public const string Other = "_OTHER";
 

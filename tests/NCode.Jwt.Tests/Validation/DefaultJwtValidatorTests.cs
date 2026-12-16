@@ -150,7 +150,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     private JoseEncryptionCredentials CreateEncryptionCredentials(
         string keyManagementCode = AlgorithmNames.KeyManagement.RsaOaep256,
         string contentEncryptionCode = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
-        string? compressionCode = null
+        string? compressionName = null
     )
     {
         if (!Algorithms.TryGetKeyManagementAlgorithm(keyManagementCode, out var keyManagement))
@@ -166,10 +166,10 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         CompressionAlgorithm? compression = null;
         if (
-            compressionCode is not null
-            && !Algorithms.TryGetCompressionAlgorithm(compressionCode, out compression)
+            compressionName is not null
+            && !Algorithms.TryGetCompressionAlgorithm(compressionName, out compression)
         )
-            throw new InvalidOperationException(compressionCode);
+            throw new InvalidOperationException(compressionName);
 
         return new JoseEncryptionCredentials(
             EncryptionKey,
@@ -1010,7 +1010,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     {
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
-            CreateEncryptionCredentials(compressionCode: compression),
+            CreateEncryptionCredentials(compressionName: compression),
             CancellationToken.None
         );
 

@@ -24,9 +24,10 @@ partial class JoseSerializer
     /// length, so the decryption fails at the authentication tag like any tampered JWE and a recipient never reveals a
     /// format, padding or length error of the encrypted key (RFC 7516 §11.5). A key whose type, size or curve the
     /// algorithm doesn't accept is refused first, with a <see cref="JoseInvalidAlgorithmException"/>, by a check that
-    /// reads only the key and the algorithm (ADR-1700). Any other exception, such as a transport failure of a key
-    /// management service or cancellation, propagates.
+    /// reads only the key and the algorithm. Any other exception, such as a transport failure of a key management
+    /// service or cancellation, propagates.
     /// </summary>
+    // See ADR-1700.
     private static async ValueTask UnwrapContentKeyOrSubstituteAsync(
         KeyManagementAlgorithm keyManagementAlgorithm,
         SecretKey secretKey,

@@ -664,11 +664,23 @@ internal partial class DefaultCoseSerializer
                 parameters.ClockSkew
             );
             if (candidates.Count == 0)
-                return Failed(target, index, headers, CoseFailureCodes.KeyNotFound);
+                return Failed(
+                    target,
+                    index,
+                    headers,
+                    CoseFailureCodes.KeyNotFound,
+                    "No key can verify the countersignature."
+                );
 
             var key = FindVerifyingKey(binding, candidates, structure, countersignature.Third.Span);
             if (key is null)
-                return Failed(target, index, headers, CoseFailureCodes.InvalidSignature);
+                return Failed(
+                    target,
+                    index,
+                    headers,
+                    CoseFailureCodes.InvalidSignature,
+                    "The countersignature does not verify."
+                );
 
             return new CoseCountersignatureResult
             {
@@ -682,7 +694,7 @@ internal partial class DefaultCoseSerializer
         }
         catch (CoseException exception)
         {
-            return Failed(target, index, headers, exception.FailureCode);
+            return Failed(target, index, headers, exception.FailureCode, exception.Message);
         }
     }
 
@@ -702,7 +714,13 @@ internal partial class DefaultCoseSerializer
     {
         var target = countered.Target;
         if (verification.AbbreviatedBinding is not { } binding)
-            return Failed(target, 0, null, CoseFailureCodes.AlgorithmNotPermitted);
+            return Failed(
+                target,
+                0,
+                null,
+                CoseFailureCodes.AlgorithmNotPermitted,
+                "The algorithm of the abbreviated countersignature is not permitted."
+            );
 
         var parameters = verification.Parameters;
         try
@@ -725,11 +743,23 @@ internal partial class DefaultCoseSerializer
                 parameters.ClockSkew
             );
             if (candidates.Count == 0)
-                return Failed(target, 0, null, CoseFailureCodes.KeyNotFound);
+                return Failed(
+                    target,
+                    0,
+                    null,
+                    CoseFailureCodes.KeyNotFound,
+                    "No key can verify the countersignature."
+                );
 
             var key = FindVerifyingKey(binding, candidates, structure, signature.Span);
             if (key is null)
-                return Failed(target, 0, null, CoseFailureCodes.InvalidSignature);
+                return Failed(
+                    target,
+                    0,
+                    null,
+                    CoseFailureCodes.InvalidSignature,
+                    "The countersignature does not verify."
+                );
 
             return new CoseCountersignatureResult
             {
@@ -742,7 +772,7 @@ internal partial class DefaultCoseSerializer
         }
         catch (CoseException exception)
         {
-            return Failed(target, 0, null, exception.FailureCode);
+            return Failed(target, 0, null, exception.FailureCode, exception.Message);
         }
     }
 
@@ -753,12 +783,14 @@ internal partial class DefaultCoseSerializer
     /// <param name="index">The position of the countersignature in its layer.</param>
     /// <param name="headers">The buckets of a full countersignature, or <c>null</c> when it is abbreviated.</param>
     /// <param name="failureCode">The <see cref="CoseFailureCodes"/> code that says why it failed.</param>
+    /// <param name="failureReason">The message that says why it failed.</param>
     /// <returns>The failed result.</returns>
     private static CoseCountersignatureResult Failed(
         CoseCountersignatureTarget target,
         int index,
         CoseLayerHeaders? headers,
-        string failureCode
+        string failureCode,
+        string failureReason
     ) =>
         new()
         {
@@ -767,5 +799,6 @@ internal partial class DefaultCoseSerializer
             IsAbbreviated = headers is null,
             Headers = headers,
             FailureCode = failureCode,
+            FailureReason = failureReason,
         };
 }

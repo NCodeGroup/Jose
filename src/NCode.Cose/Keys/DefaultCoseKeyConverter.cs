@@ -119,7 +119,7 @@ internal class DefaultCoseKeyConverter(
     }
 
     /// <inheritdoc />
-    public byte[] WritePublicKeySet(IEnumerable<SecretKey> secretKeys)
+    public byte[] WritePublicKeySet(IReadOnlyCollection<SecretKey> secretKeys)
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 

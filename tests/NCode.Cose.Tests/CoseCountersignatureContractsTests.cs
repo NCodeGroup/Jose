@@ -56,6 +56,7 @@ public class CoseCountersignatureContractsTests
         };
 
         Assert.True(result.IsVerified);
+        Assert.Null(result.FailureReason);
     }
 
     [Fact]

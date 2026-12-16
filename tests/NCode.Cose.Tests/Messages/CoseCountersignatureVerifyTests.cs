@@ -73,6 +73,7 @@ public class CoseCountersignatureVerifyTests
         Assert.False(result.IsVerified);
         Assert.Equal(CoseCountersignatureTarget.Message, result.Target);
         Assert.Equal(failureCode, result.FailureCode);
+        Assert.False(string.IsNullOrEmpty(result.FailureReason));
         Assert.Null(result.Key);
     }
 
@@ -391,6 +392,10 @@ public class CoseCountersignatureVerifyTests
         var result = Assert.Single(results);
         Assert.True(result.IsAbbreviated);
         Assert.Equal(CoseFailureCodes.AlgorithmNotPermitted, result.FailureCode);
+        Assert.Equal(
+            "The algorithm of the abbreviated countersignature is not permitted.",
+            result.FailureReason
+        );
     }
 
     [Fact]

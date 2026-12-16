@@ -50,5 +50,5 @@ public interface ICoseKeyConverter
     /// <returns>The encoded array of COSE_Key maps.</returns>
     /// <exception cref="ArgumentException">A key has no public form or is of a key type that is not
     /// registered.</exception>
-    byte[] WritePublicKeySet(IEnumerable<SecretKey> secretKeys);
+    byte[] WritePublicKeySet(IReadOnlyCollection<SecretKey> secretKeys);
 }

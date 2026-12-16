@@ -72,6 +72,8 @@ NCode.Cose.CoseCountersignatureResult.Algorithm.init -> void
 NCode.Cose.CoseCountersignatureResult.CoseCountersignatureResult() -> void
 NCode.Cose.CoseCountersignatureResult.FailureCode.get -> string?
 NCode.Cose.CoseCountersignatureResult.FailureCode.init -> void
+NCode.Cose.CoseCountersignatureResult.FailureReason.get -> string?
+NCode.Cose.CoseCountersignatureResult.FailureReason.init -> void
 NCode.Cose.CoseCountersignatureResult.Headers.get -> NCode.Cose.CoseLayerHeaders?
 NCode.Cose.CoseCountersignatureResult.Headers.init -> void
 NCode.Cose.CoseCountersignatureResult.Index.get -> int
@@ -150,7 +152,7 @@ NCode.Cose.Keys.CoseKeyTypeDescriptor.Identifier.init -> void
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Secrets.Keys.SecretKey!
 NCode.Cose.Keys.ICoseKeyConverter.ReadPublicKeySet(System.ReadOnlyMemory<byte> encodedKeySet) -> System.Collections.Generic.IReadOnlyList<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.Keys.ICoseKeyConverter.WritePublicKey(NCode.Secrets.Keys.SecretKey! secretKey) -> byte[]!
-NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IEnumerable<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
+NCode.Cose.Keys.ICoseKeyConverter.WritePublicKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys) -> byte[]!
 override NCode.Cose.CoseCountersignatureTarget.Equals(object? obj) -> bool
 override NCode.Cose.CoseCountersignatureTarget.GetHashCode() -> int
 override NCode.Cose.CoseCountersignatureTarget.ToString() -> string!

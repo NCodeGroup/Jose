@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Jose.Algorithms;
@@ -341,6 +342,20 @@ public class CoseEncrypt0Tests
             FailureCode(() => host.Serializer.Decrypt(message, Parameters(key), ref plaintext))
         );
         Assert.Equal(0, buffer.WrittenCount);
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoANullWriter_Throws()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        IBufferWriter<byte> plaintext = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            host.Serializer.Decrypt(Hex(CoseVectors.V11Encrypt0), Parameters(key), ref plaintext)
+        );
+
+        Assert.Equal("plaintext", exception.ParamName);
     }
 
     [Fact]

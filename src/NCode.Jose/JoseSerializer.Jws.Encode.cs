@@ -224,9 +224,10 @@ partial class JoseSerializer
 
         if (signingOptions.DetachPayload)
         {
+            // A JWS payload may be a Nested JWT's plaintext, so it is rented as sensitive (ADR-1693).
             owner = BufferFactory.Rent<char>(
                 payloadCharCount,
-                isSensitive: false,
+                isSensitive: true,
                 out workingPayload
             );
         }
@@ -281,10 +282,11 @@ partial class JoseSerializer
         var headerByteCount = SecureEncoding.ASCII.GetByteCount(encodedHeader);
         var payloadByteCount = SecureEncoding.UTF8.GetByteCount(encodedPayload);
 
+        // The signing input holds the payload, which may be a Nested JWT's plaintext, so it is sensitive (ADR-1693).
         var inputByteCount = headerByteCount + 1 + payloadByteCount;
         var lease = BufferFactory.Rent(
             inputByteCount,
-            isSensitive: false,
+            isSensitive: true,
             out Memory<byte> inputData
         );
 

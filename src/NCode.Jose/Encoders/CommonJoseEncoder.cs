@@ -135,9 +135,11 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         out ReadOnlyMemory<byte> bytes
     )
     {
+        // The payload is a JWE's plaintext, or a JWS payload that may be a Nested JWT's plaintext, so it is rented as
+        // sensitive (ADR-1693).
         var lease = SecureEncoding.UTF8.RentBytes(
             payload,
-            isSensitive: false,
+            isSensitive: true,
             out Memory<byte> memory
         );
 

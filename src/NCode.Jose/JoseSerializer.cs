@@ -408,9 +408,10 @@ internal partial class JoseSerializer(
     /// <inheritdoc />
     public void VerifyJws(JoseToken token, SecretKey secretKey, ReadOnlySpan<char> detachedPayload)
     {
+        // A JWS payload may be a Nested JWT's plaintext, so it is rented as sensitive (ADR-1693).
         using var lease = SecureEncoding.UTF8.RentBytes(
             detachedPayload,
-            isSensitive: false,
+            isSensitive: true,
             out Span<byte> bytes
         );
         VerifyJws(token, secretKey, bytes);

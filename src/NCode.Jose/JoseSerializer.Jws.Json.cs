@@ -70,7 +70,8 @@ partial class JoseSerializer
             signed.Add(signedSignature);
         }
 
-        using var jsonBuffer = BufferFactory.CreatePooledBufferWriter(isSensitive: false, 1024);
+        // The token holds the payload, which may be a Nested JWT's plaintext, so it is sensitive (ADR-1693).
+        using var jsonBuffer = BufferFactory.CreatePooledBufferWriter(isSensitive: true, 1024);
 
         using (var writer = new Utf8JsonWriter(jsonBuffer))
         {

@@ -218,9 +218,10 @@ internal sealed class DefaultRemoteKeyProver(
         CancellationToken cancellationToken
     )
     {
+        // The challenge is the plaintext of a JWE, so it is rented as sensitive, as is its decryption (ADR-1693).
         using var challengeLease = BufferFactory.RentRandom(
             ChallengeSizeBytes,
-            isSensitive: false,
+            isSensitive: true,
             out Memory<byte> challenge
         );
 
@@ -250,7 +251,7 @@ internal sealed class DefaultRemoteKeyProver(
                 .EncodeAsync((ReadOnlyMemory<byte>)challenge, cancellationToken)
                 .ConfigureAwait(false);
 
-            using var payload = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+            using var payload = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
             var parsedToken = JoseSerializer.Parse(token);
             await JoseSerializer
                 .DecodeAsync(parsedToken, key, payload, cancellationToken)

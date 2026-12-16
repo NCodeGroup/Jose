@@ -104,8 +104,9 @@ partial class JoseSerializer
     {
         var headerByteCount = SecureEncoding.UTF8.GetByteCount(encodedHeader);
         var payloadByteCount = SecureEncoding.UTF8.GetByteCount(encodedPayload);
+        // The signing input holds the payload, which may be a Nested JWT's plaintext, so it is sensitive (ADR-1693).
         var totalByteCount = headerByteCount + 1 + payloadByteCount;
-        var lease = BufferFactory.Rent(totalByteCount, isSensitive: false, out Span<byte> span);
+        var lease = BufferFactory.Rent(totalByteCount, isSensitive: true, out Span<byte> span);
         try
         {
             var bytesRead = SecureEncoding.UTF8.GetBytes(encodedHeader, span);

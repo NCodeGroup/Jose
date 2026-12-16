@@ -316,9 +316,6 @@ internal sealed class DefaultJwtIssuer(
 
     private void ProcessTokenLifetime(Dictionary<string, object> payload)
     {
-        if (!Options.EnsureTokenLifetime)
-            return;
-
         DateTimeOffset issuedAt;
         if (
             payload.TryGetValue<long>(JoseClaimNames.Payload.Iat, out var iat)

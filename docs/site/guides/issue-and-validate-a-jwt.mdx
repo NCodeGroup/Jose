@@ -12,6 +12,8 @@ A JSON Web Token (JWT, RFC 7519) is a set of claims in a signed JWS, or in a JWE
 ```cs snippet=SiteJwtServices
 ```
 
+A token that sets no `exp` expires `JwtIssuerOptions.DefaultTokenLifetime` after its `iat`, 60 minutes by default. `AddJwtLibrary(options => options.DefaultTokenLifetime = TimeSpan.FromMinutes(5))` sets another, and the host refuses to start with one that isn't positive.
+
 ## Issue a token
 
 `JwtIssuanceParameters` holds the signing credentials, the registered claims and your own claims. `SubjectClaims` become payload claims by their names, and `TokenType` defaults to `JWT`:

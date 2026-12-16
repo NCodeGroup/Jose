@@ -127,6 +127,10 @@ NCode.Jwt.Issuance.JwtIssuanceParameters.SubjectClaims.get -> System.Collections
 NCode.Jwt.Issuance.JwtIssuanceParameters.SubjectClaims.init -> void
 NCode.Jwt.Issuance.JwtIssuanceParameters.TokenType.get -> string!
 NCode.Jwt.Issuance.JwtIssuanceParameters.TokenType.init -> void
+NCode.Jwt.Issuance.JwtIssuerOptions
+NCode.Jwt.Issuance.JwtIssuerOptions.DefaultTokenLifetime.get -> System.TimeSpan
+NCode.Jwt.Issuance.JwtIssuerOptions.DefaultTokenLifetime.set -> void
+NCode.Jwt.Issuance.JwtIssuerOptions.JwtIssuerOptions() -> void
 NCode.Jwt.Profiles.AccessTokenBuilder
 NCode.Jwt.Profiles.AccessTokenBuilder.AccessTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, Microsoft.Extensions.Primitives.StringValues audience, string! subject, string! clientId, string! tokenId, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Audience.get -> Microsoft.Extensions.Primitives.StringValues

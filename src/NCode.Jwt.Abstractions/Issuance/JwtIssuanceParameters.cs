@@ -25,9 +25,10 @@ public class JwtIssuanceParameters
 
     /// <summary>
     /// Gets a value indicating whether the issuer supplies the lifetime claims the JWT does not set — <c>iat</c>,
-    /// <c>nbf</c>, and <c>exp</c> — when the issuer is configured to. Set it to <c>false</c> for a JWT that is not a
-    /// token with a lifetime, such as a JWT token introspection response (RFC 9701), which carries <c>iat</c> but no
-    /// <c>exp</c> so it cannot pass for an access token. The default value is <c>true</c>.
+    /// <c>nbf</c>, and an <c>exp</c> <see cref="JwtIssuerOptions.DefaultTokenLifetime"/> after <c>iat</c>. Set it to
+    /// <c>false</c> for a JWT that is not a token with a lifetime, such as a JWT token introspection response
+    /// (RFC 9701), which carries <c>iat</c> but no <c>exp</c> so it cannot pass for an access token. The default value
+    /// is <c>true</c>.
     /// </summary>
     public bool EnsureTokenLifetime { get; init; } = true;
 

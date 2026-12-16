@@ -1416,6 +1416,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-issuance-jwtissueroptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "JwtIssuerOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Issuance;",
+        "public sealed class JwtIssuerOptions"
+      ],
+      "summary": "Contains the options of the JWT issuer that a host configures, through `AddJwtLibrary` or `Configure<JwtIssuerOptions>`, checked when the host starts.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-jwtlibrary",
       "group": "ncode-jwt-abstractions",
       "type": "JwtLibrary",
@@ -2296,19 +2309,6 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Provides extension methods for `IServiceBuilder` to register the services needed for issuing and validating JSON Web Tokens (JWT).",
-      "page": "/guides/issue-and-validate-a-jwt/",
-      "package": "NCode.Jwt"
-    },
-    {
-      "id": "ncode-jwt-issuance-jwtissueroptions",
-      "group": "ncode-jwt",
-      "type": "JwtIssuerOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jwt.Issuance;",
-        "public sealed class JwtIssuerOptions"
-      ],
-      "summary": "Contains configurable options for `DefaultJwtIssuer`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt"
     },

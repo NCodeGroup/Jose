@@ -27,16 +27,34 @@ public static class DefaultRegistration
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
-        /// Registers the JSON Web Token (JWT) issuer, validator, built-in validation handlers and
-        /// <see cref="IX509ChainKeyResolver"/>, which takes a token's key from its <c>x5c</c> certificate chain, layered
-        /// on the <see cref="JoseLibrary"/>.
+        /// Registers the JSON Web Token (JWT) services with the default <see cref="JwtIssuerOptions"/>.
         /// </summary>
         /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
-        public IServiceBuilder<JwtLibrary> AddJwtLibrary()
+        public IServiceBuilder<JwtLibrary> AddJwtLibrary() =>
+            builder.AddJwtLibrary(static _ => { });
+
+        /// <summary>
+        /// Registers the JSON Web Token (JWT) issuer, validator, built-in validation handlers and
+        /// <see cref="IX509ChainKeyResolver"/>, which takes a token's key from its <c>x5c</c> certificate chain, layered
+        /// on the <see cref="JoseLibrary"/>, with the <see cref="JwtIssuerOptions"/> the callback configures, validated
+        /// when the host starts.
+        /// </summary>
+        /// <param name="configureOptions">The callback that configures the <see cref="JwtIssuerOptions"/>.</param>
+        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        public IServiceBuilder<JwtLibrary> AddJwtLibrary(Action<JwtIssuerOptions> configureOptions)
         {
+            ArgumentNullException.ThrowIfNull(configureOptions);
+
             var serviceCollection = builder.ServiceCollection;
 
             var newBuilder = builder.NewBuilder<JwtLibrary>();
+
+            // The default token lifetime is checked when the host starts (ADR-1690 decision 6).
+            serviceCollection
+                .AddOptions<JwtIssuerOptions>()
+                .Configure(configureOptions)
+                .ValidateOnStart();
+            serviceCollection.AddOptionsValidator<JwtIssuerOptions, JwtIssuerOptionsValidator>();
 
             // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
             serviceCollection.TryAddSingleton(static serviceProvider =>

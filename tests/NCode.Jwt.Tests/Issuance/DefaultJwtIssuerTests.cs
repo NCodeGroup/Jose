@@ -115,6 +115,40 @@ public class DefaultJwtIssuerTests : IAsyncLifetime
         return JsonElement.Parse(headerBytes);
     }
 
+    #region DefaultTokenLifetime Tests
+
+    [Fact]
+    public async Task IssueAsync_WhenTheHostSetsTheDefaultTokenLifetime_WritesAnExpThatLongAfterTheIat()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection
+            .AddSecretsLibrary()
+            .AddJoseLibrary()
+            .AddJwtLibrary(options => options.DefaultTokenLifetime = TimeSpan.FromMinutes(5));
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
+        var issuer = serviceProvider.GetRequiredService<IJwtIssuer>();
+        var issuedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var parameters = new JwtIssuanceParameters
+        {
+            SigningCredentials = SigningCredentials,
+            IssuedAt = issuedAt,
+        };
+
+        var token = await issuer.IssueAsync(parameters, CancellationToken.None);
+
+        var payloadBytes = BinaryTextEncoding.DecodeToArray(
+            token.Split('.')[1],
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var payload = JsonElement.Parse(payloadBytes);
+        Assert.Equal(
+            issuedAt.AddMinutes(5).ToUnixTimeSeconds(),
+            payload.GetProperty("exp").GetInt64()
+        );
+    }
+
+    #endregion
+
     #region StatusListReference Tests
 
     [Fact]

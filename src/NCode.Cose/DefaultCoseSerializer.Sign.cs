@@ -19,24 +19,24 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="credentials">The signing key and its signature algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded message.</returns>
     private async ValueTask<byte[]> EncodeSign1MessageAsync(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingParameters options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(parameters);
 
         var (algorithm, binding) = GetSigningAlgorithm(credentials, nameof(credentials));
         var callerHeaders = new CoseHeaderArgument(
-            options.ProtectedHeaders,
-            options.UnprotectedHeaders,
-            nameof(options)
+            parameters.ProtectedHeaders,
+            parameters.UnprotectedHeaders,
+            nameof(parameters)
         );
         var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
             callerHeaders,
@@ -47,14 +47,14 @@ internal partial class DefaultCoseSerializer
             protectedHeaders,
             unprotectedHeaders,
             credentials.SecretKey,
-            options.CertificateHeaders,
-            nameof(options)
+            parameters.CertificateHeaders,
+            nameof(parameters)
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 
         var structure = CoseStructures.Sign1(
             protectedBytes,
-            options.ExternalAad.Span,
+            parameters.ExternalAad.Span,
             content.Span
         );
         var signature = await SignAsync(
@@ -65,9 +65,9 @@ internal partial class DefaultCoseSerializer
             )
             .ConfigureAwait(false);
 
-        var carriedContent = CarriedContent(content.Span, options);
+        var carriedContent = CarriedContent(content.Span, parameters);
         return CoseMessageWriter.Sign1(
-            options.OmitTag ? null : CoseTags.Sign1,
+            parameters.OmitTag ? null : CoseTags.Sign1,
             protectedBytes,
             unprotectedHeaders,
             carriedContent,
@@ -80,19 +80,19 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="signers">The signers; at least one.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded message.</returns>
     private async ValueTask<byte[]> EncodeSignMessageAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingParameters options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(signers);
-        ArgumentNullException.ThrowIfNull(options);
-        EnsureNoCertificateHeaders(options);
+        ArgumentNullException.ThrowIfNull(parameters);
+        EnsureNoCertificateHeaders(parameters);
 
         if (signers.Count == 0)
             throw new ArgumentException(
@@ -107,9 +107,9 @@ internal partial class DefaultCoseSerializer
             );
 
         var bodyHeaders = new CoseHeaderArgument(
-            options.ProtectedHeaders,
-            options.UnprotectedHeaders,
-            nameof(options)
+            parameters.ProtectedHeaders,
+            parameters.UnprotectedHeaders,
+            nameof(parameters)
         );
         var (bodyProtectedHeaders, bodyUnprotectedHeaders) = BuildHeaders(bodyHeaders, null, null);
         var bodyProtected = CborMapWriter.EncodeProtected(bodyProtectedHeaders);
@@ -142,7 +142,7 @@ internal partial class DefaultCoseSerializer
             var structure = CoseStructures.Signature(
                 bodyProtected,
                 signatureProtected,
-                options.ExternalAad.Span,
+                parameters.ExternalAad.Span,
                 content.Span
             );
             var signature = await SignAsync(
@@ -156,9 +156,9 @@ internal partial class DefaultCoseSerializer
             entries.Add(entry);
         }
 
-        var carriedContent = CarriedContent(content.Span, options);
+        var carriedContent = CarriedContent(content.Span, parameters);
         return CoseMessageWriter.Sign(
-            options.OmitTag ? null : CoseTags.Sign,
+            parameters.OmitTag ? null : CoseTags.Sign,
             bodyProtected,
             bodyUnprotectedHeaders,
             carriedContent,
@@ -346,10 +346,10 @@ internal partial class DefaultCoseSerializer
 
     private static ReadOnlyMemory<byte>? CarriedContent(
         ReadOnlySpan<byte> content,
-        CoseEncodingParameters options
+        CoseEncodingParameters parameters
     )
     {
-        if (options.DetachContent)
+        if (parameters.DetachContent)
             return null;
 
         return content.ToArray();

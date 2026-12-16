@@ -21,17 +21,17 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="credentials">The symmetric key and its message authentication code algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     private byte[] EncodeMac0Message(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingParameters options
+        CoseEncodingParameters parameters
     )
     {
         ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentNullException.ThrowIfNull(options);
-        EnsureNoCertificateHeaders(options);
+        ArgumentNullException.ThrowIfNull(parameters);
+        EnsureNoCertificateHeaders(parameters);
 
         var binding = GetMacBinding(credentials.Algorithm, nameof(credentials));
         if (
@@ -44,9 +44,9 @@ internal partial class DefaultCoseSerializer
             );
 
         var callerHeaders = new CoseHeaderArgument(
-            options.ProtectedHeaders,
-            options.UnprotectedHeaders,
-            nameof(options)
+            parameters.ProtectedHeaders,
+            parameters.UnprotectedHeaders,
+            nameof(parameters)
         );
         var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
             callerHeaders,
@@ -57,14 +57,14 @@ internal partial class DefaultCoseSerializer
         var structure = CoseStructures.Mac(
             "MAC0",
             protectedBytes,
-            options.ExternalAad.Span,
+            parameters.ExternalAad.Span,
             content
         );
 
-        var carriedContent = CarriedContent(content, options);
+        var carriedContent = CarriedContent(content, parameters);
         var tag = ComputeTag(binding, credentials.SecretKey, structure);
         return CoseMessageWriter.Mac0(
-            options.OmitTag ? null : CoseTags.Mac0,
+            parameters.OmitTag ? null : CoseTags.Mac0,
             protectedBytes,
             unprotectedHeaders,
             carriedContent,
@@ -77,26 +77,26 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="recipients">The message authentication code algorithm and the recipients.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     private byte[] EncodeMacMessage(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingParameters options
+        CoseEncodingParameters parameters
     )
     {
         ArgumentNullException.ThrowIfNull(recipients);
-        ArgumentNullException.ThrowIfNull(options);
-        EnsureNoCertificateHeaders(options);
+        ArgumentNullException.ThrowIfNull(parameters);
+        EnsureNoCertificateHeaders(parameters);
 
         var binding = GetMacBinding(recipients.ContentAlgorithm, nameof(recipients));
         var macAlgorithm = (SignatureAlgorithm)binding.JoseAlgorithm;
         var algorithms = GetRecipientAlgorithms(recipients);
 
         var callerHeaders = new CoseHeaderArgument(
-            options.ProtectedHeaders,
-            options.UnprotectedHeaders,
-            nameof(options)
+            parameters.ProtectedHeaders,
+            parameters.UnprotectedHeaders,
+            nameof(parameters)
         );
         var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
             callerHeaders,
@@ -142,13 +142,13 @@ internal partial class DefaultCoseSerializer
         var structure = CoseStructures.Mac(
             "MAC",
             protectedBytes,
-            options.ExternalAad.Span,
+            parameters.ExternalAad.Span,
             content
         );
-        var carriedContent = CarriedContent(content, options);
+        var carriedContent = CarriedContent(content, parameters);
         var tag = ComputeTag(binding, macKey, structure);
         return CoseMessageWriter.Mac(
-            options.OmitTag ? null : CoseTags.Mac,
+            parameters.OmitTag ? null : CoseTags.Mac,
             protectedBytes,
             unprotectedHeaders,
             carriedContent,

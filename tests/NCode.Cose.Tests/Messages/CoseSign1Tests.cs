@@ -673,7 +673,7 @@ public class CoseSign1Tests
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -697,7 +697,7 @@ public class CoseSign1Tests
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

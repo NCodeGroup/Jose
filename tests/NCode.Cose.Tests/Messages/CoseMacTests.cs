@@ -296,7 +296,7 @@ public class CoseMacTests
             host.Serializer.EncodeMac(Content, Direct(host, CoseAlgorithms.HmacSha256), options)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

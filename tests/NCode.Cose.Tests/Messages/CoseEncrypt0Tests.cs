@@ -164,7 +164,7 @@ public class CoseEncrypt0Tests
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

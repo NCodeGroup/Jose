@@ -105,7 +105,7 @@ public class CoseStandaloneCountersignatureTests
                 .AsTask()
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]

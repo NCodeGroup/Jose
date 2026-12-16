@@ -19,7 +19,7 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="credentials">The countersigner's key and its signature algorithm.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded message with the countersignature added.</returns>
     /// <exception cref="ArgumentException">The algorithm or key is unsuitable, the message lacks the target, the target
@@ -29,31 +29,31 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignAbbreviatedMessageAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningParameters options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(parameters);
 
         var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(credentials));
-        var (parsed, chain) = ReadCountersignTarget(message, options);
+        var (parsed, chain) = ReadCountersignTarget(message, parameters);
         var layer = chain[^1];
         if (layer.Unprotected.ContainsKey(CoseHeaderLabels.Countersignature0))
             throw new ArgumentException(
                 "The target already holds an abbreviated countersignature.",
-                nameof(options)
+                nameof(parameters)
             );
 
         var countered = GetCountersignedLayer(
             parsed,
-            options.Target,
+            parameters.Target,
             layer,
-            options.DetachedContent
+            parameters.DetachedContent
         );
         var structure = CoseStructures.AbbreviatedCountersignature(
             countered,
-            options.ExternalAad.Span
+            parameters.ExternalAad.Span
         );
         var signature = await SignAsync(
                 algorithm,
@@ -67,7 +67,7 @@ internal partial class DefaultCoseSerializer
         {
             [CoseHeaderLabels.Countersignature0] = CoseValue.FromByteString(signature),
         };
-        return WriteCountersigned(parsed, options.Target, chain, bucket);
+        return WriteCountersigned(parsed, parameters.Target, chain, bucket);
     }
 
     /// <summary>
@@ -75,7 +75,7 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded message with the countersignature added.</returns>
     /// <exception cref="ArgumentException">The algorithm or key is unsuitable, a header parameter is owned by the
@@ -85,20 +85,20 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignMessageAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningParameters options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
         var created = await CreateFullCountersignatureAsync(
                 message,
                 countersigner,
-                options,
+                parameters,
                 cancellationToken
             )
             .ConfigureAwait(false);
         return AppendFullCountersignature(
             created.Parsed,
-            options.Target,
+            parameters.Target,
             created.Chain,
             created.Entry
         );
@@ -110,7 +110,7 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded standalone countersignature.</returns>
     /// <exception cref="ArgumentException">The algorithm or key is unsuitable, a header parameter is owned by the
@@ -121,14 +121,14 @@ internal partial class DefaultCoseSerializer
     private async ValueTask<byte[]> CountersignStandaloneMessageAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningParameters options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
         var created = await CreateFullCountersignatureAsync(
                 message,
                 countersigner,
-                options,
+                parameters,
                 cancellationToken
             )
             .ConfigureAwait(false);
@@ -140,7 +140,7 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The parsed message, the layers from the body or signature down to the target, and the
     /// countersignature.</returns>
@@ -155,12 +155,12 @@ internal partial class DefaultCoseSerializer
     )> CreateFullCountersignatureAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningParameters options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(countersigner);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(parameters);
 
         var credentials = countersigner.Credentials;
         var (algorithm, _) = GetSigningAlgorithm(credentials, nameof(countersigner));
@@ -183,18 +183,18 @@ internal partial class DefaultCoseSerializer
         );
         var signProtected = CborMapWriter.EncodeProtected(protectedHeaders);
 
-        var (parsed, chain) = ReadCountersignTarget(message, options);
+        var (parsed, chain) = ReadCountersignTarget(message, parameters);
         var layer = chain[^1];
         var countered = GetCountersignedLayer(
             parsed,
-            options.Target,
+            parameters.Target,
             layer,
-            options.DetachedContent
+            parameters.DetachedContent
         );
         var structure = CoseStructures.Countersignature(
             countered,
             signProtected,
-            options.ExternalAad.Span
+            parameters.ExternalAad.Span
         );
         var signature = await SignAsync(
                 algorithm,
@@ -263,18 +263,18 @@ internal partial class DefaultCoseSerializer
     /// Reads a message and finds the layer that the countersigning parameters name.
     /// </summary>
     /// <param name="message">The encoded message.</param>
-    /// <param name="options">The layer to counter, and the type to assume when the message carries no tag.</param>
+    /// <param name="parameters">The layer to counter, and the type to assume when the message carries no tag.</param>
     /// <returns>The parsed message and the layers from the body or signature down to the target, which is the
     /// last.</returns>
     /// <exception cref="ArgumentException">The message is at the maximum, or lacks the target.</exception>
     /// <exception cref="CoseException">The message is malformed.</exception>
     private (ParsedCoseMessage Parsed, IReadOnlyList<ParsedCoseLayer> Chain) ReadCountersignTarget(
         ReadOnlyMemory<byte> message,
-        CoseCountersigningParameters options
+        CoseCountersigningParameters parameters
     )
     {
-        var parsed = ReadBelowCountersignatureLimit(message, options.UntaggedMessageType);
-        var chain = FindCountersignTarget(parsed, options.Target, nameof(options));
+        var parsed = ReadBelowCountersignatureLimit(message, parameters.UntaggedMessageType);
+        var chain = FindCountersignTarget(parsed, parameters.Target, nameof(parameters));
         return (parsed, chain);
     }
 

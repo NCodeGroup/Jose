@@ -820,7 +820,7 @@ public class CoseSerializerTelemetryTests : IDisposable
                 .AsTask()
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
         Assert.Equal("System.ArgumentException", tags["error.type"]);

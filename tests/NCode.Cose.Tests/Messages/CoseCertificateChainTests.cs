@@ -190,7 +190,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("a signing key that carries its certificate", exception.Message);
     }
 
@@ -217,7 +217,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains(
             "The library writes the x5chain and x5t header parameters",
             exception.Message
@@ -243,7 +243,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("not a defined value", exception.Message);
     }
 
@@ -297,7 +297,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
@@ -319,7 +319,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
@@ -344,7 +344,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
@@ -366,7 +366,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 
@@ -391,7 +391,7 @@ public sealed class CoseCertificateChainTests : IDisposable
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("Only a COSE_Sign1 message or a COSE_Sign signer", exception.Message);
     }
 

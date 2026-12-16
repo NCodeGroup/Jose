@@ -23,6 +23,12 @@ public sealed class Disclosure
     private const int ObjectPropertyLength = 3;
     private const int ArrayElementLength = 2;
 
+    /// <summary>
+    /// The reason a disclosure that does not decode to a JSON array is refused.
+    /// </summary>
+    private const string NotJsonArrayError =
+        "A disclosure must be the base64url encoding of a JSON array.";
+
     private static JsonWriterOptions WriterOptions { get; } = new() { Indented = false };
 
     private Disclosure(string encoded, string salt, string? claimName, JsonElement value)
@@ -149,7 +155,7 @@ public sealed class Disclosure
             // UTF-8 is refused before it is parsed.
             if (!Utf8.IsValid(utf8Json))
             {
-                error = "A disclosure must be the base64url encoding of a JSON array.";
+                error = NotJsonArrayError;
                 return false;
             }
 
@@ -157,13 +163,13 @@ public sealed class Disclosure
         }
         catch (Exception exception) when (exception is FormatException or JsonException)
         {
-            error = "A disclosure must be the base64url encoding of a JSON array.";
+            error = NotJsonArrayError;
             return false;
         }
 
         if (array.ValueKind != JsonValueKind.Array)
         {
-            error = "A disclosure must be the base64url encoding of a JSON array.";
+            error = NotJsonArrayError;
             return false;
         }
 

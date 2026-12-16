@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -656,6 +657,64 @@ public class JoseSerializerTests : BaseTests
         );
 
         Assert.Equal("The JOSE payload is not valid UTF-8.", exception.Message);
+    }
+
+    // A segment of a ReadOnlySequence<byte>, so a test splits a payload's bytes where it chooses.
+    private sealed class Segment : ReadOnlySequenceSegment<byte>
+    {
+        public Segment(ReadOnlyMemory<byte> memory) => Memory = memory;
+
+        public Segment Append(ReadOnlyMemory<byte> memory)
+        {
+            var next = new Segment(memory) { RunningIndex = RunningIndex + Memory.Length };
+            Next = next;
+            return next;
+        }
+    }
+
+    private static ReadOnlySequence<byte> CreateSequence(byte[] first, byte[] second)
+    {
+        var head = new Segment(first);
+        var tail = head.Append(second);
+        return new ReadOnlySequence<byte>(head, 0, tail, tail.Memory.Length);
+    }
+
+    // Each text holds, from its seventh byte, a character of two or four UTF-8 bytes that the split cuts.
+    [Theory]
+    [InlineData("{\"a\":\"\u00e9\"}", 7)]
+    [InlineData("{\"a\":\"\U0001F600\"}", 7)]
+    [InlineData("{\"a\":\"\U0001F600\"}", 8)]
+    [InlineData("{\"a\":\"\U0001F600\"}", 9)]
+    public void IsValidUtf8_WhenACharacterSpansTwoSegments_ReturnsTrue(string text, int split)
+    {
+        var bytes = SecureEncoding.UTF8.GetBytes(text);
+        var sequence = CreateSequence(bytes[..split], bytes[split..]);
+
+        var result = global::NCode.Jose.JoseSerializer.IsValidUtf8(sequence);
+
+        Assert.True(result);
+    }
+
+    // The second segment holds the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public void IsValidUtf8_WhenTheSecondSegmentIsNotUtf8_ReturnsFalse()
+    {
+        var sequence = CreateSequence("{\"a\":\""u8.ToArray(), [0xFF, .. "\"}"u8]);
+
+        var result = global::NCode.Jose.JoseSerializer.IsValidUtf8(sequence);
+
+        Assert.False(result);
+    }
+
+    // The last segment ends with 0xC3, the first byte of a two-byte character whose second byte never comes.
+    [Fact]
+    public void IsValidUtf8_WhenTheLastCharacterIsIncomplete_ReturnsFalse()
+    {
+        var sequence = CreateSequence("{\"a\":\""u8.ToArray(), [0xC3]);
+
+        var result = global::NCode.Jose.JoseSerializer.IsValidUtf8(sequence);
+
+        Assert.False(result);
     }
 
     // The signature is computed over the token's own segments, so the token passes its signature check and only its

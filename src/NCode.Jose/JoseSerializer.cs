@@ -3,6 +3,8 @@
 
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -400,14 +402,41 @@ internal partial class JoseSerializer(
     /// </summary>
     /// <param name="bytes">The bytes to check.</param>
     /// <returns><see langword="true"/> when the bytes are valid UTF-8; otherwise, <see langword="false"/>.</returns>
-    private static bool IsValidUtf8(ReadOnlySequence<byte> bytes)
+    // A sequence of several segments goes through one strict decoder a segment at a time, which carries a character
+    // that spans two segments into the next, so the payload is never copied whole.
+    internal static bool IsValidUtf8(ReadOnlySequence<byte> bytes)
     {
         if (bytes.IsSingleSegment)
             return Utf8.IsValid(bytes.FirstSpan);
 
-        // A payload may carry secrets, so the contiguous copy is sensitive.
-        using var lease = bytes.GetSpanLease(isSensitive: true);
-        return Utf8.IsValid(lease.Span);
+        var decoder = SecureEncoding.UTF8.GetDecoder();
+        Span<char> chars = stackalloc char[256];
+        try
+        {
+            foreach (var segment in bytes)
+            {
+                var span = segment.Span;
+                while (!span.IsEmpty)
+                {
+                    decoder.Convert(span, chars, flush: false, out var bytesUsed, out _, out _);
+                    span = span[bytesUsed..];
+                }
+            }
+
+            // Flushing refuses a character that the last segment leaves incomplete.
+            decoder.Convert(ReadOnlySpan<byte>.Empty, chars, flush: true, out _, out _, out _);
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
+        finally
+        {
+            // A payload may carry secrets, so the text decoded from it is zeroed.
+            var charBytes = MemoryMarshal.AsBytes(chars);
+            CryptographicOperations.ZeroMemory(charBytes);
+        }
     }
 
     /// <summary>

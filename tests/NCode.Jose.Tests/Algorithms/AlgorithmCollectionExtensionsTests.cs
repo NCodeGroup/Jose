@@ -633,8 +633,28 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     [Theory]
     [InlineData(AlgorithmNames.DigitalSignature.EcdsaSha256)]
     [InlineData(AlgorithmNames.DigitalSignature.RsaSsaPssSha256)]
-    [InlineData(AlgorithmNames.DigitalSignature.MlDsa44)]
     public void TryGetAsymmetricSignatureAlgorithm_WhenItAcceptsOnlyAsymmetricKeys_ReturnsIt(
+        string algorithmName
+    )
+    {
+        var found = AlgorithmCollection.TryGetAsymmetricSignatureAlgorithm(
+            algorithmName,
+            out var algorithm
+        );
+
+        Assert.True(found);
+        Assert.NotNull(algorithm);
+        Assert.Equal(algorithmName, algorithm.Name);
+    }
+
+    /// <summary>
+    /// Checks that an ML-DSA algorithm, which accepts only asymmetric keys, is found as an asymmetric
+    /// signature algorithm. The collection registers ML-DSA only where the platform supports it, so the
+    /// test runs only there.
+    /// </summary>
+    [MlDsaTheory]
+    [InlineData(AlgorithmNames.DigitalSignature.MlDsa44)]
+    public void TryGetAsymmetricSignatureAlgorithm_WhenItIsAnMlDsaAlgorithm_ReturnsIt(
         string algorithmName
     )
     {

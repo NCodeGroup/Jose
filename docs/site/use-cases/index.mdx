@@ -1,0 +1,26 @@
+---
+title: Use cases
+description: Find the packages, registration and guides for what you are building, from issuing tokens and protecting an API to an OAuth client and verifiable credentials.
+---
+
+NCode.Jose is many packages, and each use case here names the ones a goal needs, the order to register them in and the guides that take it from install to working code. Start from what you are building; the guides under [Guides](/guides/sign-and-verify-a-jws/) explain each primitive, and [Choose your packages](/start/choose-your-packages/) lists every package by task.
+
+## Find your use case
+
+| I am building | Packages to add to the three of [Start with three](/start/choose-your-packages/#start-with-three) | Use case |
+| --- | --- | --- |
+| A service that issues JWTs: access tokens, logout tokens, security event tokens | `NCode.Jwt.AspNetCore` to publish your JWK Set | [Issue tokens](/use-cases/issue-tokens/) |
+| An API that accepts bearer or DPoP-bound tokens | `NCode.Jwt.AspNetCore`, `NCode.Jose.Discovery` | [Protect an API](/use-cases/protect-an-api/) |
+| A client or relying party of an OAuth 2.0 or OpenID Connect provider | `NCode.Jose.Discovery`, `NCode.Jose.DPoP.Http` | [Build an OAuth or OpenID Connect client](/use-cases/build-an-oauth-client/) |
+| An issuer, holder or verifier of selective-disclosure credentials | `NCode.Jwt.SdJwt`, `NCode.Cwt` for CBOR status lists | [Issue verifiable credentials](/use-cases/issue-verifiable-credentials/) |
+
+Some goals are one guide, so they have no use case page of their own:
+
+- Sign or verify a JWS, or encrypt or decrypt a JWE: [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) and [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/).
+- Sign, MAC or encrypt a COSE message, or issue a CWT: [COSE and CWT](/guides/cose-and-cwt/).
+- Keep keys in AWS KMS, Azure Key Vault or Google Cloud KMS: [Keys](/guides/keys/#hold-keys-in-a-key-management-service).
+- Move from Microsoft.IdentityModel and JwtBearer: [Move from Microsoft.IdentityModel and JwtBearer](/guides/move-from-microsoft-identitymodel/).
+
+## How a use case page reads
+
+Each page names what the goal needs in the same order: the packages to install, the registration chain, then the guides in the order you meet their tasks. Every page ends by naming what the packages leave to you, such as sending a token request or registering a client, so you know where their calls stop.

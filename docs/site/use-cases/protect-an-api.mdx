@@ -1,0 +1,41 @@
+---
+title: Protect an API
+description: Accept bearer and DPoP-bound access tokens in ASP.NET Core, validated against the keys of the provider that issued them.
+---
+
+A resource server accepts an access token only when it is signed by a key it trusts, issued by the issuer it expects, for the audience it serves, and not expired. This page names the packages, the registration and the guides that take an ASP.NET Core API there.
+
+## Install
+
+```sh
+dotnet add package NCode.Secrets
+dotnet add package NCode.Jose
+dotnet add package NCode.Jwt
+dotnet add package NCode.Jwt.AspNetCore
+dotnet add package NCode.Jose.Discovery
+```
+
+`NCode.Jose.Discovery` fetches the keys of your provider; leave it out when your API holds the keys itself.
+
+## Register
+
+`AddSecretsLibrary()`, `AddJoseLibrary()` and `AddJwtLibrary()` register the libraries, each on the builder the call before it returns, and `AddDiscoveryLibrary()` extends the builder `AddJoseLibrary()` returns. `AddJwtAuthentication` and `AddDPoPAuthentication` take the builder `AddJwtLibrary()` returns and extend ASP.NET Core's `AuthenticationBuilder`. [Choose your packages](/start/choose-your-packages/#register-what-you-installed) shows the registration chain in a compiled sample.
+
+## Follow the guides in order
+
+1. [Fetch a remote key set](/guides/fetch-a-remote-key-set/): validate tokens against the keys a provider publishes at its `jwks_uri`, cached and refreshed when a key rotates.
+2. [Authenticate bearer tokens](/guides/authenticate-bearer-tokens/): the `Bearer` scheme, under the policy you state.
+3. [Validate DPoP proofs](/guides/validate-dpop-proofs/): the proof checks a server makes in one call.
+4. [Authenticate DPoP-bound tokens](/guides/authenticate-dpop-bound-tokens/): the `DPoP` scheme, which validates the token and then its proof.
+
+An API that accepts only bearer tokens stops after the second guide.
+
+## What stays yours
+
+The scheme turns a valid token into the request's `ClaimsPrincipal`. Your authorization policies, your scopes and what a failed request answers beyond `invalid_token` are yours.
+
+## Related
+
+- [Issue tokens](/use-cases/issue-tokens/) is the other side: what signs the tokens your API accepts.
+- [Move from Microsoft.IdentityModel and JwtBearer](/guides/move-from-microsoft-identitymodel/) maps each JwtBearer setting to its counterpart.
+- [Collect metrics and traces](/guides/collect-metrics-and-traces/) shows how long validation takes and why one failed.

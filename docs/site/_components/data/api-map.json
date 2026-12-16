@@ -2670,7 +2670,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Discovery;",
-        "public class DiscoveryException"
+        "public sealed class DiscoveryException"
       ],
       "summary": "Represents errors that occur while a remote document, such as a `JSON Web Key Set (JWK Set)`, is fetched or read.",
       "page": "/guides/fetch-a-remote-key-set/",

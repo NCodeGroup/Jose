@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -30,7 +30,7 @@ public class ReadmeSamplesTests
 
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
 
         var keyBytes = RandomNumberGenerator.GetBytes(32);
@@ -39,12 +39,12 @@ public class ReadmeSamplesTests
             throw new InvalidOperationException("HS256 is not registered.");
 
         var now = TimeProvider.System.GetUtcNow();
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await jwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(key, hs256),
                 Issuer = "https://issuer.example",
-                Audience = "https://api.example",
+                Audiences = ["https://api.example"],
                 IssuedAt = now,
                 NotBefore = now,
                 Expires = now.AddMinutes(5),
@@ -57,7 +57,7 @@ public class ReadmeSamplesTests
             .UseValidationKeys([key])
             .ValidateIssuer("https://issuer.example")
             .ValidateAudience("https://api.example")
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
         var result = await validator.ValidateAsync(token, parameters, CancellationToken.None);
         // end-snippet
 
@@ -68,7 +68,7 @@ public class ReadmeSamplesTests
     }
 
     [Fact]
-    public async Task JwtRegistrationSample_RegistersTheEncoderAndValidator()
+    public async Task JwtRegistrationSample_RegistersTheIssuerAndValidator()
     {
         var services = new ServiceCollection();
 
@@ -79,7 +79,7 @@ public class ReadmeSamplesTests
         await using var provider = services.BuildServiceProvider();
         // Resolving each service is the assertion: GetRequiredService throws when one
         // isn't registered.
-        _ = provider.GetRequiredService<IJwtEncoder>();
+        _ = provider.GetRequiredService<IJwtIssuer>();
         _ = provider.GetRequiredService<IJwtValidator>();
     }
 }

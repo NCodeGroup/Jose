@@ -15,7 +15,7 @@ namespace NCode.Jose.Algorithms.Signature;
 internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
 {
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; }
@@ -27,25 +27,25 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
 
     private int SignatureSizeBytes { get; }
 
-    private KeyedHashFunctionDelegate KeyedHashFunction { get; }
+    private KeyedHashFunction KeyedHashFunction { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KeyedHashSignatureAlgorithm"/> class.
     /// </summary>
-    /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+    /// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
     /// algorithm.</param>
     /// <param name="hashAlgorithmName">Contains a <see cref="HashAlgorithmName"/> value that specifies the type of hash
     /// function that is used by this digital signature algorithm.</param>
     /// <param name="keyedHashFunction">Contains a delegate for the <c>keyed hash (HMAC)</c> function to use.</param>
     public KeyedHashSignatureAlgorithm(
-        string code,
+        string name,
         HashAlgorithmName hashAlgorithmName,
-        KeyedHashFunctionDelegate keyedHashFunction
+        KeyedHashFunction keyedHashFunction
     )
     {
         var signatureSizeBits = hashAlgorithmName.GetHashSizeBits();
 
-        Code = code;
+        Name = name;
         HashAlgorithmName = hashAlgorithmName;
         SignatureSizeBytes = (signatureSizeBits + 7) >> 3;
         KeyedHashFunction = keyedHashFunction;

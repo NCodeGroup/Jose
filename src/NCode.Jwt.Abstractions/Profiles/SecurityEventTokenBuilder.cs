@@ -4,15 +4,14 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a security event token (<c>RFC 8417</c> §2): a <c>typ</c> of
+/// Builds the <see cref="JwtIssuanceParameters"/> of a security event token (<c>RFC 8417</c> §2): a <c>typ</c> of
 /// <c>secevent+jwt</c> with the <c>iss</c>, <c>aud</c>, <c>iat</c>, <c>jti</c> and <c>events</c> claims, the optional
 /// <c>sub</c>, <c>sub_id</c> (<c>RFC 9493</c>), <c>txn</c>, <c>toe</c> and <c>exp</c> claims that are set, and no
 /// <c>nonce</c>, so that it can't pass for an ID token.
@@ -87,7 +86,8 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the transmitter that issues the token.</param>
-    /// <param name="audience">The value of the <c>aud</c> claim, the receivers the token is for.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the receivers the token
+    /// is for.</param>
     /// <param name="issuedAt">The value of the <c>iat</c> claim, when the token is issued.</param>
     /// <param name="events">The members of the <c>events</c> claim: each event's type URI, with the members of its
     /// payload.</param>
@@ -95,26 +95,26 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// <paramref name="signingCredentials"/> or <paramref name="events"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="issuer"/> is <see langword="null"/> or empty, <paramref name="audience"/> is empty or holds an
+    /// <paramref name="issuer"/> is <see langword="null"/> or empty, <paramref name="audiences"/> is empty or holds an
     /// empty audience, <paramref name="events"/> is empty, or it holds an empty event type or a <see langword="null"/>
     /// event.
     /// </exception>
     public SecurityEventTokenBuilder(
         JoseSigningCredentials signingCredentials,
         string issuer,
-        StringValues audience,
+        IReadOnlyList<string> audiences,
         DateTimeOffset issuedAt,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, object>> events
     )
     {
         ArgumentNullException.ThrowIfNull(signingCredentials);
         ArgumentException.ThrowIfNullOrEmpty(issuer);
-        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audience);
+        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audiences);
         var copiedEvents = CopyEvents(events);
 
         SigningCredentials = signingCredentials;
         Issuer = issuer;
-        Audience = audience;
+        Audiences = [.. audiences];
         IssuedAt = issuedAt;
         Events = copiedEvents;
     }
@@ -130,9 +130,9 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     public string Issuer { get; }
 
     /// <summary>
-    /// Gets the value of the <c>aud</c> claim.
+    /// Gets the audiences of the token, the value of its <c>aud</c> claim.
     /// </summary>
-    public StringValues Audience { get; }
+    public IReadOnlyList<string> Audiences { get; }
 
     /// <summary>
     /// Gets the value of the <c>iat</c> claim.
@@ -194,9 +194,9 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the security event token.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the security event token.
     /// </summary>
-    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Subject"/> or <see cref="TransactionId"/> is empty, <see cref="SubjectIdentifier"/> has no non-empty
     /// string <c>format</c> member, <see cref="Expires"/> is not after <see cref="IssuedAt"/>,
@@ -204,7 +204,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     /// prohibits, or <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c>
     /// claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var subjectIdentifier = CopySubjectIdentifier();
         ThrowIfInvalid(subjectIdentifier);
@@ -234,7 +234,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.SecurityEventJwt,
             EnsureTokenLifetime = false,
@@ -245,7 +245,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = Audiences,
             IssuedAt = IssuedAt,
             Expires = Expires,
             ExtraPayloadClaims = claims,
@@ -288,7 +288,7 @@ public sealed class SecurityEventTokenBuilder : JwtProfileBuilder
     }
 
     /// <summary>
-    /// Creates the value of the <c>events</c> claim, a copy that the encoder can write.
+    /// Creates the value of the <c>events</c> claim, a copy that the issuer can write.
     /// </summary>
     /// <returns>An ordinal dictionary of the events, each an ordinal dictionary of its members.</returns>
     private Dictionary<string, object> CreateEventsClaim()

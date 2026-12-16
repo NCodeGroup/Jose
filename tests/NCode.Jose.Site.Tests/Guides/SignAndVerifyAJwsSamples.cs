@@ -7,7 +7,6 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
@@ -28,14 +27,14 @@ public partial class SignAndVerifyAJwsSamples
 
     private static SignatureAlgorithm GetSignatureAlgorithm(
         ServiceProvider provider,
-        string code
+        string algorithmName
     )
     {
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(code, out var algorithm))
-            Assert.Fail($"{code} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            Assert.Fail($"{algorithmName} is not registered.");
         return algorithm;
     }
 
@@ -87,7 +86,7 @@ public partial class SignAndVerifyAJwsSamples
             throw new InvalidOperationException("HS256 is not registered.");
 
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
         );
         var token = await encoder.EncodeAsync("""{"sub":"alice"}""", cancellationToken);
         // end-snippet
@@ -120,7 +119,7 @@ public partial class SignAndVerifyAJwsSamples
         );
 
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(signingKey, es256))
+            new JoseSigningParameters(new JoseSigningCredentials(signingKey, es256))
         );
         var token = await encoder.EncodeAsync("""{"sub":"alice"}""", cancellationToken);
 
@@ -160,7 +159,7 @@ public partial class SignAndVerifyAJwsSamples
         );
 
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(signingKey, mlDsa65))
+            new JoseSigningParameters(new JoseSigningCredentials(signingKey, mlDsa65))
         );
         var token = await encoder.EncodeAsync("""{"sub":"alice"}""", cancellationToken);
 
@@ -193,7 +192,9 @@ public partial class SignAndVerifyAJwsSamples
         );
         var keys = collectionFactory.Create([other, key]);
         var token = await serializer
-            .CreateEncoder(new JoseSigningOptions(new JoseSigningCredentials(key, hs256)))
+            .CreateEncoder(
+                new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
+            )
             .EncodeAsync(Payload, cancellationToken);
 
         // begin-snippet: SiteJwsReadHeader
@@ -225,7 +226,7 @@ public partial class SignAndVerifyAJwsSamples
         // begin-snippet: SiteJwsDetached
         var document = """{"invoice":42,"total":"19.99"}""";
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
             {
                 DetachPayload = true,
             }
@@ -247,7 +248,9 @@ public partial class SignAndVerifyAJwsSamples
         var key = CreateHmacKey(provider);
         var wrongKey = CreateHmacKey(provider);
         var token = await serializer
-            .CreateEncoder(new JoseSigningOptions(new JoseSigningCredentials(key, hs256)))
+            .CreateEncoder(
+                new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
+            )
             .EncodeAsync(Payload, CancellationToken.None);
 
         await Assert.ThrowsAsync<JoseIntegrityException>(async () =>
@@ -269,7 +272,7 @@ public partial class SignAndVerifyAJwsSamples
         jsonOptions.TypeInfoResolverChain.Add(OrderJsonContext.Default);
 
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
             {
                 JsonOptions = jsonOptions,
             }

@@ -8,7 +8,6 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Telemetry;
@@ -58,7 +57,7 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         CancellationToken cancellationToken
     ) =>
         Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(options.ClaimsJson ?? ClaimsJson),
@@ -76,12 +75,12 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         CancellationToken cancellationToken
     ) =>
         Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = sdJwt,
                 Disclosures = [.. options.Disclosures ?? sdJwt.Disclosures],
                 KeyBinding = options.WithKeyBinding
-                    ? new SdJwtKeyBindingOptions
+                    ? new SdJwtKeyBindingParameters
                     {
                         SigningCredentials = Host.HolderCredentials,
                         Audience = Audience,
@@ -429,9 +428,8 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
         );
         var parameters = new SdJwtVerificationParameters
         {
-            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(TimeSpan.FromSeconds(-1)),
         };
-        parameters.IssuerJwtParameters.ClockSkew = TimeSpan.FromSeconds(-1);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await VerifyAsync(presentation, parameters, CancellationToken.None)
@@ -1473,10 +1471,10 @@ public sealed class DefaultSdJwtVerifierTests : BaseTests
             CancellationToken.None
         );
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = issued,
-                KeyBinding = new SdJwtKeyBindingOptions
+                KeyBinding = new SdJwtKeyBindingParameters
                 {
                     SigningCredentials = Host.StrangerCredentials,
                     Audience = Audience,

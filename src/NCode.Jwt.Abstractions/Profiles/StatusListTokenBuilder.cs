@@ -6,12 +6,12 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a JWT status list token
+/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT status list token
 /// (draft-ietf-oauth-status-list-21 §5.1): a <c>typ</c> of <c>statuslist+jwt</c> with the <c>iss</c>, <c>sub</c>,
 /// <c>iat</c>, <c>exp</c> and <c>status_list</c> claims, and a <c>ttl</c> claim when one is set. The list is compressed
 /// when the builder is created, so <see cref="Build"/> is a snapshot of it.
@@ -80,7 +80,7 @@ public sealed class StatusListTokenBuilder : JwtProfileBuilder
 
     /// <summary>
     /// Gets the value of the <c>iat</c> claim, when the token is issued. When it is <see langword="null"/> (the
-    /// default), the encoder writes the current time of its <see cref="TimeProvider"/>.
+    /// default), the issuer writes the current time of its <see cref="TimeProvider"/>.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not before <see cref="Expires"/>.</exception>
     // See ADR-1650 decision 6.
@@ -142,10 +142,10 @@ public sealed class StatusListTokenBuilder : JwtProfileBuilder
     }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the status list token.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the status list token.
     /// </summary>
-    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
-    public override JwtEncodingParameters Build()
+    /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
+    public override JwtIssuanceParameters Build()
     {
         var lst = BinaryTextEncoding.EncodeToString(
             CompressedStatusList.Span,
@@ -168,8 +168,8 @@ public sealed class StatusListTokenBuilder : JwtProfileBuilder
             claims[JoseClaimNames.Payload.Ttl] = (long)timeToLive.TotalSeconds;
         }
 
-        // See ADR-1643 decision 6: the token carries exp, so the encoder supplies iat when IssuedAt is null.
-        return new JwtEncodingParameters
+        // See ADR-1643 decision 6: the token carries exp, so the issuer supplies iat when IssuedAt is null.
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.StatusListJwt,
             SigningCredentials = SigningCredentials,

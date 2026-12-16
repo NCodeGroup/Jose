@@ -9,20 +9,19 @@ using Jose;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Secrets.Keys;
-using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 
 public class AesGcmKeyManagementAlgorithmTests : BaseTests
 {
     private static AesGcmKeyManagementAlgorithm CreateAlgorithm(int? kekSizeBits = null) =>
-        new("code", kekSizeBits ?? Random.Shared.Next());
+        new("name", kekSizeBits ?? Random.Shared.Next());
 
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
         var algorithm = CreateAlgorithm();
-        Assert.Equal("code", algorithm.Code);
+        Assert.Equal("name", algorithm.Name);
     }
 
     [Fact]

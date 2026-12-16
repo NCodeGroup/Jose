@@ -7,8 +7,8 @@ using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Messages;
+using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
 
@@ -21,17 +21,17 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The plaintext.</param>
     /// <param name="credentials">The symmetric key and its content encryption algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     private byte[] EncodeEncrypt0Message(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     )
     {
         ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentNullException.ThrowIfNull(options);
-        EnsureNoCertificateHeaders(options);
+        ArgumentNullException.ThrowIfNull(parameters);
+        EnsureNoCertificateHeaders(parameters);
 
         var (_, algorithm) = GetEncryptionBinding(credentials.Algorithm, nameof(credentials));
         if (
@@ -44,9 +44,9 @@ internal partial class DefaultCoseSerializer
             );
 
         var callerHeaders = new CoseHeaderArgument(
-            options.ProtectedHeaders,
-            options.UnprotectedHeaders,
-            nameof(options)
+            parameters.ProtectedHeaders,
+            parameters.UnprotectedHeaders,
+            nameof(parameters)
         );
         var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
             callerHeaders,
@@ -69,13 +69,13 @@ internal partial class DefaultCoseSerializer
         var structure = CoseStructures.Encrypt(
             "Encrypt0",
             protectedBytes,
-            options.ExternalAad.Span
+            parameters.ExternalAad.Span
         );
         var ciphertext = Encrypt(algorithm, keyBuffer.WrittenSpan, nonce, content, structure);
 
-        var carriedContent = CarriedContent(ciphertext, options);
+        var carriedContent = CarriedContent(ciphertext, parameters);
         return CoseMessageWriter.Encrypt0(
-            options.OmitTag ? null : CoseTags.Encrypt0,
+            parameters.OmitTag ? null : CoseTags.Encrypt0,
             protectedBytes,
             unprotectedHeaders,
             carriedContent
@@ -87,25 +87,25 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The plaintext.</param>
     /// <param name="recipients">The content encryption algorithm and the recipients.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <returns>The encoded message.</returns>
     private byte[] EncodeEncryptMessage(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     )
     {
         ArgumentNullException.ThrowIfNull(recipients);
-        ArgumentNullException.ThrowIfNull(options);
-        EnsureNoCertificateHeaders(options);
+        ArgumentNullException.ThrowIfNull(parameters);
+        EnsureNoCertificateHeaders(parameters);
 
         var (_, algorithm) = GetEncryptionBinding(recipients.ContentAlgorithm, nameof(recipients));
         var algorithms = GetRecipientAlgorithms(recipients);
 
         var callerHeaders = new CoseHeaderArgument(
-            options.ProtectedHeaders,
-            options.UnprotectedHeaders,
-            nameof(options)
+            parameters.ProtectedHeaders,
+            parameters.UnprotectedHeaders,
+            nameof(parameters)
         );
         var (protectedHeaders, unprotectedHeaders) = BuildHeaders(
             callerHeaders,
@@ -146,12 +146,16 @@ internal partial class DefaultCoseSerializer
         RandomSource.Fill(nonce);
         unprotectedHeaders[CoseHeaderLabels.InitializationVector] = CoseValue.FromByteString(nonce);
 
-        var structure = CoseStructures.Encrypt("Encrypt", protectedBytes, options.ExternalAad.Span);
+        var structure = CoseStructures.Encrypt(
+            "Encrypt",
+            protectedBytes,
+            parameters.ExternalAad.Span
+        );
         var ciphertext = Encrypt(algorithm, contentKey, nonce, content, structure);
 
-        var carriedContent = CarriedContent(ciphertext, options);
+        var carriedContent = CarriedContent(ciphertext, parameters);
         return CoseMessageWriter.Encrypt(
-            options.OmitTag ? null : CoseTags.Encrypt,
+            parameters.OmitTag ? null : CoseTags.Encrypt,
             protectedBytes,
             unprotectedHeaders,
             carriedContent,
@@ -243,7 +247,7 @@ internal partial class DefaultCoseSerializer
     {
         var candidates = SelectKeys(
             parsed.Body,
-            algorithm.Code,
+            algorithm.Name,
             key => key is SymmetricSecretKey && key.KeySizeBytes == algorithm.ContentKeySizeBytes,
             parameters.Keys,
             SecretKeyUses.Encryption,
@@ -322,7 +326,7 @@ internal partial class DefaultCoseSerializer
             var candidates = isDirect
                 ? SelectKeys(
                     recipient,
-                    algorithm.Code,
+                    algorithm.Name,
                     key =>
                         key is SymmetricSecretKey
                         && key.KeySizeBytes == algorithm.ContentKeySizeBytes,
@@ -332,7 +336,7 @@ internal partial class DefaultCoseSerializer
                 )
                 : SelectKeys(
                     recipient,
-                    keyDistribution.Code,
+                    keyDistribution.Name,
                     keyDistribution.IsKeyCompatible,
                     parameters.Keys,
                     SecretKeyUses.Encryption,

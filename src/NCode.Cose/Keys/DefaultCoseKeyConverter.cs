@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
-using NCode.Cose.Options;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets;
@@ -120,7 +119,7 @@ internal class DefaultCoseKeyConverter(
     }
 
     /// <inheritdoc />
-    public byte[] WritePublicKeySet(IEnumerable<SecretKey> secretKeys)
+    public byte[] WritePublicKeySet(IReadOnlyCollection<SecretKey> secretKeys)
     {
         ArgumentNullException.ThrowIfNull(secretKeys);
 
@@ -164,7 +163,7 @@ internal class DefaultCoseKeyConverter(
 
         var map = new Dictionary<CoseLabel, CoseValue>
         {
-            [CoseKeyParameterLabels.KeyType] = CoseValue.FromInt64(descriptor.KeyType),
+            [CoseKeyParameterLabels.KeyType] = CoseValue.FromInt64(descriptor.Identifier),
         };
 
         if (!string.IsNullOrEmpty(secretKey.KeyId))
@@ -182,7 +181,7 @@ internal class DefaultCoseKeyConverter(
                 if (
                     binding.Algorithm.Kind == CoseAlgorithmKind.Signature
                     && string.Equals(
-                        binding.JoseAlgorithm.Code,
+                        binding.JoseAlgorithm.Name,
                         jwk.Algorithm,
                         StringComparison.Ordinal
                     )
@@ -233,7 +232,7 @@ internal class DefaultCoseKeyConverter(
                 default:
                     if (
                         !KeyTypeCatalog.TryGetCurveByJwkName(
-                            descriptor.KeyType,
+                            descriptor.Identifier,
                             member,
                             out var curve
                         )
@@ -296,7 +295,7 @@ internal class DefaultCoseKeyConverter(
                     "The algorithm of the COSE_Key is not registered."
                 );
 
-            joseAlgorithm = binding.Algorithm.JoseAlgorithmCode;
+            joseAlgorithm = binding.Algorithm.JoseAlgorithmName;
         }
 
         string[]? keyOperations = null;
@@ -340,7 +339,7 @@ internal class DefaultCoseKeyConverter(
                 if (
                     curveLong is < int.MinValue or > int.MaxValue
                     || !KeyTypeCatalog.TryGetCurve(
-                        descriptor.KeyType,
+                        descriptor.Identifier,
                         (int)curveLong,
                         out var curve
                     )

@@ -6,7 +6,7 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -53,7 +53,7 @@ public sealed class RequestObjectBuilderTests
     /// Encodes what a builder builds, and validates it with the request object profile, which allows only
     /// <c>HS256</c>, <c>dir</c> and <c>A256GCM</c>.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the validator.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the validator.</param>
     /// <param name="builder">The builder of the request object.</param>
     /// <param name="configureParameters">The action that sets the keys of the validation.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
@@ -66,13 +66,13 @@ public sealed class RequestObjectBuilderTests
     )
     {
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
-            ValidKeyManagementAlgorithms = [AlgorithmCodes.KeyManagement.Direct],
-            ValidContentEncryptionAlgorithms = [AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
+            ValidKeyManagementAlgorithms = [AlgorithmNames.KeyManagement.Direct],
+            ValidContentEncryptionAlgorithms = [AlgorithmNames.AuthenticatedEncryption.Aes256Gcm],
         };
         configureParameters(validationParameters);
         validationParameters.ValidateRequestObject(ClientId, ServerIssuer);
@@ -307,7 +307,7 @@ public sealed class RequestObjectBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audience));
+        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audiences));
     }
 
     [Fact]
@@ -624,11 +624,11 @@ public sealed class RequestObjectBuilderTests
         var key = ProfileTestKeys.CreateSigningKey(provider);
         var builder = CreateBuilder(ProfileTestKeys.CreateSigningCredentials(provider, key));
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), CancellationToken.None);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateRequestObject(ClientId, ServerIssuer, static options =>

@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace NCode.Jose;
 
 /// <summary>
-/// Constants for <see cref="CompactJwt.ProtectionType"/> that can be used to indicate how the JWT is protected.
+/// Constants for <see cref="CompactJoseToken.ProtectionType"/> that can be used to indicate how the token is protected.
 /// </summary>
 [PublicAPI]
 public static class JoseProtectionTypes

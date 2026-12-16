@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -35,13 +35,13 @@ public sealed class AccessTokenClaimExtensionsTests
             );
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(key, hs256),
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(parameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(parameters, cancellationToken);
         var joseToken = provider.GetRequiredService<IJoseSerializer>().Parse(token);
 
         return new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), key);

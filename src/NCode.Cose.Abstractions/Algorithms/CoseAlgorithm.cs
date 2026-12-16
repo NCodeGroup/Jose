@@ -30,9 +30,9 @@ public sealed class CoseAlgorithm
     public required CoseAlgorithmKind Kind { get; init; }
 
     /// <summary>
-    /// Gets the code of the JOSE algorithm that implements this algorithm, so that no cryptography is duplicated.
+    /// Gets the name of the JOSE algorithm that implements this algorithm, so that no cryptography is duplicated.
     /// </summary>
-    public required string JoseAlgorithmCode { get; init; }
+    public required string JoseAlgorithmName { get; init; }
 
     /// <summary>
     /// Gets the size, in bytes, that a message authentication code is truncated to, or <c>null</c> when the tag is the

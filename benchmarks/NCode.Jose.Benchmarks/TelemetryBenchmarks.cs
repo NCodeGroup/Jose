@@ -90,10 +90,10 @@ public class TelemetryBenchmarks
         };
 
         SigningEncoder = Serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(HmacKey, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(HmacKey, hs256))
         );
         EncryptionEncoder = Serializer.CreateEncoder(
-            new JoseEncryptionOptions(new JoseEncryptionCredentials(ContentKey, direct, a256Gcm))
+            new JoseEncryptionParameters(new JoseEncryptionCredentials(ContentKey, direct, a256Gcm))
         );
     }
 
@@ -148,9 +148,9 @@ public class TelemetryBenchmarks
     private CwtValidationParameters CwtParameters { get; }
 
     /// <summary>
-    /// Gets the options that the <c>COSE_Mac0</c> authentication uses.
+    /// Gets the parameters that the <c>COSE_Mac0</c> authentication uses.
     /// </summary>
-    private CoseEncodingOptions EncodingOptions { get; } = new();
+    private CoseEncodingParameters EncodingParameters { get; } = new();
 
     /// <summary>
     /// Gets or sets the <c>COSE_Mac0</c> message that <see cref="VerifyCoseMac0"/> verifies.
@@ -213,7 +213,7 @@ public class TelemetryBenchmarks
                 result.Exception
             );
 
-        Mac0 = CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingOptions);
+        Mac0 = CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingParameters);
         var expiresAt = DateTimeOffset.UtcNow.AddHours(1);
         var issuance = new CwtIssuanceParameters
         {
@@ -261,7 +261,7 @@ public class TelemetryBenchmarks
     /// <returns>The encoded message.</returns>
     [Benchmark]
     public byte[] EncodeCoseMac0() =>
-        CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingOptions);
+        CoseSerializer.EncodeMac0(PayloadBytes, MacCredentials, EncodingParameters);
 
     /// <summary>
     /// Verifies the HMAC 256/256 <c>COSE_Mac0</c> message.

@@ -10,7 +10,7 @@ using NCode.Jose.Algorithms;
 namespace NCode.Jwt.Telemetry;
 
 /// <summary>
-/// Holds the activity source and the duration histograms of the JWT encoding and validation operations, the names of
+/// Holds the activity source and the duration histograms of the JWT issuance and validation operations, the names of
 /// their attributes, and the reading of the algorithm they are tagged with.
 /// </summary>
 // See ADR-1635 to ADR-1637.
@@ -26,7 +26,7 @@ namespace NCode.Jwt.Telemetry;
 internal sealed class JwtMetrics
 {
     /// <summary>
-    /// The name of the attribute that holds the code of the algorithm of the token's outermost header.
+    /// The name of the attribute that holds the name of the algorithm of the token's outermost header.
     /// </summary>
     public const string AlgorithmAttribute = "ncode.jose.algorithm";
 
@@ -57,7 +57,7 @@ internal sealed class JwtMetrics
     public const string Canceled = "canceled";
 
     /// <summary>
-    /// The value of an attribute for an algorithm or an exception type that has no code to record.
+    /// The value of an attribute for an algorithm or an exception type that has no name or code to record.
     /// </summary>
     public const string Other = "_OTHER";
 
@@ -103,14 +103,14 @@ internal sealed class JwtMetrics
     {
         var meter = meterFactory?.Create(JwtTelemetry.MeterName);
 
-        Encode = CreateRecorder(meter, "ncode.jwt.encode", "The duration of a JWT encoding.");
+        Issue = CreateRecorder(meter, "ncode.jwt.issue", "The duration of a JWT issuance.");
         Validate = CreateRecorder(meter, "ncode.jwt.validate", "The duration of a JWT validation.");
     }
 
     /// <summary>
-    /// Gets the recorder of the JWT encodings.
+    /// Gets the recorder of the JWT issuances.
     /// </summary>
-    public JwtOperationRecorder Encode { get; }
+    public JwtOperationRecorder Issue { get; }
 
     /// <summary>
     /// Gets the recorder of the JWT validations.
@@ -118,15 +118,16 @@ internal sealed class JwtMetrics
     public JwtOperationRecorder Validate { get; }
 
     /// <summary>
-    /// Gets the attribute value for an algorithm code: the code of the registered signature or key management
+    /// Gets the attribute value for an algorithm name: the name of the registered signature or key management
     /// algorithm, or <see cref="Other"/> when no such algorithm is registered.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
-    /// <param name="code">The algorithm code, or <see langword="null"/> when there is none.</param>
+    /// <param name="algorithmName">The algorithm name, or <see langword="null"/> when there is none.</param>
     /// <returns>The attribute value.</returns>
-    public static string GetAlgorithmTag(IAlgorithmCollection algorithms, string? code) =>
-        code is not null && algorithms.TryGetKeyedAlgorithm(code, out var algorithm, out _)
-            ? algorithm.Code
+    public static string GetAlgorithmTag(IAlgorithmCollection algorithms, string? algorithmName) =>
+        algorithmName is not null
+        && algorithms.TryGetKeyedAlgorithm(algorithmName, out var algorithm, out _)
+            ? algorithm.Name
             : Other;
 
     /// <summary>
@@ -157,13 +158,13 @@ internal sealed class JwtMetrics
             return Other;
         }
 
-        var code =
+        var algorithmName =
             header.ValueKind == JsonValueKind.Object
             && header.TryGetProperty(JoseClaimNames.Header.Alg, out var value)
             && value.ValueKind == JsonValueKind.String
                 ? value.GetString()
                 : null;
-        return GetAlgorithmTag(algorithms, code);
+        return GetAlgorithmTag(algorithms, algorithmName);
     }
 
     /// <summary>

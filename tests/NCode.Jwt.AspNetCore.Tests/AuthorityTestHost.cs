@@ -16,7 +16,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Discovery;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -80,7 +80,7 @@ internal sealed class AuthorityTestHost : IAsyncDisposable
                 options.ValidationParameters.UseProviderMetadataSources(authority);
                 options.ValidationParameters.ValidateIssuer(Authority);
                 options.ValidationParameters.ValidateAudience(Audience);
-                options.ValidationParameters.ValidateTokenLifeTime();
+                options.ValidationParameters.ValidateTokenLifetime();
                 configure(options);
             });
         builder.Services.AddAuthorization();
@@ -136,19 +136,19 @@ internal sealed class AuthorityTestHost : IAsyncDisposable
             throw new InvalidOperationException("ES256 is not registered.");
 
         var now = Time.GetUtcNow();
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(signingKey, algorithm),
             Issuer = issuer,
-            Audience = audience,
+            Audiences = [audience],
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),
             SubjectClaims = [new Claim("sub", "alice")],
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var jwtIssuer = App.Services.GetRequiredService<IJwtIssuer>();
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(

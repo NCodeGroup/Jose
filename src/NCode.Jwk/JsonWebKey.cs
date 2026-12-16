@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -420,9 +421,10 @@ public sealed class JsonWebKey
     /// Attempts to read a string-valued member of this key.
     /// </summary>
     /// <param name="name">The member name (see <see cref="JsonWebKeyParameterNames"/>).</param>
-    /// <param name="value">When this method returns <c>true</c>, the member's string value.</param>
+    /// <param name="value">When this method returns <c>true</c>, the member's string value; otherwise,
+    /// <c>null</c>.</param>
     /// <returns><c>true</c> when the member is present and string-valued; otherwise <c>false</c>.</returns>
-    public bool TryGetMember(string name, out string? value)
+    public bool TryGetMember(string name, [NotNullWhen(true)] out string? value)
     {
         value = GetMember(name);
         return value is not null;

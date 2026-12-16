@@ -36,7 +36,7 @@ internal sealed class SdJwtOperationRecorder(Histogram<double>? histogram, strin
     /// <summary>
     /// Starts the span and the clock of one operation.
     /// </summary>
-    /// <param name="algorithm">The code of the algorithm, or <see cref="SdJwtMetrics.Other"/>.</param>
+    /// <param name="algorithm">The name of the algorithm, or <see cref="SdJwtMetrics.Other"/>.</param>
     /// <returns>The <see cref="SdJwtOperationMeasurement"/> that records the outcome when the operation ends.</returns>
     public SdJwtOperationMeasurement Start(string algorithm)
     {

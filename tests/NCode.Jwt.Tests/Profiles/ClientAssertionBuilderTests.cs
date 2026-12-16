@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -32,7 +32,7 @@ public sealed class ClientAssertionBuilderTests
     /// Encodes what a builder builds, and validates it with the client assertion profile that refuses an untyped
     /// assertion.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the validator.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the validator.</param>
     /// <param name="builder">The builder of the assertion.</param>
     /// <param name="validationKey">The key that verifies the signature.</param>
     /// <param name="signatureAlgorithm">The only signature algorithm the validation allows.</param>
@@ -47,8 +47,8 @@ public sealed class ClientAssertionBuilderTests
     )
     {
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = [signatureAlgorithm],
@@ -140,7 +140,7 @@ public sealed class ClientAssertionBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audience));
+        Assert.Equal(ServerIssuer, Assert.Single(parameters.Audiences));
     }
 
     [Fact]
@@ -376,7 +376,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             privateKey,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256
+            AlgorithmNames.DigitalSignature.EcdsaSha256
         );
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
@@ -384,7 +384,7 @@ public sealed class ClientAssertionBuilderTests
             provider,
             builder,
             publicKey,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
             CancellationToken.None
         );
 
@@ -401,7 +401,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             secretKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256
+            AlgorithmNames.DigitalSignature.HmacSha256
         );
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
@@ -409,7 +409,7 @@ public sealed class ClientAssertionBuilderTests
             provider,
             builder,
             secretKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             CancellationToken.None
         );
 
@@ -430,7 +430,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             bytesKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256
+            AlgorithmNames.DigitalSignature.HmacSha256
         );
         var builder = new ClientAssertionBuilder(credentials, ClientId, ServerIssuer, UtcNow);
 
@@ -438,7 +438,7 @@ public sealed class ClientAssertionBuilderTests
             provider,
             builder,
             textKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             CancellationToken.None
         );
 
@@ -455,7 +455,7 @@ public sealed class ClientAssertionBuilderTests
         var credentials = ProfileTestKeys.CreateSigningCredentials(
             provider,
             secretKey,
-            AlgorithmCodes.DigitalSignature.HmacSha256
+            AlgorithmNames.DigitalSignature.HmacSha256
         );
         var parameters = new ClientAssertionBuilder(
             credentials,
@@ -463,10 +463,10 @@ public sealed class ClientAssertionBuilderTests
             ServerIssuer,
             UtcNow
         ).Build();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
-            encoder.EncodeAsync(parameters, CancellationToken.None).AsTask()
+            jwtIssuer.IssueAsync(parameters, CancellationToken.None).AsTask()
         );
 
         Assert.StartsWith("The secret key", exception.Message, StringComparison.Ordinal);

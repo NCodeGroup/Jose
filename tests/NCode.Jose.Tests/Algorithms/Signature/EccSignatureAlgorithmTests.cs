@@ -11,27 +11,27 @@ namespace NCode.Jose.Tests.Algorithms.Signature;
 public class EccSignatureAlgorithmTests : BaseTests
 {
     [Fact]
-    public void Code_ReturnsCode()
+    public void Name_ReturnsName()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
         var anyValidHashAlgorithmName = HashAlgorithmName.SHA384;
 
         var algorithm = EccSignatureAlgorithmFactory.Create(
-            code,
+            algorithmName,
             ECCurve.NamedCurves.nistP384,
             anyValidHashAlgorithmName
         );
-        Assert.Equal(code, algorithm.Code);
+        Assert.Equal(algorithmName, algorithm.Name);
     }
 
     [Fact]
     public void KeyTypes_ReturnsEccSecretKey()
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
         var anyValidHashAlgorithmName = HashAlgorithmName.SHA384;
 
         var algorithm = EccSignatureAlgorithmFactory.Create(
-            code,
+            algorithmName,
             ECCurve.NamedCurves.nistP384,
             anyValidHashAlgorithmName
         );
@@ -53,9 +53,13 @@ public class EccSignatureAlgorithmTests : BaseTests
         int expected
     )
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
-        var algorithm = EccSignatureAlgorithmFactory.Create(code, curve, hashAlgorithmName);
+        var algorithm = EccSignatureAlgorithmFactory.Create(
+            algorithmName,
+            curve,
+            hashAlgorithmName
+        );
         var result = Assert.Single(Assert.Single(algorithm.KeyTypes).KeyBitSizes);
         Assert.Equal(expected, result.MinSize);
         Assert.Equal(expected, result.MaxSize);
@@ -78,11 +82,15 @@ public class EccSignatureAlgorithmTests : BaseTests
         int expected
     )
     {
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var keySizeBits = Random.Shared.Next();
 
-        var algorithm = EccSignatureAlgorithmFactory.Create(code, curve, hashAlgorithmName);
+        var algorithm = EccSignatureAlgorithmFactory.Create(
+            algorithmName,
+            curve,
+            hashAlgorithmName
+        );
         var result = algorithm.GetSignatureSizeBytes(keySizeBits);
         Assert.Equal(expected, result);
     }
@@ -99,13 +107,17 @@ public class EccSignatureAlgorithmTests : BaseTests
     public void RoundTrip_SignsAndVerifies(ECCurve curve, HashAlgorithmName hashAlgorithmName)
     {
         const string keyId = nameof(keyId);
-        const string code = nameof(code);
+        const string algorithmName = nameof(algorithmName);
 
         var metadata = new KeyMetadata { KeyId = keyId };
         using var key = ECDsa.Create(curve);
         var secretKey = SecretKeyFactory.CreateEcc(metadata, key);
 
-        var algorithm = EccSignatureAlgorithmFactory.Create(code, curve, hashAlgorithmName);
+        var algorithm = EccSignatureAlgorithmFactory.Create(
+            algorithmName,
+            curve,
+            hashAlgorithmName
+        );
         var hashSizeBytes = algorithm.GetSignatureSizeBytes(secretKey.KeySizeBits);
 
         var dataSizeBytes = Random.Shared.Next(128, 1024);
@@ -184,7 +196,7 @@ public class EccSignatureAlgorithmTests : BaseTests
     [Theory]
     [MemberData(nameof(GetLargerCurveMatchesTestData))]
     public void IsKeyCompatible_WhenEs384OrEs512CurveMatches_ReturnsTrue(
-        string code,
+        string algorithmName,
         ECCurve curve,
         HashAlgorithmName hashAlgorithmName
     )
@@ -193,7 +205,11 @@ public class EccSignatureAlgorithmTests : BaseTests
         using var key = ECDsa.Create(curve);
         var secretKey = SecretKeyFactory.CreateEcc(metadata, key);
 
-        var algorithm = EccSignatureAlgorithmFactory.Create(code, curve, hashAlgorithmName);
+        var algorithm = EccSignatureAlgorithmFactory.Create(
+            algorithmName,
+            curve,
+            hashAlgorithmName
+        );
         Assert.True(algorithm.IsKeyCompatible(secretKey));
     }
 

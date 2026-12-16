@@ -11,21 +11,15 @@ public class SelectiveDisclosureJwtTests
     #region Disclosures Property Tests
 
     [Fact]
-    public void Disclosures_WithAOneShotSequence_HoldsASnapshot()
+    public void Disclosures_WhenTheCallerChangesItsList_HoldsASnapshot()
     {
         var disclosure = Disclosure.Parse(SpecVectors.EmailDisclosure);
-        var yields = 0;
-        IEnumerable<Disclosure> Once()
-        {
-            yields++;
-            yield return disclosure;
-        }
+        List<Disclosure> disclosures = [disclosure];
 
-        var sdJwt = new SelectiveDisclosureJwt(IssuerJwt, Once(), keyBindingJwt: null);
+        var sdJwt = new SelectiveDisclosureJwt(IssuerJwt, disclosures, keyBindingJwt: null);
+        disclosures.Clear();
 
         Assert.Same(disclosure, Assert.Single(sdJwt.Disclosures));
-        Assert.Same(disclosure, Assert.Single(sdJwt.Disclosures));
-        Assert.Equal(1, yields);
     }
 
     #endregion

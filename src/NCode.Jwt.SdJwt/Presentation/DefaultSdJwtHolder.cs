@@ -6,11 +6,9 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Jose.Time;
 using NCode.Jwt.SdJwt.Digests;
-using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Processing;
 using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Jwt.SdJwt.Verification;
@@ -75,35 +73,35 @@ internal class DefaultSdJwtHolder(
 
     /// <inheritdoc />
     public ValueTask<string> CreatePresentationAsync(
-        SdJwtPresentationOptions options,
+        SdJwtPresentationParameters parameters,
         CancellationToken cancellationToken
     )
     {
         // One check, and no extra state machine when nothing listens (ADR-1639).
         if (!Metrics.Present.IsEnabled)
-            return PresentSdJwtAsync(options, cancellationToken);
+            return PresentSdJwtAsync(parameters, cancellationToken);
 
-        return PresentMeasuredAsync(options, cancellationToken);
+        return PresentMeasuredAsync(parameters, cancellationToken);
     }
 
     /// <summary>
     /// Creates a presentation and records the presentation's duration and span. The span starts inside this
     /// asynchronous method, so the caller's current activity is the same before and after the call.
     /// </summary>
-    /// <param name="options">The options of the presentation.</param>
+    /// <param name="parameters">The parameters of the presentation.</param>
     /// <param name="cancellationToken">The token to cancel the presentation.</param>
     /// <returns>The presentation.</returns>
     private async ValueTask<string> PresentMeasuredAsync(
-        SdJwtPresentationOptions options,
+        SdJwtPresentationParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var algorithm = GetAlgorithmTag(options);
+        var algorithm = GetAlgorithmTag(parameters);
         var measurement = Metrics.Present.Start(algorithm);
         string presentation;
         try
         {
-            presentation = await PresentSdJwtAsync(options, cancellationToken)
+            presentation = await PresentSdJwtAsync(parameters, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -120,50 +118,50 @@ internal class DefaultSdJwtHolder(
     /// <summary>
     /// Gets the attribute value for the algorithm of a presentation's issuer-signed JWT: the <c>alg</c> of its header.
     /// </summary>
-    /// <param name="options">The options of the presentation, or <see langword="null"/>, which the presentation
+    /// <param name="parameters">The parameters of the presentation, or <see langword="null"/>, which the presentation
     /// itself reports.</param>
-    /// <returns>The registered algorithm's code, or <see cref="SdJwtMetrics.Other"/>.</returns>
-    private string GetAlgorithmTag(SdJwtPresentationOptions? options)
+    /// <returns>The registered algorithm's name, or <see cref="SdJwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(SdJwtPresentationParameters? parameters)
     {
-        var issuerSignedJwt = options?.SdJwt?.IssuerSignedJwt;
+        var issuerSignedJwt = parameters?.SdJwt?.IssuerSignedJwt;
         var algorithms = AlgorithmCollectionProvider.Collection;
         return SdJwtMetrics.GetHeaderAlgorithmTag(JoseSerializer, algorithms, issuerSignedJwt);
     }
 
     /// <summary>
     /// Creates a presentation: the issuer-signed JWT, the chosen disclosures and those that carry their digests, and a
-    /// Key Binding JWT when the options ask for one.
+    /// Key Binding JWT when the parameters ask for one.
     /// </summary>
-    /// <param name="options">The options of the presentation.</param>
+    /// <param name="parameters">The parameters of the presentation.</param>
     /// <param name="cancellationToken">The token to cancel the presentation.</param>
     /// <returns>The presentation.</returns>
     private async ValueTask<string> PresentSdJwtAsync(
-        SdJwtPresentationOptions options,
+        SdJwtPresentationParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(parameters);
 
-        var sdJwt = options.SdJwt;
-        var keyBinding = options.KeyBinding;
+        var sdJwt = parameters.SdJwt;
+        var keyBinding = parameters.KeyBinding;
         if (keyBinding is not null)
         {
             if (keyBinding.SigningCredentials.SecretKey is not AsymmetricSecretKey)
                 throw new ArgumentException(
                     "The Key Binding JWT must be signed with an asymmetric key.",
-                    nameof(options)
+                    nameof(parameters)
                 );
 
             if (string.IsNullOrEmpty(keyBinding.Audience))
                 throw new ArgumentException(
                     "The Key Binding JWT's audience must not be empty.",
-                    nameof(options)
+                    nameof(parameters)
                 );
 
             if (string.IsNullOrEmpty(keyBinding.Nonce))
                 throw new ArgumentException(
                     "The Key Binding JWT's nonce must not be empty.",
-                    nameof(options)
+                    nameof(parameters)
                 );
         }
 
@@ -175,12 +173,12 @@ internal class DefaultSdJwtHolder(
             parentsByDisclosure[disclosed.Disclosure] = disclosed.Parent;
 
         var selected = new HashSet<Disclosure>(ReferenceEqualityComparer.Instance);
-        foreach (var disclosure in options.Disclosures)
+        foreach (var disclosure in parameters.Disclosures)
         {
             if (!parentsByDisclosure.ContainsKey(disclosure))
                 throw new ArgumentException(
                     "A disclosure to reveal is not a disclosure of the SD-JWT.",
-                    nameof(options)
+                    nameof(parameters)
                 );
 
             // A nested disclosure is resolved only through the disclosure that carries its digest.
@@ -210,7 +208,7 @@ internal class DefaultSdJwtHolder(
     }
 
     private async ValueTask<string> CreateKeyBindingJwtAsync(
-        SdJwtKeyBindingOptions keyBinding,
+        SdJwtKeyBindingParameters keyBinding,
         SdJwtDigestAlgorithm algorithm,
         string presentation,
         CancellationToken cancellationToken
@@ -226,12 +224,12 @@ internal class DefaultSdJwtHolder(
             [JoseClaimNames.Payload.SdHash] = algorithm.ComputeDigest(presentation),
         };
 
-        var signature = new JoseSignatureOptions(keyBinding.SigningCredentials)
+        var signature = new JoseSignatureParameters(keyBinding.SigningCredentials)
         {
             TokenType = JoseTokenTypes.KeyBindingJwt,
         };
-        var signingOptions = new JoseSigningOptions(signature);
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var signingParameters = new JoseSigningParameters(signature);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         return await encoder.EncodeAsync(payload, cancellationToken).ConfigureAwait(false);
     }
 
@@ -252,11 +250,11 @@ internal class DefaultSdJwtHolder(
     // The holder reads the payload it was issued without verifying the signature; verification is the verifier's.
     private JsonElement ReadPayload(string issuerSignedJwt)
     {
-        CompactJwt compactJwt;
+        CompactJoseToken compactJwt;
         try
         {
             compactJwt =
-                JoseSerializer.Parse(issuerSignedJwt) as CompactJwt
+                JoseSerializer.Parse(issuerSignedJwt) as CompactJoseToken
                 ?? throw new SdJwtException(
                     SdJwtVerificationFailureCodes.InvalidSdJwt,
                     "The issuer-signed JWT must be a compact JWS."

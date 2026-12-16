@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Algorithms.KeyManagement;
 
@@ -40,7 +39,7 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
     /// </summary>
     private const int WorkspaceByteCount = BlockPairByteCount + (ChunkByteCount << 1); // i.e. 48
 
-    private static IEnumerable<KeySizes> StaticLegalCekByteSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticLegalCekByteSizes { get; } =
     [new(minSize: IntermediateByteCount, maxSize: int.MaxValue, skipSize: ChunkByteCount)];
 
     // 0xA6A6A6A6A6A6A6A6
@@ -48,7 +47,7 @@ internal class DefaultAesKeyWrap : IAesKeyWrap
     private static ReadOnlySpan<byte> DefaultIV => [0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6];
 
     /// <inheritdoc />
-    public IEnumerable<KeySizes> LegalCekByteSizes => StaticLegalCekByteSizes;
+    public IReadOnlyCollection<KeySizes> LegalCekByteSizes => StaticLegalCekByteSizes;
 
     /// <inheritdoc />
     public int GetEncryptedContentKeySizeBytes(int contentKeySizeBytes) =>

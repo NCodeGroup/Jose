@@ -46,7 +46,7 @@ public class RegisteredAlgorithmsTests
 
         var found = eachPackage[^1].FindImplementation(CoseAlgorithms.HmacSha256);
 
-        Assert.Equal("HS256", found.Code);
+        Assert.Equal("HS256", found.Name);
     }
 
     #endregion

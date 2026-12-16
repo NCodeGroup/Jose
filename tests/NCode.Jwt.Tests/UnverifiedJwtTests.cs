@@ -36,7 +36,7 @@ public class UnverifiedJwtTests
         var result = UnverifiedJwt.TryReadIssuer(token, out var issuer);
 
         Assert.False(result);
-        Assert.Empty(issuer);
+        Assert.Null(issuer);
     }
 
     [Theory]
@@ -50,7 +50,7 @@ public class UnverifiedJwtTests
         var result = UnverifiedJwt.TryReadIssuer(Compact(payload), out var issuer);
 
         Assert.False(result);
-        Assert.Empty(issuer);
+        Assert.Null(issuer);
     }
 
     private static string CompactWithHeader(string headerJson) =>
@@ -78,7 +78,7 @@ public class UnverifiedJwtTests
         var result = UnverifiedJwt.TryReadKeyId(CompactWithHeader(headerJson), out var keyId);
 
         Assert.False(result);
-        Assert.Empty(keyId);
+        Assert.Null(keyId);
     }
 
     [Theory]
@@ -92,6 +92,6 @@ public class UnverifiedJwtTests
         var result = UnverifiedJwt.TryReadKeyId(token, out var keyId);
 
         Assert.False(result);
-        Assert.Empty(keyId);
+        Assert.Null(keyId);
     }
 }

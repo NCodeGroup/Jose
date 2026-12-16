@@ -4,7 +4,6 @@
 using System.Collections.Frozen;
 using System.Formats.Cbor;
 using NCode.Cose.Cbor;
-using NCode.Cose.Options;
 
 namespace NCode.Cose.Messages;
 

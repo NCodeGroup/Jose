@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Secrets.Keys;
 
@@ -13,34 +12,34 @@ namespace NCode.Jose;
 
 partial class JoseSerializer
 {
-    private static void AssertJwsDetached(CompactJwt compactJwt)
+    private static void AssertJwsDetached(CompactJoseToken compactToken)
     {
-        if (compactJwt.ProtectionType != JoseProtectionTypes.Jws)
+        if (compactToken.ProtectionType != JoseProtectionTypes.Jws)
             throw new InvalidOperationException(
                 "Only JWS tokens can be validated with a detached payload."
             );
     }
 
-    private SignatureAlgorithm GetSignatureAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm)
+    private SignatureAlgorithm GetSignatureAlgorithm(string algorithmName) =>
+        !AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for digital signatures."
+                $"The `{algorithmName}` algorithm is not supported for digital signatures."
             )
             : AssertEnabled(algorithm);
 
     private void VerifyJwsCompact(
-        CompactJwt compactJwt,
+        CompactJoseToken compactToken,
         SecretKey secretKey,
         ReadOnlySpan<byte> detachedPayload
     )
     {
-        AssertJwsDetached(compactJwt);
+        AssertJwsDetached(compactToken);
 
-        var segments = compactJwt.Segments;
+        var segments = compactToken.Segments;
         if (segments.Count != JwsSegmentCount)
             throw new InvalidOperationException("Malformed JWS token.");
 
-        var header = compactJwt.Header;
+        var header = compactToken.Header;
         var encodedHeader = segments[0].Span;
         var encodedSignature = segments[2].Span;
 
@@ -65,12 +64,12 @@ partial class JoseSerializer
         if (
             !header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Alg,
-                out var signatureAlgorithmCode
+                out var signatureAlgorithmName
             )
         )
             throw new JoseException("The JWT header is missing the 'alg' field.");
 
-        var signatureAlgorithm = GetSignatureAlgorithm(signatureAlgorithmCode);
+        var signatureAlgorithm = GetSignatureAlgorithm(signatureAlgorithmName);
 
         using var signatureLease = DecodeBase64Url(
             encodedSignature,

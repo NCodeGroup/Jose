@@ -17,7 +17,7 @@ namespace NCode.Jose.Credentials;
 /// authenticated encryption.</param>
 /// <param name="CompressionAlgorithm">The optional <see cref="CompressionAlgorithm"/> to use for compression.</param>
 [PublicAPI]
-public record JoseEncryptionCredentials(
+public sealed record JoseEncryptionCredentials(
     SecretKey SecretKey,
     KeyManagementAlgorithm KeyManagementAlgorithm,
     AuthenticatedEncryptionAlgorithm AuthenticatedEncryptionAlgorithm,

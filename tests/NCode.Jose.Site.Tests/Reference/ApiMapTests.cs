@@ -11,7 +11,6 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
@@ -98,6 +97,7 @@ public partial class ApiMapTests
             ["NCode.Jose.DPoP.DPoPNonceValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProof"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPProofValidationParameters"] = ValidateDPoPPage,
+            ["NCode.Jose.DPoP.DPoPProofValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPRequestValidationParameters"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPRequestValidationResult"] = ValidateDPoPPage,
             ["NCode.Jose.DPoP.DPoPValidationFailureCodes"] = ValidateDPoPPage,
@@ -326,13 +326,13 @@ public partial class ApiMapTests
     [Theory]
     [InlineData(typeof(AlgorithmType), "enum")]
     [InlineData(typeof(ISecretKeyCollection), "interface")]
-    [InlineData(typeof(HashFunctionDelegate), "delegate")]
+    [InlineData(typeof(HashFunction), "delegate")]
     [InlineData(typeof(KeyMetadata), "record struct")]
     [InlineData(typeof(JoseLibrary), "struct")]
     [InlineData(typeof(SecretKeyExtensions), "static class")]
     [InlineData(typeof(JoseCredentials), "abstract record")]
     [InlineData(typeof(RemoteSigningAlgorithm), "sealed record")]
-    [InlineData(typeof(JoseSigningCredentials), "record")]
+    [InlineData(typeof(JoseSigningCredentials), "sealed record")]
     [InlineData(typeof(AsymmetricSecretKey), "abstract class")]
     [InlineData(typeof(ExportedPublicKey), "sealed class")]
     [InlineData(typeof(JoseException), "class")]
@@ -357,13 +357,13 @@ public partial class ApiMapTests
         "public abstract class JwtValidationHandler<TRequirement>"
     )]
     [InlineData(
-        typeof(HashFunctionDelegate),
-        "public delegate bool HashFunctionDelegate(ReadOnlySpan<byte> source, "
+        typeof(HashFunction),
+        "public delegate bool HashFunction(ReadOnlySpan<byte> source, "
             + "Span<byte> destination, out int bytesWritten)"
     )]
     [InlineData(
-        typeof(ResolveValidationKeysAsync),
-        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync("
+        typeof(ResolveJwtValidationKeysAsync),
+        "public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveJwtValidationKeysAsync("
             + "JoseToken token, IPropertyBag propertyBag, "
             + "ISecretKeyCollectionProvider secretKeyCollectionProvider, "
             + "CancellationToken cancellationToken)"
@@ -386,8 +386,8 @@ public partial class ApiMapTests
     [InlineData(typeof(ExportedPublicKey), "ExportedPublicKey")]
     [InlineData(typeof(JwtValidationHandler<>), "JwtValidationHandler<TRequirement>")]
     [InlineData(
-        typeof(AlgorithmCodes.DigitalSignature),
-        "AlgorithmCodes.DigitalSignature"
+        typeof(AlgorithmNames.DigitalSignature),
+        "AlgorithmNames.DigitalSignature"
     )]
     public void FormatName_WhenGivenAPackageType_ReturnsItsCSharpName(
         Type type,

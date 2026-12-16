@@ -3,7 +3,6 @@
 
 using NCode.Buffers;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Exceptions;
 using ControlAesKeyWrap = Jose.AesKeyWrap;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;

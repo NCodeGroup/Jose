@@ -17,7 +17,7 @@ public sealed class CoseKeyTypeDescriptor
     /// <summary>
     /// Gets the value of the key type in the IANA COSE Key Types registry.
     /// </summary>
-    public required int KeyType { get; init; }
+    public required int Identifier { get; init; }
 
     /// <summary>
     /// Gets the JSON Web Key <c>kty</c> value the key type maps onto.

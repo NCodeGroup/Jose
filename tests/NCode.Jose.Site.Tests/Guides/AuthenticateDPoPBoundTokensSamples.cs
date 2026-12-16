@@ -43,7 +43,7 @@ public class AuthenticateDPoPBoundTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             })
             .AddJwtAuthentication(jwt, options =>
             {
@@ -52,7 +52,7 @@ public class AuthenticateDPoPBoundTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
         // end-snippet

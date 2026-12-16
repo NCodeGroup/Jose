@@ -33,7 +33,7 @@ public sealed class JwtTestTokenOptions
     /// <summary>
     /// Gets the subject claims of the token, or <see langword="null"/> for none.
     /// </summary>
-    public IEnumerable<Claim>? SubjectClaims { get; init; }
+    public IReadOnlyCollection<Claim>? SubjectClaims { get; init; }
 
     /// <summary>
     /// Gets the token type of the token, or <see langword="null"/> for a JWT.

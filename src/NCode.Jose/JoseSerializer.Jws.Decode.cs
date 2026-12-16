@@ -13,7 +13,7 @@ namespace NCode.Jose;
 partial class JoseSerializer
 {
     private void DecodeJws(
-        CompactJwt compactJwt,
+        CompactJoseToken compactToken,
         SecretKey secretKey,
         IBufferWriter<byte> payloadWriter
     )
@@ -23,13 +23,13 @@ partial class JoseSerializer
               BASE64URL(JWS Payload) || '.' ||
               BASE64URL(JWS Signature)
         */
-        Debug.Assert(compactJwt.ProtectionType == JoseProtectionTypes.Jws);
+        Debug.Assert(compactToken.ProtectionType == JoseProtectionTypes.Jws);
 
-        var segments = compactJwt.Segments;
+        var segments = compactToken.Segments;
         if (segments.Count != JwsSegmentCount)
             throw new InvalidOperationException("Malformed JWS token.");
 
-        var header = compactJwt.Header;
+        var header = compactToken.Header;
         var encodedHeader = segments[0].Span;
         var encodedPayload = segments[1].Span;
         var encodedSignature = segments[2].Span;

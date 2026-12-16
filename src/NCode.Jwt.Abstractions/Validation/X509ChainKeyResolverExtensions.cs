@@ -36,7 +36,7 @@ public static class X509ChainKeyResolverExtensions
         /// <exception cref="ArgumentException">No anchor is given, or an anchor is <see langword="null"/>.</exception>
         public JwtValidationParameters UseX509CertificateChain(
             IX509ChainKeyResolver resolver,
-            IEnumerable<X509Certificate2> trustAnchors
+            IReadOnlyCollection<X509Certificate2> trustAnchors
         ) => parameters.UseX509CertificateChain(resolver, trustAnchors, X509RevocationMode.NoCheck);
 
         /// <summary>
@@ -64,7 +64,7 @@ public static class X509ChainKeyResolverExtensions
         /// revocation mode is not defined.</exception>
         public JwtValidationParameters UseX509CertificateChain(
             IX509ChainKeyResolver resolver,
-            IEnumerable<X509Certificate2> trustAnchors,
+            IReadOnlyCollection<X509Certificate2> trustAnchors,
             X509RevocationMode revocationMode
         )
         {

@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms.KeyManagement;
@@ -14,22 +13,22 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// <c>RSA-OAEP</c>, <c>RSA-OAEP-256</c>, <c>RSA-OAEP-384</c> and <c>RSA-OAEP-512</c>, with a local key, or through the
 /// key management service that holds a remote key.
 /// </summary>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="hashAlgorithmName">The hash function that <c>OAEP</c> and its <c>MGF1</c> mask generation function
 /// use.</param>
 // See ADR-1575.
-internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hashAlgorithmName)
+internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hashAlgorithmName)
     : CommonKeyManagementAlgorithm
 {
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 2048, maxSize: 16384, skipSize: 64)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
     [new(typeof(RsaSecretKey), StaticKeyBitSizes)];
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => StaticKeyTypes;
@@ -47,7 +46,7 @@ internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hash
     }
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits)
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits)
     {
         const int octetSize = 1;
         var maxCekSizeBytes = GetMaxCekSizeBytes(kekSizeBits);
@@ -124,6 +123,6 @@ internal class RsaOaepKeyManagementAlgorithm(string code, HashAlgorithmName hash
                 "The encrypted content encryption key (CEK) is not the size of the key's modulus."
             );
 
-        return remoteKey.DecryptAsync(Code, encryptedContentKey, contentKey, cancellationToken);
+        return remoteKey.DecryptAsync(Name, encryptedContentKey, contentKey, cancellationToken);
     }
 }

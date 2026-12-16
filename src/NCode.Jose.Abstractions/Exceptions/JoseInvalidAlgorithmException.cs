@@ -3,14 +3,14 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jose.Exceptions;
+namespace NCode.Jose;
 
 /// <summary>
 /// Represents errors that occur when the <c>Jose</c> implementation is unable to determine what algorithm to use.
 /// </summary>
 [PublicAPI]
 [Serializable]
-public class JoseInvalidAlgorithmException : JoseException
+public sealed class JoseInvalidAlgorithmException : JoseException
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="JoseInvalidAlgorithmException"/> class.

@@ -50,7 +50,7 @@ public class CollectMetricsAndTracesSamples
         Assert.True(algorithms.TryGetSignatureAlgorithm("HS256", out var hs256));
 
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
         );
 
         // begin-snippet: SiteTelemetryListen

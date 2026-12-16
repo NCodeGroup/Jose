@@ -13,7 +13,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Replay;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -73,7 +73,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
             var algorithms = Provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
             Assert.True(
                 algorithms.TryGetSignatureAlgorithm(
-                    AlgorithmCodes.DigitalSignature.HmacSha256,
+                    AlgorithmNames.DigitalSignature.HmacSha256,
                     out var hs256
                 )
             );
@@ -91,7 +91,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         public JwtValidationParameters CreateListParameters() =>
             new JwtValidationParameters
             {
-                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+                ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
             }
                 .UseValidationKeys([Key])
                 .ValidateStatusListToken(Issuer);
@@ -99,7 +99,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         public JwtValidationParameters CreateParameters() =>
             new JwtValidationParameters
             {
-                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+                ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
             }.UseValidationKeys([Key]);
 
         public async ValueTask<string> EncodeListTokenAsync(
@@ -119,8 +119,8 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
                 IssuedAt = UtcNow,
             };
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(builder.Build(), cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(builder.Build(), cancellationToken);
         }
 
         public async ValueTask<string> EncodeReferencedTokenAsync(
@@ -128,7 +128,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
             CancellationToken cancellationToken
         )
         {
-            var encodingParameters = new JwtEncodingParameters
+            var encodingParameters = new JwtIssuanceParameters
             {
                 SigningCredentials = Credentials,
                 Issuer = Issuer,
@@ -137,8 +137,8 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
                 ExtraPayloadClaims = claims,
             };
             return await Provider
-                .GetRequiredService<IJwtEncoder>()
-                .EncodeAsync(encodingParameters, cancellationToken);
+                .GetRequiredService<IJwtIssuer>()
+                .IssueAsync(encodingParameters, cancellationToken);
         }
 
         public void SetupAnswer(string listToken) =>
@@ -210,7 +210,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
     private static JwtValidationParameters CreateStatusParameters(Fixture fixture) =>
         fixture
             .CreateParameters()
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
 
     public static TheoryData<Dictionary<string, object>> InvalidReferences =>
@@ -298,7 +298,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         };
         var parameters = fixture
             .CreateParameters()
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .AddRequirement(requirement);
 
         return await fixture.ValidateAsync(token, parameters, cancellationToken);
@@ -531,7 +531,7 @@ public sealed class TokenStatusRequirementHandlerTests : IDisposable
         var parameters = fixture
             .CreateParameters()
             .ValidateIssuer("https://other.example")
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(fixture.Resolver.Object, fixture.CreateListParameters());
 
         var result = await fixture.ValidateAsync(token, parameters, CancellationToken.None);

@@ -18,7 +18,7 @@ public class KeyedAlgorithmTests : BaseTests
     // An algorithm that serves the key types it is given, as ECDH-ES serves EC and OKP keys.
     private sealed class MultiKeyTypeAlgorithm(params AlgorithmKeyType[] keyTypes) : KeyedAlgorithm
     {
-        public override string Code => "X-MULTI";
+        public override string Name => "X-MULTI";
 
         public override AlgorithmType Type => AlgorithmType.KeyManagement;
 

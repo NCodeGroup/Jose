@@ -16,7 +16,7 @@ A Selective Disclosure JWT (SD-JWT, RFC 9901) lets its holder show a verifier so
 
 ## Issue an SD-JWT
 
-`SdJwtIssuanceOptions` takes the claims as JSON and the JSON Pointers of the claims the holder may disclose. `HolderKey` is the holder's public key as a JWK, which the issuer binds into the token's `cnf` claim:
+`SdJwtIssuanceParameters` takes the claims as JSON and the JSON Pointers of the claims the holder may disclose. `HolderKey` is the holder's public key as a JWK, which the issuer binds into the token's `cnf` claim:
 
 ```cs snippet=SiteSdJwtIssue
 ```

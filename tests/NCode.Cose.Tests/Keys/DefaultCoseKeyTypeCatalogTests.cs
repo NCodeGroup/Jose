@@ -15,7 +15,7 @@ public class DefaultCoseKeyTypeCatalogTests
     ) =>
         new()
         {
-            KeyType = keyType,
+            Identifier = keyType,
             JwkKeyType = jwkKeyType,
             Parameters = [.. parameters],
             RequiresAlgorithm = false,
@@ -177,7 +177,7 @@ public class DefaultCoseKeyTypeCatalogTests
         Assert.True(catalog.TryGetKeyType(CoseKeyTypeIdentifiers.Ec2, out var byValue));
         Assert.Equal(JsonWebKeyTypes.Ec, byValue.JwkKeyType);
         Assert.True(catalog.TryGetKeyTypeByJwkKeyType(JsonWebKeyTypes.Okp, out var byJwk));
-        Assert.Equal(CoseKeyTypeIdentifiers.Okp, byJwk.KeyType);
+        Assert.Equal(CoseKeyTypeIdentifiers.Okp, byJwk.Identifier);
         Assert.False(catalog.TryGetKeyType(99, out _));
         Assert.False(catalog.TryGetKeyTypeByJwkKeyType("none", out _));
     }

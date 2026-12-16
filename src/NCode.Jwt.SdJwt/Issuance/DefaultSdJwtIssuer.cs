@@ -10,7 +10,6 @@ using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Digests;
-using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.SdJwt.Telemetry;
 using NCode.Secrets.Keys;
@@ -76,35 +75,35 @@ internal class DefaultSdJwtIssuer(
 
     /// <inheritdoc />
     public ValueTask<SelectiveDisclosureJwt> IssueAsync(
-        SdJwtIssuanceOptions options,
+        SdJwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
         // One check, and no extra state machine when nothing listens (ADR-1639).
         if (!Metrics.Issue.IsEnabled)
-            return IssueSdJwtAsync(options, cancellationToken);
+            return IssueSdJwtAsync(parameters, cancellationToken);
 
-        return IssueMeasuredAsync(options, cancellationToken);
+        return IssueMeasuredAsync(parameters, cancellationToken);
     }
 
     /// <summary>
     /// Issues an SD-JWT and records the issuance's duration and span. The span starts inside this asynchronous method,
     /// so the caller's current activity is the same before and after the call.
     /// </summary>
-    /// <param name="options">The options of the issuance.</param>
+    /// <param name="parameters">The parameters of the issuance.</param>
     /// <param name="cancellationToken">The token to cancel the issuance.</param>
     /// <returns>The issued SD-JWT.</returns>
     private async ValueTask<SelectiveDisclosureJwt> IssueMeasuredAsync(
-        SdJwtIssuanceOptions options,
+        SdJwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var algorithm = GetAlgorithmTag(options);
+        var algorithm = GetAlgorithmTag(parameters);
         var measurement = Metrics.Issue.Start(algorithm);
         SelectiveDisclosureJwt sdJwt;
         try
         {
-            sdJwt = await IssueSdJwtAsync(options, cancellationToken).ConfigureAwait(false);
+            sdJwt = await IssueSdJwtAsync(parameters, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -121,86 +120,86 @@ internal class DefaultSdJwtIssuer(
     /// Gets the attribute value for the algorithm of an issuance's issuer-signed JWT: the signing credentials'
     /// signature algorithm.
     /// </summary>
-    /// <param name="options">The options of the issuance, or <see langword="null"/>, which the issuance itself
+    /// <param name="parameters">The parameters of the issuance, or <see langword="null"/>, which the issuance itself
     /// reports.</param>
-    /// <returns>The registered algorithm's code, or <see cref="SdJwtMetrics.Other"/>.</returns>
-    private string GetAlgorithmTag(SdJwtIssuanceOptions? options)
+    /// <returns>The registered algorithm's name, or <see cref="SdJwtMetrics.Other"/>.</returns>
+    private string GetAlgorithmTag(SdJwtIssuanceParameters? parameters)
     {
-        var code = options?.SigningCredentials?.SignatureAlgorithm.Code;
+        var algorithmName = parameters?.SigningCredentials?.SignatureAlgorithm.Name;
         var algorithms = AlgorithmCollectionProvider.Collection;
-        return SdJwtMetrics.GetAlgorithmTag(algorithms, code);
+        return SdJwtMetrics.GetAlgorithmTag(algorithms, algorithmName);
     }
 
     /// <summary>
     /// Issues an SD-JWT: makes each disclosable claim a disclosure, binds the holder key and signs the issuer-signed
     /// JWT.
     /// </summary>
-    /// <param name="options">The options of the issuance.</param>
+    /// <param name="parameters">The parameters of the issuance.</param>
     /// <param name="cancellationToken">The token to cancel the issuance.</param>
     /// <returns>The issued SD-JWT.</returns>
     private async ValueTask<SelectiveDisclosureJwt> IssueSdJwtAsync(
-        SdJwtIssuanceOptions options,
+        SdJwtIssuanceParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(parameters);
 
-        var signingCredentials = options.SigningCredentials;
+        var signingCredentials = parameters.SigningCredentials;
         if (signingCredentials.SecretKey is not AsymmetricSecretKey)
             throw new ArgumentException(
                 "The issuer-signed JWT must be signed with an asymmetric key.",
-                nameof(options)
+                nameof(parameters)
             );
 
         if (
-            options.IncludeCertificateChain
+            parameters.IncludeCertificateChain
             && signingCredentials.SecretKey
                 is not AsymmetricSecretKey { CertificateRawData: not null }
         )
             throw new ArgumentException(
                 "The certificate chain needs a signing key that carries its certificate.",
-                nameof(options)
+                nameof(parameters)
             );
 
-        if (!DigestAlgorithmCatalog.TryGet(options.DigestAlgorithm, out var algorithm))
+        if (!DigestAlgorithmCatalog.TryGet(parameters.DigestAlgorithm, out var algorithm))
             throw new ArgumentException(
-                $"The digest algorithm '{options.DigestAlgorithm}' is not registered.",
-                nameof(options)
+                $"The digest algorithm '{parameters.DigestAlgorithm}' is not registered.",
+                nameof(parameters)
             );
 
-        if (options.DecoyDigestCount < 0)
+        if (parameters.DecoyDigestCount < 0)
             throw new ArgumentException(
                 "The decoy digest count must not be negative.",
-                nameof(options)
+                nameof(parameters)
             );
 
-        var disclosablePaths = ReadDisclosablePaths(options);
-        var claims = ReadClaims(options);
+        var disclosablePaths = ReadDisclosablePaths(parameters);
+        var claims = ReadClaims(parameters);
 
-        var holderKey = options.HolderKey;
+        var holderKey = parameters.HolderKey;
         if (holderKey is not null)
         {
-            EnsurePublicHolderKey(options, holderKey);
+            EnsurePublicHolderKey(parameters, holderKey);
 
             if (claims.ContainsKey(JoseClaimNames.Payload.Cnf))
                 throw new ArgumentException(
                     "The claims must not carry 'cnf' when a holder key is given.",
-                    nameof(options)
+                    nameof(parameters)
                 );
         }
 
-        var statusListReference = options.StatusListReference;
+        var statusListReference = parameters.StatusListReference;
         if (statusListReference is not null && claims.ContainsKey(JoseClaimNames.Payload.Status))
             throw new ArgumentException(
                 "The status claim is set from StatusListReference or from Claims, not both.",
-                nameof(options)
+                nameof(parameters)
             );
 
         var walk = new IssuanceWalk(
             algorithm,
             RandomSource,
             disclosablePaths,
-            options.DecoyDigestCount
+            parameters.DecoyDigestCount
         );
         walk.ProcessObject(claims, RootPath);
 
@@ -212,7 +211,7 @@ internal class DefaultSdJwtIssuer(
             var firstPath = unmatchedPaths[0];
             throw new ArgumentException(
                 $"The disclosable path '{firstPath}' names no claim.",
-                nameof(options)
+                nameof(parameters)
             );
         }
 
@@ -232,13 +231,13 @@ internal class DefaultSdJwtIssuer(
             claims[JoseClaimNames.Payload.Status] = statusListReference.ToStatusClaim();
 
         // The JOSE serializer writes x5c from the signing key's certificates (ADR-1681).
-        var signature = new JoseSignatureOptions(signingCredentials)
+        var signature = new JoseSignatureParameters(signingCredentials)
         {
-            TokenType = options.Profile?.TokenType ?? JoseTokenTypes.Jwt,
-            IncludeCertificateChain = options.IncludeCertificateChain,
+            TokenType = parameters.Profile?.TokenType ?? JoseTokenTypes.Jwt,
+            IncludeCertificateChain = parameters.IncludeCertificateChain,
         };
-        var signingOptions = new JoseSigningOptions(signature);
-        var encoder = JoseSerializer.CreateEncoder(signingOptions);
+        var signingParameters = new JoseSigningParameters(signature);
+        var encoder = JoseSerializer.CreateEncoder(signingParameters);
         var issuerSignedJwt = await encoder
             .EncodeAsync<JsonNode>(claims, cancellationToken)
             .ConfigureAwait(false);
@@ -248,7 +247,7 @@ internal class DefaultSdJwtIssuer(
 
     // The key type's own private members count too, not only the standard private names, so the key is read under
     // its registered projection; a key of an unregistered or symmetric type binds no presentation.
-    private void EnsurePublicHolderKey(SdJwtIssuanceOptions options, JsonWebKey holderKey)
+    private void EnsurePublicHolderKey(SdJwtIssuanceParameters parameters, JsonWebKey holderKey)
     {
         if (
             !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(holderKey.KeyType, out var projection)
@@ -256,43 +255,43 @@ internal class DefaultSdJwtIssuer(
         )
             throw new ArgumentException(
                 $"The holder key type '{holderKey.KeyType}' is not registered.",
-                nameof(options)
+                nameof(parameters)
             );
 
         if (!descriptor.IsAsymmetric)
-            throw new ArgumentException("The holder key must be asymmetric.", nameof(options));
+            throw new ArgumentException("The holder key must be asymmetric.", nameof(parameters));
 
         var holderElement = holderKey.AsElement();
         if (JsonWebKey.ContainsPrivateKeyMaterial(holderElement, projection.JwkKeyType))
             throw new ArgumentException(
                 "The holder key must carry only public members.",
-                nameof(options)
+                nameof(parameters)
             );
     }
 
-    private HashSet<string> ReadDisclosablePaths(SdJwtIssuanceOptions options)
+    private HashSet<string> ReadDisclosablePaths(SdJwtIssuanceParameters parameters)
     {
-        var paths = options.DisclosablePaths;
+        var paths = parameters.DisclosablePaths;
         if (paths.Count > Options.MaxDisclosureCount)
             throw new ArgumentException(
                 $"The SD-JWT would carry {paths.Count} disclosures, more than the limit of {Options.MaxDisclosureCount}.",
-                nameof(options)
+                nameof(parameters)
             );
 
         var disclosablePaths = new HashSet<string>(paths.Count, StringComparer.Ordinal);
-        var profile = options.Profile;
+        var profile = parameters.Profile;
         foreach (var path in paths)
         {
             if (path is null || !JsonPointer.IsWellFormed(path))
                 throw new ArgumentException(
                     $"The disclosable path '{path}' is not a JSON Pointer to a member or element.",
-                    nameof(options)
+                    nameof(parameters)
                 );
 
             if (!disclosablePaths.Add(path))
                 throw new ArgumentException(
                     $"The disclosable path '{path}' is listed more than once.",
-                    nameof(options)
+                    nameof(parameters)
                 );
 
             var claimName = JsonPointer.GetFirstToken(path);
@@ -301,28 +300,28 @@ internal class DefaultSdJwtIssuer(
                 var protectedDescription = SdJwtClaimRules.DescribeProtected(claimName, profile);
                 throw new ArgumentException(
                     $"The disclosable path '{path}' names a protected claim. {protectedDescription}",
-                    nameof(options)
+                    nameof(parameters)
                 );
             }
 
             if (
-                options.StatusListReference is not null
+                parameters.StatusListReference is not null
                 && string.Equals(claimName, JoseClaimNames.Payload.Status, StringComparison.Ordinal)
             )
                 throw new ArgumentException(
                     $"The disclosable path '{path}' names the status claim, which StatusListReference writes to the issuer-signed payload.",
-                    nameof(options)
+                    nameof(parameters)
                 );
         }
 
         return disclosablePaths;
     }
 
-    private JsonObject ReadClaims(SdJwtIssuanceOptions options)
+    private JsonObject ReadClaims(SdJwtIssuanceParameters parameters)
     {
-        var element = options.Claims;
+        var element = parameters.Claims;
         if (element.ValueKind != JsonValueKind.Object)
-            throw new ArgumentException("The claims must be a JSON object.", nameof(options));
+            throw new ArgumentException("The claims must be a JSON object.", nameof(parameters));
 
         JsonObject claims;
         try
@@ -330,21 +329,21 @@ internal class DefaultSdJwtIssuer(
             claims = JsonObject.Create(element)
                 ?? throw new ArgumentException(
                     "The claims must be a JSON object.",
-                    nameof(options)
+                    nameof(parameters)
                 );
-            ValidateShape(claims, depth: 0, nameof(options));
+            ValidateShape(claims, depth: 0, nameof(parameters));
         }
         catch (ArgumentException exception)
-            when (!string.Equals(exception.ParamName, nameof(options), StringComparison.Ordinal))
+            when (!string.Equals(exception.ParamName, nameof(parameters), StringComparison.Ordinal))
         {
             throw new ArgumentException(
                 "The claims repeat a member name.",
-                nameof(options),
+                nameof(parameters),
                 exception
             );
         }
 
-        if (options.Profile is { } profile)
+        if (parameters.Profile is { } profile)
         {
             foreach (var requiredClaim in profile.RequiredClaims)
             {
@@ -354,14 +353,14 @@ internal class DefaultSdJwtIssuer(
                 )
                     throw new ArgumentException(
                         $"The '{profile.Name}' profile requires the '{requiredClaim}' claim as a non-empty string.",
-                        nameof(options)
+                        nameof(parameters)
                     );
             }
 
             // The issuer refuses the types the verifier would refuse, so every credential it makes verifies. See
             // ADR-1653 decisions 2 and 3.
             if (SdJwtVcClaims.IsCredentialProfile(profile))
-                EnsureCredentialType(element, nameof(options));
+                EnsureCredentialType(element, nameof(parameters));
         }
 
         return claims;
@@ -371,7 +370,7 @@ internal class DefaultSdJwtIssuer(
     /// Refuses the claims that type an SD-JWT VC when the verifier would refuse them.
     /// </summary>
     /// <param name="element">The claims, whose <c>vct</c> the profile has required.</param>
-    /// <param name="paramName">The name of the argument that carries the options.</param>
+    /// <param name="paramName">The name of the argument that carries the parameters.</param>
     /// <exception cref="ArgumentException">The <c>aka_vcts</c> or the <c>vct#integrity</c> claim is malformed.
     /// </exception>
     private static void EnsureCredentialType(JsonElement element, string paramName)

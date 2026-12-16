@@ -7,7 +7,7 @@ A security event token (SET, RFC 8417) tells a receiver that something happened 
 
 ## Issue a security event token
 
-`SecurityEventTokenBuilder` takes the signing credentials, the issuer, the audience, the time and the events, each an event type URI with its event's members. `Build()` returns a token typed `secevent+jwt` with a random `jti` and no `exp`; `Subject`, `SubjectIdentifier` (RFC 9493's `sub_id`), `TransactionId` (`txn`), `TimeOfEvent` (`toe`) and `Expires` set the optional claims:
+`SecurityEventTokenBuilder` takes the signing credentials, the issuer, the audiences, the time and the events, each an event type URI with its event's members. `Build()` returns a token typed `secevent+jwt` with a random `jti` and no `exp`; `Subject`, `SubjectIdentifier` (RFC 9493's `sub_id`), `TransactionId` (`txn`), `TimeOfEvent` (`toe`) and `Expires` set the optional claims:
 
 ```cs snippet=SiteSecurityEventIssue
 ```

@@ -50,7 +50,7 @@ public class CoseCountersignTests
     private static ValueTask<byte[]> CountersignEd25519Async(
         CoseTestHost host,
         string hex,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters options,
         CancellationToken cancellationToken
     ) =>
         host.Serializer.CountersignAsync(Hex(hex), Ed25519Signer(host), options, cancellationToken);
@@ -75,14 +75,14 @@ public class CoseCountersignTests
         var message = await host.Serializer.EncodeSign1Async(
             Hex(CoseTestKeys.Content),
             new CoseCredentials(signingKey, CoseAlgorithms.Es256),
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
 
         return await CountersignEd25519Async(
             host,
             ToHex(message),
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             cancellationToken
         );
     }
@@ -108,7 +108,7 @@ public class CoseCountersignTests
         return host.Serializer.CountersignAsync(
             Hex(CoseVectors.V7Mac0),
             signer,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             cancellationToken
         );
     }
@@ -123,7 +123,7 @@ public class CoseCountersignTests
         var countersigned = await CountersignEd25519Async(
             host,
             CoseVectors.V11Encrypt0,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -138,7 +138,7 @@ public class CoseCountersignTests
         var countersigned = await CountersignEd25519Async(
             host,
             CoseVectors.V7Mac0,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -153,7 +153,7 @@ public class CoseCountersignTests
         var countersigned = await CountersignEd25519Async(
             host,
             CoseVectors.V8Mac,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -164,7 +164,7 @@ public class CoseCountersignTests
     public async Task CountersignAsync_Signature_WritesTheWorkingGroupExample()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseCountersigningOptions
+        var options = new CoseCountersigningParameters
         {
             Target = CoseCountersignatureTarget.Signature(0),
         };
@@ -189,7 +189,7 @@ public class CoseCountersignTests
         var countersigned = await host.Serializer.CountersignAsync(
             Hex(CoseVectors.CountersignedMac0),
             signer,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -213,7 +213,7 @@ public class CoseCountersignTests
         var countersigned = await CountersignEd25519Async(
             host,
             CoseVectors.CountersignedMac0,
-            new CoseCountersigningOptions { Target = target },
+            new CoseCountersigningParameters { Target = target },
             CancellationToken.None
         );
 
@@ -261,7 +261,10 @@ public class CoseCountersignTests
     {
         await using var host = new CoseTestHost();
         var detached = CoseVectors.V7Mac0.Replace("54" + CoseTestKeys.Content, "F6");
-        var options = new CoseCountersigningOptions { DetachedContent = Hex(CoseTestKeys.Content) };
+        var options = new CoseCountersigningParameters
+        {
+            DetachedContent = Hex(CoseTestKeys.Content),
+        };
 
         var countersigned = await CountersignEd25519Async(
             host,
@@ -310,7 +313,7 @@ public class CoseCountersignTests
     public async Task CountersignAsync_TargetNotInTheMessage_ThrowsArgumentException()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseCountersigningOptions
+        var options = new CoseCountersigningParameters
         {
             Target = CoseCountersignatureTarget.Signature(0),
         };
@@ -320,7 +323,7 @@ public class CoseCountersignTests
                 .AsTask()
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -332,7 +335,7 @@ public class CoseCountersignTests
             CountersignEd25519Async(
                     host,
                     CoseVectors.CountersignedMac0,
-                    new CoseCountersigningOptions(),
+                    new CoseCountersigningParameters(),
                     CancellationToken.None
                 )
                 .AsTask()
@@ -349,7 +352,7 @@ public class CoseCountersignTests
         var countersigned = await CountersignEd25519Async(
             host,
             CoseVectors.V7Mac0,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -368,7 +371,7 @@ public class CoseCountersignTests
                 .Serializer.CountersignAsync(
                     Hex(CoseVectors.V7Mac0),
                     signer,
-                    new CoseCountersigningOptions(),
+                    new CoseCountersigningParameters(),
                     CancellationToken.None
                 )
                 .AsTask()
@@ -399,7 +402,7 @@ public class CoseCountersignTests
                 .Serializer.CountersignAsync(
                     Hex(CoseVectors.V7Mac0),
                     signer,
-                    new CoseCountersigningOptions(),
+                    new CoseCountersigningParameters(),
                     CancellationToken.None
                 )
                 .AsTask()
@@ -417,7 +420,10 @@ public class CoseCountersignTests
     public async Task CountersignAsync_UntaggedMessage_WritesTheMessageUntagged()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseCountersigningOptions { UntaggedMessageType = CoseMessageType.Mac0 };
+        var options = new CoseCountersigningParameters
+        {
+            UntaggedMessageType = CoseMessageType.Mac0,
+        };
 
         var countersigned = await CountersignEd25519Async(
             host,
@@ -433,7 +439,7 @@ public class CoseCountersignTests
     public async Task CountersignAsync_ExternalAad_ChangesTheCountersignature()
     {
         await using var host = new CoseTestHost();
-        var options = new CoseCountersigningOptions { ExternalAad = new byte[] { 1, 2 } };
+        var options = new CoseCountersigningParameters { ExternalAad = new byte[] { 1, 2 } };
 
         var countersigned = await CountersignEd25519Async(
             host,
@@ -458,7 +464,7 @@ public class CoseCountersignTests
         var countersigned = await host.Serializer.CountersignAbbreviatedAsync(
             Hex(CoseVectors.V11Encrypt0),
             credentials,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -474,7 +480,7 @@ public class CoseCountersignTests
         var countersigned = await host.Serializer.CountersignAbbreviatedAsync(
             Hex(CoseVectors.V7Mac0),
             credentials,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 
@@ -492,13 +498,13 @@ public class CoseCountersignTests
                 .Serializer.CountersignAbbreviatedAsync(
                     Hex(CoseVectors.AbbreviatedMac0),
                     credentials,
-                    new CoseCountersigningOptions(),
+                    new CoseCountersigningParameters(),
                     CancellationToken.None
                 )
                 .AsTask()
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -510,14 +516,14 @@ public class CoseCountersignTests
         var message = await host.Serializer.EncodeSign1Async(
             Hex(CoseTestKeys.Content),
             credentials,
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
         var countersigned = await host.Serializer.CountersignAbbreviatedAsync(
             message,
             credentials,
-            new CoseCountersigningOptions(),
+            new CoseCountersigningParameters(),
             CancellationToken.None
         );
 

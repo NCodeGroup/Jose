@@ -27,8 +27,8 @@ namespace NCode.Jwt.SdJwt.Profiles;
 public sealed class SdJwtProfile(
     string name,
     string tokenType,
-    IEnumerable<string> requiredClaims,
-    IEnumerable<string> protectedClaims
+    IReadOnlyCollection<string> requiredClaims,
+    IReadOnlyCollection<string> protectedClaims
 )
 {
     /// <summary>

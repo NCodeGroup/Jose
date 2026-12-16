@@ -25,13 +25,21 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         return services.BuildServiceProvider();
     }
 
-    private static JwtAuthenticationOptions CreateStatedOptions()
+    private static JwtAuthenticationOptions CreateStatedOptions() =>
+        CreateStatedOptions(new JwtValidationParameters());
+
+    /// <summary>
+    /// Creates options whose validation parameters, the ones given, state every policy the validator requires.
+    /// </summary>
+    /// <param name="parameters">The validation parameters the options take.</param>
+    /// <returns>The options.</returns>
+    private static JwtAuthenticationOptions CreateStatedOptions(JwtValidationParameters parameters)
     {
-        var options = new JwtAuthenticationOptions();
+        var options = new JwtAuthenticationOptions { ValidationParameters = parameters };
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256"];
         options.ValidationParameters.ValidateIssuer("https://issuer.example");
         options.ValidationParameters.ValidateAudience("https://api.example");
-        options.ValidationParameters.ValidateTokenLifeTime();
+        options.ValidationParameters.ValidateTokenLifetime();
         return options;
     }
 
@@ -146,7 +154,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Contains("ValidateTokenLifeTime()", failure);
+        Assert.Contains("ValidateTokenLifetime()", failure);
     }
 
     [Fact]
@@ -154,13 +162,13 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     {
         var options = CreateStatedOptions();
         options.ValidationParameters.Requirements.RemoveAll(r => r is TokenLifetimeRequirement);
-        options.ValidationParameters.ValidateTokenLifeTime(o => o.RequireExpirationTime = false);
+        options.ValidationParameters.ValidateTokenLifetime(o => o.RequireExpirationTime = false);
 
         var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
         var failure = Assert.Single(result.Failures);
-        Assert.Contains("ValidateTokenLifeTime()", failure);
+        Assert.Contains("ValidateTokenLifetime()", failure);
     }
 
     [Fact]
@@ -217,16 +225,16 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     [Fact]
     public void Validate_WhenTheClockSkewIsNegative_FailsNamingIt()
     {
-        var options = CreateStatedOptions();
-        options.ValidationParameters.ClockSkew = TimeSpan.FromTicks(-1);
+        var options = CreateStatedOptions(
+            new JwtValidationParameters { ClockSkew = TimeSpan.FromTicks(-1) }
+        );
 
         var result = CreateValidator().Validate("Bearer", options);
 
         Assert.NotNull(result.Failures);
-        var failure = Assert.Single(result.Failures);
-        Assert.Equal(
+        Assert.Contains(
             "The JWT authentication scheme 'Bearer' states a ClockSkew of -00:00:00.0000001: set ValidationParameters.ClockSkew to zero or more.",
-            failure
+            result.Failures
         );
     }
 
@@ -254,8 +262,9 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
     [Fact]
     public void Validate_WhenEveryClockSkewIsZero_Succeeds()
     {
-        var options = CreateStatedOptions();
-        options.ValidationParameters.ClockSkew = TimeSpan.Zero;
+        var options = CreateStatedOptions(
+            new JwtValidationParameters { ClockSkew = TimeSpan.Zero }
+        );
         options.ValidationParameters.Requirements.Add(
             CreateRequirement(nameof(TokenLifetimeRequirement), TimeSpan.Zero)
         );
@@ -391,7 +400,7 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
         "content encryption",
         "[A128CBC-HS256, A128GCM, A192CBC-HS384, A192GCM, A256CBC-HS512, A256GCM]"
     )]
-    // The registered no-compression algorithm, whose code AlgorithmCodes.Compression.None is empty, is never listed:
+    // The registered no-compression algorithm, whose name AlgorithmNames.Compression.None is empty, is never listed:
     // no list can name it (ADR-1682 decision 2).
     [InlineData(nameof(JwtValidationParameters.ValidCompressionAlgorithms), "compression", "[DEF]")]
     public void Validate_WhenAnEncryptionAlgorithmIsNotRegistered_FailsNamingIt(
@@ -522,43 +531,43 @@ public class JwtAuthenticationOptionsValidatorTests : IAsyncLifetime
 
     #endregion
 
-    #region FormatAlgorithmCodes Tests
+    #region FormatAlgorithmNames Tests
 
     [Fact]
-    public void FormatAlgorithmCodes_WhenTheCodesAreUnordered_ListsThemOrdinallyInBrackets()
+    public void FormatAlgorithmNames_WhenTheNamesAreUnordered_ListsThemOrdinallyInBrackets()
     {
-        List<string> codes =
+        List<string> names =
         [
-            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
         ];
 
-        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmNames(names);
 
         Assert.Equal("[ES256, PS256]", list);
     }
 
     [Fact]
-    public void FormatAlgorithmCodes_WhenThereIsNoCode_ListsNone()
+    public void FormatAlgorithmNames_WhenThereIsNoName_ListsNone()
     {
-        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes([]);
+        var list = JwtAuthenticationOptionsValidator.FormatAlgorithmNames([]);
 
         Assert.Equal("[]", list);
     }
 
     [Fact]
-    public void FormatAlgorithmCodes_WhenGivenAList_LeavesItsOrder()
+    public void FormatAlgorithmNames_WhenGivenAList_LeavesItsOrder()
     {
         string[] given =
         [
-            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.RsaSsaPssSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
         ];
-        List<string> codes = [.. given];
+        List<string> names = [.. given];
 
-        _ = JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+        _ = JwtAuthenticationOptionsValidator.FormatAlgorithmNames(names);
 
-        Assert.Equal(given, codes);
+        Assert.Equal(given, names);
     }
 
     #endregion

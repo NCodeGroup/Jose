@@ -3,15 +3,14 @@
 
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Primitives;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a JWT access token (<c>RFC 9068</c> §2): a <c>typ</c> of
+/// Builds the <see cref="JwtIssuanceParameters"/> of a JWT access token (<c>RFC 9068</c> §2): a <c>typ</c> of
 /// <c>at+jwt</c>, the required claims, and the optional claims that are set.
 /// </summary>
 // See ADR-1643 decision 6.
@@ -46,7 +45,8 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <param name="signingCredentials">The credentials that sign the token.</param>
     /// <param name="issuer">The value of the <c>iss</c> claim, the authorization server that issues the token.</param>
-    /// <param name="audience">The value of the <c>aud</c> claim, the identifiers of the resource server.</param>
+    /// <param name="audiences">The audiences of the token, the value of its <c>aud</c> claim, the identifiers of the
+    /// resource server.</param>
     /// <param name="subject">The value of the <c>sub</c> claim, the resource owner the token acts for.</param>
     /// <param name="clientId">The value of the <c>client_id</c> claim, the client the token is issued to.</param>
     /// <param name="tokenId">The value of the <c>jti</c> claim, the unique identifier of the token.</param>
@@ -57,13 +57,13 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// </exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="issuer"/>, <paramref name="subject"/>, <paramref name="clientId"/> or
-    /// <paramref name="tokenId"/> is <see langword="null"/> or empty, <paramref name="audience"/> is empty or holds an
+    /// <paramref name="tokenId"/> is <see langword="null"/> or empty, <paramref name="audiences"/> is empty or holds an
     /// empty audience, or <paramref name="expires"/> is not after <paramref name="issuedAt"/>.
     /// </exception>
     public AccessTokenBuilder(
         JoseSigningCredentials signingCredentials,
         string issuer,
-        StringValues audience,
+        IReadOnlyList<string> audiences,
         string subject,
         string clientId,
         string tokenId,
@@ -73,7 +73,7 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     {
         ArgumentNullException.ThrowIfNull(signingCredentials);
         ArgumentException.ThrowIfNullOrEmpty(issuer);
-        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audience);
+        TokenProfileArguments.ThrowIfAnyAudienceIsEmpty(audiences);
         ArgumentException.ThrowIfNullOrEmpty(subject);
         ArgumentException.ThrowIfNullOrEmpty(clientId);
         ArgumentException.ThrowIfNullOrEmpty(tokenId);
@@ -86,7 +86,7 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
 
         SigningCredentials = signingCredentials;
         Issuer = issuer;
-        Audience = audience;
+        Audiences = [.. audiences];
         Subject = subject;
         ClientId = clientId;
         TokenId = tokenId;
@@ -105,9 +105,9 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     public string Issuer { get; }
 
     /// <summary>
-    /// Gets the value of the <c>aud</c> claim.
+    /// Gets the audiences of the token, the value of its <c>aud</c> claim.
     /// </summary>
-    public StringValues Audience { get; }
+    public IReadOnlyList<string> Audiences { get; }
 
     /// <summary>
     /// Gets the value of the <c>sub</c> claim.
@@ -190,15 +190,15 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the access token.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the access token.
     /// </summary>
-    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Scopes"/> holds an empty scope or one with a space, <see cref="ExtraPayloadClaims"/> holds a claim
     /// that this builder writes or has a property for, or <see cref="JwtProfileBuilder.StatusListReference"/> is set
     /// and the claims hold a <c>status</c> claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
@@ -210,7 +210,7 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.AccessTokenJwt,
             SigningCredentials = SigningCredentials,
@@ -220,7 +220,7 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = Audiences,
             IssuedAt = IssuedAt,
             Expires = Expires,
             ExtraPayloadClaims = claims,

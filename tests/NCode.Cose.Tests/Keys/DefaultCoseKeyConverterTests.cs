@@ -7,7 +7,6 @@ using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Keys;
-using NCode.Cose.Options;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa;
@@ -158,7 +157,7 @@ public class DefaultCoseKeyConverterTests
             [
                 new CoseKeyTypeDescriptor
                 {
-                    KeyType = 2,
+                    Identifier = 2,
                     JwkKeyType = "EC",
                     RequiresAlgorithm = false,
                     Parameters =
@@ -613,7 +612,7 @@ public class DefaultCoseKeyConverterTests
             [
                 new CoseKeyTypeDescriptor
                 {
-                    KeyType = ec2.KeyType,
+                    Identifier = ec2.Identifier,
                     JwkKeyType = ec2.JwkKeyType,
                     RequiresAlgorithm = ec2.RequiresAlgorithm,
                     Parameters =

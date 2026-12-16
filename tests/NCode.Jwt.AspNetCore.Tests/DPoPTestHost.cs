@@ -17,7 +17,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.DPoP;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
@@ -73,7 +73,7 @@ internal sealed class DPoPTestHost(
             ]);
             parameters.ValidateIssuer(Issuer);
             parameters.ValidateAudience(Audience);
-            parameters.ValidateTokenLifeTime();
+            parameters.ValidateTokenLifetime();
         }
 
         var builder = WebApplication.CreateSlimBuilder();
@@ -165,7 +165,7 @@ internal sealed class DPoPTestHost(
         CancellationToken cancellationToken
     )
     {
-        var options = new DPoPProofCreationOptions
+        var options = new DPoPProofCreationParameters
         {
             SigningCredentials = credentials,
             HttpMethod = method.Method,
@@ -198,10 +198,11 @@ internal sealed class DPoPTestHost(
             Lifetime = TimeSpan.FromMinutes(5),
         };
         var proofService = App.Services.GetRequiredService<IDPoPProofService>();
-        if (!proofService.TryValidateProof(proof, parameters, out var validated, out var error))
-            throw new InvalidOperationException(error);
+        var validation = proofService.ValidateProof(proof, parameters);
+        if (!validation.IsValid)
+            throw new InvalidOperationException(validation.FailureReason);
 
-        return validated.JwkThumbprint;
+        return validation.Proof.JwkThumbprint;
     }
 
     public ValueTask<string> IssueAsync(
@@ -230,10 +231,10 @@ internal sealed class DPoPTestHost(
         CancellationToken cancellationToken
     )
     {
-        const string algorithmCode = "HS256";
+        const string algorithmName = "HS256";
         var algorithms = App.Services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
-            throw new InvalidOperationException($"{algorithmCode} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            throw new InvalidOperationException($"{algorithmName} is not registered.");
 
         var time = App.Services.GetRequiredService<TimeProvider>();
         var now = time.GetUtcNow();
@@ -253,11 +254,11 @@ internal sealed class DPoPTestHost(
                 extraPayloadClaims[name] = value;
         }
 
-        var parameters = new JwtEncodingParameters
+        var parameters = new JwtIssuanceParameters
         {
             SigningCredentials = new JoseSigningCredentials(Key, algorithm),
             Issuer = Issuer,
-            Audience = Audience,
+            Audiences = [Audience],
             IssuedAt = issuedAt,
             NotBefore = issuedAt,
             Expires = expires,
@@ -265,8 +266,8 @@ internal sealed class DPoPTestHost(
             ExtraPayloadClaims = extraPayloadClaims,
         };
 
-        var encoder = App.Services.GetRequiredService<IJwtEncoder>();
-        return await encoder.EncodeAsync(parameters, cancellationToken);
+        var jwtIssuer = App.Services.GetRequiredService<IJwtIssuer>();
+        return await jwtIssuer.IssueAsync(parameters, cancellationToken);
     }
 
     public ValueTask<string> IssueAsync(string? jkt, CancellationToken cancellationToken) =>

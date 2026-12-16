@@ -169,6 +169,34 @@ public class JsonWebKeyTests
     }
 
     [Fact]
+    public void TryGetMember_WhenTheMemberIsAString_ReturnsTrueAndTheValue()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"RSA","kid":"k1","n":"bW9k","e":"AQAB"}""");
+
+        Assert.True(jwk.TryGetMember("n", out var value));
+        Assert.Equal(4, value.Length);
+        Assert.Equal("bW9k", value);
+    }
+
+    [Fact]
+    public void TryGetMember_WhenTheMemberIsAbsent_ReturnsFalseAndNull()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"RSA","n":"bW9k","e":"AQAB"}""");
+
+        Assert.False(jwk.TryGetMember("kid", out var value));
+        Assert.Null(value);
+    }
+
+    [Fact]
+    public void TryGetMember_WhenTheMemberIsNotAString_ReturnsFalseAndNull()
+    {
+        var jwk = JsonWebKey.Parse("""{"kty":"oct","kid":"o","key_ops":["sign"]}""");
+
+        Assert.False(jwk.TryGetMember("key_ops", out var value));
+        Assert.Null(value);
+    }
+
+    [Fact]
     public void ContainsPrivateKeyMaterial_WhenStandardPrivateMember_ReturnsTrue()
     {
         var element = JsonElement.Parse("""{"kty":"XYZ","pub":"AQID","d":"BAUG"}""");
@@ -296,7 +324,7 @@ public class JsonWebKeyTests
 
         Assert.Equal(2, set.Keys.Length);
         Assert.True(set.TryGetKey("a", out var first));
-        Assert.Equal("RSA", first?.KeyType);
+        Assert.Equal("RSA", first.KeyType);
 
         var reserialized = JsonSerializer.Serialize(set);
         var jsonElement = JsonElement.Parse(reserialized);

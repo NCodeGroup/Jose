@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.Compression;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose;
 
@@ -15,7 +14,7 @@ partial class JoseSerializer
     private void EncodeJsonJwe(
         IBufferWriter<char> tokenWriter,
         ReadOnlySpan<byte> payload,
-        JoseEncryptionOptions encryptionOptions
+        JoseEncryptionParameters encryptionParameters
     )
     {
         /*
@@ -45,20 +44,20 @@ partial class JoseSerializer
            }
         */
 
-        var format = encryptionOptions.Format;
-        var recipients = encryptionOptions.Recipients;
+        var format = encryptionParameters.Format;
+        var recipients = encryptionParameters.Recipients;
 
         if (format == JoseSerializationFormat.Flattened && recipients.Count != 1)
             throw new JoseException(
                 "The flattened JWE JSON serialization requires exactly one recipient."
             );
 
-        var authenticatedEncryptionAlgorithm = encryptionOptions.EncryptionAlgorithm;
-        var compressionAlgorithm = encryptionOptions.CompressionAlgorithm;
+        var authenticatedEncryptionAlgorithm = encryptionParameters.EncryptionAlgorithm;
+        var compressionAlgorithm = encryptionParameters.CompressionAlgorithm;
         var isMultiRecipient = recipients.Count > 1;
 
         // the zip header is added to this shared protected header by the compression step below
-        var protectedHeader = BuildJweProtectedHeader(encryptionOptions);
+        var protectedHeader = BuildJweProtectedHeader(encryptionParameters);
 
         var cekSizeBytes = authenticatedEncryptionAlgorithm.ContentKeySizeBytes;
 
@@ -80,13 +79,13 @@ partial class JoseSerializer
 
                 if (!keyManagementAlgorithm.SupportsKeyWrapping)
                     throw new JoseException(
-                        $"The '{keyManagementAlgorithm.Code}' key management algorithm derives the content "
+                        $"The '{keyManagementAlgorithm.Name}' key management algorithm derives the content "
                             + "encryption key directly and cannot be used with multiple recipients."
                     );
 
                 var recipientHeader = BuildJweRecipientHeader(
                     recipient,
-                    keyManagementAlgorithm.Code,
+                    keyManagementAlgorithm.Name,
                     secretKey.KeyId
                 );
 
@@ -110,13 +109,13 @@ partial class JoseSerializer
 
             var recipientHeader = BuildJweRecipientHeader(
                 recipient,
-                keyManagementAlgorithm.Code,
+                keyManagementAlgorithm.Name,
                 secretKey.KeyId
             );
 
             // direct key-agreement algorithms (dir, ECDH-ES) read 'enc' from the header; it is removed afterwards
             // because 'enc' belongs in the shared protected header on the wire
-            recipientHeader[JoseClaimNames.Header.Enc] = authenticatedEncryptionAlgorithm.Code;
+            recipientHeader[JoseClaimNames.Header.Enc] = authenticatedEncryptionAlgorithm.Name;
 
             using var encryptedKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
                 isSensitive: false
@@ -141,18 +140,18 @@ partial class JoseSerializer
         );
 
         // RFC 7516 §7.2.1: the protected, the shared unprotected and each recipient's header must not share a name.
-        ThrowIfHeadersShareName(protectedHeader, encryptionOptions.SharedUnprotectedHeaders);
+        ThrowIfHeadersShareName(protectedHeader, encryptionParameters.SharedUnprotectedHeaders);
         foreach (var recipientHeader in recipientHeaders)
         {
             ThrowIfHeadersShareName(protectedHeader, recipientHeader);
-            ThrowIfHeadersShareName(recipientHeader, encryptionOptions.SharedUnprotectedHeaders);
+            ThrowIfHeadersShareName(recipientHeader, encryptionParameters.SharedUnprotectedHeaders);
         }
 
         using var protectedLease = EncodeJose(b64: true, protectedHeader, out var encodedProtected);
 
         using var aadInputLease = BuildJweAssociatedData(
             encodedProtected,
-            encryptionOptions.AdditionalAuthenticatedData,
+            encryptionParameters.AdditionalAuthenticatedData,
             out var associatedData,
             out var encodedAad
         );
@@ -203,10 +202,10 @@ partial class JoseSerializer
 
             writer.WriteString(JoseClaimNames.Json.Protected, encodedProtected);
 
-            if (encryptionOptions.SharedUnprotectedHeaders is not null)
+            if (encryptionParameters.SharedUnprotectedHeaders is not null)
             {
                 writer.WritePropertyName(JoseClaimNames.Json.Unprotected);
-                WriteJsonHeaderObject(writer, encryptionOptions.SharedUnprotectedHeaders);
+                WriteJsonHeaderObject(writer, encryptionParameters.SharedUnprotectedHeaders);
             }
 
             if (format == JoseSerializationFormat.General)
@@ -244,8 +243,8 @@ partial class JoseSerializer
     }
 
     private static Dictionary<string, object> BuildJweRecipientHeader(
-        JoseRecipientOptions recipient,
-        string algorithmCode,
+        JoseRecipientParameters recipient,
+        string algorithmName,
         string? keyId
     )
     {
@@ -255,7 +254,7 @@ partial class JoseSerializer
                 ? new Dictionary<string, object>(headers)
                 : new Dictionary<string, object>();
 
-        header[JoseClaimNames.Header.Alg] = algorithmCode;
+        header[JoseClaimNames.Header.Alg] = algorithmName;
 
         if (!string.IsNullOrEmpty(keyId) && recipient.AddKeyIdHeader)
             header[JoseClaimNames.Header.Kid] = keyId;

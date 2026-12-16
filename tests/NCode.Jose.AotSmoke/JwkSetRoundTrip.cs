@@ -34,7 +34,6 @@ internal static class JwkSetRoundTrip
 
         return read.ToJsonString() == json
             && read.TryGetKey("1", out var readKey)
-            && readKey is not null
             && readKey.ComputeThumbprint() == key.ComputeThumbprint();
     }
 }

@@ -66,7 +66,7 @@ public static class AccessTokenProfileExtensions
                 .ValidateTokenType(JoseTokenTypes.AccessTokenJwt)
                 .ValidateIssuer(issuer)
                 .ValidateAudience(audiences)
-                .ValidateTokenLifeTime(static options => options.RequireIssuedAt = true)
+                .ValidateTokenLifetime(static options => options.RequireIssuedAt = true)
                 .AddRequirement(subject)
                 .AddRequirement(clientId)
                 .AddRequirement(tokenId);

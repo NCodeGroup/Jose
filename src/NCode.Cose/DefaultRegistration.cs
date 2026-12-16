@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
-using NCode.Cose.Options;
 using NCode.Cose.Randomness;
 using NCode.Cose.Telemetry;
 using NCode.Registration;

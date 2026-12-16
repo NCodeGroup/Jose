@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms.Signature;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;

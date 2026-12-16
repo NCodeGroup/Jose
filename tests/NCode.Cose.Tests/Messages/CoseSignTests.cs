@@ -37,7 +37,7 @@ public class CoseSignTests
                 new CoseSigner(new CoseCredentials(first, CoseAlgorithms.Es256)),
                 new CoseSigner(new CoseCredentials(second, CoseAlgorithms.Es256)),
             ],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             cancellationToken
         );
         return (encoded, [first, second]);
@@ -125,7 +125,7 @@ public class CoseSignTests
         var encoded = await host.Serializer.EncodeSignAsync(
             Content,
             [new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256))],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -190,7 +190,7 @@ public class CoseSignTests
                 new CoseSigner(new CoseCredentials(rsa, CoseAlgorithms.Ps256)),
                 new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256)),
             ],
-            new CoseEncodingOptions(),
+            new CoseEncodingParameters(),
             CancellationToken.None
         );
 
@@ -214,7 +214,7 @@ public class CoseSignTests
         var encoded = await host.Serializer.EncodeSignAsync(
             Content,
             [new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256))],
-            new CoseEncodingOptions { DetachContent = true, ExternalAad = Hex("0102") },
+            new CoseEncodingParameters { DetachContent = true, ExternalAad = Hex("0102") },
             CancellationToken.None
         );
 
@@ -241,7 +241,7 @@ public class CoseSignTests
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [],
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
         );
@@ -263,7 +263,7 @@ public class CoseSignTests
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [signer, signer],
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
         );
@@ -282,7 +282,7 @@ public class CoseSignTests
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [signer],
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
         );
@@ -310,7 +310,7 @@ public class CoseSignTests
             await host.Serializer.EncodeSignAsync(
                 Content,
                 [signer],
-                new CoseEncodingOptions(),
+                new CoseEncodingParameters(),
                 CancellationToken.None
             )
         );
@@ -319,7 +319,7 @@ public class CoseSignTests
     }
 
     [Fact]
-    public async Task EncodeSign_BodyAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeSign_BodyAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var ecKey = host.KeyFactory.CreateEcc(
@@ -327,7 +327,7 @@ public class CoseSignTests
             ECDsa.Create(ECCurve.NamedCurves.nistP256)
         );
         var signer = new CoseSigner(new CoseCredentials(ecKey, CoseAlgorithms.Es256));
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -344,7 +344,7 @@ public class CoseSignTests
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

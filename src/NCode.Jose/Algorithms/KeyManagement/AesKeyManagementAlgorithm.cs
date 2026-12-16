@@ -15,16 +15,16 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// for key management.
 /// </summary>
 /// <param name="aesKeyWrap">Provides the AES key wrap functionality.</param>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="kekSizeBits">Contains the legal size, in bits, of the key encryption key (KEK).</param>
-internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string code, int kekSizeBits)
+internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string name, int kekSizeBits)
     : CommonKeyManagementAlgorithm
 {
     private IAesKeyWrap AesKeyWrap { get; } = aesKeyWrap;
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
@@ -38,7 +38,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string code, in
     private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
 
     /// <inheritdoc />

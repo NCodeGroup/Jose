@@ -11,7 +11,7 @@ using NCode.Cwt.Validation;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -33,7 +33,7 @@ internal static class StatusListRoundTrip
     /// <summary>
     /// Issues the status list tokens and checks the statuses of the referencing JWTs.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator, the CWT status list token
+    /// <param name="services">The services that hold the JWT issuer and validator, the CWT status list token
     /// service, the key factory and the algorithms.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns><see langword="true"/> when the JWT with index 0 validates, the one with index 1 fails with
@@ -51,7 +51,7 @@ internal static class StatusListRoundTrip
     /// <summary>
     /// Runs the JWT form: the list token, and a valid and a revoked referencing token.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator, the key factory and the
+    /// <param name="services">The services that hold the JWT issuer and validator, the key factory and the
     /// algorithms.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns>Whether the valid token validates and the revoked one fails with <c>token_revoked</c>.</returns>
@@ -60,7 +60,7 @@ internal static class StatusListRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         if (!algorithms.TryGetSignatureAlgorithm("HS256", out var hs256))
@@ -79,7 +79,7 @@ internal static class StatusListRoundTrip
         {
             IssuedAt = now,
         };
-        var listToken = await encoder.EncodeAsync(builder.Build(), cancellationToken);
+        var listToken = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
 
         var resolver = new StoredTokenResolver(listToken);
         var listParameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
@@ -112,7 +112,7 @@ internal static class StatusListRoundTrip
     /// <summary>
     /// Issues a JWT that references the status list at an index and validates it under a token status check.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator.</param>
+    /// <param name="services">The services that hold the JWT issuer and validator.</param>
     /// <param name="credentials">The credentials that sign the JWT.</param>
     /// <param name="key">The key that validates the JWT.</param>
     /// <param name="resolver">The resolver that answers the status list token.</param>
@@ -130,12 +130,12 @@ internal static class StatusListRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var now = TimeProvider.System.GetUtcNow();
 
-        var token = await encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await jwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = credentials,
                 Issuer = Issuer,
@@ -148,7 +148,7 @@ internal static class StatusListRoundTrip
 
         var parameters = new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
             .UseValidationKeys([key])
-            .ValidateTokenLifeTime()
+            .ValidateTokenLifetime()
             .ValidateTokenStatus(resolver, listParameters);
         return await validator.ValidateAsync(token, parameters, cancellationToken);
     }

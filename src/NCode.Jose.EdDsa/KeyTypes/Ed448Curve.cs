@@ -58,7 +58,7 @@ internal sealed class Ed448Curve()
     ) => Ed448Math.Verify(publicKey, message, signature);
 
     /// <inheritdoc />
-    public override HashFunctionDelegate GetTokenHashFunction(out int hashSizeBytes)
+    public override HashFunction GetTokenHashFunction(out int hashSizeBytes)
     {
         hashSizeBytes = TokenHashSizeBytes;
         return TryShake256TokenHash;

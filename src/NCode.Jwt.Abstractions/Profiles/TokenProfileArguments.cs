@@ -1,14 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using Microsoft.Extensions.Primitives;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
 /// Checks the arguments that every token profile's validation method and builder take, the issuers and audiences that
-/// <c>ValidateIssuer</c> and <c>ValidateAudience</c> take, and the lifetime options that <c>ValidateTokenLifeTime</c>
+/// <c>ValidateIssuer</c> and <c>ValidateAudience</c> take, and the lifetime options that <c>ValidateTokenLifetime</c>
 /// and <c>ValidateStatusListToken</c> take.
 /// </summary>
 // See ADR-1643 decision 2 and ADR-1671 decision 2.
@@ -47,15 +46,15 @@ internal static class TokenProfileArguments
     /// <param name="paramName">The name of the callback's parameter, which the exception names.</param>
     /// <param name="clockSkew">The clock skew the requirement allows.</param>
     /// <returns>The requirement the options state.</returns>
-    /// <exception cref="ArgumentException">The options set a <see cref="ValidateTokenLifeTimeOptions.MaxLifetime"/>
+    /// <exception cref="ArgumentException">The options set a <see cref="ValidateTokenLifetimeOptions.MaxLifetime"/>
     /// of zero or less.</exception>
     public static TokenLifetimeRequirement CreateLifetimeRequirement(
-        Action<ValidateTokenLifeTimeOptions> configureOptions,
+        Action<ValidateTokenLifetimeOptions> configureOptions,
         string paramName,
         TimeSpan clockSkew
     )
     {
-        var options = new ValidateTokenLifeTimeOptions();
+        var options = new ValidateTokenLifetimeOptions();
         configureOptions(options);
 
         if (options.MaxLifetime <= TimeSpan.Zero)
@@ -133,14 +132,22 @@ internal static class TokenProfileArguments
     }
 
     /// <summary>
-    /// Checks that <paramref name="audience"/> holds an audience, none of them empty.
+    /// Checks that <paramref name="audiences"/> holds an audience, none of them empty.
     /// </summary>
-    /// <param name="audience">The audience of a token to issue.</param>
+    /// <param name="audiences">The audiences of a token to issue.</param>
     /// <exception cref="ArgumentException">
-    /// <paramref name="audience"/> is empty or holds a <see langword="null"/> or empty audience.
+    /// <paramref name="audiences"/> is empty or holds a <see langword="null"/> or empty audience.
     /// </exception>
-    public static void ThrowIfAnyAudienceIsEmpty(StringValues audience) =>
-        ThrowIfNoneOrAnyEmpty(audience, nameof(audience), NoAudienceMessage, EmptyAudienceMessage);
+    public static void ThrowIfAnyAudienceIsEmpty(IReadOnlyList<string> audiences)
+    {
+        ArgumentNullException.ThrowIfNull(audiences);
+        ThrowIfNoneOrAnyEmpty(
+            audiences,
+            nameof(audiences),
+            NoAudienceMessage,
+            EmptyAudienceMessage
+        );
+    }
 
     /// <summary>
     /// Determines whether <paramref name="values"/> holds a <see langword="null"/> or empty value.

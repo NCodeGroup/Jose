@@ -5,12 +5,12 @@ using System.Collections.Immutable;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 
 namespace NCode.Jwt.Profiles;
 
 /// <summary>
-/// Builds the <see cref="JwtEncodingParameters"/> of a logout token (<c>OpenID Connect Back-Channel Logout 1.0</c>
+/// Builds the <see cref="JwtIssuanceParameters"/> of a logout token (<c>OpenID Connect Back-Channel Logout 1.0</c>
 /// §2.4): a <c>typ</c> of <c>logout+jwt</c> with the <c>iss</c>, <c>aud</c>, <c>iat</c>, <c>exp</c>, <c>jti</c> and
 /// <c>events</c> claims, the <c>sub</c> and <c>sid</c> claims that are set, and no <c>nonce</c>, so that it can't pass
 /// for an ID token.
@@ -135,16 +135,16 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
     /// <summary>
-    /// Builds the <see cref="JwtEncodingParameters"/> of the logout token.
+    /// Builds the <see cref="JwtIssuanceParameters"/> of the logout token.
     /// </summary>
-    /// <returns>The parameters that encode the token with <c>IJwtEncoder</c>.</returns>
+    /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// Neither <see cref="Subject"/> nor <see cref="SessionId"/> is set, one of them is empty, <see cref="Lifetime"/>
     /// is not positive or runs past the largest time, <see cref="TokenId"/> is empty,
     /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or prohibits, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
-    public override JwtEncodingParameters Build()
+    public override JwtIssuanceParameters Build()
     {
         ThrowIfNoSubjectOrSession();
 
@@ -175,7 +175,7 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
-        return new JwtEncodingParameters
+        return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.LogoutJwt,
             EnsureTokenLifetime = false,
@@ -186,7 +186,7 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
             Issuer = Issuer,
-            Audience = ClientId,
+            Audiences = [ClientId],
             IssuedAt = IssuedAt,
             Expires = expires,
             ExtraPayloadClaims = claims,

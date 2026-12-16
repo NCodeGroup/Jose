@@ -20,7 +20,7 @@ internal class DeflateCompressionAlgorithm : CompressionAlgorithm
     public static DeflateCompressionAlgorithm Singleton { get; } = new();
 
     /// <inheritdoc />
-    public override string Code => AlgorithmCodes.Compression.Deflate;
+    public override string Name => AlgorithmNames.Compression.Deflate;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DeflateCompressionAlgorithm"/> class.

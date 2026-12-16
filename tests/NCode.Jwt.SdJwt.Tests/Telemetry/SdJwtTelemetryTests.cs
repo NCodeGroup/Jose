@@ -47,7 +47,7 @@ public class SdJwtTelemetryTests
         CancellationToken cancellationToken
     ) =>
         host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = host.IssuerCredentials,
                 Claims = JsonElement.Parse(ClaimsJson),
@@ -70,7 +70,7 @@ public class SdJwtTelemetryTests
         CancellationToken cancellationToken
     ) =>
         host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = sdJwt, Disclosures = [.. sdJwt.Disclosures] },
+            new SdJwtPresentationParameters { SdJwt = sdJwt, Disclosures = [.. sdJwt.Disclosures] },
             cancellationToken
         );
 
@@ -115,7 +115,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task IssueAsync_WhenTheOptionsAreNullAndNothingListens_ReturnsAFaultedTask()
+    public async Task IssueAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
 
@@ -125,7 +125,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task IssueAsync_WhenTheOptionsAreNullAndASpanListens_ReturnsAFaultedTask()
+    public async Task IssueAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
         using var spans = new SpanCapture(SdJwtTelemetry.ActivitySourceName);
@@ -172,7 +172,7 @@ public class SdJwtTelemetryTests
     {
         await using var host = new SdJwtTestHost();
         using var collector = CreateCollector(host, "ncode.jwt.sd_jwt.issue.duration");
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = JsonElement.Parse(ClaimsJson),
@@ -222,7 +222,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task CreatePresentationAsync_WhenTheOptionsAreNullAndNothingListens_ReturnsAFaultedTask()
+    public async Task CreatePresentationAsync_WhenTheParametersAreNullAndNothingListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
 
@@ -234,7 +234,7 @@ public class SdJwtTelemetryTests
     }
 
     [Fact]
-    public async Task CreatePresentationAsync_WhenTheOptionsAreNullAndASpanListens_ReturnsAFaultedTask()
+    public async Task CreatePresentationAsync_WhenTheParametersAreNullAndASpanListens_ReturnsAFaultedTask()
     {
         await using var host = new SdJwtTestHost();
         using var spans = new SpanCapture(SdJwtTelemetry.ActivitySourceName);

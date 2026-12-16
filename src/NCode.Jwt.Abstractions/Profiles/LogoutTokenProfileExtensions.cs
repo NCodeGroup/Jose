@@ -101,7 +101,7 @@ public static class LogoutTokenProfileExtensions
                 .ValidateIssuer(issuer)
                 .ValidateAudience(clientId)
                 .AddRequirement(trustedAudience)
-                .ValidateTokenLifeTime(static lifetime => lifetime.RequireIssuedAt = true)
+                .ValidateTokenLifetime(static lifetime => lifetime.RequireIssuedAt = true)
                 .AddRequirement(tokenId)
                 .AddRequirement(subjectOrSession)
                 .AddRequirement(events)

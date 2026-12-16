@@ -88,7 +88,7 @@ public class DefaultCoseAlgorithmCatalogTests
         );
 
         Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.EdDsa, out var binding));
-        Assert.Equal("EdDSA", binding.JoseAlgorithm.Code);
+        Assert.Equal("EdDSA", binding.JoseAlgorithm.Name);
         Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.Ed25519, out _));
         Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.Ed448, out _));
     }
@@ -149,7 +149,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = " ",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         Assert.Throws<InvalidOperationException>(() => CreateCatalog([algorithm]));
@@ -163,7 +163,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = AlgorithmCodes.DigitalSignature.HmacSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.HmacSha256,
         };
 
         Assert.Throws<InvalidOperationException>(() => CreateCatalog([algorithm]));
@@ -177,7 +177,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.Mac,
-            JoseAlgorithmCode = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         Assert.Throws<InvalidOperationException>(() => CreateCatalog([algorithm]));
@@ -191,7 +191,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.ContentEncryption,
-            JoseAlgorithmCode = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         var catalog = CreateCatalog([algorithm]);
@@ -207,7 +207,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmCode = AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            JoseAlgorithmName = AlgorithmNames.DigitalSignature.EcdsaSha256,
         };
 
         var catalog = CreateCatalog([algorithm]);
@@ -216,12 +216,12 @@ public class DefaultCoseAlgorithmCatalogTests
     }
 
     [Theory]
-    [InlineData(CoseAlgorithmKind.Signature, AlgorithmCodes.DigitalSignature.EcdsaSha256, 8)]
-    [InlineData(CoseAlgorithmKind.Mac, AlgorithmCodes.DigitalSignature.HmacSha256, 4)]
-    [InlineData(CoseAlgorithmKind.Mac, AlgorithmCodes.DigitalSignature.HmacSha256, 33)]
+    [InlineData(CoseAlgorithmKind.Signature, AlgorithmNames.DigitalSignature.EcdsaSha256, 8)]
+    [InlineData(CoseAlgorithmKind.Mac, AlgorithmNames.DigitalSignature.HmacSha256, 4)]
+    [InlineData(CoseAlgorithmKind.Mac, AlgorithmNames.DigitalSignature.HmacSha256, 33)]
     public void Constructor_UnusableTagSize_Throws(
         CoseAlgorithmKind kind,
-        string joseCode,
+        string joseAlgorithmName,
         int tagSize
     )
     {
@@ -230,7 +230,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "bad",
             Kind = kind,
-            JoseAlgorithmCode = joseCode,
+            JoseAlgorithmName = joseAlgorithmName,
             TagSizeBytes = tagSize,
         };
 
@@ -245,7 +245,7 @@ public class DefaultCoseAlgorithmCatalogTests
             Identifier = 1000,
             Name = "unavailable",
             Kind = CoseAlgorithmKind.Signature,
-            JoseAlgorithmCode = "no-such-algorithm",
+            JoseAlgorithmName = "no-such-algorithm",
         };
 
         var catalog = CreateCatalog([algorithm]);

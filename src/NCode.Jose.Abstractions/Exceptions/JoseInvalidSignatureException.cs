@@ -3,14 +3,14 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jose.Exceptions;
+namespace NCode.Jose;
 
 /// <summary>
 /// Represents errors that occur when the <c>Jose</c> implementation fails to validate a signature.
 /// </summary>
 [PublicAPI]
 [Serializable]
-public class JoseInvalidSignatureException : JoseException
+public sealed class JoseInvalidSignatureException : JoseException
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="JoseInvalidSignatureException"/> class.

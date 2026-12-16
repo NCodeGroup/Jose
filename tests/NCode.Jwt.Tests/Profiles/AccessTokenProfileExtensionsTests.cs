@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -83,20 +83,20 @@ public sealed class AccessTokenProfileExtensionsTests
     {
         await using var provider = CreateProvider();
         var (key, credentials) = CreateSigning(provider);
-        var encodingParameters = new JwtEncodingParameters
+        var encodingParameters = new JwtIssuanceParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
             SigningCredentials = credentials,
             Issuer = issuer,
-            Audience = audience,
+            Audiences = [audience],
             IssuedAt = issuedAt,
             Expires = expires,
             ExtraPayloadClaims = claims,
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
             ValidSignatureAlgorithms = ["HS256"],

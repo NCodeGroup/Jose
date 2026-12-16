@@ -24,8 +24,8 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     private static bool IsSecretKeyUseCompatible(SecretKey secretKey, string expectedUse) =>
         secretKey.Metadata.Use is null || secretKey.Metadata.Use == expectedUse;
 
-    private static bool IsSecretKeyAlgorithmCompatible(SecretKey secretKey, string algorithmCode) =>
-        secretKey.Metadata.Algorithm is null || secretKey.Metadata.Algorithm == algorithmCode;
+    private static bool IsSecretKeyAlgorithmCompatible(SecretKey secretKey, string algorithmName) =>
+        secretKey.Metadata.Algorithm is null || secretKey.Metadata.Algorithm == algorithmName;
 
     private static bool IsSecretKeyCompatible(
         SecretKey secretKey,
@@ -35,20 +35,20 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     ) =>
         secretKey.Metadata.IsActive(now)
         && IsSecretKeyUseCompatible(secretKey, expectedUse)
-        && IsSecretKeyAlgorithmCompatible(secretKey, algorithm.Code)
+        && IsSecretKeyAlgorithmCompatible(secretKey, algorithm.Name)
         && algorithm.IsKeyCompatible(secretKey);
 
     private static bool TryGetAlgorithm<T>(
         AlgorithmType algorithmType,
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredAlgorithms,
+        IReadOnlyCollection<string> preferredAlgorithms,
         [MaybeNullWhen(false)] out T algorithm
     )
         where T : Algorithm
     {
-        foreach (var algorithmCode in preferredAlgorithms)
+        foreach (var algorithmName in preferredAlgorithms)
         {
-            if (candidateAlgorithms.TryGetAlgorithm(algorithmType, algorithmCode, out algorithm))
+            if (candidateAlgorithms.TryGetAlgorithm(algorithmType, algorithmName, out algorithm))
             {
                 return true;
             }
@@ -64,7 +64,7 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
         string expectedUse,
         AlgorithmType algorithmType,
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredAlgorithms,
+        IReadOnlyCollection<string> preferredAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
         out (SecretKey SecretKey, T Algorithm) credentials
     )
@@ -72,12 +72,12 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     {
         var now = TimeProvider.GetUtcNow();
 
-        foreach (var algorithmCode in preferredAlgorithms)
+        foreach (var algorithmName in preferredAlgorithms)
         {
             if (
                 !candidateAlgorithms.TryGetAlgorithm<T>(
                     algorithmType,
-                    algorithmCode,
+                    algorithmName,
                     out var algorithm
                 )
             )
@@ -100,9 +100,9 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     /// <inheritdoc />
     public bool TryGetSigningCredentials(
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredSignatureAlgorithms,
+        IReadOnlyCollection<string> preferredSignatureAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
-        [MaybeNullWhen(false)] out JoseSigningCredentials credentials
+        [NotNullWhen(true)] out JoseSigningCredentials? credentials
     )
     {
         if (
@@ -127,11 +127,11 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     /// <inheritdoc />
     public bool TryGetEncryptionCredentials(
         IAlgorithmCollection candidateAlgorithms,
-        IEnumerable<string> preferredKeyManagementAlgorithms,
-        IEnumerable<string> preferredAuthenticatedEncryptionAlgorithms,
-        IEnumerable<string> preferredCompressionAlgorithms,
+        IReadOnlyCollection<string> preferredKeyManagementAlgorithms,
+        IReadOnlyCollection<string> preferredAuthenticatedEncryptionAlgorithms,
+        IReadOnlyCollection<string> preferredCompressionAlgorithms,
         IReadOnlyCollection<SecretKey> candidateKeys,
-        [MaybeNullWhen(false)] out JoseEncryptionCredentials credentials
+        [NotNullWhen(true)] out JoseEncryptionCredentials? credentials
     )
     {
         if (

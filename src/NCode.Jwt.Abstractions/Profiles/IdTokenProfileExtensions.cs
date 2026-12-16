@@ -95,7 +95,7 @@ public static class IdTokenProfileExtensions
                 .ValidateAudience(clientId)
                 .AddRequirement(trustedAudience)
                 .AddRequirement(authorizedParty)
-                .ValidateTokenLifeTime(static lifetime => lifetime.RequireIssuedAt = true)
+                .ValidateTokenLifetime(static lifetime => lifetime.RequireIssuedAt = true)
                 .AddRequirement(subject);
 
             AddOptionalRequirements(parameters, options);

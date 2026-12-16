@@ -48,7 +48,7 @@ internal static class JwsRoundTrip
         };
 
         var encoder = serializer.CreateEncoder(
-            new JoseSigningOptions(new JoseSigningCredentials(key, hs256))
+            new JoseSigningParameters(new JoseSigningCredentials(key, hs256))
         );
         var token = await encoder.EncodeAsync(claims, cancellationToken);
         var verified = await serializer.DeserializeAsync<Dictionary<string, object>>(

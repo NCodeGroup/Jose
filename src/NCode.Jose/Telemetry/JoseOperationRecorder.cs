@@ -34,8 +34,8 @@ internal sealed class JoseOperationRecorder(Histogram<double>? histogram, string
     /// <summary>
     /// Starts the span and the clock of one operation.
     /// </summary>
-    /// <param name="algorithm">The code of the algorithm, or <see cref="JoseMetrics.Other"/>.</param>
-    /// <param name="encryptionAlgorithm">The code of the content encryption algorithm, or <see langword="null"/> for a
+    /// <param name="algorithm">The name of the algorithm, or <see cref="JoseMetrics.Other"/>.</param>
+    /// <param name="encryptionAlgorithm">The name of the content encryption algorithm, or <see langword="null"/> for a
     /// signing or a verification.</param>
     /// <returns>The <see cref="JoseOperationMeasurement"/> that records the outcome when the operation ends.</returns>
     public JoseOperationMeasurement Start(string algorithm, string? encryptionAlgorithm)

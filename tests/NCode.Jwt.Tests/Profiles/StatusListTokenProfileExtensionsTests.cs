@@ -8,7 +8,7 @@ using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -45,7 +45,7 @@ public sealed class StatusListTokenProfileExtensionsTests
         var algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         Assert.True(
             algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.HmacSha256,
                 out var hs256
             )
         );
@@ -65,7 +65,7 @@ public sealed class StatusListTokenProfileExtensionsTests
             },
         };
 
-    private static JwtEncodingParameters CreateEncodingParameters(
+    private static JwtIssuanceParameters CreateEncodingParameters(
         JoseSigningCredentials credentials,
         string tokenType,
         string issuer,
@@ -85,7 +85,7 @@ public sealed class StatusListTokenProfileExtensionsTests
         };
 
     private static async ValueTask<JwtValidationResult> IssueAndValidateAsync(
-        Func<JoseSigningCredentials, JwtEncodingParameters> createEncodingParameters,
+        Func<JoseSigningCredentials, JwtIssuanceParameters> createEncodingParameters,
         Func<JwtValidationParameters, JwtValidationParameters> configure,
         CancellationToken cancellationToken
     )
@@ -94,12 +94,12 @@ public sealed class StatusListTokenProfileExtensionsTests
         var (key, credentials) = CreateSigning(provider);
         var encodingParameters = createEncodingParameters(credentials);
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
         var validationParameters = configure(
             new JwtValidationParameters
             {
-                ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+                ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
             }.UseValidationKeys([key])
         );
 
@@ -130,7 +130,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         parameters.ValidateStatusListToken(Issuer);
@@ -145,7 +145,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -160,7 +160,7 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         var exception = Assert.Throws<ArgumentException>(() =>
@@ -212,11 +212,11 @@ public sealed class StatusListTokenProfileExtensionsTests
     {
         var parameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         };
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            parameters.ValidateStatusListToken((Action<ValidateTokenLifeTimeOptions>)null!, Issuer)
+            parameters.ValidateStatusListToken((Action<ValidateTokenLifetimeOptions>)null!, Issuer)
         );
 
         Assert.Equal("configureLifetime", exception.ParamName);

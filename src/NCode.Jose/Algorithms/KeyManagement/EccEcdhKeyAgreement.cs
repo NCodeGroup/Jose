@@ -3,7 +3,6 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -59,10 +58,12 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
     public AlgorithmKeyType AlgorithmKeyType { get; } =
         AlgorithmKeyType.OnCurves(
             typeof(EccSecretKey),
-            SupportedCurves.Select(curve => new AlgorithmCurve(
-                curve.CurveName,
-                curve.CurveSizeBits
-            ))
+            [
+                .. SupportedCurves.Select(curve => new AlgorithmCurve(
+                    curve.CurveName,
+                    curve.CurveSizeBits
+                )),
+            ]
         );
 
     /// <inheritdoc />

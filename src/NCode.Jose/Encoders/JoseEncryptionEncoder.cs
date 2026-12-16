@@ -23,6 +23,11 @@ internal class JoseEncryptionEncoder(
         EncryptionParameters.JsonOptions;
 
     /// <inheritdoc />
+    // A JWE carries only its headers, encrypted keys, initialization vector, ciphertext and tag, which are public
+    // (ADR-1693).
+    protected override bool IsTokenSensitive => false;
+
+    /// <inheritdoc />
     public override ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,

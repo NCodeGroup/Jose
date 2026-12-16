@@ -23,4 +23,14 @@
     <ProjectReference Include="..\..\src\NCode.Cose\NCode.Cose.csproj" />
     <ProjectReference Include="..\..\src\NCode.Cwt\NCode.Cwt.csproj" />
   </ItemGroup>
+
+  <!-- The published examples the tests run against, embedded as text and never compiled here: TestVectors reads their
+       constants as seeds (ADR-1692 decision 4). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\NCode.Cose.Tests\CoseVectors.cs" LogicalName="CoseVectors.cs" />
+    <EmbeddedResource
+      Include="..\NCode.Jwt.SdJwt.Tests\SpecVectors.cs"
+      LogicalName="SpecVectors.cs"
+    />
+  </ItemGroup>
 </Project>

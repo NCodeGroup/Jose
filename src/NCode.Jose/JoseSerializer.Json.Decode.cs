@@ -300,6 +300,8 @@ partial class JoseSerializer
     /// the options allow.</exception>
     private List<JsonElement> GetJwsSignatures(JsonElement root)
     {
+        // Parse counts the signatures too, but a caller can build a JsonJoseToken without it, so each verification
+        // counts them again before it reads one (ADR-1694).
         ThrowIfTooManySignatures(root);
 
         var signatures = new List<JsonElement>();
@@ -551,6 +553,8 @@ partial class JoseSerializer
             ? aad
             : null;
 
+        // Parse counts the recipients too, but a caller can build a JsonJoseToken without it, so the decryption counts
+        // them again before it reads one (ADR-1694).
         ThrowIfTooManyRecipients(root);
 
         var recipients = new List<JsonElement>();

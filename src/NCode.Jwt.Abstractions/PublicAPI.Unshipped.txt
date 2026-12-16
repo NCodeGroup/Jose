@@ -441,6 +441,7 @@ NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Valid
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenLifetime(System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenReplay() -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenStatus(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Validation.JwtValidationResult.FailureReason.get -> string?
 NCode.Jwt.Validation.ProhibitedClaimRequirement
 NCode.Jwt.Validation.ProhibitedClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.ProhibitedClaimRequirement!
 NCode.Jwt.Validation.ProhibitedClaimRequirement.ClaimName.get -> string!

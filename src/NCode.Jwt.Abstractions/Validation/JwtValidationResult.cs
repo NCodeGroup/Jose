@@ -102,6 +102,7 @@ public sealed class JwtValidationResult
     /// </summary>
     [MemberNotNullWhen(false, nameof(Exception))]
     [MemberNotNullWhen(false, nameof(FailureCode))]
+    [MemberNotNullWhen(false, nameof(FailureReason))]
     [MemberNotNullWhen(true, nameof(DecodedJwt))]
     [MemberNotNullWhen(true, nameof(CreateClaimsIdentityAsync))]
     public bool IsValid => Exception is null;
@@ -123,6 +124,12 @@ public sealed class JwtValidationResult
             JwtValidationException jwtValidationException => jwtValidationException.FailureCode,
             _ => JwtValidationFailureCodes.InvalidToken,
         };
+
+    /// <summary>
+    /// Gets the reason the JSON Web Token (JWT) failed validation: the message of <see cref="Exception"/>, which,
+    /// when requirements failed, joins the reason of each one, or <see langword="null"/> when the token is valid.
+    /// </summary>
+    public string? FailureReason => Exception?.Message;
 
     /// <summary>
     /// Gets an <see cref="DecodedJwt"/> that contains the decoded JSON Web Token (JWT) header and payload.

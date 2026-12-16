@@ -22,6 +22,10 @@ internal class JoseSigningEncoder(
     protected override JsonSerializerOptions? PayloadJsonOptions => SigningParameters.JsonOptions;
 
     /// <inheritdoc />
+    // A JWS carries its payload's encoded text, which may be a Nested JWT's plaintext (ADR-1693).
+    protected override bool IsTokenSensitive => true;
+
+    /// <inheritdoc />
     public override ValueTask EncodeAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,

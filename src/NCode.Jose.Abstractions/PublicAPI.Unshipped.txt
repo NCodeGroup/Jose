@@ -495,6 +495,10 @@ NCode.Jose.JoseSerializerOptions.JoseSerializerOptions() -> void
 NCode.Jose.JoseSerializerOptions.JsonSerializerOptions.get -> System.Text.Json.JsonSerializerOptions!
 NCode.Jose.JoseSerializerOptions.MaxDecompressedSizeBytes.get -> int
 NCode.Jose.JoseSerializerOptions.MaxDecompressedSizeBytes.set -> void
+NCode.Jose.JoseSerializerOptions.MaxRecipients.get -> int
+NCode.Jose.JoseSerializerOptions.MaxRecipients.set -> void
+NCode.Jose.JoseSerializerOptions.MaxSignatures.get -> int
+NCode.Jose.JoseSerializerOptions.MaxSignatures.set -> void
 NCode.Jose.JoseSignatureParameters
 NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.get -> bool
 NCode.Jose.JoseSignatureParameters.AddKeyIdHeader.init -> void

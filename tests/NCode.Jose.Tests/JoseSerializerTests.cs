@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Disposables;
 using NCode.Jose.Algorithms;
+using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Credentials;
 using NCode.Jose.Telemetry;
 using NCode.Secrets;
@@ -257,6 +258,19 @@ public class JoseSerializerTests : BaseTests
         {
             ["customHeader"] = "customValue",
         };
+
+        // A PBES2 case names the fewest iterations RFC 7518 recommends: jose-jwt's decoder refuses the default
+        // counts of PBES2-HS256 and PBES2-HS512, and 36 cases at the default count would add half a minute.
+        // DefaultAlgorithmDataSourceTests pins the default counts.
+        if (
+            jweAlgorithm
+            is JweAlgorithm.PBES2_HS256_A128KW
+                or JweAlgorithm.PBES2_HS384_A192KW
+                or JweAlgorithm.PBES2_HS512_A256KW
+        )
+        {
+            originalExtraHeaders["p2c"] = Pbes2KeyManagementAlgorithm.MinIterationCount;
+        }
 
         if (
             !AlgorithmCollectionProvider.Collection.TryGetKeyManagementAlgorithm(

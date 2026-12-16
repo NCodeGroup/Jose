@@ -69,6 +69,15 @@ partial class JoseSerializer
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    /// Encrypts a payload as a JWE token in the serialization format the parameters name, and writes the token to a
+    /// buffer.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to encrypt.</param>
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
+    /// <exception cref="JoseException">The parameters name no recipient, or more recipients than
+    /// <see cref="JoseSerializerOptions.MaxRecipients"/>, or a header of the caller's names <c>zip</c>.</exception>
     private void Encode(
         IBufferWriter<char> tokenWriter,
         ReadOnlySpan<byte> payload,
@@ -77,6 +86,12 @@ partial class JoseSerializer
     {
         if (encryptionParameters.Recipients.Count == 0)
             throw new JoseException("At least one recipient is required to encode a JWE token.");
+
+        // The serializer writes no JWE that it refuses to read (ADR-1694).
+        if (encryptionParameters.Recipients.Count > JoseSerializerOptions.MaxRecipients)
+            throw new JoseException(
+                "The JWE would carry more recipients than the configured maximum."
+            );
 
         // RFC 7516 §4.1.3: 'zip' names the compression the payload carries and may occur only in the protected header,
         // so the serializer writes it from CompressionAlgorithm alone and refuses a caller's 'zip' before anything is

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using JetBrains.Annotations;
 
 namespace NCode.Cose;
@@ -134,7 +135,8 @@ public interface ICoseSerializer
     /// <summary>
     /// Decrypts an encrypted message and returns its plaintext. The algorithm must be one the caller permits and must
     /// be protected, and the authentication tag must verify with one of the caller's keys; the plaintext is returned
-    /// only when it does.
+    /// only when it does, as an array the caller owns. To hold the plaintext in a buffer of your own, such as a
+    /// sensitive one, call the overload that takes a writer.
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="parameters">What the decrypting party accepts.</param>
@@ -142,6 +144,28 @@ public interface ICoseSerializer
     /// <exception cref="ArgumentException">A parameter is invalid.</exception>
     /// <exception cref="CoseException">The message is malformed, exceeds a limit, or does not decrypt.</exception>
     CoseVerifiedMessage Decrypt(ReadOnlyMemory<byte> message, CoseDecryptionParameters parameters);
+
+    /// <summary>
+    /// Decrypts an encrypted message and writes its plaintext to a writer the caller owns, such as one over a sensitive
+    /// buffer. The algorithm must be one the caller permits and must be protected, and the authentication tag must
+    /// verify with one of the caller's keys; the plaintext is written only when it does, and a key that fails writes
+    /// nothing.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="plaintext">The writer that receives the plaintext, passed by reference, so a struct writer
+    /// advances in place.</param>
+    /// <typeparam name="TWriter">The type of the writer, which may be a ref struct.</typeparam>
+    /// <returns>What decrypted the message.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid.</exception>
+    /// <exception cref="CoseException">The message is malformed, exceeds a limit, or does not decrypt.</exception>
+    // See ADR-1693.
+    CoseDecryptedMessage Decrypt<TWriter>(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        ref TWriter plaintext
+    )
+        where TWriter : IBufferWriter<byte>, allows ref struct;
 
     /// <summary>
     /// Verifies each version 2 countersignature (RFC 9338) of the body, of each signature and of each full

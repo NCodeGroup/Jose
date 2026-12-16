@@ -4,6 +4,7 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
+using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -86,6 +87,28 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         Assert.Equal(curve, named.Name);
         Assert.Equal(keySizeBits, named.KeySizeBits);
         Assert.True(keyType.IsLegalSize(keySizeBits));
+    }
+
+    // Each default is OWASP's count for the algorithm's hash, and each maximum twice it (ADR-1695).
+    [Theory]
+    [InlineData("PBES2-HS256+A128KW", 600_000, 1_200_000)]
+    [InlineData("PBES2-HS384+A192KW", 220_000, 440_000)]
+    [InlineData("PBES2-HS512+A256KW", 220_000, 440_000)]
+    public async Task Collection_BuiltInPbes2Algorithms_TakeTheirIterationCounts(
+        string algorithmName,
+        int defaultIterationCount,
+        int maximumIterationCount
+    )
+    {
+        await using var serviceProvider = BuildServiceProvider();
+
+        Assert.True(
+            GetCollection(serviceProvider)
+                .TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
+        );
+        var pbes2 = Assert.IsType<Pbes2KeyManagementAlgorithm>(algorithm);
+        Assert.Equal(defaultIterationCount, pbes2.DefaultIterationCount);
+        Assert.Equal(maximumIterationCount, pbes2.MaxIterationCount);
     }
 
     [Fact]

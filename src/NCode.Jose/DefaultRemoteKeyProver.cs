@@ -211,6 +211,18 @@ internal sealed class DefaultRemoteKeyProver(
     }
 #pragma warning restore SYSLIB5006
 
+    /// <summary>
+    /// Proves a key that decrypts: encrypts a random challenge to the key as a JWE, decrypts it with the key, which
+    /// asks its service, and requires the challenge back. The challenge is the plaintext of a JWE, so it and its
+    /// decryption are sensitive.
+    /// </summary>
+    /// <param name="key">The key to prove.</param>
+    /// <param name="keyManagementAlgorithm">The key management algorithm that wraps the content key.</param>
+    /// <param name="reference">The reference of the remote key, which a refusal names.</param>
+    /// <param name="cancellationToken">The token to cancel the proof.</param>
+    /// <returns>A task that completes when the service decrypts the challenge.</returns>
+    /// <exception cref="RemoteKeyRefusedException">The service fails to decrypt the challenge, or returns another
+    /// plaintext.</exception>
     // See ADR-1575.
     private async ValueTask ProveDecryptionAsync(
         SecretKey key,
@@ -219,9 +231,10 @@ internal sealed class DefaultRemoteKeyProver(
         CancellationToken cancellationToken
     )
     {
+        // The challenge is the plaintext of a JWE, so it is rented as sensitive, as is its decryption (ADR-1693).
         using var challengeLease = BufferFactory.RentRandom(
             ChallengeSizeBytes,
-            isSensitive: false,
+            isSensitive: true,
             out Memory<byte> challenge
         );
 
@@ -251,7 +264,7 @@ internal sealed class DefaultRemoteKeyProver(
                 .EncodeAsync((ReadOnlyMemory<byte>)challenge, cancellationToken)
                 .ConfigureAwait(false);
 
-            using var payload = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+            using var payload = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
             var parsedToken = JoseSerializer.Parse(token);
             await JoseSerializer
                 .DecodeAsync(parsedToken, key, payload, cancellationToken)

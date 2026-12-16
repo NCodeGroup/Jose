@@ -338,6 +338,48 @@ public class CoseEncryptTests
     }
 
     [Fact]
+    public async Task Decrypt_IntoAWriterWithTwoRecipients_WritesThePlaintext()
+    {
+        await using var host = new CoseTestHost();
+        var (encoded, rsa) = EncodeTwoRecipients(host);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        host.Serializer.Decrypt(
+            encoded,
+            Parameters(
+                [CoseAlgorithmIdentifiers.A128Kw, CoseAlgorithmIdentifiers.RsaesOaepSha256],
+                rsa
+            ),
+            ref plaintext
+        );
+
+        Assert.Equal(Content, buffer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoAWriterWithTwoRecipients_ReturnsWhatDecryptedTheMessage()
+    {
+        await using var host = new CoseTestHost();
+        var (encoded, rsa) = EncodeTwoRecipients(host);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        var decrypted = host.Serializer.Decrypt(
+            encoded,
+            Parameters(
+                [CoseAlgorithmIdentifiers.A128Kw, CoseAlgorithmIdentifiers.RsaesOaepSha256],
+                rsa
+            ),
+            ref plaintext
+        );
+
+        Assert.Equal(CoseMessageType.Encrypt, decrypted.MessageType);
+        Assert.Same(rsa, decrypted.Key);
+        Assert.NotNull(decrypted.Recipient);
+    }
+
+    [Fact]
     public async Task Decrypt_MoreRecipientsThanTheLimit_ThrowsLimitExceeded()
     {
         await using var encoder = new CoseTestHost();

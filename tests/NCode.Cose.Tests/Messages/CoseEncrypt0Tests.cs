@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Jose.Algorithms;
@@ -268,6 +269,93 @@ public class CoseEncrypt0Tests
                 host.Serializer.Decrypt(Hex(CoseVectors.V2Sign1ExternalAad), Parameters(key))
             )
         );
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoAWriter_WritesThePlaintext()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        host.Serializer.Decrypt(Hex(CoseVectors.V11Encrypt0), Parameters(key), ref plaintext);
+
+        Assert.Equal(Content, buffer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoAWriter_ReturnsWhatDecryptedTheMessage()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        var decrypted = host.Serializer.Decrypt(
+            Hex(CoseVectors.V11Encrypt0),
+            Parameters(key),
+            ref plaintext
+        );
+
+        Assert.Equal(CoseMessageType.Encrypt0, decrypted.MessageType);
+        Assert.Equal(CoseAlgorithmIdentifiers.A128Gcm, decrypted.Algorithm.Identifier);
+        Assert.Same(key, decrypted.Key);
+        Assert.Null(decrypted.Recipient);
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoAWriterWhenTheFirstKeyFails_WritesOnlyThePlaintext()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        var otherKey = CoseTestKeys.CreateSymmetric(
+            host.KeyFactory,
+            "000102030405060708090A0B0C0D0E0F"
+        );
+        var encoded = host.Serializer.EncodeEncrypt0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+            new CoseEncodingParameters()
+        );
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        var decrypted = host.Serializer.Decrypt(encoded, Parameters(otherKey, key), ref plaintext);
+
+        Assert.Same(key, decrypted.Key);
+        Assert.Equal(Content, buffer.WrittenSpan.ToArray());
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoAWriterWithAChangedCiphertext_WritesNothing()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        var message = Hex(CoseVectors.V11Encrypt0);
+        message[^20] ^= 0x01;
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var plaintext = buffer;
+
+        Assert.Equal(
+            CoseFailureCodes.DecryptionFailed,
+            FailureCode(() => host.Serializer.Decrypt(message, Parameters(key), ref plaintext))
+        );
+        Assert.Equal(0, buffer.WrittenCount);
+    }
+
+    [Fact]
+    public async Task Decrypt_IntoANullWriter_Throws()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        IBufferWriter<byte> plaintext = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            host.Serializer.Decrypt(Hex(CoseVectors.V11Encrypt0), Parameters(key), ref plaintext)
+        );
+
+        Assert.Equal("plaintext", exception.ParamName);
     }
 
     [Fact]

@@ -102,6 +102,20 @@ NCode.Cose.CoseCountersigningParameters.UntaggedMessageType.get -> NCode.Cose.Co
 NCode.Cose.CoseCountersigningParameters.UntaggedMessageType.init -> void
 NCode.Cose.CoseCredentials.CoseCredentials(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Cose.Algorithms.CoseAlgorithm! algorithm) -> void
 NCode.Cose.CoseCredentials.SecretKey.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.CoseDecryptedMessage
+NCode.Cose.CoseDecryptedMessage.Algorithm.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+NCode.Cose.CoseDecryptedMessage.Algorithm.init -> void
+NCode.Cose.CoseDecryptedMessage.CoseDecryptedMessage() -> void
+NCode.Cose.CoseDecryptedMessage.Key.get -> NCode.Secrets.Keys.SecretKey!
+NCode.Cose.CoseDecryptedMessage.Key.init -> void
+NCode.Cose.CoseDecryptedMessage.MessageType.get -> NCode.Cose.CoseMessageType
+NCode.Cose.CoseDecryptedMessage.MessageType.init -> void
+NCode.Cose.CoseDecryptedMessage.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
+NCode.Cose.CoseDecryptedMessage.ProtectedHeaders.init -> void
+NCode.Cose.CoseDecryptedMessage.Recipient.get -> NCode.Cose.CoseLayerHeaders?
+NCode.Cose.CoseDecryptedMessage.Recipient.init -> void
+NCode.Cose.CoseDecryptedMessage.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
+NCode.Cose.CoseDecryptedMessage.UnprotectedHeaders.init -> void
 NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseEncodingParameters
 NCode.Cose.CoseEncodingParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
@@ -139,6 +153,7 @@ NCode.Cose.ICoseSerializer.AttachCountersignature(System.ReadOnlyMemory<byte> me
 NCode.Cose.ICoseSerializer.CountersignAbbreviatedAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.CountersignAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseSigner! countersigner, NCode.Cose.CoseCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
 NCode.Cose.ICoseSerializer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseSigner! countersigner, NCode.Cose.CoseCountersigningParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+NCode.Cose.ICoseSerializer.Decrypt<TWriter>(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, ref TWriter plaintext) -> NCode.Cose.CoseDecryptedMessage!
 NCode.Cose.ICoseSerializer.EncodeEncrypt(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
 NCode.Cose.ICoseSerializer.EncodeEncrypt0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
 NCode.Cose.ICoseSerializer.EncodeMac(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!

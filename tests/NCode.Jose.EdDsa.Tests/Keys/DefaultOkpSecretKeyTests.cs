@@ -62,14 +62,15 @@ public sealed class DefaultOkpSecretKeyTests : IAsyncDisposable
     {
         Assert.True(OkpCurves.TryGetByName(curveName, out OkpCurve? curve));
         var seed = RandomNumberGenerator.GetBytes(curve.PrivateKeySize);
-        var pkcs8 = OkpKeyEncoder.BuildPkcs8(curve, seed);
+        var pkcs8 = BufferFactory.CreateArrayBufferWriter();
+        OkpKeyEncoder.WritePkcs8(curve, seed, ref pkcs8);
         var catalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
         Assert.True(catalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
         var metadata = new KeyMetadata { KeyId = "okp" };
         var deserialized = descriptor.DeserializeKeyMaterial(
             metadata,
             SecretEncodings.Pkcs8,
-            pkcs8
+            pkcs8.WrittenSpan
         );
         var secretKey = Assert.IsAssignableFrom<OkpSecretKey>(deserialized);
 

@@ -23,13 +23,21 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
     /// </summary>
     protected abstract JsonSerializerOptions? PayloadJsonOptions { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether the token this encoder writes holds sensitive text, so the buffer that the
+    /// <see cref="string"/> overloads write it to before they return it is a sensitive rental.
+    /// </summary>
+    protected abstract bool IsTokenSensitive { get; }
+
     /// <inheritdoc />
     public override async ValueTask<string> EncodeAsync<T>(
         T payload,
         CancellationToken cancellationToken
     )
     {
-        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
+        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(
+            isSensitive: IsTokenSensitive
+        );
 
         await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
@@ -54,7 +62,9 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         CancellationToken cancellationToken
     )
     {
-        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
+        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(
+            isSensitive: IsTokenSensitive
+        );
 
         var payloadMemory = payload.AsMemory();
         await EncodeAsync(tokenBuffer, payloadMemory, cancellationToken).ConfigureAwait(false);
@@ -79,7 +89,9 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         CancellationToken cancellationToken
     )
     {
-        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
+        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(
+            isSensitive: IsTokenSensitive
+        );
 
         await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
@@ -104,7 +116,9 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         CancellationToken cancellationToken
     )
     {
-        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: false);
+        using var tokenBuffer = BufferFactory.CreatePooledBufferWriter<char>(
+            isSensitive: IsTokenSensitive
+        );
 
         await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
@@ -130,14 +144,22 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         return lease;
     }
 
+    /// <summary>
+    /// Encodes text as UTF-8 into a sensitive rental, since the text is a JWE's plaintext or a JWS payload.
+    /// </summary>
+    /// <param name="payload">The text to encode.</param>
+    /// <param name="bytes">The encoded bytes, which stay valid until the returned lease is disposed.</param>
+    /// <returns>The lease that zeroes the bytes and returns them to the pool when it is disposed.</returns>
     private static IDisposable EncodeUtf8(
         ReadOnlySpan<char> payload,
         out ReadOnlyMemory<byte> bytes
     )
     {
+        // The payload is a JWE's plaintext, or a JWS payload that may be a Nested JWT's plaintext, so it is rented as
+        // sensitive (ADR-1693).
         var lease = SecureEncoding.UTF8.RentBytes(
             payload,
-            isSensitive: false,
+            isSensitive: true,
             out Memory<byte> memory
         );
 

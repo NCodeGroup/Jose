@@ -28,7 +28,15 @@ partial class JoseSerializer
         return false;
     }
 
-    private static JsonJoseToken ParseJson(string token)
+    /// <summary>
+    /// Parses a JWS or JWE in the JSON serialization and computes its header, refusing one that carries more
+    /// signatures or recipients than the options allow before any of their headers is read.
+    /// </summary>
+    /// <param name="token">The JWS or JWE in the JSON serialization.</param>
+    /// <returns>The parsed token.</returns>
+    /// <exception cref="JoseException">The token is malformed, or carries more signatures or recipients than the
+    /// options allow.</exception>
+    private JsonJoseToken ParseJson(string token)
     {
         var root = JsonElement.Parse(token);
 
@@ -37,6 +45,8 @@ partial class JoseSerializer
 
         if (root.TryGetProperty(JoseClaimNames.Json.Ciphertext, out _))
         {
+            ThrowIfTooManyRecipients(root);
+
             var format = root.TryGetProperty(JoseClaimNames.Json.Recipients, out _)
                 ? JoseSerializationFormat.General
                 : JoseSerializationFormat.Flattened;
@@ -46,6 +56,8 @@ partial class JoseSerializer
 
         if (root.TryGetProperty(JoseClaimNames.Json.Signatures, out _))
         {
+            ThrowIfTooManySignatures(root);
+
             var jwsHeader = ComputeJwsHeader(root);
             return new JsonJoseToken(
                 JoseProtectionTypes.Jws,
@@ -210,8 +222,9 @@ partial class JoseSerializer
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
     /// <param name="detachedPayload">The payload that the JWS signs and doesn't carry.</param>
     /// <exception cref="InvalidOperationException"><paramref name="jsonToken"/> is not a JWS.</exception>
-    /// <exception cref="JoseException">The JWS is malformed, such as when a signature that is not a JSON object comes
-    /// before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseException">The JWS carries more signatures than
+    /// <see cref="JoseSerializerOptions.MaxSignatures"/>, or is malformed, such as when a signature that is not a JSON
+    /// object comes before the first signature that the key verifies.</exception>
     /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
     /// key.</exception>
     private void VerifyJwsJson(
@@ -277,8 +290,20 @@ partial class JoseSerializer
         );
     }
 
-    private static List<JsonElement> GetJwsSignatures(JsonElement root)
+    /// <summary>
+    /// Gets the signatures of a JWS in the JSON serialization, or the JWS itself when it has no <c>signatures</c>
+    /// member, refusing a JWS that carries more signatures than the options allow before any of them is read.
+    /// </summary>
+    /// <param name="root">The JWS in the JSON serialization.</param>
+    /// <returns>The signatures, in order.</returns>
+    /// <exception cref="JoseException">The <c>signatures</c> member is not an array, or holds more elements than
+    /// the options allow.</exception>
+    private List<JsonElement> GetJwsSignatures(JsonElement root)
     {
+        // Parse counts the signatures too, but a caller can build a JsonJoseToken without it, so each verification
+        // counts them again before it reads one (ADR-1694).
+        ThrowIfTooManySignatures(root);
+
         var signatures = new List<JsonElement>();
         if (root.TryGetProperty(JoseClaimNames.Json.Signatures, out var signaturesElement))
         {
@@ -308,6 +333,44 @@ partial class JoseSerializer
             throw new JoseException(
                 "Each element of the 'signatures' member must be a JSON object."
             );
+    }
+
+    /// <summary>
+    /// Refuses a JWS whose <c>signatures</c> member holds more elements than the options allow, before any of them is
+    /// read, so one JWS demands at most that many verifications. A <c>signatures</c> member that is not an array is
+    /// not counted: the verification refuses it.
+    /// </summary>
+    /// <param name="root">The JWS in the JSON serialization.</param>
+    /// <exception cref="JoseException">The <c>signatures</c> member holds more elements than the
+    /// maximum.</exception>
+    // See ADR-1694.
+    private void ThrowIfTooManySignatures(JsonElement root)
+    {
+        if (
+            root.TryGetProperty(JoseClaimNames.Json.Signatures, out var signatures)
+            && signatures.ValueKind == JsonValueKind.Array
+            && signatures.GetArrayLength() > JoseSerializerOptions.MaxSignatures
+        )
+            throw new JoseException("The JWS carries more signatures than the configured maximum.");
+    }
+
+    /// <summary>
+    /// Refuses a JWE whose <c>recipients</c> member holds more elements than the options allow, before any of them is
+    /// read, so one JWE demands at most that many key unwraps. A <c>recipients</c> member that is not an array is not
+    /// counted: the decryption refuses it.
+    /// </summary>
+    /// <param name="root">The JWE in the JSON serialization.</param>
+    /// <exception cref="JoseException">The <c>recipients</c> member holds more elements than the
+    /// maximum.</exception>
+    // See ADR-1694.
+    private void ThrowIfTooManyRecipients(JsonElement root)
+    {
+        if (
+            root.TryGetProperty(JoseClaimNames.Json.Recipients, out var recipients)
+            && recipients.ValueKind == JsonValueKind.Array
+            && recipients.GetArrayLength() > JoseSerializerOptions.MaxRecipients
+        )
+            throw new JoseException("The JWE carries more recipients than the configured maximum.");
     }
 
     /// <summary>
@@ -367,8 +430,9 @@ partial class JoseSerializer
     /// <param name="root">The JWS in the JSON serialization.</param>
     /// <param name="secretKey">The key that verifies one of the JWS's signatures.</param>
     /// <param name="payloadWriter">The destination for the payload.</param>
-    /// <exception cref="JoseException">The JWS is malformed, such as when it carries no payload, or when a signature
-    /// that is not a JSON object comes before the first signature that the key verifies.</exception>
+    /// <exception cref="JoseException">The JWS carries more signatures than
+    /// <see cref="JoseSerializerOptions.MaxSignatures"/>, or is malformed, such as when it carries no payload, or
+    /// when a signature that is not a JSON object comes before the first signature that the key verifies.</exception>
     /// <exception cref="JoseIntegrityException">None of the JWS's signatures could be verified with the
     /// key.</exception>
     private void VerifyJsonJws(
@@ -450,8 +514,10 @@ partial class JoseSerializer
     /// <param name="payloadWriter">The destination for the decrypted payload.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes once the payload is written.</returns>
-    /// <exception cref="JoseException">The JWE is malformed, such as when an unprotected header names <c>zip</c>, or when
-    /// a recipient that is not a JSON object comes before the first recipient that the key decrypts.</exception>
+    /// <exception cref="JoseException">The JWE carries more recipients than
+    /// <see cref="JoseSerializerOptions.MaxRecipients"/>, or is malformed, such as when an unprotected header names
+    /// <c>zip</c>, or when a recipient that is not a JSON object comes before the first recipient that the key
+    /// decrypts.</exception>
     /// <exception cref="JoseEncryptionException">None of the JWE's recipients could be decrypted with the
     /// key.</exception>
     /// <exception cref="JoseDecompressionException">The decrypted payload could not be decompressed.</exception>
@@ -486,6 +552,10 @@ partial class JoseSerializer
         var encodedAad = root.TryGetPropertyValue<string>(JoseClaimNames.Json.Aad, out var aad)
             ? aad
             : null;
+
+        // Parse counts the recipients too, but a caller can build a JsonJoseToken without it, so the decryption counts
+        // them again before it reads one (ADR-1694).
+        ThrowIfTooManyRecipients(root);
 
         var recipients = new List<JsonElement>();
         if (root.TryGetProperty(JoseClaimNames.Json.Recipients, out var recipientsElement))

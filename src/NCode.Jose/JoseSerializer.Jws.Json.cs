@@ -11,6 +11,15 @@ namespace NCode.Jose;
 
 partial class JoseSerializer
 {
+    /// <summary>
+    /// Signs a payload as a JWS in the JSON serialization and writes the token to a buffer. The token is built in a
+    /// sensitive buffer first, since it carries the payload.
+    /// </summary>
+    /// <param name="tokenWriter">The buffer that receives the token.</param>
+    /// <param name="payload">The payload to sign.</param>
+    /// <param name="signingParameters">The signatures and serialization format of the token.</param>
+    /// <param name="cancellationToken">The token to cancel the signing.</param>
+    /// <returns>A task that completes when the token is written.</returns>
     private async ValueTask EncodeJsonJwsAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
@@ -69,7 +78,8 @@ partial class JoseSerializer
             signed.Add(signedSignature);
         }
 
-        using var jsonBuffer = BufferFactory.CreatePooledBufferWriter(isSensitive: false, 1024);
+        // The token holds the payload, which may be a Nested JWT's plaintext, so it is sensitive (ADR-1693).
+        using var jsonBuffer = BufferFactory.CreatePooledBufferWriter(isSensitive: true, 1024);
 
         using (var writer = new Utf8JsonWriter(jsonBuffer))
         {

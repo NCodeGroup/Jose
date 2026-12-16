@@ -3,6 +3,7 @@
 
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
@@ -127,66 +128,114 @@ internal sealed class DefaultJwtIssuer(
                 nameof(parameters)
             );
 
-        string? encodedToken = null;
-        object valueToEncode = GetEffectivePayload(parameters);
-        var isNested = false;
+        object payload = GetEffectivePayload(parameters);
 
-        if (parameters.SigningCredentials is not null)
+        switch (parameters.SigningCredentials, parameters.EncryptionCredentials)
         {
-            var signatureParameters = new JoseSignatureParameters(parameters.SigningCredentials)
+            case ({ } signingCredentials, null):
             {
-                TokenType = parameters.TokenType,
-                AddKeyIdHeader = parameters.AddKeyIdHeader,
-                IncludeCertificateChain = parameters.IncludeCertificateChain,
-                ProtectedHeaders = parameters.ExtraSignatureHeaderClaims,
-            };
-            var signingParameters = new JoseSigningParameters(signatureParameters);
+                var signingEncoder = CreateSigningEncoder(parameters, signingCredentials);
+                return await signingEncoder
+                    .EncodeAsync(payload, cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
-            encodedToken = await JoseSerializer
-                .CreateEncoder(signingParameters)
-                .EncodeAsync(valueToEncode, cancellationToken)
-                .ConfigureAwait(false);
+            case (null, { } encryptionCredentials):
+            {
+                var encryptionEncoder = CreateEncryptionEncoder(
+                    parameters,
+                    encryptionCredentials,
+                    isNested: false
+                );
+                return await encryptionEncoder
+                    .EncodeAsync(payload, cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
-            // the signed token becomes the content of the enclosing JWE, if any
-            valueToEncode = encodedToken;
-            isNested = true;
+            case ({ } signingCredentials, { } encryptionCredentials):
+            {
+                // The signed token is the plaintext of the enclosing JWE, so it is signed into a sensitive buffer and
+                // never becomes a string (ADR-1693).
+                using var signedToken = BufferFactory.CreateContiguousBufferWriter<char>(
+                    isSensitive: true
+                );
+                var signingEncoder = CreateSigningEncoder(parameters, signingCredentials);
+                await signingEncoder
+                    .EncodeAsync(signedToken, payload, cancellationToken)
+                    .ConfigureAwait(false);
+
+                var encryptionEncoder = CreateEncryptionEncoder(
+                    parameters,
+                    encryptionCredentials,
+                    isNested: true
+                );
+                return await encryptionEncoder
+                    .EncodeAsync(signedToken.WrittenMemory, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            default:
+                throw new ArgumentException(
+                    "Both SigningCredentials and EncryptionCredentials cannot be null.",
+                    nameof(parameters)
+                );
         }
+    }
 
-        if (parameters.EncryptionCredentials is not null)
+    /// <summary>
+    /// Creates the encoder that signs a token with the signing credentials of the parameters.
+    /// </summary>
+    /// <param name="parameters">The parameters of the issuance.</param>
+    /// <param name="signingCredentials">The signing credentials of <paramref name="parameters"/>.</param>
+    /// <returns>The encoder.</returns>
+    private JoseEncoder CreateSigningEncoder(
+        JwtIssuanceParameters parameters,
+        JoseSigningCredentials signingCredentials
+    )
+    {
+        var signatureParameters = new JoseSignatureParameters(signingCredentials)
         {
-            var encryptionCredentials = parameters.EncryptionCredentials;
-            var keyManagementCredentials = new JoseKeyManagementCredentials(
-                encryptionCredentials.SecretKey,
-                encryptionCredentials.KeyManagementAlgorithm
-            );
-            var recipient = new JoseRecipientParameters(keyManagementCredentials)
-            {
-                AddKeyIdHeader = parameters.AddKeyIdHeader,
-            };
+            TokenType = parameters.TokenType,
+            AddKeyIdHeader = parameters.AddKeyIdHeader,
+            IncludeCertificateChain = parameters.IncludeCertificateChain,
+            ProtectedHeaders = parameters.ExtraSignatureHeaderClaims,
+        };
+        var signingParameters = new JoseSigningParameters(signatureParameters);
+        return JoseSerializer.CreateEncoder(signingParameters);
+    }
 
-            var encryptionParameters = new JoseEncryptionParameters(
-                encryptionCredentials.AuthenticatedEncryptionAlgorithm
-            )
-            {
-                CompressionAlgorithm = encryptionCredentials.CompressionAlgorithm,
-                TokenType = parameters.TokenType,
-                ProtectedHeaders = GetEncryptionHeaders(parameters, isNested),
-                Recipients = [recipient],
-            };
+    /// <summary>
+    /// Creates the encoder that encrypts a token with the encryption credentials of the parameters.
+    /// </summary>
+    /// <param name="parameters">The parameters of the issuance.</param>
+    /// <param name="encryptionCredentials">The encryption credentials of <paramref name="parameters"/>.</param>
+    /// <param name="isNested">Whether the encrypted content is a signed token.</param>
+    /// <returns>The encoder.</returns>
+    private JoseEncoder CreateEncryptionEncoder(
+        JwtIssuanceParameters parameters,
+        JoseEncryptionCredentials encryptionCredentials,
+        bool isNested
+    )
+    {
+        var keyManagementCredentials = new JoseKeyManagementCredentials(
+            encryptionCredentials.SecretKey,
+            encryptionCredentials.KeyManagementAlgorithm
+        );
+        var recipient = new JoseRecipientParameters(keyManagementCredentials)
+        {
+            AddKeyIdHeader = parameters.AddKeyIdHeader,
+        };
 
-            encodedToken = await JoseSerializer
-                .CreateEncoder(encryptionParameters)
-                .EncodeAsync(valueToEncode, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        if (encodedToken == null)
-            throw new ArgumentException(
-                "Both SigningCredentials and EncryptionCredentials cannot be null.",
-                nameof(parameters)
-            );
-
-        return encodedToken;
+        var encryptionParameters = new JoseEncryptionParameters(
+            encryptionCredentials.AuthenticatedEncryptionAlgorithm
+        )
+        {
+            CompressionAlgorithm = encryptionCredentials.CompressionAlgorithm,
+            TokenType = parameters.TokenType,
+            ProtectedHeaders = GetEncryptionHeaders(parameters, isNested),
+            Recipients = [recipient],
+        };
+        return JoseSerializer.CreateEncoder(encryptionParameters);
     }
 
     // RFC 7519 §5.2: the JWE that encloses a signed JWT (a Nested JWT) must carry a 'cty' of 'JWT', which is how a

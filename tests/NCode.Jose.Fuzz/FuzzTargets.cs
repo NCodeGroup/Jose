@@ -19,6 +19,7 @@ internal static class FuzzTargets
     private static FrozenDictionary<string, FuzzTarget> Targets { get; } =
         new Dictionary<string, FuzzTarget>(StringComparer.Ordinal)
         {
+            ["cbor"] = new(CborTarget.Run, CborTarget.WriteSeedsAsync),
             ["jose"] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
             ["jwk"] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
             ["jwt"] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),

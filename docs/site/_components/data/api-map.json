@@ -3327,6 +3327,19 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
+      "id": "ncode-cose-cosedecryptedmessage",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseDecryptedMessage",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseDecryptedMessage"
+      ],
+      "summary": "The result of decrypting a COSE message into a buffer the caller owns: what decrypted the message. The plaintext is in the caller's buffer, not in this result.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
       "id": "ncode-cose-cosedecryptionparameters",
       "group": "ncode-cose-abstractions",
       "type": "CoseDecryptionParameters",

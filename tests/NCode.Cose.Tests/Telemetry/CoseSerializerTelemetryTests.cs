@@ -731,6 +731,23 @@ public class CoseSerializerTelemetryTests : IDisposable
         Assert.Equal(exception.FailureCode, tags["error.type"]);
     }
 
+    [Fact]
+    public async Task Decrypt_WhenTheMessageDecryptsIntoAWriter_RecordsTheDecryptDuration()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, CoseTestKeys.AesKey);
+        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+
+        host.Serializer.Decrypt(message, parameters, plaintext);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("encrypt0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
     #endregion
 
     #region CountersignAsync Tests

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using NCode.Cose.Messages;
 using NCode.Cose.Telemetry;
 
@@ -274,6 +275,35 @@ internal partial class DefaultCoseSerializer
         try
         {
             decrypted = DecryptMessage(message, parameters);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, CancellationToken.None);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return decrypted;
+    }
+
+    /// <inheritdoc />
+    public CoseDecryptedMessage Decrypt(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        IBufferWriter<byte> plaintext
+    )
+    {
+        var recorder = Metrics.Decrypt;
+        if (!recorder.IsEnabled)
+            return DecryptMessage(message, parameters, plaintext);
+
+        var (algorithm, messageType) = GetMessageTags(message, parameters);
+        var measurement = recorder.Start(algorithm, messageType);
+        CoseDecryptedMessage decrypted;
+        try
+        {
+            decrypted = DecryptMessage(message, parameters, plaintext);
         }
         catch (Exception exception)
         {

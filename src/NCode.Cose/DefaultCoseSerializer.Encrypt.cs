@@ -160,9 +160,7 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Decrypts an encrypted message and returns its plaintext. The algorithm must be one the caller permits and must
-    /// be protected, and the authentication tag must verify with one of the caller's keys; the plaintext is returned
-    /// only when it does.
+    /// Decrypts an encrypted message and returns its plaintext as an array the caller owns.
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="parameters">What the decrypting party accepts.</param>
@@ -172,7 +170,39 @@ internal partial class DefaultCoseSerializer
         CoseDecryptionParameters parameters
     )
     {
+        // The plaintext is decrypted into a sensitive buffer, and only the content the call returns is an array
+        // (ADR-1693).
+        using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var decrypted = DecryptMessage(message, parameters, plaintext);
+        return new CoseVerifiedMessage
+        {
+            MessageType = decrypted.MessageType,
+            Content = plaintext.WrittenSpan.ToArray(),
+            ProtectedHeaders = decrypted.ProtectedHeaders,
+            UnprotectedHeaders = decrypted.UnprotectedHeaders,
+            Algorithm = decrypted.Algorithm,
+            Key = decrypted.Key,
+            Recipient = decrypted.Recipient,
+        };
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted message and writes its plaintext to the caller's buffer. The algorithm must be one the
+    /// caller permits and must be protected, and the authentication tag must verify with one of the caller's keys; the
+    /// plaintext is written only when it does.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <returns>What decrypted the message.</returns>
+    private CoseDecryptedMessage DecryptMessage(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        IBufferWriter<byte> plaintext
+    )
+    {
         ArgumentNullException.ThrowIfNull(parameters);
+        ArgumentNullException.ThrowIfNull(plaintext);
 
         if (parameters.ValidAlgorithms.Count == 0)
             throw new ArgumentException(
@@ -225,20 +255,31 @@ internal partial class DefaultCoseSerializer
                 algorithm,
                 nonce,
                 ciphertext,
-                structure
+                structure,
+                plaintext
             );
 
-        return DecryptEncrypt(parsed, parameters, binding, algorithm, nonce, ciphertext, structure);
+        return DecryptEncrypt(
+            parsed,
+            parameters,
+            binding,
+            algorithm,
+            nonce,
+            ciphertext,
+            structure,
+            plaintext
+        );
     }
 
-    private CoseVerifiedMessage DecryptEncrypt0(
+    private CoseDecryptedMessage DecryptEncrypt0(
         ParsedCoseMessage parsed,
         CoseDecryptionParameters parameters,
         CoseAlgorithmBinding binding,
         AuthenticatedEncryptionAlgorithm algorithm,
         ReadOnlyMemory<byte> nonce,
         ReadOnlyMemory<byte> ciphertext,
-        byte[] structure
+        byte[] structure,
+        IBufferWriter<byte> plaintext
     )
     {
         var candidates = SelectKeys(
@@ -270,14 +311,13 @@ internal partial class DefaultCoseSerializer
                     keyBuffer.WrittenSpan,
                     nonce.Span,
                     ciphertext.Span,
-                    structure
-                ) is
-                { } plaintext
+                    structure,
+                    plaintext
+                )
             )
-                return new CoseVerifiedMessage
+                return new CoseDecryptedMessage
                 {
                     MessageType = CoseMessageType.Encrypt0,
-                    Content = plaintext,
                     ProtectedHeaders = parsed.Body.Protected,
                     UnprotectedHeaders = parsed.Body.Unprotected,
                     Algorithm = binding.Algorithm,
@@ -288,14 +328,15 @@ internal partial class DefaultCoseSerializer
         throw new CoseException(CoseFailureCodes.DecryptionFailed, "The message does not decrypt.");
     }
 
-    private CoseVerifiedMessage DecryptEncrypt(
+    private CoseDecryptedMessage DecryptEncrypt(
         ParsedCoseMessage parsed,
         CoseDecryptionParameters parameters,
         CoseAlgorithmBinding binding,
         AuthenticatedEncryptionAlgorithm algorithm,
         ReadOnlyMemory<byte> nonce,
         ReadOnlyMemory<byte> ciphertext,
-        byte[] structure
+        byte[] structure,
+        IBufferWriter<byte> plaintext
     )
     {
         var eligible = ResolveEligibleRecipients(
@@ -369,14 +410,13 @@ internal partial class DefaultCoseSerializer
                         contentKey[..written],
                         nonce.Span,
                         ciphertext.Span,
-                        structure
-                    ) is
-                    { } plaintext
+                        structure,
+                        plaintext
+                    )
                 )
-                    return new CoseVerifiedMessage
+                    return new CoseDecryptedMessage
                     {
                         MessageType = CoseMessageType.Encrypt,
-                        Content = plaintext,
                         ProtectedHeaders = parsed.Body.Protected,
                         UnprotectedHeaders = parsed.Body.Unprotected,
                         Algorithm = binding.Algorithm,
@@ -460,16 +500,36 @@ internal partial class DefaultCoseSerializer
         return output;
     }
 
-    private static byte[]? TryDecrypt(
+    /// <summary>
+    /// Decrypts the ciphertext with one content key and writes the plaintext to the caller's buffer when the
+    /// authentication tag verifies.
+    /// </summary>
+    /// <param name="algorithm">The content encryption algorithm.</param>
+    /// <param name="contentKey">The content key to try.</param>
+    /// <param name="nonce">The initialization vector.</param>
+    /// <param name="ciphertextAndTag">The ciphertext, followed by its authentication tag.</param>
+    /// <param name="structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
+    /// <param name="plaintext">The buffer that receives the plaintext.</param>
+    /// <returns><c>true</c> when the content key decrypts the ciphertext.</returns>
+    // Each try decrypts into a sensitive rental, so a key that fails writes nothing to the caller's buffer (ADR-1693).
+    private static bool TryDecrypt(
         AuthenticatedEncryptionAlgorithm algorithm,
         ReadOnlySpan<byte> contentKey,
         ReadOnlySpan<byte> nonce,
         ReadOnlySpan<byte> ciphertextAndTag,
-        byte[] structure
+        byte[] structure,
+        IBufferWriter<byte> plaintext
     )
     {
         var cipherTextSize = ciphertextAndTag.Length - algorithm.AuthenticationTagSizeBytes;
-        var plaintext = new byte[algorithm.GetMaxPlainTextSizeBytes(cipherTextSize)];
+        var plainTextSize = algorithm.GetMaxPlainTextSizeBytes(cipherTextSize);
+        using var lease = BufferFactory.Rent(
+            plainTextSize,
+            isSensitive: true,
+            out Span<byte> decrypted
+        );
+
+        int written;
         try
         {
             if (
@@ -479,28 +539,19 @@ internal partial class DefaultCoseSerializer
                     ciphertextAndTag[..cipherTextSize],
                     structure,
                     ciphertextAndTag[cipherTextSize..],
-                    plaintext,
-                    out var written
+                    decrypted,
+                    out written
                 )
             )
-            {
-                CryptographicOperations.ZeroMemory(plaintext);
-                return null;
-            }
-
-            // The buffer is the content when the plaintext fills it, as it does for AES-GCM.
-            if (written == plaintext.Length)
-                return plaintext;
-
-            var content = plaintext.AsSpan(0, written).ToArray();
-            CryptographicOperations.ZeroMemory(plaintext);
-            return content;
+                return false;
         }
         catch (Exception exception)
             when (exception is JoseException or CryptographicException or ArgumentException)
         {
-            CryptographicOperations.ZeroMemory(plaintext);
-            return null;
+            return false;
         }
+
+        plaintext.Write(decrypted[..written]);
+        return true;
     }
 }

@@ -20,6 +20,7 @@ internal static class FuzzTargets
         new Dictionary<string, FuzzTarget>(StringComparer.Ordinal)
         {
             ["cbor"] = new(CborTarget.Run, CborTarget.WriteSeedsAsync),
+            ["cose"] = new(CoseTarget.Run, CoseTarget.WriteSeedsAsync),
             ["jose"] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
             ["jwk"] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
             ["jwt"] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),

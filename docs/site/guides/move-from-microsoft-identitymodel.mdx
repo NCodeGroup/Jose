@@ -1,0 +1,111 @@
+---
+title: Move from Microsoft.IdentityModel and JwtBearer
+description: Move a resource server from JwtBearer and a token issuer from JsonWebTokenHandler to these packages, map each type to its counterpart, and see which defaults differ.
+---
+
+An application that validates bearer tokens with `Microsoft.AspNetCore.Authentication.JwtBearer`, or issues and validates JWTs with the `JsonWebTokenHandler` of `Microsoft.IdentityModel.JsonWebTokens`, moves to `NCode.Jwt`, `NCode.Jwt.AspNetCore` and `NCode.Jose.Discovery` type by type. A JWT that one library signs with `RS256`, `PS256`, `ES256` or `ES384` validates in the other, so an issuer and its resource servers can move one at a time.
+
+The defaults differ, and the sections below name each one. The Microsoft defaults they give are those of Microsoft.IdentityModel 8.25.0 and of the JwtBearer handler of the current LTS.
+
+## Map the types
+
+| Microsoft.IdentityModel or JwtBearer | Here |
+| --- | --- |
+| `SecurityKey`, such as `RsaSecurityKey`, `ECDsaSecurityKey`, `SymmetricSecurityKey` or `X509SecurityKey` | `SecretKey`, which `ISecretKeyFactory` makes with `CreateRsa`, `CreateEcc` or `CreateSymmetric`, or with `Create` from an `X509Certificate2`, as [Keys](/guides/keys/) shows |
+| `JsonWebKey` and `JsonWebKeySet` | `JsonWebKey` and `JsonWebKeySet` of `NCode.Jwk`, and `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` |
+| `SigningCredentials` | `JoseSigningCredentials`: a `SecretKey` and a signature algorithm that `IAlgorithmCollectionProvider` holds |
+| `EncryptingCredentials` | `JoseEncryptionCredentials` |
+| `SecurityTokenDescriptor` | `JwtIssuanceParameters` |
+| `JsonWebTokenHandler.CreateToken` | `IJwtIssuer.IssueAsync` |
+| `JsonWebTokenHandler.ValidateTokenAsync` | `IJwtValidator.ValidateAsync` |
+| `TokenValidationParameters` | `JwtValidationParameters`: the algorithms and keys it accepts, and a requirement for each check, which a `Validate…` call adds |
+| `TokenValidationResult` | `JwtValidationResult`, with `IsValid`, `FailureCode`, `DecodedJwt` and `GetClaimsIdentityAsync` |
+| `AddJwtBearer` and `JwtBearerOptions` | `AddJwtAuthentication` and `JwtAuthenticationOptions`, whose `ValidationParameters` is the policy |
+| `JwtBearerEvents` | `JwtAuthenticationEvents`, with `OnMessageReceived`, `OnTokenValidated`, `OnAuthenticationFailed`, `OnChallenge` and `OnForbidden` |
+| `JwtBearerDefaults.AuthenticationScheme` | `JwtAuthenticationDefaults.AuthenticationScheme`: `Bearer` in both |
+| `OpenIdConnectConfiguration` and the `ConfigurationManager` that fetches it | `ProviderMetadata`, which the `IProviderMetadataSource` that `AddProviderMetadataSource` registers fetches and caches, as [Discover a provider](/guides/discover-a-provider/) shows |
+
+## Move a resource server
+
+1. Replace `AddJwtBearer` with `AddJwtAuthentication`, which takes the builder `AddJwtLibrary()` returns.
+2. Replace `Authority` with a provider metadata source for the authority's issuer, which `UseProviderMetadataSources` binds, and `Audience` with `ValidateAudience`.
+3. State the checks `TokenValidationParameters` made by default: the signature algorithms, the issuer, the audience and the token's lifetime. The host refuses to start when the policy leaves one out or states no algorithm.
+4. Read each claim by its JWT name: `sub` stays `sub`, and a `role` claim counts for `IsInRole` and `[Authorize(Roles = …)]` once `RoleClaimType` is `role`.
+
+```cs snippet=SiteMoveResourceServer
+```
+
+`NameClaimType` and `RoleClaimType` are set where the `JwtValidationParameters` is made, since they can't change once it is. `UseAuthentication()`, `UseAuthorization()` and `[Authorize]` stay as they are, as [Authenticate bearer tokens](/guides/authenticate-bearer-tokens/) shows.
+
+## Validate a token yourself
+
+An application that calls `JsonWebTokenHandler.ValidateTokenAsync` itself calls `IJwtValidator.ValidateAsync` instead, with the policy its `TokenValidationParameters` held:
+
+```cs snippet=SiteMoveValidate
+```
+
+A token that fails is a result, not an exception, as with `TokenValidationResult`. `FailureCode` names why, such as `expired`, `invalid_issuer` or `invalid_signature`, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows.
+
+## Move a token issuer
+
+1. Make the signing key a `SecretKey` with `ISecretKeyFactory`, from the `RSA`, `ECDsa`, bytes or certificate the `SecurityKey` held, with the same `kid`.
+2. Replace `SigningCredentials` with `JoseSigningCredentials`, whose algorithm comes from `IAlgorithmCollectionProvider`.
+3. Replace `SecurityTokenDescriptor` with `JwtIssuanceParameters` and `CreateToken` with `IJwtIssuer.IssueAsync`. `Audience` becomes `Audiences`, and the claims of `Subject` and `Claims` become `SubjectClaims`, a collection of `Claim`, or `ExtraPayloadClaims`, a dictionary of names and values.
+
+```cs snippet=SiteMoveIssue
+```
+
+A token that sets no `iat`, `nbf` or `exp` gets them from the issuer, as `JsonWebTokenHandler` adds them: `exp` comes 60 minutes after `iat` by default, which `JwtIssuerOptions.DefaultTokenLifetime` sets in place of `TokenLifetimeInMinutes`. The header names the key's `kid` and the `typ` `JWT`, as `JsonWebTokenHandler` writes them by default.
+
+Publish the issuer's public keys with `MapJsonWebKeySet`, as [Publish a JWK Set](/guides/publish-a-jwk-set/) shows.
+
+## Defaults that differ
+
+### Clock skew
+
+`TokenValidationParameters.ClockSkew` and `JwtValidationParameters.ClockSkew` are both five minutes by default. Here `ClockSkew` is set only in the object initializer, as the sample does, and `ValidateTokenLifetime()` reads it when it adds its requirement.
+
+Within the skew, a token whose `exp` has passed or whose `nbf` hasn't come is refused, as there, and so is one whose `iat` is in the future, which `TokenValidationParameters` doesn't check.
+
+The same skew decides when a key has expired: a key whose `ExpiresWhen` has passed verifies no token. `TokenValidationParameters` checks the validity period of an `X509SecurityKey`'s certificate alone, and only when `ValidateIssuerSigningKey` is on, which it isn't by default.
+
+### Required claims
+
+`TokenValidationParameters` validates the issuer, the audience and the lifetime unless each is turned off, and requires an `exp` (`RequireExpirationTime`) and an audience (`RequireAudience`). With no `ValidIssuer`, `ValidIssuers` or authority to name the issuer, or no `ValidAudience` or `ValidAudiences`, every token fails.
+
+`JwtValidationParameters` checks only the requirements you add. With none, a token whose signature verifies under a permitted algorithm and key is valid, whatever its claims. `ValidateTokenLifetime()` requires an `exp` and leaves `nbf` and `iat` optional, as `ValidateTokenLifetimeOptions` says, and `ValidateIssuer` and `ValidateAudience` require their claim. The `Bearer` scheme's host refuses to start without all four, so only a policy you pass to `IJwtValidator` yourself can leave one out.
+
+`TokenValidationParameters` ignores a trailing `/` when it compares audiences (`IgnoreTrailingSlashWhenValidatingAudience`). `ValidateIssuer` and `ValidateAudience` compare each value character for character, so `https://api.example/` and `https://api.example` are two audiences.
+
+### Algorithm allow-lists
+
+`TokenValidationParameters.ValidAlgorithms` restricts the algorithm only when it holds at least one: `null`, its default, and an empty list accept any algorithm.
+
+`JwtValidationParameters.ValidSignatureAlgorithms` accepts every registered algorithm when it is `null` and none when it is empty, and the token's `alg` is checked against it before any key is used. An unsigned token, whose `alg` is `none`, is refused whatever the settings, where `RequireSignedTokens` can be turned off.
+
+### Key resolution
+
+`JsonWebTokenHandler` takes the key whose ID is the `kid` or the `x5t` the token names, compared ignoring case, from the authority's signing keys, then from `IssuerSigningKey` and `IssuerSigningKeys`. When none matches, `TryAllIssuerSigningKeys`, on by default, tries every one.
+
+`UseValidationKeys` tries every key it holds that hasn't expired, whose `Use`, when it names one, is for signatures, and whose `Algorithm`, when it names one, is the token's. A provider metadata source keeps the keys of the set at its issuer's `jwks_uri` whose `kid` is the token's, compared character for character, or every key when the token names none. When a token names a `kid` the cached set lacks, the set is fetched again, at most once every 30 seconds.
+
+JwtBearer fetches the authority's metadata again every 12 hours (`AutomaticRefreshInterval`), and a token whose key it lacks requests a refresh (`RefreshOnIssuerKeyNotFound`), at most once every 5 minutes (`RefreshInterval`). Here the metadata is cached for its `Cache-Control` lifetime, held between 5 minutes and 24 hours, as [Discover a provider](/guides/discover-a-provider/) says.
+
+JwtBearer takes the issuer the authority's metadata names as a valid issuer. A provider metadata source uses the metadata only when its `issuer` equals the issuer you configured, character for character.
+
+### The Bearer scheme
+
+| Behavior | JwtBearer | Here |
+| --- | --- | --- |
+| Claim names | `MapInboundClaims` is on, so `sub` becomes `ClaimTypes.NameIdentifier` and `role` becomes `ClaimTypes.Role` | Each claim keeps its JWT name |
+| `SaveToken` | On | Off |
+| A refused token | `IncludeErrorDetails` is on, so the 401 carries an `error_description`, such as the time the token expired | The 401 carries `error="invalid_token"` alone, and the failure code is logged |
+| The authority's address | `RequireHttpsMetadata` is on, and can be turned off | The issuer is an absolute `https` URL, checked when the host starts |
+
+## Pitfalls
+
+- A `JwtValidationParameters` without requirements checks the signature alone: add `ValidateIssuer`, `ValidateAudience` and `ValidateTokenLifetime()`, which `TokenValidationParameters` applied by default.
+- An empty `ValidSignatureAlgorithms` accepts no token, where an empty `ValidAlgorithms` accepts any.
+- Code that reads `ClaimTypes.NameIdentifier` or `ClaimTypes.Role` finds nothing: read `sub`, and set `RoleClaimType` to the token's role claim. `User.Identity.Name` reads `NameClaimType`, `ClaimTypes.Name` by default, so it is `null` until `NameClaimType` names a claim the token carries, such as `name`.
+- `https://api.example/` and `https://api.example` are two audiences here, and two issuers.
+- `GetTokenAsync("access_token")` returns `null` until `SaveToken` is set.

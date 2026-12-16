@@ -245,6 +245,29 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         Assert.Equal(iterationCount, Assert.IsType<int>(Assert.Contains("p2c", header)));
     }
 
+    [Fact]
+    public void WrapKey_GivenAHeader_ThenWritesASaltInputOf16Octets()
+    {
+        const string password = nameof(password);
+
+        var algorithm = Create(aesKeyWrap: DefaultAesKeyWrap.Singleton);
+
+        var secretKey = SecretKeyFactory.CreateSymmetric(default, password);
+
+        var header = new Dictionary<string, object> { ["alg"] = "PBES2-HS256+A128KW" };
+
+        var contentKey = new byte[32];
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>();
+
+        algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter);
+
+        var saltInput = BinaryTextEncoding.DecodeToArray(
+            Assert.IsType<string>(Assert.Contains("p2s", header)),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        Assert.Equal(16, saltInput.Length);
+    }
+
     [Theory]
     [InlineData(128, 384)]
     [InlineData(128, 512)]
@@ -271,7 +294,6 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
             Pbes2KeyManagementAlgorithm.MinIterationCount,
             algorithm.MaxIterationCount + 1
         );
-        var saltSize = alg.Length + 1 + Pbes2KeyManagementAlgorithm.SaltInputSizeBytes;
 
         var header = new Dictionary<string, object> { [nameof(alg)] = alg, [nameof(p2c)] = p2c };
 
@@ -284,9 +306,6 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter);
         Assert.Equal(cekSizeBytes + 8, encryptedContentKeyWriter.WrittenCount);
         Assert.Equal(p2c, Assert.IsType<int>(Assert.Contains(nameof(p2c), header)));
-
-        var encodedSaltInput = Assert.IsType<string>(Assert.Contains("p2s", header));
-        Assert.Equal(saltSize, encodedSaltInput.Length);
 
         var controlAlgorithm = new Pbse2HmacShaKeyManagementWithAesKeyWrap(
             keySizeBits,
@@ -339,6 +358,38 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
 
         var headerNode = Assert.IsType<JsonObject>(JsonSerializer.SerializeToNode(header));
         return (headerNode, encryptedContentKeyWriter.WrittenSpan.ToArray(), contentKey);
+    }
+
+    // A header, encrypted content key and content key as a sender that writes a salt input of the given size makes
+    // them, which WrapKey never does: the platform's PBKDF2 derives the key encryption key from RFC 7518 §4.8.1.1's
+    // salt, and jose-jwt wraps the content key with it.
+    private static (
+        JsonObject Header,
+        byte[] EncryptedContentKey,
+        byte[] ContentKey
+    ) WrapWithSaltInput(int saltInputSizeBytes)
+    {
+        const string alg = "PBES2-HS256+A128KW";
+        var saltInput = RandomNumberGenerator.GetBytes(saltInputSizeBytes);
+        byte[] salt = [.. SecureEncoding.ASCII.GetBytes(alg), 0x00, .. saltInput];
+        var keyEncryptionKey = Rfc2898DeriveBytes.Pbkdf2(
+            SecureEncoding.UTF8.GetBytes(Password),
+            salt,
+            Pbes2KeyManagementAlgorithm.MinIterationCount,
+            HashAlgorithmName.SHA256,
+            16
+        );
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        var header = new JsonObject
+        {
+            ["alg"] = alg,
+            ["p2c"] = Pbes2KeyManagementAlgorithm.MinIterationCount,
+            ["p2s"] = BinaryTextEncoding.EncodeToString(
+                saltInput,
+                BinaryTextFormat.Base64UrlStrict
+            ),
+        };
+        return (header, AesKeyWrap.Wrap(contentKey, keyEncryptionKey), contentKey);
     }
 
     private static bool TryUnwrap(
@@ -412,11 +463,9 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(8)]
-    [InlineData(11)]
-    [InlineData(13)]
-    [InlineData(16)]
-    public void TryUnwrapKey_GivenSaltInputOfAnotherSize_ThenThrows(int saltInputSizeBytes)
+    [InlineData(7)]
+    [InlineData(65)]
+    public void TryUnwrapKey_GivenSaltInputOutsideTheBounds_ThenThrows(int saltInputSizeBytes)
     {
         var header = CreateHeader();
         header["p2s"] = BinaryTextEncoding.EncodeToString(
@@ -432,7 +481,23 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         );
     }
 
-    // A length that no base64url value has, which a decoder refuses before it decodes.
+    [Theory]
+    [InlineData(8)]
+    [InlineData(64)]
+    public void TryUnwrapKey_GivenSaltInputAtABound_ThenUnwrapsIt(int saltInputSizeBytes)
+    {
+        var algorithm = Create(aesKeyWrap: DefaultAesKeyWrap.Singleton);
+        var (header, encryptedContentKey, expected) = WrapWithSaltInput(saltInputSizeBytes);
+        var contentKey = new byte[expected.Length];
+
+        var result = TryUnwrap(algorithm, header, encryptedContentKey, contentKey, out var written);
+
+        Assert.True(result);
+        Assert.Equal(expected.Length, written);
+        Assert.Equal(expected, contentKey);
+    }
+
+    // A length that no base64url value has, between the bounds, which the decoder refuses.
     [Fact]
     public void TryUnwrapKey_GivenSaltInputOfAnImpossibleLength_ThenThrows()
     {
@@ -442,7 +507,7 @@ public class Pbes2KeyManagementAlgorithmTests : BaseTests
         var exception = AssertUnwrapRefusesHeader(header);
 
         Assert.Equal(
-            "The salt input ('p2s') does not have a valid size for this cryptographic algorithm.",
+            "The salt input ('p2s') in the JWT header is not valid base64url.",
             exception.Message
         );
     }

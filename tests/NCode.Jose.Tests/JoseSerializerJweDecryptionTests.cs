@@ -21,11 +21,37 @@ namespace NCode.Jose.Tests;
 /// <summary>
 /// Proves that a failed key unwrap is indistinguishable from a failed authentication tag (RFC 7516 §11.5): both fail
 /// with the same exception type and message, and neither carries an inner exception. Also proves that decryption rents
-/// the decrypted plaintext from the secure pool, pinned and zeroed on return (ADR-1567 decision 3).
+/// the decrypted plaintext from the secure pool, pinned and zeroed on return (ADR-1567 decision 3), and that a JWE
+/// another implementation writes decrypts: RFC 7520 §5.3's PBES2 example.
 /// </summary>
 public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposable
 {
     private const string Payload = "the payload";
+
+    // RFC 7520 §5.3: PBES2-HS512+A256KW with A128CBC-HS256, a p2c of 8192 and a salt input of 16 octets. The JWE is its
+    // Figure 105, the password its Figure 96, with its two en dashes, and the plaintext its Figure 95 without the
+    // whitespace the RFC adds for readability.
+    private const string Rfc7520Pbes2Jwe =
+        "eyJhbGciOiJQQkVTMi1IUzUxMitBMjU2S1ciLCJwMnMiOiI4UTFTemluYXNSM3"
+        + "hjaFl6NlpaY0hBIiwicDJjIjo4MTkyLCJjdHkiOiJqd2stc2V0K2pzb24iLCJl"
+        + "bmMiOiJBMTI4Q0JDLUhTMjU2In0"
+        + ".d3qNhUWfqheyPp4H8sjOWsDYajoej4c5Je6rlUtFPWdgtURtmeDV1g"
+        + ".VBiCzVHNoLiR3F4V82uoTQ"
+        + ".23i-Tb1AV4n0WKVSSgcQrdg6GRqsUKxjruHXYsTHAJLZ2nsnGIX86vMXqIi6IR"
+        + "sfywCRFzLxEcZBRnTvG3nhzPk0GDD7FMyXhUHpDjEYCNA_XOmzg8yZR9oyjo6l"
+        + "TF6si4q9FZ2EhzgFQCLO_6h5EVg3vR75_hkBsnuoqoM3dwejXBtIodN84PeqMb"
+        + "6asmas_dpSsz7H10fC5ni9xIz424givB1YLldF6exVmL93R3fOoOJbmk2GBQZL"
+        + "_SEGllv2cQsBgeprARsaQ7Bq99tT80coH8ItBjgV08AtzXFFsx9qKvC982KLKd"
+        + "PQMTlVJKkqtV4Ru5LEVpBZXBnZrtViSOgyg6AiuwaS-rCrcD_ePOGSuxvgtrok"
+        + "AKYPqmXUeRdjFJwafkYEkiuDCV9vWGAi1DH2xTafhJwcmywIyzi4BqRpmdn_N-"
+        + "zl5tuJYyuvKhjKv6ihbsV_k1hJGPGAxJ6wUpmwC4PTQ2izEm0TuSE8oMKdTw8V"
+        + "3kobXZ77ulMwDs4p"
+        + ".0HlwodAhOCILG5SQ2LQ9dg";
+
+    private const string Rfc7520Pbes2Password = "entrap_o\u2013peter_long\u2013credit_tun";
+
+    private const string Rfc7520Pbes2Plaintext =
+        """{"keys":[{"kty":"oct","kid":"77c7e2b8-6e13-45cf-8672-617b5b45243a","use":"enc","alg":"A128GCM","k":"XctOhJAkA-pD9Lh7ZgW_2A"},{"kty":"oct","kid":"81b20965-8332-43d9-a468-82160ad91ac8","use":"enc","alg":"A128KW","k":"GZy6sIZ6wl9NJOKB-jnmVQ"},{"kty":"oct","kid":"18ec08e1-bfa9-4d95-b205-2b4dd1d4321d","use":"enc","alg":"A256GCMKW","k":"qC57l_uxcm7Nm3K-ct4GFjx8tM1U8CZ0NLBvdQstiS8"}]}""";
 
     private static string LargePayload { get; } = new('x', 2 * SecureMemoryPool<byte>.PageSize);
 
@@ -245,6 +271,23 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
             Payload,
             await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None)
         );
+    }
+
+    [Fact]
+    public async Task Decode_WhenTheJweIsTheRfc7520Pbes2Example_ReturnsItsPlaintext()
+    {
+        var secretKey = SecretKeyFactory.CreateSymmetric(
+            new KeyMetadata { KeyId = "pbes2" },
+            Rfc7520Pbes2Password
+        );
+
+        var plaintext = await JoseSerializer.DecodeAsync(
+            Rfc7520Pbes2Jwe,
+            secretKey,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Rfc7520Pbes2Plaintext, plaintext);
     }
 
     [Fact]

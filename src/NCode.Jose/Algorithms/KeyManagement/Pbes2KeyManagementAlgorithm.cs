@@ -33,7 +33,22 @@ internal class Pbes2KeyManagementAlgorithm(
     int defaultIterationCount
 ) : CommonKeyManagementAlgorithm
 {
-    internal const int SaltInputSizeBytes = 12;
+    /// <summary>
+    /// The number of random octets written as the salt input (<c>p2s</c>), the 128 bits that NIST SP 800-132 §5.1
+    /// asks of a salt's random part.
+    /// </summary>
+    internal const int SaltInputSizeBytes = 16;
+
+    /// <summary>
+    /// The fewest octets of salt input a header may name, the 8 that RFC 7518 §4.8.1.1 requires.
+    /// </summary>
+    internal const int MinSaltInputSizeBytes = 8;
+
+    /// <summary>
+    /// The most octets of salt input a header may name, so the salt that a JWE's author makes its recipient build
+    /// stays small.
+    /// </summary>
+    internal const int MaxSaltInputSizeBytes = 64;
 
     // RFC 7518 §4.8.1.2 recommends at least 1000 iterations.
     internal const int MinIterationCount = 1000;
@@ -200,14 +215,19 @@ internal class Pbes2KeyManagementAlgorithm(
             );
         }
 
-        // The salt input is base64url without padding (RFC 7515 §2), so its length shows its decoded size without
+        // The salt input is base64url without padding (RFC 7515 §2), so its length bounds its decoded size without
         // decoding it.
+        var minSaltInputLength = BinaryTextEncoding.GetEncodedLength(
+            MinSaltInputSizeBytes,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var maxSaltInputLength = BinaryTextEncoding.GetEncodedLength(
+            MaxSaltInputSizeBytes,
+            BinaryTextFormat.Base64UrlStrict
+        );
         if (
-            saltInputString.Length
-            != BinaryTextEncoding.GetEncodedLength(
-                SaltInputSizeBytes,
-                BinaryTextFormat.Base64UrlStrict
-            )
+            saltInputString.Length < minSaltInputLength
+            || saltInputString.Length > maxSaltInputLength
         )
         {
             throw new JoseException(
@@ -235,21 +255,25 @@ internal class Pbes2KeyManagementAlgorithm(
         }
 
         var algByteCount = SecureEncoding.ASCII.GetByteCount(alg);
-        var saltByteCount = algByteCount + 1 + SaltInputSizeBytes;
+        var maxSaltInputByteCount = BinaryTextEncoding.GetMaxDecodedLength(
+            saltInputString.Length,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var maxSaltByteCount = algByteCount + 1 + maxSaltInputByteCount;
 
-        var salt =
-            saltByteCount <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[saltByteCount]
-                : GC.AllocateUninitializedArray<byte>(saltByteCount, pinned: false);
+        // The salt input's bounds keep this buffer small, whatever size the header names.
+        var saltBuffer =
+            maxSaltByteCount <= JoseConstants.MaxStackAlloc
+                ? stackalloc byte[maxSaltByteCount]
+                : GC.AllocateUninitializedArray<byte>(maxSaltByteCount, pinned: false);
 
-        var algBytesWritten = SecureEncoding.ASCII.GetBytes(alg, salt);
+        var algBytesWritten = SecureEncoding.ASCII.GetBytes(alg, saltBuffer);
         Debug.Assert(algBytesWritten == algByteCount);
 
-        salt[algByteCount] = 0x00;
+        saltBuffer[algByteCount] = 0x00;
 
-        var saltInput = salt[(algByteCount + 1)..];
-        Debug.Assert(saltInput.Length == SaltInputSizeBytes);
-        DecodeSaltInput(saltInputString, saltInput);
+        var saltInputByteCount = DecodeSaltInput(saltInputString, saltBuffer[(algByteCount + 1)..]);
+        var salt = saltBuffer[..(algByteCount + 1 + saltInputByteCount)];
 
         using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
             isSensitive: true,
@@ -274,10 +298,18 @@ internal class Pbes2KeyManagementAlgorithm(
         return true;
     }
 
-    private static void DecodeSaltInput(string saltInputString, Span<byte> saltInput)
+    /// <summary>
+    /// Decodes the salt input that a JWE's header names into the salt it is part of.
+    /// </summary>
+    /// <param name="saltInputString">The base64url <c>p2s</c> value of the header.</param>
+    /// <param name="saltInput">The part of the salt that receives the decoded salt input, as long as the most octets
+    /// that a value of that length decodes to.</param>
+    /// <returns>The number of octets the salt input decodes to.</returns>
+    /// <exception cref="JoseException">The value is not base64url.</exception>
+    private static int DecodeSaltInput(string saltInputString, Span<byte> saltInput)
     {
-        // The salt input is read from the JWE header, so a value that does not decode to exactly the salt input's size
-        // is refused before any key is derived from it.
+        // The salt input is read from the JWE header, so a value that is not base64url is refused before any key is
+        // derived from it.
         bool decoded;
         int bytesWritten;
         try
@@ -297,11 +329,13 @@ internal class Pbes2KeyManagementAlgorithm(
             );
         }
 
-        if (!decoded || bytesWritten != SaltInputSizeBytes)
+        if (!decoded)
         {
             throw new JoseException(
                 "The salt input ('p2s') in the JWT header is not valid base64url."
             );
         }
+
+        return bytesWritten;
     }
 }

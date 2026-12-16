@@ -148,21 +148,21 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             : throw new InvalidOperationException(algorithmName);
 
     private JoseEncryptionCredentials CreateEncryptionCredentials(
-        string keyManagementCode = AlgorithmNames.KeyManagement.RsaOaep256,
-        string contentEncryptionCode = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
+        string keyManagementName = AlgorithmNames.KeyManagement.RsaOaep256,
+        string contentEncryptionName = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
         string? compressionName = null
     )
     {
-        if (!Algorithms.TryGetKeyManagementAlgorithm(keyManagementCode, out var keyManagement))
-            throw new InvalidOperationException(keyManagementCode);
+        if (!Algorithms.TryGetKeyManagementAlgorithm(keyManagementName, out var keyManagement))
+            throw new InvalidOperationException(keyManagementName);
 
         if (
             !Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                contentEncryptionCode,
+                contentEncryptionName,
                 out var contentEncryption
             )
         )
-            throw new InvalidOperationException(contentEncryptionCode);
+            throw new InvalidOperationException(contentEncryptionName);
 
         CompressionAlgorithm? compression = null;
         if (

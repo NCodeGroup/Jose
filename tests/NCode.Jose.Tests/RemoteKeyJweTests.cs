@@ -88,16 +88,23 @@ public class RemoteKeyJweTests : BaseTests
 
     #region Helpers
 
-    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string code)
+    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm));
+        Assert.True(
+            AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
+        );
         return algorithm;
     }
 
-    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(string code)
+    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(
+        string algorithmName
+    )
     {
         Assert.True(
-            AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
+            AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(
+                algorithmName,
+                out var algorithm
+            )
         );
         return algorithm;
     }
@@ -127,21 +134,26 @@ public class RemoteKeyJweTests : BaseTests
             CreateBinding(EcdhEsA256KwRow)
         );
 
-    private JoseEncryptionCredentials CreateCredentials(SecretKey secretKey, string code) =>
+    private JoseEncryptionCredentials CreateCredentials(
+        SecretKey secretKey,
+        string algorithmName
+    ) =>
         new(
             secretKey,
-            GetKeyManagementAlgorithm(code),
+            GetKeyManagementAlgorithm(algorithmName),
             GetAuthenticatedEncryptionAlgorithm(AlgorithmNames.AuthenticatedEncryption.Aes256Gcm),
             null
         );
 
     private ValueTask<string> EncodeCompactAsync(
         SecretKey secretKey,
-        string code,
+        string algorithmName,
         CancellationToken cancellationToken
     ) =>
         JoseSerializer
-            .CreateEncoder(new JoseEncryptionParameters(CreateCredentials(secretKey, code)))
+            .CreateEncoder(
+                new JoseEncryptionParameters(CreateCredentials(secretKey, algorithmName))
+            )
             .EncodeAsync(Payload, cancellationToken);
 
     private ValueTask<string> EncodeFlattenedJsonAsync(

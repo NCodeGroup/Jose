@@ -95,12 +95,12 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
 
     private ValueTask<string> EncryptAsync(
         SecretKey secretKey,
-        string keyManagementCode,
+        string keyManagementName,
         CancellationToken cancellationToken
     )
     {
         Assert.True(
-            Algorithms.TryGetKeyManagementAlgorithm(keyManagementCode, out var keyManagement)
+            Algorithms.TryGetKeyManagementAlgorithm(keyManagementName, out var keyManagement)
         );
         Assert.True(
             Algorithms.TryGetAuthenticatedEncryptionAlgorithm(

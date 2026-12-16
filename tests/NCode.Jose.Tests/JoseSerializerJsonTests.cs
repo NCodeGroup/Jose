@@ -49,29 +49,38 @@ public class JoseSerializerJsonTests : BaseTests
 
     #region Helpers
 
-    private SignatureAlgorithm GetSignatureAlgorithm(string code)
+    private SignatureAlgorithm GetSignatureAlgorithm(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm));
         return algorithm;
     }
 
-    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string code)
-    {
-        Assert.True(AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm));
-        return algorithm;
-    }
-
-    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(string code)
+    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string algorithmName)
     {
         Assert.True(
-            AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
+            AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
         );
         return algorithm;
     }
 
-    private CompressionAlgorithm GetCompressionAlgorithm(string code)
+    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(
+        string algorithmName
+    )
     {
-        Assert.True(AlgorithmCollection.TryGetCompressionAlgorithm(code, out var algorithm));
+        Assert.True(
+            AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(
+                algorithmName,
+                out var algorithm
+            )
+        );
+        return algorithm;
+    }
+
+    private CompressionAlgorithm GetCompressionAlgorithm(string algorithmName)
+    {
+        Assert.True(
+            AlgorithmCollection.TryGetCompressionAlgorithm(algorithmName, out var algorithm)
+        );
         return algorithm;
     }
 
@@ -107,14 +116,16 @@ public class JoseSerializerJsonTests : BaseTests
     // reaches a device or a service can, which says nothing about the signature, or a CryptographicException, as the
     // platform's verification raises for a signature it can't check. Its signatures are zeros, since none is ever
     // verified.
-    private sealed class FailingSignatureAlgorithm(string code, Func<Exception> createException)
-        : SignatureAlgorithm
+    private sealed class FailingSignatureAlgorithm(
+        string algorithmName,
+        Func<Exception> createException
+    ) : SignatureAlgorithm
     {
-        public const string UnreachableCode = "HS256-UNREACHABLE";
+        public const string UnreachableName = "HS256-UNREACHABLE";
 
-        public const string RefusingCode = "HS256-REFUSING";
+        public const string RefusingName = "HS256-REFUSING";
 
-        public override string Name => code;
+        public override string Name => algorithmName;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SymmetricSecretKey), [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];
@@ -152,10 +163,10 @@ public class JoseSerializerJsonTests : BaseTests
     {
         public IEnumerable<Algorithm> Collection { get; } =
         [
-            new FailingSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode, static () =>
+            new FailingSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableName, static () =>
                 new IOException("The service that holds the key is unreachable.")
             ),
-            new FailingSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode, static () =>
+            new FailingSignatureAlgorithm(FailingSignatureAlgorithm.RefusingName, static () =>
                 new CryptographicException("The signature could not be checked.")
             ),
         ];
@@ -637,7 +648,7 @@ public class JoseSerializerJsonTests : BaseTests
         var credentials = HmacSigningCredentials("hmac-1");
         var unreachableCredentials = new JoseSigningCredentials(
             credentials.SecretKey,
-            GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode)
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableName)
         );
         var options = new JoseSigningParameters
         {
@@ -665,7 +676,7 @@ public class JoseSerializerJsonTests : BaseTests
         var credentials = HmacSigningCredentials("hmac-1");
         var unreachableCredentials = new JoseSigningCredentials(
             credentials.SecretKey,
-            GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableCode)
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.UnreachableName)
         );
         var options = new JoseSigningParameters
         {
@@ -694,7 +705,7 @@ public class JoseSerializerJsonTests : BaseTests
         var credentials = HmacSigningCredentials("hmac-1");
         var refusingCredentials = new JoseSigningCredentials(
             credentials.SecretKey,
-            GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode)
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingName)
         );
         var options = new JoseSigningParameters
         {
@@ -726,7 +737,7 @@ public class JoseSerializerJsonTests : BaseTests
         var credentials = HmacSigningCredentials("hmac-1");
         var refusingCredentials = new JoseSigningCredentials(
             credentials.SecretKey,
-            GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingCode)
+            GetSignatureAlgorithm(FailingSignatureAlgorithm.RefusingName)
         );
         var options = new JoseSigningParameters
         {

@@ -238,9 +238,9 @@ public class JoseSerializerTests : BaseTests
         var (controlKey, secretKey) = CreateRandomKey(keyId, jweAlgorithm, jweEncryption);
         using var disposableNativeKey = controlKey as IDisposable ?? Disposable.Empty;
 
-        var keyManagementAlgorithmCode = JwtSettings.JwaHeaderValue(jweAlgorithm);
-        var encryptionAlgorithmCode = JwtSettings.JweHeaderValue(jweEncryption);
-        var compressionAlgorithmCode = jweCompression.HasValue
+        var keyManagementAlgorithmName = JwtSettings.JwaHeaderValue(jweAlgorithm);
+        var encryptionAlgorithmName = JwtSettings.JweHeaderValue(jweEncryption);
+        var compressionAlgorithmName = jweCompression.HasValue
             ? JwtSettings.CompressionHeader(jweCompression.Value)
             : null;
 
@@ -260,7 +260,7 @@ public class JoseSerializerTests : BaseTests
 
         if (
             !AlgorithmCollectionProvider.Collection.TryGetKeyManagementAlgorithm(
-                keyManagementAlgorithmCode,
+                keyManagementAlgorithmName,
                 out var keyManagementAlgorithm
             )
         )
@@ -268,16 +268,16 @@ public class JoseSerializerTests : BaseTests
 
         if (
             !AlgorithmCollectionProvider.Collection.TryGetAuthenticatedEncryptionAlgorithm(
-                encryptionAlgorithmCode,
+                encryptionAlgorithmName,
                 out var encryptionAlgorithm
             )
         )
             throw new InvalidOperationException();
 
         if (
-            string.IsNullOrEmpty(compressionAlgorithmCode)
+            string.IsNullOrEmpty(compressionAlgorithmName)
             || !AlgorithmCollectionProvider.Collection.TryGetCompressionAlgorithm(
-                compressionAlgorithmCode,
+                compressionAlgorithmName,
                 out var compressionAlgorithm
             )
         )
@@ -315,10 +315,10 @@ public class JoseSerializerTests : BaseTests
         Assert.Equal("JWT", typHeader);
 
         var algHeader = Assert.Contains("alg", deserializedHeaders);
-        Assert.Equal(keyManagementAlgorithmCode, algHeader);
+        Assert.Equal(keyManagementAlgorithmName, algHeader);
 
         var encHeader = Assert.Contains("enc", deserializedHeaders);
-        Assert.Equal(encryptionAlgorithmCode, encHeader);
+        Assert.Equal(encryptionAlgorithmName, encHeader);
 
         if (jweCompression is null)
         {
@@ -327,7 +327,7 @@ public class JoseSerializerTests : BaseTests
         else
         {
             var zipHeader = Assert.Contains("zip", deserializedHeaders);
-            Assert.Equal(compressionAlgorithmCode, zipHeader);
+            Assert.Equal(compressionAlgorithmName, zipHeader);
         }
 
         if (secretKey.KeySizeBits > 0)
@@ -755,11 +755,11 @@ public class JoseSerializerTests : BaseTests
         const string keyId = nameof(keyId);
 
         var (controlKey, secretKey) = CreateRandomKey(keyId, jwsAlgorithm);
-        var signatureAlgorithmCode = JwtSettings.JwsHeaderValue(jwsAlgorithm);
+        var signatureAlgorithmName = JwtSettings.JwsHeaderValue(jwsAlgorithm);
 
         if (
             !AlgorithmCollectionProvider.Collection.TryGetSignatureAlgorithm(
-                signatureAlgorithmCode,
+                signatureAlgorithmName,
                 out var signatureAlgorithm
             )
         )
@@ -870,6 +870,6 @@ public class JoseSerializerTests : BaseTests
         Assert.Equal("JWT", typHeader);
 
         var algHeader = Assert.Contains("alg", headerToVerify);
-        Assert.Equal(signatureAlgorithmCode, algHeader);
+        Assert.Equal(signatureAlgorithmName, algHeader);
     }
 }

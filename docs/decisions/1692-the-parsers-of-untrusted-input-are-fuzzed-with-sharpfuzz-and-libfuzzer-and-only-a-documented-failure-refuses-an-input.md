@@ -30,7 +30,9 @@ or the exception of a known finding that target showed, runs more than 10 second
 
 1. **The harness.** `tests/NCode.Jose.Fuzz`, a console project nothing packs, runs, replays, seeds and lists the
    targets, and `.config/dotnet-tools.json` pins the `sharpfuzz` tool at its SharpFuzz version. Its target table holds
-   methods alone, so nothing instrumented runs before libFuzzer starts.
+   methods alone, so nothing instrumented runs before libFuzzer starts. A target is synchronous, so `FuzzServices.Wait`
+   blocks on a task, the one exception to the ban on blocking in `build/BannedSymbols.txt` (RS0030): the harness runs on
+   no synchronization context, and its operations reach no network.
 2. **The targets.** `jose`, `jwt`, `jwk`, `sd-jwt`, `cbor`, `cose`, `cwt` and `dpop`, one per parser group. `jwt` and
    `cwt` sign or authenticate their input with the harness's key, so the claims reader is reached.
 3. **A finding.** Each target ignores its parser's documented failure: a `JoseException` for `jose`, a

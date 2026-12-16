@@ -88,7 +88,7 @@ internal static class FuzzServices
     {
         var task = operation(CancellationToken.None).AsTask();
         // A libFuzzer target is synchronous and runs on no synchronization context, and these operations reach
-        // no network, so blocking on one is safe here alone.
+        // no network, so blocking on one is safe here alone. See ADR-1692 decision 1.
 #pragma warning disable RS0030
         return task.GetAwaiter().GetResult();
 #pragma warning restore RS0030

@@ -19,6 +19,11 @@ namespace NCode.Jose.Fuzz;
 internal static class JwkTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "jwk";
+
+    /// <summary>
     /// Parses the input as a JWK and as a JWK Set, and reads the public key material of the keys it holds.
     /// </summary>
     /// <param name="input">The fuzz input.</param>
@@ -27,8 +32,8 @@ internal static class JwkTarget
         if (!FuzzServices.TryDecodeText(input, out var text))
             return;
 
-        FuzzServices.Attempt("jwk", () => JsonWebKey.Parse(text), IsDocumented);
-        FuzzServices.Attempt("jwk", () => JsonWebKeySet.Parse(text), IsDocumented);
+        FuzzServices.Attempt(Name, () => JsonWebKey.Parse(text), IsDocumented);
+        FuzzServices.Attempt(Name, () => JsonWebKeySet.Parse(text), IsDocumented);
 
         JsonElement element;
         try
@@ -48,11 +53,11 @@ internal static class JwkTarget
         )
         {
             foreach (var key in keys.EnumerateArray())
-                FuzzServices.Attempt("jwk", () => ReadPublicKey(key), IsDocumented);
+                FuzzServices.Attempt(Name, () => ReadPublicKey(key), IsDocumented);
         }
         else
         {
-            FuzzServices.Attempt("jwk", () => ReadPublicKey(element), IsDocumented);
+            FuzzServices.Attempt(Name, () => ReadPublicKey(element), IsDocumented);
         }
     }
 

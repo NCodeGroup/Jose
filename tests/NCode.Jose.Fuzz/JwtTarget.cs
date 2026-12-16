@@ -13,6 +13,11 @@ namespace NCode.Jose.Fuzz;
 internal static class JwtTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "jwt";
+
+    /// <summary>
     /// The issuer that the validation requires, and that the seeds name.
     /// </summary>
     private const string Issuer = "https://issuer.example";
@@ -49,7 +54,7 @@ internal static class JwtTarget
         ReadOnlyMemory<byte> payload = input.ToArray();
         var token = FuzzServices.Wait(ct => Encoder.EncodeAsync(payload, ct));
         FuzzServices.Attempt(
-            "jwt",
+            Name,
             () =>
             {
                 var validator = FuzzServices.Get<IJwtValidator>();

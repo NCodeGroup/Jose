@@ -18,6 +18,11 @@ namespace NCode.Jose.Fuzz;
 internal static class CoseTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "cose";
+
+    /// <summary>
     /// Gets the parameters that verify a message with the fuzz key.
     /// </summary>
     private static CoseVerificationParameters Verification { get; } =
@@ -52,16 +57,16 @@ internal static class CoseTarget
         ReadOnlyMemory<byte> message = input.ToArray();
         var serializer = FuzzServices.Get<ICoseSerializer>();
         var keyConverter = FuzzServices.Get<ICoseKeyConverter>();
-        FuzzServices.Attempt("cose", () => serializer.Inspect(message, null), IsDocumented);
-        FuzzServices.Attempt("cose", () => serializer.Verify(message, Verification), IsDocumented);
-        FuzzServices.Attempt("cose", () => serializer.Decrypt(message, Decryption), IsDocumented);
+        FuzzServices.Attempt(Name, () => serializer.Inspect(message, null), IsDocumented);
+        FuzzServices.Attempt(Name, () => serializer.Verify(message, Verification), IsDocumented);
+        FuzzServices.Attempt(Name, () => serializer.Decrypt(message, Decryption), IsDocumented);
         FuzzServices.Attempt(
-            "cose",
+            Name,
             () => serializer.VerifyCountersignatures(message, Countersignatures),
             IsDocumented
         );
-        FuzzServices.Attempt("cose", () => keyConverter.ReadPublicKey(message), IsDocumented);
-        FuzzServices.Attempt("cose", () => keyConverter.ReadPublicKeySet(message), IsDocumented);
+        FuzzServices.Attempt(Name, () => keyConverter.ReadPublicKey(message), IsDocumented);
+        FuzzServices.Attempt(Name, () => keyConverter.ReadPublicKeySet(message), IsDocumented);
     }
 
     /// <summary>

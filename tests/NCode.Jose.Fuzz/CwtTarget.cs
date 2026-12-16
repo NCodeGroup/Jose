@@ -15,6 +15,11 @@ namespace NCode.Jose.Fuzz;
 internal static class CwtTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "cwt";
+
+    /// <summary>
     /// Gets the credentials that authenticate the input as the content of a <c>COSE_Mac0</c> with the fuzz key.
     /// </summary>
     private static CoseCredentials Credentials { get; } =
@@ -46,7 +51,7 @@ internal static class CwtTarget
         );
         var validator = FuzzServices.Get<ICwtValidator>();
         FuzzServices.Attempt(
-            "cwt",
+            Name,
             () => FuzzServices.Wait(ct => validator.ValidateAsync(token, Parameters, ct)),
             static _ => false
         );

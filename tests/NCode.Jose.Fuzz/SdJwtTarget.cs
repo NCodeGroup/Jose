@@ -20,6 +20,11 @@ namespace NCode.Jose.Fuzz;
 internal static class SdJwtTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "sd-jwt";
+
+    /// <summary>
     /// The issuer that the verification requires, and that the seeds name.
     /// </summary>
     private const string Issuer = "https://issuer.example";
@@ -49,14 +54,14 @@ internal static class SdJwtTarget
 
         var holder = FuzzServices.Get<ISdJwtHolder>();
         FuzzServices.Attempt(
-            "sd-jwt",
+            Name,
             () => holder.ResolveDisclosures(holder.Parse(text)),
             static exception => exception is SdJwtException
         );
 
         var verifier = FuzzServices.Get<ISdJwtVerifier>();
         FuzzServices.Attempt(
-            "sd-jwt",
+            Name,
             () => FuzzServices.Wait(ct => verifier.VerifyAsync(text, Parameters, ct)),
             static _ => false
         );

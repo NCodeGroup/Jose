@@ -17,6 +17,11 @@ namespace NCode.Jose.Fuzz;
 internal static class DPoPTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "dpop";
+
+    /// <summary>
     /// The HTTP method of the request that the validation requires, and that the seeds name.
     /// </summary>
     private const string HttpMethod = "POST";
@@ -50,7 +55,7 @@ internal static class DPoPTarget
 
         var proofService = FuzzServices.Get<IDPoPProofService>();
         FuzzServices.Attempt(
-            "dpop",
+            Name,
             () => proofService.TryValidateProof(text, Parameters, out _, out _),
             static _ => false
         );

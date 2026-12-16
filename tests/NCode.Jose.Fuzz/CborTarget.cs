@@ -13,6 +13,11 @@ namespace NCode.Jose.Fuzz;
 internal static class CborTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "cbor";
+
+    /// <summary>
     /// Decodes the input as a CBOR map.
     /// </summary>
     /// <param name="input">The fuzz input.</param>
@@ -21,7 +26,7 @@ internal static class CborTarget
         ReadOnlyMemory<byte> map = input.ToArray();
         var serializer = FuzzServices.Get<ICoseSerializer>();
         FuzzServices.Attempt(
-            "cbor",
+            Name,
             () => serializer.DecodeMap(map),
             static exception => exception is CoseException
         );

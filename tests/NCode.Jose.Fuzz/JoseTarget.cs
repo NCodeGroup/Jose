@@ -15,6 +15,11 @@ namespace NCode.Jose.Fuzz;
 internal static class JoseTarget
 {
     /// <summary>
+    /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
+    /// </summary>
+    public const string Name = "jose";
+
+    /// <summary>
     /// The payload of every seed.
     /// </summary>
     private const string Payload = """{"iss":"https://issuer.example","sub":"alice","n":1}""";
@@ -30,7 +35,7 @@ internal static class JoseTarget
 
         var serializer = FuzzServices.Get<IJoseSerializer>();
         FuzzServices.Attempt(
-            "jose",
+            Name,
             () =>
             {
                 var token = serializer.Parse(text);

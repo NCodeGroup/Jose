@@ -19,14 +19,14 @@ internal static class FuzzTargets
     private static FrozenDictionary<string, FuzzTarget> Targets { get; } =
         new Dictionary<string, FuzzTarget>(StringComparer.Ordinal)
         {
-            ["cbor"] = new(CborTarget.Run, CborTarget.WriteSeedsAsync),
-            ["cose"] = new(CoseTarget.Run, CoseTarget.WriteSeedsAsync),
-            ["cwt"] = new(CwtTarget.Run, CwtTarget.WriteSeedsAsync),
-            ["dpop"] = new(DPoPTarget.Run, DPoPTarget.WriteSeedsAsync),
-            ["jose"] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
-            ["jwk"] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
-            ["jwt"] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),
-            ["sd-jwt"] = new(SdJwtTarget.Run, SdJwtTarget.WriteSeedsAsync),
+            [CborTarget.Name] = new(CborTarget.Run, CborTarget.WriteSeedsAsync),
+            [CoseTarget.Name] = new(CoseTarget.Run, CoseTarget.WriteSeedsAsync),
+            [CwtTarget.Name] = new(CwtTarget.Run, CwtTarget.WriteSeedsAsync),
+            [DPoPTarget.Name] = new(DPoPTarget.Run, DPoPTarget.WriteSeedsAsync),
+            [JoseTarget.Name] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
+            [JwkTarget.Name] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
+            [JwtTarget.Name] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),
+            [SdJwtTarget.Name] = new(SdJwtTarget.Run, SdJwtTarget.WriteSeedsAsync),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>

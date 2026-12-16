@@ -37,7 +37,7 @@ internal static class KnownFindings
     /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
     // The follow-up "Refuse text that is not JSON with each parser's documented exception" tracks it.
     private static bool IsJsonException(string target, Exception exception) =>
-        target is "jose" or "jwk" && exception is JsonException;
+        target is JoseTarget.Name or JwkTarget.Name && exception is JsonException;
 
     /// <summary>
     /// Gets whether the <c>dpop</c>, <c>jose</c>, <c>jwt</c> or <c>sd-jwt</c> target threw an
@@ -52,7 +52,7 @@ internal static class KnownFindings
     // The follow-up "Refuse a JSON string that holds invalid UTF-8 where a token, a proof or a disclosure is read"
     // tracks it.
     private static bool IsInvalidUtf8String(string target, Exception exception) =>
-        target is "dpop" or "jose" or "jwt" or "sd-jwt"
+        target is DPoPTarget.Name or JoseTarget.Name or JwtTarget.Name or SdJwtTarget.Name
         && exception is InvalidOperationException { InnerException: DecoderFallbackException };
 
     /// <summary>
@@ -65,7 +65,7 @@ internal static class KnownFindings
     /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
     // The follow-up "Refuse an SD-JWT whose header or payload is not a JSON object with an SdJwtException" tracks it.
     private static bool IsWrongJsonKind(string target, Exception exception) =>
-        target is "sd-jwt"
+        target is SdJwtTarget.Name
         && exception is InvalidOperationException { InnerException: null }
         && exception.TargetSite?.DeclaringType?.Assembly == typeof(JsonElement).Assembly;
 
@@ -80,7 +80,7 @@ internal static class KnownFindings
     // The follow-up "Refuse a JOSE message whose algorithm doesn't suit the caller's key with a JoseException" tracks
     // it.
     private static bool IsKeyOfAnotherType(string target, Exception exception) =>
-        target is "jose" && exception is ArgumentException { ParamName: "secretKey" };
+        target is JoseTarget.Name && exception is ArgumentException { ParamName: "secretKey" };
 
     /// <summary>
     /// Gets whether the <c>dpop</c> or <c>jwk</c> target threw an <see cref="IndexOutOfRangeException"/>, which
@@ -92,5 +92,5 @@ internal static class KnownFindings
     /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
     // The follow-up "Refuse an RSA JWK that .NET can't import with an ArgumentException" tracks it.
     private static bool IsIndexOutOfRange(string target, Exception exception) =>
-        target is "dpop" or "jwk" && exception is IndexOutOfRangeException;
+        target is DPoPTarget.Name or JwkTarget.Name && exception is IndexOutOfRangeException;
 }

@@ -9,7 +9,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;

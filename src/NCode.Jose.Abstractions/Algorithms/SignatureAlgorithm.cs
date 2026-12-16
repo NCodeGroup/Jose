@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using JetBrains.Annotations;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms;

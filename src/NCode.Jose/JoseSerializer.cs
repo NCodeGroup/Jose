@@ -10,7 +10,6 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Disposables;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Telemetry;
 using NCode.Secrets.Keys;
 

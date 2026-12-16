@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Jose.Time;
 using NCode.Jwt.SdJwt.Digests;

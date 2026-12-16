@@ -11,7 +11,6 @@ using NCode.Jose.Credentials;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Jose.Exceptions;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;

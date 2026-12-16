@@ -20,7 +20,7 @@ public sealed class JoseSerializerOptions
 
     /// <summary>
     /// Gets or sets the largest payload, in bytes, that decrypting a compressed JWE may produce; a JWE whose payload
-    /// decompresses to more is refused with a <see cref="Exceptions.JoseDecompressionException"/>. The default value is
+    /// decompresses to more is refused with a <see cref="JoseDecompressionException"/>. The default value is
     /// 1 048 576.
     /// </summary>
     public int MaxDecompressedSizeBytes { get; set; } = 1_048_576;

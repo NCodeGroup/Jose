@@ -7,7 +7,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;

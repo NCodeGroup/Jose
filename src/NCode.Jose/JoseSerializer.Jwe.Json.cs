@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.Compression;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose;
 

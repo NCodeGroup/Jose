@@ -5,7 +5,6 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Algorithms.AuthenticatedEncryption;
 

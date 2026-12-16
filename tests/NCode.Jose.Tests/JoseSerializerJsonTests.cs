@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Primitives;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.LiveCollections;
 using NCode.Secrets;
 using NCode.Secrets.Keys;

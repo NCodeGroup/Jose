@@ -15,8 +15,6 @@ using NCode.Secrets;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
-using JoseException = NCode.Jose.Exceptions.JoseException;
-using JoseInvalidAlgorithmException = NCode.Jose.Exceptions.JoseInvalidAlgorithmException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 

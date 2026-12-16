@@ -11,11 +11,9 @@ using NCode.Buffers;
 using NCode.Disposables;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Telemetry;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
-using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests;
 

@@ -3,7 +3,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jose.Exceptions;
+namespace NCode.Jose;
 
 /// <summary>
 /// Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data

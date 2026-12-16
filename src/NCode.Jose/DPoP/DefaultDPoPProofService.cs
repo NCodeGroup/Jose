@@ -7,7 +7,6 @@ using System.Text;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;

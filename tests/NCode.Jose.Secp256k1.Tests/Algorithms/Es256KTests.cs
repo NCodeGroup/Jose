@@ -7,7 +7,6 @@ using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Secp256k1.KeyTypes;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;

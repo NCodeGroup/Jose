@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -208,7 +207,7 @@ public class JoseSerializerTelemetryTests
             await signer.EncodeAsync(Payload, CancellationToken.None)
         );
 
-        const string errorType = "NCode.Jose.Exceptions.JoseException";
+        const string errorType = "NCode.Jose.JoseException";
         var tags = SingleTags(collector);
         var span = spans.Single("ncode.jose.sign");
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
@@ -307,7 +306,7 @@ public class JoseSerializerTelemetryTests
             await serializer.DecodeAsync(token, CreateKey(provider, 2), CancellationToken.None)
         );
 
-        const string errorType = "NCode.Jose.Exceptions.JoseIntegrityException";
+        const string errorType = "NCode.Jose.JoseIntegrityException";
         var tags = SingleTags(collector);
         var span = spans.Single("ncode.jose.verify");
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
@@ -332,7 +331,7 @@ public class JoseSerializerTelemetryTests
 
         var tags = SingleTags(collector);
         Assert.Equal("failure", tags["ncode.jose.outcome"]);
-        Assert.Equal("NCode.Jose.Exceptions.JoseEncryptionException", tags["error.type"]);
+        Assert.Equal("NCode.Jose.JoseEncryptionException", tags["error.type"]);
     }
 
     [Fact]

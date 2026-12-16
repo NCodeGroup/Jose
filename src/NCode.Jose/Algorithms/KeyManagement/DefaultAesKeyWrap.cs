@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Algorithms.KeyManagement;
 

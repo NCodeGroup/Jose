@@ -7,7 +7,6 @@ using NCode.Buffers;
 using NCode.Disposables;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Encoders;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Secrets.Keys;
 

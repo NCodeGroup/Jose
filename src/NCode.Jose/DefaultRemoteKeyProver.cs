@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;
 

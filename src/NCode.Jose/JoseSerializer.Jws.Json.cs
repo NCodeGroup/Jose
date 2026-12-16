@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Disposables;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose;
 

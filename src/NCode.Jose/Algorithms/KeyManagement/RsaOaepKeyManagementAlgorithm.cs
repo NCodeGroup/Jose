@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms.KeyManagement;

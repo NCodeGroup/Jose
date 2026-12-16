@@ -9,7 +9,6 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.Compression;
 using NCode.Jose.Encoders;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Secrets.Keys;
 using Nerdbank.Streams;

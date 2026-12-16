@@ -590,7 +590,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Credentials;",
-        "public record JoseEncryptionCredentials"
+        "public sealed record JoseEncryptionCredentials"
       ],
       "summary": "Contains the set of cryptographic credentials that are used by `IJoseSerializer` when encrypting a JWE token.",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -603,7 +603,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Credentials;",
-        "public record JoseKeyManagementCredentials"
+        "public sealed record JoseKeyManagementCredentials"
       ],
       "summary": "Contains the per-recipient cryptographic credentials that are used by `IJoseSerializer` when encrypting a JWE token using the JSON serialization. The content-encryption (`enc`) and compression (`zip`) algorithms are shared across all recipients and are therefore specified separately.",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -616,7 +616,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Credentials;",
-        "public record JoseSigningCredentials"
+        "public sealed record JoseSigningCredentials"
       ],
       "summary": "Contains the set of cryptographic credentials that are used by `IJoseSerializer` when signing a JWS token.",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -766,97 +766,6 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-exceptions-josecredentialsnotfoundexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseCredentialsNotFoundException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseCredentialsNotFoundException"
-      ],
-      "summary": "Represents errors that occur when the `Jose` implementation is unable to locate a signing or encryption credential.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-josedecompressionexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseDecompressionException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public sealed class JoseDecompressionException"
-      ],
-      "summary": "Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data for its compression algorithm, or it decompresses to more bytes than the configured limit allows.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseencryptionexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseEncryptionException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseEncryptionException"
-      ],
-      "summary": "Represents errors that occur during `Jose` encryption or decryption.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseException"
-      ],
-      "summary": "Represents errors that occur during `Jose` encoding or decoding.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseintegrityexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseIntegrityException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseIntegrityException"
-      ],
-      "summary": "Represents errors that occur during `Jose` signature validation.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseinvalidalgorithmexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseInvalidAlgorithmException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseInvalidAlgorithmException"
-      ],
-      "summary": "Represents errors that occur when the `Jose` implementation is unable to determine what algorithm to use.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseinvalidsignatureexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseInvalidSignatureException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseInvalidSignatureException"
-      ],
-      "summary": "Represents errors that occur when the `Jose` implementation fails to validate a signature.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
       "id": "ncode-jose-ijoseserializer",
       "group": "ncode-jose-abstractions",
       "type": "IJoseSerializer",
@@ -935,6 +844,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-josecredentialsnotfoundexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseCredentialsNotFoundException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseCredentialsNotFoundException"
+      ],
+      "summary": "Represents errors that occur when the `Jose` implementation is unable to locate a signing or encryption credential.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-josedecompressionexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseDecompressionException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseDecompressionException"
+      ],
+      "summary": "Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data for its compression algorithm, or it decompresses to more bytes than the configured limit allows.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-joseencoder",
       "group": "ncode-jose-abstractions",
       "type": "JoseEncoder",
@@ -948,6 +883,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-joseencryptionexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseEncryptionException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public class JoseEncryptionException"
+      ],
+      "summary": "Represents errors that occur during `Jose` encryption or decryption.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-joseencryptionparameters",
       "group": "ncode-jose-abstractions",
       "type": "JoseEncryptionParameters",
@@ -957,6 +905,58 @@
         "public sealed class JoseEncryptionParameters"
       ],
       "summary": "Contains the parameters that are required when encoding a JWE token, for any serialization format. The content-encryption (`enc`) and compression (`zip`) algorithms are shared by all recipients and are specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm. The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and the general JSON serialization supports multiple recipients.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public class JoseException"
+      ],
+      "summary": "Represents errors that occur during `Jose` encoding or decoding.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseintegrityexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseIntegrityException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseIntegrityException"
+      ],
+      "summary": "Represents errors that occur during `Jose` signature validation.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseinvalidalgorithmexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseInvalidAlgorithmException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseInvalidAlgorithmException"
+      ],
+      "summary": "Represents errors that occur when the `Jose` implementation is unable to determine what algorithm to use.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseinvalidsignatureexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseInvalidSignatureException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseInvalidSignatureException"
+      ],
+      "summary": "Represents errors that occur when the `Jose` implementation fails to validate a signature.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

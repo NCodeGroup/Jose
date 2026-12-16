@@ -9,7 +9,6 @@ using Jose;
 using NCode.Buffers;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Secrets.Keys;
-using JoseException = NCode.Jose.Exceptions.JoseException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 

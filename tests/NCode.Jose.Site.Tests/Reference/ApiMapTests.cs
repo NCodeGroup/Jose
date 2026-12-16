@@ -11,7 +11,6 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
@@ -332,7 +331,7 @@ public partial class ApiMapTests
     [InlineData(typeof(SecretKeyExtensions), "static class")]
     [InlineData(typeof(JoseCredentials), "abstract record")]
     [InlineData(typeof(RemoteSigningAlgorithm), "sealed record")]
-    [InlineData(typeof(JoseSigningCredentials), "record")]
+    [InlineData(typeof(JoseSigningCredentials), "sealed record")]
     [InlineData(typeof(AsymmetricSecretKey), "abstract class")]
     [InlineData(typeof(ExportedPublicKey), "sealed class")]
     [InlineData(typeof(JoseException), "class")]

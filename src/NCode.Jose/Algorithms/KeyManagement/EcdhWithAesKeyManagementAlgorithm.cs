@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;

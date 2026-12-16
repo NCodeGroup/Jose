@@ -49,12 +49,14 @@ internal static class SdJwtTarget
 
         var holder = FuzzServices.Get<ISdJwtHolder>();
         FuzzServices.Attempt(
+            "sd-jwt",
             () => holder.ResolveDisclosures(holder.Parse(text)),
             static exception => exception is SdJwtException
         );
 
         var verifier = FuzzServices.Get<ISdJwtVerifier>();
         FuzzServices.Attempt(
+            "sd-jwt",
             () => FuzzServices.Wait(ct => verifier.VerifyAsync(text, Parameters, ct)),
             static _ => false
         );

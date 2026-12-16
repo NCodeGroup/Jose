@@ -19,8 +19,8 @@ it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every
 | `cwt` | A CWT claims set, authenticated by the harness as a `COSE_Mac0` and validated by `ICwtValidator` |
 | `dpop` | A DPoP proof, through `IDPoPProofService.TryValidateProof` |
 
-`KnownFindings.cs` names the exceptions of the findings that issues of their own track: every target lets them pass
-until the fix deletes them there.
+`KnownFindings.cs` names the exceptions of the findings that issues of their own track, each with the targets whose
+runs showed it: only those targets let it pass, until the fix deletes it there.
 
 ## Run a target
 
@@ -48,6 +48,7 @@ corpus and `list` prints the targets.
    `artifacts/fuzz/libfuzzer-dotnet --target_path=artifacts/fuzz/publish/NCode.Jose.Fuzz --target_arg=<target> -minimize_crash=1 -runs=100000 <input>`.
 3. When the failure is a vulnerability, such as a hang or an allocation an attacker controls, report it privately as
    [SECURITY.md](../../SECURITY.md) says, and delete the run's artifact. Otherwise open an issue with the reduced
-   input, and name its exception in `KnownFindings.cs` with the issue, so the scheduled run stays green.
+   input, and name its exception in `KnownFindings.cs` with the issue and the targets that showed it, so the scheduled
+   run stays green.
 4. The fix adds a regression test that reads the reduced input and expects the documented failure, and deletes the
    finding from `KnownFindings.cs`.

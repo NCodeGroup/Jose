@@ -49,6 +49,7 @@ internal static class JwtTarget
         ReadOnlyMemory<byte> payload = input.ToArray();
         var token = FuzzServices.Wait(ct => Encoder.EncodeAsync(payload, ct));
         FuzzServices.Attempt(
+            "jwt",
             () =>
             {
                 var validator = FuzzServices.Get<IJwtValidator>();

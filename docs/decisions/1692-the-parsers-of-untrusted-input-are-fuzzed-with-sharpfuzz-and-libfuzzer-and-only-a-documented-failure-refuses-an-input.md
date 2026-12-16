@@ -26,7 +26,7 @@ decision 8), and the tests check the inputs someone thought of. These forces sha
 
 **Each parser of untrusted input is a SharpFuzz target that libFuzzer runs for a fixed time, each day and on a pull
 request that changes the harness; an input fails its target when the parser throws anything but its documented failure
-or a known finding's exception, runs more than 10 seconds or allocates more than 1 GiB.**
+or the exception of a known finding that target showed, runs more than 10 seconds or allocates more than 1 GiB.**
 
 1. **The harness.** `tests/NCode.Jose.Fuzz`, a console project nothing packs, runs, replays, seeds and lists the
    targets, and `.config/dotnet-tools.json` pins the `sharpfuzz` tool at its SharpFuzz version. Its target table holds
@@ -36,9 +36,9 @@ or a known finding's exception, runs more than 10 seconds or allocates more than
 3. **A finding.** Each target ignores its parser's documented failure: a `JoseException` for `jose`, a
    `CoseException` for `cbor` and `cose`, an `SdJwtException` for the SD-JWT holder, an `ArgumentException` of that
    exact type or a `NotSupportedException` for `jwk`, and nothing for a check that returns a result. `KnownFindings`
-   names the exception of each finding that an issue tracks, which every target ignores until its fix deletes it, so a
-   scheduled run stays green and still finds new ones. `DOTNET_GCHeapHardLimit` turns an allocation past 1 GiB into an
-   `OutOfMemoryException`.
+   names the exception of each finding that an issue tracks with the targets whose runs showed it, which only those
+   targets ignore until its fix deletes it, so a scheduled run stays green and the same exception in another target
+   still fails it. `DOTNET_GCHeapHardLimit` turns an allocation past 1 GiB into an `OutOfMemoryException`.
 4. **The seeds.** The harness writes them each run: inputs it encodes with the packages, with keys derived from fixed
    labels so they verify in the next process, and the published examples the COSE and SD-JWT tests hold, embedded as
    text. No seed file is committed.
@@ -47,8 +47,8 @@ or a known finding's exception, runs more than 10 seconds or allocates more than
    `.github/workflows/fuzz.yml` runs every target on `ubuntu-latest` for 300 seconds each day and for 60 seconds on a
    pull request that changes the harness or what it runs with, and keeps a failing input for 14 days.
 6. **A finding's path.** A finding is reduced with libFuzzer's `-minimize_crash`, reported as an issue, or privately as
-   a security advisory when it is a vulnerability, named in `KnownFindings` while its issue is open, and fixed with a
-   regression test that reads the reduced input.
+   a security advisory when it is a vulnerability, named in `KnownFindings` with the targets that showed it while its
+   issue is open, and fixed with a regression test that reads the reduced input.
 
 ## Options considered
 
@@ -64,7 +64,8 @@ or a known finding's exception, runs more than 10 seconds or allocates more than
 - Each target runs with one command on Linux, and elsewhere in the Linux image `AGENTS.md` names.
 - A new finding on the default branch holds an agent's landing until it is named in `KnownFindings` or fixed.
 - A new parser of untrusted input adds a target, its seeds and its row in the workflow's matrix.
-- Smell: a target that ignores an exception its parser doesn't document outside `KnownFindings`, or a committed seed.
+- Smell: a target that ignores an exception its parser doesn't document outside `KnownFindings`, a known finding
+  scoped to a target that never showed it, or a committed seed.
 
 ## References
 

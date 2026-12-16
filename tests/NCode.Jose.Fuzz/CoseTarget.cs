@@ -52,15 +52,16 @@ internal static class CoseTarget
         ReadOnlyMemory<byte> message = input.ToArray();
         var serializer = FuzzServices.Get<ICoseSerializer>();
         var keyConverter = FuzzServices.Get<ICoseKeyConverter>();
-        FuzzServices.Attempt(() => serializer.Inspect(message, null), IsDocumented);
-        FuzzServices.Attempt(() => serializer.Verify(message, Verification), IsDocumented);
-        FuzzServices.Attempt(() => serializer.Decrypt(message, Decryption), IsDocumented);
+        FuzzServices.Attempt("cose", () => serializer.Inspect(message, null), IsDocumented);
+        FuzzServices.Attempt("cose", () => serializer.Verify(message, Verification), IsDocumented);
+        FuzzServices.Attempt("cose", () => serializer.Decrypt(message, Decryption), IsDocumented);
         FuzzServices.Attempt(
+            "cose",
             () => serializer.VerifyCountersignatures(message, Countersignatures),
             IsDocumented
         );
-        FuzzServices.Attempt(() => keyConverter.ReadPublicKey(message), IsDocumented);
-        FuzzServices.Attempt(() => keyConverter.ReadPublicKeySet(message), IsDocumented);
+        FuzzServices.Attempt("cose", () => keyConverter.ReadPublicKey(message), IsDocumented);
+        FuzzServices.Attempt("cose", () => keyConverter.ReadPublicKeySet(message), IsDocumented);
     }
 
     /// <summary>

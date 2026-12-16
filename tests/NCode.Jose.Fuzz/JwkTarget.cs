@@ -27,8 +27,8 @@ internal static class JwkTarget
         if (!FuzzServices.TryDecodeText(input, out var text))
             return;
 
-        FuzzServices.Attempt(() => JsonWebKey.Parse(text), IsDocumented);
-        FuzzServices.Attempt(() => JsonWebKeySet.Parse(text), IsDocumented);
+        FuzzServices.Attempt("jwk", () => JsonWebKey.Parse(text), IsDocumented);
+        FuzzServices.Attempt("jwk", () => JsonWebKeySet.Parse(text), IsDocumented);
 
         JsonElement element;
         try
@@ -48,11 +48,11 @@ internal static class JwkTarget
         )
         {
             foreach (var key in keys.EnumerateArray())
-                FuzzServices.Attempt(() => ReadPublicKey(key), IsDocumented);
+                FuzzServices.Attempt("jwk", () => ReadPublicKey(key), IsDocumented);
         }
         else
         {
-            FuzzServices.Attempt(() => ReadPublicKey(element), IsDocumented);
+            FuzzServices.Attempt("jwk", () => ReadPublicKey(element), IsDocumented);
         }
     }
 

@@ -59,20 +59,22 @@ internal static class FuzzServices
         where T : notnull => Provider.GetRequiredService<T>();
 
     /// <summary>
-    /// Runs one read and ignores the exception that its documentation names, and the known findings.
+    /// Runs one read of a target and ignores the exception that the read's documentation names, and the known findings
+    /// of that target.
     /// </summary>
+    /// <param name="target">The name of the target, which scopes the known findings that pass.</param>
     /// <param name="read">The read of the input.</param>
     /// <param name="isDocumented">Gets whether the read's documentation names the exception it threw.</param>
-    public static void Attempt(Action read, Func<Exception, bool> isDocumented)
+    public static void Attempt(string target, Action read, Func<Exception, bool> isDocumented)
     {
         try
         {
             read();
         }
         catch (Exception exception)
-            when (isDocumented(exception) || KnownFindings.Matches(exception))
+            when (isDocumented(exception) || KnownFindings.Matches(target, exception))
         {
-            // The read refused the input as its documentation says it does, or as a known finding does.
+            // The read refused the input as its documentation says it does, or as a known finding of the target does.
         }
     }
 

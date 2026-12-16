@@ -30,6 +30,7 @@ internal static class JoseTarget
 
         var serializer = FuzzServices.Get<IJoseSerializer>();
         FuzzServices.Attempt(
+            "jose",
             () =>
             {
                 var token = serializer.Parse(text);

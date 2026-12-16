@@ -46,6 +46,7 @@ internal static class CwtTarget
         );
         var validator = FuzzServices.Get<ICwtValidator>();
         FuzzServices.Attempt(
+            "cwt",
             () => FuzzServices.Wait(ct => validator.ValidateAsync(token, Parameters, ct)),
             static _ => false
         );

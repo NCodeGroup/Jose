@@ -50,6 +50,7 @@ internal static class DPoPTarget
 
         var proofService = FuzzServices.Get<IDPoPProofService>();
         FuzzServices.Attempt(
+            "dpop",
             () => proofService.TryValidateProof(text, Parameters, out _, out _),
             static _ => false
         );

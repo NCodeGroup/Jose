@@ -21,6 +21,7 @@ internal static class CborTarget
         ReadOnlyMemory<byte> map = input.ToArray();
         var serializer = FuzzServices.Get<ICoseSerializer>();
         FuzzServices.Attempt(
+            "cbor",
             () => serializer.DecodeMap(map),
             static exception => exception is CoseException
         );

@@ -29,6 +29,8 @@ Fixes ship as a patch of the latest minor version of the current major version. 
 | The latest minor of the current major, such as 2.3.x while 2.3 is the newest minor | Yes |
 | Every older version | No |
 
+The [support and compatibility policy](https://jose.ncode.io/reference/support-policy/) on the documentation site says what a version number promises, which .NET releases the packages target and how a public API is deprecated and removed.
+
 ## Verify a Package
 
 The packages are built in CI from a tagged commit of this repository, deterministically and with Source Link. Once the one-time setup that `.github/workflows/publish.yml` describes in its header is done, they reach nuget.org only through that workflow, which publishes them from a published GitHub release through nuget.org trusted publishing: no long-lived API key exists, and each package's version is its release's tag.

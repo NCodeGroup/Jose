@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.Options;
 
-namespace NCode.Cose.Options;
+namespace NCode.Cose;
 
 /// <summary>
 /// Validates <see cref="CoseOptions"/> when the host starts, so a limit that would admit no message stops the host

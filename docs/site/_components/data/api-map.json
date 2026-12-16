@@ -3444,6 +3444,19 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
+      "id": "ncode-cose-coseoptions",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseOptions"
+      ],
+      "summary": "The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits bound the work a received message, map or key can demand.",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
       "id": "ncode-cose-coserecipient",
       "group": "ncode-cose-abstractions",
       "type": "CoseRecipient",
@@ -3752,19 +3765,6 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Provides extension methods for `IServiceBuilder` to register CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053): the serializer, the algorithms, the key types and curves, and the COSE_Key converter.",
-      "page": "/guides/cose-and-cwt/",
-      "package": "NCode.Cose"
-    },
-    {
-      "id": "ncode-cose-options-coseoptions",
-      "group": "ncode-cose",
-      "type": "CoseOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Cose.Options;",
-        "public sealed class CoseOptions"
-      ],
-      "summary": "The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits bound the work a received message, map or key can demand.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose"
     },

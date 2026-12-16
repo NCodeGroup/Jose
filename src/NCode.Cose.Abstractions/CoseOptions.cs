@@ -3,7 +3,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Cose.Options;
+namespace NCode.Cose;
 
 /// <summary>
 /// The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits

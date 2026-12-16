@@ -7,7 +7,6 @@ using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Keys;
-using NCode.Cose.Options;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa;

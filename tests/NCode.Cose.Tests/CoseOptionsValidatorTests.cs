@@ -1,9 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using NCode.Cose.Options;
-
-namespace NCode.Cose.Tests.Options;
+namespace NCode.Cose.Tests;
 
 public class CoseOptionsValidatorTests
 {

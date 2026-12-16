@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Formats.Cbor;
-using NCode.Cose.Options;
 
 namespace NCode.Cose.Cbor;
 

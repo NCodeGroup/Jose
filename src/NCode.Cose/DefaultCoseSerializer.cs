@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 using NCode.Cose.Messages;
-using NCode.Cose.Options;
 using NCode.Cose.Randomness;
 using NCode.Cose.Telemetry;
 using NCode.Secrets.KeyMaterial;

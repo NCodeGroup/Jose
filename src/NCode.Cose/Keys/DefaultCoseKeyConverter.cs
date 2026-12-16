@@ -9,7 +9,6 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
-using NCode.Cose.Options;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets;

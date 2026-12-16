@@ -38,9 +38,11 @@ document and outcome, never an algorithm.**
    cryptographic operation with an algorithm outside the caller's set, and the verification is the operation the
    enclosed `alg` names.
 3. **A fetch's tags.** `ncode.jose.discovery.fetch.duration` and the span of a fetch carry
-   `ncode.jose.discovery.document` (`key_set`, `provider_metadata` or `status_list`) and `ncode.jose.outcome`, and
-   `error.type` for an outcome other than `success`; they carry no `ncode.jose.algorithm`. Every other histogram of
-   ADR-1637 decision 1 carries the algorithm attribute its row lists.
+   `ncode.jose.discovery.document` (`key_set`, `provider_metadata` or `status_list`, the last named by
+   [ADR-1676](1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md)
+   decision 8) and `ncode.jose.outcome`, and `error.type` for an outcome other than `success`; they carry no
+   `ncode.jose.algorithm`. Every other histogram of ADR-1637 decision 1 carries the algorithm attribute its row
+   lists.
 4. **Amends.** ADR-1154 decision 4 and the sentence that opens its Decision, for the enclosed JWS's header, and
    ADR-1637's title and the sentence of its Decision that says a fetch "does the same", for a fetch's tags. Each
    record's text stays as it is apart from its status line.

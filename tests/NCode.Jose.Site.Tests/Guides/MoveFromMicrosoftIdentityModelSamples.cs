@@ -66,7 +66,7 @@ public class MoveFromMicrosoftIdentityModelSamples
     private const string OrdersPath = "/orders";
 
     /// <summary>
-    /// Gets the fixed time the resource server's clock starts at.
+    /// Gets the fixed time the samples' clocks start at.
     /// </summary>
     private static DateTimeOffset StartTime { get; } =
         new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -107,12 +107,14 @@ public class MoveFromMicrosoftIdentityModelSamples
     }
 
     /// <summary>
-    /// Builds the services of NCode.Secrets, NCode.Jose and NCode.Jwt.
+    /// Builds the services of NCode.Secrets, NCode.Jose and NCode.Jwt, on a clock that starts at
+    /// <see cref="StartTime"/>.
     /// </summary>
     /// <returns>The service provider, which the caller disposes.</returns>
     private static ServiceProvider CreateServices()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider(StartTime));
         services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
         return services.BuildServiceProvider();
     }
@@ -231,6 +233,7 @@ public class MoveFromMicrosoftIdentityModelSamples
         Assert.Equal(KeyId, header.GetProperty(JoseClaimNames.Header.Kid).GetString());
         var issuedAt = decoded.Payload.GetProperty(JoseClaimNames.Payload.Iat).GetInt64();
         var expires = decoded.Payload.GetProperty(JoseClaimNames.Payload.Exp).GetInt64();
+        Assert.Equal(StartTime.ToUnixTimeSeconds(), issuedAt);
         Assert.Equal(issuedAt + 3600, expires);
     }
 

@@ -1,0 +1,55 @@
+---
+title: Support and compatibility policy
+description: What a version of the NCode.Jose packages promises, which .NET releases they target, which versions get security fixes, and how a public API is deprecated and removed.
+---
+
+This page is for an application or a library that depends on the NCode.Jose packages: it says what a version number promises, which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and removed. Each rule links the decision record behind it, and the rules contributors follow to keep these promises are in [docs/api-compatibility.md](https://github.com/NCodeGroup/Jose/blob/main/docs/api-compatibility.md).
+
+## One version for every package
+
+Every package of NCode.Jose, each one the [API map](/reference/api-map/) lists, carries one version, and every release publishes every package at that version, whether its code changed or not: no package releases on its own. Reference every NCode.Jose package at the same version. A released version carries no prerelease label, such as `-beta` or `-rc.1` ([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md), [ADR-0075](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0075-a-releases-version-carries-no-prerelease-label.md)).
+
+From the first stable release, 1.0.0, every package is stable: none stays pre-release ([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
+## Before 1.0.0
+
+While their version is `0.y.z`, the packages are pre-release and keep no compatibility: any release may change or remove a public type or member, a behavior, a setting or a wire format, with no deprecation step and no major version. Only the latest release gets fixes. The rules below bind from 1.0.0 ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md), [ADR-0015](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md), [SECURITY.md](https://github.com/NCodeGroup/Jose/blob/main/SECURITY.md)).
+
+## What a version number promises
+
+From 1.0.0, the versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). A release that breaks anything the next section lists is a major version, and a break in one package is a major version of every package. A release that adds to it is a minor version, and one that only fixes is a patch. A minor or patch release keeps every application that uses the packages compiling and running ([ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md), [ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
+Each assembly's version is `<major>.0.0.0`, so a minor or patch release replaces an assembly in place with no binding redirect, and two major versions load side by side ([ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)).
+
+## What Semantic Versioning covers
+
+- **The public API.** Every public type and member, with its signature and its nullability annotations, as each package's `PublicAPI.Shipped.txt` lists it. A minor release only adds to it: an overload instead of a changed signature, and an optional `init` property instead of another constructor parameter ([ADR-0131](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0131-public-api-is-tracked-and-evolves-compatibly.md), [ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)).
+- **Observable behavior.** A change to validation or security behavior that an application can observe is a major version, even when no signature changes ([ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)).
+- **Configuration.** Each options type a host configures, such as `JoseSerializerOptions`, is public API, and it grows by added settings: a minor release adds a setting and never renames or removes one ([ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)).
+- **Wire formats.** A member of a wire format or an enum is appended, never renumbered or reordered, and is persisted by name. A failure code, such as `invalid_token` from `JwtValidationFailureCodes.InvalidToken`, is a stable string an application can branch on ([ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md), [ADR-0111](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0111-failures-carry-a-machine-readable-code.md)).
+- **Telemetry names.** The name of each meter, activity source, instrument, span, attribute and attribute value that the [metrics and traces catalog](https://github.com/NCodeGroup/Jose/blob/main/docs/metrics.md) lists: dashboards and alerts read them, and [Collect metrics and traces](/guides/collect-metrics-and-traces/) shows how to subscribe to them ([ADR-1636](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1636-each-package-names-its-meter-and-activity-source-after-itself-and-its-instruments-attributes-and-spans-in-opentelemetrys-dotted-style.md)).
+- **Dependencies.** A stable release depends only on stable NCodeGroup packages, and it takes a later major version of one, such as NCode.Secrets.Abstractions or NCode.Registration, only in a major release, unless the fix for a security advisory ships only in that major version: the release that takes it then names the advisory ([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
+## What it does not cover
+
+These can change in any release, a minor or a patch included:
+
+- **Internal types and members**, which no package lists as public API ([ADR-0131](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0131-public-api-is-tracked-and-evolves-compatibly.md)).
+- **Text written for people**: exception messages, a result's `FailureReason` and log message text. Branch on a `FailureCode`, never on the text ([ADR-0111](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0111-failures-carry-a-machine-readable-code.md)).
+- **Experimental APIs.** From 1.0.0, each public type and member that implements an Internet-Draft carries `ExperimentalAttribute`: `NCJEXP0001` for SD-JWT VC and `NCJEXP0002` for the Token Status List. The compiler reports an error where code uses one until that code's project suppresses its diagnostic ID, and a project that suppresses it accepts that a minor release may change or remove that API. The attribute goes once the packages take the RFC that replaces the draft ([ADR-1689](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+
+## .NET releases
+
+Every package targets an LTS release of .NET that Microsoft supports, and never an STS release; the [package's page on nuget.org](https://www.nuget.org/packages/NCode.Jose#supportedframeworks-body-tab) names its target framework. When Microsoft ships a new LTS, the packages move to it before the older LTS they target reaches its end of support: the move adds the new LTS as a target framework and drops each target framework whose LTS has reached, or reaches during the move, its end of support. The packages' CI fails a target framework past its end of support, so no release targets one ([ADR-0155](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)). Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) gives each release's end of support.
+
+## Security fixes
+
+Report a vulnerability privately, as [SECURITY.md](https://github.com/NCodeGroup/Jose/blob/main/SECURITY.md) says: on the repository's Security tab, choose Report a vulnerability. The fix is developed in a private security advisory and released as soon as it is ready, as a patch of the latest minor version of the current major version, with an entry under Security in the changelog. The advisory is published once the fix is released.
+
+Only the latest minor version of the current major version gets fixes. Every older version gets none, an older minor version of the current major or any version of an earlier major alike: once a major version is released, the major version before it gets no more fixes. Before 1.0.0, only the latest release gets fixes ([SECURITY.md](https://github.com/NCodeGroup/Jose/blob/main/SECURITY.md)).
+
+## Deprecation and removal
+
+From 1.0.0, a public type or member is removed in two steps: a minor release marks it `[Obsolete]`, with an entry under Deprecated in the changelog, and the next major version deletes it. Until then it stays in every minor and patch release, and the compiler warns where code uses it, with the attribute's message ([ADR-0131](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0131-public-api-is-tracked-and-evolves-compatibly.md), [ADR-0136](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)).
+
+An experimental API is the exception: a minor release may change or remove it with no deprecation step, as [What it does not cover](#what-it-does-not-cover) says.

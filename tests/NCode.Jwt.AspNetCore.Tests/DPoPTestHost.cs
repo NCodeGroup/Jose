@@ -198,10 +198,11 @@ internal sealed class DPoPTestHost(
             Lifetime = TimeSpan.FromMinutes(5),
         };
         var proofService = App.Services.GetRequiredService<IDPoPProofService>();
-        if (!proofService.TryValidateProof(proof, parameters, out var validated, out var error))
-            throw new InvalidOperationException(error);
+        var validation = proofService.ValidateProof(proof, parameters);
+        if (!validation.IsValid)
+            throw new InvalidOperationException(validation.FailureReason);
 
-        return validated.JwkThumbprint;
+        return validation.Proof.JwkThumbprint;
     }
 
     public ValueTask<string> IssueAsync(

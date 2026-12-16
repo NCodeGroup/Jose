@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Jose.DPoP;
@@ -35,18 +34,14 @@ public interface IDPoPProofService
     /// </summary>
     /// <param name="proofJwt">The compact proof from the <c>DPoP</c> request header.</param>
     /// <param name="parameters">The request and policy the proof is validated against.</param>
-    /// <param name="proof">When this method returns <see langword="true"/>, the validated proof.</param>
-    /// <param name="error">When this method returns <see langword="false"/>, a description of why the proof is invalid,
-    /// suitable for an <c>error_description</c>.</param>
-    /// <returns><see langword="true"/> when the proof is valid; otherwise <see langword="false"/>.</returns>
+    /// <returns>The validated proof, or the code and reason of the first check that failed; a proof that fails a check
+    /// fails with <see cref="DPoPValidationFailureCodes.InvalidProof"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="proofJwt"/> or <paramref name="parameters"/> is
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The <see cref="DPoPProofValidationParameters.Lifetime"/> of
     /// <paramref name="parameters"/> is negative.</exception>
-    bool TryValidateProof(
+    DPoPProofValidationResult ValidateProof(
         string proofJwt,
-        DPoPProofValidationParameters parameters,
-        [NotNullWhen(true)] out DPoPProof? proof,
-        [NotNullWhen(false)] out string? error
+        DPoPProofValidationParameters parameters
     );
 }

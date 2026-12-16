@@ -160,11 +160,12 @@ public class DefaultDPoPProofServiceTests : BaseTests
         string expectedFragment
     )
     {
-        var valid = ProofService.TryValidateProof(proof, parameters, out var result, out var error);
+        var result = ProofService.ValidateProof(proof, parameters);
 
-        Assert.False(valid);
-        Assert.Null(result);
-        Assert.Contains(expectedFragment, error, StringComparison.Ordinal);
+        Assert.False(result.IsValid);
+        Assert.Null(result.Proof);
+        Assert.Equal(DPoPValidationFailureCodes.InvalidProof, result.FailureCode);
+        Assert.Contains(expectedFragment, result.FailureReason, StringComparison.Ordinal);
     }
 
     #endregion
@@ -184,10 +185,10 @@ public class DefaultDPoPProofServiceTests : BaseTests
             CancellationToken.None
         );
 
-        Assert.True(
-            ProofService.TryValidateProof(proof, CreateParameters(), out var result, out var error),
-            error
-        );
+        var validation = ProofService.ValidateProof(proof, CreateParameters());
+
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var result = validation.Proof;
         var header = DecodeSegment(proof, 0);
         var expectedJwk = new Jwk.JsonWebKey(header.GetProperty("jwk"));
         Assert.Equal(algorithmName, result.Algorithm);
@@ -313,10 +314,10 @@ public class DefaultDPoPProofServiceTests : BaseTests
 
     #endregion
 
-    #region TryValidateProof Tests
+    #region ValidateProof Tests
 
     [Fact]
-    public async Task TryValidateProof_WhenAccessTokenMatches_Succeeds()
+    public async Task ValidateProof_WhenAccessTokenMatches_Succeeds()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -324,19 +325,16 @@ public class DefaultDPoPProofServiceTests : BaseTests
             CancellationToken.None
         );
 
-        Assert.True(
-            ProofService.TryValidateProof(
-                proof,
-                CreateParameters(accessToken: "access-token"),
-                out _,
-                out var error
-            ),
-            error
+        var result = ProofService.ValidateProof(
+            proof,
+            CreateParameters(accessToken: "access-token")
         );
+
+        Assert.True(result.IsValid, result.FailureReason);
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenAccessTokenDiffers_Fails()
+    public async Task ValidateProof_WhenAccessTokenDiffers_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -348,7 +346,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenAccessTokenIsNotAscii_Fails()
+    public async Task ValidateProof_WhenAccessTokenIsNotAscii_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -360,7 +358,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenRequestUriHasQuery_IgnoresIt()
+    public async Task ValidateProof_WhenRequestUriHasQuery_IgnoresIt()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -368,19 +366,16 @@ public class DefaultDPoPProofServiceTests : BaseTests
             CancellationToken.None
         );
 
-        Assert.True(
-            ProofService.TryValidateProof(
-                proof,
-                CreateParameters(httpUri: "https://op.test/token?x=1"),
-                out _,
-                out var error
-            ),
-            error
+        var result = ProofService.ValidateProof(
+            proof,
+            CreateParameters(httpUri: "https://op.test/token?x=1")
         );
+
+        Assert.True(result.IsValid, result.FailureReason);
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenMethodDiffers_Fails()
+    public async Task ValidateProof_WhenMethodDiffers_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -392,7 +387,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenUriDiffers_Fails()
+    public async Task ValidateProof_WhenUriDiffers_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -404,7 +399,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenTheProofIsForAUriWithUserInfo_Succeeds()
+    public async Task ValidateProof_WhenTheProofIsForAUriWithUserInfo_Succeeds()
     {
         const string httpUri = "https://user:pass@op.test/token?x=1";
         var proof = await CreateProofAsync(
@@ -413,22 +408,16 @@ public class DefaultDPoPProofServiceTests : BaseTests
             CancellationToken.None
         );
 
-        Assert.True(
-            ProofService.TryValidateProof(
-                proof,
-                CreateParameters(httpUri: httpUri),
-                out _,
-                out var error
-            ),
-            error
-        );
+        var result = ProofService.ValidateProof(proof, CreateParameters(httpUri: httpUri));
+
+        Assert.True(result.IsValid, result.FailureReason);
     }
 
     [Theory]
     [InlineData("https://user:pass@op.test/token")]
     [InlineData("https://user@op.test/token")]
     [InlineData("https://@op.test/token")]
-    public void TryValidateProof_WhenTheHtuHasUserInfo_Fails(string htu)
+    public void ValidateProof_WhenTheHtuHasUserInfo_Fails(string htu)
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -448,7 +437,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenAlgorithmNotAllowed_Fails()
+    public async Task ValidateProof_WhenAlgorithmNotAllowed_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("PS256"),
@@ -460,7 +449,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenTheAllowedAlgorithmDiffersOnlyInCase_Fails()
+    public async Task ValidateProof_WhenTheAllowedAlgorithmDiffersOnlyInCase_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -474,7 +463,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [Theory]
     [InlineData(-61)]
     [InlineData(61)]
-    public void TryValidateProof_WhenOutsideLifetime_Fails(int offsetSeconds)
+    public void ValidateProof_WhenOutsideLifetime_Fails(int offsetSeconds)
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -492,7 +481,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [Theory]
     [InlineData(-60)]
     [InlineData(60)]
-    public void TryValidateProof_WhenAtTheEdgeOfTheLifetime_Succeeds(int offsetSeconds)
+    public void ValidateProof_WhenAtTheEdgeOfTheLifetime_Succeeds(int offsetSeconds)
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -505,12 +494,13 @@ public class DefaultDPoPProofServiceTests : BaseTests
 
         var proof = BuildEs256Proof(ecdsa, header, payload);
 
-        var valid = ProofService.TryValidateProof(proof, CreateParameters(), out _, out var error);
-        Assert.True(valid, error);
+        var result = ProofService.ValidateProof(proof, CreateParameters());
+
+        Assert.True(result.IsValid, result.FailureReason);
     }
 
     [Fact]
-    public void TryValidateProof_WhenTheLifetimeIsNegative_ThrowsBeforeReadingTheProof()
+    public void ValidateProof_WhenTheLifetimeIsNegative_ThrowsBeforeReadingTheProof()
     {
         var parameters = new DPoPProofValidationParameters
         {
@@ -522,7 +512,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
 
         // The proof isn't a compact JWS, so a result rather than an exception would show the proof was read first.
         var exception = Assert.Throws<ArgumentException>(() =>
-            ProofService.TryValidateProof("not-a-proof", parameters, out _, out _)
+            ProofService.ValidateProof("not-a-proof", parameters)
         );
 
         Assert.Equal("parameters", exception.ParamName);
@@ -530,7 +520,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenTheLifetimeIsZeroAndTheProofIsOfNow_Succeeds()
+    public async Task ValidateProof_WhenTheLifetimeIsZeroAndTheProofIsOfNow_Succeeds()
     {
         var credentials = CreateCredentials(AlgorithmNames.DigitalSignature.EcdsaSha256);
         var proof = await CreateProofAsync(
@@ -546,28 +536,28 @@ public class DefaultDPoPProofServiceTests : BaseTests
             Lifetime = TimeSpan.Zero,
         };
 
-        var valid = ProofService.TryValidateProof(proof, parameters, out _, out var error);
+        var result = ProofService.ValidateProof(proof, parameters);
 
-        Assert.True(valid, error);
+        Assert.True(result.IsValid, result.FailureReason);
     }
 
     [Theory]
     [InlineData("proofJwt")]
     [InlineData("parameters")]
-    public void TryValidateProof_WhenAnArgumentIsNull_ThrowsNamingIt(string paramName)
+    public void ValidateProof_WhenAnArgumentIsNull_ThrowsNamingIt(string paramName)
     {
         var proofJwt = paramName == "proofJwt" ? null : "not-a-proof";
         var parameters = paramName == "parameters" ? null : CreateParameters();
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            ProofService.TryValidateProof(proofJwt!, parameters!, out _, out _)
+            ProofService.ValidateProof(proofJwt!, parameters!)
         );
 
         Assert.Equal(paramName, exception.ParamName);
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenLifetimeIsTimeSpanMaxValue_Succeeds()
+    public async Task ValidateProof_WhenLifetimeIsTimeSpanMaxValue_Succeeds()
     {
         var credentials = CreateCredentials("ES256");
         var proof = await CreateProofAsync(
@@ -583,13 +573,13 @@ public class DefaultDPoPProofServiceTests : BaseTests
             Lifetime = TimeSpan.MaxValue,
         };
 
-        var valid = ProofService.TryValidateProof(proof, parameters, out _, out var error);
+        var result = ProofService.ValidateProof(proof, parameters);
 
-        Assert.True(valid, error);
+        Assert.True(result.IsValid, result.FailureReason);
     }
 
     [Fact]
-    public async Task TryValidateProof_WhenSignatureTampered_Fails()
+    public async Task ValidateProof_WhenSignatureTampered_Fails()
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -609,7 +599,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [InlineData("!!!!")]
     [InlineData("AAAAA")]
     [InlineData("AA==")]
-    public async Task TryValidateProof_WhenSignatureIsNotBase64Url_Fails(string signature)
+    public async Task ValidateProof_WhenSignatureIsNotBase64Url_Fails(string signature)
     {
         var proof = await CreateProofAsync(
             CreateCredentials("ES256"),
@@ -625,16 +615,16 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [InlineData("not-a-jwt")]
     [InlineData("a.b.c.d.e")]
     [InlineData("!!!.@@@.###")]
-    public void TryValidateProof_WhenMalformed_Fails(string proof)
+    public void ValidateProof_WhenMalformed_Fails(string proof)
     {
-        Assert.False(
-            ProofService.TryValidateProof(proof, CreateParameters(), out _, out var error)
-        );
-        Assert.NotNull(error);
+        var result = ProofService.ValidateProof(proof, CreateParameters());
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.InvalidProof, result.FailureCode);
     }
 
     [Fact]
-    public void TryValidateProof_WhenWrongTyp_Fails()
+    public void ValidateProof_WhenWrongTyp_Fails()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -652,7 +642,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenCritHeader_Fails()
+    public void ValidateProof_WhenCritHeader_Fails()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -671,7 +661,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenJwkHasPrivateKey_Fails()
+    public void ValidateProof_WhenJwkHasPrivateKey_Fails()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -689,7 +679,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenUnknownKeyTypeCarriesPrivateMember_ReportsUnsupportedKeyType()
+    public void ValidateProof_WhenUnknownKeyTypeCarriesPrivateMember_ReportsUnsupportedKeyType()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -710,7 +700,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     [InlineData("""{"crv":"P-256","x":"AA","y":"AA"}""")]
     [InlineData("""{"kty":1,"crv":"P-256","x":"AA","y":"AA"}""")]
     [InlineData("""{"kty":"","crv":"P-256","x":"AA","y":"AA"}""")]
-    public void TryValidateProof_WhenJwkKeyTypeIsMissingNotAStringOrEmpty_Fails(string jwkJson)
+    public void ValidateProof_WhenJwkKeyTypeIsMissingNotAStringOrEmpty_Fails(string jwkJson)
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -727,7 +717,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenSymmetricAlgorithmAllowed_StillFails()
+    public void ValidateProof_WhenSymmetricAlgorithmAllowed_StillFails()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -745,7 +735,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenAlgorithmDoesNotMatchKeyType_Fails()
+    public void ValidateProof_WhenAlgorithmDoesNotMatchKeyType_Fails()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>
@@ -763,7 +753,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenRsaKeyTooSmall_Fails()
+    public void ValidateProof_WhenRsaKeyTooSmall_Fails()
     {
         using var rsa = RSA.Create(1024);
         var parameters = rsa.ExportParameters(includePrivateParameters: false);
@@ -805,7 +795,7 @@ public class DefaultDPoPProofServiceTests : BaseTests
     }
 
     [Fact]
-    public void TryValidateProof_WhenJtiMissing_Fails()
+    public void ValidateProof_WhenJtiMissing_Fails()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var header = new Dictionary<string, object>

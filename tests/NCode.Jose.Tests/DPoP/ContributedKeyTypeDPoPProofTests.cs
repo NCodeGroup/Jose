@@ -178,14 +178,10 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             CancellationToken.None
         );
 
-        var valid = ProofService.TryValidateProof(
-            proof,
-            CreateParameters(),
-            out var result,
-            out var error
-        );
+        var validation = ProofService.ValidateProof(proof, CreateParameters());
 
-        Assert.True(valid, error);
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var result = validation.Proof;
         Assert.NotNull(result);
         Assert.Equal(AlgorithmCode, result.Algorithm);
         Assert.Equal(XkpKeyType.JwkKeyType.Name, result.PublicKey.KeyType);
@@ -195,10 +191,10 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
 
     #endregion
 
-    #region TryValidateProof Tests
+    #region ValidateProof Tests
 
     [Fact]
-    public async Task TryValidateProof_WhenJwkCarriesContributedPrivateMember_Fails()
+    public async Task ValidateProof_WhenJwkCarriesContributedPrivateMember_Fails()
     {
         var secretKey = CreateSigningKey();
         Assert.NotNull(secretKey.Pkcs8PrivateKey);
@@ -239,16 +235,12 @@ public class ContributedKeyTypeDPoPProofTests : BaseTests
             .CreateEncoder(new JoseSigningParameters(signature))
             .EncodeAsync(payload, CancellationToken.None);
 
-        var valid = ProofService.TryValidateProof(
-            proof,
-            CreateParameters(),
-            out var result,
-            out var error
-        );
+        var result = ProofService.ValidateProof(proof, CreateParameters());
 
-        Assert.False(valid);
-        Assert.Null(result);
-        Assert.Contains("private key material", error, StringComparison.Ordinal);
+        Assert.False(result.IsValid);
+        Assert.Null(result.Proof);
+        Assert.Equal(DPoPValidationFailureCodes.InvalidProof, result.FailureCode);
+        Assert.Contains("private key material", result.FailureReason, StringComparison.Ordinal);
     }
 
     #endregion

@@ -127,17 +127,36 @@ internal class DefaultDPoPProofService(
     }
 
     /// <inheritdoc />
-    public bool TryValidateProof(
+    public DPoPProofValidationResult ValidateProof(
         string proofJwt,
-        DPoPProofValidationParameters parameters,
-        [NotNullWhen(true)] out DPoPProof? proof,
-        [NotNullWhen(false)] out string? error
+        DPoPProofValidationParameters parameters
     )
     {
         ArgumentNullException.ThrowIfNull(proofJwt);
         ArgumentNullException.ThrowIfNull(parameters);
         DPoPProofLifetime.ThrowIfNegative(parameters, nameof(parameters));
 
+        return TryValidateProof(proofJwt, parameters, out var proof, out var error)
+            ? DPoPProofValidationResult.Success(proof)
+            : DPoPProofValidationResult.Fail(DPoPValidationFailureCodes.InvalidProof, error);
+    }
+
+    /// <summary>
+    /// Runs every check of a DPoP proof that a single proof can prove on its own.
+    /// </summary>
+    /// <param name="proofJwt">The compact proof.</param>
+    /// <param name="parameters">The request and policy the proof is validated against.</param>
+    /// <param name="proof">When this method returns <see langword="true"/>, the validated proof.</param>
+    /// <param name="error">When this method returns <see langword="false"/>, the reason of the first check that
+    /// failed.</param>
+    /// <returns><see langword="true"/> when the proof passes every check; otherwise <see langword="false"/>.</returns>
+    private bool TryValidateProof(
+        string proofJwt,
+        DPoPProofValidationParameters parameters,
+        [NotNullWhen(true)] out DPoPProof? proof,
+        [NotNullWhen(false)] out string? error
+    )
+    {
         proof = null;
 
         // A DPoP proof is a compact JWS: header.payload.signature (RFC 9449 §4.2); the spare slot catches extra segments.

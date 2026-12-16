@@ -66,10 +66,10 @@ public static class DPoPTestServices
             Lifetime = TimeSpan.FromMinutes(1),
             AccessToken = accessToken,
         };
-        Assert.True(
-            proofService.TryValidateProof(proof, parameters, out var validated, out var error),
-            error
-        );
+        var validation = proofService.ValidateProof(proof, parameters);
+
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var validated = validation.Proof;
         return validated;
     }
 

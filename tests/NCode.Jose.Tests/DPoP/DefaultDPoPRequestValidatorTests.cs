@@ -122,15 +122,10 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
             new DPoPProofTestOptions(),
             cancellationToken
         );
-        Assert.True(
-            ProofService.TryValidateProof(
-                proofJwt,
-                CreateParameters().Proof,
-                out var result,
-                out var error
-            ),
-            error
-        );
+        var validation = ProofService.ValidateProof(proofJwt, CreateParameters().Proof);
+
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var result = validation.Proof;
         return result.JwkThumbprint;
     }
 

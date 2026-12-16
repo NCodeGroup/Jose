@@ -62,13 +62,10 @@ public class ValidateDPoPProofsSamples
 
     private static string ReadThumbprint(IDPoPProofService proofService, string proof)
     {
-        var valid = proofService.TryValidateProof(
-            proof,
-            CreateProofParameters(),
-            out var validated,
-            out var error
-        );
-        Assert.True(valid, error);
+        var validation = proofService.ValidateProof(proof, CreateProofParameters());
+
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var validated = validation.Proof;
         Assert.NotNull(validated);
         return validated.JwkThumbprint;
     }

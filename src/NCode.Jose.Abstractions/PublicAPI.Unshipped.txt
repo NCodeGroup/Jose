@@ -113,6 +113,7 @@
 *REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 *REMOVED*NCode.Jose.DPoP.DPoPProofCreationOptions.SigningCredentials.init -> void
 *REMOVED*NCode.Jose.DPoP.IDPoPProofService.CreateProofAsync(NCode.Jose.DPoP.DPoPProofCreationOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+*REMOVED*NCode.Jose.DPoP.IDPoPProofService.TryValidateProof(string! proofJwt, NCode.Jose.DPoP.DPoPProofValidationParameters! parameters, out NCode.Jose.DPoP.DPoPProof? proof, out string? error) -> bool
 *REMOVED*NCode.Jose.Exceptions.JoseCredentialsNotFoundException
 *REMOVED*NCode.Jose.Exceptions.JoseCredentialsNotFoundException.JoseCredentialsNotFoundException() -> void
 *REMOVED*NCode.Jose.Exceptions.JoseCredentialsNotFoundException.JoseCredentialsNotFoundException(string! message, System.Exception! inner) -> void
@@ -411,6 +412,7 @@ NCode.Jose.DPoP.IDPoPNonceService
 NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
 NCode.Jose.DPoP.IDPoPProofService.CreateProofAsync(NCode.Jose.DPoP.DPoPProofCreationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+NCode.Jose.DPoP.IDPoPProofService.ValidateProof(string! proofJwt, NCode.Jose.DPoP.DPoPProofValidationParameters! parameters) -> NCode.Jose.DPoP.DPoPProofValidationResult!
 NCode.Jose.DPoP.IDPoPRequestValidator
 NCode.Jose.DPoP.IDPoPRequestValidator.ValidateAsync(string! proofJwt, NCode.Jose.DPoP.DPoPRequestValidationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPRequestValidationResult!>
 NCode.Jose.IJoseSerializer.CreateEncoder(NCode.Jose.JoseEncryptionParameters! encryptionParameters) -> NCode.Jose.JoseEncoder!

@@ -89,7 +89,7 @@ or the salt sizes.**
   less than NIST's 128 bits, and a recipient that accepts one size refuses JWEs that RFC 7518 allows, RFC 7520 §5.3's
   example and the `jose` package's among them.
 - **(h) Any salt input of 8 octets or more.** Rejected: a JWE's author would choose how large a salt its recipient
-  builds, the one header input that nothing would bound.
+  builds, the one input of a PBES2 header that nothing would bound.
 - **(i) A 16-octet salt input written, and 8 to 64 octets accepted.** Chosen.
 
 ## Consequences

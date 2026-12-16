@@ -53,7 +53,7 @@ public sealed class TokenHashRequirementHandlerTests
 
         public override int GetSignatureSizeBytes(int keySizeBits) => 0;
 
-        public override HashFunctionDelegate GetTokenHashFunction(
+        public override HashFunction GetTokenHashFunction(
             SecretKey secretKey,
             out int hashSizeBytes
         )

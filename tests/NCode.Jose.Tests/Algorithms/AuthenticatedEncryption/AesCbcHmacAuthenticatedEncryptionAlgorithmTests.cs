@@ -90,21 +90,21 @@ public class AesCbcHmacAuthenticatedEncryptionAlgorithmTests
             yield return new object[]
             {
                 256,
-                (KeyedHashFunctionDelegate)HMACSHA256.TryHashData,
+                (KeyedHashFunction)HMACSHA256.TryHashData,
                 new HmacUsingSha("SHA256"),
                 plainTextSizeBytesArray,
             };
             yield return new object[]
             {
                 384,
-                (KeyedHashFunctionDelegate)HMACSHA384.TryHashData,
+                (KeyedHashFunction)HMACSHA384.TryHashData,
                 new HmacUsingSha("SHA384"),
                 plainTextSizeBytesArray,
             };
             yield return new object[]
             {
                 512,
-                (KeyedHashFunctionDelegate)HMACSHA512.TryHashData,
+                (KeyedHashFunction)HMACSHA512.TryHashData,
                 new HmacUsingSha("SHA512"),
                 plainTextSizeBytesArray,
             };
@@ -115,7 +115,7 @@ public class AesCbcHmacAuthenticatedEncryptionAlgorithmTests
     [MemberData(nameof(RoundTripTestData))]
     public void RoundTrip_EncryptsAndDecrypts(
         int cekSizeBits,
-        KeyedHashFunctionDelegate keyedHashFunction,
+        Delegate keyedHashFunction,
         IJwsAlgorithm jwsAlgorithm,
         int[] plainTextSizeBytesArray
     )
@@ -148,7 +148,7 @@ public class AesCbcHmacAuthenticatedEncryptionAlgorithmTests
 
             var algorithm = new AesCbcHmacAuthenticatedEncryptionAlgorithm(
                 "code",
-                keyedHashFunction,
+                (KeyedHashFunction)keyedHashFunction,
                 cekSizeBits
             );
 

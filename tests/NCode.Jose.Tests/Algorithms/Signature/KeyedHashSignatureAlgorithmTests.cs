@@ -110,17 +110,17 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
 
     public static IEnumerable<object[]> GetRoundTripTestData()
     {
-        yield return new object[] { 256, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
-        yield return new object[] { 384, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
-        yield return new object[] { 512, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
-        yield return new object[] { 768, 256, (KeyedHashFunctionDelegate)HMACSHA256.TryHashData };
+        yield return new object[] { 256, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
+        yield return new object[] { 384, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
+        yield return new object[] { 512, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
+        yield return new object[] { 768, 256, (KeyedHashFunction)HMACSHA256.TryHashData };
 
-        yield return new object[] { 384, 384, (KeyedHashFunctionDelegate)HMACSHA384.TryHashData };
-        yield return new object[] { 512, 384, (KeyedHashFunctionDelegate)HMACSHA384.TryHashData };
-        yield return new object[] { 768, 384, (KeyedHashFunctionDelegate)HMACSHA384.TryHashData };
+        yield return new object[] { 384, 384, (KeyedHashFunction)HMACSHA384.TryHashData };
+        yield return new object[] { 512, 384, (KeyedHashFunction)HMACSHA384.TryHashData };
+        yield return new object[] { 768, 384, (KeyedHashFunction)HMACSHA384.TryHashData };
 
-        yield return new object[] { 512, 512, (KeyedHashFunctionDelegate)HMACSHA512.TryHashData };
-        yield return new object[] { 768, 512, (KeyedHashFunctionDelegate)HMACSHA512.TryHashData };
+        yield return new object[] { 512, 512, (KeyedHashFunction)HMACSHA512.TryHashData };
+        yield return new object[] { 768, 512, (KeyedHashFunction)HMACSHA512.TryHashData };
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
     public void RoundTrip_SignsAndVerifies(
         int keySizeBits,
         int signatureSizeBits,
-        KeyedHashFunctionDelegate keyedHashFunction
+        Delegate keyedHashFunction
     )
     {
         const string keyId = nameof(keyId);
@@ -148,7 +148,11 @@ public class KeyedHashSignatureAlgorithmTests : BaseTests
         var metadata = new KeyMetadata { KeyId = keyId };
         var secretKey = SecretKeyFactory.CreateSymmetric(metadata, key);
 
-        var algorithm = new KeyedHashSignatureAlgorithm(code, hashAlgorithmName, keyedHashFunction);
+        var algorithm = new KeyedHashSignatureAlgorithm(
+            code,
+            hashAlgorithmName,
+            (KeyedHashFunction)keyedHashFunction
+        );
 
         var signResult = algorithm.TrySign(
             secretKey,

@@ -376,28 +376,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-algorithms-hashfunctiondelegate",
+      "id": "ncode-jose-algorithms-hashfunction",
       "group": "ncode-jose-abstractions",
-      "type": "HashFunctionDelegate",
+      "type": "HashFunction",
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Algorithms;",
-        "public delegate bool HashFunctionDelegate(ReadOnlySpan<byte> source, Span<byte> destination, out int bytesWritten)"
+        "public delegate bool HashFunction(ReadOnlySpan<byte> source, Span<byte> destination, out int bytesWritten)"
       ],
       "summary": "Provides a delegate to perform the calculation of a cryptographic hash function.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-iaeskeywrap",
-      "group": "ncode-jose-abstractions",
-      "type": "IAesKeyWrap",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public interface IAesKeyWrap"
-      ],
-      "summary": "Defines cryptographic operations for the `AES` key wrap algorithm. https://datatracker.ietf.org/doc/html/rfc3394",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -502,19 +489,6 @@
         "public abstract class KeyedAlgorithm"
       ],
       "summary": "Common abstractions for all `JOSE` algorithms that use a `SecretKey`.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-keyedhashfunctiondelegate",
-      "group": "ncode-jose-abstractions",
-      "type": "KeyedHashFunctionDelegate",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public delegate bool KeyedHashFunctionDelegate(ReadOnlySpan<byte> key, ReadOnlySpan<byte> source, Span<byte> destination, out int bytesWritten)"
-      ],
-      "summary": "Provides a delegate to perform the calculation of a `keyed hash (HMAC)` function.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

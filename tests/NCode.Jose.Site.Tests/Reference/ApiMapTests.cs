@@ -326,7 +326,7 @@ public partial class ApiMapTests
     [Theory]
     [InlineData(typeof(AlgorithmType), "enum")]
     [InlineData(typeof(ISecretKeyCollection), "interface")]
-    [InlineData(typeof(HashFunctionDelegate), "delegate")]
+    [InlineData(typeof(HashFunction), "delegate")]
     [InlineData(typeof(KeyMetadata), "record struct")]
     [InlineData(typeof(JoseLibrary), "struct")]
     [InlineData(typeof(SecretKeyExtensions), "static class")]
@@ -357,8 +357,8 @@ public partial class ApiMapTests
         "public abstract class JwtValidationHandler<TRequirement>"
     )]
     [InlineData(
-        typeof(HashFunctionDelegate),
-        "public delegate bool HashFunctionDelegate(ReadOnlySpan<byte> source, "
+        typeof(HashFunction),
+        "public delegate bool HashFunction(ReadOnlySpan<byte> source, "
             + "Span<byte> destination, out int bytesWritten)"
     )]
     [InlineData(

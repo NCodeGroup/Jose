@@ -111,7 +111,7 @@ internal class TokenHashRequirementHandler(IAlgorithmCollectionProvider algorith
     /// otherwise, <see langword="false"/>.
     /// </returns>
     private static bool VerifyHash(
-        HashFunctionDelegate hashFunction,
+        HashFunction hashFunction,
         int hashSizeBytes,
         string value,
         string tokenHash

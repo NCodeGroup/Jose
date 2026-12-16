@@ -3,16 +3,14 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
-using JetBrains.Annotations;
 
-namespace NCode.Jose.Algorithms;
+namespace NCode.Jose.Algorithms.KeyManagement;
 
 /// <summary>
 /// Defines cryptographic operations for the <c>AES</c> key wrap algorithm.
 /// https://datatracker.ietf.org/doc/html/rfc3394
 /// </summary>
-[PublicAPI]
-public interface IAesKeyWrap
+internal interface IAesKeyWrap
 {
     /// <summary>
     /// Gets a collection of <see cref="KeySizes"/> that describe the valid sizes, in bytes, of the content encryption

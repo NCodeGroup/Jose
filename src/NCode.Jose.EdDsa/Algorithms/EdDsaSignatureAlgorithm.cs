@@ -68,10 +68,7 @@ internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curv
     }
 
     /// <inheritdoc />
-    public override HashFunctionDelegate GetTokenHashFunction(
-        SecretKey secretKey,
-        out int hashSizeBytes
-    )
+    public override HashFunction GetTokenHashFunction(SecretKey secretKey, out int hashSizeBytes)
     {
         var okpSecretKey = secretKey.Validate<OkpSecretKey>(KeyBitSizes);
 

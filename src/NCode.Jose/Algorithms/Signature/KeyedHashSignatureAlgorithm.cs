@@ -27,7 +27,7 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
 
     private int SignatureSizeBytes { get; }
 
-    private KeyedHashFunctionDelegate KeyedHashFunction { get; }
+    private KeyedHashFunction KeyedHashFunction { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KeyedHashSignatureAlgorithm"/> class.
@@ -40,7 +40,7 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
     public KeyedHashSignatureAlgorithm(
         string code,
         HashAlgorithmName hashAlgorithmName,
-        KeyedHashFunctionDelegate keyedHashFunction
+        KeyedHashFunction keyedHashFunction
     )
     {
         var signatureSizeBits = hashAlgorithmName.GetHashSizeBits();

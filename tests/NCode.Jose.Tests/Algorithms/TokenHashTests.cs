@@ -11,7 +11,7 @@ public class TokenHashTests : BaseTests
 {
     private const int Sha256SizeBytes = 32;
 
-    private static HashFunctionDelegate Sha256 { get; } = SHA256.TryHashData;
+    private static HashFunction Sha256 { get; } = SHA256.TryHashData;
 
     private static string ExpectedHash(string value) =>
         BinaryTextEncoding.EncodeToString(

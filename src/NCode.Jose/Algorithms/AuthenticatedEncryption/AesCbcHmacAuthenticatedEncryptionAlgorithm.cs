@@ -30,7 +30,7 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     /// <inheritdoc />
     public override int AuthenticationTagSizeBytes { get; }
 
-    private KeyedHashFunctionDelegate KeyedHashFunction { get; }
+    private KeyedHashFunction KeyedHashFunction { get; }
 
     private int ComponentSizeBytes { get; }
 
@@ -43,7 +43,7 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
     /// <param name="cekSizeBits">Contains the legal size, in bits, of the content encryption key (CEK).</param>
     public AesCbcHmacAuthenticatedEncryptionAlgorithm(
         string code,
-        KeyedHashFunctionDelegate keyedHashFunction,
+        KeyedHashFunction keyedHashFunction,
         int cekSizeBits
     )
     {

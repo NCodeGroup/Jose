@@ -351,7 +351,7 @@ internal sealed class DefaultAlgorithmDataSource(
 
             // PBES2
             // https://datatracker.ietf.org/doc/html/rfc7518#section-4.8
-            // Each default iteration count is OWASP's count for the hash, SHA-384 taking SHA-512's (ADR-1692).
+            // Each default iteration count is OWASP's count for the hash, SHA-384 taking SHA-512's (ADR-1695).
 
             // PBES2-HS256+A128KW
             yield return new Pbes2KeyManagementAlgorithm(

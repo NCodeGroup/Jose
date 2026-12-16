@@ -89,7 +89,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         Assert.True(keyType.IsLegalSize(keySizeBits));
     }
 
-    // Each default is OWASP's count for the algorithm's hash, and each maximum twice it (ADR-1692).
+    // Each default is OWASP's count for the algorithm's hash, and each maximum twice it (ADR-1695).
     [Theory]
     [InlineData("PBES2-HS256+A128KW", 600_000, 1_200_000)]
     [InlineData("PBES2-HS384+A192KW", 220_000, 440_000)]

@@ -1,4 +1,4 @@
-# 1692. A PBES2 algorithm writes OWASP's iteration count for its hash by default and refuses a count below 1000 or above twice it
+# 1695. A PBES2 algorithm writes OWASP's iteration count for its hash by default and refuses a count below 1000 or above twice it
 
 - **Status:** Accepted
 - **Date:** 2026-12-15

@@ -11,7 +11,7 @@ A JWS in the general JSON serialization carries an array of signatures, and a JW
 caller's key on each signature or recipient in turn until one verifies or decrypts, so the work one message demands
 grows with the array its sender writes: each signature costs a verification, and each recipient that names a PBES2
 algorithm the key fits costs a PBKDF2 derivation of up to 1 200 000 iterations, about half a second on the machine that
-[ADR-1692](1692-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md)
+[ADR-1695](1695-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md)
 measured. An element of either array takes about a hundred bytes, so a message of a hundred kilobytes carries hundreds
 of them, and the packages leave a message's size to their caller, who bounds the request that carries it.
 
@@ -61,7 +61,7 @@ parses, verifies or decrypts it, before it reads any of their headers or uses an
 
 ## Consequences
 
-- By default, one message demands at most 16 verifications, or 16 PBKDF2 derivations at ADR-1692's maximum count. A host
+- By default, one message demands at most 16 verifications, or 16 PBKDF2 derivations at ADR-1695's maximum count. A host
   that decrypts password-based JWEs from parties it doesn't trust lowers `MaxRecipients`, or names the PBES2 algorithms
   in `JoseSerializerOptions.DisabledAlgorithms`.
 - A caller that reads a JSON message's header with `Parse` to choose a key is refused there, before it resolves one.
@@ -80,7 +80,7 @@ parses, verifies or decrypts it, before it reads any of their headers or uses an
   — the COSE limits
 - [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md)
   — the JOSE serializer's decompression limit
-- [ADR-1692](1692-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md)
+- [ADR-1695](1695-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md)
   — the PBES2 iteration counts
 - [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
   — the JWT validator reads only the compact serialization

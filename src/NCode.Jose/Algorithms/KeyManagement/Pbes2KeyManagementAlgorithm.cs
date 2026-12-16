@@ -23,7 +23,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// <param name="keySizeBits">Contains the size, in bits, of the derived key encryption key (KEK).</param>
 /// <param name="defaultIterationCount">Contains the number of PBKDF2 iterations written to a header that names no
 /// <c>p2c</c>, OWASP's count for the hash function.</param>
-// See ADR-1692.
+// See ADR-1695.
 internal class Pbes2KeyManagementAlgorithm(
     IAesKeyWrap aesKeyWrap,
     string name,
@@ -79,7 +79,7 @@ internal class Pbes2KeyManagementAlgorithm(
     /// Gets the largest <c>p2c</c> a header may name, twice <see cref="DefaultIterationCount"/>, as
     /// draft-ietf-oauth-rfc8725bis §3.13 recommends.
     /// </summary>
-    // See ADR-1692.
+    // See ADR-1695.
     internal int MaxIterationCount => DefaultIterationCount * 2;
 
     /// <inheritdoc />

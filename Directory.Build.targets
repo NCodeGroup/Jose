@@ -123,6 +123,31 @@
     />
   </Target>
 
+  <!-- A package of major 1 or more, a release candidate such as 1.0.0-rc.1 included, depends only on NCodeGroup
+       packages of 1.0.0 or later, transitive ones included, since NU5104 refuses only a stable package's labelled
+       dependency. The guard runs before CoreCompile, once Nerdbank.GitVersioning has set PackageVersion, which holds
+       the SDK's default 1.0.0 after ResolveReferences, and skips a project reference, a package of the product at the
+       product's own version (ADR-1698). -->
+  <Target
+    Name="RequireStableNCodeDependencies"
+    BeforeTargets="CoreCompile"
+    Condition="'$(IsPackable)' != 'false'"
+  >
+    <PropertyGroup>
+      <_PackageVersionIsMajorZero>$(PackageVersion.StartsWith('0.'))</_PackageVersionIsMajorZero>
+    </PropertyGroup>
+    <ItemGroup>
+      <_UnstableNCodeReference
+        Include="@(ReferencePath)"
+        Condition="'$(_PackageVersionIsMajorZero)' != 'true' And '%(ReferencePath.NuGetSourceType)' == 'Package' And $([System.String]::Copy('%(ReferencePath.NuGetPackageId)').StartsWith('NCode.')) And ($([System.String]::Copy('%(ReferencePath.NuGetPackageVersion)').StartsWith('0.')) Or $([System.String]::Copy('%(ReferencePath.NuGetPackageVersion)').StartsWith('1.0.0-')))"
+      />
+    </ItemGroup>
+    <Error
+      Condition="'@(_UnstableNCodeReference)' != ''"
+      Text="$(MSBuildProjectName) packs at $(PackageVersion), of major 1 or more, so every NCodeGroup package it depends on is 1.0.0 or later, and it resolves these below 1.0.0: @(_UnstableNCodeReference->'%(NuGetPackageId) %(NuGetPackageVersion)', ', '). Pin each at a version of major 1 or more with no prerelease label in Directory.Packages.props, or wait for its first stable release (ADR-1698)."
+    />
+  </Target>
+
   <!-- The product's allowed packages and namespaces (ADR-1549, ADR-1538). -->
   <Import Project="$(MSBuildThisFileDirectory)build/NCode.Jose.Boundary.targets" />
 </Project>

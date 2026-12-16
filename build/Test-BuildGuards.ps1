@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     Checks the build guards of Directory.Build.targets and build/NCode.Jose.Boundary.targets (ADR-1538, ADR-1549,
-    ADR-1559, ADR-1589, ADR-1592, ADR-1612, ADR-1687) against fixture projects.
+    ADR-1559, ADR-1589, ADR-1592, ADR-1612, ADR-1687, ADR-1698) against fixture projects.
 
 .DESCRIPTION
     Copies the repository's Directory.Build.targets and build/NCode.Jose.Boundary.targets into a folder of its own under
@@ -220,6 +220,30 @@ try {
     Assert-Passes 'a src project that sets IsAotCompatible to true passes' $target 'src' @($aotCompatible)
     Assert-Passes 'a src project whose README.md has a trimming section passes' $target 'src' @($notAotCompatible) '' 'AotReadme'
     Assert-Passes 'a tests project that leaves IsAotCompatible unset passes' $target 'tests' @($notPackable)
+
+    # The package's version comes from PackageVersion, and each reference's from the metadata a resolved package's
+    # ReferencePath item carries. A project reference to another package of the product carries the version its restore
+    # saw and no NuGetSourceType, so the guard skips it (ADR-1698).
+    $version1 = '<PropertyGroup><PackageVersion>1.0.0</PackageVersion></PropertyGroup>'
+    $releaseCandidate = '<PropertyGroup><PackageVersion>1.0.0-rc.1</PackageVersion></PropertyGroup>'
+    $version2 = '<PropertyGroup><PackageVersion>2.0.0</PackageVersion></PropertyGroup>'
+    $version076 = '<PropertyGroup><PackageVersion>0.76.0</PackageVersion></PropertyGroup>'
+    $buildBetweenReleases = '<PropertyGroup><PackageVersion>0.77.0-g1234abcd</PackageVersion></PropertyGroup>'
+    $ncodeZero = '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="NCode.Buffers" NuGetPackageVersion="0.9.0" NuGetSourceType="Package" /></ItemGroup>'
+    $ncodeBeta = '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="NCode.Registration" NuGetPackageVersion="1.0.0-beta.1" NuGetSourceType="Package" /></ItemGroup>'
+    $ncodeStable = '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="NCode.Registration" NuGetPackageVersion="1.0.0" NuGetSourceType="Package" /><ReferencePath Include="y.dll" NuGetPackageId="NCode.Secrets.Abstractions" NuGetPackageVersion="1.1.0" NuGetSourceType="Package" /></ItemGroup>'
+    $otherZero = '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="SharpFuzz" NuGetPackageVersion="0.9.0" NuGetSourceType="Package" /></ItemGroup>'
+    $productProject = '<ItemGroup><ReferencePath Include="x.dll" NuGetPackageId="NCode.Jose.Json" NuGetPackageVersion="0.76.0" ReferenceSourceTarget="ProjectReference" /></ItemGroup>'
+    $target = 'RequireStableNCodeDependencies'
+    Assert-Refuses 'a 1.0.0 package over an NCodeGroup package of major 0 is refused' $target 'src' @($version1, $ncodeZero) 'it resolves these below 1.0.0: NCode.Buffers 0.9.0.'
+    Assert-Refuses 'a release candidate over an NCodeGroup package of major 0 is refused' $target 'src' @($releaseCandidate, $ncodeZero) 'ADR-1698'
+    Assert-Refuses 'a 2.0.0 package over an NCodeGroup 1.0.0 prerelease is refused' $target 'src' @($version2, $ncodeBeta) 'it resolves these below 1.0.0: NCode.Registration 1.0.0-beta.1.'
+    Assert-Passes 'a 0.76.0 package over an NCodeGroup package of major 0 passes' $target 'src' @($version076, $ncodeZero)
+    Assert-Passes 'a build between two 0.y.z releases over an NCodeGroup package of major 0 passes' $target 'src' @($buildBetweenReleases, $ncodeZero)
+    Assert-Passes 'a release candidate over NCodeGroup packages of 1.0.0 or later passes' $target 'src' @($releaseCandidate, $ncodeStable)
+    Assert-Passes 'a 1.0.0 package over another publisher''s package of major 0 passes' $target 'src' @($version1, $otherZero)
+    Assert-Passes 'a 1.0.0 package over a project reference of the product passes' $target 'src' @($version1, $productProject)
+    Assert-Passes 'a tests project of major 1 over an NCodeGroup package of major 0 passes' $target 'tests' @($notPackable, $version1, $ncodeZero)
 }
 catch {
     # The failed case is printed and the exit code is 1, so a caller that runs this script in its own session, as

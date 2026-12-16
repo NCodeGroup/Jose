@@ -40,6 +40,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "System.Formats.Cbor"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.Cryptography"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
     groups:
       nuget:

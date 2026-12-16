@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Jwt.SdJwt.Profiles;
 using NCode.Jwt.Validation;
@@ -43,5 +44,6 @@ public sealed class SdJwtVerificationParameters
     /// completes.
     /// </summary>
     // See ADR-1653 decision 4.
+    [Experimental("NCJEXP0001")]
     public ReadOnlyMemory<byte>? TypeMetadataDocument { get; init; }
 }

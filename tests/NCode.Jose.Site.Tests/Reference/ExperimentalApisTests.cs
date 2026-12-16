@@ -121,6 +121,28 @@ public class ExperimentalApisTests
         );
     }
 
+    [Fact]
+    public void GetExperimentalApis_WhenGivenSdJwt_ListsItsDraftApis()
+    {
+        var apis = ExperimentalApis.GetExperimentalApis(GetTypes("NCode.Jwt.SdJwt"));
+
+        Assert.Equal(
+            [
+                "NCJEXP0001 F:SdJwtVerificationFailureCodes.InvalidCredentialType",
+                "NCJEXP0001 F:SdJwtVerificationFailureCodes.InvalidVctIntegrity",
+                "NCJEXP0001 F:SdJwtVerificationFailureCodes.VctIntegrityMismatch",
+                "NCJEXP0001 M:SdJwtVerificationResult.Success",
+                "NCJEXP0001 P:SdJwtProfiles.SdJwtVc",
+                "NCJEXP0001 P:SdJwtVerificationParameters.TypeMetadataDocument",
+                "NCJEXP0001 P:SdJwtVerificationResult.CredentialType",
+                "NCJEXP0001 P:SdJwtVerificationResult.CredentialTypeAliases",
+                "NCJEXP0001 P:SdJwtVerificationResult.IssuerCertificateSubject",
+                "NCJEXP0002 P:SdJwtIssuanceParameters.StatusListReference",
+            ],
+            apis
+        );
+    }
+
     #endregion
 
     #region GetUnmarkedUses Tests

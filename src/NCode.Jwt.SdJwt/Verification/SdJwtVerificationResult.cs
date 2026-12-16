@@ -33,7 +33,7 @@ public sealed class SdJwtVerificationResult
         SelectiveDisclosureJwt sdJwt,
         DecodedJwt issuerJwt,
         JsonElement claims,
-        IEnumerable<DisclosedClaim> disclosures,
+        IReadOnlyCollection<DisclosedClaim> disclosures,
         SdJwtKeyBinding? keyBinding
     ) => Success(sdJwt, issuerJwt, claims, disclosures, keyBinding, null, [], null);
 
@@ -56,10 +56,10 @@ public sealed class SdJwtVerificationResult
         SelectiveDisclosureJwt sdJwt,
         DecodedJwt issuerJwt,
         JsonElement claims,
-        IEnumerable<DisclosedClaim> disclosures,
+        IReadOnlyCollection<DisclosedClaim> disclosures,
         SdJwtKeyBinding? keyBinding,
         string? credentialType,
-        IEnumerable<string> credentialTypeAliases,
+        IReadOnlyCollection<string> credentialTypeAliases,
         string? issuerCertificateSubject
     ) =>
         new()

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 
 namespace NCode.Cwt;
@@ -62,6 +63,7 @@ public static class CwtClaimKeys
     /// §14.3.1, the requested value 65535).
     /// </summary>
     // See ADR-1648 decision 3.
+    [Experimental("NCJEXP0002")]
     public const long Status = 65535;
 
     /// <summary>
@@ -69,6 +71,7 @@ public static class CwtClaimKeys
     /// §14.3.1, the requested value 65533).
     /// </summary>
     // See ADR-1648 decision 3.
+    [Experimental("NCJEXP0002")]
     public const long StatusList = 65533;
 
     /// <summary>
@@ -76,5 +79,6 @@ public static class CwtClaimKeys
     /// (draft-ietf-oauth-status-list-21 §14.3.1, the requested value 65534).
     /// </summary>
     // See ADR-1648 decision 3.
+    [Experimental("NCJEXP0002")]
     public const long TimeToLive = 65534;
 }

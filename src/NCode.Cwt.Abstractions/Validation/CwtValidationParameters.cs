@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography.X509Certificates;
 using JetBrains.Annotations;
 using NCode.Cose;
@@ -205,5 +206,6 @@ public sealed class CwtValidationParameters
     /// to check no status. With a check, a token without a <c>status</c> claim that names its status list is refused.
     /// </summary>
     // See ADR-1666.
+    [Experimental("NCJEXP0002")]
     public CwtTokenStatusCheck? TokenStatusCheck { get; init; }
 }

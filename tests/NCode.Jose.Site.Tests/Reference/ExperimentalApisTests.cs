@@ -92,6 +92,35 @@ public class ExperimentalApisTests
         );
     }
 
+    [Fact]
+    public void GetExperimentalApis_WhenGivenCwtAbstractions_ListsItsDraftApis()
+    {
+        var apis = ExperimentalApis.GetExperimentalApis(
+            GetTypes("NCode.Cwt.Abstractions")
+        );
+
+        Assert.Equal(
+            [
+                "NCJEXP0002 F:CwtClaimKeys.Status",
+                "NCJEXP0002 F:CwtClaimKeys.StatusList",
+                "NCJEXP0002 F:CwtClaimKeys.TimeToLive",
+                "NCJEXP0002 F:CwtValidationFailureCodes.InvalidStatusList",
+                "NCJEXP0002 F:CwtValidationFailureCodes.InvalidStatusReference",
+                "NCJEXP0002 F:CwtValidationFailureCodes.StatusIndexOutOfRange",
+                "NCJEXP0002 F:CwtValidationFailureCodes.StatusListRejected",
+                "NCJEXP0002 F:CwtValidationFailureCodes.StatusListTooLarge",
+                "NCJEXP0002 F:CwtValidationFailureCodes.StatusListUnavailable",
+                "NCJEXP0002 F:CwtValidationFailureCodes.TokenStatusRefused",
+                "NCJEXP0002 P:CwtIssuanceParameters.StatusListReference",
+                "NCJEXP0002 P:CwtValidationParameters.TokenStatusCheck",
+                "NCJEXP0002 T:CwtStatusListTokenParameters",
+                "NCJEXP0002 T:CwtTokenStatusCheck",
+                "NCJEXP0002 T:ICwtStatusListTokenService",
+            ],
+            apis
+        );
+    }
+
     #endregion
 
     #region GetUnmarkedUses Tests

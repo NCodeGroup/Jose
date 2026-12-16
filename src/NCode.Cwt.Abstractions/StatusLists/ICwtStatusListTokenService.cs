@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using NCode.Cwt.Validation;
 using NCode.Jose.StatusLists;
@@ -14,6 +15,7 @@ namespace NCode.Cwt.StatusLists;
 /// </summary>
 // See ADR-1648 decision 4, ADR-1650 and ADR-1651.
 [PublicAPI]
+[Experimental("NCJEXP0002")]
 public interface ICwtStatusListTokenService
 {
     /// <summary>

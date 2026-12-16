@@ -1,1 +1,83 @@
 #nullable enable
+[NCJEXP0002]const NCode.Cwt.CwtClaimKeys.Status = 65535 -> long
+[NCJEXP0002]const NCode.Cwt.CwtClaimKeys.StatusList = 65533 -> long
+[NCJEXP0002]const NCode.Cwt.CwtClaimKeys.TimeToLive = 65534 -> long
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusReference = "invalid_status_reference" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+[NCJEXP0002]const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+[NCJEXP0002]NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+[NCJEXP0002]NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.get -> NCode.Cose.CoseCredentials!
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.CwtStatusListTokenParameters() -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.ExpiresAt.get -> System.DateTimeOffset
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.ExpiresAt.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.IssuedAt.get -> System.DateTimeOffset?
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.IssuedAt.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Issuer.get -> string!
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Issuer.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.StatusList.get -> NCode.Jose.StatusLists.TokenStatusList!
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.StatusList.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.TimeToLive.get -> System.TimeSpan?
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.TimeToLive.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Uri.get -> string!
+[NCJEXP0002]NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Uri.init -> void
+[NCJEXP0002]NCode.Cwt.StatusLists.ICwtStatusListTokenService
+[NCJEXP0002]NCode.Cwt.StatusLists.ICwtStatusListTokenService.IssueAsync(NCode.Cwt.StatusLists.CwtStatusListTokenParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+[NCJEXP0002]NCode.Cwt.StatusLists.ICwtStatusListTokenService.ReadAsync(System.ReadOnlyMemory<byte> token, string! uri, NCode.Cwt.Validation.CwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.AcceptedStatuses.get -> System.Collections.Generic.IReadOnlyCollection<byte>!
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.AcceptedStatuses.init -> void
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.CwtTokenStatusCheck(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Cwt.Validation.CwtValidationParameters! statusListTokenParameters) -> void
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.MaxDecompressedSizeBytes.get -> int
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.MaxDecompressedSizeBytes.init -> void
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.Resolver.get -> NCode.Jose.StatusLists.IStatusListTokenResolver!
+[NCJEXP0002]NCode.Cwt.Validation.CwtTokenStatusCheck.StatusListTokenParameters.get -> NCode.Cwt.Validation.CwtValidationParameters!
+[NCJEXP0002]NCode.Cwt.Validation.CwtValidationParameters.TokenStatusCheck.get -> NCode.Cwt.Validation.CwtTokenStatusCheck?
+[NCJEXP0002]NCode.Cwt.Validation.CwtValidationParameters.TokenStatusCheck.init -> void
+*REMOVED*const NCode.Cwt.CwtClaimKeys.Status = 65535 -> long
+*REMOVED*const NCode.Cwt.CwtClaimKeys.StatusList = 65533 -> long
+*REMOVED*const NCode.Cwt.CwtClaimKeys.TimeToLive = 65534 -> long
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusList = "invalid_status_list" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidStatusReference = "invalid_status_reference" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusIndexOutOfRange = "status_index_out_of_range" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListRejected = "status_list_rejected" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListTooLarge = "status_list_too_large" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.StatusListUnavailable = "status_list_unavailable" -> string!
+*REMOVED*const NCode.Cwt.Validation.CwtValidationFailureCodes.TokenStatusRefused = "token_status_refused" -> string!
+*REMOVED*NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.get -> NCode.Jose.StatusLists.StatusListReference?
+*REMOVED*NCode.Cwt.Issuance.CwtIssuanceParameters.StatusListReference.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.get -> NCode.Cose.CoseCredentials!
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Credentials.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.CwtStatusListTokenParameters() -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.ExpiresAt.get -> System.DateTimeOffset
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.ExpiresAt.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.IssuedAt.get -> System.DateTimeOffset?
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.IssuedAt.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Issuer.get -> string!
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Issuer.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.StatusList.get -> NCode.Jose.StatusLists.TokenStatusList!
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.StatusList.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.TimeToLive.get -> System.TimeSpan?
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.TimeToLive.init -> void
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Uri.get -> string!
+*REMOVED*NCode.Cwt.StatusLists.CwtStatusListTokenParameters.Uri.init -> void
+*REMOVED*NCode.Cwt.StatusLists.ICwtStatusListTokenService
+*REMOVED*NCode.Cwt.StatusLists.ICwtStatusListTokenService.IssueAsync(NCode.Cwt.StatusLists.CwtStatusListTokenParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]!>
+*REMOVED*NCode.Cwt.StatusLists.ICwtStatusListTokenService.ReadAsync(System.ReadOnlyMemory<byte> token, string! uri, NCode.Cwt.Validation.CwtValidationParameters! parameters, int maxDecompressedSizeBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.StatusLists.StatusListToken!>
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.AcceptedStatuses.get -> System.Collections.Generic.IReadOnlyCollection<byte>!
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.AcceptedStatuses.init -> void
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.CwtTokenStatusCheck(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Cwt.Validation.CwtValidationParameters! statusListTokenParameters) -> void
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.MaxDecompressedSizeBytes.get -> int
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.MaxDecompressedSizeBytes.init -> void
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.Resolver.get -> NCode.Jose.StatusLists.IStatusListTokenResolver!
+*REMOVED*NCode.Cwt.Validation.CwtTokenStatusCheck.StatusListTokenParameters.get -> NCode.Cwt.Validation.CwtValidationParameters!
+*REMOVED*NCode.Cwt.Validation.CwtValidationParameters.TokenStatusCheck.get -> NCode.Cwt.Validation.CwtTokenStatusCheck?
+*REMOVED*NCode.Cwt.Validation.CwtValidationParameters.TokenStatusCheck.init -> void

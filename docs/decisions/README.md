@@ -58,6 +58,10 @@ record, and the old record's status and index row say so. When the new record ch
 old one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)".
 The old record's text is not edited beyond its status line.
 
+A record that only a plan's branch holds, not yet on the default branch, is edited in place, its title included, and
+its index row follows; the rule above, that an accepted record's decision is never rewritten, applies once the
+record reaches the default branch.
+
 ## What a Record Is
 
 A record is a decision the project made, not an authority. Where an external standard or current security practice
@@ -78,6 +82,8 @@ deviation.
 - Name a pinned tool, package, action or template version by the file that pins it, such as a workflow or
   `.copier-answers.yml`, never by its version number, so a routine pin bump leaves the record true.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
+- An issue a record's References link says what the issue is or asked for, such as `(this decision)` or a few words
+  naming it, never a workflow note such as `(the plan whose follow-up this is)`.
 
 ## The Template's Decisions
 
@@ -97,7 +103,7 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md) | A DI-free JWK package models keys, sets and thumbprints, and key types register their rules | Accepted (amended by 1571, 1573, 1592) |
 | [ADR-1122](1122-jwt-claim-values-map-to-and-from-json-by-their-declared-type-alone.md) | JWT claim values map to and from JSON by their declared type alone | Accepted |
 | [ADR-1126](1126-the-ecdh-es-concat-kdf-digest-is-sha-256-and-a-test-oracle-must-conform-to-the-rfc.md) | The ECDH-ES Concat KDF digest is SHA-256, and a test oracle must conform to the RFC | Accepted |
-| [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md) | JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy | Accepted |
+| [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md) | JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy | Accepted (amended by 1697) |
 | [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md) | The JOSE library implements neither none nor RSA1_5, and a failed JWE decryption reveals no cause | Accepted |
 | [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md) | One algorithm name serves every key type and curve it declares, and ECDH-ES agreements are registered | Accepted (amended by 1592) |
 | [ADR-1390](1390-the-opt-in-eddsa-package-implements-ed25519-ed448-x25519-and-x448-clean-room-over-okp-keys.md) | The opt-in EdDSA package implements Ed25519, Ed448, X25519 and X448 clean-room over OKP keys | Accepted (amended by 1592) |
@@ -179,7 +185,7 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1634](1634-the-bearer-scheme-binds-an-authority-through-an-addjwtauthentication-overload-whose-action-also-receives-the-applications-services.md) | The Bearer scheme binds an authority through an AddJwtAuthentication overload whose action also receives the application's services (amends 1622) | Accepted |
 | [ADR-1635](1635-metrics-and-traces-use-system-diagnostics-alone-each-packages-meter-comes-from-the-hosts-imeterfactory-and-its-activity-source-is-static.md) | Metrics and traces use System.Diagnostics alone, each package's meter comes from the host's IMeterFactory, and its activity source is static | Accepted |
 | [ADR-1636](1636-each-package-names-its-meter-and-activity-source-after-itself-and-its-instruments-attributes-and-spans-in-opentelemetrys-dotted-style.md) | Each package names its meter and activity source after itself, and its instruments, attributes and spans in OpenTelemetry's dotted style | Accepted (amended by 1655) |
-| [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md) | Each token and cryptographic operation records one duration histogram and one span, tagged with its algorithm and outcome | Accepted (amended by 1655, 1670, 1676, 1680) |
+| [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md) | Each token and cryptographic operation records one duration histogram and one span, tagged with its algorithm and outcome | Accepted (amended by 1655, 1670, 1676, 1680, 1697) |
 | [ADR-1638](1638-no-token-claim-key-identifier-key-material-header-value-or-exception-message-reaches-telemetry-and-a-failure-is-recorded-as-its-code.md) | No token, claim, key identifier, key material, header value or exception message reaches telemetry, and a failure is recorded as its code | Accepted |
 | [ADR-1639](1639-telemetry-with-no-listener-costs-one-check-and-allocates-nothing-and-a-benchmark-of-the-public-operations-shows-it.md) | Telemetry with no listener costs one check and allocates nothing, and a benchmark of the public operations shows it | Accepted |
 | [ADR-1640](1640-the-dpop-scheme-validates-the-token-then-its-proof-and-answers-each-failure-code-as-rfc-9449-names-it.md) | The DPoP scheme validates the token, then its proof, and answers each failure code as RFC 9449 names it | Accepted (amended by 1661) |
@@ -230,3 +236,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1694](1694-a-jose-json-message-carries-at-most-a-configured-number-of-signatures-and-recipients-and-one-with-more-is-refused-before-any-key-is-used.md) | A JOSE JSON message carries at most a configured number of signatures and recipients, and one with more is refused before any key is used | Accepted |
 | [ADR-1695](1695-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md) | A PBES2 algorithm writes OWASP's iteration count for its hash by default and refuses a count below 1000 or above twice it | Accepted |
 | [ADR-1696](1696-a-major-versions-release-candidates-are-published-by-hand-as-prereleases-and-each-ships-the-public-api.md) | A major version's release candidates are published by hand as prereleases, and each ships the public API (amends 1689) | Accepted |
+| [ADR-1697](1697-a-nested-jwts-enclosed-header-is-checked-after-its-jwe-is-decrypted-and-a-discovery-fetch-is-tagged-with-its-document.md) | A Nested JWT's enclosed header is checked after its JWE is decrypted, and a discovery fetch is tagged with its document (amends 1154 and 1637) | Accepted |

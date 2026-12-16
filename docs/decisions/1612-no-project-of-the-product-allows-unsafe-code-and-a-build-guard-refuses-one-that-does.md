@@ -81,4 +81,4 @@ cites this record.**
   — spans and `BufferFactory`'s pooled buffers
 - [Project-template ADR-0112](project-template/0112-binary-data-uses-spans-pooled-buffers-and-cleared-secrets.md) —
   binary data and hot paths
-- [#112](https://github.com/NCodeGroup/Jose/issues/112) (the plan whose follow-up this is)
+- [#112](https://github.com/NCodeGroup/Jose/issues/112) (cover or remove the unsafe code for `dynamic_analysis_unsafe`)

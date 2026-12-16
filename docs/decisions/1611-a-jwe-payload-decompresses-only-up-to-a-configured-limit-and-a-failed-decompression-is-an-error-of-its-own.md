@@ -102,4 +102,4 @@ algorithm, with a `JoseDecompressionException` that ends the decode.**
   — the COSE limits
 - RFC 1951 (DEFLATE), RFC 7516 §4.1.3 and §5.2 (the `zip` header and its decompression)
 - [GHSA-c5q2-7r4c-mv6g](https://github.com/advisories/GHSA-c5q2-7r4c-mv6g) (Go JOSE's decompression limit)
-- [#112](https://github.com/NCodeGroup/Jose/issues/112) (the plan whose follow-up this is)
+- [#112](https://github.com/NCodeGroup/Jose/issues/112) (cover or remove the unsafe code for `dynamic_analysis_unsafe`)

@@ -1,6 +1,6 @@
 # 1154. JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1697)
 - **Date:** 2026-10-19
 - **Deciders:** NCode Group
 

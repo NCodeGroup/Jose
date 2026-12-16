@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose;
@@ -73,6 +74,11 @@ public static class UnverifiedJwt
                 isSensitive: false,
                 out Span<byte> bytes
             );
+            // System.Text.Json checks a string's UTF-8 only when the string is read, so a segment that is not valid
+            // UTF-8 is refused before it is parsed.
+            if (!Utf8.IsValid(bytes))
+                return false;
+
             var json = JsonElement.Parse(bytes);
             if (
                 json.ValueKind == JsonValueKind.Object

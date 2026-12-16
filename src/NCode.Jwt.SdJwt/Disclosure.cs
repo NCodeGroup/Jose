@@ -3,6 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jwt.SdJwt.Digests;
@@ -144,6 +145,14 @@ public sealed class Disclosure
         try
         {
             using var lease = DecodeBase64Url(encoded, out var utf8Json);
+            // System.Text.Json checks a string's UTF-8 only when the string is read, so a disclosure that is not valid
+            // UTF-8 is refused before it is parsed.
+            if (!Utf8.IsValid(utf8Json))
+            {
+                error = "A disclosure must be the base64url encoding of a JSON array.";
+                return false;
+            }
+
             array = JsonElement.Parse(utf8Json);
         }
         catch (Exception exception) when (exception is FormatException or JsonException)

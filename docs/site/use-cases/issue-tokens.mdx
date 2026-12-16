@@ -1,0 +1,39 @@
+---
+title: Issue tokens
+description: Issue JWT access tokens, security event tokens and logout tokens under one signing key set, and publish the public keys relying parties validate them with.
+---
+
+An authorization server or token service signs tokens with its private keys and publishes the public halves, so each relying party validates them without a shared secret. This page names the packages, the registration and the guides that take that from install to working code.
+
+## Install
+
+```sh
+dotnet add package NCode.Secrets
+dotnet add package NCode.Jose
+dotnet add package NCode.Jwt
+dotnet add package NCode.Jwt.AspNetCore
+```
+
+`NCode.Jwt.AspNetCore` is needed only to publish your JWK Set from an ASP.NET Core endpoint.
+
+## Register
+
+`AddSecretsLibrary()` registers the key model on the `IServiceCollection`, `AddJoseLibrary()` extends the builder it returns, and `AddJwtLibrary()` extends the builder that call returns. `MapJsonWebKeySet` maps the JWK Set endpoint. [Choose your packages](/start/choose-your-packages/#register-what-you-installed) shows the whole chain in a compiled sample.
+
+## Follow the guides in order
+
+1. [Keys](/guides/keys/): create or import the signing keys, keep several in a collection, or hold them in a key management service.
+2. [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/): the issuer, the validator and the policy every other token profile builds on.
+3. [Issue and validate access tokens](/guides/issue-and-validate-access-tokens/): JWT access tokens (RFC 9068) and JWT introspection responses (RFC 9701).
+4. [Issue and validate security event tokens](/guides/issue-and-validate-security-event-tokens/): security event tokens (RFC 8417) and OpenID Connect back-channel logout tokens.
+5. [Publish a JWK Set](/guides/publish-a-jwk-set/): the endpoint that your `jwks_uri` names.
+6. [Token status lists](/guides/token-status-lists/): publish the revocation and suspension status of the tokens you issue.
+
+## What stays yours
+
+The packages issue and validate tokens. Registering clients, authenticating them, running the authorization flow and delivering security event tokens are yours.
+
+## Related
+
+- [Protect an API](/use-cases/protect-an-api/) is the other side: what accepts the tokens you issue.
+- [Security considerations](/guides/security-considerations/) lists the choices an application makes, from the algorithms it trusts to token lifetime.

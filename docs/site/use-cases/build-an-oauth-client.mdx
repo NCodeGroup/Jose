@@ -1,0 +1,40 @@
+---
+title: Build an OAuth or OpenID Connect client
+description: Discover a provider, authenticate a client to its token endpoint, secure authorization requests, validate ID tokens and send DPoP proofs from an HttpClient.
+---
+
+A client or relying party of an OAuth 2.0 authorization server or an OpenID Connect provider reads the provider's metadata, proves who it is, and checks the tokens it receives. This page names the packages, the registration and the guides for each of those tasks.
+
+## Install
+
+```sh
+dotnet add package NCode.Secrets
+dotnet add package NCode.Jose
+dotnet add package NCode.Jwt
+dotnet add package NCode.Jose.Discovery
+dotnet add package NCode.Jose.DPoP.Http
+```
+
+`NCode.Jose.DPoP.Http` is needed only to send DPoP proofs from an `HttpClient`.
+
+## Register
+
+`AddSecretsLibrary()`, `AddJoseLibrary()` and `AddJwtLibrary()` register the libraries, each on the builder the call before it returns, and `AddDiscoveryLibrary()` extends the builder `AddJoseLibrary()` returns. `AddDPoPProofs` extends an `IHttpClientBuilder` and takes the builder `AddJoseLibrary()` returns. [Choose your packages](/start/choose-your-packages/#register-what-you-installed) shows the registration chain in a compiled sample.
+
+## Follow the guides in order
+
+1. [Discover a provider](/guides/discover-a-provider/): read the provider's metadata from its issuer and find its `jwks_uri`.
+2. [Fetch a remote key set](/guides/fetch-a-remote-key-set/): validate its tokens against its published keys.
+3. [Validate ID tokens](/guides/validate-id-tokens/): the checks of OpenID Connect Core §3.1.3.7 in one call.
+4. [Authenticate clients with JWT assertions](/guides/authenticate-clients-with-jwt-assertions/): `private_key_jwt` and `client_secret_jwt`.
+5. [Secure authorization requests and responses](/guides/secure-authorization-requests-and-responses/): request objects (RFC 9101) and JARM responses.
+6. [Send DPoP proofs](/guides/send-dpop-proofs/): a fresh proof on each request an `HttpClient` sends.
+
+## What stays yours
+
+The packages create and validate the tokens. Sending the authorization request, exchanging the code, registering the client and storing the tokens are yours.
+
+## Related
+
+- [Protect an API](/use-cases/protect-an-api/) is the other side: what validates the access tokens a client sends.
+- [Security considerations](/guides/security-considerations/) names the algorithms and keys a client decides to trust.

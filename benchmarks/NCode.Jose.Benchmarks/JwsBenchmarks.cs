@@ -55,22 +55,6 @@ public class JwsBenchmarks
     private const string MlDsa65 = "ML-DSA-65";
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="JwsBenchmarks"/> class.
-    /// </summary>
-    public JwsBenchmarks()
-    {
-        var services = new ServiceCollection();
-        services.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
-        var provider = services.BuildServiceProvider();
-
-        Serializer = provider.GetRequiredService<IJoseSerializer>();
-        KeyFactory = provider.GetRequiredService<ISecretKeyFactory>();
-        KeyTypes = provider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        (Encoder, VerificationKey) = CreateSigning(Hs256);
-    }
-
-    /// <summary>
     /// Gets the names of the algorithms to measure, which include <c>ML-DSA-65</c> only where the platform supports it.
     /// </summary>
     public static IEnumerable<string> AlgorithmNames
@@ -84,6 +68,22 @@ public class JwsBenchmarks
             if (MLDsa.IsSupported)
                 yield return MlDsa65;
         }
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JwsBenchmarks"/> class.
+    /// </summary>
+    public JwsBenchmarks()
+    {
+        var services = new ServiceCollection();
+        services.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
+        var provider = services.BuildServiceProvider();
+
+        Serializer = provider.GetRequiredService<IJoseSerializer>();
+        KeyFactory = provider.GetRequiredService<ISecretKeyFactory>();
+        KeyTypes = provider.GetRequiredService<ISecretKeyTypeCatalog>();
+        Algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        (Encoder, VerificationKey) = CreateSigning(Hs256);
     }
 
     /// <summary>

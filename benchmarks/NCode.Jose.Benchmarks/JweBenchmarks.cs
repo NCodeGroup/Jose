@@ -43,6 +43,11 @@ public class JweBenchmarks
     private const string A256Gcm = "A256GCM";
 
     /// <summary>
+    /// Gets the names of the key management algorithms to measure.
+    /// </summary>
+    public static IEnumerable<string> AlgorithmNames { get; } = [RsaOaep256, A256GcmKw];
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="JweBenchmarks"/> class.
     /// </summary>
     public JweBenchmarks()
@@ -56,11 +61,6 @@ public class JweBenchmarks
         Algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
         (Encoder, DecryptionKey) = CreateEncryption(A256GcmKw);
     }
-
-    /// <summary>
-    /// Gets the names of the key management algorithms to measure.
-    /// </summary>
-    public static IEnumerable<string> AlgorithmNames { get; } = [RsaOaep256, A256GcmKw];
 
     /// <summary>
     /// Gets or sets the name of the key management algorithm that encrypts and decrypts the JWE.

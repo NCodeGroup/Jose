@@ -22,6 +22,11 @@ namespace NCode.Jose.Benchmarks;
 public class CoseBenchmarks
 {
     /// <summary>
+    /// Gets the content that the message signs.
+    /// </summary>
+    private static byte[] Content { get; } = """{"sub":"alice","scope":"read write"}"""u8.ToArray();
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="CoseBenchmarks"/> class.
     /// </summary>
     public CoseBenchmarks()
@@ -44,11 +49,6 @@ public class CoseBenchmarks
             Keys = [keyFactory.CreateEccPublicKey(metadata, ecdsa)],
         };
     }
-
-    /// <summary>
-    /// Gets the content that the message signs.
-    /// </summary>
-    private static byte[] Content { get; } = """{"sub":"alice","scope":"read write"}"""u8.ToArray();
 
     /// <summary>
     /// Gets the serializer that signs and verifies the message.

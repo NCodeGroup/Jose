@@ -86,9 +86,9 @@ plaintext to a buffer the caller owns.**
     ([ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)).
   - `ECDiffieHellman.DeriveRawSecretAgreement` returns the shared secret only as an array, which
     `EccEcdhKeyAgreement` zeroes as soon as it has copied it.
-  - An encrypted CWT's claims set and signed message are arrays before they are encrypted: the writer of
-    `System.Formats.Cbor` keeps what it writes in an array of its own, and the COSE serializer returns each encoded
-    message as an array
+  - An encrypted CWT's claims set and its `COSE_Sign1` or `COSE_Mac0` message are plain arrays that nothing zeroes: the
+    writer of `System.Formats.Cbor` keeps what it writes in an array of its own, and the COSE serializer returns each
+    encoded message as an array
     ([ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)).
   - The field and scalar arithmetic of `NCode.Jose.EdDsa` leaves intermediate values on the stack unzeroed, as
     ADR-1567 decision 5 lets a hot-path primitive.

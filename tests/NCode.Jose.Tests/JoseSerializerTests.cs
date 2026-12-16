@@ -615,6 +615,49 @@ public class JoseSerializerTests : BaseTests
         Assert.IsAssignableFrom<JsonException>(exception.InnerException);
     }
 
+    // "eyJhbGciOiL_In0" is the base64url of {"alg":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Theory]
+    [InlineData("eyJhbGciOiL_In0.e30.AAAA")]
+    [InlineData("""{"protected":"eyJhbGciOiL_In0","payload":"e30","signature":"AAAA"}""")]
+    public void Parse_WhenTheHeaderIsNotUtf8_ThrowsJoseException(string token)
+    {
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(token));
+
+        Assert.Equal("The JOSE header is not valid UTF-8.", exception.Message);
+    }
+
+    // "eyJzdWIiOiL_In0" is the base64url of {"sub":"?"} whose "?" is the byte 0xFF, which is not UTF-8. The signature
+    // is computed over the token's own segments, so the token passes its signature check and only its payload is
+    // malformed.
+    [Fact]
+    public async Task Deserialize_WhenThePayloadIsNotUtf8_ThrowsJsonException()
+    {
+        var (controlKey, secretKey) = CreateRandomSymmetricKey("key-1", 256);
+        var encodedHeader = BinaryTextEncoding.EncodeToString(
+            JsonSerializer.SerializeToUtf8Bytes(
+                new Dictionary<string, object> { ["alg"] = "HS256", ["kid"] = "key-1" }
+            ),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var signingInput = $"{encodedHeader}.eyJzdWIiOiL_In0";
+        var signature = HMACSHA256.HashData(
+            (byte[])controlKey,
+            SecureEncoding.ASCII.GetBytes(signingInput)
+        );
+        var token =
+            $"{signingInput}.{BinaryTextEncoding.EncodeToString(signature, BinaryTextFormat.Base64UrlStrict)}";
+
+        var exception = await Assert.ThrowsAsync<JsonException>(async () =>
+            await JoseSerializer.DeserializeAsync<JsonElement>(
+                JoseSerializer.Parse(token),
+                secretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("The JOSE payload is not valid UTF-8.", exception.Message);
+    }
+
     // The signature is computed over the token's own segments, so the token passes its signature check and only its
     // payload is malformed.
     [Fact]

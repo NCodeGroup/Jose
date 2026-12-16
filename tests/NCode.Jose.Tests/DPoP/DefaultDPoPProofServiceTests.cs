@@ -623,6 +623,16 @@ public class DefaultDPoPProofServiceTests : BaseTests
         Assert.Equal(DPoPValidationFailureCodes.InvalidProof, result.FailureCode);
     }
 
+    // Each header is the base64url of a JSON object with a string whose "?" is the byte 0xFF, which is not UTF-8:
+    // {"typ":"?"} and {"typ":"dpop+jwt","alg":"ES256","jwk":{"kty":"?"}}.
+    [Theory]
+    [InlineData("eyJ0eXAiOiL_In0")]
+    [InlineData("eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6Iv8ifX0")]
+    public void ValidateProof_WhenAHeaderStringIsNotUtf8_Fails(string encodedHeader)
+    {
+        AssertRejected($"{encodedHeader}.e30.AAAA", CreateParameters(), "could not be decoded");
+    }
+
     [Fact]
     public void ValidateProof_WhenWrongTyp_Fails()
     {

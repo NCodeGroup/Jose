@@ -64,12 +64,12 @@ partial class JoseSerializer
         if (
             !header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Alg,
-                out var signatureAlgorithmCode
+                out var signatureAlgorithmName
             )
         )
             throw new JoseException("The JWT header is missing the 'alg' field.");
 
-        var signatureAlgorithm = GetSignatureAlgorithm(signatureAlgorithmCode);
+        var signatureAlgorithm = GetSignatureAlgorithm(signatureAlgorithmName);
 
         using var signatureLease = DecodeBase64Url(
             encodedSignature,

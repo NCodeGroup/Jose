@@ -288,7 +288,7 @@ partial class JoseSerializer
         if (
             !header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Alg,
-                out var keyManagementAlgorithmCode
+                out var keyManagementAlgorithmName
             )
         )
             throw new JoseException("The JWE header is missing the 'alg' field.");
@@ -296,7 +296,7 @@ partial class JoseSerializer
         if (
             !header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Enc,
-                out var authenticatedEncryptionAlgorithmCode
+                out var authenticatedEncryptionAlgorithmName
             )
         )
             throw new JoseException("The JWE header is missing the 'enc' field.");
@@ -332,9 +332,9 @@ partial class JoseSerializer
             out var authenticationTagBytes
         );
 
-        var keyManagementAlgorithm = GetKeyManagementAlgorithm(keyManagementAlgorithmCode);
+        var keyManagementAlgorithm = GetKeyManagementAlgorithm(keyManagementAlgorithmName);
         var authenticatedEncryptionAlgorithm = GetAuthenticatedEncryptionAlgorithm(
-            authenticatedEncryptionAlgorithmCode
+            authenticatedEncryptionAlgorithmName
         );
 
         var cekSizeBytes = authenticatedEncryptionAlgorithm.ContentKeySizeBytes;
@@ -439,11 +439,11 @@ partial class JoseSerializer
         if (
             header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Zip,
-                out var compressionAlgorithmCode
+                out var compressionAlgorithmName
             )
         )
         {
-            var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmCode);
+            var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmName);
             DecompressPlainText(compressionAlgorithm, plainTextBytes, payloadBytes);
         }
         else

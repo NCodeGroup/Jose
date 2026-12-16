@@ -131,6 +131,42 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
         return InteropTokens.EncodeAsync(Services, signing, encryption, cancellationToken);
     }
 
+    /// <summary>
+    /// Encodes a Nested JWT with NCode.Jwt, as <see cref="EncodeNestedAsync"/> does, to a new recipient's key pair of
+    /// a kind, and validates it with Microsoft.IdentityModel's <see cref="JsonWebTokenHandler"/>, which decrypts it with
+    /// the recipient's private key.
+    /// </summary>
+    /// <param name="keyManagement">The JWE <c>alg</c>.</param>
+    /// <param name="kind">The kind of the recipient's key pair.</param>
+    /// <param name="contentEncryption">The JWE <c>enc</c>.</param>
+    /// <param name="cancellationToken">The token that cancels the encoding and the validation.</param>
+    /// <returns>The token's <c>sub</c> that <see cref="JsonWebTokenHandler"/> reads, or <c>null</c>.</returns>
+    private async ValueTask<string?> EncodeAndValidateTokenAsync(
+        string keyManagement,
+        string kind,
+        string contentEncryption,
+        CancellationToken cancellationToken
+    )
+    {
+        using var signer = InteropKeys.Create(InteropKeys.RsaKind);
+        using var recipient = InteropKeys.Create(kind);
+        var token = await EncodeNestedAsync(
+            signer,
+            recipient,
+            keyManagement,
+            contentEncryption,
+            cancellationToken
+        );
+        using var signerPublicKey = InteropKeys.CreatePublic(signer);
+        var signatureKey = InteropKeys.ToSecurityKey(signerPublicKey, InteropKeys.SigningKeyId);
+        var parameters = InteropTokens.CreateTokenValidationParameters(signatureKey);
+        parameters.TokenDecryptionKey = InteropKeys.ToSecurityKey(
+            recipient,
+            InteropKeys.EncryptionKeyId
+        );
+        return await InteropTokens.ValidateTokenAsync(token, parameters, cancellationToken);
+    }
+
     #region ValidateAsync Tests
 
     [Theory]
@@ -199,10 +235,10 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
     #region EncodeAsync Tests
 
     /// <summary>
-    /// Gets the cases of a Nested JWT that NCode.Jwt encrypts for Microsoft.IdentityModel: the JWE <c>alg</c>, the kind
-    /// of the recipient's key pair and the JWE <c>enc</c>.
+    /// Gets the cases of a Nested JWT that NCode.Jwt encrypts with <c>A128CBC-HS256</c> for Microsoft.IdentityModel:
+    /// the JWE <c>alg</c>, the kind of the recipient's key pair and the JWE <c>enc</c>.
     /// </summary>
-    public static TheoryData<string, string, string> EncodeCases { get; } =
+    public static TheoryData<string, string, string> AesCbcEncodeCases { get; } =
         new()
         {
             {
@@ -211,6 +247,27 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
                 AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
             },
             {
+                AlgorithmCodes.KeyManagement.EcdhEsAes128,
+                InteropKeys.P256Kind,
+                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+            },
+            {
+                AlgorithmCodes.KeyManagement.EcdhEsAes128,
+                InteropKeys.P384Kind,
+                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+            },
+        };
+
+    /// <summary>
+    /// Gets the cases of a Nested JWT that NCode.Jwt encrypts with <c>A256GCM</c> for Microsoft.IdentityModel, in the
+    /// shape of <see cref="AesCbcEncodeCases"/>. Microsoft.IdentityModel 8.25.0 decrypts AES-GCM content only through
+    /// the Windows CNG library, <c>BCrypt.dll</c>, so <see cref="JsonWebTokenHandler"/> decrypts these cases only on
+    /// Windows.
+    /// </summary>
+    public static TheoryData<string, string, string> AesGcmEncodeCases { get; } =
+        new()
+        {
+            {
                 AlgorithmCodes.KeyManagement.RsaOaep,
                 InteropKeys.RsaKind,
                 AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
@@ -218,17 +275,7 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
             {
                 AlgorithmCodes.KeyManagement.EcdhEsAes128,
                 InteropKeys.P256Kind,
-                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
-            },
-            {
-                AlgorithmCodes.KeyManagement.EcdhEsAes128,
-                InteropKeys.P256Kind,
                 AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
-            },
-            {
-                AlgorithmCodes.KeyManagement.EcdhEsAes128,
-                InteropKeys.P384Kind,
-                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
             },
             {
                 AlgorithmCodes.KeyManagement.EcdhEsAes128,
@@ -238,7 +285,8 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
         };
 
     [Theory]
-    [MemberData(nameof(EncodeCases))]
+    [MemberData(nameof(AesCbcEncodeCases))]
+    [MemberData(nameof(AesGcmEncodeCases))]
     public async Task EncodeAsync_WhenEncrypted_WritesTheAlgAndEncHeaderParameters(
         string keyManagement,
         string kind,
@@ -261,33 +309,35 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
     }
 
     [Theory]
-    [MemberData(nameof(EncodeCases))]
-    public async Task EncodeAsync_WhenJsonWebTokenHandlerDecrypts_ReadsTheSubject(
+    [MemberData(nameof(AesCbcEncodeCases))]
+    public async Task EncodeAsync_WhenJsonWebTokenHandlerDecryptsAesCbc_ReadsTheSubject(
         string keyManagement,
         string kind,
         string contentEncryption
     )
     {
-        using var signer = InteropKeys.Create(InteropKeys.RsaKind);
-        using var recipient = InteropKeys.Create(kind);
-        var token = await EncodeNestedAsync(
-            signer,
-            recipient,
+        var subject = await EncodeAndValidateTokenAsync(
             keyManagement,
+            kind,
             contentEncryption,
             CancellationToken.None
         );
-        using var signerPublicKey = InteropKeys.CreatePublic(signer);
-        var signatureKey = InteropKeys.ToSecurityKey(signerPublicKey, InteropKeys.SigningKeyId);
-        var parameters = InteropTokens.CreateTokenValidationParameters(signatureKey);
-        parameters.TokenDecryptionKey = InteropKeys.ToSecurityKey(
-            recipient,
-            InteropKeys.EncryptionKeyId
-        );
 
-        var subject = await InteropTokens.ValidateTokenAsync(
-            token,
-            parameters,
+        Assert.Equal(InteropTokens.Subject, subject);
+    }
+
+    [WindowsTheory]
+    [MemberData(nameof(AesGcmEncodeCases))]
+    public async Task EncodeAsync_WhenJsonWebTokenHandlerDecryptsAesGcm_ReadsTheSubject(
+        string keyManagement,
+        string kind,
+        string contentEncryption
+    )
+    {
+        var subject = await EncodeAndValidateTokenAsync(
+            keyManagement,
+            kind,
+            contentEncryption,
             CancellationToken.None
         );
 

@@ -14,17 +14,41 @@ namespace NCode.Jose.Interop.Tests;
 internal static class InteropKeys
 {
     /// <summary>
-    /// Creates a key pair of a kind: <c>RSA</c> for a 2048-bit RSA key, or <c>P-256</c> or <c>P-384</c> for an
-    /// elliptic-curve key on that curve.
+    /// The kind of a 2048-bit RSA key pair.
+    /// </summary>
+    public const string RsaKind = "RSA";
+
+    /// <summary>
+    /// The kind of an elliptic-curve key pair on P-256.
+    /// </summary>
+    public const string P256Kind = "P-256";
+
+    /// <summary>
+    /// The kind of an elliptic-curve key pair on P-384.
+    /// </summary>
+    public const string P384Kind = "P-384";
+
+    /// <summary>
+    /// The <c>kid</c> of the key that signs a token.
+    /// </summary>
+    public const string SigningKeyId = "sig-1";
+
+    /// <summary>
+    /// The <c>kid</c> of the key that a token is encrypted to.
+    /// </summary>
+    public const string EncryptionKeyId = "enc-1";
+
+    /// <summary>
+    /// Creates a key pair of a kind: <see cref="RsaKind"/>, <see cref="P256Kind"/> or <see cref="P384Kind"/>.
     /// </summary>
     /// <param name="kind">The kind of key pair.</param>
     /// <returns>The new key pair, which the caller disposes.</returns>
     public static AsymmetricAlgorithm Create(string kind) =>
         kind switch
         {
-            "RSA" => RSA.Create(2048),
-            "P-256" => ECDsa.Create(ECCurve.NamedCurves.nistP256),
-            "P-384" => ECDsa.Create(ECCurve.NamedCurves.nistP384),
+            RsaKind => RSA.Create(2048),
+            P256Kind => ECDsa.Create(ECCurve.NamedCurves.nistP256),
+            P384Kind => ECDsa.Create(ECCurve.NamedCurves.nistP384),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

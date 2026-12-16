@@ -25,6 +25,16 @@ namespace NCode.Jose.Interop.Tests;
 public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
 {
     /// <summary>
+    /// The <c>kid</c> of the RSA key in each JWK Set.
+    /// </summary>
+    private const string RsaKeyId = "rsa-1";
+
+    /// <summary>
+    /// The <c>kid</c> of the P-256 key in each JWK Set.
+    /// </summary>
+    private const string EcKeyId = "ec-1";
+
+    /// <summary>
     /// Gets the options that write a Microsoft.IdentityModel JWK Set without its null members and empty lists.
     /// </summary>
     private static JsonSerializerOptions WithoutEmptyMembers { get; } =
@@ -95,8 +105,8 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
     /// <summary>
     /// Builds the Microsoft.IdentityModel JWK Set of the public keys of an RSA and a P-256 key pair.
     /// </summary>
-    /// <param name="rsa">The RSA key pair, whose <c>kid</c> is <c>rsa-1</c>.</param>
-    /// <param name="ecdsa">The P-256 key pair, whose <c>kid</c> is <c>ec-1</c>.</param>
+    /// <param name="rsa">The RSA key pair, whose <c>kid</c> is <see cref="RsaKeyId"/>.</param>
+    /// <param name="ecdsa">The P-256 key pair, whose <c>kid</c> is <see cref="EcKeyId"/>.</param>
     /// <returns>The JWK Set.</returns>
     private static IdentityModelJsonWebKeySet CreateIdentityModelSet(
         AsymmetricAlgorithm rsa,
@@ -108,12 +118,12 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
         var set = new IdentityModelJsonWebKeySet();
         set.Keys.Add(
             IdentityModelJsonWebKeyConverter.ConvertFromSecurityKey(
-                InteropKeys.ToSecurityKey(rsaPublicKey, "rsa-1")
+                InteropKeys.ToSecurityKey(rsaPublicKey, RsaKeyId)
             )
         );
         set.Keys.Add(
             IdentityModelJsonWebKeyConverter.ConvertFromSecurityKey(
-                InteropKeys.ToSecurityKey(ecdsaPublicKey, "ec-1")
+                InteropKeys.ToSecurityKey(ecdsaPublicKey, EcKeyId)
             )
         );
         return set;
@@ -140,9 +150,9 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
     [Fact]
     public void ToJsonString_WhenIdentityModelReadsTheSet_KeepsEachKeyIdAndThumbprint()
     {
-        using var rsa = InteropKeys.Create("RSA");
-        using var ecdsa = InteropKeys.Create("P-256");
-        JsonWebKey[] keys = [Export(rsa, "rsa-1"), Export(ecdsa, "ec-1")];
+        using var rsa = InteropKeys.Create(InteropKeys.RsaKind);
+        using var ecdsa = InteropKeys.Create(InteropKeys.P256Kind);
+        JsonWebKey[] keys = [Export(rsa, RsaKeyId), Export(ecdsa, EcKeyId)];
         var json = new JsonWebKeySet(keys).ToJsonString();
 
         var read = new IdentityModelJsonWebKeySet(json);
@@ -157,8 +167,8 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
     [Fact]
     public void Parse_WhenIdentityModelWroteTheSetWithoutEmptyMembers_KeepsEachKeyIdAndThumbprint()
     {
-        using var rsa = InteropKeys.Create("RSA");
-        using var ecdsa = InteropKeys.Create("P-256");
+        using var rsa = InteropKeys.Create(InteropKeys.RsaKind);
+        using var ecdsa = InteropKeys.Create(InteropKeys.P256Kind);
         var set = CreateIdentityModelSet(rsa, ecdsa);
         var json = JsonSerializer.Serialize(set, WithoutEmptyMembers);
 
@@ -170,8 +180,8 @@ public sealed class JsonWebKeySetInteropTests : IAsyncLifetime
     [Fact]
     public void Parse_WhenSystemTextJsonWroteTheEmptyOthList_RefusesTheSet()
     {
-        using var rsa = InteropKeys.Create("RSA");
-        using var ecdsa = InteropKeys.Create("P-256");
+        using var rsa = InteropKeys.Create(InteropKeys.RsaKind);
+        using var ecdsa = InteropKeys.Create(InteropKeys.P256Kind);
         var json = JsonSerializer.Serialize(CreateIdentityModelSet(rsa, ecdsa));
         Assert.Contains("\"oth\":[]", json, StringComparison.Ordinal);
 

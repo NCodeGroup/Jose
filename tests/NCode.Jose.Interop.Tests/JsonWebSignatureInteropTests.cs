@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using NCode.Jose.Algorithms;
 using NCode.Secrets.KeyMaterial;
 using Xunit;
 
@@ -31,19 +32,23 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
     #region ValidateAsync Tests
 
     [Theory]
-    [InlineData("RS256", "RSA")]
-    [InlineData("PS256", "RSA")]
-    [InlineData("ES256", "P-256")]
-    [InlineData("ES384", "P-384")]
+    [InlineData(AlgorithmCodes.DigitalSignature.RsaSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha256, InteropKeys.P256Kind)]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha384, InteropKeys.P384Kind)]
     public async Task ValidateAsync_WhenJsonWebTokenHandlerSigned_ReadsTheSubject(
         string algorithm,
         string kind
     )
     {
         using var pair = InteropKeys.Create(kind);
-        var signingKey = InteropKeys.ToSecurityKey(pair, "sig-1");
+        var signingKey = InteropKeys.ToSecurityKey(pair, InteropKeys.SigningKeyId);
         var token = InteropTokens.CreateToken(new SigningCredentials(signingKey, algorithm), null);
-        var validationKey = InteropKeys.ToPublicSecretKey(KeyFactory, pair, "sig-1");
+        var validationKey = InteropKeys.ToPublicSecretKey(
+            KeyFactory,
+            pair,
+            InteropKeys.SigningKeyId
+        );
         var parameters = InteropTokens.CreateValidationParameters(algorithm, validationKey);
 
         var subject = await InteropTokens.ValidateAsync(
@@ -61,17 +66,17 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
     #region EncodeAsync Tests
 
     [Theory]
-    [InlineData("RS256", "RSA")]
-    [InlineData("PS256", "RSA")]
-    [InlineData("ES256", "P-256")]
-    [InlineData("ES384", "P-384")]
+    [InlineData(AlgorithmCodes.DigitalSignature.RsaSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, InteropKeys.RsaKind)]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha256, InteropKeys.P256Kind)]
+    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSha384, InteropKeys.P384Kind)]
     public async Task EncodeAsync_WhenJsonWebTokenHandlerValidates_ReadsTheSubject(
         string algorithm,
         string kind
     )
     {
         using var pair = InteropKeys.Create(kind);
-        var signingKey = InteropKeys.ToSecretKey(KeyFactory, pair, "sig-1");
+        var signingKey = InteropKeys.ToSecretKey(KeyFactory, pair, InteropKeys.SigningKeyId);
         var credentials = InteropTokens.CreateSigningCredentials(Services, signingKey, algorithm);
         var token = await InteropTokens.EncodeAsync(
             Services,
@@ -80,7 +85,7 @@ public sealed class JsonWebSignatureInteropTests : IAsyncLifetime
             CancellationToken.None
         );
         using var publicKey = InteropKeys.CreatePublic(pair);
-        var validationKey = InteropKeys.ToSecurityKey(publicKey, "sig-1");
+        var validationKey = InteropKeys.ToSecurityKey(publicKey, InteropKeys.SigningKeyId);
         var parameters = InteropTokens.CreateTokenValidationParameters(validationKey);
         parameters.ValidAlgorithms = [algorithm];
 

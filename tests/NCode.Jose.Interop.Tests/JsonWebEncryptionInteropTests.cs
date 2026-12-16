@@ -86,7 +86,7 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
         string contentEncryption
     )
     {
-        var recipientKey = InteropKeys.ToSecurityKey(recipient, "enc-1");
+        var recipientKey = InteropKeys.ToSecurityKey(recipient, InteropKeys.EncryptionKeyId);
         SecurityKey key = ephemeralKey is null ? recipientKey : new ECDsaSecurityKey(ephemeralKey);
         return new EncryptingCredentials(key, keyManagement, contentEncryption)
         {
@@ -97,19 +97,31 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
     #region ValidateAsync Tests
 
     [Theory]
-    [InlineData("RSA-OAEP", "RSA", "A128CBC-HS256")]
-    [InlineData("ECDH-ES+A128KW", "P-256", "A128CBC-HS256")]
-    [InlineData("ECDH-ES+A128KW", "P-384", "A128CBC-HS256")]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.RsaOaep,
+        InteropKeys.RsaKind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.EcdhEsAes128,
+        InteropKeys.P256Kind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.EcdhEsAes128,
+        InteropKeys.P384Kind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+    )]
     public async Task ValidateAsync_WhenJsonWebTokenHandlerEncrypted_ReadsTheSubject(
         string keyManagement,
         string kind,
         string contentEncryption
     )
     {
-        using var signer = InteropKeys.Create("RSA");
+        using var signer = InteropKeys.Create(InteropKeys.RsaKind);
         using var recipient = InteropKeys.Create(kind);
-        var signingKey = InteropKeys.ToSecurityKey(signer, "sig-1");
-        var signing = new SigningCredentials(signingKey, "RS256");
+        var signingKey = InteropKeys.ToSecurityKey(signer, InteropKeys.SigningKeyId);
+        var signing = new SigningCredentials(signingKey, AlgorithmCodes.DigitalSignature.RsaSha256);
         using var recipientPublicKey = InteropKeys.CreatePublic(recipient);
         using var ephemeralKey = CreateEphemeralKey(recipient);
         var encrypting = CreateEncryptingCredentials(
@@ -119,9 +131,19 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
             contentEncryption
         );
         var token = InteropTokens.CreateToken(signing, encrypting);
-        var validationKey = InteropKeys.ToPublicSecretKey(KeyFactory, signer, "sig-1");
-        var parameters = InteropTokens.CreateValidationParameters("RS256", validationKey);
-        parameters.DecryptionKeys = [InteropKeys.ToSecretKey(KeyFactory, recipient, "enc-1")];
+        var validationKey = InteropKeys.ToPublicSecretKey(
+            KeyFactory,
+            signer,
+            InteropKeys.SigningKeyId
+        );
+        var parameters = InteropTokens.CreateValidationParameters(
+            AlgorithmCodes.DigitalSignature.RsaSha256,
+            validationKey
+        );
+        parameters.DecryptionKeys =
+        [
+            InteropKeys.ToSecretKey(KeyFactory, recipient, InteropKeys.EncryptionKeyId),
+        ];
         parameters.ValidKeyManagementAlgorithms = [keyManagement];
         parameters.ValidContentEncryptionAlgorithms = [contentEncryption];
 
@@ -140,23 +162,55 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
     #region EncodeAsync Tests
 
     [Theory]
-    [InlineData("RSA-OAEP", "RSA", "A128CBC-HS256")]
-    [InlineData("RSA-OAEP", "RSA", "A256GCM")]
-    [InlineData("ECDH-ES+A128KW", "P-256", "A128CBC-HS256")]
-    [InlineData("ECDH-ES+A128KW", "P-256", "A256GCM")]
-    [InlineData("ECDH-ES+A128KW", "P-384", "A128CBC-HS256")]
-    [InlineData("ECDH-ES+A128KW", "P-384", "A256GCM")]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.RsaOaep,
+        InteropKeys.RsaKind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.RsaOaep,
+        InteropKeys.RsaKind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.EcdhEsAes128,
+        InteropKeys.P256Kind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.EcdhEsAes128,
+        InteropKeys.P256Kind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.EcdhEsAes128,
+        InteropKeys.P384Kind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+    )]
+    [InlineData(
+        AlgorithmCodes.KeyManagement.EcdhEsAes128,
+        InteropKeys.P384Kind,
+        AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm
+    )]
     public async Task EncodeAsync_WhenJsonWebTokenHandlerDecrypts_ReadsTheSubject(
         string keyManagement,
         string kind,
         string contentEncryption
     )
     {
-        using var signer = InteropKeys.Create("RSA");
+        using var signer = InteropKeys.Create(InteropKeys.RsaKind);
         using var recipient = InteropKeys.Create(kind);
-        var signingKey = InteropKeys.ToSecretKey(KeyFactory, signer, "sig-1");
-        var signing = InteropTokens.CreateSigningCredentials(Services, signingKey, "RS256");
-        var recipientKey = InteropKeys.ToPublicSecretKey(KeyFactory, recipient, "enc-1");
+        var signingKey = InteropKeys.ToSecretKey(KeyFactory, signer, InteropKeys.SigningKeyId);
+        var signing = InteropTokens.CreateSigningCredentials(
+            Services,
+            signingKey,
+            AlgorithmCodes.DigitalSignature.RsaSha256
+        );
+        var recipientKey = InteropKeys.ToPublicSecretKey(
+            KeyFactory,
+            recipient,
+            InteropKeys.EncryptionKeyId
+        );
         var encryption = CreateEncryptionCredentials(
             recipientKey,
             keyManagement,
@@ -171,9 +225,12 @@ public sealed class JsonWebEncryptionInteropTests : IAsyncLifetime
         var header = new JsonWebToken(token);
         Assert.Equal((keyManagement, contentEncryption), (header.Alg, header.Enc));
         using var signerPublicKey = InteropKeys.CreatePublic(signer);
-        var signatureKey = InteropKeys.ToSecurityKey(signerPublicKey, "sig-1");
+        var signatureKey = InteropKeys.ToSecurityKey(signerPublicKey, InteropKeys.SigningKeyId);
         var parameters = InteropTokens.CreateTokenValidationParameters(signatureKey);
-        parameters.TokenDecryptionKey = InteropKeys.ToSecurityKey(recipient, "enc-1");
+        parameters.TokenDecryptionKey = InteropKeys.ToSecurityKey(
+            recipient,
+            InteropKeys.EncryptionKeyId
+        );
 
         var subject = await InteropTokens.ValidateTokenAsync(
             token,

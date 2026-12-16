@@ -91,7 +91,7 @@ internal static class InteropTokens
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),
-            SubjectClaims = [new Claim("sub", Subject)],
+            SubjectClaims = [new Claim(JoseClaimNames.Payload.Sub, Subject)],
         };
         return services
             .GetRequiredService<IJwtEncoder>()
@@ -134,7 +134,7 @@ internal static class InteropTokens
         var result = await validator.ValidateAsync(token, parameters, cancellationToken);
         Assert.True(result.IsValid, result.Exception?.Message);
         var identity = await result.GetClaimsIdentityAsync(cancellationToken);
-        return identity.FindFirst("sub")?.Value;
+        return identity.FindFirst(JoseClaimNames.Payload.Sub)?.Value;
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ internal static class InteropTokens
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(5),
-            Claims = new Dictionary<string, object> { ["sub"] = Subject },
+            Claims = new Dictionary<string, object> { [JoseClaimNames.Payload.Sub] = Subject },
             SigningCredentials = signingCredentials,
             EncryptingCredentials = encryptingCredentials,
         };
@@ -197,6 +197,8 @@ internal static class InteropTokens
         var validation = new JsonWebTokenHandler().ValidateTokenAsync(token, parameters);
         var result = await validation.WaitAsync(cancellationToken);
         Assert.True(result.IsValid, result.Exception?.Message);
-        return result.Claims.TryGetValue("sub", out var subject) ? subject as string : null;
+        return result.Claims.TryGetValue(JoseClaimNames.Payload.Sub, out var subject)
+            ? subject as string
+            : null;
     }
 }

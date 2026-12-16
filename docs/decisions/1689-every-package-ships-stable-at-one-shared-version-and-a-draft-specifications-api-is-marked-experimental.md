@@ -1,6 +1,6 @@
 # 1689. Every package ships stable at one shared version, and a draft specification's API is marked experimental
 
-- **Status:** Accepted (amended by 1696)
+- **Status:** Accepted (amended by 1696, 1698)
 - **Date:** 2026-12-15
 - **Deciders:** NCode Group
 

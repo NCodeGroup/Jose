@@ -75,6 +75,8 @@ public class JwtBenchmarks
             })
             .AddJsonWebKeySetSource(CachedSource, options => options.Address = CachedAddress)
             .AddJsonWebKeySetSource(UncachedSource, options => options.Address = UncachedAddress);
+        // One handler instance answers every client, so the setup can read its Requests to prove that the uncached
+        // source fetches the set again; the infinite lifetime keeps the factory from rotating it out and disposing it.
         services
             .AddHttpClient(DiscoveryHttpClientNames.Default)
             .ConfigurePrimaryHttpMessageHandler(() => Handler)

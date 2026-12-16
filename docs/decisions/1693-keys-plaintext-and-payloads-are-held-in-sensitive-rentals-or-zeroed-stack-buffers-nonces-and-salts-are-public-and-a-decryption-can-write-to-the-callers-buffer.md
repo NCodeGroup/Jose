@@ -22,7 +22,7 @@ encrypted, made on 2026-12-15, shows decision 3 wrong in one place and the code 
   from an object is a sensitive one.
 - The JOSE serializer holds a JWS payload's encoded text and its signing input in plain rentals. A JWS payload is
   public in its token, unless the JWS is the plaintext of a Nested JWT, which the serializer can't tell.
-- The JWT encoder holds a Nested JWT's signed token, the plaintext of the enclosing JWE, in a `string`.
+- The JWT issuer holds a Nested JWT's signed token, the plaintext of the enclosing JWE, in a `string`.
 - `OkpKeyEncoder` writes and reads an OKP key's PKCS#8 through `AsnWriter` and `AsnReader`, which keep what they write
   in an array of their own and return each octet string as a new one, so the private key passes through arrays the
   collector can move.
@@ -47,7 +47,7 @@ plaintext to a buffer the caller owns.**
 3. **A payload is sensitive whether it is signed or encrypted.** The JOSE serializer can't tell a JWS that a Nested
    JWT encrypts from one that stays public, so every buffer that holds a payload, its encoded text or a JWS signing
    input while the serializer signs, verifies, encrypts or decrypts it is a sensitive rental; the headers and
-   signatures beside it stay plain. The JWT encoder signs a Nested JWT's token into a sensitive buffer and encrypts it
+   signatures beside it stay plain. The JWT issuer signs a Nested JWT's token into a sensitive buffer and encrypts it
    from there.
 4. **No platform encoder that keeps an array of its own sees a private key.** An OKP key's PKCS#8 is written by hand
    into the caller's writer, with only the algorithm identifier through an `AsnWriter`, and read in place with

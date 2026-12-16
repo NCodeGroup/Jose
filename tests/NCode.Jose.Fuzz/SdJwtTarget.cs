@@ -86,7 +86,7 @@ internal static class SdJwtTarget
 
         var issuer = FuzzServices.Get<ISdJwtIssuer>();
         var sdJwt = await issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = new JoseSigningCredentials(FuzzServices.EcKey, es256),
                 Claims = JsonElement.Parse(
@@ -100,7 +100,7 @@ internal static class SdJwtTarget
 
         var holder = FuzzServices.Get<ISdJwtHolder>();
         var presented = await holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = sdJwt, Disclosures = [sdJwt.Disclosures[0]] },
+            new SdJwtPresentationParameters { SdJwt = sdJwt, Disclosures = [sdJwt.Disclosures[0]] },
             cancellationToken
         );
         seeds.Write("presented", presented);

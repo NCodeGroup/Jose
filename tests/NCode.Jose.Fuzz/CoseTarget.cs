@@ -94,7 +94,7 @@ internal static class CoseTarget
             serializer.EncodeMac0(
                 "content"u8,
                 new CoseCredentials(FuzzServices.Key, CoseAlgorithms.HmacSha256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
         seeds.Write(
@@ -102,7 +102,7 @@ internal static class CoseTarget
             serializer.EncodeEncrypt0(
                 "content"u8,
                 new CoseCredentials(FuzzServices.Key, CoseAlgorithms.A256Gcm),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 

@@ -3,7 +3,6 @@
 
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Fuzz;
 
@@ -74,13 +73,13 @@ internal static class JoseTarget
         foreach (var format in formats)
         {
             var jws = await serializer
-                .CreateEncoder(new JoseSigningOptions(FuzzServices.Hs256) { Format = format })
+                .CreateEncoder(new JoseSigningParameters(FuzzServices.Hs256) { Format = format })
                 .EncodeAsync(Payload, cancellationToken);
             seeds.Write($"jws-{format}", jws);
 
             var jwe = await serializer
                 .CreateEncoder(
-                    new JoseEncryptionOptions(
+                    new JoseEncryptionParameters(
                         new JoseEncryptionCredentials(FuzzServices.Key, a256Kw, a256Gcm)
                     )
                     {

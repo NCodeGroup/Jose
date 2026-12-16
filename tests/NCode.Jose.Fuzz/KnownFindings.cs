@@ -42,7 +42,7 @@ internal static class KnownFindings
     /// <summary>
     /// Gets whether the <c>dpop</c>, <c>jose</c>, <c>jwt</c> or <c>sd-jwt</c> target threw an
     /// <see cref="InvalidOperationException"/> from a <see cref="DecoderFallbackException"/>, which
-    /// <c>IDPoPProofService.TryValidateProof</c>, <c>IJoseSerializer.DecodeAsync</c>, <c>ISdJwtHolder.Parse</c>,
+    /// <c>IDPoPProofService.ValidateProof</c>, <c>IJoseSerializer.DecodeAsync</c>, <c>ISdJwtHolder.Parse</c>,
     /// <c>ISdJwtVerifier.VerifyAsync</c> and <c>JwtValidationResult.GetClaimsIdentityAsync</c> throw for a JSON string
     /// of invalid UTF-8.
     /// </summary>
@@ -85,7 +85,7 @@ internal static class KnownFindings
     /// <summary>
     /// Gets whether the <c>dpop</c> or <c>jwk</c> target threw an <see cref="IndexOutOfRangeException"/>, which
     /// <c>IJsonWebKeyProjection.ReadPublicKey</c>, the discovery key set reader and
-    /// <c>IDPoPProofService.TryValidateProof</c> throw on Linux for an RSA JWK whose <c>n</c> or <c>e</c> is empty.
+    /// <c>IDPoPProofService.ValidateProof</c> throw on Linux for an RSA JWK whose <c>n</c> or <c>e</c> is empty.
     /// </summary>
     /// <param name="target">The name of the target whose read threw the exception.</param>
     /// <param name="exception">The exception the target's read threw.</param>

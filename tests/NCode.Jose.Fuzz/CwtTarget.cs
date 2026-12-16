@@ -47,7 +47,7 @@ internal static class CwtTarget
         ReadOnlyMemory<byte> token = serializer.EncodeMac0(
             input,
             Credentials,
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
         var validator = FuzzServices.Get<ICwtValidator>();
         FuzzServices.Attempt(

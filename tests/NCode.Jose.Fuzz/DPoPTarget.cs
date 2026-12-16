@@ -56,7 +56,7 @@ internal static class DPoPTarget
         var proofService = FuzzServices.Get<IDPoPProofService>();
         FuzzServices.Attempt(
             Name,
-            () => proofService.TryValidateProof(text, Parameters, out _, out _),
+            () => proofService.ValidateProof(text, Parameters),
             static _ => false
         );
     }
@@ -87,7 +87,7 @@ internal static class DPoPTarget
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var ecKey = factory.CreateEcc(new KeyMetadata { KeyId = "ec" }, ecdsa);
         var es256Proof = await proofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = new JoseSigningCredentials(ecKey, es256),
                 HttpMethod = HttpMethod,
@@ -100,7 +100,7 @@ internal static class DPoPTarget
         using var rsa = RSA.Create(2048);
         var rsaKey = factory.CreateRsa(new KeyMetadata { KeyId = "rsa" }, rsa);
         var ps256Proof = await proofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = new JoseSigningCredentials(rsaKey, ps256),
                 HttpMethod = HttpMethod,

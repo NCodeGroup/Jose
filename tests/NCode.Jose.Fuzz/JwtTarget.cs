@@ -33,7 +33,7 @@ internal static class JwtTarget
     private static JoseEncoder Encoder { get; } =
         FuzzServices
             .Get<IJoseSerializer>()
-            .CreateEncoder(new JoseSigningOptions(FuzzServices.Hs256));
+            .CreateEncoder(new JoseSigningParameters(FuzzServices.Hs256));
 
     /// <summary>
     /// Gets the parameters that validate a token with the fuzz key, the issuer, the audience and the lifetime.
@@ -43,7 +43,7 @@ internal static class JwtTarget
             .UseValidationKeys([FuzzServices.Key])
             .ValidateIssuer(Issuer)
             .ValidateAudience(Audience)
-            .ValidateTokenLifeTime();
+            .ValidateTokenLifetime();
 
     /// <summary>
     /// Signs the input as the payload of a JWS, validates the token, and reads the claims of a token that validates.

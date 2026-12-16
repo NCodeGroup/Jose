@@ -13,7 +13,7 @@ dotnet add package NCode.Jose
 dotnet add package NCode.Jwt
 ```
 
-`NCode.Secrets` is the key model, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), `NCode.Jose` signs and encrypts, and `NCode.Jwt` issues and validates JSON Web Tokens. Each library registers itself on the builder the one before it returns, so `services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary()` registers all three, and a registration whose prerequisite is missing doesn't compile.
+`NCode.Secrets` is the key model, from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), `NCode.Jose` signs and encrypts, and `NCode.Jwt` issues and validates JSON Web Tokens. Each library registers itself on the builder the one before it returns, so `services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary()` registers all three, and a registration whose prerequisite is missing doesn't compile. [Choose your packages](/start/choose-your-packages/) says what every other package is for and when to add one.
 
 ## Issue and validate a token
 
@@ -26,6 +26,7 @@ The validator accepts the token only when every requirement you add holds: `HS25
 
 ## Next steps
 
+- [Choose your packages](/start/choose-your-packages/) matches each task to the packages it needs and registers every library in one sample.
 - [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) covers the JOSE layer under the JWT: post-quantum ML-DSA, HMAC, RSA and ECDSA signatures and detached payloads. To sign a JWT with ML-DSA, give the issuer an AKP key and `ML-DSA-65`, and the validator `ML-DSA-65` among its algorithms, in place of the HMAC key and `HS256`.
 - [Encrypt and decrypt a JWE](/guides/encrypt-and-decrypt-a-jwe/) encrypts a payload to an RSA key, a shared key or a password.
 - [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) states a full policy, reads the claims and adds a requirement of your own.

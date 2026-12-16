@@ -35,6 +35,25 @@ Add the package to a project:
 dotnet add package NCode.Jose
 ```
 
+### Which packages to install
+
+NCode.Jose is eighteen packages, with the NCode.Secrets packages that hold its keys, so an application installs only what its task needs. Most start with three: `NCode.Secrets`, the key model from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), `NCode.Jose`, which signs and encrypts, and `NCode.Jwt`, which issues and validates JSON Web Tokens. Add an opt-in package when you need what it does:
+
+| Package | What it is for |
+|---|---|
+| `NCode.Jose` | JWS signatures, post-quantum ML-DSA among them, JWE encryption, and DPoP proofs and their validation. |
+| `NCode.Jwt` | Issuing and validating JWTs under a policy you state, with the profiles of access tokens, ID tokens, client assertions, security event and logout tokens, request objects and authorization responses. |
+| `NCode.Jose.EdDsa` | `Ed25519` and `Ed448` signatures, and `ECDH-ES` over X25519 and X448, with no third-party cryptography. |
+| `NCode.Jose.Secp256k1` | `ES256K` signatures over secp256k1, where the platform's cryptography supports the curve. |
+| `NCode.Jwt.SdJwt` | Selective disclosure: issuing, presenting and verifying SD-JWTs and SD-JWT VCs. |
+| `NCode.Jose.Discovery` | A provider's JWK Set and its OAuth 2.0 or OpenID Connect metadata, fetched over HTTPS, cached and refreshed, and status list tokens fetched over HTTP. |
+| `NCode.Jose.DPoP.Http` | DPoP proofs on the requests an `HttpClient` sends. |
+| `NCode.Jwt.AspNetCore` | The Bearer and DPoP authentication schemes and a JWK Set endpoint for ASP.NET Core, the only package that references ASP.NET Core. |
+| `NCode.Cose` | COSE messages over CBOR: signed, MACed or encrypted. |
+| `NCode.Cwt` | Issuing and validating CBOR Web Tokens. |
+
+The `.Abstractions` packages, `NCode.Jwk`, `NCode.Jose.Json` and `NCode.Jose.Time` hold contracts and building blocks. The packages above bring them, so you install one yourself only to write code against its contracts or to use it on its own. [Choose your packages](https://jose.ncode.io/start/choose-your-packages/) matches each task to the packages it needs and shows how to register them.
+
 ## Quick start
 
 Add the key model, the `NCode.Secrets` package from [NCodeGroup/Secrets](https://github.com/NCodeGroup/Secrets), and the JWT library too:
@@ -161,6 +180,10 @@ The [documentation site](https://jose.ncode.io/) has a guide for each task, and 
 ### COSE and CWT
 
 [COSE and CWT](https://jose.ncode.io/guides/cose-and-cwt/): sign and MAC CBOR messages, and issue and validate CBOR Web Tokens.
+
+## How the packages fit together
+
+Each library is a pair: an `.Abstractions` package of contracts, and an implementation that depends only on contracts, never on another implementation, so you can take, replace or build on one capability alone. `NCode.Jwk`, `NCode.Jose.Json` and `NCode.Jose.Time` are building blocks the other packages share, and opt-in packages keep their dependencies, such as ASP.NET Core, CBOR and an HTTP client, out of applications that don't use them. Each library registers on the builder of the library it needs, so a missing prerequisite is a compile error. [How the packages fit together](https://jose.ncode.io/concepts/how-the-packages-fit-together/) explains the split and the advanced uses it opens up, and [docs/architecture.md](docs/architecture.md) lists each component with the decisions behind it.
 
 ## Development
 

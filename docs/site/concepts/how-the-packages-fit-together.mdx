@@ -1,0 +1,92 @@
+---
+title: How the packages fit together
+description: Why NCode.Jose is split into contracts, implementations, building blocks and opt-in packages, and what the split lets you do.
+---
+
+NCode.Jose splits its work by capability: each package does one job and depends on as little as it can. This page explains the rules behind the split and the advanced uses they open up. [Choose your packages](/start/choose-your-packages/) says which packages a task needs.
+
+## Contracts and implementations
+
+Each library is a pair of packages. Its `.Abstractions` package holds the contracts: the interfaces, such as `IJwtValidator`, the parameters and results they take and return, the failure codes, and the marker its registration builder is named for. The implementation package beside it holds the code that does the work and registers it. The two share their namespaces, so code reads the same whichever package a type is in.
+
+| Contracts | Implementation |
+| --- | --- |
+| `NCode.Jose.Abstractions` | `NCode.Jose` |
+| `NCode.Jwt.Abstractions` | `NCode.Jwt` |
+| `NCode.Cose.Abstractions` | `NCode.Cose` |
+| `NCode.Cwt.Abstractions` | `NCode.Cwt` |
+| `NCode.Jose.Discovery.Abstractions` | `NCode.Jose.Discovery` |
+
+An implementation references contracts, building blocks and a short list of allowed packages, never another implementation. `NCode.Jwt` works with the JOSE library through `NCode.Jose.Abstractions`, resolving its services from dependency injection, so it never references `NCode.Jose`. Your application is the one place that references and registers the implementations, and the graph of references fans out from it, one level deep.
+
+The split lets you take one capability without the others, write code against a capability without taking its implementation, and replace one implementation without touching the rest.
+
+## Building blocks
+
+`NCode.Jwk`, `NCode.Jose.Json` and `NCode.Jose.Time` hold what several packages share, and any package may reference them. They reference only each other and allowed packages, and a building block becomes a package of its own only when a second package needs it.
+
+- `NCode.Jwk` models JSON Web Keys, JWK Sets and their thumbprints as plain types, with no dependency injection, so any code can read a key set.
+- `NCode.Jose.Json` holds the JSON value model that JOSE, JWT, COSE and CWT share: `NumericDate` coercion, claim sets as object graphs, and strict reads of a claim's value.
+- `NCode.Jose.Time` holds the whole-second precision of a token's `NumericDate`, as extensions on `DateTime`, `DateTimeOffset` and `TimeProvider`.
+
+## Opt-in packages
+
+A package that adds to a library, and that not every application needs, is opt-in: you install and register it only when you use it, and its code and its dependencies stay out of every other application.
+
+- `NCode.Jose.EdDsa` and `NCode.Jose.Secp256k1` add algorithms and key types to the JOSE library. `NCode.Jose.EdDsa` implements Ed25519, Ed448, X25519 and X448 from their specifications with no third-party cryptography, and `NCode.Jose.Secp256k1` registers `ES256K` only where the platform's cryptography supports the curve.
+- `NCode.Jwt.SdJwt` adds selective disclosure over the JWT validator.
+- `NCode.Cose` and `NCode.Cwt` bring CBOR, through `System.Formats.Cbor`.
+- `NCode.Jose.Discovery` reaches the network, through `IHttpClientFactory` and a Polly.Core pipeline that bounds each fetch.
+- `NCode.Jose.DPoP.Http` adds a handler to `HttpClient`, through `Microsoft.Extensions.Http`.
+- `NCode.Jwt.AspNetCore` is the only package that references ASP.NET Core, so a worker or a console application that validates tokens takes no web framework.
+
+## Registration checks the order
+
+Each library's registration returns a builder named for its library, and the next library's registration extends that builder:
+
+- `AddSecretsLibrary()` extends `IServiceCollection` and returns `IServiceBuilder<SecretsLibrary>`.
+- `AddJoseLibrary()` extends that builder and returns `IServiceBuilder<JoseLibrary>`.
+- `AddJwtLibrary()`, `AddCoseLibrary()` and `AddDiscoveryLibrary()` extend `IServiceBuilder<JoseLibrary>`, and `AddCwtLibrary()` extends `IServiceBuilder<CoseLibrary>`.
+- An opt-in package's registration extends the builder of the library it adds to and returns it: `AddEdDsa()` and `AddSecp256k1()` on `IServiceBuilder<JoseLibrary>`, and `AddSdJwt()` on `IServiceBuilder<JwtLibrary>`.
+- A registration on a builder of another kind takes the builder it needs as an argument: `AddDPoPProofs` on an `IHttpClientBuilder` takes `IServiceBuilder<JoseLibrary>`, and `AddJwtAuthentication` and `AddDPoPAuthentication` on ASP.NET Core's `AuthenticationBuilder` take `IServiceBuilder<JwtLibrary>`.
+
+So a host that leaves a library out, or registers them out of order, fails to compile instead of failing when a service is first used. The builders exist only while you register: at run time there is one service collection.
+
+## The key model is a product of its own
+
+The keys come from [NCode.Secrets](https://github.com/NCodeGroup/Secrets), a product with a repository of its own. Every package that holds a key references `NCode.Secrets.Abstractions`, and the key management services are its opt-in packages, `NCode.Secrets.AwsKms`, `NCode.Secrets.AzureKeyVault` and `NCode.Secrets.GoogleCloudKms`. A key's JSON Web Key form belongs to NCode.Jose: `AddJoseLibrary()` registers the projections that export a key as a JWK.
+
+## Advanced uses
+
+### Write a library against the contracts
+
+A library of your own that validates tokens or signs messages for its callers references only the `.Abstractions` package it needs, such as `NCode.Jwt.Abstractions` for `IJwtValidator` and `JwtValidationParameters`, and resolves the service from dependency injection. The application that uses your library installs and registers the implementation, so your package brings no implementation and none of its dependencies. Its registration can extend `IServiceBuilder<JwtLibrary>`, so a host can call it only after `AddJwtLibrary()`.
+
+### Replace an implementation
+
+Every registration adds a service only when none is registered yet, so a service you register before the library's registration takes its place. A host of several instances registers an `IReplayCache` over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`, and an `IDPoPNonceService` over shared state, before `AddJoseLibrary()`. A host that keeps private key material another way registers its own `ISecretKeyMaterialProtector` before `AddSecretsLibrary()`, and a test registers its own `TimeProvider`, such as a `FakeTimeProvider`, before `AddSecretsLibrary()`, in place of `TimeProvider.System`.
+
+### Add a validation rule
+
+A JWT validation requirement is data, and a handler judges it. Register your handler with `AddJwtValidationHandler<THandler>()` on the builder `AddJwtLibrary()` returns, as [Add a requirement of your own](/guides/issue-and-validate-a-jwt/#add-a-requirement-of-your-own) shows.
+
+### Add a COSE algorithm
+
+`AddCoseLibrary()` leaves out the COSE algorithms only some applications need, such as RS256 for WebAuthn. Register one with `AddCoseAlgorithm` on the builder `AddCoseLibrary()` returns, as [Registered by an application](/reference/algorithms/#registered-by-an-application) lists.
+
+### Read keys without dependency injection
+
+`NCode.Jwk` alone reads a JWK with `JsonWebKey.Parse` and a JWK Set with `JsonWebKeySet.Parse`, and computes a key's thumbprint with `ComputeThumbprint()` and its thumbprint URI with `ComputeThumbprintUri()`, with nothing registered, as [Read a JWK Set](/guides/keys/#read-a-jwk-set) shows.
+
+### Follow a feature across packages
+
+A feature can span packages, each part in the package of the library it serves. Token status lists are one: the format-neutral list is in `NCode.Jose.Abstractions`, its JWT form in `NCode.Jwt`, its CWT form in `NCode.Cwt`, and a resolver that fetches lists over HTTP, with its cache, in `NCode.Jose.Discovery`, as [Token status lists](/guides/token-status-lists/) shows.
+
+## The decisions behind the split
+
+- [ADR-1557](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md): each capability is a contracts and implementation pair, and an implementation depends only on contracts.
+- [ADR-1553](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md): registration proves every prerequisite at compile time.
+- [ADR-1119](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md): `NCode.Jwk` models keys with no dependency injection.
+- [ADR-1566](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md): the JSON and time building blocks.
+- [ADR-1592](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md): the key model is NCode.Secrets, a product of its own.
+- [ADR-1621](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md): ASP.NET Core support is one opt-in package.

@@ -126,4 +126,5 @@ or the salt sizes.**
   — the JWT validator's allow-lists
 - [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)
   — a failed JWE decryption reveals no cause
-- [#197](https://github.com/NCodeGroup/Jose/issues/197) (the plan whose follow-up this is)
+- [#197](https://github.com/NCodeGroup/Jose/issues/197) — the security considerations guide, whose statements led to
+  this decision

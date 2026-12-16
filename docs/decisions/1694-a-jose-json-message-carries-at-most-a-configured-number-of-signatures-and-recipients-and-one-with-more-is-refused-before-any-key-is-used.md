@@ -84,4 +84,5 @@ parses, verifies or decrypts it, before it reads any of their headers or uses an
   — the PBES2 iteration counts
 - [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
   — the JWT validator reads only the compact serialization
-- [#197](https://github.com/NCodeGroup/Jose/issues/197) (the plan whose follow-up this is)
+- [#197](https://github.com/NCodeGroup/Jose/issues/197) — the security considerations guide, whose statements led to
+  this decision

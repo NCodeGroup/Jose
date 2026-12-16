@@ -112,4 +112,5 @@ plaintext to a buffer the caller owns.**
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
   — the per-process key
 - RFC 7519 §5.2 (the Nested JWT), RFC 8410 §7 (an OKP key's PKCS#8), RFC 5958 §2 (`OneAsymmetricKey`)
-- [#197](https://github.com/NCodeGroup/Jose/issues/197) (the plan whose follow-up this is)
+- [#197](https://github.com/NCodeGroup/Jose/issues/197) — the security considerations guide, whose statements led to
+  this decision

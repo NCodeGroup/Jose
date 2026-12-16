@@ -6,7 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets.KeyMaterial;
@@ -25,7 +25,7 @@ internal static class JwtProfilesRoundTrip
     /// <summary>
     /// Issues and validates the JWT access token and the JWT introspection response.
     /// </summary>
-    /// <param name="services">The services that hold the JWT encoder and validator, the key factory and the
+    /// <param name="services">The services that hold the JWT issuer and validator, the key factory and the
     /// algorithms.</param>
     /// <param name="cancellationToken">The token that cancels the round trip.</param>
     /// <returns><see langword="true"/> when both tokens validate, the access token's scopes are the issued ones and the
@@ -39,7 +39,7 @@ internal static class JwtProfilesRoundTrip
         CancellationToken cancellationToken
     )
     {
-        var encoder = services.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = services.GetRequiredService<IJwtIssuer>();
         var validator = services.GetRequiredService<IJwtValidator>();
         var keyFactory = services.GetRequiredService<ISecretKeyFactory>();
         var algorithms = services.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
@@ -52,11 +52,11 @@ internal static class JwtProfilesRoundTrip
         var credentials = new JoseSigningCredentials(key, hs256);
         var now = TimeProvider.System.GetUtcNow();
 
-        var accessToken = await encoder.EncodeAsync(
+        var accessToken = await jwtIssuer.IssueAsync(
             new AccessTokenBuilder(
                 credentials,
                 "https://issuer.example",
-                "https://api.example",
+                ["https://api.example"],
                 "alice",
                 "s6BhdRkqt3",
                 "dbe39bf3a3ba4238",
@@ -83,11 +83,11 @@ internal static class JwtProfilesRoundTrip
         )
             return false;
 
-        var introspectionResponse = await encoder.EncodeAsync(
+        var introspectionResponse = await jwtIssuer.IssueAsync(
             new IntrospectionResponseBuilder(
                 credentials,
                 "https://issuer.example",
-                "https://api.example",
+                ["https://api.example"],
                 now,
                 new Dictionary<string, object> { ["active"] = true, ["scope"] = "orders.read" }
             ).Build(),

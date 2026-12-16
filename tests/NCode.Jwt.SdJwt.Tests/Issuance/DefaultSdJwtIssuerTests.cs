@@ -42,7 +42,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
 
     private static JsonElement Claims => JsonElement.Parse(ClaimsJson);
 
-    private SdJwtIssuanceOptions CreateOptions(params IEnumerable<string> disclosablePaths) =>
+    private SdJwtIssuanceParameters CreateParameters(params IEnumerable<string> disclosablePaths) =>
         new()
         {
             SigningCredentials = Host.IssuerCredentials,
@@ -66,10 +66,10 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     #region IssueAsync Tests
 
     [Fact]
-    public async Task IssueAsync_WhenTheCallersPathsChangeAfterTheOptionsAreBuilt_DisclosesThePathsItWasGiven()
+    public async Task IssueAsync_WhenTheCallersPathsChangeAfterTheParametersAreBuilt_DisclosesThePathsItWasGiven()
     {
         List<string> paths = ["/given_name"];
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -86,7 +86,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithDisclosableMembers_MovesThemIntoSaltedDisclosures()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/given_name", "/family_name"),
+            CreateParameters("/given_name", "/family_name"),
             CancellationToken.None
         );
 
@@ -122,7 +122,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithNestedPath_PutsTheInnerDigestInTheOuterDisclosure()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/address", "/address/street_address"),
+            CreateParameters("/address", "/address/street_address"),
             CancellationToken.None
         );
 
@@ -145,7 +145,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithArrayElement_WritesAPlaceholderInPlace()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/nationalities/1"),
+            CreateParameters("/nationalities/1"),
             CancellationToken.None
         );
 
@@ -169,7 +169,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithDecoys_AddsDigestsThatMatchNoDisclosure()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -195,7 +195,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithoutDecoysOnAnUndisclosedArray_LeavesTheArrayAlone()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -214,7 +214,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithNullValue_DisclosesNull()
     {
         var sdJwt = await Host.Issuer.IssueAsync(
-            CreateOptions("/verified"),
+            CreateParameters("/verified"),
             CancellationToken.None
         );
 
@@ -227,7 +227,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithEscapedPointer_FindsTheMember()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"a/b":1,"c~d":2}"""),
@@ -245,7 +245,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithoutDisclosablePaths_WritesNoSdAlg()
     {
-        var sdJwt = await Host.Issuer.IssueAsync(CreateOptions(), CancellationToken.None);
+        var sdJwt = await Host.Issuer.IssueAsync(CreateParameters(), CancellationToken.None);
 
         var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
         Assert.False(payload.TryGetProperty("_sd_alg", out _));
@@ -260,7 +260,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithHolderKey_WritesCnfJwkWithPublicMembersOnly()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -280,7 +280,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithAnotherDigestAlgorithm_WritesItsName()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -302,7 +302,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithProfile_TypesTheJwtAndKeepsProtectedClaims()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse(
@@ -322,7 +322,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithProfileAndProtectedPath_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"iss":"https://issuer.example","vct":"t"}"""),
@@ -344,7 +344,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithProfileAndAPathBeneathAProtectedClaim_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse(
@@ -373,7 +373,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     {
         // The verifier judges these claims on the issuer-signed payload before it resolves a disclosure, so an SD-JWT
         // that disclosed one would never verify.
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse(
@@ -398,7 +398,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithALargerSaltSize_SizesEverySaltByTheOption()
     {
         await using var host = new SdJwtTestHost(options => options.SaltSizeBytes = 32);
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = Claims,
@@ -426,7 +426,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithProfileAndMissingRequiredClaim_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"iss":"https://issuer.example","vct":""}"""),
@@ -450,7 +450,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WithUnusablePath_Throws(string path, string reason)
     {
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Host.Issuer.IssueAsync(CreateOptions(path), CancellationToken.None)
+            await Host.Issuer.IssueAsync(CreateParameters(path), CancellationToken.None)
         );
 
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
@@ -461,7 +461,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     {
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await Host.Issuer.IssueAsync(
-                CreateOptions("/given_name", "/given_name"),
+                CreateParameters("/given_name", "/given_name"),
                 CancellationToken.None
             )
         );
@@ -475,7 +475,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [InlineData("""{"a":[{"...":"x"}]}""")]
     public async Task IssueAsync_WithReservedName_Throws(string claimsJson)
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse(claimsJson),
@@ -491,7 +491,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WhenClaimsAreNotAnObject_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("[]"),
@@ -505,7 +505,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WhenDigestAlgorithmIsUnregistered_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -527,7 +527,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
             new KeyMetadata { KeyId = "hmac" },
             new byte[32]
         );
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.CreateCredentials(symmetricKey, "HS256"),
             Claims = Claims,
@@ -543,7 +543,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WhenHolderKeyIsSymmetric_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -561,7 +561,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WhenHolderKeyTypeIsUnregistered_Throws()
     {
         // A key the registered types cannot read is screened by no type's JWK rules, so it is refused outright.
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -583,7 +583,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         var projections = host.ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
         Assert.True(projections.TryGetByJwkKeyType("XKP", out _));
         var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID"}""");
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = Claims,
@@ -594,7 +594,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
             await host.Issuer.IssueAsync(options, CancellationToken.None)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.StartsWith(
             "The holder key type 'XKP' is not registered.",
             exception.Message,
@@ -608,7 +608,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
         // Read without the XKP type's rules, 'sk' is not private: only those rules can refuse the key.
         var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID","sk":"BAUG"}""");
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = Claims,
@@ -619,7 +619,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
             await host.Issuer.IssueAsync(options, CancellationToken.None)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.StartsWith(
             "The holder key must carry only public members.",
             exception.Message,
@@ -632,7 +632,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     {
         await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
         var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID"}""");
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = Claims,
@@ -653,7 +653,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WhenClaimsCarryCnfAndAHolderKeyIsGiven_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"cnf":{}}"""),
@@ -670,7 +670,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WhenDecoyCountIsNegative_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -686,7 +686,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WhenOverTheDisclosureLimit_Throws()
     {
         await using var host = new SdJwtTestHost(options => options.MaxDisclosureCount = 1);
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = Claims,
@@ -706,7 +706,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
         // The verifier judges a required claim on the issuer-signed payload before it resolves a disclosure, so an
         // SD-JWT that disclosed one would never verify under the same profile.
         var profile = new SdJwtProfile("test", "test+sd-jwt", ["sub"], []);
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"iss":"https://issuer.example","sub":"x"}"""),
@@ -728,7 +728,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WhenClaimsNestDeeperThanTheLimit_Throws(string claimsJson)
     {
         await using var host = new SdJwtTestHost(options => options.MaxNestingDepth = 1);
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = JsonElement.Parse(claimsJson),
@@ -750,7 +750,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     {
         // The limit counts the nesting of the resolved claims, so an SD-JWT the issuer makes within it verifies.
         await using var host = new SdJwtTestHost(options => options.MaxNestingDepth = 1);
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"a":{"b":1},"c":[1]}"""),
@@ -766,7 +766,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WhenClaimsRepeatAMemberName_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"a":1,"a":2}"""),
@@ -782,7 +782,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithAStatusListReference_WritesTheStatusClaimToThePayload()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -804,7 +804,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithoutAStatusListReference_WritesNoStatusClaim()
     {
-        var sdJwt = await Host.Issuer.IssueAsync(CreateOptions(), CancellationToken.None);
+        var sdJwt = await Host.Issuer.IssueAsync(CreateParameters(), CancellationToken.None);
 
         var payload = await DecodeIssuerPayloadAsync(sdJwt, CancellationToken.None);
         Assert.False(payload.TryGetProperty("status", out _));
@@ -813,7 +813,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [Fact]
     public async Task IssueAsync_WithAStatusListReferenceAndAStatusClaim_Throws()
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = JsonElement.Parse("""{"status":{"status_list":{"idx":1,"uri":"x"}}}"""),
@@ -824,7 +824,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
             await Host.Issuer.IssueAsync(options, CancellationToken.None)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains(
             "from StatusListReference or from Claims",
             exception.Message,
@@ -837,7 +837,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     [InlineData("/status/status_list")]
     public async Task IssueAsync_WithAStatusListReferenceAndAStatusPath_Throws(string path)
     {
-        var options = new SdJwtIssuanceOptions
+        var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = Host.IssuerCredentials,
             Claims = Claims,
@@ -849,7 +849,7 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
             await Host.Issuer.IssueAsync(options, CancellationToken.None)
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
         Assert.Contains("names the status claim", exception.Message, StringComparison.Ordinal);
     }
 

@@ -3,7 +3,7 @@
 
 using JetBrains.Annotations;
 
-namespace NCode.Jose.Exceptions;
+namespace NCode.Jose;
 
 /// <summary>
 /// Represents errors that occur during <c>Jose</c> encoding or decoding.

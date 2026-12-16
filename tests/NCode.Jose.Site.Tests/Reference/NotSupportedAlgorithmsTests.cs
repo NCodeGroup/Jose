@@ -19,7 +19,9 @@ public class NotSupportedAlgorithmsTests
         Assert.All(NotSupportedAlgorithms.Entries, entry =>
         {
             Assert.Null(
-                entry.JoseCode is { } code ? all.Find(entry.JoseType, code) : null
+                entry.JoseName is { } algorithmName
+                    ? all.Find(entry.JoseType, algorithmName)
+                    : null
             );
             Assert.DoesNotContain(entry.CoseIdentifiers, registered.Contains);
         });

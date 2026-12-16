@@ -19,9 +19,9 @@ public class NoneCompressionAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void Code_ReturnsEmptyString()
+    public void Name_ReturnsEmptyString()
     {
-        var result = Algorithm.Code;
+        var result = Algorithm.Name;
         Assert.Equal(string.Empty, result);
     }
 

@@ -38,8 +38,8 @@ parses, verifies or decrypts it, before it reads any of their headers or uses an
 2. **Every path that reads the arrays counts them first.** `IJoseSerializer.Parse`, which reads the headers of the first
    signature or recipient, and every decode, of a JWS with its payload or with a detached one and of a JWE, refuse a
    message whose `signatures` or `recipients` array holds more elements than its limit. A decode counts the array
-   itself, so a `JsonJwt` that a caller builds without `Parse` is refused the same way. One check for each array serves
-   every path.
+   itself, so a `JsonJoseToken` that a caller builds without `Parse` is refused the same way. One check for each array
+   serves every path.
 3. **The serializer writes no message it refuses.** Encoding a JWS with more signatures, or a JWE with more recipients,
    than its limit throws a `JoseException` before anything is signed or encrypted.
 4. **The compact and flattened serializations carry one signature or recipient**, which every limit admits.
@@ -73,7 +73,7 @@ parses, verifies or decrypts it, before it reads any of their headers or uses an
 ## References
 
 - `src/NCode.Jose/JoseSerializer.Json.Decode.cs`, `src/NCode.Jose/JoseSerializer.Jws.Encode.cs`,
-  `src/NCode.Jose/JoseSerializer.Jwe.cs`, `src/NCode.Jose/JoseSerializerOptions.cs`,
+  `src/NCode.Jose/JoseSerializer.Jwe.cs`, `src/NCode.Jose.Abstractions/JoseSerializerOptions.cs`,
   `src/NCode.Jose/JoseSerializerOptionsValidator.cs`
 - RFC 7515 §7.2.1 and RFC 7516 §7.2.1 (the general JSON serializations)
 - [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)

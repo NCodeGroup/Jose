@@ -26,7 +26,7 @@ public class DPoPProofLifetimeTests
         {
             HttpMethod = "POST",
             HttpUri = "https://op.test/token",
-            AllowedAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256],
+            AllowedAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256],
             Lifetime = lifetime,
         };
 

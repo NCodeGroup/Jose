@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -51,7 +51,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         CancellationToken cancellationToken
     ) =>
         IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.HmacSha256,
             tokenType,
             claims,
             cancellationToken
@@ -79,7 +79,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
             key,
             signatureAlgorithm
         );
-        var encodingParameters = new JwtEncodingParameters
+        var encodingParameters = new JwtIssuanceParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
@@ -87,11 +87,11 @@ public sealed class AuthorizationResponseProfileExtensionsTests
             ExtraPayloadClaims = claims,
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateAuthorizationResponse(Issuer, ClientId);
@@ -130,8 +130,8 @@ public sealed class AuthorizationResponseProfileExtensionsTests
         {
             ValidSignatureAlgorithms =
             [
-                AlgorithmCodes.DigitalSignature.HmacSha256,
-                AlgorithmCodes.DigitalSignature.None,
+                AlgorithmNames.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.None,
             ],
         }
             .UseValidationKeys([key])
@@ -202,8 +202,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     [Fact]
     public void ValidateAuthorizationResponse_WhenCalled_CapturesTheClockSkew()
     {
-        var parameters = ProfileTestParameters.Create();
-        parameters.ClockSkew = TimeSpan.FromMinutes(1);
+        var parameters = ProfileTestParameters.Create(TimeSpan.FromMinutes(1));
 
         parameters.ValidateAuthorizationResponse(Issuer, ClientId);
 
@@ -425,7 +424,7 @@ public sealed class AuthorizationResponseProfileExtensionsTests
     public async Task ValidateAuthorizationResponse_WhenTheAlgorithmIsNotListed_FailsWithAlgorithmNotPermitted()
     {
         var result = await IssueAndValidateAsync(
-            AlgorithmCodes.DigitalSignature.HmacSha384,
+            AlgorithmNames.DigitalSignature.HmacSha384,
             "",
             CreateClaims(),
             CancellationToken.None

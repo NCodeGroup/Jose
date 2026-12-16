@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
-using NCode.Cose.Options;
 using NCode.Jose;
 using NCode.Secrets;
 

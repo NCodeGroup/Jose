@@ -9,7 +9,6 @@ using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.Compression;
 using NCode.Jose.Encoders;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Secrets.Keys;
 using Nerdbank.Streams;
@@ -18,72 +17,78 @@ namespace NCode.Jose;
 
 partial class JoseSerializer
 {
-    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetKeyManagementAlgorithm(code, out var algorithm)
+    private KeyManagementAlgorithm GetKeyManagementAlgorithm(string algorithmName) =>
+        !AlgorithmCollection.TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for key management."
+                $"The `{algorithmName}` algorithm is not supported for key management."
             )
             : AssertEnabled(algorithm);
 
-    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(code, out var algorithm)
+    private AuthenticatedEncryptionAlgorithm GetAuthenticatedEncryptionAlgorithm(
+        string algorithmName
+    ) =>
+        !AlgorithmCollection.TryGetAuthenticatedEncryptionAlgorithm(
+            algorithmName,
+            out var algorithm
+        )
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for AEAD encryption."
+                $"The `{algorithmName}` algorithm is not supported for AEAD encryption."
             )
             : AssertEnabled(algorithm);
 
-    private CompressionAlgorithm GetCompressionAlgorithm(string code) =>
-        !AlgorithmCollection.TryGetCompressionAlgorithm(code, out var algorithm)
+    private CompressionAlgorithm GetCompressionAlgorithm(string algorithmName) =>
+        !AlgorithmCollection.TryGetCompressionAlgorithm(algorithmName, out var algorithm)
             ? throw new JoseInvalidAlgorithmException(
-                $"The `{code}` algorithm is not supported for compression."
+                $"The `{algorithmName}` algorithm is not supported for compression."
             )
             : AssertEnabled(algorithm);
 
     /// <inheritdoc />
-    public JoseEncoder CreateEncoder(JoseEncryptionOptions encryptionOptions) =>
-        new JoseEncryptionEncoder(this, encryptionOptions);
+    public JoseEncoder CreateEncoder(JoseEncryptionParameters encryptionParameters) =>
+        new JoseEncryptionEncoder(this, encryptionParameters);
 
     /// <summary>
-    /// Encrypts a payload as a JWE token in the serialization format the options name, and writes the token to a buffer.
+    /// Encrypts a payload as a JWE token in the serialization format the parameters name, and writes the token to a
+    /// buffer.
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>
-    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
     /// <param name="cancellationToken">The token to cancel the encryption.</param>
     /// <returns>A task that completes when the token is written.</returns>
     private ValueTask EncodeJweAsync(
         IBufferWriter<char> tokenWriter,
         ReadOnlyMemory<byte> payload,
-        JoseEncryptionOptions encryptionOptions,
+        JoseEncryptionParameters encryptionParameters,
         CancellationToken cancellationToken
     )
     {
         // key wrapping and content encryption use local key material, so the encode completes synchronously
         cancellationToken.ThrowIfCancellationRequested();
-        Encode(tokenWriter, payload.Span, encryptionOptions);
+        Encode(tokenWriter, payload.Span, encryptionParameters);
         return ValueTask.CompletedTask;
     }
 
     /// <summary>
-    /// Encrypts a payload as a JWE token in the serialization format the options name, and writes the token to a
+    /// Encrypts a payload as a JWE token in the serialization format the parameters name, and writes the token to a
     /// buffer.
     /// </summary>
     /// <param name="tokenWriter">The buffer that receives the token.</param>
     /// <param name="payload">The payload to encrypt.</param>
-    /// <param name="encryptionOptions">The recipients, algorithms and serialization format of the token.</param>
-    /// <exception cref="JoseException">The options name no recipient, or more recipients than
+    /// <param name="encryptionParameters">The recipients, algorithms and serialization format of the token.</param>
+    /// <exception cref="JoseException">The parameters name no recipient, or more recipients than
     /// <see cref="JoseSerializerOptions.MaxRecipients"/>, or a header of the caller's names <c>zip</c>.</exception>
     private void Encode(
         IBufferWriter<char> tokenWriter,
         ReadOnlySpan<byte> payload,
-        JoseEncryptionOptions encryptionOptions
+        JoseEncryptionParameters encryptionParameters
     )
     {
-        if (encryptionOptions.Recipients.Count == 0)
+        if (encryptionParameters.Recipients.Count == 0)
             throw new JoseException("At least one recipient is required to encode a JWE token.");
 
         // The serializer writes no JWE that it refuses to read (ADR-1694).
-        if (encryptionOptions.Recipients.Count > JoseSerializerOptions.MaxRecipients)
+        if (encryptionParameters.Recipients.Count > JoseSerializerOptions.MaxRecipients)
             throw new JoseException(
                 "The JWE would carry more recipients than the configured maximum."
             );
@@ -91,22 +96,22 @@ partial class JoseSerializer
         // RFC 7516 §4.1.3: 'zip' names the compression the payload carries and may occur only in the protected header,
         // so the serializer writes it from CompressionAlgorithm alone and refuses a caller's 'zip' before anything is
         // encrypted. See ADR-1688 decision 2.
-        ThrowIfCallerNamesZip(encryptionOptions);
+        ThrowIfCallerNamesZip(encryptionParameters);
 
-        switch (encryptionOptions.Format)
+        switch (encryptionParameters.Format)
         {
             case JoseSerializationFormat.Compact:
-                EncodeCompactJwe(tokenWriter, payload, encryptionOptions);
+                EncodeCompactJwe(tokenWriter, payload, encryptionParameters);
                 break;
 
             case JoseSerializationFormat.Flattened:
             case JoseSerializationFormat.General:
-                EncodeJsonJwe(tokenWriter, payload, encryptionOptions);
+                EncodeJsonJwe(tokenWriter, payload, encryptionParameters);
                 break;
 
             default:
                 throw new JoseException(
-                    $"The '{encryptionOptions.Format}' serialization format is not supported for JWE tokens."
+                    $"The '{encryptionParameters.Format}' serialization format is not supported for JWE tokens."
                 );
         }
     }
@@ -114,16 +119,16 @@ partial class JoseSerializer
     /// <summary>
     /// Refuses a JWE whose protected header, shared unprotected header or a recipient's header, as the caller gives
     /// them, names <c>zip</c>, which the serializer writes from
-    /// <see cref="JoseEncryptionOptions.CompressionAlgorithm"/> alone.
+    /// <see cref="JoseEncryptionParameters.CompressionAlgorithm"/> alone.
     /// </summary>
-    /// <param name="encryptionOptions">The options of the JWE to encode.</param>
+    /// <param name="encryptionParameters">The parameters of the JWE to encode.</param>
     /// <exception cref="JoseException">A header the caller gives names <c>zip</c>.</exception>
-    private static void ThrowIfCallerNamesZip(JoseEncryptionOptions encryptionOptions)
+    private static void ThrowIfCallerNamesZip(JoseEncryptionParameters encryptionParameters)
     {
         var namesZip =
-            NamesZip(encryptionOptions.ProtectedHeaders)
-            || NamesZip(encryptionOptions.SharedUnprotectedHeaders);
-        foreach (var recipient in encryptionOptions.Recipients)
+            NamesZip(encryptionParameters.ProtectedHeaders)
+            || NamesZip(encryptionParameters.SharedUnprotectedHeaders);
+        foreach (var recipient in encryptionParameters.Recipients)
             namesZip |= NamesZip(recipient.Headers);
 
         if (namesZip)
@@ -155,34 +160,34 @@ partial class JoseSerializer
     private void EncodeCompactJwe(
         IBufferWriter<char> tokenWriter,
         ReadOnlySpan<byte> payload,
-        JoseEncryptionOptions encryptionOptions
+        JoseEncryptionParameters encryptionParameters
     )
     {
-        if (encryptionOptions.Recipients.Count != 1)
+        if (encryptionParameters.Recipients.Count != 1)
             throw new JoseException(
                 "The compact JWE serialization requires exactly one recipient."
             );
 
-        if (encryptionOptions.SharedUnprotectedHeaders is not null)
+        if (encryptionParameters.SharedUnprotectedHeaders is not null)
             throw new JoseException(
                 "The compact JWE serialization cannot carry a shared unprotected header."
             );
 
-        if (encryptionOptions.AdditionalAuthenticatedData is not null)
+        if (encryptionParameters.AdditionalAuthenticatedData is not null)
             throw new JoseException(
                 "The compact JWE serialization cannot carry additional authenticated data (AAD)."
             );
 
-        var recipient = GetFirst(encryptionOptions.Recipients);
+        var recipient = GetFirst(encryptionParameters.Recipients);
         var (secretKey, keyManagementAlgorithm) = recipient.KeyManagementCredentials;
-        var authenticatedEncryptionAlgorithm = encryptionOptions.EncryptionAlgorithm;
-        var compressionAlgorithm = encryptionOptions.CompressionAlgorithm;
+        var authenticatedEncryptionAlgorithm = encryptionParameters.EncryptionAlgorithm;
+        var compressionAlgorithm = encryptionParameters.CompressionAlgorithm;
 
         // the compact serialization has only one header, so the shared protected header and the single
         // recipient's key-management header are folded together
-        var header = BuildJweProtectedHeader(encryptionOptions);
+        var header = BuildJweProtectedHeader(encryptionParameters);
         MergeHeaders(header, recipient.Headers);
-        header[JoseClaimNames.Header.Alg] = keyManagementAlgorithm.Code;
+        header[JoseClaimNames.Header.Alg] = keyManagementAlgorithm.Name;
 
         var keyId = secretKey.KeyId;
         if (!string.IsNullOrEmpty(keyId) && recipient.AddKeyIdHeader)
@@ -250,18 +255,18 @@ partial class JoseSerializer
     }
 
     private static Dictionary<string, object> BuildJweProtectedHeader(
-        JoseEncryptionOptions encryptionOptions
+        JoseEncryptionParameters encryptionParameters
     )
     {
-        var protectedHeaders = encryptionOptions.ProtectedHeaders;
+        var protectedHeaders = encryptionParameters.ProtectedHeaders;
         var header =
             protectedHeaders != null
                 ? new Dictionary<string, object>(protectedHeaders)
                 : new Dictionary<string, object>();
 
-        header[JoseClaimNames.Header.Enc] = encryptionOptions.EncryptionAlgorithm.Code;
+        header[JoseClaimNames.Header.Enc] = encryptionParameters.EncryptionAlgorithm.Name;
 
-        var tokenType = encryptionOptions.TokenType;
+        var tokenType = encryptionParameters.TokenType;
         if (!string.IsNullOrEmpty(tokenType))
             header[JoseClaimNames.Header.Typ] = tokenType;
 
@@ -281,24 +286,24 @@ partial class JoseSerializer
     }
 
     private async ValueTask DecryptJweAsync(
-        CompactJwt compactJwt,
+        CompactJoseToken compactToken,
         SecretKey secretKey,
         IBufferWriter<byte> payloadBytes,
         CancellationToken cancellationToken
     )
     {
-        Debug.Assert(compactJwt.ProtectionType == JoseProtectionTypes.Jwe);
+        Debug.Assert(compactToken.ProtectionType == JoseProtectionTypes.Jwe);
 
-        var segments = compactJwt.Segments;
+        var segments = compactToken.Segments;
         if (segments.Count != JweSegmentCount)
             throw new InvalidOperationException("Malformed JWE token.");
 
-        var header = compactJwt.Header;
+        var header = compactToken.Header;
 
         if (
             !header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Alg,
-                out var keyManagementAlgorithmCode
+                out var keyManagementAlgorithmName
             )
         )
             throw new JoseException("The JWE header is missing the 'alg' field.");
@@ -306,7 +311,7 @@ partial class JoseSerializer
         if (
             !header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Enc,
-                out var authenticatedEncryptionAlgorithmCode
+                out var authenticatedEncryptionAlgorithmName
             )
         )
             throw new JoseException("The JWE header is missing the 'enc' field.");
@@ -342,9 +347,9 @@ partial class JoseSerializer
             out var authenticationTagBytes
         );
 
-        var keyManagementAlgorithm = GetKeyManagementAlgorithm(keyManagementAlgorithmCode);
+        var keyManagementAlgorithm = GetKeyManagementAlgorithm(keyManagementAlgorithmName);
         var authenticatedEncryptionAlgorithm = GetAuthenticatedEncryptionAlgorithm(
-            authenticatedEncryptionAlgorithmCode
+            authenticatedEncryptionAlgorithmName
         );
 
         var cekSizeBytes = authenticatedEncryptionAlgorithm.ContentKeySizeBytes;
@@ -449,11 +454,11 @@ partial class JoseSerializer
         if (
             header.TryGetPropertyValue<string>(
                 JoseClaimNames.Header.Zip,
-                out var compressionAlgorithmCode
+                out var compressionAlgorithmName
             )
         )
         {
-            var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmCode);
+            var compressionAlgorithm = GetCompressionAlgorithm(compressionAlgorithmName);
             DecompressPlainText(compressionAlgorithm, plainTextBytes, payloadBytes);
         }
         else

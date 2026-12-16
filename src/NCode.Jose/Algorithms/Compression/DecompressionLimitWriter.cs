@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Algorithms.Compression;
 

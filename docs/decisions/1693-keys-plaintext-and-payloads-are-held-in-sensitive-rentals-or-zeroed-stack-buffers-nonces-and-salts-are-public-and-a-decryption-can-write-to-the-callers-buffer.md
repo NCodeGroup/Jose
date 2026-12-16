@@ -101,7 +101,7 @@ plaintext to a buffer the caller owns.**
 ## References
 
 - `src/NCode.Jose/Encoders/CommonJoseEncoder.cs`, `src/NCode.Jose/JoseSerializer.Jws.Encode.cs`,
-  `src/NCode.Jose/JoseSerializer.Jws.Verify.cs`, `src/NCode.Jwt/Encoding/DefaultJwtEncoder.cs`,
+  `src/NCode.Jose/JoseSerializer.Jws.Verify.cs`, `src/NCode.Jwt/Issuance/DefaultJwtIssuer.cs`,
   `src/NCode.Jose.EdDsa/KeyTypes/OkpKeyEncoder.cs`, `src/NCode.Cose/DefaultCoseSerializer.Encrypt.cs`
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
   — binary data uses BufferFactory rentals with explicit sensitivity

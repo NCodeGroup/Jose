@@ -40,31 +40,36 @@ public static class AlgorithmCollectionExtensions
     extension(IAlgorithmCollection collection)
     {
         /// <summary>
-        /// Gets the registered signature or key-management algorithm with the specified code, the algorithms a key is
+        /// Gets the registered signature or key-management algorithm with the specified name, the algorithms a key is
         /// declared for, together with the use it implies: <c>sig</c> for a signature algorithm and <c>enc</c> for a
         /// key-management algorithm.
         /// </summary>
-        /// <param name="code">The algorithm's code.</param>
+        /// <param name="algorithmName">The algorithm's name.</param>
         /// <param name="algorithm">When this method returns <c>true</c>, the algorithm.</param>
         /// <param name="impliedUse">When this method returns <c>true</c>, the use the algorithm implies.</param>
-        /// <returns><c>true</c> when a signature or key-management algorithm is registered with the code; otherwise,
+        /// <returns><c>true</c> when a signature or key-management algorithm is registered with the name; otherwise,
         /// <c>false</c>.</returns>
         public bool TryGetKeyedAlgorithm(
-            string code,
+            string algorithmName,
             [NotNullWhen(true)] out KeyedAlgorithm? algorithm,
             [NotNullWhen(true)] out string? impliedUse
         )
         {
             ArgumentNullException.ThrowIfNull(collection);
 
-            if (collection.TryGetSignatureAlgorithm(code, out var signatureAlgorithm))
+            if (collection.TryGetSignatureAlgorithm(algorithmName, out var signatureAlgorithm))
             {
                 algorithm = signatureAlgorithm;
                 impliedUse = SecretKeyUses.Signature;
                 return true;
             }
 
-            if (collection.TryGetKeyManagementAlgorithm(code, out var keyManagementAlgorithm))
+            if (
+                collection.TryGetKeyManagementAlgorithm(
+                    algorithmName,
+                    out var keyManagementAlgorithm
+                )
+            )
             {
                 algorithm = keyManagementAlgorithm;
                 impliedUse = SecretKeyUses.Encryption;
@@ -77,26 +82,26 @@ public static class AlgorithmCollectionExtensions
         }
 
         /// <summary>
-        /// Gets the registered signature algorithm with the specified code when every key type it accepts is
+        /// Gets the registered signature algorithm with the specified name when every key type it accepts is
         /// asymmetric, as an algorithm that proves possession of a key, such as a DPoP proof's, must be: never a MAC,
         /// whose key the verifier holds too.
         /// </summary>
-        /// <param name="code">The algorithm's code.</param>
+        /// <param name="algorithmName">The algorithm's name.</param>
         /// <param name="algorithm">When this method returns <c>true</c>, the algorithm.</param>
         /// <returns><c>true</c> when a signature algorithm that accepts only asymmetric keys is registered with the
-        /// code; otherwise, <c>false</c>.</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="code"/> is <see langword="null"/>, or the
+        /// name; otherwise, <c>false</c>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="algorithmName"/> is <see langword="null"/>, or the
         /// <see cref="IAlgorithmCollection"/> is <see langword="null"/>.</exception>
         public bool TryGetAsymmetricSignatureAlgorithm(
-            string code,
+            string algorithmName,
             [NotNullWhen(true)] out SignatureAlgorithm? algorithm
         )
         {
             ArgumentNullException.ThrowIfNull(collection);
-            ArgumentNullException.ThrowIfNull(code);
+            ArgumentNullException.ThrowIfNull(algorithmName);
 
             if (
-                collection.TryGetSignatureAlgorithm(code, out var signatureAlgorithm)
+                collection.TryGetSignatureAlgorithm(algorithmName, out var signatureAlgorithm)
                 && signatureAlgorithm.AcceptsOnly<AsymmetricSecretKey>()
             )
             {

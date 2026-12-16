@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Algorithms.KeyManagement;
@@ -22,17 +21,17 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// </summary>
     public static DirectKeyManagementAlgorithm Singleton { get; } = new();
 
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 8, maxSize: int.MaxValue, skipSize: 8)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
     [new(typeof(SymmetricSecretKey), StaticKeyBitSizes)];
 
-    private static IEnumerable<KeySizes> StaticCekByteSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticCekByteSizes { get; } =
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <inheritdoc />
-    public override string Code => AlgorithmCodes.KeyManagement.Direct;
+    public override string Name => AlgorithmNames.KeyManagement.Direct;
 
     /// <inheritdoc />
     public override bool SupportsKeyWrapping => false;
@@ -49,7 +48,7 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     }
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         StaticCekByteSizes;
 
     /// <inheritdoc />

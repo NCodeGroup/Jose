@@ -5,7 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -48,7 +48,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     /// <summary>
     /// Encodes and signs a token with <c>HS256</c> that carries exactly the given claims.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="key">The key to sign with.</param>
     /// <param name="tokenType">The <c>typ</c> header to write, or empty to write none.</param>
     /// <param name="claims">The payload claims.</param>
@@ -63,7 +63,7 @@ public sealed class LogoutTokenProfileExtensionsTests
     )
     {
         var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
-        var encodingParameters = new JwtEncodingParameters
+        var encodingParameters = new JwtIssuanceParameters
         {
             TokenType = tokenType,
             EnsureTokenLifetime = false,
@@ -72,8 +72,8 @@ public sealed class LogoutTokenProfileExtensionsTests
         };
 
         return await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(encodingParameters, cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(encodingParameters, cancellationToken);
     }
 
     /// <summary>
@@ -109,7 +109,7 @@ public sealed class LogoutTokenProfileExtensionsTests
         var token = await IssueAsync(provider, key, tokenType, claims, cancellationToken);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateLogoutToken(Issuer, ClientId, configureOptions);
@@ -556,7 +556,7 @@ public sealed class LogoutTokenProfileExtensionsTests
         );
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateLogoutToken(Issuer, ClientId)

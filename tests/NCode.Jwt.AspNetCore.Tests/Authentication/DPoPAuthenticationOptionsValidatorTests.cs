@@ -19,7 +19,7 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         options.ValidationParameters.ValidSignatureAlgorithms = ["HS256"];
         options.ValidationParameters.ValidateIssuer("https://issuer.example");
         options.ValidationParameters.ValidateAudience("https://api.example");
-        options.ValidationParameters.ValidateTokenLifeTime();
+        options.ValidationParameters.ValidateTokenLifetime();
         options.ProofAlgorithms = ["ES256", "PS256"];
         return options;
     }
@@ -193,16 +193,16 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(AlgorithmCodes.DigitalSignature.HmacSha256)]
-    [InlineData(AlgorithmCodes.DigitalSignature.None)]
-    [InlineData(AlgorithmCodes.DigitalSignature.EcdsaSecp256k1Sha256)]
-    [InlineData(AlgorithmCodes.KeyManagement.RsaOaep)]
+    [InlineData(AlgorithmNames.DigitalSignature.HmacSha256)]
+    [InlineData(AlgorithmNames.DigitalSignature.None)]
+    [InlineData(AlgorithmNames.DigitalSignature.EcdsaSecp256k1Sha256)]
+    [InlineData(AlgorithmNames.KeyManagement.RsaOaep)]
     public void Validate_WhenAProofAlgorithmIsNotARegisteredAsymmetricSignatureAlgorithm_FailsNamingIt(
         string algorithm
     )
     {
         var options = CreateStatedOptions();
-        options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.EcdsaSha256, algorithm];
+        options.ProofAlgorithms = [AlgorithmNames.DigitalSignature.EcdsaSha256, algorithm];
         var accepted = MLDsa.IsSupported
             ? "[ES256, ES384, ES512, ML-DSA-44, ML-DSA-65, ML-DSA-87, PS256, PS384, PS512, RS256, RS384, RS512]"
             : "[ES256, ES384, ES512, PS256, PS384, PS512, RS256, RS384, RS512]";
@@ -222,9 +222,9 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         var options = CreateStatedOptions();
         options.ProofAlgorithms =
         [
-            AlgorithmCodes.DigitalSignature.HmacSha256,
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
-            AlgorithmCodes.DigitalSignature.HmacSha512,
+            AlgorithmNames.DigitalSignature.HmacSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.HmacSha512,
         ];
 
         var result = CreateValidator().Validate("DPoP", options);
@@ -241,7 +241,7 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
     public void Validate_WhenAProofAlgorithmIsNotRegistered_ListsOnlyTheAlgorithmsAProofCanBeSignedWith()
     {
         var options = CreateStatedOptions();
-        options.ProofAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256];
+        options.ProofAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256];
 
         var result = CreateValidator().Validate("DPoP", options);
 
@@ -251,10 +251,10 @@ public class DPoPAuthenticationOptionsValidatorTests : IAsyncLifetime
         var start = failure.IndexOf(listStart, StringComparison.Ordinal) + listStart.Length;
         var end = failure.LastIndexOf(']');
         var listed = failure[start..end].Split(", ");
-        Assert.Contains(AlgorithmCodes.DigitalSignature.EcdsaSha256, listed);
-        Assert.Contains(AlgorithmCodes.DigitalSignature.RsaSsaPssSha256, listed);
-        Assert.DoesNotContain(AlgorithmCodes.DigitalSignature.HmacSha256, listed);
-        Assert.DoesNotContain(AlgorithmCodes.DigitalSignature.None, listed);
+        Assert.Contains(AlgorithmNames.DigitalSignature.EcdsaSha256, listed);
+        Assert.Contains(AlgorithmNames.DigitalSignature.RsaSsaPssSha256, listed);
+        Assert.DoesNotContain(AlgorithmNames.DigitalSignature.HmacSha256, listed);
+        Assert.DoesNotContain(AlgorithmNames.DigitalSignature.None, listed);
         Assert.Equal(listed.Order(StringComparer.Ordinal), listed);
     }
 

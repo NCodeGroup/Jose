@@ -30,7 +30,7 @@ public class CoseMac0Tests
         var encoded = host.Serializer.EncodeMac0(
             Content,
             new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -56,7 +56,7 @@ public class CoseMac0Tests
         var encoded = host.Serializer.EncodeMac0(
             Hex(CoseVectors.ClaimsA1),
             new CoseCredentials(key, CoseAlgorithms.HmacSha256Truncated64),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -80,7 +80,7 @@ public class CoseMac0Tests
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -97,7 +97,7 @@ public class CoseMac0Tests
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -119,7 +119,7 @@ public class CoseMac0Tests
             host.Serializer.EncodeMac0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.HmacSha256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -127,11 +127,11 @@ public class CoseMac0Tests
     }
 
     [Fact]
-    public async Task EncodeMac0_CallerAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeMac0_CallerAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey);
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -147,7 +147,7 @@ public class CoseMac0Tests
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion

@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Secrets.Keys;
 
@@ -17,7 +16,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 /// cryptographic algorithm for key management.
 /// </summary>
 /// <param name="aesKeyWrap">Provides the AES key wrap functionality.</param>
-/// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+/// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
 /// algorithm.</param>
 /// <param name="hashAlgorithmName">Contains a <see cref="HashAlgorithmName"/> value that specifies the type of hash
 /// function to use.</param>
@@ -27,7 +26,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 // See ADR-1692.
 internal class Pbes2KeyManagementAlgorithm(
     IAesKeyWrap aesKeyWrap,
-    string code,
+    string name,
     HashAlgorithmName hashAlgorithmName,
     int keySizeBits,
     int defaultIterationCount
@@ -53,7 +52,7 @@ internal class Pbes2KeyManagementAlgorithm(
     // RFC 7518 §4.8.1.2 recommends at least 1000 iterations.
     internal const int MinIterationCount = 1000;
 
-    private static IEnumerable<KeySizes> StaticKeyBitSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticKeyBitSizes { get; } =
     [new(minSize: 8, maxSize: int.MaxValue, skipSize: 8)];
 
     private static IReadOnlyList<AlgorithmKeyType> StaticKeyTypes { get; } =
@@ -62,7 +61,7 @@ internal class Pbes2KeyManagementAlgorithm(
     private IAesKeyWrap AesKeyWrap { get; } = aesKeyWrap;
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes => StaticKeyTypes;
@@ -84,7 +83,7 @@ internal class Pbes2KeyManagementAlgorithm(
     internal int MaxIterationCount => DefaultIterationCount * 2;
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
 
     /// <inheritdoc />

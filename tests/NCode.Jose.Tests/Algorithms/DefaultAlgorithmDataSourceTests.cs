@@ -14,7 +14,7 @@ namespace NCode.Jose.Tests.Algorithms;
 
 public class DefaultAlgorithmDataSourceTests : BaseTests
 {
-    private const string BrainpoolCode = "X-ES256-BP";
+    private const string BrainpoolName = "X-ES256-BP";
 
     #region Helpers
 
@@ -27,10 +27,10 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
             Domain = EccCurveDomain.FromCurve(ECCurve.NamedCurves.brainpoolP256r1),
         };
 
-    private static EccSignatureAlgorithmSpecification CreateSpecification(string code) =>
+    private static EccSignatureAlgorithmSpecification CreateSpecification(string algorithmName) =>
         new()
         {
-            Code = code,
+            Name = algorithmName,
             Curve = Brainpool256,
             HashAlgorithmName = HashAlgorithmName.SHA256,
         };
@@ -71,7 +71,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     [InlineData("ES384", "P-384", 384)]
     [InlineData("ES512", "P-521", 521)]
     public async Task Collection_BuiltInEcdsaAlgorithms_NameTheirCurve(
-        string code,
+        string algorithmName,
         string curve,
         int keySizeBits
     )
@@ -79,7 +79,8 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         await using var serviceProvider = BuildServiceProvider();
 
         Assert.True(
-            GetCollection(serviceProvider).TryGetSignatureAlgorithm(code, out var algorithm)
+            GetCollection(serviceProvider)
+                .TryGetSignatureAlgorithm(algorithmName, out var algorithm)
         );
         var keyType = Assert.Single(algorithm.KeyTypes);
         var named = Assert.Single(keyType.Curves);
@@ -94,7 +95,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     [InlineData("PBES2-HS384+A192KW", 220_000, 440_000)]
     [InlineData("PBES2-HS512+A256KW", 220_000, 440_000)]
     public async Task Collection_BuiltInPbes2Algorithms_TakeTheirIterationCounts(
-        string code,
+        string algorithmName,
         int defaultIterationCount,
         int maximumIterationCount
     )
@@ -102,7 +103,8 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         await using var serviceProvider = BuildServiceProvider();
 
         Assert.True(
-            GetCollection(serviceProvider).TryGetKeyManagementAlgorithm(code, out var algorithm)
+            GetCollection(serviceProvider)
+                .TryGetKeyManagementAlgorithm(algorithmName, out var algorithm)
         );
         var pbes2 = Assert.IsType<Pbes2KeyManagementAlgorithm>(algorithm);
         Assert.Equal(defaultIterationCount, pbes2.DefaultIterationCount);
@@ -112,11 +114,11 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     [Fact]
     public async Task Collection_WhenEcdsaAlgorithmIsRegistered_ServesItBoundToItsCurve()
     {
-        await using var serviceProvider = BuildServiceProvider(CreateSpecification(BrainpoolCode));
+        await using var serviceProvider = BuildServiceProvider(CreateSpecification(BrainpoolName));
 
         Assert.True(
             GetCollection(serviceProvider)
-                .TryGetSignatureAlgorithm(BrainpoolCode, out var algorithm)
+                .TryGetSignatureAlgorithm(BrainpoolName, out var algorithm)
         );
         Assert.Equal(
             "brainpoolP256r1",
@@ -135,7 +137,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     [Fact]
     public async Task Collection_WhenEcdsaAlgorithmIsRegistered_KeepsEs256BoundToP256()
     {
-        await using var serviceProvider = BuildServiceProvider(CreateSpecification(BrainpoolCode));
+        await using var serviceProvider = BuildServiceProvider(CreateSpecification(BrainpoolName));
 
         Assert.True(
             GetCollection(serviceProvider).TryGetSignatureAlgorithm("ES256", out var es256)
@@ -151,7 +153,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSecretsLibrary().AddJoseLibrary();
-        serviceCollection.AddSingleton(CreateSpecification(BrainpoolCode));
+        serviceCollection.AddSingleton(CreateSpecification(BrainpoolName));
         await using var serviceProvider = serviceCollection.BuildServiceProvider();
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
@@ -168,7 +170,7 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         await using var serviceProvider = BuildServiceProvider(
             new EccSignatureAlgorithmSpecification
             {
-                Code = BrainpoolCode,
+                Name = BrainpoolName,
                 Curve = new EccCurveSpecification
                 {
                     CurveName = "P-256",
@@ -183,11 +185,11 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
         var exception = Assert.Throws<InvalidOperationException>(() =>
             GetCollection(serviceProvider)
         );
-        Assert.Contains($"'{BrainpoolCode}'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"'{BrainpoolName}'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Collection_WhenRegisteredCodeIsABuiltInOne_Throws()
+    public async Task Collection_WhenRegisteredNameIsABuiltInOne_Throws()
     {
         await using var serviceProvider = BuildServiceProvider(CreateSpecification("ES256"));
 
@@ -198,31 +200,31 @@ public class DefaultAlgorithmDataSourceTests : BaseTests
     }
 
     [Fact]
-    public async Task Collection_WhenTwoRegisteredAlgorithmsShareACode_Throws()
+    public async Task Collection_WhenTwoRegisteredAlgorithmsShareAName_Throws()
     {
         await using var serviceProvider = BuildServiceProvider(
-            CreateSpecification(BrainpoolCode),
-            CreateSpecification(BrainpoolCode)
+            CreateSpecification(BrainpoolName),
+            CreateSpecification(BrainpoolName)
         );
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
             GetCollection(serviceProvider)
         );
-        Assert.Contains($"'{BrainpoolCode}'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"'{BrainpoolName}'", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("\t")]
-    public async Task Collection_WhenRegisteredCodeIsEmptyOrWhitespace_Throws(string code)
+    public async Task Collection_WhenRegisteredNameIsEmptyOrWhitespace_Throws(string algorithmName)
     {
-        await using var serviceProvider = BuildServiceProvider(CreateSpecification(code));
+        await using var serviceProvider = BuildServiceProvider(CreateSpecification(algorithmName));
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
             GetCollection(serviceProvider)
         );
-        Assert.Contains("empty or whitespace code", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("empty or whitespace name", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

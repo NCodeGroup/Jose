@@ -4,7 +4,7 @@
 [![CI](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/Jose/actions/workflows/ci.yml?query=branch%3Amain) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FJose%2Fmain%2Fsrc%2FNCode.Jwt%2FNCode.Jwt.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.Jwt#supportedframeworks-body-tab) [![Documentation](https://img.shields.io/badge/docs-jose.ncode.io-512BD4)](https://jose.ncode.io/) [![License](https://img.shields.io/github/license/NCodeGroup/Jose)](https://github.com/NCodeGroup/Jose/blob/main/LICENSE.txt)
 <!-- /template:package-header -->
 
-JSON Web Tokens (RFC 7519) for NCode.Jose: the JWT encoder and validator over the family's JOSE library, with built-in
+JSON Web Tokens (RFC 7519) for NCode.Jose: the JWT issuer and validator over the family's JOSE library, with built-in
 validation handlers for the token's lifetime, its type and its replay, claim values such as the issuer and audience,
 assertions and certificate lifetimes. A token is accepted only as a signed token under the caller's stated algorithm,
 key, type and lifetime policy. A token signs and verifies with post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and
@@ -20,7 +20,7 @@ list token, both registered by `AddJwtLibrary()`.
 ## Registration
 
 `builder.AddJwtLibrary()` extends the `IServiceBuilder<JoseLibrary>` that `AddJoseLibrary()` returns, registers
-`IJwtEncoder`, `IJwtValidator`, the built-in validation handlers and `IX509ChainKeyResolver`, which takes a token's
+`IJwtIssuer`, `IJwtValidator`, the built-in validation handlers and `IX509ChainKeyResolver`, which takes a token's
 key from its `x5c` certificate chain once the chain builds to the trust anchors `UseX509CertificateChain` names, and
 returns `IServiceBuilder<JwtLibrary>`. `AddJwtValidationHandler<THandler>()` on that builder adds a handler of a
 requirement of your own.

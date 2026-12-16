@@ -1,14 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NCode.Jose;
 using NCode.Jwt.Claims;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Telemetry;
 using NCode.Jwt.Validation;
@@ -17,7 +16,7 @@ using NCode.Registration;
 namespace NCode.Jwt;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register the services needed for encoding and
+/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register the services needed for issuing and
 /// validating JSON Web Tokens (JWT).
 /// </summary>
 [PublicAPI]
@@ -28,16 +27,34 @@ public static class DefaultRegistration
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
-        /// Registers the JSON Web Token (JWT) encoder, validator, built-in validation handlers and
-        /// <see cref="IX509ChainKeyResolver"/>, which takes a token's key from its <c>x5c</c> certificate chain, layered
-        /// on the <see cref="JoseLibrary"/>.
+        /// Registers the JSON Web Token (JWT) services with the default <see cref="JwtIssuerOptions"/>.
         /// </summary>
         /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
-        public IServiceBuilder<JwtLibrary> AddJwtLibrary()
+        public IServiceBuilder<JwtLibrary> AddJwtLibrary() =>
+            builder.AddJwtLibrary(static _ => { });
+
+        /// <summary>
+        /// Registers the JSON Web Token (JWT) issuer, validator, built-in validation handlers and
+        /// <see cref="IX509ChainKeyResolver"/>, which takes a token's key from its <c>x5c</c> certificate chain, layered
+        /// on the <see cref="JoseLibrary"/>, with the <see cref="JwtIssuerOptions"/> the callback configures, validated
+        /// when the host starts.
+        /// </summary>
+        /// <param name="configureOptions">The callback that configures the <see cref="JwtIssuerOptions"/>.</param>
+        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        public IServiceBuilder<JwtLibrary> AddJwtLibrary(Action<JwtIssuerOptions> configureOptions)
         {
+            ArgumentNullException.ThrowIfNull(configureOptions);
+
             var serviceCollection = builder.ServiceCollection;
 
             var newBuilder = builder.NewBuilder<JwtLibrary>();
+
+            // The default token lifetime is checked when the host starts (ADR-1690 decision 6).
+            serviceCollection
+                .AddOptions<JwtIssuerOptions>()
+                .Configure(configureOptions)
+                .ValidateOnStart();
+            serviceCollection.AddOptionsValidator<JwtIssuerOptions, JwtIssuerOptionsValidator>();
 
             // Each operation's duration and span, through the host's meter factory when it registers one (ADR-1635).
             serviceCollection.TryAddSingleton(static serviceProvider =>
@@ -46,7 +63,7 @@ public static class DefaultRegistration
                 return new JwtMetrics(meterFactory);
             });
 
-            serviceCollection.TryAddSingleton<IJwtEncoder, DefaultJwtEncoder>();
+            serviceCollection.TryAddSingleton<IJwtIssuer, DefaultJwtIssuer>();
             serviceCollection.TryAddSingleton<
                 IClaimsIdentityFactory,
                 DefaultClaimsIdentityFactory
@@ -129,34 +146,6 @@ public static class DefaultRegistration
             >();
 
             return newBuilder;
-        }
-    }
-}
-
-/// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register custom JSON Web Token (JWT) validation
-/// handlers.
-/// </summary>
-[PublicAPI]
-public static class JwtValidationHandlerRegistration
-{
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> to configure services for
-    /// <see cref="JwtLibrary"/>.</param>
-    extension(IServiceBuilder<JwtLibrary> builder)
-    {
-        /// <summary>
-        /// Registers a custom <see cref="IJwtValidationHandler"/> so external code can contribute its own JSON Web
-        /// Token (JWT) validation requirements.
-        /// </summary>
-        /// <typeparam name="THandler">The <see cref="IJwtValidationHandler"/> implementation to register.</typeparam>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
-        public IServiceBuilder<JwtLibrary> AddJwtValidationHandler<
-            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler
-        >()
-            where THandler : class, IJwtValidationHandler
-        {
-            builder.ServiceCollection.TryAddEnumerableSingleton<IJwtValidationHandler, THandler>();
-            return builder;
         }
     }
 }

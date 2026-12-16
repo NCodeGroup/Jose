@@ -207,71 +207,6 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-algorithms-algorithmcodes",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class AlgorithmCodes"
-      ],
-      "summary": "Contains constants for the possible value of various cryptographic algorithms.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-authenticatedencryption",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.AuthenticatedEncryption",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class AuthenticatedEncryption"
-      ],
-      "summary": "Contains constants of various supported cryptographic algorithms used for authenticated encryption.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-compression",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.Compression",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class Compression"
-      ],
-      "summary": "Contains constants of various supported algorithms used for compression.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-digitalsignature",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.DigitalSignature",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class DigitalSignature"
-      ],
-      "summary": "Contains constants of various supported cryptographic algorithms used for digital signatures.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-algorithmcodes-keymanagement",
-      "group": "ncode-jose-abstractions",
-      "type": "AlgorithmCodes.KeyManagement",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public static class KeyManagement"
-      ],
-      "summary": "Contains the names (`alg` values) of the cryptographic algorithms used for key management.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
       "id": "ncode-jose-algorithms-algorithmcollectionextensions",
       "group": "ncode-jose-abstractions",
       "type": "AlgorithmCollectionExtensions",
@@ -307,6 +242,71 @@
         "public sealed class AlgorithmKeyType"
       ],
       "summary": "Describes one type of key that a `KeyedAlgorithm` accepts, together with the sizes, and for a type with curves the curves, it accepts keys of that type on. An algorithm whose name serves several key types, such as `ECDH-ES` over `EC` and `OKP` keys (RFC 8037 §3.2), lists one `AlgorithmKeyType` per key type. A key type without curves, such as `RSA`, `oct` or `AKP`, is built with the constructor; a key type whose keys are on curves is built with `OnCurves`, which takes the sizes from the curves.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class AlgorithmNames"
+      ],
+      "summary": "Contains the names of the `JOSE` algorithms, the Algorithm Name of RFC 7518 §7.1.1.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-authenticatedencryption",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.AuthenticatedEncryption",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class AuthenticatedEncryption"
+      ],
+      "summary": "Contains constants of various supported cryptographic algorithms used for authenticated encryption.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-compression",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.Compression",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class Compression"
+      ],
+      "summary": "Contains constants of various supported algorithms used for compression.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-digitalsignature",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.DigitalSignature",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class DigitalSignature"
+      ],
+      "summary": "Contains constants of various supported cryptographic algorithms used for digital signatures.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-algorithms-algorithmnames-keymanagement",
+      "group": "ncode-jose-abstractions",
+      "type": "AlgorithmNames.KeyManagement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Algorithms;",
+        "public static class KeyManagement"
+      ],
+      "summary": "Contains the names (`alg` values) of the cryptographic algorithms used for key management.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -358,7 +358,7 @@
         "namespace NCode.Jose.Algorithms;",
         "public sealed class EccSignatureAlgorithmSpecification"
       ],
-      "summary": "Describes an `ECDSA` `JWS` signature algorithm (RFC 7518 §3.4): its `alg` code, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not.",
+      "summary": "Describes an `ECDSA` `JWS` signature algorithm (RFC 7518 §3.4): its `alg` name, the one elliptic curve its keys must be on, and its hash function. The `JOSE` library adds a signature algorithm for each registered `EccSignatureAlgorithmSpecification` service and registers `Es256`, `Es384` and `Es512` itself, so a package contributes an `ECDSA` algorithm, such as `ES256K` over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an `EccCurveSpecification` too, so that keys on it can be generated, imported and published as `JWK`s; the library refuses to compose an algorithm whose curve is not.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -376,28 +376,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-algorithms-hashfunctiondelegate",
+      "id": "ncode-jose-algorithms-hashfunction",
       "group": "ncode-jose-abstractions",
-      "type": "HashFunctionDelegate",
+      "type": "HashFunction",
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Algorithms;",
-        "public delegate bool HashFunctionDelegate(ReadOnlySpan<byte> source, Span<byte> destination, out int bytesWritten)"
+        "public delegate bool HashFunction(ReadOnlySpan<byte> source, Span<byte> destination, out int bytesWritten)"
       ],
       "summary": "Provides a delegate to perform the calculation of a cryptographic hash function.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-algorithms-iaeskeywrap",
-      "group": "ncode-jose-abstractions",
-      "type": "IAesKeyWrap",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public interface IAesKeyWrap"
-      ],
-      "summary": "Defines cryptographic operations for the `AES` key wrap algorithm. https://datatracker.ietf.org/doc/html/rfc3394",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -506,19 +493,6 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-algorithms-keyedhashfunctiondelegate",
-      "group": "ncode-jose-abstractions",
-      "type": "KeyedHashFunctionDelegate",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Algorithms;",
-        "public delegate bool KeyedHashFunctionDelegate(ReadOnlySpan<byte> key, ReadOnlySpan<byte> source, Span<byte> destination, out int bytesWritten)"
-      ],
-      "summary": "Provides a delegate to perform the calculation of a `keyed hash (HMAC)` function.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
       "id": "ncode-jose-algorithms-resolvedkeygeneration",
       "group": "ncode-jose-abstractions",
       "type": "ResolvedKeyGeneration",
@@ -571,15 +545,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-compactjwt",
+      "id": "ncode-jose-compactjosetoken",
       "group": "ncode-jose-abstractions",
-      "type": "CompactJwt",
+      "type": "CompactJoseToken",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class CompactJwt"
+        "public sealed class CompactJoseToken"
       ],
-      "summary": "Represents a JSON Web Token (JWT) parsed from the compact serialization, with support for either JWS or JWE protection.",
+      "summary": "Represents a JOSE object, a JWS or a JWE, parsed from the compact serialization.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -616,7 +590,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Credentials;",
-        "public record JoseEncryptionCredentials"
+        "public sealed record JoseEncryptionCredentials"
       ],
       "summary": "Contains the set of cryptographic credentials that are used by `IJoseSerializer` when encrypting a JWE token.",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -629,7 +603,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Credentials;",
-        "public record JoseKeyManagementCredentials"
+        "public sealed record JoseKeyManagementCredentials"
       ],
       "summary": "Contains the per-recipient cryptographic credentials that are used by `IJoseSerializer` when encrypting a JWE token using the JSON serialization. The content-encryption (`enc`) and compression (`zip`) algorithms are shared across all recipients and are therefore specified separately.",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -642,7 +616,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Credentials;",
-        "public record JoseSigningCredentials"
+        "public sealed record JoseSigningCredentials"
       ],
       "summary": "Contains the set of cryptographic credentials that are used by `IJoseSerializer` when signing a JWS token.",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -688,13 +662,13 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-dpop-dpopproofcreationoptions",
+      "id": "ncode-jose-dpop-dpopproofcreationparameters",
       "group": "ncode-jose-abstractions",
-      "type": "DPoPProofCreationOptions",
+      "type": "DPoPProofCreationParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose.DPoP;",
-        "public sealed class DPoPProofCreationOptions"
+        "public sealed class DPoPProofCreationParameters"
       ],
       "summary": "Contains the inputs for creating a DPoP proof (RFC 9449 §4.2).",
       "page": "/guides/sign-and-verify-a-jws/",
@@ -710,6 +684,19 @@
         "public sealed class DPoPProofValidationParameters"
       ],
       "summary": "Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3).",
+      "page": "/guides/validate-dpop-proofs/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-dpop-dpopproofvalidationresult",
+      "group": "ncode-jose-abstractions",
+      "type": "DPoPProofValidationResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP;",
+        "public sealed class DPoPProofValidationResult"
+      ],
+      "summary": "Represents the outcome of validating one DPoP proof against the HTTP request it accompanies: the proof when every check passes, or the code and reason of the first check that failed.",
       "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -792,97 +779,6 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-exceptions-josecredentialsnotfoundexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseCredentialsNotFoundException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseCredentialsNotFoundException"
-      ],
-      "summary": "Represents errors that occur when the `Jose` implementation is unable to locate a signing or encryption credential.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-josedecompressionexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseDecompressionException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public sealed class JoseDecompressionException"
-      ],
-      "summary": "Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data for its compression algorithm, or it decompresses to more bytes than the configured limit allows.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseencryptionexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseEncryptionException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseEncryptionException"
-      ],
-      "summary": "Represents errors that occur during `Jose` encryption or decryption.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseException"
-      ],
-      "summary": "Represents errors that occur during `Jose` encoding or decoding.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseintegrityexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseIntegrityException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseIntegrityException"
-      ],
-      "summary": "Represents errors that occur during `Jose` signature validation.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseinvalidalgorithmexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseInvalidAlgorithmException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseInvalidAlgorithmException"
-      ],
-      "summary": "Represents errors that occur when the `Jose` implementation is unable to determine what algorithm to use.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
-      "id": "ncode-jose-exceptions-joseinvalidsignatureexception",
-      "group": "ncode-jose-abstractions",
-      "type": "JoseInvalidSignatureException",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose.Exceptions;",
-        "public class JoseInvalidSignatureException"
-      ],
-      "summary": "Represents errors that occur when the `Jose` implementation fails to validate a signature.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose.Abstractions"
-    },
-    {
       "id": "ncode-jose-ijoseserializer",
       "group": "ncode-jose-abstractions",
       "type": "IJoseSerializer",
@@ -961,6 +857,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-josecredentialsnotfoundexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseCredentialsNotFoundException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseCredentialsNotFoundException"
+      ],
+      "summary": "Represents errors that occur when the `Jose` implementation is unable to locate a signing or encryption credential.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-josedecompressionexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseDecompressionException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseDecompressionException"
+      ],
+      "summary": "Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data for its compression algorithm, or it decompresses to more bytes than the configured limit allows.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-joseencoder",
       "group": "ncode-jose-abstractions",
       "type": "JoseEncoder",
@@ -969,20 +891,85 @@
         "namespace NCode.Jose;",
         "public abstract class JoseEncoder"
       ],
-      "summary": "Provides an abstraction to encode a JOSE token. An instance is created from a set of options (via `CreateEncoder` or `CreateEncoder`) and carries all the credentials and options needed to encode, so the `EncodeAsync` methods only require the payload and an optional destination. Every encode is asynchronous because a signing key may be held by a remote key management service.",
+      "summary": "Provides an abstraction to encode a JOSE token. An instance is created from a set of parameters (via `CreateEncoder` or `CreateEncoder`) and carries all the credentials and parameters needed to encode, so the `EncodeAsync` methods only require the payload and an optional destination. Every encode is asynchronous because a signing key may be held by a remote key management service.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-joseencryptionoptions",
+      "id": "ncode-jose-joseencryptionexception",
       "group": "ncode-jose-abstractions",
-      "type": "JoseEncryptionOptions",
+      "type": "JoseEncryptionException",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseEncryptionOptions"
+        "public class JoseEncryptionException"
       ],
-      "summary": "Contains the options that are required when encoding a JWE token, for any serialization format. The content-encryption (`enc`) and compression (`zip`) algorithms are shared by all recipients and are specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm. The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and the general JSON serialization supports multiple recipients.",
+      "summary": "Represents errors that occur during `Jose` encryption or decryption.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseencryptionparameters",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseEncryptionParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseEncryptionParameters"
+      ],
+      "summary": "Contains the parameters that are required when encoding a JWE token, for any serialization format. The content-encryption (`enc`) and compression (`zip`) algorithms are shared by all recipients and are specified here; each recipient wraps the shared content-encryption key (CEK) with its own key-management algorithm. The compact serialization is the degenerate case of exactly one recipient with no shared unprotected header and no additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and the general JSON serialization supports multiple recipients.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public class JoseException"
+      ],
+      "summary": "Represents errors that occur during `Jose` encoding or decoding.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseintegrityexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseIntegrityException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseIntegrityException"
+      ],
+      "summary": "Represents errors that occur during `Jose` signature validation.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseinvalidalgorithmexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseInvalidAlgorithmException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseInvalidAlgorithmException"
+      ],
+      "summary": "Represents errors that occur when the `Jose` implementation is unable to determine what algorithm to use.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-joseinvalidsignatureexception",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseInvalidSignatureException",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseInvalidSignatureException"
+      ],
+      "summary": "Represents errors that occur when the `Jose` implementation fails to validate a signature.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1008,20 +995,20 @@
         "namespace NCode.Jose;",
         "public static class JoseProtectionTypes"
       ],
-      "summary": "Constants for `ProtectionType` that can be used to indicate how the JWT is protected.",
+      "summary": "Constants for `ProtectionType` that can be used to indicate how the token is protected.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-joserecipientoptions",
+      "id": "ncode-jose-joserecipientparameters",
       "group": "ncode-jose-abstractions",
-      "type": "JoseRecipientOptions",
+      "type": "JoseRecipientParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseRecipientOptions"
+        "public sealed class JoseRecipientParameters"
       ],
-      "summary": "Contains the credentials and options for a single recipient of a JWE token. A JWE token always has at least one recipient; the compact serialization carries exactly one (and folds the recipient's key-management headers into the single protected header), while the JSON serialization may carry several. The content-encryption key (CEK) is shared by every recipient; each recipient wraps that same CEK using its own key-management algorithm, and any algorithm-specific key-management parameters (e.g. `epk`, `iv`, `tag`, `p2s`, `p2c`) are emitted into this recipient's header.",
+      "summary": "Contains the credentials and parameters for a single recipient of a JWE token. A JWE token always has at least one recipient; the compact serialization carries exactly one (and folds the recipient's key-management headers into the single protected header), while the JSON serialization may carry several. The content-encryption key (CEK) is shared by every recipient; each recipient wraps that same CEK using its own key-management algorithm, and any algorithm-specific key-management parameters (e.g. `epk`, `iv`, `tag`, `p2s`, `p2c`) are emitted into this recipient's header.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1039,28 +1026,41 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-josesignatureoptions",
+      "id": "ncode-jose-joseserializeroptions",
       "group": "ncode-jose-abstractions",
-      "type": "JoseSignatureOptions",
+      "type": "JoseSerializerOptions",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseSignatureOptions"
+        "public sealed class JoseSerializerOptions"
       ],
-      "summary": "Contains the credentials and options for a single signature of a JWS token. A JWS token always has at least one signature; the compact serialization carries exactly one (and cannot carry an unprotected header), while the JSON serialization may carry several.",
+      "summary": "Contains options for Jose services and algorithms.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-josesigningoptions",
+      "id": "ncode-jose-josesignatureparameters",
       "group": "ncode-jose-abstractions",
-      "type": "JoseSigningOptions",
+      "type": "JoseSignatureParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JoseSigningOptions"
+        "public sealed class JoseSignatureParameters"
       ],
-      "summary": "Contains the options that are required when encoding a JWS token, for any serialization format. The compact serialization is the degenerate case of exactly one signature with no unprotected header; the flattened and general JSON serializations additionally support unprotected header members, and the general JSON serialization supports multiple signatures.",
+      "summary": "Contains the credentials and parameters for a single signature of a JWS token. A JWS token always has at least one signature; the compact serialization carries exactly one (and cannot carry an unprotected header), while the JSON serialization may carry several.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-josesigningparameters",
+      "group": "ncode-jose-abstractions",
+      "type": "JoseSigningParameters",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public sealed class JoseSigningParameters"
+      ],
+      "summary": "Contains the parameters that are required when encoding a JWS token, for any serialization format. The compact serialization is the degenerate case of exactly one signature with no unprotected header; the flattened and general JSON serializations additionally support unprotected header members, and the general JSON serialization supports multiple signatures.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1091,15 +1091,15 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
-      "id": "ncode-jose-jsonjwt",
+      "id": "ncode-jose-jsonjosetoken",
       "group": "ncode-jose-abstractions",
-      "type": "JsonJwt",
+      "type": "JsonJoseToken",
       "member": null,
       "signatures": [
         "namespace NCode.Jose;",
-        "public sealed class JsonJwt"
+        "public sealed class JsonJoseToken"
       ],
-      "summary": "Represents a JSON Web Token (JWT) parsed from one of the JSON serializations (flattened or general), as defined by `RFC 7515` §7.2 (JWS) and `RFC 7516` §7.2 (JWE).",
+      "summary": "Represents a JOSE object, a JWS or a JWE, parsed from one of the JSON serializations (flattened or general), as defined by `RFC 7515` §7.2 (JWS) and `RFC 7516` §7.2 (JWE).",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1286,19 +1286,6 @@
       "package": "NCode.Jose"
     },
     {
-      "id": "ncode-jose-joseserializeroptions",
-      "group": "ncode-jose",
-      "type": "JoseSerializerOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jose;",
-        "public sealed class JoseSerializerOptions"
-      ],
-      "summary": "Contains options for Jose services and algorithms.",
-      "page": "/guides/sign-and-verify-a-jws/",
-      "package": "NCode.Jose"
-    },
-    {
       "id": "ncode-jose-josetelemetry",
       "group": "ncode-jose",
       "type": "JoseTelemetry",
@@ -1403,28 +1390,41 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
-      "id": "ncode-jwt-encoding-ijwtencoder",
+      "id": "ncode-jwt-issuance-ijwtissuer",
       "group": "ncode-jwt-abstractions",
-      "type": "IJwtEncoder",
+      "type": "IJwtIssuer",
       "member": null,
       "signatures": [
-        "namespace NCode.Jwt.Encoding;",
-        "public interface IJwtEncoder"
+        "namespace NCode.Jwt.Issuance;",
+        "public interface IJwtIssuer"
       ],
-      "summary": "Provides the ability to encode a JSON Web Token (JWT) using JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515",
+      "summary": "Provides the ability to issue a JSON Web Token (JWT) in the JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
     {
-      "id": "ncode-jwt-encoding-jwtencodingparameters",
+      "id": "ncode-jwt-issuance-jwtissuanceparameters",
       "group": "ncode-jwt-abstractions",
-      "type": "JwtEncodingParameters",
+      "type": "JwtIssuanceParameters",
       "member": null,
       "signatures": [
-        "namespace NCode.Jwt.Encoding;",
-        "public class JwtEncodingParameters"
+        "namespace NCode.Jwt.Issuance;",
+        "public sealed class JwtIssuanceParameters"
       ],
-      "summary": "Contains the parameters used to encode a JSON Web Token (JWT) security token.",
+      "summary": "Contains the parameters used to issue a JSON Web Token (JWT).",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-issuance-jwtissueroptions",
+      "group": "ncode-jwt-abstractions",
+      "type": "JwtIssuerOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Issuance;",
+        "public sealed class JwtIssuerOptions"
+      ],
+      "summary": "Contains the options of the JWT issuer that a host configures, through `AddJwtLibrary` or `Configure<JwtIssuerOptions>`, checked when the host starts.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1450,7 +1450,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class AccessTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT access token (`RFC 9068` §2): a `typ` of `at+jwt`, the required claims, and the optional claims that are set.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT access token (`RFC 9068` §2): a `typ` of `at+jwt`, the required claims, and the optional claims that are set.",
       "page": "/guides/issue-and-validate-access-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1515,7 +1515,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class AuthorizationResponseBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT secured authorization response (JARM §2.1): the authorization server as `iss`, the client as the sole `aud`, an `iat` and a short `exp`, beside the response parameters it is given, such as `code` and `state`, or `error`. The token has the type `JWT`, as JARM defines no other. Signed only, it is a signed response; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT secured authorization response (JARM §2.1): the authorization server as `iss`, the client as the sole `aud`, an `iat` and a short `exp`, beside the response parameters it is given, such as `code` and `state`, or `error`. The token has the type `JWT`, as JARM defines no other. Signed only, it is a signed response; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
       "page": "/guides/secure-authorization-requests-and-responses/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1541,7 +1541,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class ClientAssertionBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT client assertion (`RFC 7523` §2.2, as `RFC 10070` updates it): a `typ` of `client-authentication+jwt`, the client as `iss` and `sub`, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`. The client's private key makes a `private_key_jwt` assertion, and a key made from its client secret, with an HMAC algorithm, makes a `client_secret_jwt` one.",
       "page": "/guides/authenticate-clients-with-jwt-assertions/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1606,7 +1606,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class IntrospectionResponseBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT introspection response (`RFC 9701` §5): a `typ` of `token-introspection+jwt` with the `iss`, `aud`, `iat` and `token_introspection` claims and no `exp` or `nbf`, so that it can't pass for an access token.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT introspection response (`RFC 9701` §5): a `typ` of `token-introspection+jwt` with the `iss`, `aud`, `iat` and `token_introspection` claims and no `exp` or `nbf`, so that it can't pass for an access token.",
       "page": "/guides/issue-and-validate-access-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1632,7 +1632,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public abstract class JwtProfileBuilder"
       ],
-      "summary": "The base of every token profile's builder. It takes what the JWT encoder writes beside a profile's type and claims: the signature header's `kid`, `x5c` and other parameters, and the token's `status` claim, which each builder's `Build` passes to the `JwtEncodingParameters` it returns.",
+      "summary": "The base of every token profile's builder. It takes what the JWT issuer writes beside a profile's type and claims: the signature header's `kid`, `x5c` and other parameters, and the token's `status` claim, which each builder's `Build` passes to the `JwtIssuanceParameters` it returns.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1645,7 +1645,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class LogoutTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a logout token (`OpenID Connect Back-Channel Logout 1.0` §2.4): a `typ` of `logout+jwt` with the `iss`, `aud`, `iat`, `exp`, `jti` and `events` claims, the `sub` and `sid` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
+      "summary": "Builds the `JwtIssuanceParameters` of a logout token (`OpenID Connect Back-Channel Logout 1.0` §2.4): a `typ` of `logout+jwt` with the `iss`, `aud`, `iat`, `exp`, `jti` and `events` claims, the `sub` and `sid` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
       "page": "/guides/issue-and-validate-security-event-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1684,7 +1684,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class RequestObjectBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a request object (`RFC 9101` §4 and §5): a `typ` of `oauth-authz-req+jwt`, the client as `iss` and as the `client_id` claim, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`, beside the authorization request parameters it is given. Signed only, it is a signed request object; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
+      "summary": "Builds the `JwtIssuanceParameters` of a request object (`RFC 9101` §4 and §5): a `typ` of `oauth-authz-req+jwt`, the client as `iss` and as the `client_id` claim, the issuer identifier of the authorization server as the sole `aud`, a random `jti`, an `nbf` equal to `iat` and a short `exp`, beside the authorization request parameters it is given. Signed only, it is a signed request object; with `EncryptionCredentials` it is signed and then encrypted, a nested JWT.",
       "page": "/guides/secure-authorization-requests-and-responses/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1710,7 +1710,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class SecurityEventTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a security event token (`RFC 8417` §2): a `typ` of `secevent+jwt` with the `iss`, `aud`, `iat`, `jti` and `events` claims, the optional `sub`, `sub_id` (`RFC 9493`), `txn`, `toe` and `exp` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
+      "summary": "Builds the `JwtIssuanceParameters` of a security event token (`RFC 8417` §2): a `typ` of `secevent+jwt` with the `iss`, `aud`, `iat`, `jti` and `events` claims, the optional `sub`, `sub_id` (`RFC 9493`), `txn`, `toe` and `exp` claims that are set, and no `nonce`, so that it can't pass for an ID token.",
       "page": "/guides/issue-and-validate-security-event-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -1762,7 +1762,7 @@
         "namespace NCode.Jwt.Profiles;",
         "public sealed class StatusListTokenBuilder"
       ],
-      "summary": "Builds the `JwtEncodingParameters` of a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): a `typ` of `statuslist+jwt` with the `iss`, `sub`, `iat`, `exp` and `status_list` claims, and a `ttl` claim when one is set. The list is compressed when the builder is created, so `Build` is a snapshot of it.",
+      "summary": "Builds the `JwtIssuanceParameters` of a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): a `typ` of `statuslist+jwt` with the `iss`, `sub`, `iat`, `exp` and `status_list` claims, and a `ttl` claim when one is set. The list is compressed when the builder is created, so `Build` is a snapshot of it.",
       "page": "/guides/token-status-lists/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -2007,7 +2007,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public class JwtDecodeException"
+        "public sealed class JwtDecodeException"
       ],
       "summary": "Represents errors that occur when decoding a `JSON Web Token (JWT)` fails. The failure code defaults to `InvalidSignature`.",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2020,7 +2020,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public class JwtSecretKeyNotFoundException"
+        "public sealed class JwtSecretKeyNotFoundException"
       ],
       "summary": "Represents errors that occur when a `SecretKey` is not found during `JSON Web Token (JWT)` validation. The failure code defaults to `KeyNotFound`.",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2072,7 +2072,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public class JwtValidationParameters"
+        "public sealed class JwtValidationParameters"
       ],
       "summary": "Contains the data-only set of parameters that are used to validate a JSON Web Token (JWT). Built-in validators are expressed declaratively as `IJwtValidationRequirement` instances in `Requirements` (added via the fluent extension methods) and are executed by registered `IJwtValidationHandler` strategies; this type carries no validation logic.",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2131,13 +2131,13 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
-      "id": "ncode-jwt-validation-resolvevalidationkeysasync",
+      "id": "ncode-jwt-validation-resolvejwtvalidationkeysasync",
       "group": "ncode-jwt-abstractions",
-      "type": "ResolveValidationKeysAsync",
+      "type": "ResolveJwtValidationKeysAsync",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public delegate ValueTask<IEnumerable<SecretKey>> ResolveValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
+        "public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveJwtValidationKeysAsync(JoseToken token, IPropertyBag propertyBag, ISecretKeyCollectionProvider secretKeyCollectionProvider, CancellationToken cancellationToken)"
       ],
       "summary": "Provides the signature for a delegate that returns a collection of `SecretKey` instances that are to be used to validate a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2250,11 +2250,11 @@
     {
       "id": "ncode-jwt-validation-validatetokenlifetimeoptions",
       "group": "ncode-jwt-abstractions",
-      "type": "ValidateTokenLifeTimeOptions",
+      "type": "ValidateTokenLifetimeOptions",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.Validation;",
-        "public sealed class ValidateTokenLifeTimeOptions"
+        "public sealed class ValidateTokenLifetimeOptions"
       ],
       "summary": "Provides the ability to configure the behavior when validating the lifetime of a JSON Web Token (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
@@ -2308,20 +2308,7 @@
         "namespace NCode.Jwt;",
         "public static class DefaultRegistration"
       ],
-      "summary": "Provides extension methods for `IServiceBuilder` to register the services needed for encoding and validating JSON Web Tokens (JWT).",
-      "page": "/guides/issue-and-validate-a-jwt/",
-      "package": "NCode.Jwt"
-    },
-    {
-      "id": "ncode-jwt-encoding-jwtencoderoptions",
-      "group": "ncode-jwt",
-      "type": "JwtEncoderOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jwt.Encoding;",
-        "public sealed class JwtEncoderOptions"
-      ],
-      "summary": "Contains configurable options for `DefaultJwtEncoder`.",
+      "summary": "Provides extension methods for `IServiceBuilder` to register the services needed for issuing and validating JSON Web Tokens (JWT).",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt"
     },
@@ -2334,7 +2321,7 @@
         "namespace NCode.Jwt;",
         "public static class JwtTelemetry"
       ],
-      "summary": "Provides the names under which the JWT library records the metrics and traces of its encoding and validation, so a host can subscribe to them.",
+      "summary": "Provides the names under which the JWT library records the metrics and traces of its issuance and validation, so a host can subscribe to them.",
       "page": "/guides/collect-metrics-and-traces/",
       "package": "NCode.Jwt"
     },
@@ -2456,28 +2443,15 @@
       "package": "NCode.Jwt.SdJwt"
     },
     {
-      "id": "ncode-jwt-sdjwt-issuance-sdjwtissuanceoptions",
+      "id": "ncode-jwt-sdjwt-issuance-sdjwtissuanceparameters",
       "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtIssuanceOptions",
+      "type": "SdJwtIssuanceParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.SdJwt.Issuance;",
-        "public sealed class SdJwtIssuanceOptions"
+        "public sealed class SdJwtIssuanceParameters"
       ],
       "summary": "The inputs of issuing a Selective Disclosure JWT (RFC 9901 §5): the claims, which of them the holder may disclose selectively, and the key the issuer signs with.",
-      "page": "/guides/sd-jwt/",
-      "package": "NCode.Jwt.SdJwt"
-    },
-    {
-      "id": "ncode-jwt-sdjwt-options-sdjwtoptions",
-      "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Jwt.SdJwt.Options;",
-        "public sealed class SdJwtOptions"
-      ],
-      "summary": "The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },
@@ -2495,26 +2469,26 @@
       "package": "NCode.Jwt.SdJwt"
     },
     {
-      "id": "ncode-jwt-sdjwt-presentation-sdjwtkeybindingoptions",
+      "id": "ncode-jwt-sdjwt-presentation-sdjwtkeybindingparameters",
       "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtKeyBindingOptions",
+      "type": "SdJwtKeyBindingParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.SdJwt.Presentation;",
-        "public sealed class SdJwtKeyBindingOptions"
+        "public sealed class SdJwtKeyBindingParameters"
       ],
       "summary": "The inputs of the Key Binding JWT of a presentation (RFC 9901 §4.3): the holder's key, whose public half the issuer wrote to the `cnf` claim, and the audience and nonce the verifier supplied.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },
     {
-      "id": "ncode-jwt-sdjwt-presentation-sdjwtpresentationoptions",
+      "id": "ncode-jwt-sdjwt-presentation-sdjwtpresentationparameters",
       "group": "ncode-jwt-sdjwt",
-      "type": "SdJwtPresentationOptions",
+      "type": "SdJwtPresentationParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Jwt.SdJwt.Presentation;",
-        "public sealed class SdJwtPresentationOptions"
+        "public sealed class SdJwtPresentationParameters"
       ],
       "summary": "The inputs of presenting a Selective Disclosure JWT (RFC 9901 §6): the SD-JWT the holder received, the disclosures it chooses to reveal, and the Key Binding JWT the verifier asked for, if any.",
       "page": "/guides/sd-jwt/",
@@ -2556,6 +2530,19 @@
         "public sealed class SdJwtException"
       ],
       "summary": "The exception that is thrown when a Selective Disclosure JWT (SD-JWT), one of its disclosures or its Key Binding JWT cannot be read or does not satisfy the rules of RFC 9901. The `FailureCode` names the rule, so a caller acts on the code and never on the message text.",
+      "page": "/guides/sd-jwt/",
+      "package": "NCode.Jwt.SdJwt"
+    },
+    {
+      "id": "ncode-jwt-sdjwt-sdjwtoptions",
+      "group": "ncode-jwt-sdjwt",
+      "type": "SdJwtOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.SdJwt;",
+        "public sealed class SdJwtOptions"
+      ],
+      "summary": "The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts.",
       "page": "/guides/sd-jwt/",
       "package": "NCode.Jwt.SdJwt"
     },
@@ -2683,7 +2670,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.Discovery;",
-        "public class DiscoveryException"
+        "public sealed class DiscoveryException"
       ],
       "summary": "Represents errors that occur while a remote document, such as a `JSON Web Key Set (JWK Set)`, is fetched or read.",
       "page": "/guides/fetch-a-remote-key-set/",
@@ -3301,13 +3288,13 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
-      "id": "ncode-cose-cosecountersigningoptions",
+      "id": "ncode-cose-cosecountersigningparameters",
       "group": "ncode-cose-abstractions",
-      "type": "CoseCountersigningOptions",
+      "type": "CoseCountersigningParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Cose;",
-        "public sealed class CoseCountersigningOptions"
+        "public sealed class CoseCountersigningParameters"
       ],
       "summary": "Describes where a countersignature goes and what it covers besides the message.",
       "page": "/guides/cose-and-cwt/",
@@ -3353,13 +3340,13 @@
       "package": "NCode.Cose.Abstractions"
     },
     {
-      "id": "ncode-cose-coseencodingoptions",
+      "id": "ncode-cose-coseencodingparameters",
       "group": "ncode-cose-abstractions",
-      "type": "CoseEncodingOptions",
+      "type": "CoseEncodingParameters",
       "member": null,
       "signatures": [
         "namespace NCode.Cose;",
-        "public sealed class CoseEncodingOptions"
+        "public sealed class CoseEncodingParameters"
       ],
       "summary": "Describes how a COSE message is encoded: the header parameters of its body, the external data it is bound to, and whether its content is detached or its tag omitted. Each header bucket is copied when it is set and refuses `null`, so a change the caller makes to its own dictionary afterwards changes nothing the serializer checks or writes.",
       "page": "/guides/cose-and-cwt/",
@@ -3466,6 +3453,19 @@
         "public enum CoseMessageType"
       ],
       "summary": "Describes the type of a COSE message (RFC 9052 §2).",
+      "page": "/guides/cose-and-cwt/",
+      "package": "NCode.Cose.Abstractions"
+    },
+    {
+      "id": "ncode-cose-coseoptions",
+      "group": "ncode-cose-abstractions",
+      "type": "CoseOptions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Cose;",
+        "public sealed class CoseOptions"
+      ],
+      "summary": "The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits bound the work a received message, map or key can demand.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose.Abstractions"
     },
@@ -3778,19 +3778,6 @@
         "public static class DefaultRegistration"
       ],
       "summary": "Provides extension methods for `IServiceBuilder` to register CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053): the serializer, the algorithms, the key types and curves, and the COSE_Key converter.",
-      "page": "/guides/cose-and-cwt/",
-      "package": "NCode.Cose"
-    },
-    {
-      "id": "ncode-cose-options-coseoptions",
-      "group": "ncode-cose",
-      "type": "CoseOptions",
-      "member": null,
-      "signatures": [
-        "namespace NCode.Cose.Options;",
-        "public sealed class CoseOptions"
-      ],
-      "summary": "The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits bound the work a received message, map or key can demand.",
       "page": "/guides/cose-and-cwt/",
       "package": "NCode.Cose"
     },

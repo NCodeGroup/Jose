@@ -16,14 +16,14 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> EncodeSign1Async(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     )
     {
         if (!Metrics.Sign.IsEnabled)
-            return EncodeSign1MessageAsync(content, credentials, options, cancellationToken);
+            return EncodeSign1MessageAsync(content, credentials, parameters, cancellationToken);
 
-        return EncodeSign1MeasuredAsync(content, credentials, options, cancellationToken);
+        return EncodeSign1MeasuredAsync(content, credentials, parameters, cancellationToken);
     }
 
     /// <summary>
@@ -32,13 +32,13 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="credentials">The signing key and its signature algorithm.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded message.</returns>
     private async ValueTask<byte[]> EncodeSign1MeasuredAsync(
         ReadOnlyMemory<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -50,7 +50,7 @@ internal partial class DefaultCoseSerializer
             message = await EncodeSign1MessageAsync(
                     content,
                     credentials,
-                    options,
+                    parameters,
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -70,14 +70,14 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> EncodeSignAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingOptions options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     )
     {
         if (!Metrics.Sign.IsEnabled)
-            return EncodeSignMessageAsync(content, signers, options, cancellationToken);
+            return EncodeSignMessageAsync(content, signers, parameters, cancellationToken);
 
-        return EncodeSignMeasuredAsync(content, signers, options, cancellationToken);
+        return EncodeSignMeasuredAsync(content, signers, parameters, cancellationToken);
     }
 
     /// <summary>
@@ -86,13 +86,13 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="content">The content.</param>
     /// <param name="signers">The signers; at least one.</param>
-    /// <param name="options">The header parameters and the encoding choices.</param>
+    /// <param name="parameters">The header parameters and the encoding choices.</param>
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded message.</returns>
     private async ValueTask<byte[]> EncodeSignMeasuredAsync(
         ReadOnlyMemory<byte> content,
         IReadOnlyList<CoseSigner> signers,
-        CoseEncodingOptions options,
+        CoseEncodingParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -101,7 +101,7 @@ internal partial class DefaultCoseSerializer
         byte[] message;
         try
         {
-            message = await EncodeSignMessageAsync(content, signers, options, cancellationToken)
+            message = await EncodeSignMessageAsync(content, signers, parameters, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -147,19 +147,19 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeMac0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     )
     {
         var recorder = Metrics.Mac;
         if (!recorder.IsEnabled)
-            return EncodeMac0Message(content, credentials, options);
+            return EncodeMac0Message(content, credentials, parameters);
 
         var algorithm = GetAlgorithmTag(credentials);
         var measurement = recorder.Start(algorithm, CoseMetrics.Mac0MessageType);
         byte[] message;
         try
         {
-            message = EncodeMac0Message(content, credentials, options);
+            message = EncodeMac0Message(content, credentials, parameters);
         }
         catch (Exception exception)
         {
@@ -176,19 +176,19 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeMac(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     )
     {
         var recorder = Metrics.Mac;
         if (!recorder.IsEnabled)
-            return EncodeMacMessage(content, recipients, options);
+            return EncodeMacMessage(content, recipients, parameters);
 
         var algorithm = GetAlgorithmTag(recipients);
         var measurement = recorder.Start(algorithm, CoseMetrics.MacMessageType);
         byte[] message;
         try
         {
-            message = EncodeMacMessage(content, recipients, options);
+            message = EncodeMacMessage(content, recipients, parameters);
         }
         catch (Exception exception)
         {
@@ -205,19 +205,19 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeEncrypt0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     )
     {
         var recorder = Metrics.Encrypt;
         if (!recorder.IsEnabled)
-            return EncodeEncrypt0Message(content, credentials, options);
+            return EncodeEncrypt0Message(content, credentials, parameters);
 
         var algorithm = GetAlgorithmTag(credentials);
         var measurement = recorder.Start(algorithm, CoseMetrics.Encrypt0MessageType);
         byte[] message;
         try
         {
-            message = EncodeEncrypt0Message(content, credentials, options);
+            message = EncodeEncrypt0Message(content, credentials, parameters);
         }
         catch (Exception exception)
         {
@@ -234,19 +234,19 @@ internal partial class DefaultCoseSerializer
     public byte[] EncodeEncrypt(
         ReadOnlySpan<byte> content,
         CoseRecipients recipients,
-        CoseEncodingOptions options
+        CoseEncodingParameters parameters
     )
     {
         var recorder = Metrics.Encrypt;
         if (!recorder.IsEnabled)
-            return EncodeEncryptMessage(content, recipients, options);
+            return EncodeEncryptMessage(content, recipients, parameters);
 
         var algorithm = GetAlgorithmTag(recipients);
         var measurement = recorder.Start(algorithm, CoseMetrics.EncryptMessageType);
         byte[] message;
         try
         {
-            message = EncodeEncryptMessage(content, recipients, options);
+            message = EncodeEncryptMessage(content, recipients, parameters);
         }
         catch (Exception exception)
         {
@@ -320,14 +320,14 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> CountersignAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
         if (!Metrics.Countersign.IsEnabled)
-            return CountersignMessageAsync(message, countersigner, options, cancellationToken);
+            return CountersignMessageAsync(message, countersigner, parameters, cancellationToken);
 
-        return CountersignMeasuredAsync(message, countersigner, options, cancellationToken);
+        return CountersignMeasuredAsync(message, countersigner, parameters, cancellationToken);
     }
 
     /// <summary>
@@ -336,17 +336,17 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded message with the countersignature added.</returns>
     private async ValueTask<byte[]> CountersignMeasuredAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var (algorithm, messageType) = GetCountersignTags(message, countersigner, options);
+        var (algorithm, messageType) = GetCountersignTags(message, countersigner, parameters);
         var measurement = Metrics.Countersign.Start(algorithm, messageType);
         byte[] countersigned;
         try
@@ -354,7 +354,7 @@ internal partial class DefaultCoseSerializer
             countersigned = await CountersignMessageAsync(
                     message,
                     countersigner,
-                    options,
+                    parameters,
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -374,7 +374,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> CountersignAbbreviatedAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -382,14 +382,14 @@ internal partial class DefaultCoseSerializer
             return CountersignAbbreviatedMessageAsync(
                 message,
                 credentials,
-                options,
+                parameters,
                 cancellationToken
             );
 
         return CountersignAbbreviatedMeasuredAsync(
             message,
             credentials,
-            options,
+            parameters,
             cancellationToken
         );
     }
@@ -400,17 +400,17 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="credentials">The countersigner's key and its signature algorithm.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded message with the countersignature added.</returns>
     private async ValueTask<byte[]> CountersignAbbreviatedMeasuredAsync(
         ReadOnlyMemory<byte> message,
         CoseCredentials credentials,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var (algorithm, messageType) = GetCountersignTags(message, credentials, options);
+        var (algorithm, messageType) = GetCountersignTags(message, credentials, parameters);
         var measurement = Metrics.Countersign.Start(algorithm, messageType);
         byte[] countersigned;
         try
@@ -418,7 +418,7 @@ internal partial class DefaultCoseSerializer
             countersigned = await CountersignAbbreviatedMessageAsync(
                     message,
                     credentials,
-                    options,
+                    parameters,
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -439,7 +439,7 @@ internal partial class DefaultCoseSerializer
     public ValueTask<byte[]> CountersignStandaloneAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
@@ -447,14 +447,14 @@ internal partial class DefaultCoseSerializer
             return CountersignStandaloneMessageAsync(
                 message,
                 countersigner,
-                options,
+                parameters,
                 cancellationToken
             );
 
         return CountersignStandaloneMeasuredAsync(
             message,
             countersigner,
-            options,
+            parameters,
             cancellationToken
         );
     }
@@ -465,18 +465,18 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner's credentials and header parameters.</param>
-    /// <param name="options">The layer to counter, and what the countersignature covers besides the message.</param>
+    /// <param name="parameters">The layer to counter, and what the countersignature covers besides the message.</param>
     /// <param name="cancellationToken">A token to cancel the countersigning.</param>
     /// <returns>The encoded standalone countersignature.</returns>
     // See ADR-1670 decision 6.
     private async ValueTask<byte[]> CountersignStandaloneMeasuredAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,
-        CoseCountersigningOptions options,
+        CoseCountersigningParameters parameters,
         CancellationToken cancellationToken
     )
     {
-        var (algorithm, messageType) = GetCountersignTags(message, countersigner, options);
+        var (algorithm, messageType) = GetCountersignTags(message, countersigner, parameters);
         var measurement = Metrics.Countersign.Start(algorithm, messageType);
         byte[] countersignature;
         try
@@ -484,7 +484,7 @@ internal partial class DefaultCoseSerializer
             countersignature = await CountersignStandaloneMessageAsync(
                     message,
                     countersigner,
-                    options,
+                    parameters,
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -640,16 +640,16 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="credentials">The countersigner's credentials, or <see langword="null"/>.</param>
-    /// <param name="options">What the countersigning covers, or <see langword="null"/>.</param>
+    /// <param name="parameters">What the countersigning covers, or <see langword="null"/>.</param>
     /// <returns>The algorithm and message type attribute values.</returns>
     private (string Algorithm, string MessageType) GetCountersignTags(
         ReadOnlyMemory<byte> message,
         CoseCredentials? credentials,
-        CoseCountersigningOptions? options
+        CoseCountersigningParameters? parameters
     )
     {
         var algorithm = GetAlgorithmTag(credentials);
-        var untaggedMessageType = options?.UntaggedMessageType;
+        var untaggedMessageType = parameters?.UntaggedMessageType;
         var (_, messageType) = ReadMessageTags(message, untaggedMessageType);
         return (algorithm, messageType);
     }
@@ -659,16 +659,16 @@ internal partial class DefaultCoseSerializer
     /// </summary>
     /// <param name="message">The encoded message.</param>
     /// <param name="countersigner">The countersigner, or <see langword="null"/>.</param>
-    /// <param name="options">What the countersigning covers, or <see langword="null"/>.</param>
+    /// <param name="parameters">What the countersigning covers, or <see langword="null"/>.</param>
     /// <returns>The algorithm and message type attribute values.</returns>
     private (string Algorithm, string MessageType) GetCountersignTags(
         ReadOnlyMemory<byte> message,
         CoseSigner? countersigner,
-        CoseCountersigningOptions? options
+        CoseCountersigningParameters? parameters
     )
     {
         var credentials = countersigner?.Credentials;
-        return GetCountersignTags(message, credentials, options);
+        return GetCountersignTags(message, credentials, parameters);
     }
 
     /// <summary>

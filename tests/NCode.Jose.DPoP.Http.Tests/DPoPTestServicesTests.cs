@@ -20,7 +20,7 @@ public class DPoPTestServicesTests
         var credentials = DPoPTestServices.CreateCredentials(services);
 
         var proof = await proofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = credentials,
                 HttpMethod = "GET",

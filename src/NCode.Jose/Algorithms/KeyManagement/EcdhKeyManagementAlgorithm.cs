@@ -9,7 +9,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
-using NCode.Jose.Exceptions;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
@@ -30,7 +29,7 @@ namespace NCode.Jose.Algorithms.KeyManagement;
 // See ADR-1575.
 internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 {
-    private static IEnumerable<KeySizes> StaticCekByteSizes { get; } =
+    private static IReadOnlyCollection<KeySizes> StaticCekByteSizes { get; } =
     [new(minSize: 1, maxSize: int.MaxValue, skipSize: 1)];
 
     /// <summary>
@@ -62,7 +61,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
                     if (onCurves == 0)
                     {
                         var keyBitSizes = keyTypes.SelectMany(keyType => keyType.KeyBitSizes);
-                        return new AlgorithmKeyType(group.Key, keyBitSizes);
+                        return new AlgorithmKeyType(group.Key, [.. keyBitSizes]);
                     }
 
                     if (onCurves != keyTypes.Count)
@@ -77,7 +76,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
                     var distinctCurves = keyTypes
                         .SelectMany(keyType => keyType.Curves)
                         .DistinctBy(curve => curve.Name, StringComparer.Ordinal);
-                    return AlgorithmKeyType.OnCurves(group.Key, distinctCurves);
+                    return AlgorithmKeyType.OnCurves(group.Key, [.. distinctCurves]);
                 }),
         ];
 
@@ -341,7 +340,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     }
 
     /// <inheritdoc />
-    public override string Code { get; }
+    public override string Name { get; }
 
     /// <inheritdoc />
     public override bool SupportsKeyWrapping => !IsDirectAgreement;
@@ -378,7 +377,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             secretKeyTypeCatalog,
             jsonWebKeyProjectionCatalog,
             keyAgreements,
-            AlgorithmCodes.KeyManagement.EcdhEs,
+            AlgorithmNames.KeyManagement.EcdhEs,
             isDirectAgreement: true
         )
     {
@@ -394,7 +393,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     /// <c>epk</c>.</param>
     /// <param name="keyAgreements">The registered key agreements; a key is agreed by the one agreement that accepts
     /// it.</param>
-    /// <param name="code">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
+    /// <param name="name">Contains a <see cref="string"/> value that uniquely identifies the cryptographic
     /// algorithm.</param>
     /// <param name="isDirectAgreement"><c>true</c> if the algorithm is to use direct key agreement mode; otherwise,
     /// <c>false</c> if the algorithm is to use key agreement with key wrapping mode.</param>
@@ -402,14 +401,14 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         ISecretKeyTypeCatalog secretKeyTypeCatalog,
         IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
         IEnumerable<IEcdhKeyAgreement> keyAgreements,
-        string code,
+        string name,
         bool isDirectAgreement
     )
     {
         SecretKeyTypeCatalog = secretKeyTypeCatalog;
         JsonWebKeyProjectionCatalog = jsonWebKeyProjectionCatalog;
         KeyAgreements = [.. keyAgreements];
-        Code = code;
+        Name = name;
         IsDirectAgreement = isDirectAgreement;
         AlgorithmField = isDirectAgreement ? JoseClaimNames.Header.Enc : JoseClaimNames.Header.Alg;
         KeyTypes = MergeKeyTypes(KeyAgreements);
@@ -420,7 +419,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         base.IsKeyCompatible(secretKey) && TryGetKeyAgreement(secretKey, out _, out _);
 
     /// <inheritdoc />
-    public override IEnumerable<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
+    public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         StaticCekByteSizes;
 
     /// <inheritdoc />
@@ -681,7 +680,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         var written = await remoteKey
             .DeriveSharedSecretAsync(
-                Code,
+                Name,
                 peerSubjectPublicKeyInfo,
                 sharedSecret,
                 cancellationToken

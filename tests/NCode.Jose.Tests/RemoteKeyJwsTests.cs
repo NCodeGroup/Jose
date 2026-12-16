@@ -106,9 +106,9 @@ public class RemoteKeyJwsTests : BaseTests
 
     #region Helpers
 
-    private SignatureAlgorithm GetSignatureAlgorithm(string code)
+    private SignatureAlgorithm GetSignatureAlgorithm(string algorithmName)
     {
-        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(code, out var algorithm));
+        Assert.True(AlgorithmCollection.TryGetSignatureAlgorithm(algorithmName, out var algorithm));
         return algorithm;
     }
 
@@ -157,10 +157,10 @@ public class RemoteKeyJwsTests : BaseTests
             Algorithm = row,
         };
 
-    private SecretKey CreateRemoteKey(string algorithmCode)
+    private SecretKey CreateRemoteKey(string algorithmName)
     {
         var metadata = new KeyMetadata { KeyId = RemoteKid };
-        return algorithmCode switch
+        return algorithmName switch
         {
             "PS256" => SecretKeyFactory.CreateRsaRemote(
                 metadata,
@@ -181,10 +181,10 @@ public class RemoteKeyJwsTests : BaseTests
         };
     }
 
-    private SecretKey CreatePublicKey(string algorithmCode)
+    private SecretKey CreatePublicKey(string algorithmName)
     {
         var metadata = new KeyMetadata { KeyId = RemoteKid };
-        return algorithmCode == "ES256"
+        return algorithmName == "ES256"
             ? SecretKeyFactory.CreateEccSpki(metadata, HeldEcdsa.ExportSubjectPublicKeyInfo())
             : SecretKeyFactory.CreateRsaSpki(metadata, HeldRsa.ExportSubjectPublicKeyInfo());
     }
@@ -204,16 +204,16 @@ public class RemoteKeyJwsTests : BaseTests
     [InlineData("ES256", JoseSerializationFormat.Flattened)]
     [InlineData("ES256", JoseSerializationFormat.General)]
     public async Task EncodeAsync_WhenRemoteKeySigns_DecodesWithThePublicKey(
-        string algorithmCode,
+        string algorithmName,
         JoseSerializationFormat format
     )
     {
         SetupProvider();
         var credentials = new JoseSigningCredentials(
-            CreateRemoteKey(algorithmCode),
-            GetSignatureAlgorithm(algorithmCode)
+            CreateRemoteKey(algorithmName),
+            GetSignatureAlgorithm(algorithmName)
         );
-        var options = new JoseSigningOptions(new JoseSignatureOptions(credentials))
+        var options = new JoseSigningParameters(new JoseSignatureParameters(credentials))
         {
             Format = format,
         };
@@ -225,11 +225,11 @@ public class RemoteKeyJwsTests : BaseTests
         var parsed = JoseSerializer.Parse(token);
         var decoded = await JoseSerializer.DecodeAsync(
             parsed,
-            CreatePublicKey(algorithmCode),
+            CreatePublicKey(algorithmName),
             CancellationToken.None
         );
         Assert.Equal(Payload, decoded);
-        Assert.Equal(algorithmCode, parsed.Header.GetProperty("alg").GetString());
+        Assert.Equal(algorithmName, parsed.Header.GetProperty("alg").GetString());
     }
 
     [Fact]
@@ -241,15 +241,15 @@ public class RemoteKeyJwsTests : BaseTests
             new KeyMetadata { KeyId = LocalKid },
             LocalRsa.ExportSubjectPublicKeyInfo()
         );
-        var options = new JoseSigningOptions
+        var options = new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             Signatures =
             [
-                new JoseSignatureOptions(
+                new JoseSignatureParameters(
                     new JoseSigningCredentials(localKey, GetSignatureAlgorithm("RS256"))
                 ),
-                new JoseSignatureOptions(
+                new JoseSignatureParameters(
                     new JoseSigningCredentials(
                         CreateRemoteKey("ES256"),
                         GetSignatureAlgorithm("ES256")

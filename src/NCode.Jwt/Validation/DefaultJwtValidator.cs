@@ -485,7 +485,7 @@ internal sealed class DefaultJwtValidator(
         if (
             string.Equals(
                 signatureAlgorithm,
-                AlgorithmCodes.DigitalSignature.None,
+                AlgorithmNames.DigitalSignature.None,
                 StringComparison.OrdinalIgnoreCase
             )
         )

@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
-using NCode.Cose.Options;
 using NCode.Cose.Randomness;
 using NCode.Jose;
 using NCode.Jose.EdDsa;

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
 using NCode.Jwt.Validation;
@@ -107,7 +107,7 @@ public sealed class LogoutTokenBuilderTests
 
         var parameters = builder.Build();
 
-        Assert.Equal(ClientId, Assert.Single(parameters.Audience));
+        Assert.Equal(ClientId, Assert.Single(parameters.Audiences));
     }
 
     [Fact]
@@ -424,11 +424,11 @@ public sealed class LogoutTokenBuilderTests
             SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
         };
         var token = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), CancellationToken.None);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
         var validationParameters = new JwtValidationParameters
         {
-            ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.HmacSha256],
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
         }
             .UseValidationKeys([key])
             .ValidateLogoutToken(Issuer, ClientId);

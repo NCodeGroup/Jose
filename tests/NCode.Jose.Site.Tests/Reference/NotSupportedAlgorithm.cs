@@ -13,7 +13,7 @@ namespace NCode.Jose.Site.Reference;
 /// <see cref="AlgorithmSpecifications"/> cites one.</param>
 /// <param name="Why">Why the packages leave it out.</param>
 /// <param name="JoseType">The type of a JOSE algorithm.</param>
-/// <param name="JoseCode">The identifier of a JOSE algorithm, or <c>null</c> for COSE
+/// <param name="JoseName">The identifier of a JOSE algorithm, or <c>null</c> for COSE
 /// algorithms.</param>
 /// <param name="CoseIdentifiers">The identifiers of the COSE algorithms.</param>
 internal sealed record NotSupportedAlgorithm(
@@ -21,6 +21,6 @@ internal sealed record NotSupportedAlgorithm(
     string Specification,
     string Why,
     AlgorithmType JoseType,
-    string? JoseCode,
+    string? JoseName,
     int[] CoseIdentifiers
 );

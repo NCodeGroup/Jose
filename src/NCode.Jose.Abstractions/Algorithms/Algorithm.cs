@@ -19,5 +19,5 @@ public abstract class Algorithm
     /// <summary>
     /// Gets a <see cref="string"/> value that uniquely identifies the current algorithm.
     /// </summary>
-    public abstract string Code { get; }
+    public abstract string Name { get; }
 }

@@ -14,9 +14,9 @@ public class DefaultAlgorithmCollectionTests : BaseTests
         var mockAlgorithm2 = CreateStrictMock<Algorithm>();
         var mockAlgorithm3 = CreateStrictMock<Algorithm>();
 
-        mockAlgorithm1.Setup(x => x.Code).Returns("code1").Verifiable();
-        mockAlgorithm2.Setup(x => x.Code).Returns("code2").Verifiable();
-        mockAlgorithm3.Setup(x => x.Code).Returns("code3").Verifiable();
+        mockAlgorithm1.Setup(x => x.Name).Returns("code1").Verifiable();
+        mockAlgorithm2.Setup(x => x.Name).Returns("code2").Verifiable();
+        mockAlgorithm3.Setup(x => x.Name).Returns("code3").Verifiable();
 
         mockAlgorithm1.Setup(x => x.Type).Returns(AlgorithmType.Unspecified).Verifiable();
         mockAlgorithm2.Setup(x => x.Type).Returns(AlgorithmType.Unspecified).Verifiable();
@@ -41,9 +41,9 @@ public class DefaultAlgorithmCollectionTests : BaseTests
         var mockAlgorithm2 = CreateStrictMock<SignatureAlgorithm>();
         var mockAlgorithm3 = CreateStrictMock<Algorithm>();
 
-        mockAlgorithm1.Setup(x => x.Code).Returns("code1").Verifiable();
-        mockAlgorithm2.Setup(x => x.Code).Returns("code2").Verifiable();
-        mockAlgorithm3.Setup(x => x.Code).Returns("code3").Verifiable();
+        mockAlgorithm1.Setup(x => x.Name).Returns("code1").Verifiable();
+        mockAlgorithm2.Setup(x => x.Name).Returns("code2").Verifiable();
+        mockAlgorithm3.Setup(x => x.Name).Returns("code3").Verifiable();
 
         mockAlgorithm1.Setup(x => x.Type).Returns(AlgorithmType.Unspecified).Verifiable();
         mockAlgorithm2.Setup(x => x.Type).Returns(AlgorithmType.DigitalSignature).Verifiable();
@@ -74,9 +74,9 @@ public class DefaultAlgorithmCollectionTests : BaseTests
         var mockAlgorithm2 = CreateStrictMock<KeyManagementAlgorithm>();
         var mockAlgorithm3 = CreateStrictMock<Algorithm>();
 
-        mockAlgorithm1.Setup(x => x.Code).Returns("code1").Verifiable();
-        mockAlgorithm2.Setup(x => x.Code).Returns("code2").Verifiable();
-        mockAlgorithm3.Setup(x => x.Code).Returns("code3").Verifiable();
+        mockAlgorithm1.Setup(x => x.Name).Returns("code1").Verifiable();
+        mockAlgorithm2.Setup(x => x.Name).Returns("code2").Verifiable();
+        mockAlgorithm3.Setup(x => x.Name).Returns("code3").Verifiable();
 
         mockAlgorithm1.Setup(x => x.Type).Returns(AlgorithmType.Unspecified).Verifiable();
         mockAlgorithm2.Setup(x => x.Type).Returns(AlgorithmType.KeyManagement).Verifiable();
@@ -107,9 +107,9 @@ public class DefaultAlgorithmCollectionTests : BaseTests
         var mockAlgorithm2 = CreateStrictMock<AuthenticatedEncryptionAlgorithm>();
         var mockAlgorithm3 = CreateStrictMock<Algorithm>();
 
-        mockAlgorithm1.Setup(x => x.Code).Returns("code1").Verifiable();
-        mockAlgorithm2.Setup(x => x.Code).Returns("code2").Verifiable();
-        mockAlgorithm3.Setup(x => x.Code).Returns("code3").Verifiable();
+        mockAlgorithm1.Setup(x => x.Name).Returns("code1").Verifiable();
+        mockAlgorithm2.Setup(x => x.Name).Returns("code2").Verifiable();
+        mockAlgorithm3.Setup(x => x.Name).Returns("code3").Verifiable();
 
         mockAlgorithm1.Setup(x => x.Type).Returns(AlgorithmType.Unspecified).Verifiable();
         mockAlgorithm2
@@ -152,9 +152,9 @@ public class DefaultAlgorithmCollectionTests : BaseTests
         var mockAlgorithm2 = CreateStrictMock<CompressionAlgorithm>();
         var mockAlgorithm3 = CreateStrictMock<Algorithm>();
 
-        mockAlgorithm1.Setup(x => x.Code).Returns("code1").Verifiable();
-        mockAlgorithm2.Setup(x => x.Code).Returns("code2").Verifiable();
-        mockAlgorithm3.Setup(x => x.Code).Returns("code3").Verifiable();
+        mockAlgorithm1.Setup(x => x.Name).Returns("code1").Verifiable();
+        mockAlgorithm2.Setup(x => x.Name).Returns("code2").Verifiable();
+        mockAlgorithm3.Setup(x => x.Name).Returns("code3").Verifiable();
 
         mockAlgorithm1.Setup(x => x.Type).Returns(AlgorithmType.Unspecified).Verifiable();
         mockAlgorithm2.Setup(x => x.Type).Returns(AlgorithmType.Compression).Verifiable();

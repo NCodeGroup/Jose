@@ -5,7 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.StatusLists;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.SdJwt.Issuance;
 using NCode.Jwt.SdJwt.Presentation;
@@ -21,7 +21,8 @@ public sealed class SdJwtTokenStatusTests : BaseTests
     private const string StatusListUri = "https://issuer.example/statuslists/1";
 
     /// <summary>
-    /// The claims of the credentials the tests issue, which hold no <c>status</c> claim: the issuance options write it.
+    /// The claims of the credentials the tests issue, which hold no <c>status</c> claim: the issuance parameters write
+    /// it.
     /// </summary>
     private const string ClaimsJson = $$"""
         {
@@ -54,8 +55,8 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             IssuedAt = issuedAt,
         };
         return await Host
-            .ServiceProvider.GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .ServiceProvider.GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     private async ValueTask<SdJwtVerificationResult> IssueAndVerifyAsync(
@@ -83,7 +84,7 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             .ValidateStatusListToken(Issuer);
 
         var issued = await Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(ClaimsJson),
@@ -92,7 +93,11 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             cancellationToken
         );
         var presentation = await Host.Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions { SdJwt = issued, Disclosures = [.. issued.Disclosures] },
+            new SdJwtPresentationParameters
+            {
+                SdJwt = issued,
+                Disclosures = [.. issued.Disclosures],
+            },
             cancellationToken
         );
         var parameters = new SdJwtVerificationParameters

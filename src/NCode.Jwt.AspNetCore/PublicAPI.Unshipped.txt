@@ -32,6 +32,7 @@ NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.RequireNonce.set -> void
 NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.get -> bool
 NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.SaveToken.set -> void
 NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.AspNetCore.DPoPAuthenticationOptions.ValidationParameters.set -> void
 NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration
 NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!)
 NCode.Jwt.AspNetCore.DPoPAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddDPoPAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.DPoPAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
@@ -90,6 +91,7 @@ NCode.Jwt.AspNetCore.JwtAuthenticationOptions.JwtAuthenticationOptions() -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.get -> bool
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.SaveToken.set -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationOptions.ValidationParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.AspNetCore.JwtAuthenticationOptions.ValidationParameters.set -> void
 NCode.Jwt.AspNetCore.JwtAuthenticationRegistration
 NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!)
 NCode.Jwt.AspNetCore.JwtAuthenticationRegistration.extension(Microsoft.AspNetCore.Authentication.AuthenticationBuilder!).AddJwtAuthentication(NCode.Registration.IServiceBuilder<NCode.Jwt.JwtLibrary>! jwtLibrary, string! authenticationScheme, System.Action<NCode.Jwt.AspNetCore.JwtAuthenticationOptions!, System.IServiceProvider!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!

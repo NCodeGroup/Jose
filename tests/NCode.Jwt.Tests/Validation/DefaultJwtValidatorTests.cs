@@ -15,7 +15,7 @@ using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Validation;
 using NCode.LiveCollections;
 using NCode.PropertyBag;
@@ -56,7 +56,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         EncryptionKey = CreateRsaKey("server-enc", ServerRsa, use: null, algorithm: null);
     }
 
-    private IJwtEncoder Encoder => ServiceProvider.GetRequiredService<IJwtEncoder>();
+    private IJwtIssuer JwtIssuer => ServiceProvider.GetRequiredService<IJwtIssuer>();
     private IJwtValidator Validator => ServiceProvider.GetRequiredService<IJwtValidator>();
     private IJoseSerializer JoseSerializer => ServiceProvider.GetRequiredService<IJoseSerializer>();
 
@@ -109,7 +109,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                     Algorithm = new RemoteDecryptionAlgorithm
                     {
                         Provider = RemoteKeyProviderNames.AwsKms,
-                        Algorithm = AlgorithmCodes.KeyManagement.RsaOaep256,
+                        Algorithm = AlgorithmNames.KeyManagement.RsaOaep256,
                         SecretType = "rsa",
                         KeySizeBits = 2048,
                         KeySpec = "RSA_2048",
@@ -141,35 +141,35 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     private JoseSigningCredentials CreateSigningCredentials(
         SecretKey secretKey,
-        string algorithmCode = AlgorithmCodes.DigitalSignature.RsaSha256
+        string algorithmName = AlgorithmNames.DigitalSignature.RsaSha256
     ) =>
-        Algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm)
+        Algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
             ? new JoseSigningCredentials(secretKey, algorithm)
-            : throw new InvalidOperationException(algorithmCode);
+            : throw new InvalidOperationException(algorithmName);
 
     private JoseEncryptionCredentials CreateEncryptionCredentials(
-        string keyManagementCode = AlgorithmCodes.KeyManagement.RsaOaep256,
-        string contentEncryptionCode = AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256,
-        string? compressionCode = null
+        string keyManagementName = AlgorithmNames.KeyManagement.RsaOaep256,
+        string contentEncryptionName = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
+        string? compressionName = null
     )
     {
-        if (!Algorithms.TryGetKeyManagementAlgorithm(keyManagementCode, out var keyManagement))
-            throw new InvalidOperationException(keyManagementCode);
+        if (!Algorithms.TryGetKeyManagementAlgorithm(keyManagementName, out var keyManagement))
+            throw new InvalidOperationException(keyManagementName);
 
         if (
             !Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                contentEncryptionCode,
+                contentEncryptionName,
                 out var contentEncryption
             )
         )
-            throw new InvalidOperationException(contentEncryptionCode);
+            throw new InvalidOperationException(contentEncryptionName);
 
         CompressionAlgorithm? compression = null;
         if (
-            compressionCode is not null
-            && !Algorithms.TryGetCompressionAlgorithm(compressionCode, out compression)
+            compressionName is not null
+            && !Algorithms.TryGetCompressionAlgorithm(compressionName, out compression)
         )
-            throw new InvalidOperationException(compressionCode);
+            throw new InvalidOperationException(compressionName);
 
         return new JoseEncryptionCredentials(
             EncryptionKey,
@@ -184,8 +184,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         JoseEncryptionCredentials? encryptionCredentials,
         CancellationToken cancellationToken
     ) =>
-        Encoder.EncodeAsync(
-            new JwtEncodingParameters
+        JwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = signingCredentials,
                 EncryptionCredentials = encryptionCredentials,
@@ -202,7 +202,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         CancellationToken cancellationToken
     )
     {
-        var options = new JoseEncryptionOptions(CreateEncryptionCredentials())
+        var options = new JoseEncryptionParameters(CreateEncryptionCredentials())
         {
             ProtectedHeaders = new Dictionary<string, object>
             {
@@ -233,6 +233,26 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     )
     {
         var parameters = new JwtValidationParameters();
+        configure(parameters);
+        return await Validator.ValidateAsync(token, parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Validates a token with new validation parameters of a clock skew, which the callback configures further.
+    /// </summary>
+    /// <param name="token">The token to validate.</param>
+    /// <param name="clockSkew">The clock skew of the parameters.</param>
+    /// <param name="configure">The callback that configures the parameters.</param>
+    /// <param name="cancellationToken">A token that cancels the validation.</param>
+    /// <returns>The result of the validation.</returns>
+    private async ValueTask<JwtValidationResult> ValidateAsync(
+        string token,
+        TimeSpan clockSkew,
+        Action<JwtValidationParameters> configure,
+        CancellationToken cancellationToken
+    )
+    {
+        var parameters = new JwtValidationParameters { ClockSkew = clockSkew };
         configure(parameters);
         return await Validator.ValidateAsync(token, parameters, cancellationToken);
     }
@@ -287,7 +307,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     private sealed class PermissiveNoneSignatureAlgorithm : SignatureAlgorithm
     {
-        public override string Code => AlgorithmCodes.DigitalSignature.None;
+        public override string Name => AlgorithmNames.DigitalSignature.None;
 
         public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
         [new(typeof(SecretKey), [])];
@@ -368,7 +388,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime(),
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -398,7 +418,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime(),
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -421,11 +441,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x =>
-            {
-                x.ClockSkew = TimeSpan.MaxValue;
-                x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime();
-            },
+            TimeSpan.MaxValue,
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -445,9 +462,10 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             CancellationToken.None
         );
         var negative = TimeSpan.FromSeconds(-1);
+        var clockSkew = source == "parameters" ? negative : new JwtValidationParameters().ClockSkew;
         Action<JwtValidationParameters> configure = source switch
         {
-            "parameters" => x => x.ClockSkew = negative,
+            "parameters" => _ => { },
             "token lifetime requirement" => x =>
                 x.Requirements.Add(new TokenLifetimeRequirement(true, negative)),
             "certificate lifetime requirement" => x =>
@@ -460,7 +478,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         };
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await ValidateAsync(token, configure, CancellationToken.None)
+            await ValidateAsync(token, clockSkew, configure, CancellationToken.None)
         );
 
         Assert.StartsWith("The clock skew must not be negative", exception.Message);
@@ -634,7 +652,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         );
         Action<JwtValidationParameters> configure = withLifetime
             ? x =>
-                x.ValidateTokenLifeTime(o => o.RequireExpirationTime = false).ValidateTokenReplay()
+                x.ValidateTokenLifetime(o => o.RequireExpirationTime = false).ValidateTokenReplay()
             : x => x.ValidateTokenReplay();
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
@@ -658,7 +676,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             token,
             x =>
                 x.UseValidationKeys([SigningKey])
-                    .ValidateTokenLifeTime(o =>
+                    .ValidateTokenLifetime(o =>
                     {
                         o.RequireExpirationTime = false;
                         o.MaxLifetime = TimeSpan.FromHours(1);
@@ -697,7 +715,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                 x.ResolveValidationKeysAsync = (_, _, _, _) =>
                 {
                     x.Requirements.Add(added);
-                    return ValueTask.FromResult<IEnumerable<SecretKey>>([SigningKey]);
+                    return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>([SigningKey]);
                 };
             },
             CancellationToken.None
@@ -708,39 +726,6 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.NotNull(parameters);
         var requirement = Assert.Single(parameters.Requirements);
         Assert.Same(added, requirement);
-        Assert.True(result.IsValid, result.Exception?.Message);
-    }
-
-    /// <summary>
-    /// A clock skew the key resolver sets during a validation isn't applied to that validation: the validator filters
-    /// the keys with the clock skew it read when it started.
-    /// </summary>
-    [Fact]
-    public async Task ValidateAsync_WhenTheKeyResolverSetsANegativeClockSkew_FiltersTheKeysWithTheSkewItChecked()
-    {
-        var justExpiredKey = CreateRsaKey(
-            ClientRsa,
-            new KeyMetadata { KeyId = "client-just-expired", ExpiresWhen = UtcNow.AddMinutes(-1) }
-        );
-        var token = await EncodeTokenAsync(
-            CreateSigningCredentials(SigningKey),
-            encryptionCredentials: null,
-            CancellationToken.None
-        );
-
-        var result = await ValidateAsync(
-            token,
-            x =>
-                x.ResolveValidationKeysAsync = (_, _, _, _) =>
-                {
-                    x.ClockSkew = TimeSpan.FromMinutes(-10);
-                    return ValueTask.FromResult<IEnumerable<SecretKey>>([justExpiredKey]);
-                },
-            CancellationToken.None
-        );
-
-        // The key expired a minute ago, so the default skew of five minutes, which the validator checked, keeps it,
-        // while the skew set during the validation would drop it.
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
@@ -817,12 +802,12 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         Assert.Same(SigningKey, decodedJwt.SigningKey);
         Assert.Same(EncryptionKey, decodedJwt.DecryptionKey);
         Assert.Equal(
-            AlgorithmCodes.DigitalSignature.RsaSha256,
+            AlgorithmNames.DigitalSignature.RsaSha256,
             decodedJwt.Header.GetProperty(JoseClaimNames.Header.Alg).GetString()
         );
         var encryptionHeader = Assert.NotNull(decodedJwt.EncryptionHeader);
         Assert.Equal(
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             encryptionHeader.GetProperty(JoseClaimNames.Header.Alg).GetString()
         );
         Assert.Equal(Issuer, decodedJwt.Payload.GetProperty("iss").GetString());
@@ -905,7 +890,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task ValidateAsync_WhenJsonSerialization_Fails()
     {
-        var options = new JoseSigningOptions(CreateSigningCredentials(SigningKey))
+        var options = new JoseSigningParameters(CreateSigningCredentials(SigningKey))
         {
             Format = JoseSerializationFormat.Flattened,
         };
@@ -927,8 +912,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { AlgorithmCodes.DigitalSignature.RsaSha256 }, true)]
-    [InlineData(new[] { AlgorithmCodes.DigitalSignature.RsaSsaPssSha256 }, false)]
+    [InlineData(new[] { AlgorithmNames.DigitalSignature.RsaSha256 }, true)]
+    [InlineData(new[] { AlgorithmNames.DigitalSignature.RsaSsaPssSha256 }, false)]
     [InlineData(new string[0], false)]
     public async Task ValidateAsync_WhenSignatureAlgorithmsSet_PermitsOnlyThoseNamed(
         string[] permitted,
@@ -955,8 +940,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { AlgorithmCodes.KeyManagement.RsaOaep256 }, true)]
-    [InlineData(new[] { AlgorithmCodes.KeyManagement.RsaOaep }, false)]
+    [InlineData(new[] { AlgorithmNames.KeyManagement.RsaOaep256 }, true)]
+    [InlineData(new[] { AlgorithmNames.KeyManagement.RsaOaep }, false)]
     [InlineData(new string[0], false)]
     public async Task ValidateAsync_WhenKeyManagementAlgorithmsSet_PermitsOnlyThoseNamed(
         string[] permitted,
@@ -983,8 +968,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256 }, true)]
-    [InlineData(new[] { AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm }, false)]
+    [InlineData(new[] { AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256 }, true)]
+    [InlineData(new[] { AlgorithmNames.AuthenticatedEncryption.Aes256Gcm }, false)]
     public async Task ValidateAsync_WhenContentEncryptionAlgorithmsSet_PermitsOnlyThoseNamed(
         string[] permitted,
         bool expected
@@ -1011,11 +996,11 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     [Theory]
     [InlineData(
-        AlgorithmCodes.Compression.Deflate,
-        new[] { AlgorithmCodes.Compression.Deflate },
+        AlgorithmNames.Compression.Deflate,
+        new[] { AlgorithmNames.Compression.Deflate },
         true
     )]
-    [InlineData(AlgorithmCodes.Compression.Deflate, new string[0], false)]
+    [InlineData(AlgorithmNames.Compression.Deflate, new string[0], false)]
     [InlineData(null, new string[0], true)]
     public async Task ValidateAsync_WhenCompressionAlgorithmsSet_PermitsOnlyThoseNamed(
         string? compression,
@@ -1025,7 +1010,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     {
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
-            CreateEncryptionCredentials(compressionCode: compression),
+            CreateEncryptionCredentials(compressionName: compression),
             CancellationToken.None
         );
 
@@ -1056,7 +1041,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             x =>
             {
                 x.UseValidationKeys([SigningKey]);
-                x.ValidSignatureAlgorithms = [AlgorithmCodes.DigitalSignature.RsaSsaPssSha256];
+                x.ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.RsaSsaPssSha256];
             },
             CancellationToken.None
         );
@@ -1233,7 +1218,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             "client-ps256",
             ClientRsa,
             use: null,
-            AlgorithmCodes.DigitalSignature.RsaSsaPssSha256
+            AlgorithmNames.DigitalSignature.RsaSsaPssSha256
         );
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
@@ -1265,7 +1250,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifeTime(),
+            x => x.UseValidationKeys([certificateKey]).ValidateCertificateLifetime(),
             CancellationToken.None
         );
 
@@ -1312,11 +1297,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         var result = await ValidateAsync(
             token,
-            x =>
-            {
-                x.ClockSkew = TimeSpan.MaxValue;
-                x.UseValidationKeys([expiredKey]);
-            },
+            TimeSpan.MaxValue,
+            x => x.UseValidationKeys([expiredKey]),
             CancellationToken.None
         );
 
@@ -1515,12 +1497,12 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             certificate.GetCertHash(HashAlgorithmName.SHA256),
             BinaryTextFormat.Base64UrlStrict
         );
-        var token = await Encoder.EncodeAsync(
-            new JwtEncodingParameters
+        var token = await JwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
             {
                 SigningCredentials = CreateSigningCredentials(
                     signingKey,
-                    AlgorithmCodes.DigitalSignature.MlDsa65
+                    AlgorithmNames.DigitalSignature.MlDsa65
                 ),
                 AddKeyIdHeader = false,
                 ExtraSignatureHeaderClaims = new Dictionary<string, object>
@@ -1545,7 +1527,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                         .ResolveValidationKeys(joseToken.ProtectionType, joseToken.Header, keys)
                         .ToList();
                     resolvedKeys = resolved;
-                    return ValueTask.FromResult<IEnumerable<SecretKey>>(resolved);
+                    return ValueTask.FromResult<IReadOnlyCollection<SecretKey>>(resolved);
                 },
             CancellationToken.None
         );
@@ -1559,10 +1541,10 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
     #endregion
 
-    #region Encode Tests
+    #region IssueAsync Tests
 
     [Fact]
-    public async Task Encode_WhenSignedAndEncrypted_MarksEnclosingJweAsJwt()
+    public async Task IssueAsync_WhenSignedAndEncrypted_MarksEnclosingJweAsJwt()
     {
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
@@ -1577,7 +1559,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task Encode_WhenOnlyEncrypted_OmitsContentType()
+    public async Task IssueAsync_WhenOnlyEncrypted_OmitsContentType()
     {
         var token = await EncodeTokenAsync(
             signingCredentials: null,

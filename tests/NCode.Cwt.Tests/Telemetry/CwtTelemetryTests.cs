@@ -317,7 +317,7 @@ public class CwtTelemetryTests
         var token = await host.Serializer.EncodeSign1Async(
             CwtTestHost.Hex(CwtTestHost.ClaimsA1),
             new CoseCredentials(host.EcPrivateKey(KeyIdText), CoseAlgorithms.Es256),
-            new CoseEncodingOptions { OmitTag = true },
+            new CoseEncodingParameters { OmitTag = true },
             CancellationToken.None
         );
         using var collector = CreateCollector(host, "ncode.cwt.encrypt.duration");

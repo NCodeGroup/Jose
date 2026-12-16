@@ -69,7 +69,7 @@ public sealed class EdDsaDPoPProofTests : IAsyncDisposable
         var proofService = ServiceProvider.GetRequiredService<IDPoPProofService>();
 
         var proof = await proofService.CreateProofAsync(
-            new DPoPProofCreationOptions
+            new DPoPProofCreationParameters
             {
                 SigningCredentials = new JoseSigningCredentials(secretKey, algorithm),
                 HttpMethod = "POST",
@@ -78,7 +78,7 @@ public sealed class EdDsaDPoPProofTests : IAsyncDisposable
             CancellationToken.None
         );
 
-        var valid = proofService.TryValidateProof(
+        var validation = proofService.ValidateProof(
             proof,
             new DPoPProofValidationParameters
             {
@@ -86,12 +86,11 @@ public sealed class EdDsaDPoPProofTests : IAsyncDisposable
                 HttpUri = "https://op.test/token",
                 AllowedAlgorithms = [alg],
                 Lifetime = TimeSpan.FromSeconds(60),
-            },
-            out var result,
-            out var error
+            }
         );
 
-        Assert.True(valid, error);
+        Assert.True(validation.IsValid, validation.FailureReason);
+        var result = validation.Proof;
         Assert.NotNull(result);
         Assert.Equal(alg, result.Algorithm);
         Assert.Equal("OKP", result.PublicKey.KeyType);

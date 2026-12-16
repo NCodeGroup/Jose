@@ -21,9 +21,9 @@ public class DeflateCompressionAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void Code_ReturnsDefCode()
+    public void Name_ReturnsDef()
     {
-        var result = Algorithm.Code;
+        var result = Algorithm.Name;
         Assert.Equal("DEF", result);
     }
 

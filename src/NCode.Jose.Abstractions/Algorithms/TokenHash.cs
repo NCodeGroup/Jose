@@ -45,7 +45,7 @@ public static class TokenHash
     /// <paramref name="hashBuffer"/>.
     /// </exception>
     public static string Compute(
-        HashFunctionDelegate hashFunction,
+        HashFunction hashFunction,
         ReadOnlySpan<char> value,
         Span<byte> hashBuffer
     )
@@ -82,7 +82,7 @@ public static class TokenHash
     /// <paramref name="hashBuffer"/>.
     /// </exception>
     public static bool Verify(
-        HashFunctionDelegate hashFunction,
+        HashFunction hashFunction,
         ReadOnlySpan<char> value,
         ReadOnlySpan<char> tokenHash,
         Span<byte> hashBuffer
@@ -128,7 +128,7 @@ public static class TokenHash
     }
 
     private static void HashAscii(
-        HashFunctionDelegate hashFunction,
+        HashFunction hashFunction,
         ReadOnlySpan<char> value,
         Span<byte> hashBuffer
     )

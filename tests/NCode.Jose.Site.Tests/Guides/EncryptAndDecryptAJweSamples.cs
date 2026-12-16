@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -50,7 +49,7 @@ public class EncryptAndDecryptAJweSamples
             );
 
         var encoder = serializer.CreateEncoder(
-            new JoseEncryptionOptions(
+            new JoseEncryptionParameters(
                 new JoseEncryptionCredentials(recipientKey, rsaOaep256, a256Gcm)
             )
         );
@@ -103,7 +102,7 @@ public class EncryptAndDecryptAJweSamples
             throw new InvalidOperationException("dir, A256GCM or DEF is not registered.");
 
         var encoder = serializer.CreateEncoder(
-            new JoseEncryptionOptions(
+            new JoseEncryptionParameters(
                 new JoseEncryptionCredentials(contentKey, direct, a256Gcm, deflate)
             )
         );
@@ -147,7 +146,7 @@ public class EncryptAndDecryptAJweSamples
             );
 
         var encoder = serializer.CreateEncoder(
-            new JoseEncryptionOptions(
+            new JoseEncryptionParameters(
                 new JoseEncryptionCredentials(passwordKey, pbes2, a256CbcHs512)
             )
         );
@@ -185,7 +184,7 @@ public class EncryptAndDecryptAJweSamples
         );
         var token = await serializer
             .CreateEncoder(
-                new JoseEncryptionOptions(
+                new JoseEncryptionParameters(
                     new JoseEncryptionCredentials(key, rsaOaep256, a256Gcm)
                 )
             )

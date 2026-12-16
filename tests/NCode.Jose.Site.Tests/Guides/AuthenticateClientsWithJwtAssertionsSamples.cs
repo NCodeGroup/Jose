@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
 using NCode.Jwt;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -35,15 +35,18 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     /// Gets a signature algorithm, which fails the test when it is not registered.
     /// </summary>
     /// <param name="provider">The provider that holds the algorithms.</param>
-    /// <param name="code">The code of the signature algorithm.</param>
+    /// <param name="algorithmName">The name of the signature algorithm.</param>
     /// <returns>The signature algorithm.</returns>
-    private static SignatureAlgorithm GetAlgorithm(ServiceProvider provider, string code)
+    private static SignatureAlgorithm GetAlgorithm(
+        ServiceProvider provider,
+        string algorithmName
+    )
     {
         var algorithms = provider
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        if (!algorithms.TryGetSignatureAlgorithm(code, out var algorithm))
-            Assert.Fail($"{code} is not registered.");
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            Assert.Fail($"{algorithmName} is not registered.");
         return algorithm;
     }
 
@@ -68,7 +71,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     /// <summary>
     /// Creates a <c>private_key_jwt</c> client assertion for the client and the authorization server of the samples.
     /// </summary>
-    /// <param name="provider">The provider that holds the encoder and the algorithms.</param>
+    /// <param name="provider">The provider that holds the JWT issuer and the algorithms.</param>
     /// <param name="privateKey">The private key of the client.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The compact client assertion.</returns>
@@ -89,15 +92,15 @@ public class AuthenticateClientsWithJwtAssertionsSamples
             TimeProvider.System.GetUtcNow()
         );
         return provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(builder.Build(), cancellationToken);
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), cancellationToken);
     }
 
     [Fact]
     public async Task SiteClientAssertionCreateSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var es256 = GetAlgorithm(provider, "ES256");
         var (clientKey, _) = CreateClientKeys(provider);
         var timeProvider = TimeProvider.System;
@@ -110,7 +113,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
             authorizationServerIssuer: "https://server.example.com",
             issuedAt: timeProvider.GetUtcNow()
         );
-        var clientAssertion = await encoder.EncodeAsync(
+        var clientAssertion = await jwtIssuer.IssueAsync(
             builder.Build(),
             cancellationToken
         );
@@ -231,7 +234,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
     public async Task SiteClientAssertionSecretSample_Runs()
     {
         await using var provider = CreateProvider();
-        var encoder = provider.GetRequiredService<IJwtEncoder>();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
         var validator = provider.GetRequiredService<IJwtValidator>();
         var keyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         var hs256 = GetAlgorithm(provider, "HS256");
@@ -249,7 +252,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
             authorizationServerIssuer: "https://server.example.com",
             issuedAt: TimeProvider.System.GetUtcNow()
         );
-        var clientAssertion = await encoder.EncodeAsync(
+        var clientAssertion = await jwtIssuer.IssueAsync(
             builder.Build(),
             cancellationToken
         );
@@ -279,9 +282,9 @@ public class AuthenticateClientsWithJwtAssertionsSamples
         var (privateKey, publicKey) = CreateClientKeys(provider);
         var now = TimeProvider.System.GetUtcNow();
         var assertionForTheTokenEndpoint = await provider
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     TokenType = "client-authentication+jwt",
                     SigningCredentials = new JoseSigningCredentials(
@@ -289,7 +292,7 @@ public class AuthenticateClientsWithJwtAssertionsSamples
                         GetAlgorithm(provider, "ES256")
                     ),
                     Issuer = ClientId,
-                    Audience = "https://server.example.com/token",
+                    Audiences = ["https://server.example.com/token"],
                     IssuedAt = now,
                     Expires = now.AddMinutes(1),
                     ExtraPayloadClaims = new Dictionary<string, object>

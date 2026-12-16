@@ -50,12 +50,15 @@ internal class DefaultDPoPRequestValidator(
         // the replay entry's end never overflows. See ADR-1659 decision 4.
         DPoPProofLifetime.ThrowIfNegative(proofParameters, nameof(parameters));
 
-        if (!ProofService.TryValidateProof(proofJwt, proofParameters, out var proof, out var error))
+        var proofResult = ProofService.ValidateProof(proofJwt, proofParameters);
+        if (!proofResult.IsValid)
             return DPoPRequestValidationResult.Fail(
-                DPoPValidationFailureCodes.InvalidProof,
-                error,
+                proofResult.FailureCode,
+                proofResult.FailureReason,
                 null
             );
+
+        var proof = proofResult.Proof;
 
         string? nonce = null;
         if (parameters.RequireNonce)

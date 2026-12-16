@@ -328,7 +328,7 @@ public class DefaultCwtIssuerTests
     }
 
     [Fact]
-    public async Task Issue_BothEncryptionOptions_Throws()
+    public async Task Issue_BothEncryptionCredentialsAndRecipients_Throws()
     {
         await using var host = new CwtTestHost();
         var key = host.Aes("enc");
@@ -509,7 +509,7 @@ public class DefaultCwtIssuerTests
         var token = await host.Serializer.EncodeSign1Async(
             CwtTestHost.Hex(CwtTestHost.ClaimsA1),
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions { OmitTag = true },
+            new CoseEncodingParameters { OmitTag = true },
             CancellationToken.None
         );
 
@@ -684,7 +684,7 @@ public class DefaultCwtIssuerTests
         var token = await host.Serializer.EncodeSign1Async(
             CwtTestHost.Hex(CwtTestHost.ClaimsA1),
             new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
-            new CoseEncodingOptions { OmitTag = true },
+            new CoseEncodingParameters { OmitTag = true },
             CancellationToken.None
         );
 

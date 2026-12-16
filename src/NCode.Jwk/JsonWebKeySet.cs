@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
@@ -16,9 +17,9 @@ namespace NCode.Jwk;
 /// </summary>
 /// <remarks>
 /// A set deserialized through <c>System.Text.Json</c> types each key with the standard descriptor of its <c>kty</c>
-/// only. The constructor and the <see cref="Parse(string, IEnumerable{JsonWebKeyTypeDescriptor})"/> overload that take
-/// descriptors type the keys of contributed key types. A set whose key carries a private member is refused whole, as
-/// <see cref="JsonWebKey"/> refuses the key.
+/// only. The constructor and the <see cref="Parse(string, IReadOnlyCollection{JsonWebKeyTypeDescriptor})"/> overload
+/// that take descriptors type the keys of contributed key types. A set whose key carries a private member is refused
+/// whole, as <see cref="JsonWebKey"/> refuses the key.
 /// </remarks>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-5">RFC 7517 Section 5 - JWK Set
 /// Format</seealso>
@@ -40,7 +41,7 @@ public sealed class JsonWebKeySet
     /// Initializes a new instance of the <see cref="JsonWebKeySet"/> class with the specified keys.
     /// </summary>
     /// <param name="keys">The keys that make up the set.</param>
-    public JsonWebKeySet(IEnumerable<JsonWebKey> keys)
+    public JsonWebKeySet(IReadOnlyCollection<JsonWebKey> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
         Keys = [.. keys];
@@ -75,7 +76,7 @@ public sealed class JsonWebKeySet
     /// </exception>
     public JsonWebKeySet(
         JsonElement element,
-        IEnumerable<JsonWebKeyTypeDescriptor> keyTypeDescriptors
+        IReadOnlyCollection<JsonWebKeyTypeDescriptor> keyTypeDescriptors
     )
         : this(ReadKeys(element, keyTypeDescriptors, nameof(element))) { }
 
@@ -110,7 +111,7 @@ public sealed class JsonWebKeySet
     /// </exception>
     public static JsonWebKeySet Parse(
         string json,
-        IEnumerable<JsonWebKeyTypeDescriptor> keyTypeDescriptors
+        IReadOnlyCollection<JsonWebKeyTypeDescriptor> keyTypeDescriptors
     )
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -207,9 +208,9 @@ public sealed class JsonWebKeySet
     /// Attempts to find the key with the specified <c>kid</c>.
     /// </summary>
     /// <param name="keyId">The <c>kid</c> to match.</param>
-    /// <param name="key">When this method returns <c>true</c>, the matching key.</param>
+    /// <param name="key">When this method returns <c>true</c>, the matching key; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> when a matching key was found; otherwise <c>false</c>.</returns>
-    public bool TryGetKey(string keyId, out JsonWebKey? key)
+    public bool TryGetKey(string keyId, [NotNullWhen(true)] out JsonWebKey? key)
     {
         foreach (var candidate in Keys)
         {

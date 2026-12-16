@@ -12,7 +12,6 @@ using NCode.Jose.Credentials;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Jwt.SdJwt.Issuance;
-using NCode.Jwt.SdJwt.Options;
 using NCode.Jwt.SdJwt.Presentation;
 using NCode.Jwt.SdJwt.Tests.ContributedKeyTypes;
 using NCode.Jwt.SdJwt.Verification;
@@ -33,7 +32,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     public const string IssuerKeyId = "issuer";
     public const string HolderKeyId = "holder";
     public const string StrangerKeyId = "stranger";
-    public const string Es256 = AlgorithmCodes.DigitalSignature.EcdsaSha256;
+    public const string Es256 = AlgorithmNames.DigitalSignature.EcdsaSha256;
 
     /// <summary>
     /// The audience of the Key Binding JWT the tests present.
@@ -134,11 +133,11 @@ public sealed class SdJwtTestHost : IAsyncDisposable
 
     public JoseSigningCredentials CreateCredentials(
         SecretKey secretKey,
-        string algorithmCode = Es256
+        string algorithmName = Es256
     ) =>
-        Algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm)
+        Algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm)
             ? new JoseSigningCredentials(secretKey, algorithm)
-            : throw new InvalidOperationException(algorithmCode);
+            : throw new InvalidOperationException(algorithmName);
 
     public JsonWebKey ExportPublicJwk(SecretKey secretKey)
     {
@@ -154,7 +153,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     /// <see cref="Nonce"/>.
     /// </summary>
     /// <returns>The options.</returns>
-    public SdJwtKeyBindingOptions CreateKeyBindingOptions() =>
+    public SdJwtKeyBindingParameters CreateKeyBindingParameters() =>
         new()
         {
             SigningCredentials = HolderCredentials,
@@ -175,11 +174,11 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         CancellationToken cancellationToken
     ) =>
         Holder.CreatePresentationAsync(
-            new SdJwtPresentationOptions
+            new SdJwtPresentationParameters
             {
                 SdJwt = sdJwt,
                 Disclosures = [.. sdJwt.Disclosures],
-                KeyBinding = withKeyBinding ? CreateKeyBindingOptions() : null,
+                KeyBinding = withKeyBinding ? CreateKeyBindingParameters() : null,
             },
             cancellationToken
         );
@@ -189,6 +188,19 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     /// </summary>
     public JwtValidationParameters CreateIssuerJwtParameters(SecretKey? issuerKey = null) =>
         new() { ValidationKeys = [issuerKey ?? IssuerKey], ValidSignatureAlgorithms = [Es256] };
+
+    /// <summary>
+    /// Creates the parameters that validate the issuer-signed JWT with the issuer's key and a clock skew.
+    /// </summary>
+    /// <param name="clockSkew">The clock skew of the parameters.</param>
+    /// <returns>The parameters.</returns>
+    public JwtValidationParameters CreateIssuerJwtParameters(TimeSpan clockSkew) =>
+        new()
+        {
+            ValidationKeys = [IssuerKey],
+            ValidSignatureAlgorithms = [Es256],
+            ClockSkew = clockSkew,
+        };
 
     /// <summary>
     /// Signs a hand-built issuer-signed JWT payload with the issuer's key, for presentations the issuer never makes.
@@ -206,8 +218,8 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         CancellationToken cancellationToken
     )
     {
-        var signature = new JoseSignatureOptions(credentials) { TokenType = tokenType };
-        var encoder = JoseSerializer.CreateEncoder(new JoseSigningOptions(signature));
+        var signature = new JoseSignatureParameters(credentials) { TokenType = tokenType };
+        var encoder = JoseSerializer.CreateEncoder(new JoseSigningParameters(signature));
         return encoder.EncodeAsync(payloadJson, cancellationToken);
     }
 
@@ -223,20 +235,20 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     {
         if (
             !Algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.EcdhEsAes128,
+                AlgorithmNames.KeyManagement.EcdhEsAes128,
                 out var keyManagement
             )
         )
-            throw new InvalidOperationException(AlgorithmCodes.KeyManagement.EcdhEsAes128);
+            throw new InvalidOperationException(AlgorithmNames.KeyManagement.EcdhEsAes128);
 
         if (
             !Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256,
+                AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
                 out var contentEncryption
             )
         )
             throw new InvalidOperationException(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256
+                AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256
             );
 
         var credentials = new JoseEncryptionCredentials(
@@ -244,7 +256,7 @@ public sealed class SdJwtTestHost : IAsyncDisposable
             keyManagement,
             contentEncryption
         );
-        var options = new JoseEncryptionOptions(credentials)
+        var options = new JoseEncryptionParameters(credentials)
         {
             ProtectedHeaders = new Dictionary<string, object>
             {

@@ -45,17 +45,17 @@ internal class DefaultCoseKeyTypeCatalog : ICoseKeyTypeCatalog
 
             if (string.IsNullOrWhiteSpace(keyType.JwkKeyType))
                 throw new InvalidOperationException(
-                    $"The COSE key type {keyType.KeyType} names no JSON Web Key type."
+                    $"The COSE key type {keyType.Identifier} names no JSON Web Key type."
                 );
 
             if (keyType.Parameters.IsDefault)
                 throw new InvalidOperationException(
-                    $"The COSE key type {keyType.KeyType} has no parameter list."
+                    $"The COSE key type {keyType.Identifier} has no parameter list."
                 );
 
-            if (!byValue.TryAdd(keyType.KeyType, keyType))
+            if (!byValue.TryAdd(keyType.Identifier, keyType))
                 throw new InvalidOperationException(
-                    $"The COSE key type {keyType.KeyType} is registered more than once."
+                    $"The COSE key type {keyType.Identifier} is registered more than once."
                 );
 
             if (!byJwk.TryAdd(keyType.JwkKeyType, keyType))
@@ -68,17 +68,17 @@ internal class DefaultCoseKeyTypeCatalog : ICoseKeyTypeCatalog
             {
                 if (parameter is null || string.IsNullOrWhiteSpace(parameter.JwkMember))
                     throw new InvalidOperationException(
-                        $"A parameter of the COSE key type {keyType.KeyType} names no JSON Web Key member."
+                        $"A parameter of the COSE key type {keyType.Identifier} names no JSON Web Key member."
                     );
 
                 if (parameter.Label is >= 1 and <= 5)
                     throw new InvalidOperationException(
-                        $"The parameter label {parameter.Label} of the COSE key type {keyType.KeyType} is reserved for the common parameters."
+                        $"The parameter label {parameter.Label} of the COSE key type {keyType.Identifier} is reserved for the common parameters."
                     );
 
                 if (!labels.Add(parameter.Label))
                     throw new InvalidOperationException(
-                        $"The COSE key type {keyType.KeyType} repeats the parameter label {parameter.Label}."
+                        $"The COSE key type {keyType.Identifier} repeats the parameter label {parameter.Label}."
                     );
             }
         }

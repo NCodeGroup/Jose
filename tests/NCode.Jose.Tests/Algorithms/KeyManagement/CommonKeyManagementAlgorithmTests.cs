@@ -3,7 +3,6 @@
 
 using System.Security.Cryptography;
 using NCode.Jose.Algorithms;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 

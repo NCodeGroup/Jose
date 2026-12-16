@@ -58,7 +58,7 @@ public sealed class SdJwtX509ChainTests : BaseTests
             }
             """;
         var issued = await Host.Issuer.IssueAsync(
-            new SdJwtIssuanceOptions
+            new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.CreateCredentials(signingKey),
                 Claims = JsonElement.Parse(claimsJson),
@@ -258,7 +258,7 @@ public sealed class SdJwtX509ChainTests : BaseTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(new ValueTask<IEnumerable<SecretKey>>([key]))
+            .Returns(new ValueTask<IReadOnlyCollection<SecretKey>>([key]))
             .Verifiable();
         var parameters = new SdJwtVerificationParameters
         {

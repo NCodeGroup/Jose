@@ -19,13 +19,13 @@ namespace NCode.Jose.Telemetry;
 internal sealed class JoseMetrics
 {
     /// <summary>
-    /// The name of the attribute that holds the code of the algorithm that signs or verifies, or the key management
+    /// The name of the attribute that holds the name of the algorithm that signs or verifies, or the key management
     /// algorithm that encrypts or decrypts.
     /// </summary>
     public const string AlgorithmAttribute = "ncode.jose.algorithm";
 
     /// <summary>
-    /// The name of the attribute that holds the code of the content encryption algorithm.
+    /// The name of the attribute that holds the name of the content encryption algorithm.
     /// </summary>
     public const string EncryptionAlgorithmAttribute = "ncode.jose.encryption_algorithm";
 
@@ -55,7 +55,7 @@ internal sealed class JoseMetrics
     public const string Canceled = "canceled";
 
     /// <summary>
-    /// The value of an attribute for an algorithm or an exception type that has no code to record.
+    /// The value of an attribute for an algorithm or an exception type that has no name or code to record.
     /// </summary>
     public const string Other = "_OTHER";
 

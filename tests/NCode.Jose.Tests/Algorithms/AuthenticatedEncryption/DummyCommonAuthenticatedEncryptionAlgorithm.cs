@@ -16,7 +16,7 @@ internal sealed class DummyCommonAuthenticatedEncryptionAlgorithm
         Inner = inner;
     }
 
-    public override string Code => Inner.Code;
+    public override string Name => Inner.Name;
 
     public override int ContentKeySizeBytes => Inner.ContentKeySizeBytes;
 

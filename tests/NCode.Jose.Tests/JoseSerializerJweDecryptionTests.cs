@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -59,7 +58,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         new()
         {
             Provider = RemoteKeyProviderNames.AwsKms,
-            Algorithm = AlgorithmCodes.KeyManagement.RsaOaep256,
+            Algorithm = AlgorithmNames.KeyManagement.RsaOaep256,
             SecretType = "rsa",
             KeySizeBits = 2048,
             KeySpec = "RSA_2048",
@@ -122,16 +121,16 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
 
     private ValueTask<string> EncryptAsync(
         SecretKey secretKey,
-        string keyManagementCode,
+        string keyManagementName,
         CancellationToken cancellationToken
     )
     {
         Assert.True(
-            Algorithms.TryGetKeyManagementAlgorithm(keyManagementCode, out var keyManagement)
+            Algorithms.TryGetKeyManagementAlgorithm(keyManagementName, out var keyManagement)
         );
         Assert.True(
             Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
                 out var contentEncryption
             )
         );
@@ -142,7 +141,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
             null
         );
         return JoseSerializer
-            .CreateEncoder(new JoseEncryptionOptions(credentials))
+            .CreateEncoder(new JoseEncryptionParameters(credentials))
             .EncodeAsync(Payload, cancellationToken);
     }
 
@@ -192,20 +191,20 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
     {
         Assert.True(
             Algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Direct,
+                AlgorithmNames.KeyManagement.Direct,
                 out var keyManagement
             )
         );
         Assert.True(
             Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes128Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes128Gcm,
                 out var contentEncryption
             )
         );
-        var recipient = new JoseRecipientOptions(
+        var recipient = new JoseRecipientParameters(
             new JoseKeyManagementCredentials(secretKey, keyManagement)
         );
-        var options = new JoseEncryptionOptions(contentEncryption)
+        var options = new JoseEncryptionParameters(contentEncryption)
         {
             Format = format,
             Recipients = [recipient],
@@ -263,7 +262,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         var secretKey = CreateRsaKey();
         var token = await EncryptAsync(
             secretKey,
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 
@@ -296,7 +295,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         var secretKey = CreateRsaKey();
         var token = await EncryptAsync(
             secretKey,
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 
@@ -318,7 +317,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         var secretKey = CreateSymmetricKey(128);
         var token = await EncryptAsync(
             secretKey,
-            AlgorithmCodes.KeyManagement.Aes128,
+            AlgorithmNames.KeyManagement.Aes128,
             CancellationToken.None
         );
 
@@ -340,7 +339,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         var secretKey = CreateSymmetricKey(128);
         var token = await EncryptAsync(
             secretKey,
-            AlgorithmCodes.KeyManagement.Aes128,
+            AlgorithmNames.KeyManagement.Aes128,
             CancellationToken.None
         );
 
@@ -357,7 +356,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         var secretKey = CreateRsaKey();
         var token = await EncryptAsync(
             secretKey,
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 
@@ -382,7 +381,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
             .Verifiable();
         var token = await EncryptAsync(
             CreateRsaKey(),
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 
@@ -411,7 +410,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
             .Verifiable();
         var token = await EncryptAsync(
             CreateRsaKey(),
-            AlgorithmCodes.KeyManagement.RsaOaep256,
+            AlgorithmNames.KeyManagement.RsaOaep256,
             CancellationToken.None
         );
 

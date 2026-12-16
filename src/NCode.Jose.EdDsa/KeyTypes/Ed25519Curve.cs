@@ -38,7 +38,7 @@ internal sealed class Ed25519Curve()
     ) => Ed25519Math.Verify(publicKey, message, signature);
 
     /// <inheritdoc />
-    public override HashFunctionDelegate GetTokenHashFunction(out int hashSizeBytes)
+    public override HashFunction GetTokenHashFunction(out int hashSizeBytes)
     {
         hashSizeBytes = SHA512.HashSizeInBytes;
         return SHA512.TryHashData;

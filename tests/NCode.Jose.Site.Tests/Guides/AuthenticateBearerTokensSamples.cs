@@ -19,7 +19,7 @@ using NCode.Jose.Discovery;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwt;
 using NCode.Jwt.AspNetCore;
-using NCode.Jwt.Encoding;
+using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Validation;
 using NCode.Secrets;
@@ -95,19 +95,19 @@ public class AuthenticateBearerTokensSamples
         var algorithms = services
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
-        var algorithmCode = key.Metadata.Algorithm ?? "HS256";
-        if (!algorithms.TryGetSignatureAlgorithm(algorithmCode, out var algorithm))
-            Assert.Fail($"{algorithmCode} is not registered.");
+        var algorithmName = key.Metadata.Algorithm ?? "HS256";
+        if (!algorithms.TryGetSignatureAlgorithm(algorithmName, out var algorithm))
+            Assert.Fail($"{algorithmName} is not registered.");
 
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         return services
-            .GetRequiredService<IJwtEncoder>()
-            .EncodeAsync(
-                new JwtEncodingParameters
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(
+                new JwtIssuanceParameters
                 {
                     SigningCredentials = new JoseSigningCredentials(key, algorithm),
                     Issuer = "https://issuer.example",
-                    Audience = "https://api.example",
+                    Audiences = ["https://api.example"],
                     IssuedAt = now,
                     NotBefore = now,
                     Expires = now.AddMinutes(5),
@@ -150,7 +150,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
         // end-snippet
@@ -221,7 +221,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
 
@@ -267,7 +267,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseValidationKeys(issuerKeys)
                     .ValidateIssuer("https://issuer.example")
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
 
                 // begin-snippet: SiteBearerQueryToken
                 options.Events.OnMessageReceived = (context, _) =>
@@ -334,7 +334,7 @@ public class AuthenticateBearerTokensSamples
                     .ValidationParameters.UseProviderMetadataSources(authority)
                     .ValidateIssuer(authority.Issuer)
                     .ValidateAudience("https://api.example")
-                    .ValidateTokenLifeTime();
+                    .ValidateTokenLifetime();
             });
         builder.Services.AddAuthorization();
         // end-snippet

@@ -3,7 +3,6 @@
 
 using System.Buffers;
 using NCode.Jose.Algorithms.Compression;
-using NCode.Jose.Exceptions;
 
 namespace NCode.Jose.Tests.Algorithms.Compression;
 

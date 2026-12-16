@@ -14,7 +14,7 @@ A JSON Web Signature (JWS, RFC 7515) carries a payload and a signature over it. 
 
 ## Sign with an HMAC key
 
-A signing operation takes a key and an algorithm together, as `JoseSigningCredentials`. The algorithm comes from the collection by its name, such as `HS256`; `AlgorithmCodes.DigitalSignature` has a constant for each. `CreateEncoder` returns a `JoseEncoder` that signs every payload you give it with those credentials:
+A signing operation takes a key and an algorithm together, as `JoseSigningCredentials`. The algorithm comes from the collection by its name, such as `HS256`; `AlgorithmNames.DigitalSignature` has a constant for each. `CreateEncoder` returns a `JoseEncoder` that signs every payload you give it with those credentials:
 
 ```cs snippet=SiteJwsSignHmac
 ```

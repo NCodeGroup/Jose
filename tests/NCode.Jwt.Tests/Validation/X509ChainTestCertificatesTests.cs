@@ -148,7 +148,7 @@ public sealed class X509ChainTestCertificatesTests : IDisposable
 
         var token = provider.GetRequiredService<IJoseSerializer>().Parse(jwt);
         Assert.Equal(
-            AlgorithmCodes.DigitalSignature.EcdsaSha256,
+            AlgorithmNames.DigitalSignature.EcdsaSha256,
             token.Header.GetProperty(JoseClaimNames.Header.Alg).GetString()
         );
         var x5c = token.Header.GetProperty(JoseClaimNames.Header.X5c);

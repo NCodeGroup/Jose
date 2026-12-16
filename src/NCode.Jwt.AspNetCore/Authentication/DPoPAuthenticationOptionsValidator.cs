@@ -23,25 +23,25 @@ internal class DPoPAuthenticationOptionsValidator(
     private static TimeSpan MaxProofLifetime { get; } = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// Lists the codes of the registered signature algorithms that accept only asymmetric keys, the ones a proof can be
-    /// signed with, as <see cref="JwtAuthenticationOptionsValidator.FormatAlgorithmCodes"/> lists algorithm codes.
+    /// Lists the names of the registered signature algorithms that accept only asymmetric keys, the ones a proof can be
+    /// signed with, as <see cref="JwtAuthenticationOptionsValidator.FormatAlgorithmNames"/> lists algorithm names.
     /// </summary>
     /// <param name="algorithms">The registered algorithms.</param>
     /// <returns>The list, which is <c>[]</c> when no such algorithm is registered.</returns>
     // See ADR-1661 decision 3.
     private static string ListAsymmetricSignatureAlgorithms(IAlgorithmCollection algorithms)
     {
-        var codes = new List<string>();
+        var names = new List<string>();
         foreach (var algorithm in algorithms)
         {
             if (
                 algorithm.Type == AlgorithmType.DigitalSignature
-                && algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm.Code, out _)
+                && algorithms.TryGetAsymmetricSignatureAlgorithm(algorithm.Name, out _)
             )
-                codes.Add(algorithm.Code);
+                names.Add(algorithm.Name);
         }
 
-        return JwtAuthenticationOptionsValidator.FormatAlgorithmCodes(codes);
+        return JwtAuthenticationOptionsValidator.FormatAlgorithmNames(names);
     }
 
     /// <summary>

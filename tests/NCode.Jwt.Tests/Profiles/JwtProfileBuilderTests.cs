@@ -54,7 +54,7 @@ public sealed class JwtProfileBuilderTests
             "AccessToken" => new AccessTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 Subject,
                 ClientId,
                 TokenId,
@@ -79,7 +79,7 @@ public sealed class JwtProfileBuilderTests
             "IntrospectionResponse" => new IntrospectionResponseBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 UtcNow,
                 new Dictionary<string, object>(StringComparer.Ordinal) { ["active"] = true }
             )
@@ -102,7 +102,7 @@ public sealed class JwtProfileBuilderTests
             "SecurityEventToken" => new SecurityEventTokenBuilder(
                 credentials,
                 Issuer,
-                Audience,
+                [Audience],
                 UtcNow,
                 new Dictionary<string, IReadOnlyDictionary<string, object>>(StringComparer.Ordinal)
                 {
@@ -227,7 +227,7 @@ public sealed class JwtProfileBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -255,7 +255,7 @@ public sealed class JwtProfileBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -287,7 +287,7 @@ public sealed class JwtProfileBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,
@@ -321,7 +321,7 @@ public sealed class JwtProfileBuilderTests
         var builder = new AccessTokenBuilder(
             credentials,
             Issuer,
-            Audience,
+            [Audience],
             Subject,
             ClientId,
             TokenId,

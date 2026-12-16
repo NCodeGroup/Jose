@@ -15,8 +15,6 @@ using NCode.Secrets;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
-using JoseException = NCode.Jose.Exceptions.JoseException;
-using JoseInvalidAlgorithmException = NCode.Jose.Exceptions.JoseInvalidAlgorithmException;
 
 namespace NCode.Jose.Tests.Algorithms.KeyManagement;
 
@@ -114,9 +112,9 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void Code_ReturnsEcdhEs()
+    public void Name_ReturnsEcdhEs()
     {
-        Assert.Equal("ECDH-ES", Algorithm.Code);
+        Assert.Equal("ECDH-ES", Algorithm.Name);
     }
 
     [Fact]

@@ -36,7 +36,7 @@ public class CoseEncrypt0Tests
         var encoded = host.Serializer.EncodeEncrypt0(
             Content,
             new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
 
         Assert.Equal(
@@ -59,7 +59,7 @@ public class CoseEncrypt0Tests
             host.Serializer.EncodeEncrypt0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -78,12 +78,12 @@ public class CoseEncrypt0Tests
         var full = host.Serializer.EncodeEncrypt0(
             Content,
             credentials,
-            new CoseEncodingOptions { ExternalAad = Hex("AABB") }
+            new CoseEncodingParameters { ExternalAad = Hex("AABB") }
         );
         var detached = host.Serializer.EncodeEncrypt0(
             Content,
             credentials,
-            new CoseEncodingOptions { DetachContent = true, ExternalAad = Hex("AABB") }
+            new CoseEncodingParameters { DetachContent = true, ExternalAad = Hex("AABB") }
         );
 
         Assert.True(host.Serializer.Inspect(detached, null).IsContentDetached);
@@ -114,7 +114,7 @@ public class CoseEncrypt0Tests
             host.Serializer.EncodeEncrypt0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.Es256),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -136,7 +136,7 @@ public class CoseEncrypt0Tests
             host.Serializer.EncodeEncrypt0(
                 Content,
                 new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-                new CoseEncodingOptions()
+                new CoseEncodingParameters()
             )
         );
 
@@ -144,11 +144,11 @@ public class CoseEncrypt0Tests
     }
 
     [Fact]
-    public async Task EncodeEncrypt0_CallerAlgorithmHeader_ThrowsNamingOptions()
+    public async Task EncodeEncrypt0_CallerAlgorithmHeader_ThrowsNamingParameters()
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
-        var options = new CoseEncodingOptions
+        var options = new CoseEncodingParameters
         {
             ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
             {
@@ -164,7 +164,7 @@ public class CoseEncrypt0Tests
             )
         );
 
-        Assert.Equal("options", exception.ParamName);
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     #endregion
@@ -220,7 +220,7 @@ public class CoseEncrypt0Tests
                     Identifier = identifier,
                     Name = "A128CBC-HS256",
                     Kind = CoseAlgorithmKind.ContentEncryption,
-                    JoseAlgorithmCode = AlgorithmCodes.AuthenticatedEncryption.Aes128CbcHmacSha256,
+                    JoseAlgorithmName = AlgorithmNames.AuthenticatedEncryption.Aes128CbcHmacSha256,
                 },
             ]
         );
@@ -232,7 +232,7 @@ public class CoseEncrypt0Tests
         var encoded = host.Serializer.EncodeEncrypt0(
             Content,
             new CoseCredentials(key, algorithm),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
         var decrypted = host.Serializer.Decrypt(
             encoded,
@@ -302,7 +302,7 @@ public class CoseEncrypt0Tests
         var encoded = host.Serializer.EncodeEncrypt0(
             Content,
             new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-            new CoseEncodingOptions()
+            new CoseEncodingParameters()
         );
         using var plaintext = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
 
@@ -350,7 +350,7 @@ public class CoseEncrypt0Tests
         var encoded = host.Serializer.EncodeEncrypt0(
             Content,
             new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-            new CoseEncodingOptions { ExternalAad = Hex("AABB") }
+            new CoseEncodingParameters { ExternalAad = Hex("AABB") }
         );
 
         Assert.Equal(

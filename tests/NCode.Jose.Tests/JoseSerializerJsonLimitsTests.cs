@@ -7,7 +7,6 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
-using NCode.Jose.Exceptions;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -66,24 +65,24 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     }
 
     // A JWS in the general JSON serialization with one HS256 signature by each key, in order.
-    private JoseSigningOptions CreateSigningOptions(
+    private JoseSigningParameters CreateSigningParameters(
         IReadOnlyList<SecretKey> secretKeys,
         bool detachPayload
     )
     {
         Assert.True(
             Algorithms.TryGetSignatureAlgorithm(
-                AlgorithmCodes.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.HmacSha256,
                 out var algorithm
             )
         );
-        List<JoseSignatureOptions> signatures = [];
+        List<JoseSignatureParameters> signatures = [];
         foreach (var secretKey in secretKeys)
             signatures.Add(
-                new JoseSignatureOptions(new JoseSigningCredentials(secretKey, algorithm))
+                new JoseSignatureParameters(new JoseSigningCredentials(secretKey, algorithm))
             );
 
-        return new JoseSigningOptions
+        return new JoseSigningParameters
         {
             Format = JoseSerializationFormat.General,
             DetachPayload = detachPayload,
@@ -92,27 +91,29 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     }
 
     // A JWE in the general JSON serialization with one A256KW recipient for each key, in order.
-    private JoseEncryptionOptions CreateEncryptionOptions(IReadOnlyList<SecretKey> secretKeys)
+    private JoseEncryptionParameters CreateEncryptionParameters(IReadOnlyList<SecretKey> secretKeys)
     {
         Assert.True(
             Algorithms.TryGetKeyManagementAlgorithm(
-                AlgorithmCodes.KeyManagement.Aes256,
+                AlgorithmNames.KeyManagement.Aes256,
                 out var keyManagement
             )
         );
         Assert.True(
             Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
-                AlgorithmCodes.AuthenticatedEncryption.Aes256Gcm,
+                AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
                 out var encryption
             )
         );
-        List<JoseRecipientOptions> recipients = [];
+        List<JoseRecipientParameters> recipients = [];
         foreach (var secretKey in secretKeys)
             recipients.Add(
-                new JoseRecipientOptions(new JoseKeyManagementCredentials(secretKey, keyManagement))
+                new JoseRecipientParameters(
+                    new JoseKeyManagementCredentials(secretKey, keyManagement)
+                )
             );
 
-        return new JoseEncryptionOptions(encryption)
+        return new JoseEncryptionParameters(encryption)
         {
             Format = JoseSerializationFormat.General,
             Recipients = recipients,
@@ -134,10 +135,14 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
 
     // Builds the token as a caller may, without Parse, so only the decode's own count can refuse it; its header is
     // the one Parse computes for the token it was made from.
-    private static JsonJwt CreateJsonJwt(string protectionType, string token, JoseToken source)
+    private static JsonJoseToken CreateJsonJoseToken(
+        string protectionType,
+        string token,
+        JoseToken source
+    )
     {
         var root = JsonElement.Parse(token);
-        return new JsonJwt(
+        return new JsonJoseToken(
             protectionType,
             JoseSerializationFormat.General,
             token,
@@ -153,12 +158,12 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     [Fact]
     public async Task Parse_WhenTheJwsCarriesMoreSignaturesThanTheMaximum_ThrowsJoseException()
     {
-        var options = CreateSigningOptions(
+        var parameters = CreateSigningParameters(
             [CreateSymmetricKey("first"), CreateSymmetricKey("second")],
             detachPayload: false
         );
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
         var tooMany = AppendCopyOfLastElement(token, JoseClaimNames.Json.Signatures);
 
@@ -170,12 +175,12 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     [Fact]
     public async Task Parse_WhenTheJweCarriesMoreRecipientsThanTheMaximum_ThrowsJoseException()
     {
-        var options = CreateEncryptionOptions([
+        var parameters = CreateEncryptionParameters([
             CreateSymmetricKey("first"),
             CreateSymmetricKey("second"),
         ]);
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
         var tooMany = AppendCopyOfLastElement(token, JoseClaimNames.Json.Recipients);
 
@@ -192,12 +197,12 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     public async Task DecodeAsync_WhenTheJwsCarriesTheMaximumSignatures_ReturnsThePayload()
     {
         var secretKey = CreateSymmetricKey("first");
-        var options = CreateSigningOptions(
+        var parameters = CreateSigningParameters(
             [secretKey, CreateSymmetricKey("second")],
             detachPayload: false
         );
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
 
         var payload = await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None);
@@ -210,18 +215,22 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     public async Task DecodeAsync_WhenTheJwsCarriesMoreSignaturesThanTheMaximum_ThrowsJoseException()
     {
         var secretKey = CreateSymmetricKey("first");
-        var options = CreateSigningOptions(
+        var parameters = CreateSigningParameters(
             [secretKey, CreateSymmetricKey("second")],
             detachPayload: false
         );
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
         var tooMany = AppendCopyOfLastElement(token, JoseClaimNames.Json.Signatures);
-        var jsonJwt = CreateJsonJwt(JoseProtectionTypes.Jws, tooMany, JoseSerializer.Parse(token));
+        var jsonToken = CreateJsonJoseToken(
+            JoseProtectionTypes.Jws,
+            tooMany,
+            JoseSerializer.Parse(token)
+        );
 
         var exception = await Assert.ThrowsAsync<JoseException>(async () =>
-            await JoseSerializer.DecodeAsync(jsonJwt, secretKey, CancellationToken.None)
+            await JoseSerializer.DecodeAsync(jsonToken, secretKey, CancellationToken.None)
         );
 
         Assert.Equal(TooManySignaturesMessage, exception.Message);
@@ -231,9 +240,9 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     public async Task DecodeAsync_WhenTheJweCarriesTheMaximumRecipients_ReturnsThePayload()
     {
         var secretKey = CreateSymmetricKey("first");
-        var options = CreateEncryptionOptions([secretKey, CreateSymmetricKey("second")]);
+        var parameters = CreateEncryptionParameters([secretKey, CreateSymmetricKey("second")]);
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
 
         var payload = await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None);
@@ -246,15 +255,19 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     public async Task DecodeAsync_WhenTheJweCarriesMoreRecipientsThanTheMaximum_ThrowsJoseException()
     {
         var secretKey = CreateSymmetricKey("first");
-        var options = CreateEncryptionOptions([secretKey, CreateSymmetricKey("second")]);
+        var parameters = CreateEncryptionParameters([secretKey, CreateSymmetricKey("second")]);
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
         var tooMany = AppendCopyOfLastElement(token, JoseClaimNames.Json.Recipients);
-        var jsonJwt = CreateJsonJwt(JoseProtectionTypes.Jwe, tooMany, JoseSerializer.Parse(token));
+        var jsonToken = CreateJsonJoseToken(
+            JoseProtectionTypes.Jwe,
+            tooMany,
+            JoseSerializer.Parse(token)
+        );
 
         var exception = await Assert.ThrowsAsync<JoseException>(async () =>
-            await JoseSerializer.DecodeAsync(jsonJwt, secretKey, CancellationToken.None)
+            await JoseSerializer.DecodeAsync(jsonToken, secretKey, CancellationToken.None)
         );
 
         Assert.Equal(TooManyRecipientsMessage, exception.Message);
@@ -268,12 +281,12 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     public async Task VerifyJws_WhenTheJwsCarriesTheMaximumSignatures_Verifies()
     {
         var secretKey = CreateSymmetricKey("first");
-        var options = CreateSigningOptions(
+        var parameters = CreateSigningParameters(
             [secretKey, CreateSymmetricKey("second")],
             detachPayload: true
         );
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
 
         var exception = Record.Exception(() =>
@@ -289,18 +302,22 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     public async Task VerifyJws_WhenTheJwsCarriesMoreSignaturesThanTheMaximum_ThrowsJoseException()
     {
         var secretKey = CreateSymmetricKey("first");
-        var options = CreateSigningOptions(
+        var parameters = CreateSigningParameters(
             [secretKey, CreateSymmetricKey("second")],
             detachPayload: true
         );
         var token = await JoseSerializer
-            .CreateEncoder(options)
+            .CreateEncoder(parameters)
             .EncodeAsync(Payload, CancellationToken.None);
         var tooMany = AppendCopyOfLastElement(token, JoseClaimNames.Json.Signatures);
-        var jsonJwt = CreateJsonJwt(JoseProtectionTypes.Jws, tooMany, JoseSerializer.Parse(token));
+        var jsonToken = CreateJsonJoseToken(
+            JoseProtectionTypes.Jws,
+            tooMany,
+            JoseSerializer.Parse(token)
+        );
 
         var exception = Assert.Throws<JoseException>(() =>
-            JoseSerializer.VerifyJws(jsonJwt, secretKey, Payload.AsSpan())
+            JoseSerializer.VerifyJws(jsonToken, secretKey, Payload.AsSpan())
         );
 
         Assert.Equal(TooManySignaturesMessage, exception.Message);
@@ -314,7 +331,7 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     [Fact]
     public async Task EncodeAsync_WhenTheJwsWouldCarryMoreSignaturesThanTheMaximum_ThrowsJoseException()
     {
-        var options = CreateSigningOptions(
+        var parameters = CreateSigningParameters(
             [
                 CreateSymmetricKey("first"),
                 CreateSymmetricKey("second"),
@@ -322,7 +339,7 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
             ],
             detachPayload: false
         );
-        var encoder = JoseSerializer.CreateEncoder(options);
+        var encoder = JoseSerializer.CreateEncoder(parameters);
 
         var exception = await Assert.ThrowsAsync<JoseException>(async () =>
             await encoder.EncodeAsync(Payload, CancellationToken.None)
@@ -338,12 +355,12 @@ public sealed class JoseSerializerJsonLimitsTests : IAsyncLifetime
     [Fact]
     public async Task EncodeAsync_WhenTheJweWouldCarryMoreRecipientsThanTheMaximum_ThrowsJoseException()
     {
-        var options = CreateEncryptionOptions([
+        var parameters = CreateEncryptionParameters([
             CreateSymmetricKey("first"),
             CreateSymmetricKey("second"),
             CreateSymmetricKey("third"),
         ]);
-        var encoder = JoseSerializer.CreateEncoder(options);
+        var encoder = JoseSerializer.CreateEncoder(parameters);
 
         var exception = await Assert.ThrowsAsync<JoseException>(async () =>
             await encoder.EncodeAsync(Payload, CancellationToken.None)

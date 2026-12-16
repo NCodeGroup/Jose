@@ -12,35 +12,37 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.EdDsa.Algorithms;
 
 /// <summary>
-/// The <c>EdDSA</c> (RFC 8037) <see cref="SignatureAlgorithm"/>, registered under three <c>JOSE</c> algorithm codes:
+/// The <c>EdDSA</c> (RFC 8037) <see cref="SignatureAlgorithm"/>, registered under three <c>JOSE</c> algorithm names:
 /// the polymorphic <c>EdDSA</c>, which selects the concrete curve (Ed25519 or Ed448) from the key's
 /// <see cref="OkpSecretKey.CurveName"/> at signing and verification time, and the fully-specified <c>Ed25519</c> and
 /// <c>Ed448</c>, each of which accepts only keys on its own curve. An <c>OKP</c> key on a key-agreement curve (X25519,
 /// X448) is never accepted, even though its key size matches an Ed25519 key's.
 /// </summary>
-/// <param name="code">The <c>JOSE</c> algorithm code.</param>
+/// <param name="name">The <c>JOSE</c> algorithm name.</param>
 /// <param name="curve">The curve the algorithm is fixed to, or <see langword="null"/> to accept either curve.</param>
-internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curve)
+internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curve)
     : SignatureAlgorithm
 {
     private EdwardsOkpCurve? Curve { get; } = curve;
 
     /// <inheritdoc />
-    public override string Code { get; } = code;
+    public override string Name { get; } = name;
 
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
     [
         AlgorithmKeyType.OnCurves(
             typeof(OkpSecretKey),
-            (
-                curve is not null
-                    ? [curve]
-                    : (EdwardsOkpCurve[])[OkpCurves.Ed25519, OkpCurves.Ed448]
-            ).Select(signingCurve => new AlgorithmCurve(
-                signingCurve.Name,
-                signingCurve.KeySizeBits
-            ))
+            [
+                .. (
+                    curve is not null
+                        ? [curve]
+                        : (EdwardsOkpCurve[])[OkpCurves.Ed25519, OkpCurves.Ed448]
+                ).Select(signingCurve => new AlgorithmCurve(
+                    signingCurve.Name,
+                    signingCurve.KeySizeBits
+                )),
+            ]
         ),
     ];
 
@@ -66,17 +68,14 @@ internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curv
     }
 
     /// <inheritdoc />
-    public override HashFunctionDelegate GetTokenHashFunction(
-        SecretKey secretKey,
-        out int hashSizeBytes
-    )
+    public override HashFunction GetTokenHashFunction(SecretKey secretKey, out int hashSizeBytes)
     {
         var okpSecretKey = secretKey.Validate<OkpSecretKey>(KeyBitSizes);
 
         if (!TryResolveCurve(okpSecretKey, out var resolved))
         {
             throw new InvalidOperationException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Code}' algorithm."
+                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Name}' algorithm."
             );
         }
 
@@ -112,7 +111,7 @@ internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curv
         if (!TryResolveCurve(okpSecretKey, out var curve))
         {
             throw new InvalidOperationException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Code}' algorithm."
+                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Name}' algorithm."
             );
         }
 
@@ -157,7 +156,7 @@ internal sealed class EdDsaSignatureAlgorithm(string code, EdwardsOkpCurve? curv
         if (!TryResolveCurve(okpSecretKey, out var curve))
         {
             throw new InvalidOperationException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Code}' algorithm."
+                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Name}' algorithm."
             );
         }
 

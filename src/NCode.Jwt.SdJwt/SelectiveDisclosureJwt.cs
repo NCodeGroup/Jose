@@ -19,7 +19,7 @@ namespace NCode.Jwt.SdJwt;
 [PublicAPI]
 public sealed class SelectiveDisclosureJwt(
     string issuerSignedJwt,
-    IEnumerable<Disclosure> disclosures,
+    IReadOnlyCollection<Disclosure> disclosures,
     string? keyBindingJwt
 )
 {

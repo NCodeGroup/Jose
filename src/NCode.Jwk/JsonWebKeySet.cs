@@ -56,7 +56,8 @@ public sealed class JsonWebKeySet
     /// </summary>
     /// <param name="element">The JWK Set document as a JSON object.</param>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
+    /// The element is not a JSON object carrying a <c>keys</c> array, escapes a UTF-16 surrogate that is not half of a
+    /// pair, or a key carries a standard private member.
     /// </exception>
     public JsonWebKeySet(JsonElement element)
         : this(ReadKeys(element, [], nameof(element))) { }
@@ -72,8 +73,9 @@ public sealed class JsonWebKeySet
     /// <param name="element">The JWK Set document as a JSON object.</param>
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
-    /// share one name, or a key carries a private member under the descriptor it is read with.
+    /// The element is not a JSON object carrying a <c>keys</c> array, escapes a UTF-16 surrogate that is not half of a
+    /// pair, a descriptor is <c>null</c>, two descriptors share one name, or a key carries a private member under the
+    /// descriptor it is read with.
     /// </exception>
     public JsonWebKeySet(
         JsonElement element,
@@ -87,8 +89,8 @@ public sealed class JsonWebKeySet
     /// <param name="json">The JWK Set JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The text is not valid JSON, the document is not a JSON object carrying a <c>keys</c> array, or a key carries a
-    /// standard private member.
+    /// The text is not valid JSON, holds or escapes a UTF-16 surrogate that is not half of a pair, the document is not
+    /// a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
     /// </exception>
     public static JsonWebKeySet Parse(string json)
     {
@@ -108,9 +110,9 @@ public sealed class JsonWebKeySet
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The text is not valid JSON, the document is not a JSON object carrying a <c>keys</c> array, a descriptor is
-    /// <c>null</c>, two descriptors share one name, or a key carries a private member under the descriptor it is read
-    /// with.
+    /// The text is not valid JSON, holds or escapes a UTF-16 surrogate that is not half of a pair, the document is not
+    /// a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors share one name, or a
+    /// key carries a private member under the descriptor it is read with.
     /// </exception>
     public static JsonWebKeySet Parse(
         string json,
@@ -193,8 +195,9 @@ public sealed class JsonWebKeySet
     /// <param name="paramName">The name of the caller's parameter that holds the document, or <c>null</c>.</param>
     /// <returns>The keys of the set.</returns>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
-    /// share one name, or a key carries a private member under the descriptor it is read with.
+    /// The element is not a JSON object carrying a <c>keys</c> array, escapes a UTF-16 surrogate that is not half of a
+    /// pair, a descriptor is <c>null</c>, two descriptors share one name, or a key carries a private member under the
+    /// descriptor it is read with.
     /// </exception>
     internal static List<JsonWebKey> ReadKeys(
         JsonElement element,

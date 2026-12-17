@@ -100,6 +100,20 @@ public class DisclosureTests
         Assert.Contains("JSON array", exception.Message, StringComparison.Ordinal);
     }
 
+    // Each is the base64url of a disclosure that escapes a UTF-16 surrogate that is not half of a pair:
+    // ["\ud800","a",1], ["c2FsdA","\udc00",1] and ["c2FsdA","a",{"\ud800":1}].
+    [Theory]
+    [InlineData("WyJcdWQ4MDAiLCJhIiwxXQ")]
+    [InlineData("WyJjMkZzZEEiLCJcdWRjMDAiLDFd")]
+    [InlineData("WyJjMkZzZEEiLCJhIix7Ilx1ZDgwMCI6MX1d")]
+    public void Parse_WhenAStringEscapesAnUnpairedSurrogate_Throws(string encoded)
+    {
+        var exception = Assert.Throws<SdJwtException>(() => Disclosure.Parse(encoded));
+
+        Assert.Equal(SdJwtVerificationFailureCodes.InvalidDisclosure, exception.FailureCode);
+        Assert.Contains("JSON array", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Parse_WhenNull_ThrowsArgumentNull()
     {

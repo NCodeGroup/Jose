@@ -117,4 +117,31 @@ public class UnverifiedJwtTests
         Assert.False(result);
         Assert.Null(keyId);
     }
+
+    // "eyJpc3MiOiJcdWQ4MDAifQ" is the base64url of {"iss":"\ud800"}, whose surrogate is not half of a pair.
+    [Fact]
+    public void TryReadIssuer_WhenTheIssuerEscapesAnUnpairedSurrogate_ReturnsFalse()
+    {
+        var result = UnverifiedJwt.TryReadIssuer(
+            "eyJhbGciOiJub25lIn0.eyJpc3MiOiJcdWQ4MDAifQ.sig",
+            out var issuer
+        );
+
+        Assert.False(result);
+        Assert.Null(issuer);
+    }
+
+    // "eyJcdWRjMDAiOjEsImtpZCI6ImsifQ" is the base64url of {"\udc00":1,"kid":"k"}, whose member name escapes a
+    // surrogate that is not half of a pair.
+    [Fact]
+    public void TryReadKeyId_WhenAMemberNameEscapesAnUnpairedSurrogate_ReturnsFalse()
+    {
+        var result = UnverifiedJwt.TryReadKeyId(
+            "eyJcdWRjMDAiOjEsImtpZCI6ImsifQ.e30.sig",
+            out var keyId
+        );
+
+        Assert.False(result);
+        Assert.Null(keyId);
+    }
 }

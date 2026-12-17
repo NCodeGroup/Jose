@@ -1,0 +1,9 @@
+{
+  "specification": "RFC 8037",
+  "section": "Appendix A.4",
+  "keys": [
+    "rfc8037-appendix-a.1.json"
+  ],
+  "payload": "RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc",
+  "compact": "eyJhbGciOiJFZERTQSJ9.RXhhbXBsZSBvZiBFZDI1NTE5IHNpZ25pbmc.hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg"
+}

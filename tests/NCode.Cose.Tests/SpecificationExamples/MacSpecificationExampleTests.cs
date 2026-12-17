@@ -15,7 +15,7 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 public sealed class MacSpecificationExampleTests
 {
     /// <summary>
-    /// The key distribution algorithms the examples use: direct and AES key wrap.
+    /// Gets the key distribution algorithms the examples use: direct and AES key wrap.
     /// </summary>
     private static int[] KeyDistributionAlgorithms { get; } =
     [

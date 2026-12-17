@@ -1,0 +1,7 @@
+{
+  "specification": "RFC 8037",
+  "section": "Appendix A.2",
+  "keys": [
+    {"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}
+  ]
+}

@@ -379,6 +379,39 @@ public class DocumentFetcherTests : IAsyncLifetime
         );
     }
 
+    // Each body is not valid UTF-8 where its '#' stands: the byte 0xFF in a string, the first byte of a two-byte
+    // character alone in a member's name, or 0xFF after a padding longer than one read of the body takes.
+    [Theory]
+    [InlineData("""{"keys":[],"kid":"#"}""", 0xFF, 0)]
+    [InlineData("""{"#":[],"keys":[]}""", 0xC3, 0)]
+    [InlineData("""{"keys":[],"pad":"*","kid":"#"}""", 0xFF, 20000)]
+    public async Task FetchAsync_WhenTheBodyIsNotUtf8_ThrowsDocumentInvalid(
+        string json,
+        int value,
+        int padding
+    )
+    {
+        var text = json.Replace("*", new string('a', padding), StringComparison.Ordinal);
+        var marker = text.IndexOf('#', StringComparison.Ordinal);
+        byte[] body =
+        [
+            .. SecureEncoding.UTF8.GetBytes(text[..marker]),
+            (byte)value,
+            .. SecureEncoding.UTF8.GetBytes(text[(marker + 1)..]),
+        ];
+        var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue(DiscoveryMediaTypes.JwkSet);
+        DefaultStub.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks is not valid UTF-8.",
+            exception.Message
+        );
+    }
+
     [Fact]
     public async Task FetchAsync_WhenTheBodyStalls_ThrowsFetchFailedAfterTheTotalTimeout()
     {

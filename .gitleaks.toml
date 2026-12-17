@@ -34,6 +34,16 @@ regexes = [
     '''^CBI6oDw8MydIx1IBntf_lQcw2MmJKIQx$''',
     # The encrypted key of RFC 7520 section 5.9, its Figure 165.
     '''^5vUT2WOtQxKWcekM_IzVQwkGgzlFDwPi$''',
+    # The encrypted key of RFC 7520 section 5.10, its Figure 177.
+    '''^4YiiQ_ZzH76TaIkJmYfRFgOV9MIpnx4X$''',
+    # The encrypted key of RFC 7520 section 5.11, its Figure 186.
+    '''^jJIcM9J-hbx3wnqhf5FlkEYos0sHsF0H$''',
+    # The encrypted key of RFC 7520 section 5.12, its Figure 196.
+    '''^244YHfO_W7RMpQW81UjQrZcq5LSyqiPv$''',
+    # The encrypted key of the second recipient of RFC 7520 section 5.13, its Figure 208.
+    '''^ExInT0io9BqBMYF6-maw5tZlgoZXThD1zWKsHixJuw_elY4gSSId_w$''',
+    # The encrypted key of the third recipient of RFC 7520 section 5.13, its Figure 212.
+    '''^a7CclAejo_7JSuPB8zeagxXRam8dwCfmkt9-WyTpS1E$''',
 ]
 
 [[allowlists]]

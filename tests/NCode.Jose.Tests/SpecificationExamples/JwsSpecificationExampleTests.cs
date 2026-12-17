@@ -52,8 +52,9 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
     public async Task DisposeAsync() => await ServiceProvider.DisposeAsync();
 
     /// <summary>
-    /// Gets each serialization of the examples whose <see cref="SpecificationExample.IsDetached"/> equals
-    /// <paramref name="detached"/>, by its data file and its form, with each of the example's keys by its index.
+    /// Gets each serialization of the JWS examples, those that aren't <see cref="SpecificationExample.IsEncrypted"/>,
+    /// whose <see cref="SpecificationExample.IsDetached"/> equals <paramref name="detached"/>, by its data file and its
+    /// form, with each of the example's keys by its index.
     /// </summary>
     public static TheoryData<string, string, int> GetSerializations(bool detached)
     {
@@ -61,7 +62,7 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
         foreach (var fileName in SpecificationExample.ListFileNames())
         {
             var example = SpecificationExample.Load(fileName);
-            if (example.IsDetached != detached)
+            if (example.IsEncrypted || example.IsDetached != detached)
                 continue;
 
             var keyCount = example.Keys.Count;
@@ -80,8 +81,8 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Gets each signature whose algorithm is deterministic, by its example's data file, its serialization's form and
-    /// its index in that serialization.
+    /// Gets each signature of the JWS examples whose algorithm is deterministic, by its example's data file, its
+    /// serialization's form and its index in that serialization.
     /// </summary>
     public static TheoryData<string, string, int> GetDeterministicSignatures()
     {
@@ -89,6 +90,9 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
         foreach (var fileName in SpecificationExample.ListFileNames())
         {
             var example = SpecificationExample.Load(fileName);
+            if (example.IsEncrypted)
+                continue;
+
             foreach (var form in SpecificationExample.Forms)
             {
                 if (example.GetSerialization(form) is not { } token)

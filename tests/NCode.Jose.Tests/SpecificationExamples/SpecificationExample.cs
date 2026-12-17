@@ -16,6 +16,11 @@ namespace NCode.Jose.Tests.SpecificationExamples;
 /// </summary>
 internal sealed class SpecificationExample
 {
+    /// <summary>
+    /// The name of the data file member that holds a JWE example's plaintext.
+    /// </summary>
+    private const string PlaintextMemberName = "plaintext";
+
     private SpecificationExample(string fileName, JsonElement root)
     {
         FileName = fileName;
@@ -50,6 +55,31 @@ internal sealed class SpecificationExample
     public byte[] Payload =>
         BinaryTextEncoding.DecodeToArray(
             Root.GetProperty("payload").GetString(),
+            BinaryTextFormat.Base64UrlStrict
+        );
+
+    /// <summary>
+    /// Gets a value indicating whether the example is a JWE, one whose data file gives the plaintext its serializations
+    /// encrypt.
+    /// </summary>
+    public bool IsEncrypted => Root.TryGetProperty(PlaintextMemberName, out _);
+
+    /// <summary>
+    /// Gets the plaintext the example's serializations encrypt, decoded from the base64url form the data file holds.
+    /// </summary>
+    public byte[] Plaintext =>
+        BinaryTextEncoding.DecodeToArray(
+            Root.GetProperty(PlaintextMemberName).GetString(),
+            BinaryTextFormat.Base64UrlStrict
+        );
+
+    /// <summary>
+    /// Gets the content encryption key the specification publishes for the example's serializations, decoded from the
+    /// base64url form the data file holds.
+    /// </summary>
+    public byte[] ContentEncryptionKey =>
+        BinaryTextEncoding.DecodeToArray(
+            Root.GetProperty("cek").GetString(),
             BinaryTextFormat.Base64UrlStrict
         );
 

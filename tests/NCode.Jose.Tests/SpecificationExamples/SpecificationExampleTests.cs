@@ -94,6 +94,50 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
 
     #endregion
 
+    #region IsEncrypted Property Tests
+
+    [Fact]
+    public void IsEncrypted_WhenThePlaintextIsMissing_IsFalse()
+    {
+        var example = SpecificationExample.Parse("x.json", """{"payload":"UGF5bG9hZA"}""");
+
+        Assert.False(example.IsEncrypted);
+    }
+
+    [Fact]
+    public void IsEncrypted_WhenThePlaintextIsPresent_IsTrue()
+    {
+        var example = SpecificationExample.Parse("x.json", """{"plaintext":"UGxhaW50ZXh0"}""");
+
+        Assert.True(example.IsEncrypted);
+    }
+
+    #endregion
+
+    #region Plaintext Property Tests
+
+    [Fact]
+    public void Plaintext_WhenRead_DecodesTheBase64UrlValue()
+    {
+        var example = SpecificationExample.Parse("x.json", """{"plaintext":"UGxhaW50ZXh0"}""");
+
+        Assert.Equal("Plaintext"u8.ToArray(), example.Plaintext);
+    }
+
+    #endregion
+
+    #region ContentEncryptionKey Property Tests
+
+    [Fact]
+    public void ContentEncryptionKey_WhenRead_DecodesTheBase64UrlValue()
+    {
+        var example = SpecificationExample.Parse("x.json", """{"cek":"S2V5"}""");
+
+        Assert.Equal("Key"u8.ToArray(), example.ContentEncryptionKey);
+    }
+
+    #endregion
+
     #region IsDetached Property Tests
 
     [Fact]

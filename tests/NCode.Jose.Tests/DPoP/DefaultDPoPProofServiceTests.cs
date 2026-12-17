@@ -633,6 +633,17 @@ public class DefaultDPoPProofServiceTests : BaseTests
         AssertRejected($"{encodedHeader}.e30.AAAA", CreateParameters(), "could not be decoded");
     }
 
+    // Each header is the base64url of a JSON object that escapes a UTF-16 surrogate that is not half of a pair:
+    // {"typ":"\ud800"}, {"\ud800":1,"typ":"dpop+jwt"} and {"typ":"dpop+jwt","alg":"ES256","jwk":{"kty":"\udc00"}}.
+    [Theory]
+    [InlineData("eyJ0eXAiOiJcdWQ4MDAifQ")]
+    [InlineData("eyJcdWQ4MDAiOjEsInR5cCI6ImRwb3Arand0In0")]
+    [InlineData("eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6Ilx1ZGMwMCJ9fQ")]
+    public void ValidateProof_WhenAHeaderEscapesAnUnpairedSurrogate_Fails(string encodedHeader)
+    {
+        AssertRejected($"{encodedHeader}.e30.AAAA", CreateParameters(), "could not be decoded");
+    }
+
     [Fact]
     public void ValidateProof_WhenWrongTyp_Fails()
     {

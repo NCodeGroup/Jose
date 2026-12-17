@@ -664,4 +664,80 @@ public static class CoseVectors
     /// </summary>
     public const string Rfc9052C54MultiRecipientMac =
         "D8618543A10105A054546869732069732074686520636F6E74656E742E5820BF48235E809B5C42E995F2B7D5FA13620E7ED834E337F6AA43DF161E49E9323E828344A101381CA220A4010220032158420043B12669ACAC3FD27898FFBA0BCD2E6C366D53BC4DB71F909A759304ACFB5E18CDC7BA0B13FF8C7636271A6924B1AC63C02688075B55EF2D613574E7DC242F79C322F504581E62696C626F2E62616767696E7340686F626269746F6E2E6578616D706C655828339BC4F79984CDC6B3E6CE5F315A4C7D2B0AC466FCEA69E8C07DFBCA5BB1F661BC5F8E0DF9E3EFF58340A2012404582430313863306165352D346439622D343731622D626664362D65656633313462633730333758280B2C7CFCE04E98276342D6476A7723C090DFDD15F9A518E7736549E998370695E6D6A83B4AE507BB";
+
+    /// <summary>
+    /// The external authenticated data of the cose-wg Examples <c>encrypted-tests/enc-pass-02.json</c> and
+    /// <c>enveloped-tests/env-pass-02.json</c> messages.
+    /// </summary>
+    public const string CoseWgEncryptExternalAad = "0011BBCC22DD4455DD220099";
+
+    /// <summary>
+    /// The cose-wg Examples <c>aes-gcm-examples/aes-gcm-enc-02.json</c> message: a <c>COSE_Encrypt0</c> encrypted with
+    /// A192GCM by key <c>sec-192</c>.
+    /// </summary>
+    public const string CoseWgAesGcmEnc02 =
+        "D08343A10102A1054C02D1F7E6F26C43D4868D87CE5824134D3B9223A00C1552C77585C157F467F295919D530FBE21F7689AB3CD4D18FFE8E17CEB";
+
+    /// <summary>
+    /// The cose-wg Examples <c>aes-gcm-examples/aes-gcm-enc-03.json</c> message: a <c>COSE_Encrypt0</c> encrypted with
+    /// A256GCM by key <c>sec-256</c>.
+    /// </summary>
+    public const string CoseWgAesGcmEnc03 =
+        "D08343A10103A1054C02D1F7E6F26C43D4868D87CE58249D64A5A59A3B04867DCCF6B8EF82F7D1A3B25EF84ECA2BC5D7593A96E943859A9CC24AD3";
+
+    /// <summary>
+    /// The cose-wg Examples <c>aes-gcm-examples/aes-gcm-enc-04.json</c> message: <see cref="V11Encrypt0"/> with one
+    /// byte of its authentication tag changed.
+    /// </summary>
+    public const string CoseWgAesGcmEnc04 =
+        "D08343A10101A1054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250B";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-fail-03.json</c> message: <see cref="V11Encrypt0"/> with its
+    /// protected <c>alg</c> set to the unregistered -999.
+    /// </summary>
+    public const string CoseWgEncFail03 =
+        "D08345A1013903E6A1054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250A";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-fail-04.json</c> message: <see cref="V11Encrypt0"/> with its
+    /// protected <c>alg</c> set to the text <c>Unknown</c>.
+    /// </summary>
+    public const string CoseWgEncFail04 =
+        "D0834AA10167556E6B6E6F776EA1054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250A";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-fail-06.json</c> message: <see cref="V11Encrypt0"/> with content
+    /// type 0 added to its protected bucket.
+    /// </summary>
+    public const string CoseWgEncFail06 =
+        "D08345A201010300A1054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B162E2C03568B41F57C3CC16F9166250A";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-fail-07.json</c> message: a <c>COSE_Encrypt0</c> whose
+    /// authentication tag covers a protected content type that its protected bucket leaves out.
+    /// </summary>
+    public const string CoseWgEncFail07 =
+        "D08343A10101A1054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B555CDB505738821CDB1EC4D9261DC123";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-pass-01.json</c> message: a <c>COSE_Encrypt0</c> encrypted with
+    /// A128GCM by key <c>our-secret</c>, whose <c>alg</c> is unprotected.
+    /// </summary>
+    public const string CoseWgEncPass01 =
+        "D08341A0A20101054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B24BEE54AA5D797C8DC845929ACAA47EF";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-pass-02.json</c> message: a <c>COSE_Encrypt0</c> encrypted with
+    /// A128GCM by key <c>our-secret</c> over <see cref="CoseWgEncryptExternalAad"/>.
+    /// </summary>
+    public const string CoseWgEncPass02 =
+        "D08343A10101A1054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B1DC3A143880CA2883A5630DA08AE1E6E";
+
+    /// <summary>
+    /// The cose-wg Examples <c>encrypted-tests/enc-pass-03.json</c> message: an untagged <c>COSE_Encrypt0</c> encrypted
+    /// with A128GCM by key <c>our-secret</c>, whose <c>alg</c> is unprotected.
+    /// </summary>
+    public const string CoseWgEncPass03 =
+        "8340A20101054C02D1F7E6F26C43D4868D87CE582460973A94BB2898009EE52ECFD9AB1DD25867374B24BEE54AA5D797C8DC845929ACAA47EF";
 }

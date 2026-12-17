@@ -599,9 +599,9 @@ internal class DefaultDPoPProofService(
                 isSensitive: false,
                 out var utf8Json
             );
-            // System.Text.Json checks a string's UTF-8 only when the string is read, so a header or payload that is
-            // not valid UTF-8 is refused before it is parsed.
-            if (!Utf8.IsValid(utf8Json))
+            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a header or
+            // payload that is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
+            if (!Utf8.IsValid(utf8Json) || JsonElements.HasUnpairedSurrogateEscape(utf8Json))
             {
                 element = default;
                 return false;

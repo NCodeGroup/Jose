@@ -9,8 +9,9 @@ the example uses; `payload` is its payload, base64url-encoded; `detached` is `tr
 the payload; and `compact`, `flattened` and `general` are the serializations the specification gives. Each value is
 copied without the line breaks and spaces the specification adds for display (RFC 7520 §1.1).
 
-Each serialization verifies with each of its keys and fails once its payload is altered. Where the algorithm is
-deterministic, HMAC and RSASSA-PKCS1-v1_5, signing each published JWS Signing Input produces the published signature.
+Each serialization verifies with each of its keys, and each one that carries its payload, all but the detached ones,
+fails once that payload is altered. Where the algorithm is deterministic, HMAC and RSASSA-PKCS1-v1_5, signing each
+published JWS Signing Input produces the published signature.
 
 ## Sources
 

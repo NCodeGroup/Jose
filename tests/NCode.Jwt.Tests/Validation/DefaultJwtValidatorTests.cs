@@ -391,6 +391,31 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
         );
     }
 
+    // The payload's "sub" escapes a UTF-16 surrogate that is not half of a pair, in a token whose signature verifies.
+    [Fact]
+    public async Task ValidateAsync_WhenAPayloadStringEscapesAnUnpairedSurrogate_Fails()
+    {
+        ReadOnlyMemory<byte> payload =
+            """{"iss":"https://issuer.example","sub":"\ud800"}"""u8.ToArray();
+        var token = await JoseSerializer
+            .CreateEncoder(new JoseSigningParameters(CreateSigningCredentials(SigningKey)))
+            .EncodeAsync(payload, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            token,
+            x => x.UseValidationKeys([SigningKey]),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        var exception = Assert.IsType<JwtDecodeException>(result.Exception);
+        Assert.Contains(
+            "System.Text.Json.JsonException",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
     [Theory]
     [InlineData(-60, 60)]
     [InlineData(1, 60)]

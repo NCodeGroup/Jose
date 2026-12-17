@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
+using NCode.Jose.Json;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Verification;
 
@@ -151,9 +152,9 @@ public sealed class Disclosure
         try
         {
             using var lease = DecodeBase64Url(encoded, out var utf8Json);
-            // System.Text.Json checks a string's UTF-8 only when the string is read, so a disclosure that is not valid
-            // UTF-8 is refused before it is parsed.
-            if (!Utf8.IsValid(utf8Json))
+            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a disclosure
+            // that is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
+            if (!Utf8.IsValid(utf8Json) || JsonElements.HasUnpairedSurrogateEscape(utf8Json))
             {
                 error = NotJsonArrayError;
                 return false;

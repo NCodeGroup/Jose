@@ -155,6 +155,26 @@ public sealed class DefaultSdJwtHolderTests : IAsyncLifetime
         );
     }
 
+    // "eyJfc2RfYWxnIjoiXHVkODAwIn0" is the base64url of {"_sd_alg":"\ud800"}, whose surrogate is not half of a pair.
+    [Fact]
+    public void ResolveDisclosures_WhenTheIssuerJwtPayloadEscapesAnUnpairedSurrogate_Throws()
+    {
+        var sdJwt = new SelectiveDisclosureJwt(
+            "eyJhbGciOiJFUzI1NiJ9.eyJfc2RfYWxnIjoiXHVkODAwIn0.c2ln",
+            [],
+            keyBindingJwt: null
+        );
+
+        var exception = Assert.Throws<SdJwtException>(() => Host.Holder.ResolveDisclosures(sdJwt));
+
+        Assert.Equal(SdJwtVerificationFailureCodes.InvalidSdJwt, exception.FailureCode);
+        Assert.Contains(
+            "base64url-encoded JSON object",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
     // "MQ", "W10", "ImEi", "bnVsbA" and "dHJ1ZQ" are the base64url of the JSON values 1, [], "a", null and true, none
     // of them an object.
     [Theory]

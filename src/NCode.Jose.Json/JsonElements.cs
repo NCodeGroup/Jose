@@ -3,6 +3,8 @@
 
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Buffers;
@@ -19,6 +21,12 @@ namespace NCode.Jose.Json;
 [PublicAPI]
 public static class JsonElements
 {
+    /// <summary>
+    /// The most bytes an escape takes after its backslash: those of a surrogate pair's two escapes, such as
+    /// <c>ud83d\ude00</c>.
+    /// </summary>
+    private const int MaxEscapeLength = 11;
+
     private static JsonElement EmptyObjectValue { get; } = JsonElement.Parse("{}");
 
     /// <summary>
@@ -26,6 +34,133 @@ public static class JsonElements
     /// value is safe to share and re-use because it is cloned free of its owning <see cref="JsonDocument"/>.
     /// </summary>
     public static JsonElement EmptyObject => EmptyObjectValue;
+
+    /// <summary>
+    /// Gets whether UTF-8 JSON text escapes a UTF-16 surrogate that is not half of a pair: a high surrogate that no
+    /// escape of a low surrogate follows at once, such as <c>"\ud800"</c>, or a low surrogate that no escape of a high
+    /// surrogate comes right before, such as <c>"\udc00"</c>. <see cref="JsonElement"/> parses such a string or
+    /// property name, yet a read of it, such as <see cref="JsonElement.GetString"/>, or a lookup of a property of its
+    /// object, such as <see cref="JsonElement.TryGetProperty(string, out JsonElement)"/>, throws
+    /// <see cref="InvalidOperationException"/>, so a reader of untrusted JSON refuses such text before it reads it. The
+    /// two escapes of a pair, such as <c>"\ud83d\ude00"</c>, are one character.
+    /// </summary>
+    /// <param name="utf8Json">The UTF-8 JSON text, which holds no comment.</param>
+    /// <returns><see langword="true"/> when the text escapes a surrogate that is not half of a pair; otherwise,
+    /// <see langword="false"/>.</returns>
+    // RFC 8259 §8.2 lets a JSON string escape a surrogate that is not half of a pair and leaves its reading
+    // unpredictable, and System.Text.Json refuses one only when the string is read.
+    public static bool HasUnpairedSurrogateEscape(ReadOnlySpan<byte> utf8Json)
+    {
+        var rest = utf8Json;
+        var start = rest.IndexOf((byte)'\\');
+        while (start >= 0)
+        {
+            rest = rest[(start + 1)..];
+            var available = Math.Min(rest.Length, MaxEscapeLength);
+            var length = ReadEscape(rest[..available]);
+            if (length < 0)
+                return true;
+
+            rest = rest[length..];
+            start = rest.IndexOf((byte)'\\');
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gets whether UTF-8 JSON text held in a sequence of segments escapes a UTF-16 surrogate that is not half of a
+    /// pair, as <see cref="HasUnpairedSurrogateEscape(ReadOnlySpan{byte})"/> does for contiguous text, including an
+    /// escape that spans two segments.
+    /// </summary>
+    /// <param name="utf8Json">The UTF-8 JSON text, which holds no comment.</param>
+    /// <returns><see langword="true"/> when the text escapes a surrogate that is not half of a pair; otherwise,
+    /// <see langword="false"/>.</returns>
+    // The text may carry secrets, so it is never copied whole, and the bytes of an escape copied to read it are zeroed.
+    public static bool HasUnpairedSurrogateEscape(ReadOnlySequence<byte> utf8Json)
+    {
+        if (utf8Json.IsSingleSegment)
+            return HasUnpairedSurrogateEscape(utf8Json.FirstSpan);
+
+        var reader = new SequenceReader<byte>(utf8Json);
+        Span<byte> escape = stackalloc byte[MaxEscapeLength];
+        try
+        {
+            while (reader.TryAdvanceTo((byte)'\\'))
+            {
+                var available = (int)Math.Min(reader.Remaining, MaxEscapeLength);
+                var copied = escape[..available];
+                reader.TryCopyTo(copied);
+                var length = ReadEscape(copied);
+                if (length < 0)
+                    return true;
+
+                reader.Advance(length);
+            }
+
+            return false;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(escape);
+        }
+    }
+
+    /// <summary>
+    /// Reads the escape that follows a backslash in JSON text.
+    /// </summary>
+    /// <param name="escape">The bytes after the backslash, at most <see cref="MaxEscapeLength"/> of them.</param>
+    /// <returns>The number of bytes the escape takes after its backslash, or <c>-1</c> when it escapes a surrogate
+    /// that is not half of a pair.</returns>
+    private static int ReadEscape(ReadOnlySpan<byte> escape)
+    {
+        if (escape.IsEmpty)
+            return 0;
+
+        if (escape[0] != (byte)'u' || !TryReadCodeUnit(escape[1..], out var codeUnit))
+            return 1;
+
+        if (char.IsLowSurrogate(codeUnit))
+            return -1;
+
+        if (!char.IsHighSurrogate(codeUnit))
+            return 5;
+
+        var isPair =
+            escape.Length == MaxEscapeLength
+            && escape[5] == (byte)'\\'
+            && escape[6] == (byte)'u'
+            && TryReadCodeUnit(escape[7..], out var lowSurrogate)
+            && char.IsLowSurrogate(lowSurrogate);
+        return isPair ? MaxEscapeLength : -1;
+    }
+
+    /// <summary>
+    /// Reads the four hexadecimal digits of a <c>\u</c> escape as a UTF-16 code unit.
+    /// </summary>
+    /// <param name="digits">The bytes after the <c>u</c> of the escape.</param>
+    /// <param name="codeUnit">The code unit, when the method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the bytes start with four hexadecimal digits; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool TryReadCodeUnit(ReadOnlySpan<byte> digits, out char codeUnit)
+    {
+        if (
+            digits.Length >= 4
+            && ushort.TryParse(
+                digits[..4],
+                NumberStyles.AllowHexSpecifier,
+                CultureInfo.InvariantCulture,
+                out var value
+            )
+        )
+        {
+            codeUnit = (char)value;
+            return true;
+        }
+
+        codeUnit = default;
+        return false;
+    }
 
     private static bool TryConvertFromString<T>(
         JsonElement element,

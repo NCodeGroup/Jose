@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -34,9 +35,10 @@ partial class JoseSerializer
     /// </summary>
     /// <param name="token">The JWS or JWE in the JSON serialization.</param>
     /// <returns>The parsed token.</returns>
-    /// <exception cref="JoseException">The token is not valid JSON, is malformed, or carries more signatures or
-    /// recipients than the options allow.</exception>
-    // See ADR-1690 decision 8.
+    /// <exception cref="JoseException">The token is not valid JSON, escapes a UTF-16 surrogate that is not half of a
+    /// pair, is malformed, or carries more signatures or recipients than the options allow.</exception>
+    // See ADR-1690 decision 8. System.Text.Json checks a string's escapes only when the string is read, so the token is
+    // checked whole before any of its members is read.
     private JsonJoseToken ParseJson(string token)
     {
         JsonElement root;
@@ -48,6 +50,12 @@ partial class JoseSerializer
         {
             throw new JoseException("The JOSE JSON serialization is not valid JSON.", exception);
         }
+
+        var utf8Json = JsonMarshal.GetRawUtf8Value(root);
+        if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
+            throw new JoseException(
+                "The JOSE JSON serialization escapes a UTF-16 surrogate that is not half of a pair."
+            );
 
         if (root.ValueKind != JsonValueKind.Object)
             throw new JoseException("The JOSE JSON serialization must be a JSON object.");

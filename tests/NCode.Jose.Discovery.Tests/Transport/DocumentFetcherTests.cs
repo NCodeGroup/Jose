@@ -360,6 +360,25 @@ public class DocumentFetcherTests : IAsyncLifetime
         Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
     }
 
+    // Each body escapes a UTF-16 surrogate that is not half of a pair, in a string or in a member's name.
+    [Theory]
+    [InlineData("""{"keys":[],"kid":"\ud800"}""")]
+    [InlineData("""{"\udc00":[],"keys":[]}""")]
+    public async Task FetchAsync_WhenTheBodyEscapesAnUnpairedSurrogate_ThrowsDocumentInvalid(
+        string body
+    )
+    {
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json(body));
+
+        var exception = await FetchFailureAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(DiscoveryFailureCodes.DocumentInvalid, exception.FailureCode);
+        Assert.Equal(
+            "The document at https://issuer.example/jwks escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message
+        );
+    }
+
     [Fact]
     public async Task FetchAsync_WhenTheBodyStalls_ThrowsFetchFailedAfterTheTotalTimeout()
     {

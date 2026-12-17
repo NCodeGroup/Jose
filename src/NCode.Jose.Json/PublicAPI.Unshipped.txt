@@ -1,1 +1,3 @@
 #nullable enable
+static NCode.Jose.Json.JsonElements.HasUnpairedSurrogateEscape(System.Buffers.ReadOnlySequence<byte> utf8Json) -> bool
+static NCode.Jose.Json.JsonElements.HasUnpairedSurrogateEscape(System.ReadOnlySpan<byte> utf8Json) -> bool

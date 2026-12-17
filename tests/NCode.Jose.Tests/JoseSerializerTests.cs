@@ -783,6 +783,98 @@ public class JoseSerializerTests : BaseTests
         Assert.Equal("The JOSE payload is not valid UTF-8.", exception.Message);
     }
 
+    // Signs a payload's base64url with HS256 over the token's own segments, so the token passes its signature check
+    // and only its payload is malformed.
+    private static (string Token, SecretKey SecretKey) CreateHs256Token(string encodedPayload)
+    {
+        var (controlKey, secretKey) = CreateRandomSymmetricKey("key-1", 256);
+        var encodedHeader = EncodeHeader(
+            new Dictionary<string, object> { ["alg"] = "HS256", ["kid"] = "key-1" }
+        );
+        var signingInput = $"{encodedHeader}.{encodedPayload}";
+        var signature = HMACSHA256.HashData(
+            (byte[])controlKey,
+            SecureEncoding.ASCII.GetBytes(signingInput)
+        );
+        var encodedSignature = BinaryTextEncoding.EncodeToString(
+            signature,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        return ($"{signingInput}.{encodedSignature}", secretKey);
+    }
+
+    // Each header escapes a UTF-16 surrogate that is not half of a pair: "eyJhbGciOiJcdWQ4MDAifQ" is the base64url of
+    // {"alg":"\ud800"}, and "eyJcdWRjMDAiOjEsImFsZyI6IkhTMjU2In0" is that of {"\udc00":1,"alg":"HS256"}.
+    [Theory]
+    [InlineData("eyJhbGciOiJcdWQ4MDAifQ.e30.AAAA")]
+    [InlineData("eyJcdWRjMDAiOjEsImFsZyI6IkhTMjU2In0.e30.AAAA")]
+    [InlineData("""{"protected":"eyJhbGciOiJcdWQ4MDAifQ","payload":"e30","signature":"AAAA"}""")]
+    public void Parse_WhenTheHeaderEscapesAnUnpairedSurrogate_ThrowsJoseException(string token)
+    {
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(token));
+
+        Assert.Equal(
+            "The JOSE header escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message
+        );
+    }
+
+    // "eyJhbGciOiJIUzI1NiJ9" is the base64url of {"alg":"HS256"}, so each JSON serialization escapes the surrogate in
+    // its own text: in its unprotected header, in its payload or in a member's name.
+    [Theory]
+    [InlineData(
+        """{"protected":"eyJhbGciOiJIUzI1NiJ9","header":{"kid":"\ud800"},"payload":"e30","signature":"AAAA"}"""
+    )]
+    [InlineData("""{"protected":"eyJhbGciOiJIUzI1NiJ9","payload":"\udc00","signature":"AAAA"}""")]
+    [InlineData(
+        """{"\ud800":1,"protected":"eyJhbGciOiJIUzI1NiJ9","payload":"e30","signature":"AAAA"}"""
+    )]
+    public void Parse_WhenTheJsonSerializationEscapesAnUnpairedSurrogate_ThrowsJoseException(
+        string token
+    )
+    {
+        var exception = Assert.Throws<JoseException>(() => JoseSerializer.Parse(token));
+
+        Assert.Equal(
+            "The JOSE JSON serialization escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message
+        );
+    }
+
+    // "eyJzdWIiOiJcdWQ4MDAifQ" is the base64url of {"sub":"\ud800"}, whose surrogate is not half of a pair.
+    [Fact]
+    public async Task Deserialize_WhenThePayloadEscapesAnUnpairedSurrogate_ThrowsJsonException()
+    {
+        var (token, secretKey) = CreateHs256Token("eyJzdWIiOiJcdWQ4MDAifQ");
+
+        var exception = await Assert.ThrowsAsync<JsonException>(async () =>
+            await JoseSerializer.DeserializeAsync<JsonElement>(
+                JoseSerializer.Parse(token),
+                secretKey,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(
+            "The JOSE payload escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message
+        );
+    }
+
+    // "eyJzdWIiOiL_In0" is the base64url of {"sub":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public async Task Decode_WhenThePayloadIsNotUtf8_ThrowsJoseException()
+    {
+        var (token, secretKey) = CreateHs256Token("eyJzdWIiOiL_In0");
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None)
+        );
+
+        Assert.Equal("The JOSE payload is not valid UTF-8.", exception.Message);
+        Assert.Null(exception.InnerException);
+    }
+
     // A segment of a ReadOnlySequence<byte>, so a test splits a payload's bytes where it chooses.
     private sealed class Segment : ReadOnlySequenceSegment<byte>
     {

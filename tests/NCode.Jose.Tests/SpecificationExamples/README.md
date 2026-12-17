@@ -6,8 +6,9 @@ file holds one example, which `SpecificationExample` reads, and the build copies
 A data file is named for its specification and section and holds one JSON object: `specification` and `section` name
 its source; `keys` lists its keys, each the JWK the specification publishes or the name of the data file whose keys
 the example uses; `payload` is its payload, base64url-encoded; `detached` is `true` when its serializations leave out
-the payload; and `compact`, `flattened` and `general` are the serializations the specification gives. Each value is
-copied without the line breaks and spaces the specification adds for display (RFC 7520 §1.1).
+the payload; `compact`, `flattened` and `general` are the serializations the specification gives; and `thumbprint` is
+the JWK SHA-256 Thumbprint the specification gives for its key. Each value is copied without the line breaks and
+spaces the specification adds for display (RFC 7520 §1.1).
 
 Each serialization verifies with each of its keys, and each one that carries its payload, all but the detached ones,
 fails once that payload is altered. Where the algorithm is deterministic, HMAC and RSASSA-PKCS1-v1_5, signing each
@@ -25,6 +26,7 @@ published JWS Signing Input produces the published signature.
 - [RFC 7520 §4](https://www.rfc-editor.org/rfc/rfc7520#section-4): `rfc7520-section-4.1.json`,
   `rfc7520-section-4.2.json`, `rfc7520-section-4.3.json`, `rfc7520-section-4.4.json`, `rfc7520-section-4.5.json`,
   `rfc7520-section-4.6.json`, `rfc7520-section-4.7.json` and `rfc7520-section-4.8.json`.
+- [RFC 7638 §3.1](https://www.rfc-editor.org/rfc/rfc7638#section-3.1): `rfc7638-section-3.1.json`.
 
 ## Skipped
 

@@ -39,6 +39,11 @@ internal static class BenchmarkInputs
     public const string OkpKeyId = "okp-1";
 
     /// <summary>
+    /// The key ID of an ML-DSA key.
+    /// </summary>
+    public const string MlDsaKeyId = "ml-dsa-1";
+
+    /// <summary>
     /// The size of an RSA key, in bits.
     /// </summary>
     public const int RsaKeySizeBits = 2048;

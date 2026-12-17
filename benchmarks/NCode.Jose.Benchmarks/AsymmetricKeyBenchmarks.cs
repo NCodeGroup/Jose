@@ -46,6 +46,11 @@ public class AsymmetricKeyBenchmarks
     }
 
     /// <summary>
+    /// Gets the bytes that are signed and verified.
+    /// </summary>
+    private static byte[] Data { get; } = SecureEncoding.UTF8.GetBytes(BenchmarkInputs.Payload);
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="AsymmetricKeyBenchmarks"/> class.
     /// </summary>
     public AsymmetricKeyBenchmarks()
@@ -56,7 +61,6 @@ public class AsymmetricKeyBenchmarks
 
         KeyFactory = provider.GetRequiredService<ISecretKeyFactory>();
         Algorithms = provider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
-        (SignatureAlgorithm, PrivateKey, PublicKey) = CreateKeys(Rs256);
     }
 
     /// <summary>
@@ -64,11 +68,6 @@ public class AsymmetricKeyBenchmarks
     /// </summary>
     [ParamsSource(nameof(AlgorithmNames))]
     public string Algorithm { get; set; } = Rs256;
-
-    /// <summary>
-    /// Gets the bytes that are signed and verified.
-    /// </summary>
-    private static byte[] Data { get; } = SecureEncoding.UTF8.GetBytes(BenchmarkInputs.Payload);
 
     /// <summary>
     /// Gets the factory that makes the keys.
@@ -81,19 +80,31 @@ public class AsymmetricKeyBenchmarks
     private IAlgorithmCollection Algorithms { get; }
 
     /// <summary>
-    /// Gets or sets the signature algorithm of <see cref="Algorithm"/>.
+    /// Gets or sets the signature algorithm of <see cref="Algorithm"/>, which <see cref="Setup"/> sets.
     /// </summary>
-    private SignatureAlgorithm SignatureAlgorithm { get; set; }
+    private SignatureAlgorithm SignatureAlgorithm
+    {
+        get => field ?? throw new InvalidOperationException("Setup has not run.");
+        set;
+    }
 
     /// <summary>
-    /// Gets or sets the key that holds the private half.
+    /// Gets or sets the key that holds the private half, which <see cref="Setup"/> makes.
     /// </summary>
-    private SecretKey PrivateKey { get; set; }
+    private SecretKey PrivateKey
+    {
+        get => field ?? throw new InvalidOperationException("Setup has not run.");
+        set;
+    }
 
     /// <summary>
-    /// Gets or sets the key that holds only the public half.
+    /// Gets or sets the key that holds only the public half, which <see cref="Setup"/> makes.
     /// </summary>
-    private SecretKey PublicKey { get; set; }
+    private SecretKey PublicKey
+    {
+        get => field ?? throw new InvalidOperationException("Setup has not run.");
+        set;
+    }
 
     /// <summary>
     /// Gets or sets the buffer that each signing writes its signature to.
@@ -290,7 +301,7 @@ public class AsymmetricKeyBenchmarks
     private (SecretKey Private, SecretKey Public) CreateMlDsaKeys()
     {
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
-        var metadata = new KeyMetadata { KeyId = "ml-dsa-1" };
+        var metadata = new KeyMetadata { KeyId = BenchmarkInputs.MlDsaKeyId };
         return (
             KeyFactory.CreateAkp(metadata, mlDsa),
             KeyFactory.CreateAkpPublicKey(metadata, mlDsa)

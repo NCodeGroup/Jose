@@ -16,6 +16,11 @@ namespace NCode.Jose.Algorithms.Signature;
 // See ADR-1392.
 internal class EccSignatureAlgorithm : SignatureAlgorithm
 {
+    /// <summary>
+    /// Gets the value that each key in <see cref="CheckedKeys"/> maps to.
+    /// </summary>
+    private static object CheckedMarker { get; } = new();
+
     /// <inheritdoc />
     public override string Name { get; }
 
@@ -30,11 +35,6 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
     private int SignatureSizeBytes { get; }
 
     private ECCurve Curve { get; }
-
-    /// <summary>
-    /// Gets the value that each key in <see cref="CheckedKeys"/> maps to.
-    /// </summary>
-    private static object CheckedMarker { get; } = new();
 
     /// <summary>
     /// Gets the keys whose curve has been checked, held weakly so that a key its caller drops is collected.
@@ -67,8 +67,8 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
     /// <inheritdoc />
     public override int GetSignatureSizeBytes(int keySizeBits) => SignatureSizeBytes;
 
-    // Exporting the platform key's parameters costs more than the signature itself on Windows, as
-    // AsymmetricKeyBenchmarks shows, so ADR-1392 decision 4's curve check runs once per key instance.
+    // ADR-1392 decision 4 checks a key's curve by the curve itself, which takes an export of the platform key's
+    // parameters, so the check runs once per key instance.
     /// <summary>
     /// Checks the key's curve, by the curve itself rather than its name, on the first operation of each key instance:
     /// a key's material doesn't change, so a key that signs or verifies again isn't checked again.

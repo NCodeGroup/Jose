@@ -305,12 +305,19 @@ public class EccSignatureAlgorithmTests : BaseTests
         var algorithm = CreateEs256Algorithm();
         var signature = new byte[64];
 
-        Assert.Throws<ArgumentException>(() =>
+        var first = Assert.Throws<ArgumentException>(() =>
             algorithm.TrySign(secretKey, new byte[16], signature, out _)
         );
-        Assert.Throws<ArgumentException>(() =>
+        var second = Assert.Throws<ArgumentException>(() =>
             algorithm.TrySign(secretKey, new byte[16], signature, out _)
         );
+
+        const string curveMessage =
+            "The secret key's elliptic curve is not valid for this cryptographic algorithm.";
+        Assert.Equal("secretKey", first.ParamName);
+        Assert.StartsWith(curveMessage, first.Message);
+        Assert.Equal("secretKey", second.ParamName);
+        Assert.StartsWith(curveMessage, second.Message);
     }
 
     /// <summary>

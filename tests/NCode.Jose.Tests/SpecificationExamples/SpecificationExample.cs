@@ -29,6 +29,12 @@ internal sealed class SpecificationExample
         Path.Combine(AppContext.BaseDirectory, "SpecificationExamples");
 
     /// <summary>
+    /// Gets the forms a serialization takes in a data file, <c>compact</c>, <c>flattened</c> and <c>general</c>, in that
+    /// order.
+    /// </summary>
+    public static IReadOnlyList<string> Forms { get; } = ["compact", "flattened", "general"];
+
+    /// <summary>
     /// Gets the name of the example's data file, such as <c>rfc7515-appendix-a.1.json</c>.
     /// </summary>
     public string FileName { get; }
@@ -52,6 +58,19 @@ internal sealed class SpecificationExample
     /// </summary>
     public bool IsDetached =>
         Root.TryGetProperty("detached", out var detached) && detached.GetBoolean();
+
+    /// <summary>
+    /// Gets a value indicating whether the example gives a serialization in none of the <see cref="Forms"/>, so it
+    /// publishes its keys alone.
+    /// </summary>
+    public bool IsKeyExample => !Forms.Any(form => Root.TryGetProperty(form, out _));
+
+    /// <summary>
+    /// Gets the JWK SHA-256 Thumbprint the specification publishes for the example's key, or <see langword="null"/>
+    /// when it publishes none.
+    /// </summary>
+    public string? Thumbprint =>
+        Root.TryGetProperty("thumbprint", out var thumbprint) ? thumbprint.GetString() : null;
 
     /// <summary>
     /// Gets the example's keys, as the JWKs the specification publishes, in the order the data file lists them; an

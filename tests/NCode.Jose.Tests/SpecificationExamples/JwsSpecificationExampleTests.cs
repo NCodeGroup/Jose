@@ -19,8 +19,6 @@ namespace NCode.Jose.Tests.SpecificationExamples;
 /// </summary>
 public sealed class JwsSpecificationExampleTests : IAsyncLifetime
 {
-    private static string[] Forms { get; } = ["compact", "flattened", "general"];
-
     private static string[] DeterministicAlgorithms { get; } =
     [
         AlgorithmNames.DigitalSignature.HmacSha256,
@@ -67,7 +65,11 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
                 continue;
 
             var keyCount = example.Keys.Count;
-            foreach (var form in Forms.Where(form => example.GetSerialization(form) is not null))
+            foreach (
+                var form in SpecificationExample.Forms.Where(form =>
+                    example.GetSerialization(form) is not null
+                )
+            )
             {
                 for (var key = 0; key < keyCount; key++)
                     data.Add(fileName, form, key);
@@ -87,7 +89,7 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
         foreach (var fileName in SpecificationExample.ListFileNames())
         {
             var example = SpecificationExample.Load(fileName);
-            foreach (var form in Forms)
+            foreach (var form in SpecificationExample.Forms)
             {
                 if (example.GetSerialization(form) is not { } token)
                     continue;

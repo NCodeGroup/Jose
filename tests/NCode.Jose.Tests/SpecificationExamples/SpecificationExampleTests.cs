@@ -57,6 +57,18 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
 
     #endregion
 
+    #region Forms Property Tests
+
+    [Fact]
+    public void Forms_WhenRead_ListsCompactFlattenedAndGeneral()
+    {
+        var forms = SpecificationExample.Forms;
+
+        Assert.Equal(["compact", "flattened", "general"], forms);
+    }
+
+    #endregion
+
     #region Load Tests
 
     [Fact]
@@ -98,6 +110,49 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
         var example = SpecificationExample.Parse("x.json", """{"detached":true}""");
 
         Assert.True(example.IsDetached);
+    }
+
+    #endregion
+
+    #region IsKeyExample Property Tests
+
+    [Fact]
+    public void IsKeyExample_WhenTheExampleGivesNoSerialization_IsTrue()
+    {
+        var example = SpecificationExample.Parse("x.json", """{"keys":[{"kty":"oct","k":"AA"}]}""");
+
+        Assert.True(example.IsKeyExample);
+    }
+
+    [Theory]
+    [InlineData("compact")]
+    [InlineData("flattened")]
+    [InlineData("general")]
+    public void IsKeyExample_WhenTheExampleGivesASerialization_IsFalse(string form)
+    {
+        var example = SpecificationExample.Parse("x.json", $$"""{"{{form}}":"a.b.c"}""");
+
+        Assert.False(example.IsKeyExample);
+    }
+
+    #endregion
+
+    #region Thumbprint Property Tests
+
+    [Fact]
+    public void Thumbprint_WhenTheMemberIsMissing_IsNull()
+    {
+        var example = SpecificationExample.Parse("x.json", "{}");
+
+        Assert.Null(example.Thumbprint);
+    }
+
+    [Fact]
+    public void Thumbprint_WhenTheMemberIsAString_IsThatString()
+    {
+        var example = SpecificationExample.Parse("x.json", """{"thumbprint":"AA"}""");
+
+        Assert.Equal("AA", example.Thumbprint);
     }
 
     #endregion

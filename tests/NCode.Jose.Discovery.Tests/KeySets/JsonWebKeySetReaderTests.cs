@@ -1,10 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using NCode.Buffers;
 using NCode.Jose.Discovery.KeySets;
 using NCode.Jose.JsonWebKeys;
 using NCode.Secrets;
@@ -172,6 +174,28 @@ public class JsonWebKeySetReaderTests : IAsyncLifetime
         const string unusable = """
             42,{},{"kty":"unknown","x":"AQ"},{"kty":"oct","kid":"symmetric"},{"kty":"EC","kid":"broken","crv":"P-256","x":"AQ","y":"AQ"},
             """;
+        var json = InsertMembers(CreateOneKeySet("key-1"), unusable);
+        var document = JsonElement.Parse(json);
+
+        var keys = Reader.Read(document, Address);
+
+        var key = Assert.Single(keys);
+        Assert.Equal("key-1", key.KeyId);
+    }
+
+    // .NET's RSA import throws IndexOutOfRangeException for an RSA key whose exponent is empty, which the RSA
+    // projection refuses first, so the reader skips the key as one it can't import.
+    [Fact]
+    public void Read_WhenAnRsaKeyHasAnEmptyExponent_SkipsItAndReturnsTheValidKey()
+    {
+        using var rsa = RSA.Create(2048);
+        var parameters = rsa.ExportParameters(includePrivateParameters: false);
+        Assert.NotNull(parameters.Modulus);
+        var modulus = BinaryTextEncoding.EncodeToString(
+            parameters.Modulus,
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var unusable = $$"""{"kty":"RSA","kid":"empty-e","n":"{{modulus}}","e":""},""";
         var json = InsertMembers(CreateOneKeySet("key-1"), unusable);
         var document = JsonElement.Parse(json);
 

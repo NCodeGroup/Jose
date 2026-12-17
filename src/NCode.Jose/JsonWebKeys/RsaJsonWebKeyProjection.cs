@@ -28,8 +28,8 @@ internal sealed class RsaJsonWebKeyProjection : AsymmetricJsonWebKeyProjection
     {
         var parameters = new RSAParameters
         {
-            Modulus = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Modulus),
-            Exponent = GetRequiredBase64UrlMember(root, JsonWebKeyParameterNames.Exponent),
+            Modulus = GetRequiredPositiveInteger(root, JsonWebKeyParameterNames.Modulus),
+            Exponent = GetRequiredPositiveInteger(root, JsonWebKeyParameterNames.Exponent),
         };
 
         try
@@ -41,6 +41,27 @@ internal sealed class RsaJsonWebKeyProjection : AsymmetricJsonWebKeyProjection
         {
             throw new ArgumentException("The supplied RSA JWK is malformed.", exception);
         }
+    }
+
+    /// <summary>
+    /// Decodes a required base64url <c>JWK</c> member that holds an unsigned big-endian integer, throwing
+    /// <see cref="ArgumentException"/> when it is absent or malformed or holds zero, such as an empty octet sequence.
+    /// </summary>
+    /// <param name="root">The JWK, a JSON object.</param>
+    /// <param name="memberName">The name of the member, <c>n</c> or <c>e</c>.</param>
+    /// <returns>The member's octets.</returns>
+    // No RSA key has a modulus or an exponent of zero, and .NET's RSA import throws IndexOutOfRangeException rather
+    // than CryptographicException for some such values, an empty one on Linux and a zero exponent on Windows, so they
+    // are refused before the platform sees them, as the EC projection checks its point first. See ADR-1068.
+    private static byte[] GetRequiredPositiveInteger(JsonElement root, string memberName)
+    {
+        var value = GetRequiredBase64UrlMember(root, memberName);
+        if (!value.AsSpan().ContainsAnyExcept((byte)0))
+            throw new ArgumentException(
+                $"The supplied RSA JWK's '{memberName}' member must be a positive integer."
+            );
+
+        return value;
     }
 
     /// <inheritdoc />

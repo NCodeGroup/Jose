@@ -20,7 +20,7 @@ internal static class KnownFindings
     /// <param name="exception">The exception the target's read threw.</param>
     /// <returns><see langword="true"/> for a known finding of the target; otherwise, <see langword="false"/>.</returns>
     public static bool Matches(string target, Exception exception) =>
-        IsLoneSurrogate(target, exception) || IsIndexOutOfRange(target, exception);
+        IsLoneSurrogate(target, exception);
 
     /// <summary>
     /// Gets whether the <c>sd-jwt</c> target threw System.Text.Json's <see cref="InvalidOperationException"/> for a
@@ -39,16 +39,4 @@ internal static class KnownFindings
         && exception.TargetSite.Name
             is "ThrowInvalidOperationException_ReadIncompleteUTF16"
                 or "ThrowInvalidOperationException_ReadInvalidUTF16";
-
-    /// <summary>
-    /// Gets whether the <c>dpop</c> or <c>jwk</c> target threw an <see cref="IndexOutOfRangeException"/>, which
-    /// <c>IJsonWebKeyProjection.ReadPublicKey</c>, the discovery key set reader and
-    /// <c>IDPoPProofService.ValidateProof</c> throw on Linux for an RSA JWK whose <c>n</c> or <c>e</c> is empty.
-    /// </summary>
-    /// <param name="target">The name of the target whose read threw the exception.</param>
-    /// <param name="exception">The exception the target's read threw.</param>
-    /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
-    // The follow-up "Refuse an RSA JWK that .NET can't import with an ArgumentException" tracks it.
-    private static bool IsIndexOutOfRange(string target, Exception exception) =>
-        target is DPoPTarget.Name or JwkTarget.Name && exception is IndexOutOfRangeException;
 }

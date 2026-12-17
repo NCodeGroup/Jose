@@ -804,6 +804,38 @@ public class DefaultDPoPProofServiceTests : BaseTests
         AssertRejected(proof, CreateParameters(allowedAlgorithms: "RS256"), "key size");
     }
 
+    // .NET's RSA import throws IndexOutOfRangeException for an RSA key whose exponent is empty, which the RSA
+    // projection refuses first, so the proof fails as one whose key is not a valid public key.
+    [Fact]
+    public void ValidateProof_WhenTheRsaJwkHasAnEmptyExponent_Fails()
+    {
+        using var rsa = RSA.Create(2048);
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var parameters = rsa.ExportParameters(includePrivateParameters: false);
+        Assert.NotNull(parameters.Modulus);
+        var header = new Dictionary<string, object>
+        {
+            ["typ"] = "dpop+jwt",
+            ["alg"] = "RS256",
+            ["jwk"] = new Dictionary<string, object>
+            {
+                ["kty"] = "RSA",
+                ["n"] = BinaryTextEncoding.EncodeToString(
+                    parameters.Modulus,
+                    BinaryTextFormat.Base64UrlStrict
+                ),
+                ["e"] = "",
+            },
+        };
+
+        // The key is refused before the signature is checked, so any signature serves.
+        AssertRejected(
+            BuildEs256Proof(ecdsa, header, CreatePayload()),
+            CreateParameters(allowedAlgorithms: "RS256"),
+            "is not a valid public key"
+        );
+    }
+
     [Fact]
     public void ValidateProof_WhenJtiMissing_Fails()
     {

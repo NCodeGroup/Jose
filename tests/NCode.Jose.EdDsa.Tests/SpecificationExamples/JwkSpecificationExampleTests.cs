@@ -99,12 +99,6 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
         jwk.TryGetProperty(JsonWebKeyParameterNames.D, out _);
 
     /// <summary>
-    /// Gets the value of a JWK's string member, or <see langword="null"/> when it has none.
-    /// </summary>
-    private static string? GetMember(JsonElement jwk, string name) =>
-        jwk.TryGetProperty(name, out var value) ? value.GetString() : null;
-
-    /// <summary>
     /// Gets the JWK at the given index of an example's keys.
     /// </summary>
     private static JsonElement LoadKey(string example, int key) =>
@@ -191,7 +185,7 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
         var published = LoadKey(example, key);
         var metadata = new KeyMetadata
         {
-            KeyId = GetMember(published, JsonWebKeyParameterNames.KeyId),
+            KeyId = SpecificationExample.GetMember(published, JsonWebKeyParameterNames.KeyId),
         };
 
         var secretKey = Services.Descriptor.ImportPublicKey(
@@ -231,7 +225,7 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
 
         Assert.NotNull(exported);
         Assert.All(Services.Projection.JwkKeyType.ThumbprintMembers, name =>
-            Assert.Equal(GetMember(published, name), exported.GetMember(name))
+            Assert.Equal(SpecificationExample.GetMember(published, name), exported.GetMember(name))
         );
     }
 

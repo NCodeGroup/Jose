@@ -116,7 +116,7 @@ internal sealed class SpecificationExample
     /// <summary>
     /// Gets the value of a JWK's string member, or <see langword="null"/> when it has none.
     /// </summary>
-    private static string? GetMember(JsonElement jwk, string name) =>
+    internal static string? GetMember(JsonElement jwk, string name) =>
         jwk.TryGetProperty(name, out var value) ? value.GetString() : null;
 
     /// <summary>

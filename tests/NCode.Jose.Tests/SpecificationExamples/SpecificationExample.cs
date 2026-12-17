@@ -109,6 +109,7 @@ internal sealed class SpecificationExample
                 return factory.CreateSymmetric(metadata, GetBytes(jwk, "k"));
 
             case "RSA":
+            {
                 var rsaParameters = new RSAParameters
                 {
                     Modulus = GetBytes(jwk, "n"),
@@ -120,18 +121,21 @@ internal sealed class SpecificationExample
                     DQ = GetBytes(jwk, "dq"),
                     InverseQ = GetBytes(jwk, "qi"),
                 };
-                using (var rsa = RSA.Create(rsaParameters))
-                    return factory.CreateRsa(metadata, rsa);
+                using var rsa = RSA.Create(rsaParameters);
+                return factory.CreateRsa(metadata, rsa);
+            }
 
             case "EC":
+            {
                 var ecParameters = new ECParameters
                 {
                     Curve = GetCurve(jwk.GetProperty("crv").GetString()),
                     Q = new ECPoint { X = GetBytes(jwk, "x"), Y = GetBytes(jwk, "y") },
                     D = GetBytes(jwk, "d"),
                 };
-                using (var ecdsa = ECDsa.Create(ecParameters))
-                    return factory.CreateEcc(metadata, ecdsa);
+                using var ecdsa = ECDsa.Create(ecParameters);
+                return factory.CreateEcc(metadata, ecdsa);
+            }
 
             case var kty:
                 throw new NotSupportedException($"The key type '{kty}' is not supported.");

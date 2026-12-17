@@ -59,6 +59,70 @@ public class JsonWebKeyTests
         Assert.IsAssignableFrom<JsonException>(exception.InnerException);
     }
 
+    // Each JWK escapes a UTF-16 surrogate that is not half of a pair: in its kty, in another member or in a member's
+    // name.
+    [Theory]
+    [InlineData("""{"kty":"\ud800"}""")]
+    [InlineData("""{"kty":"EC","kid":"\udc00"}""")]
+    [InlineData("""{"\udc00":1,"kty":"EC"}""")]
+    public void Parse_WhenTheTextEscapesAnUnpairedSurrogate_ReportsParamNameJson(string json)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => JsonWebKey.Parse(json));
+
+        Assert.Equal("json", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Parse_WhenTheTextHoldsAnUnpairedSurrogate_ReportsParamNameJson()
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            JsonWebKey.Parse("{\"kty\":\"EC\",\"kid\":\"\uD800\"}")
+        );
+
+        Assert.Equal("json", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK holds a UTF-16 surrogate that is not half of a pair.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+        Assert.Null(exception.InnerException);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheElementEscapesAnUnpairedSurrogate_ReportsParamNameElement()
+    {
+        var element = JsonElement.Parse("""{"kty":"EC","kid":"\ud800"}""");
+
+        var exception = Assert.Throws<ArgumentException>(() => new JsonWebKey(element));
+
+        Assert.Equal("element", exception.ParamName);
+        Assert.StartsWith(
+            "The JWK escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Deserialize_WhenKeyEscapesAnUnpairedSurrogate_ThrowsJsonExceptionCarryingTheRefusal()
+    {
+        var exception = Assert.Throws<JsonException>(() =>
+            JsonSerializer.Deserialize<JsonWebKey>("""{"kty":"EC","kid":"\ud800"}""")
+        );
+
+        var refusal = Assert.IsType<ArgumentException>(exception.InnerException);
+        Assert.Null(refusal.ParamName);
+        Assert.Equal(
+            "The JWK escapes a UTF-16 surrogate that is not half of a pair.",
+            exception.Message
+        );
+    }
+
     [Fact]
     public void Serialize_RoundTripsThroughSystemTextJson()
     {

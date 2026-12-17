@@ -2,14 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
-using NCode.Jose.JsonWebKeys;
-using NCode.Secrets;
 using NCode.Secrets.Keys;
-using NCode.Secrets.KeyTypes;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests.SpecificationExamples;
@@ -20,47 +16,19 @@ namespace NCode.Jose.EdDsa.Tests.SpecificationExamples;
 public sealed class SpecificationExampleTests : IAsyncLifetime
 {
     /// <summary>
-    /// Gets the services the tests resolve the key model and the <c>OKP</c> key type from.
+    /// Gets the services the tests resolve the <c>OKP</c> key type's descriptor and projection from.
     /// </summary>
-    private ServiceProvider ServiceProvider { get; }
+    private SpecificationExampleServices Services { get; } = new();
 
     /// <summary>
-    /// Gets the key type descriptor of <c>OKP</c> keys.
-    /// </summary>
-    private ISecretKeyTypeDescriptor Descriptor { get; }
-
-    /// <summary>
-    /// Gets the JSON Web Key projection of <c>OKP</c> keys.
-    /// </summary>
-    private IJsonWebKeyProjection Projection { get; }
-
-    /// <summary>
-    /// Initializes the services with the key model, the JOSE library and the <c>OKP</c> key type, and resolves the
-    /// <c>OKP</c> key type's descriptor and projection.
-    /// </summary>
-    public SpecificationExampleTests()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
-        ServiceProvider = serviceCollection.BuildServiceProvider();
-        var keyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(keyTypeCatalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
-        Descriptor = descriptor;
-        var projectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        Assert.True(projectionCatalog.TryGet(OkpSecretKey.TypeName, out var projection));
-        Projection = projection;
-    }
-
-    /// <summary>
-    /// Completes at once: the services are built in the constructor.
+    /// Completes at once: the services are built when the test class is.
     /// </summary>
     public Task InitializeAsync() => Task.CompletedTask;
 
     /// <summary>
     /// Disposes the services.
     /// </summary>
-    public async Task DisposeAsync() => await ServiceProvider.DisposeAsync();
+    public async Task DisposeAsync() => await Services.DisposeAsync();
 
     #region ListFileNames Tests
 
@@ -275,7 +243,11 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
             """{"kty":"OKP","crv":"X25519","kid":"Bob","d":"XasIfmJKikt54X-Lg4AO5m87sSkmGLb9HC-LJ_-I4Os"}"""
         );
 
-        var secretKey = SpecificationExample.CreateKey(Descriptor, Projection, jwk);
+        var secretKey = SpecificationExample.CreateKey(
+            Services.Descriptor,
+            Services.Projection,
+            jwk
+        );
 
         var okpSecretKey = Assert.IsAssignableFrom<OkpSecretKey>(secretKey);
         Assert.True(okpSecretKey.HasPrivateKey);
@@ -290,7 +262,11 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
             """{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}"""
         );
 
-        var secretKey = SpecificationExample.CreateKey(Descriptor, Projection, jwk);
+        var secretKey = SpecificationExample.CreateKey(
+            Services.Descriptor,
+            Services.Projection,
+            jwk
+        );
 
         var okpSecretKey = Assert.IsAssignableFrom<OkpSecretKey>(secretKey);
         Assert.False(okpSecretKey.HasPrivateKey);
@@ -303,7 +279,7 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
         var jwk = JsonElement.Parse("""{"kty":"oct","k":"AA"}""");
 
         var exception = Assert.Throws<NotSupportedException>(() =>
-            SpecificationExample.CreateKey(Descriptor, Projection, jwk)
+            SpecificationExample.CreateKey(Services.Descriptor, Services.Projection, jwk)
         );
 
         Assert.Equal("The key type 'oct' is not supported.", exception.Message);
@@ -318,7 +294,7 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
     {
         var exception = Assert.Throws<NotSupportedException>(() =>
             SpecificationExample.CreatePrivateKey(
-                Descriptor,
+                Services.Descriptor,
                 new KeyMetadata(),
                 "P-256",
                 new byte[32]

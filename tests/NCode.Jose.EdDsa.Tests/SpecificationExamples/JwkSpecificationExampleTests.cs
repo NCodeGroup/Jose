@@ -4,10 +4,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
-using NCode.Secrets;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using Xunit;
@@ -113,53 +111,26 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
         SpecificationExample.Load(example).Keys[key];
 
     /// <summary>
-    /// Gets the services the tests resolve the JOSE library and the key model from.
+    /// Gets the services the tests resolve the JOSE library, the key model and the <c>OKP</c> key type's descriptor and
+    /// projection from.
     /// </summary>
-    private ServiceProvider ServiceProvider { get; }
+    private SpecificationExampleServices Services { get; } = new();
 
     /// <summary>
     /// Gets the catalog of the JSON Web Key projections the JOSE library and the <c>OKP</c> key type register.
     /// </summary>
-    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; }
+    private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog =>
+        Services.ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
 
     /// <summary>
-    /// Gets the key type descriptor of <c>OKP</c> keys.
-    /// </summary>
-    private ISecretKeyTypeDescriptor Descriptor { get; }
-
-    /// <summary>
-    /// Gets the JSON Web Key projection of <c>OKP</c> keys.
-    /// </summary>
-    private IJsonWebKeyProjection Projection { get; }
-
-    /// <summary>
-    /// Initializes the services with the key model, the JOSE library and the <c>OKP</c> key type, and resolves the
-    /// projection catalog and the <c>OKP</c> key type's descriptor and projection.
-    /// </summary>
-    public JwkSpecificationExampleTests()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
-        ServiceProvider = serviceCollection.BuildServiceProvider();
-        JsonWebKeyProjectionCatalog =
-            ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        var keyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(keyTypeCatalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
-        Descriptor = descriptor;
-        Assert.True(JsonWebKeyProjectionCatalog.TryGet(OkpSecretKey.TypeName, out var projection));
-        Projection = projection;
-    }
-
-    /// <summary>
-    /// Completes at once: the services are built in the constructor.
+    /// Completes at once: the services are built when the test class is.
     /// </summary>
     public Task InitializeAsync() => Task.CompletedTask;
 
     /// <summary>
     /// Disposes the services.
     /// </summary>
-    public async Task DisposeAsync() => await ServiceProvider.DisposeAsync();
+    public async Task DisposeAsync() => await Services.DisposeAsync();
 
     #region TryCreateJsonWebKey Tests
 
@@ -223,8 +194,11 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
             KeyId = GetMember(published, JsonWebKeyParameterNames.KeyId),
         };
 
-        var secretKey = Descriptor.ImportPublicKey(metadata, Projection.ReadPublicKey(published));
-        var exported = Projection.ExportPublicKey(secretKey);
+        var secretKey = Services.Descriptor.ImportPublicKey(
+            metadata,
+            Services.Projection.ReadPublicKey(published)
+        );
+        var exported = Services.Projection.ExportPublicKey(secretKey);
 
         Assert.NotNull(exported);
         Assert.True(
@@ -247,12 +221,16 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
     )
     {
         var published = LoadKey(example, key);
-        var secretKey = SpecificationExample.CreateKey(Descriptor, Projection, published);
+        var secretKey = SpecificationExample.CreateKey(
+            Services.Descriptor,
+            Services.Projection,
+            published
+        );
 
-        var exported = Projection.ExportPublicKey(secretKey);
+        var exported = Services.Projection.ExportPublicKey(secretKey);
 
         Assert.NotNull(exported);
-        Assert.All(Projection.JwkKeyType.ThumbprintMembers, name =>
+        Assert.All(Services.Projection.JwkKeyType.ThumbprintMembers, name =>
             Assert.Equal(GetMember(published, name), exported.GetMember(name))
         );
     }

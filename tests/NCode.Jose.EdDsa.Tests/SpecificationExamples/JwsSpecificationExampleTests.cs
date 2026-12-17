@@ -5,12 +5,8 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
-using NCode.Jose.EdDsa.Keys;
-using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
-using NCode.Secrets;
 using NCode.Secrets.Keys;
-using NCode.Secrets.KeyTypes;
 using Xunit;
 
 namespace NCode.Jose.EdDsa.Tests.SpecificationExamples;
@@ -66,58 +62,32 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Gets the services the tests resolve the JOSE library and the key model from.
+    /// Gets the services the tests resolve the JOSE library, the key model and the <c>OKP</c> key type's descriptor and
+    /// projection from.
     /// </summary>
-    private ServiceProvider ServiceProvider { get; }
-
-    /// <summary>
-    /// Gets the key type descriptor of <c>OKP</c> keys.
-    /// </summary>
-    private ISecretKeyTypeDescriptor Descriptor { get; }
-
-    /// <summary>
-    /// Gets the JSON Web Key projection of <c>OKP</c> keys.
-    /// </summary>
-    private IJsonWebKeyProjection Projection { get; }
-
-    /// <summary>
-    /// Initializes the services with the key model, the JOSE library and the <c>OKP</c> key type, and resolves the
-    /// <c>OKP</c> key type's descriptor and projection.
-    /// </summary>
-    public JwsSpecificationExampleTests()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
-        ServiceProvider = serviceCollection.BuildServiceProvider();
-        var keyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(keyTypeCatalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
-        Descriptor = descriptor;
-        var projectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        Assert.True(projectionCatalog.TryGet(OkpSecretKey.TypeName, out var projection));
-        Projection = projection;
-    }
+    private SpecificationExampleServices Services { get; } = new();
 
     /// <summary>
     /// Gets the JOSE serializer that verifies the serializations.
     /// </summary>
-    private IJoseSerializer JoseSerializer => ServiceProvider.GetRequiredService<IJoseSerializer>();
+    private IJoseSerializer JoseSerializer =>
+        Services.ServiceProvider.GetRequiredService<IJoseSerializer>();
 
     /// <summary>
     /// Gets the algorithms the JOSE library and the <c>OKP</c> key type register.
     /// </summary>
     private IAlgorithmCollection Algorithms =>
-        ServiceProvider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        Services.ServiceProvider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
 
     /// <summary>
-    /// Completes at once: the services are built in the constructor.
+    /// Completes at once: the services are built when the test class is.
     /// </summary>
     public Task InitializeAsync() => Task.CompletedTask;
 
     /// <summary>
     /// Disposes the services.
     /// </summary>
-    public async Task DisposeAsync() => await ServiceProvider.DisposeAsync();
+    public async Task DisposeAsync() => await Services.DisposeAsync();
 
     #region DecodeAsync Tests
 
@@ -213,8 +183,8 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
         var token = specificationExample.GetSerialization(CompactForm);
         Assert.NotNull(token);
         var secretKey = SpecificationExample.CreateKey(
-            Descriptor,
-            Projection,
+            Services.Descriptor,
+            Services.Projection,
             specificationExample.Keys[key]
         );
         return (specificationExample, token.Split('.'), secretKey);

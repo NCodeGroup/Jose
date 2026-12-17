@@ -4,10 +4,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
-using NCode.Jose.EdDsa.Keys;
-using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
-using NCode.Secrets;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 using Xunit;
@@ -41,53 +38,26 @@ public sealed class EcdhSpecificationExampleTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Gets the services the tests resolve the JOSE library and the key model from.
+    /// Gets the services the tests resolve the JOSE library, the key model and the <c>OKP</c> key type's descriptor and
+    /// projection from.
     /// </summary>
-    private ServiceProvider ServiceProvider { get; }
-
-    /// <summary>
-    /// Gets the key type descriptor of <c>OKP</c> keys.
-    /// </summary>
-    private ISecretKeyTypeDescriptor Descriptor { get; }
-
-    /// <summary>
-    /// Gets the JSON Web Key projection of <c>OKP</c> keys.
-    /// </summary>
-    private IJsonWebKeyProjection Projection { get; }
-
-    /// <summary>
-    /// Initializes the services with the key model, the JOSE library and the <c>OKP</c> key type, and resolves the
-    /// <c>OKP</c> key type's descriptor and projection.
-    /// </summary>
-    public EcdhSpecificationExampleTests()
-    {
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddLogging();
-        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
-        ServiceProvider = serviceCollection.BuildServiceProvider();
-        var keyTypeCatalog = ServiceProvider.GetRequiredService<ISecretKeyTypeCatalog>();
-        Assert.True(keyTypeCatalog.TryGet(OkpSecretKey.TypeName, out var descriptor));
-        Descriptor = descriptor;
-        var projectionCatalog = ServiceProvider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        Assert.True(projectionCatalog.TryGet(OkpSecretKey.TypeName, out var projection));
-        Projection = projection;
-    }
+    private SpecificationExampleServices Services { get; } = new();
 
     /// <summary>
     /// Gets the algorithms the JOSE library and the <c>OKP</c> key type register.
     /// </summary>
     private IAlgorithmCollection Algorithms =>
-        ServiceProvider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
+        Services.ServiceProvider.GetRequiredService<IAlgorithmCollectionProvider>().Collection;
 
     /// <summary>
-    /// Completes at once: the services are built in the constructor.
+    /// Completes at once: the services are built when the test class is.
     /// </summary>
     public Task InitializeAsync() => Task.CompletedTask;
 
     /// <summary>
     /// Disposes the services.
     /// </summary>
-    public async Task DisposeAsync() => await ServiceProvider.DisposeAsync();
+    public async Task DisposeAsync() => await Services.DisposeAsync();
 
     #region ExportPublicKey Tests
 
@@ -99,7 +69,7 @@ public sealed class EcdhSpecificationExampleTests : IAsyncLifetime
         var epk = specificationExample.Header.GetProperty(JoseClaimNames.Header.Epk);
         var ephemeralKey = CreateEphemeralKey(specificationExample);
 
-        var exported = Projection.ExportPublicKey(ephemeralKey);
+        var exported = Services.Projection.ExportPublicKey(ephemeralKey);
 
         Assert.NotNull(exported);
         Assert.True(JsonElement.DeepEquals(epk, JsonElement.Parse(exported.ToJsonString())));
@@ -137,8 +107,8 @@ public sealed class EcdhSpecificationExampleTests : IAsyncLifetime
     {
         var specificationExample = SpecificationExample.Load(example);
         var recipientKey = SpecificationExample.CreateKey(
-            Descriptor,
-            Projection,
+            Services.Descriptor,
+            Services.Projection,
             specificationExample.Keys[0]
         );
         var ephemeralPublicKey = ImportPublicKey(
@@ -164,8 +134,8 @@ public sealed class EcdhSpecificationExampleTests : IAsyncLifetime
     {
         var specificationExample = SpecificationExample.Load(example);
         var recipientKey = SpecificationExample.CreateKey(
-            Descriptor,
-            Projection,
+            Services.Descriptor,
+            Services.Projection,
             specificationExample.Keys[0]
         );
         var algorithmName = specificationExample
@@ -192,7 +162,7 @@ public sealed class EcdhSpecificationExampleTests : IAsyncLifetime
         var epk = example.Header.GetProperty(JoseClaimNames.Header.Epk);
         var curveName = epk.GetProperty(JsonWebKeyParameterNames.Curve).GetString();
         return SpecificationExample.CreatePrivateKey(
-            Descriptor,
+            Services.Descriptor,
             new KeyMetadata(),
             curveName,
             example.EphemeralSecret
@@ -212,15 +182,18 @@ public sealed class EcdhSpecificationExampleTests : IAsyncLifetime
         }
 
         var element = JsonSerializer.SerializeToElement(publicJwk);
-        return Descriptor.ImportPublicKey(new KeyMetadata(), Projection.ReadPublicKey(element));
+        return Services.Descriptor.ImportPublicKey(
+            new KeyMetadata(),
+            Services.Projection.ReadPublicKey(element)
+        );
     }
 
     /// <summary>
     /// Gets the registered key agreement that accepts the key.
     /// </summary>
     private IEcdhKeyAgreement GetKeyAgreement(SecretKey secretKey) =>
-        ServiceProvider
-            .GetServices<IEcdhKeyAgreement>()
+        Services
+            .ServiceProvider.GetServices<IEcdhKeyAgreement>()
             .Single(keyAgreement => keyAgreement.AlgorithmKeyType.IsKeyCompatible(secretKey));
 
     #endregion

@@ -262,8 +262,7 @@ partial class JoseSerializer
             // instead of counting as a signature that the key doesn't verify.
             ThrowIfSignatureIsNotObject(signature);
 
-            var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
-            var protectedHeader = DeserializeHeader(encodedProtected);
+            var encodedProtected = ReadEncodedProtectedHeader(signature, out var protectedHeader);
             var unprotectedHeader = signature.TryGetProperty(
                 JoseClaimNames.Json.Header,
                 out var unprotectedElement
@@ -439,6 +438,28 @@ partial class JoseSerializer
     }
 
     /// <summary>
+    /// Reads the encoded JWS Protected Header of a signature of the JWS JSON serialization, and the header it holds.
+    /// </summary>
+    /// <returns>The encoded header, or an empty string when the signature has no <c>protected</c> member.</returns>
+    // RFC 7515 §7.2.1: a signature whose JWS Protected Header is empty has no 'protected' member, and its JWS Signing
+    // Input then starts with an empty encoded header.
+    private static string ReadEncodedProtectedHeader(
+        JsonElement signature,
+        out JsonElement protectedHeader
+    )
+    {
+        if (!signature.TryGetProperty(JoseClaimNames.Json.Protected, out _))
+        {
+            protectedHeader = default;
+            return string.Empty;
+        }
+
+        var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
+        protectedHeader = DeserializeHeader(encodedProtected);
+        return encodedProtected;
+    }
+
+    /// <summary>
     /// Verifies a JWS in the JSON serialization with the first of its signatures that the key verifies, and writes its
     /// payload. A signature whose verification fails with a <see cref="JoseException"/>, a
     /// <see cref="CryptographicException"/> or an <see cref="ArgumentException"/>, as one that is malformed or whose
@@ -471,8 +492,7 @@ partial class JoseSerializer
             // of counting as a signature that the key doesn't verify.
             ThrowIfSignatureIsNotObject(signature);
 
-            var encodedProtected = GetRequiredJsonString(signature, JoseClaimNames.Json.Protected);
-            var protectedHeader = DeserializeHeader(encodedProtected);
+            var encodedProtected = ReadEncodedProtectedHeader(signature, out var protectedHeader);
 
             var unprotectedHeader = signature.TryGetProperty(
                 JoseClaimNames.Json.Header,

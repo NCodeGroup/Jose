@@ -861,6 +861,20 @@ public class JoseSerializerTests : BaseTests
         );
     }
 
+    // "eyJzdWIiOiL_In0" is the base64url of {"sub":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public async Task Decode_WhenThePayloadIsNotUtf8_ThrowsJoseException()
+    {
+        var (token, secretKey) = CreateHs256Token("eyJzdWIiOiL_In0");
+
+        var exception = await Assert.ThrowsAsync<JoseException>(async () =>
+            await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None)
+        );
+
+        Assert.Equal("The JOSE payload is not valid UTF-8.", exception.Message);
+        Assert.Null(exception.InnerException);
+    }
+
     // A segment of a ReadOnlySequence<byte>, so a test splits a payload's bytes where it chooses.
     private sealed class Segment : ReadOnlySequenceSegment<byte>
     {

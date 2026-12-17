@@ -14,6 +14,9 @@ namespace NCode.Jose.Tests.SpecificationExamples;
 /// build copies beside the test assembly: its specification and section, its keys as JWKs, its payload and each
 /// serialization the specification gives, as published, without the whitespace the specification adds for display.
 /// </summary>
+// The EdDsa tests hold a copy of the members of this class they call, in
+// tests/NCode.Jose.EdDsa.Tests/SpecificationExamples/SpecificationExample.cs. A change to what a member both copies
+// hold does is made to both.
 internal sealed class SpecificationExample
 {
     /// <summary>

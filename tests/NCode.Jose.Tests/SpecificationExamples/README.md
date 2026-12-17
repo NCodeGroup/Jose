@@ -51,6 +51,8 @@ exports no JSON Web Key and gives back its published `k`. A published thumbprint
 - [RFC 7517 Appendix B](https://www.rfc-editor.org/rfc/rfc7517#appendix-B): `rfc7517-appendix-b.json`.
 - [RFC 7517 Appendix C.1](https://www.rfc-editor.org/rfc/rfc7517#appendix-C.1), the plaintext RSA private key:
   `rfc7517-appendix-c.1.json`.
+- [RFC 7517 Appendix C](https://www.rfc-editor.org/rfc/rfc7517#appendix-C), the JWE that encrypts the Appendix C.1 key
+  with `PBES2-HS256+A128KW`: `rfc7517-appendix-c.json`.
 - [RFC 7519 §3.1](https://www.rfc-editor.org/rfc/rfc7519#section-3.1): `rfc7519-section-3.1.json`.
 - [RFC 7520 §3](https://www.rfc-editor.org/rfc/rfc7520#section-3), its example keys: `rfc7520-section-3.1.json`,
   `rfc7520-section-3.2.json`, `rfc7520-section-3.3.json`, `rfc7520-section-3.4.json`, `rfc7520-section-3.5.json` and
@@ -68,7 +70,5 @@ exports no JSON Web Key and gives back its published `k`. A published thumbprint
   implement ([ADR-1282](../../../docs/decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)).
   The first recipient of RFC 7516 Appendix A.4 and of RFC 7520 §5.13 uses it too, so those examples list only their
   other recipients' keys.
-- RFC 7517 Appendix C.2 to C.9, the JWE that encrypts the Appendix C.1 key with `PBES2-HS256+A128KW`: a JWE example,
-  which no key example's test reads; its plaintext key is `rfc7517-appendix-c.1.json`.
 - RFC 7519 Appendix A, the encrypted and the nested JWT: both encrypt with `RSA1_5`, which the packages don't implement
   ([ADR-1282](../../../docs/decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)).

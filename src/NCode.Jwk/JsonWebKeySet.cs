@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
@@ -123,11 +124,13 @@ public sealed class JsonWebKeySet
     }
 
     /// <summary>
-    /// Parses the JSON text of a JWK Set, refusing text that is not valid JSON as the caller's argument.
+    /// Parses the JSON text of a JWK Set, refusing text that is not valid JSON or that holds a UTF-16 surrogate that is
+    /// not half of a pair as the caller's argument.
     /// </summary>
     /// <param name="json">The JWK Set JSON text.</param>
     /// <returns>The document as a JSON element.</returns>
-    /// <exception cref="ArgumentException">The text is not valid JSON.</exception>
+    /// <exception cref="ArgumentException">The text is not valid JSON or holds a UTF-16 surrogate that is not half of
+    /// a pair.</exception>
     // See ADR-1690 decision 8.
     private static JsonElement ParseDocument(string json)
     {
@@ -138,6 +141,14 @@ public sealed class JsonWebKeySet
         catch (JsonException exception)
         {
             throw new ArgumentException("The JWK Set is not valid JSON.", nameof(json), exception);
+        }
+        catch (ArgumentException)
+        {
+            // The parse refuses text it can't transcode to UTF-8, and its inner exception names the character.
+            throw new ArgumentException(
+                "The JWK Set holds a UTF-16 surrogate that is not half of a pair.",
+                nameof(json)
+            );
         }
     }
 
@@ -192,6 +203,20 @@ public sealed class JsonWebKeySet
     )
     {
         var descriptorsByName = IndexByName(keyTypeDescriptors);
+
+        // See ADR-1690 decision 8. System.Text.Json checks a string's escapes only when the string is read, so the
+        // document is checked whole before any of its members is read.
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var utf8Json = JsonMarshal.GetRawUtf8Value(element);
+            if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
+            {
+                throw new ArgumentException(
+                    "The JWK Set escapes a UTF-16 surrogate that is not half of a pair.",
+                    paramName
+                );
+            }
+        }
 
         // RFC 7517 §5.1: the "keys" member is REQUIRED and is an array of JWK objects.
         if (

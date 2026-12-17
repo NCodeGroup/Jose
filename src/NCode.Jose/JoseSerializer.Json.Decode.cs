@@ -440,6 +440,10 @@ partial class JoseSerializer
     /// <summary>
     /// Reads the encoded JWS Protected Header of a signature of the JWS JSON serialization, and the header it holds.
     /// </summary>
+    /// <param name="signature">A signature of the JWS JSON serialization: the root of a flattened JWS, or an entry of
+    /// the <c>signatures</c> array of a general one.</param>
+    /// <param name="protectedHeader">The JWS Protected Header the signature holds, or <see langword="default"/> when it
+    /// has no <c>protected</c> member.</param>
     /// <returns>The encoded header, or an empty string when the signature has no <c>protected</c> member.</returns>
     // RFC 7515 §7.2.1: a signature whose JWS Protected Header is empty has no 'protected' member, and its JWS Signing
     // Input then starts with an empty encoded header.

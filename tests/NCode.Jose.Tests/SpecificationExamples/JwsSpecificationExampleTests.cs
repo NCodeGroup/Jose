@@ -22,7 +22,14 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
     private static string[] Forms { get; } = ["compact", "flattened", "general"];
 
     private static string[] DeterministicAlgorithms { get; } =
-    ["HS256", "HS384", "HS512", "RS256", "RS384", "RS512"];
+    [
+        AlgorithmNames.DigitalSignature.HmacSha256,
+        AlgorithmNames.DigitalSignature.HmacSha384,
+        AlgorithmNames.DigitalSignature.HmacSha512,
+        AlgorithmNames.DigitalSignature.RsaSha256,
+        AlgorithmNames.DigitalSignature.RsaSha384,
+        AlgorithmNames.DigitalSignature.RsaSha512,
+    ];
 
     private ServiceProvider ServiceProvider { get; }
 
@@ -238,24 +245,29 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
 
         var root = JsonElement.Parse(token);
         JsonElement[] signatures =
-            form == "general" ? [.. root.GetProperty("signatures").EnumerateArray()] : [root];
+            form == "general"
+                ? [.. root.GetProperty(JoseClaimNames.Json.Signatures).EnumerateArray()]
+                : [root];
         return
         [
             .. signatures.Select(signature =>
             {
                 var encodedProtectedHeader = signature.TryGetProperty(
-                    "protected",
+                    JoseClaimNames.Json.Protected,
                     out var protectedHeader
                 )
                     ? protectedHeader.GetString() ?? ""
                     : "";
-                var header = signature.TryGetProperty("header", out var unprotectedHeader)
+                var header = signature.TryGetProperty(
+                    JoseClaimNames.Json.Header,
+                    out var unprotectedHeader
+                )
                     ? unprotectedHeader
                     : default;
                 return (
                     encodedProtectedHeader,
                     ReadAlgorithm(encodedProtectedHeader, header),
-                    signature.GetProperty("signature").GetString() ?? ""
+                    signature.GetProperty(JoseClaimNames.Json.Signature).GetString() ?? ""
                 );
             }),
         ];
@@ -275,11 +287,11 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
                     BinaryTextFormat.Base64UrlStrict
                 )
             );
-            if (protectedHeader.TryGetProperty("alg", out var algorithm))
+            if (protectedHeader.TryGetProperty(JoseClaimNames.Header.Alg, out var algorithm))
                 return algorithm.GetString() ?? "";
         }
 
-        return header.GetProperty("alg").GetString() ?? "";
+        return header.GetProperty(JoseClaimNames.Header.Alg).GetString() ?? "";
     }
 
     /// <summary>
@@ -299,7 +311,7 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
         }
 
         var root = Assert.IsType<JsonObject>(JsonNode.Parse(token));
-        root["payload"] = encodedPayload;
+        root[JoseClaimNames.Json.Payload] = encodedPayload;
         return root.ToJsonString();
     }
 

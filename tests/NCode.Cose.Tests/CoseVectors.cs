@@ -489,4 +489,81 @@ public static class CoseVectors
     /// </summary>
     public const string CoseWgX509Signed05 =
         "D8628443A10300A054546869732069732074686520636F6E74656E742E818343A10126A11822822F582011FA0500D6763AE15A3238296E04C048A8FDD220A0DDA0234824B18FB66666005840E2868433DB5EB82E91F8BE52E8A67903A93332634470DE3DD90D52422B62DFE062248248AC388FAF77B277F91C4FB6EE776EDC52069C67F17D9E7FA57AC9BBA9";
+
+    /// <summary>
+    /// The cose-wg Examples <c>hmac-examples/HMac-enc-02.json</c> message: a <c>COSE_Mac0</c> authenticated with HMAC
+    /// 384/384 by key <c>sec-48</c>.
+    /// </summary>
+    public const string CoseWgHmacEnc02 =
+        "D18443A10106A054546869732069732074686520636F6E74656E742E5830998D26C6459AAEECF44ED20CE00C8CCEDF0A1F3D22A92FC05DB08C5AEB1CB594CAAF5A5C5E2E9D01CCE7E77A93AA8C62";
+
+    /// <summary>
+    /// The cose-wg Examples <c>hmac-examples/HMac-enc-03.json</c> message: a <c>COSE_Mac0</c> authenticated with HMAC
+    /// 512/512 by key <c>sec-64</c>.
+    /// </summary>
+    public const string CoseWgHmacEnc03 =
+        "D18443A10107A054546869732069732074686520636F6E74656E742E58404A555BF971F7C1891D9DDF304A1A132E2D6F817449474D813E6D04D65962BED8BBA70C17E1F5308FA39962959A4B9B8D7DA8E6D849B209DCD3E98CC0F11EDDF2";
+
+    /// <summary>
+    /// The cose-wg Examples <c>hmac-examples/HMac-enc-04.json</c> message: <see cref="V7Mac0"/> with one byte of its
+    /// tag changed.
+    /// </summary>
+    public const string CoseWgHmacEnc04 =
+        "D18443A10105A054546869732069732074686520636F6E74656E742E5820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C59";
+
+    /// <summary>
+    /// The cose-wg Examples <c>hmac-examples/HMac-enc-05.json</c> message: a <c>COSE_Mac0</c> authenticated with HMAC
+    /// 256/64 by key <c>our-secret</c>.
+    /// </summary>
+    public const string CoseWgHmacEnc05 =
+        "D18443A10104A054546869732069732074686520636F6E74656E742E4811F9E357975FB849";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-fail-03.json</c> message: <see cref="V7Mac0"/> with its protected
+    /// <c>alg</c> set to the unregistered -999.
+    /// </summary>
+    public const string CoseWgMac0Fail03 =
+        "D18445A1013903E6A054546869732069732074686520636F6E74656E742E5820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-fail-04.json</c> message: <see cref="V7Mac0"/> with its protected
+    /// <c>alg</c> set to the text <c>Unknown</c>.
+    /// </summary>
+    public const string CoseWgMac0Fail04 =
+        "D1844AA10167556E6B6E6F776EA054546869732069732074686520636F6E74656E742E5820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-fail-06.json</c> message: <see cref="V7Mac0"/> with content type 0 added
+    /// to its protected bucket.
+    /// </summary>
+    public const string CoseWgMac0Fail06 =
+        "D18445A201050300A054546869732069732074686520636F6E74656E742E5820A1A848D3471F9D61EE49018D244C824772F223AD4F935293F1789FC3A08D8C58";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-fail-07.json</c> message: a <c>COSE_Mac0</c> whose tag covers a protected
+    /// content type that its protected bucket leaves out.
+    /// </summary>
+    public const string CoseWgMac0Fail07 =
+        "D18443A10105A054546869732069732074686520636F6E74656E742E5820BB9E11EF2BD673F766A398D4E3FAD78E0F0BE2806BF73FB647471E40B3D98734";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-pass-01.json</c> message: a <c>COSE_Mac0</c> authenticated with HMAC
+    /// 256/256 by key <c>our-secret</c>, whose <c>alg</c> is unprotected.
+    /// </summary>
+    public const string CoseWgMac0Pass01 =
+        "D18441A0A1010554546869732069732074686520636F6E74656E742E5820176DCE14C1E57430C13658233F41DC89AA4FA0FF9B8783F23B0EF51CA6B026BC";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-pass-02.json</c> message: a <c>COSE_Mac0</c> authenticated with HMAC
+    /// 256/256 over external authenticated data, whose <c>alg</c> is unprotected.
+    /// </summary>
+    public const string CoseWgMac0Pass02 =
+        "D18440A1010554546869732069732074686520636F6E74656E742E58200FECAEC59BB46CC8A488AACA4B205E322DD52696B75A45768D3C302DD4BAE2F7";
+
+    /// <summary>
+    /// The cose-wg Examples <c>mac0-tests/mac-pass-03.json</c> message: an untagged <c>COSE_Mac0</c> authenticated with
+    /// HMAC 256/256, whose <c>alg</c> is unprotected.
+    /// </summary>
+    public const string CoseWgMac0Pass03 =
+        "8440A1010554546869732069732074686520636F6E74656E742E5820176DCE14C1E57430C13658233F41DC89AA4FA0FF9B8783F23B0EF51CA6B026BC";
 }

@@ -4,7 +4,10 @@
 namespace NCode.Cose.Tests;
 
 /// <summary>
-/// The messages of the COSE working group examples and of RFC 8392 Appendix A that the tests run against.
+/// The published examples the tests run against, and the messages the tests derive from them: the messages and keys of
+/// RFC 9052 Appendix C, RFC 8392 Appendix A, RFC 9338 Appendix A and the cose-wg Examples repository. Each constant is
+/// upper-case hexadecimal, since the fuzz harness seeds its targets with every constant of this file (ADR-1692 decision
+/// 4).
 /// </summary>
 public static class CoseVectors
 {
@@ -98,19 +101,22 @@ public static class CoseVectors
         "D8608443A10101A1054CDDDC08972DF9BE62855291A158246F5556D71834CD1BD3FDCBFFF28CFA0F7D598C138D23B40C225AF5E3F2096A46C766813D818340A20122044A6F75722D7365637265745818112872F405A5AC48A2EDE46AC20E93E3D3A38B9762D0A3E8";
 
     /// <summary>
-    /// The signed CWT of RFC 8392 Appendix A.3.
+    /// The cose-wg Examples <c>CWT/A_3.json</c> message: RFC 8392 Appendix A.3's signed CWT without the <c>kid</c> of
+    /// its unprotected bucket.
     /// </summary>
     public const string V14SignedCwt =
         "D28443A10126A05850A70175636F61703A2F2F61732E6578616D706C652E636F6D02656572696B77037818636F61703A2F2F6C696768742E6578616D706C652E636F6D041A5612AEB0051A5610D9F0061A5610D9F007420B7158405427C1FF28D23FBAD1F29C4C7C6A555E601D6FA29F9179BC3D7438BACACA5ACD08C8D4D4F96131680C429A01F85951ECEE743A52B9B63632C57209120E1C9E30";
 
     /// <summary>
-    /// The MACed CWT of RFC 8392 Appendix A.4.
+    /// The cose-wg Examples <c>CWT/A_4.json</c> message: RFC 8392 Appendix A.4's MACed CWT without its CWT tag and
+    /// without the <c>kid</c> of its unprotected bucket.
     /// </summary>
     public const string V15MacedCwt =
         "D18443A10104A05850A70175636F61703A2F2F61732E6578616D706C652E636F6D02656572696B77037818636F61703A2F2F6C696768742E6578616D706C652E636F6D041A5612AEB0051A5610D9F0061A5610D9F007420B7148093101EF6D789200";
 
     /// <summary>
-    /// The MACed CWT with a floating-point <c>iat</c> of RFC 8392 Appendix A.7.
+    /// The cose-wg Examples <c>CWT/A_7.json</c> message: RFC 8392 Appendix A.7's MACed CWT with a floating-point
+    /// <c>iat</c>, without the <c>kid</c> of its unprotected bucket.
     /// </summary>
     public const string V16MacedCwtFloat =
         "D18443A10104A04BA106FB41D584367C20000048B8816F34C0542892";

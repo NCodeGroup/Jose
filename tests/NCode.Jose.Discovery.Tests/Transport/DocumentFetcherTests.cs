@@ -412,6 +412,18 @@ public class DocumentFetcherTests : IAsyncLifetime
         );
     }
 
+    // The body takes several reads of the stream, and its three-byte characters cross the boundaries between them.
+    [Fact]
+    public async Task FetchAsync_WhenTheBodyTakesSeveralReads_ReturnsTheDocument()
+    {
+        var value = new string('\u20AC', 9000);
+        DefaultStub.Enqueue(StubHttpMessageHandler.Json($$"""{"keys":[],"a":"{{value}}"}"""));
+
+        var fetched = await Fetcher.FetchAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(value, fetched.Content.GetProperty("a").GetString());
+    }
+
     [Fact]
     public async Task FetchAsync_WhenTheBodyStalls_ThrowsFetchFailedAfterTheTotalTimeout()
     {

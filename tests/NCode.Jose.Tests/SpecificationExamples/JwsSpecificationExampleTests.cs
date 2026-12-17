@@ -54,8 +54,8 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
     public async Task DisposeAsync() => await ServiceProvider.DisposeAsync();
 
     /// <summary>
-    /// Gets each serialization of every example whose payload is detached or not, by its data file and its form, with
-    /// each of the example's keys by its index.
+    /// Gets each serialization of the examples whose <see cref="SpecificationExample.IsDetached"/> equals
+    /// <paramref name="detached"/>, by its data file and its form, with each of the example's keys by its index.
     /// </summary>
     public static TheoryData<string, string, int> GetSerializations(bool detached)
     {

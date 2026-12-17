@@ -28,6 +28,9 @@ exports no JSON Web Key and gives back its published `k`. A published thumbprint
 - [RFC 7515 Appendix A](https://www.rfc-editor.org/rfc/rfc7515#appendix-A): `rfc7515-appendix-a.1.json`,
   `rfc7515-appendix-a.2.json`, `rfc7515-appendix-a.3.json`, `rfc7515-appendix-a.4.json`, `rfc7515-appendix-a.6.json`
   and `rfc7515-appendix-a.7.json`.
+- [RFC 7517 §3](https://www.rfc-editor.org/rfc/rfc7517#section-3): `rfc7517-section-3.json`.
+- [RFC 7517 Appendix A](https://www.rfc-editor.org/rfc/rfc7517#appendix-A): `rfc7517-appendix-a.1.json`,
+  `rfc7517-appendix-a.2.json` and `rfc7517-appendix-a.3.json`.
 - [RFC 7519 §3.1](https://www.rfc-editor.org/rfc/rfc7519#section-3.1): `rfc7519-section-3.1.json`.
 - [RFC 7520 §3](https://www.rfc-editor.org/rfc/rfc7520#section-3), its example keys: `rfc7520-section-3.1.json`,
   `rfc7520-section-3.2.json`, `rfc7520-section-3.3.json`, `rfc7520-section-3.4.json`, `rfc7520-section-3.5.json` and

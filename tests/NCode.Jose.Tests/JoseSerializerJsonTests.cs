@@ -10,6 +10,7 @@ using Microsoft.Extensions.Primitives;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Tests.SpecificationExamples;
 using NCode.LiveCollections;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
@@ -19,19 +20,6 @@ namespace NCode.Jose.Tests;
 public class JoseSerializerJsonTests : BaseTests
 {
     private const string Payload = """{"foo":"bar","n":123,"flag":true}""";
-
-    /// <summary>
-    /// RFC 7520 §4.7's flattened JWS: its JWS Protected Header is empty, so its signature has no <c>protected</c> member
-    /// and its unprotected header names its algorithm (RFC 7515 §7.2.1). Its key is RFC 7520 §3.5's.
-    /// </summary>
-    private const string Rfc7520Section47Jws =
-        """{"payload":"SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4","header":{"alg":"HS256","kid":"018c0ae5-4d9b-471b-bfd6-eef314bc7037"},"signature":"xuLifqLGiblpv9zBpuZczWhNj1gARaLV3UxvxhJxZuk"}""";
-
-    /// <summary>
-    /// The payload of RFC 7520 §4.6 to §4.8.
-    /// </summary>
-    private const string Rfc7520Payload =
-        "It\u2019s a dangerous business, Frodo, going out your door. You step onto the road, and if you don't keep your feet, there\u2019s no knowing where you might be swept off to.";
 
     private ServiceProvider ServiceProvider { get; }
     private IJoseSerializer JoseSerializer { get; }
@@ -215,16 +203,18 @@ public class JoseSerializerJsonTests : BaseTests
     }
 
     /// <summary>
-    /// Creates RFC 7520 §3.5's HMAC key.
+    /// Loads RFC 7520 §4.7's example from its data file: its flattened JWS, whose JWS Protected Header is empty, so its
+    /// signature has no <c>protected</c> member and its unprotected header names its algorithm (RFC 7515 §7.2.1), the
+    /// RFC 7520 §3.5 key it names, and its payload.
     /// </summary>
-    private static SecretKey CreateRfc7520HmacKey() =>
-        SecretKeyFactory.CreateSymmetric(
-            new KeyMetadata(),
-            BinaryTextEncoding.DecodeToArray(
-                "hJtXIZ2uSN5kbQfbtTNWbpdmhkV8FJG-Onbc6mxCcYg",
-                BinaryTextFormat.Base64UrlStrict
-            )
-        );
+    private static (string Token, SecretKey Key, byte[] Payload) LoadRfc7520Section47()
+    {
+        var example = SpecificationExample.Load("rfc7520-section-4.7.json");
+        var token = example.GetSerialization("flattened");
+        Assert.NotNull(token);
+        var secretKey = SpecificationExample.CreateKey(SecretKeyFactory, example.Keys[0]);
+        return (token, secretKey, example.Payload);
+    }
 
     #endregion
 
@@ -787,26 +777,22 @@ public class JoseSerializerJsonTests : BaseTests
     [Fact]
     public async Task DecodeAsync_WhenTheSignatureHasNoProtectedHeader_ReturnsThePayload()
     {
-        var secretKey = CreateRfc7520HmacKey();
+        var (token, secretKey, payload) = LoadRfc7520Section47();
 
-        var decoded = await JoseSerializer.DecodeAsync(
-            Rfc7520Section47Jws,
-            secretKey,
-            CancellationToken.None
-        );
+        var decoded = await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None);
 
-        Assert.Equal(Rfc7520Payload, decoded);
+        Assert.Equal(SecureEncoding.UTF8.GetString(payload), decoded);
     }
 
     [Fact]
     public void VerifyJws_WhenTheSignatureHasNoProtectedHeader_Verifies()
     {
-        var secretKey = CreateRfc7520HmacKey();
-        var token = EditToken(Rfc7520Section47Jws, static root =>
+        var (token, secretKey, payload) = LoadRfc7520Section47();
+        var detachedToken = EditToken(token, static root =>
             root.Remove(JoseClaimNames.Json.Payload)
         );
 
-        JoseSerializer.VerifyJws(token, secretKey, Rfc7520Payload.AsSpan());
+        JoseSerializer.VerifyJws(detachedToken, secretKey, payload.AsSpan());
     }
 
     #endregion

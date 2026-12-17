@@ -59,6 +59,8 @@ public interface IJoseSerializer
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation/decryption.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The decoded payload from the JSON Web Token (JWT).</returns>
+    /// <exception cref="JoseException">The token fails to verify or decrypt, or its payload is not valid UTF-8.
+    /// </exception>
     // See ADR-1575.
     ValueTask<string> DecodeAsync(
         JoseToken token,
@@ -75,6 +77,8 @@ public interface IJoseSerializer
     /// <param name="secretKey">The Key Encryption Key (KEK) to use for validation/decryption.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The decoded payload from the JSON Web Token (JWT).</returns>
+    /// <exception cref="JoseException">The token is malformed, fails to verify or decrypt, or its payload is not valid
+    /// UTF-8.</exception>
     // See ADR-1575.
     ValueTask<string> DecodeAsync(
         string token,

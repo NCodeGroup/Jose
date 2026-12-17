@@ -346,8 +346,19 @@ internal partial class JoseSerializer(
         return DecodeAsync(parsedToken, secretKey, cancellationToken);
     }
 
+    /// <summary>
+    /// Decodes a verified or decrypted payload as UTF-8 text.
+    /// </summary>
+    /// <param name="byteSequence">The decoded payload.</param>
+    /// <returns>The payload's text.</returns>
+    /// <exception cref="JoseException">The payload is not valid UTF-8.</exception>
+    // See ADR-1690 decision 8. The payload is checked before it is decoded, so no DecoderFallbackException, whose
+    // message names the payload's bytes, leaves the decode.
     private static string DecodeUtf8(ReadOnlySequence<byte> byteSequence)
     {
+        if (!IsValidUtf8(byteSequence))
+            throw new JoseException("The JOSE payload is not valid UTF-8.");
+
         using var charBuffer = BufferFactory.CreatePooledBufferWriter<char>(isSensitive: true);
         SecureEncoding.UTF8.GetChars(byteSequence, charBuffer);
         return charBuffer.AsReadOnlySequence.ToString();

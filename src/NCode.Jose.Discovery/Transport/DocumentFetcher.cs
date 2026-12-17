@@ -464,13 +464,25 @@ internal class DocumentFetcher(
         body.ToArray();
 
     /// <summary>
-    /// Parses a body as a JSON object with no duplicate member, straight from the pooled buffer.
+    /// Parses a body as a JSON object with no duplicate member and no escape of a UTF-16 surrogate that is not half of
+    /// a pair, straight from the pooled buffer.
     /// </summary>
     /// <param name="body">The body as received.</param>
     /// <param name="address">The address of the document, for messages.</param>
     /// <returns>The parsed document.</returns>
+    // System.Text.Json checks a string's escapes only when the string is read, or when a duplicate member's name is
+    // looked for, so the body is checked whole before it is parsed.
     private static JsonElement ParseDocument(ReadOnlySequence<byte> body, Uri address)
     {
+        if (JsonElements.HasUnpairedSurrogateEscape(body))
+        {
+            throw CreateFailure(
+                address,
+                "escapes a UTF-16 surrogate that is not half of a pair",
+                DiscoveryFailureCodes.DocumentInvalid
+            );
+        }
+
         JsonElement document;
         try
         {

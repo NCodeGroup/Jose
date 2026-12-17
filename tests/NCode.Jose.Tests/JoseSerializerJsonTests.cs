@@ -7,8 +7,10 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Primitives;
+using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.Tests.SpecificationExamples;
 using NCode.LiveCollections;
 using NCode.Secrets;
 using NCode.Secrets.Keys;
@@ -198,6 +200,20 @@ public class JoseSerializerJsonTests : BaseTests
         Assert.NotNull(root);
         edit(root);
         return root.ToJsonString();
+    }
+
+    /// <summary>
+    /// Loads RFC 7520 §4.7's example from its data file: its flattened JWS, whose JWS Protected Header is empty, so its
+    /// signature has no <c>protected</c> member and its unprotected header names its algorithm (RFC 7515 §7.2.1), the
+    /// RFC 7520 §3.5 key it names, and its payload.
+    /// </summary>
+    private static (string Token, SecretKey Key, byte[] Payload) LoadRfc7520Section47()
+    {
+        var example = SpecificationExample.Load("rfc7520-section-4.7.json");
+        var token = example.GetSerialization("flattened");
+        Assert.NotNull(token);
+        var secretKey = SpecificationExample.CreateKey(SecretKeyFactory, example.Keys[0]);
+        return (token, secretKey, example.Payload);
     }
 
     #endregion
@@ -756,6 +772,27 @@ public class JoseSerializerJsonTests : BaseTests
         // A CryptographicException says that the first signature can't be checked, so the verification skips it for
         // the signature the key verifies, and returns without an exception.
         JoseSerializer.VerifyJws(token, credentials.SecretKey, Payload.AsSpan());
+    }
+
+    [Fact]
+    public async Task DecodeAsync_WhenTheSignatureHasNoProtectedHeader_ReturnsThePayload()
+    {
+        var (token, secretKey, payload) = LoadRfc7520Section47();
+
+        var decoded = await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None);
+
+        Assert.Equal(SecureEncoding.UTF8.GetString(payload), decoded);
+    }
+
+    [Fact]
+    public void VerifyJws_WhenTheSignatureHasNoProtectedHeader_Verifies()
+    {
+        var (token, secretKey, payload) = LoadRfc7520Section47();
+        var detachedToken = EditToken(token, static root =>
+            root.Remove(JoseClaimNames.Json.Payload)
+        );
+
+        JoseSerializer.VerifyJws(detachedToken, secretKey, payload.AsSpan());
     }
 
     #endregion

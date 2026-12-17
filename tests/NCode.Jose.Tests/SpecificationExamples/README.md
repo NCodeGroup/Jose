@@ -19,8 +19,9 @@ published JWS Signing Input produces the published signature.
   `rfc7515-appendix-a.2.json`, `rfc7515-appendix-a.3.json`, `rfc7515-appendix-a.4.json`, `rfc7515-appendix-a.6.json`
   and `rfc7515-appendix-a.7.json`.
 - [RFC 7519 §3.1](https://www.rfc-editor.org/rfc/rfc7519#section-3.1): `rfc7519-section-3.1.json`.
-- [RFC 7520 §3](https://www.rfc-editor.org/rfc/rfc7520#section-3), the keys of its JWS examples:
-  `rfc7520-section-3.2.json`, `rfc7520-section-3.4.json` and `rfc7520-section-3.5.json`.
+- [RFC 7520 §3](https://www.rfc-editor.org/rfc/rfc7520#section-3), its example keys: `rfc7520-section-3.1.json`,
+  `rfc7520-section-3.2.json`, `rfc7520-section-3.3.json`, `rfc7520-section-3.4.json`, `rfc7520-section-3.5.json` and
+  `rfc7520-section-3.6.json`.
 - [RFC 7520 §4](https://www.rfc-editor.org/rfc/rfc7520#section-4): `rfc7520-section-4.1.json`,
   `rfc7520-section-4.2.json`, `rfc7520-section-4.3.json`, `rfc7520-section-4.4.json`, `rfc7520-section-4.5.json`,
   `rfc7520-section-4.6.json`, `rfc7520-section-4.7.json` and `rfc7520-section-4.8.json`.

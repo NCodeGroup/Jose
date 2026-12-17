@@ -161,6 +161,46 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
         Assert.Equal("element", exception.ParamName);
     }
 
+    // An empty 'n' or 'e', or one of zero octets alone, holds zero, which no RSA key has. .NET's RSA import throws
+    // IndexOutOfRangeException for an empty 'n' or 'e' on Linux and for a zero 'e' on Windows, so the projection
+    // refuses each before the import, with the same ArgumentException on every platform.
+    [Theory]
+    [InlineData("n", "")]
+    [InlineData("n", "AA")]
+    [InlineData("e", "")]
+    [InlineData("e", "AAAA")]
+    public void ReadPublicKey_WhenRsaJwkMemberIsZero_IsRejected(string memberName, string value)
+    {
+        using var rsa = RSA.Create(2048);
+        var parameters = rsa.ExportParameters(includePrivateParameters: false);
+        Assert.NotNull(parameters.Modulus);
+        Assert.NotNull(parameters.Exponent);
+        var modulus =
+            memberName == "n"
+                ? value
+                : BinaryTextEncoding.EncodeToString(
+                    parameters.Modulus,
+                    BinaryTextFormat.Base64UrlStrict
+                );
+        var exponent =
+            memberName == "e"
+                ? value
+                : BinaryTextEncoding.EncodeToString(
+                    parameters.Exponent,
+                    BinaryTextFormat.Base64UrlStrict
+                );
+        var jwk = $$"""{"kty":"RSA","n":"{{modulus}}","e":"{{exponent}}"}""";
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ImportJwk(Rsa(), RsaProjection(), jwk, out _)
+        );
+
+        Assert.Equal(
+            $"The supplied RSA JWK's '{memberName}' member must be a positive integer.",
+            exception.Message
+        );
+    }
+
     [Fact]
     public void ReadPublicKey_WhenEcJwk_ProducesSpkiMaterial()
     {

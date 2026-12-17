@@ -269,6 +269,129 @@ public class EccSignatureAlgorithmTests : BaseTests
         );
     }
 
+    [Fact]
+    public void TrySign_WhenSameKeySignsTwice_ExportsCurveOnce()
+    {
+        using var source = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var secretKey = new CountingEccSecretKey(source);
+        var algorithm = CreateEs256Algorithm();
+        var signature = new byte[64];
+
+        Assert.True(algorithm.TrySign(secretKey, new byte[16], signature, out _));
+        Assert.True(algorithm.TrySign(secretKey, new byte[16], signature, out _));
+
+        Assert.Equal(1, secretKey.ParameterExports);
+    }
+
+    [Fact]
+    public void Verify_WhenSameKeyVerifiesTwice_ExportsCurveOnce()
+    {
+        using var source = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var secretKey = new CountingEccSecretKey(source);
+        var algorithm = CreateEs256Algorithm();
+        var data = new byte[16];
+        var signature = source.SignData(data, HashAlgorithmName.SHA256);
+
+        Assert.True(algorithm.Verify(secretKey, data, signature));
+        Assert.True(algorithm.Verify(secretKey, data, signature));
+
+        Assert.Equal(1, secretKey.ParameterExports);
+    }
+
+    [Fact]
+    public void TrySign_WhenSameSizeDifferentCurveSignsTwice_ThrowsBothTimes()
+    {
+        var secretKey = CreateBrainpoolP256Key();
+        var algorithm = CreateEs256Algorithm();
+        var signature = new byte[64];
+
+        var first = Assert.Throws<ArgumentException>(() =>
+            algorithm.TrySign(secretKey, new byte[16], signature, out _)
+        );
+        var second = Assert.Throws<ArgumentException>(() =>
+            algorithm.TrySign(secretKey, new byte[16], signature, out _)
+        );
+
+        const string curveMessage =
+            "The secret key's elliptic curve is not valid for this cryptographic algorithm.";
+        Assert.Equal("secretKey", first.ParamName);
+        Assert.StartsWith(curveMessage, first.Message);
+        Assert.Equal("secretKey", second.ParamName);
+        Assert.StartsWith(curveMessage, second.Message);
+    }
+
+    /// <summary>
+    /// A P-256 key whose exported <see cref="ECDsa"/> counts the exports of its parameters, the way an operation reads
+    /// the key's curve from the platform key.
+    /// </summary>
+    /// <param name="ecdsa">The key whose parameters each exported <see cref="ECDsa"/> imports.</param>
+    private sealed class CountingEccSecretKey(ECDsa ecdsa)
+        : EccSecretKey(
+            new KeyMetadata { KeyId = "keyId" },
+            "P-256",
+            curveSizeBits: 256,
+            certificateRawData: null
+        )
+    {
+        /// <summary>
+        /// Gets or sets how many times an <see cref="ECDsa"/> this key exported has exported its parameters.
+        /// </summary>
+        public int ParameterExports { get; set; }
+
+        /// <inheritdoc />
+        public override bool HasPrivateKey => true;
+
+        /// <inheritdoc />
+        public override ECDsa ExportECDsa() =>
+            new CountingECDsa(
+                ECDsa.Create(ecdsa.ExportParameters(includePrivateParameters: true)),
+                this
+            );
+
+        /// <inheritdoc />
+        public override ECDiffieHellman ExportECDiffieHellman() =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// An <see cref="ECDsa"/> that signs and verifies through the one it wraps and counts each export of its parameters
+    /// on the key that exported it.
+    /// </summary>
+    /// <param name="inner">The <see cref="ECDsa"/> that signs and verifies, which this instance disposes.</param>
+    /// <param name="owner">The key whose count each export of the parameters raises.</param>
+    private sealed class CountingECDsa(ECDsa inner, CountingEccSecretKey owner) : ECDsa
+    {
+        /// <inheritdoc />
+        public override int KeySize
+        {
+            get => inner.KeySize;
+            set => throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public override byte[] SignHash(byte[] hash) => inner.SignHash(hash);
+
+        /// <inheritdoc />
+        public override bool VerifyHash(byte[] hash, byte[] signature) =>
+            inner.VerifyHash(hash, signature);
+
+        /// <inheritdoc />
+        public override ECParameters ExportParameters(bool includePrivateParameters)
+        {
+            owner.ParameterExports++;
+            return inner.ExportParameters(includePrivateParameters);
+        }
+
+        /// <inheritdoc />
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                inner.Dispose();
+
+            base.Dispose(disposing);
+        }
+    }
+
     private sealed class StubEccSecretKey(ECDsa ecdsa, string curveName, int curveSizeBits)
         : EccSecretKey(
             new KeyMetadata { KeyId = "keyId" },

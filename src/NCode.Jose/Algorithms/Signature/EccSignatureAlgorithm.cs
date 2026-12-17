@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
@@ -15,6 +16,11 @@ namespace NCode.Jose.Algorithms.Signature;
 // See ADR-1392.
 internal class EccSignatureAlgorithm : SignatureAlgorithm
 {
+    /// <summary>
+    /// Gets the value that each key in <see cref="CheckedKeys"/> maps to.
+    /// </summary>
+    private static object CheckedMarker { get; } = new();
+
     /// <inheritdoc />
     public override string Name { get; }
 
@@ -29,6 +35,11 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
     private int SignatureSizeBytes { get; }
 
     private ECCurve Curve { get; }
+
+    /// <summary>
+    /// Gets the keys whose curve has been checked, held weakly so that a key its caller drops is collected.
+    /// </summary>
+    private ConditionalWeakTable<EccSecretKey, object> CheckedKeys { get; } = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EccSignatureAlgorithm"/> class.
@@ -56,20 +67,30 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
     /// <inheritdoc />
     public override int GetSignatureSizeBytes(int keySizeBits) => SignatureSizeBytes;
 
-    // The key's curve is checked again when it is used, by the curve itself rather than its name.
-    private void EnsureCurve(ECDsa key)
+    // ADR-1392 decision 4 checks a key's curve by the curve itself, which takes an export of the platform key's
+    // parameters, so the check runs once per key instance.
+    /// <summary>
+    /// Checks the key's curve, by the curve itself rather than its name, on the first operation of each key instance:
+    /// a key's material doesn't change, so a key that signs or verifies again isn't checked again.
+    /// </summary>
+    /// <param name="secretKey">The key the operation uses.</param>
+    /// <param name="key">The platform object the operation exported from <paramref name="secretKey"/>.</param>
+    /// <exception cref="ArgumentException">The key's curve is not the algorithm's curve.</exception>
+    private void EnsureCurve(EccSecretKey secretKey, ECDsa key)
     {
+        if (CheckedKeys.TryGetValue(secretKey, out _))
+            return;
+
         var parameters = key.ExportParameters(includePrivateParameters: false);
         if (!EccCurveSpecification.IsSameNamedCurve(parameters.Curve, Curve))
         {
-            // the argument that is invalid is the caller's secretKey, not this helper's ECDsa parameter
-#pragma warning disable CA2208
             throw new ArgumentException(
                 "The secret key's elliptic curve is not valid for this cryptographic algorithm.",
-                "secretKey"
+                nameof(secretKey)
             );
-#pragma warning restore CA2208
         }
+
+        CheckedKeys.AddOrUpdate(secretKey, CheckedMarker);
     }
 
     /// <inheritdoc />
@@ -83,7 +104,7 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
         var validatedSecurityKey = secretKey.Validate<EccSecretKey>(KeyBitSizes);
 
         using var key = validatedSecurityKey.ExportECDsa();
-        EnsureCurve(key);
+        EnsureCurve(validatedSecurityKey, key);
 
         return key.TrySignData(inputData, signature, HashAlgorithmName, out bytesWritten);
     }
@@ -98,7 +119,7 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
         var validatedSecurityKey = secretKey.Validate<EccSecretKey>(KeyBitSizes);
 
         using var key = validatedSecurityKey.ExportECDsa();
-        EnsureCurve(key);
+        EnsureCurve(validatedSecurityKey, key);
 
         return key.VerifyData(inputData, signature, HashAlgorithmName);
     }

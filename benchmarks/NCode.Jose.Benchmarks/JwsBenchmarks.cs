@@ -225,7 +225,7 @@ public class JwsBenchmarks
     private (SecretKey Signing, SecretKey Verification) CreateMlDsaKeys()
     {
         using var mlDsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
-        var metadata = new KeyMetadata { KeyId = "ml-dsa-1" };
+        var metadata = new KeyMetadata { KeyId = BenchmarkInputs.MlDsaKeyId };
         return (
             KeyFactory.CreateAkp(metadata, mlDsa),
             KeyFactory.CreateAkpPublicKey(metadata, mlDsa)

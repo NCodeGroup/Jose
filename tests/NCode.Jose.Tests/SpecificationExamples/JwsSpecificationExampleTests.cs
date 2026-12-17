@@ -66,9 +66,10 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
             if (example.IsDetached != detached)
                 continue;
 
+            var keyCount = example.Keys.Count;
             foreach (var form in Forms.Where(form => example.GetSerialization(form) is not null))
             {
-                for (var key = 0; key < example.Keys.Count; key++)
+                for (var key = 0; key < keyCount; key++)
                     data.Add(fileName, form, key);
             }
         }

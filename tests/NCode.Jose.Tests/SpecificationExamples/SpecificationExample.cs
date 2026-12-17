@@ -55,10 +55,11 @@ internal sealed class SpecificationExample
 
     /// <summary>
     /// Gets the example's keys, as the JWKs the specification publishes, in the order the data file lists them; an
-    /// entry that is a string names the data file whose keys the example uses.
+    /// entry that is a string names the data file whose keys the example uses. They are read on the first access and
+    /// kept, so a data file an entry names is read once.
     /// </summary>
     public IReadOnlyList<JsonElement> Keys =>
-        [
+        field ??= [
             .. Root.GetProperty("keys")
                 .EnumerateArray()
                 .SelectMany(key =>

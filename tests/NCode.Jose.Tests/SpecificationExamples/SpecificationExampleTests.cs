@@ -121,6 +121,14 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
         );
     }
 
+    [Fact]
+    public void Keys_WhenReadTwice_ReturnsTheSameList()
+    {
+        var example = SpecificationExample.Load("rfc7520-section-4.5.json");
+
+        Assert.Same(example.Keys, example.Keys);
+    }
+
     #endregion
 
     #region GetSerialization Tests

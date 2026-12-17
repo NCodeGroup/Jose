@@ -146,7 +146,9 @@ public sealed class JsonWebKeySet
         }
         catch (ArgumentException)
         {
-            // The parse refuses text it can't transcode to UTF-8, and its inner exception names the character.
+            // The parse refuses text it cannot transcode to UTF-8. The caught exception is left out as the inner
+            // exception on purpose: its own inner exception names the character, and a refusal never names a value
+            // (ADR-1573 decision 1).
             throw new ArgumentException(
                 "The JWK Set holds a UTF-16 surrogate that is not half of a pair.",
                 nameof(json)

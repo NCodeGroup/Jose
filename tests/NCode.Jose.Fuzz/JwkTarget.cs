@@ -48,8 +48,9 @@ internal static class JwkTarget
             return;
         }
 
-        // A key set reader reads only a document its fetch has checked for an escape of a UTF-16 surrogate that is not
-        // half of a pair, which the parsers above refuse too, so the harness's own reads skip such text.
+        // The lookup of keys below throws outside any Attempt on text that escapes a UTF-16 surrogate that is not half
+        // of a pair, and the projections read such text as any JsonElement reader does. The parsers above refuse it,
+        // so the harness skips it.
         var utf8Json = JsonMarshal.GetRawUtf8Value(element);
         if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
             return;

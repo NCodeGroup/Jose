@@ -208,20 +208,15 @@ public sealed class MacSpecificationExampleTests
         if (contentKey is not null)
             random.Enqueue(contentKey);
         await using var host = new CoseTestHost(randomSource: random);
-        Assert.True(host.Algorithms.TryGet(algorithm, out var binding));
-        Assert.True(host.Algorithms.TryGet(keyDistributionAlgorithm, out var keyDistribution));
-        var recipient = new CoseRecipient(
-            new CoseCredentials(
-                SpecificationExampleKeys.Create(host, key, keyId),
-                keyDistribution.Algorithm
-            )
+        var recipients = SpecificationExampleCredentials.CreateRecipients(
+            host,
+            key,
+            keyId,
+            algorithm,
+            keyDistributionAlgorithm
         );
 
-        var encoded = host.Serializer.EncodeMac(
-            Content,
-            new CoseRecipients(binding.Algorithm, [recipient]),
-            new CoseEncodingParameters()
-        );
+        var encoded = host.Serializer.EncodeMac(Content, recipients, new CoseEncodingParameters());
 
         Assert.Equal(
             message,

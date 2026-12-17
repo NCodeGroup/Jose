@@ -149,11 +149,7 @@ public sealed class Encrypt0SpecificationExampleTests
         var random = new QueueRandomSource();
         random.Enqueue(Iv);
         await using var host = new CoseTestHost(randomSource: random);
-        Assert.True(host.Algorithms.TryGet(algorithm, out var binding));
-        var credentials = new CoseCredentials(
-            SpecificationExampleKeys.Create(host, key, null),
-            binding.Algorithm
-        );
+        var credentials = SpecificationExampleCredentials.Create(host, key, null, algorithm);
 
         var encoded = host.Serializer.EncodeEncrypt0(
             Content,

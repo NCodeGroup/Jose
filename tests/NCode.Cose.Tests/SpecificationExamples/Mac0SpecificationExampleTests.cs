@@ -116,11 +116,7 @@ public sealed class Mac0SpecificationExampleTests
     )
     {
         await using var host = CreateHost();
-        Assert.True(host.Algorithms.TryGet(algorithm, out var binding));
-        var credentials = new CoseCredentials(
-            SpecificationExampleKeys.Create(host, key, null),
-            binding.Algorithm
-        );
+        var credentials = SpecificationExampleCredentials.Create(host, key, null, algorithm);
 
         var encoded = host.Serializer.EncodeMac0(
             Content,

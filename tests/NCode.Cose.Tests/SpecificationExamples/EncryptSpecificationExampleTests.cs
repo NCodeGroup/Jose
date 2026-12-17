@@ -312,18 +312,17 @@ public sealed class EncryptSpecificationExampleTests
             random.Enqueue(contentKey);
         random.Enqueue(iv);
         await using var host = CreateHost(random);
-        Assert.True(host.Algorithms.TryGet(algorithm, out var binding));
-        Assert.True(host.Algorithms.TryGet(keyDistributionAlgorithm, out var keyDistribution));
-        var recipient = new CoseRecipient(
-            new CoseCredentials(
-                SpecificationExampleKeys.Create(host, key, keyId),
-                keyDistribution.Algorithm
-            )
+        var recipients = SpecificationExampleCredentials.CreateRecipients(
+            host,
+            key,
+            keyId,
+            algorithm,
+            keyDistributionAlgorithm
         );
 
         var encoded = host.Serializer.EncodeEncrypt(
             Content,
-            new CoseRecipients(binding.Algorithm, [recipient]),
+            recipients,
             new CoseEncodingParameters { ExternalAad = CoseTestKeys.Hex(externalAad) }
         );
 

@@ -14,8 +14,9 @@ namespace NCode.Jose.Benchmarks;
 
 /// <summary>
 /// Measures where the time of one asymmetric signature goes, for <c>RS256</c>, <c>ES256</c> and, where the platform
-/// supports ML-DSA, <c>ML-DSA-65</c>: the signature algorithm's own signing and verification, each of which exports
-/// its key into a new platform object.
+/// supports ML-DSA, <c>ML-DSA-65</c>: the signature algorithm's own signing and verification, the export of the
+/// private and of the public key into a new platform object, which the algorithm makes for each operation, and the
+/// platform's signing and verification with an object held across operations.
 /// </summary>
 [MemoryDiagnoser]
 public class AsymmetricKeyBenchmarks
@@ -105,7 +106,17 @@ public class AsymmetricKeyBenchmarks
     private byte[] Signature { get; set; } = [];
 
     /// <summary>
-    /// Makes the keys and the signature of <see cref="Algorithm"/>.
+    /// Gets or sets the platform object of the private key, held across operations.
+    /// </summary>
+    private IDisposable? HeldPrivateKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the platform object of the public key, held across operations.
+    /// </summary>
+    private IDisposable? HeldPublicKey { get; set; }
+
+    /// <summary>
+    /// Makes the keys, the signature and the held platform objects of <see cref="Algorithm"/>.
     /// </summary>
     [GlobalSetup]
     public void Setup()
@@ -118,6 +129,18 @@ public class AsymmetricKeyBenchmarks
             throw new InvalidOperationException($"{Algorithm} did not sign.");
 
         Signature = SignatureBuffer[..bytesWritten];
+        HeldPrivateKey = ExportPlatformKey(PrivateKey);
+        HeldPublicKey = ExportPlatformKey(PublicKey);
+    }
+
+    /// <summary>
+    /// Disposes the held platform objects.
+    /// </summary>
+    [GlobalCleanup]
+    public void Cleanup()
+    {
+        HeldPrivateKey?.Dispose();
+        HeldPublicKey?.Dispose();
     }
 
     /// <summary>
@@ -133,6 +156,84 @@ public class AsymmetricKeyBenchmarks
     /// <returns><see langword="true"/> when the signature is valid.</returns>
     [Benchmark]
     public bool Verify() => SignatureAlgorithm.Verify(PublicKey, Data, Signature);
+
+    /// <summary>
+    /// Exports the private key into a new platform object and disposes it.
+    /// </summary>
+    [Benchmark]
+    public void ExportPrivateKey()
+    {
+        using var key = ExportPlatformKey(PrivateKey);
+    }
+
+    /// <summary>
+    /// Exports the public key into a new platform object and disposes it.
+    /// </summary>
+    [Benchmark]
+    public void ExportPublicKey()
+    {
+        using var key = ExportPlatformKey(PublicKey);
+    }
+
+    /// <summary>
+    /// Signs the data with the platform object of the private key that <see cref="Setup"/> exported.
+    /// </summary>
+    /// <returns><see langword="true"/> when the signature was written.</returns>
+    [Benchmark]
+    public bool SignWithHeldKey()
+    {
+        switch (HeldPrivateKey)
+        {
+            case RSA rsa:
+                return rsa.TrySignData(
+                    Data,
+                    SignatureBuffer,
+                    HashAlgorithmName.SHA256,
+                    RSASignaturePadding.Pkcs1,
+                    out _
+                );
+            case ECDsa ecdsa:
+                return ecdsa.TrySignData(Data, SignatureBuffer, HashAlgorithmName.SHA256, out _);
+            case MLDsa mlDsa:
+                mlDsa.SignData(Data, SignatureBuffer.AsSpan());
+                return true;
+            default:
+                throw new InvalidOperationException($"No platform key is held for {Algorithm}.");
+        }
+    }
+
+    /// <summary>
+    /// Verifies the signature with the platform object of the public key that <see cref="Setup"/> exported.
+    /// </summary>
+    /// <returns><see langword="true"/> when the signature is valid.</returns>
+    [Benchmark]
+    public bool VerifyWithHeldKey() =>
+        HeldPublicKey switch
+        {
+            RSA rsa => rsa.VerifyData(
+                Data,
+                Signature,
+                HashAlgorithmName.SHA256,
+                RSASignaturePadding.Pkcs1
+            ),
+            ECDsa ecdsa => ecdsa.VerifyData(Data, Signature, HashAlgorithmName.SHA256),
+            MLDsa mlDsa => mlDsa.VerifyData(Data, Signature),
+            _ => throw new InvalidOperationException($"No platform key is held for {Algorithm}."),
+        };
+
+    /// <summary>
+    /// Exports a key into a new platform object, which its caller disposes.
+    /// </summary>
+    /// <param name="key">The RSA, EC or AKP key to export.</param>
+    /// <returns>The new <see cref="RSA"/>, <see cref="ECDsa"/> or <see cref="MLDsa"/>.</returns>
+    private static IDisposable ExportPlatformKey(SecretKey key) =>
+        key switch
+        {
+            RsaSecretKey rsaKey => rsaKey.ExportRSA(),
+            EccSecretKey eccKey => eccKey.ExportECDsa(),
+            AkpSecretKey akpKey => akpKey.ExportMLDsa(),
+            _ => throw new InvalidOperationException($"No platform key is made for {key.KeyType}."),
+        };
 
     /// <summary>
     /// Makes the signature algorithm and the keys of an algorithm.

@@ -41,11 +41,6 @@ public sealed class EncryptSpecificationExampleTests
     ];
 
     /// <summary>
-    /// Gets the plaintext every example encrypts, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
-    /// <summary>
     /// Creates a test host that also registers RSAES-OAEP with SHA-1 and draws from <paramref name="random"/>.
     /// </summary>
     /// <param name="random">The random source, or <c>null</c> for the default one.</param>
@@ -176,7 +171,7 @@ public sealed class EncryptSpecificationExampleTests
 
         var decrypted = Decrypt(host, message, key, keyId, algorithm, externalAad);
 
-        Assert.Equal(Content, decrypted.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
         Assert.Equal(algorithm, decrypted.Algorithm.Identifier);
     }
 
@@ -321,7 +316,7 @@ public sealed class EncryptSpecificationExampleTests
         );
 
         var encoded = host.Serializer.EncodeEncrypt(
-            Content,
+            SpecificationExampleContent.Create(),
             recipients,
             new CoseEncodingParameters { ExternalAad = CoseTestKeys.Hex(externalAad) }
         );

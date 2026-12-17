@@ -15,11 +15,6 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 public sealed class SignSpecificationExampleTests
 {
     /// <summary>
-    /// Gets the content every example signs, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
-    /// <summary>
     /// Verifies a published message with one of its keys.
     /// </summary>
     /// <param name="host">The test host.</param>
@@ -113,7 +108,7 @@ public sealed class SignSpecificationExampleTests
 
         var verified = Verify(host, message, key, keyId, algorithm);
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
         Assert.Equal(algorithm, verified.Algorithm.Identifier);
     }
 
@@ -133,7 +128,7 @@ public sealed class SignSpecificationExampleTests
             parameters
         );
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
     }
 
     [Fact]
@@ -152,7 +147,7 @@ public sealed class SignSpecificationExampleTests
             parameters
         );
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
     }
 
     [Fact]
@@ -171,7 +166,7 @@ public sealed class SignSpecificationExampleTests
             parameters
         );
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
     }
 
     [Fact]
@@ -270,7 +265,7 @@ public sealed class SignSpecificationExampleTests
         var key = SpecificationExampleKeys.Create(host, SpecificationExampleKeys.Ed448, "ed448");
 
         var encoded = await host.Serializer.EncodeSignAsync(
-            Content,
+            SpecificationExampleContent.Create(),
             [new CoseSigner(new CoseCredentials(key, CoseAlgorithms.EdDsa))],
             new CoseEncodingParameters(),
             CancellationToken.None

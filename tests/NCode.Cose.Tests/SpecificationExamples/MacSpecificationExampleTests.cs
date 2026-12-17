@@ -26,11 +26,6 @@ public sealed class MacSpecificationExampleTests
     ];
 
     /// <summary>
-    /// Gets the content every example authenticates, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
-    /// <summary>
     /// Verifies a published message with its recipient's key, reading an untagged message as a <c>COSE_Mac</c>.
     /// </summary>
     /// <param name="host">The test host.</param>
@@ -102,7 +97,7 @@ public sealed class MacSpecificationExampleTests
 
         var verified = Verify(host, message, key, keyId, algorithm);
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
         Assert.Equal(algorithm, verified.Algorithm.Identifier);
     }
 
@@ -216,7 +211,11 @@ public sealed class MacSpecificationExampleTests
             keyDistributionAlgorithm
         );
 
-        var encoded = host.Serializer.EncodeMac(Content, recipients, new CoseEncodingParameters());
+        var encoded = host.Serializer.EncodeMac(
+            SpecificationExampleContent.Create(),
+            recipients,
+            new CoseEncodingParameters()
+        );
 
         Assert.Equal(
             message,

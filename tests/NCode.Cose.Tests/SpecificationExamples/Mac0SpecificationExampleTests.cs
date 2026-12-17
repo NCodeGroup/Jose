@@ -15,11 +15,6 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 public sealed class Mac0SpecificationExampleTests
 {
     /// <summary>
-    /// Gets the content every example authenticates, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
-    /// <summary>
     /// Creates a test host that also registers HMAC 256/64.
     /// </summary>
     /// <returns>The test host.</returns>
@@ -59,7 +54,7 @@ public sealed class Mac0SpecificationExampleTests
 
         var verified = host.Serializer.Verify(CoseTestKeys.Hex(message), parameters);
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
         Assert.Equal(algorithm, verified.Algorithm.Identifier);
     }
 
@@ -119,7 +114,7 @@ public sealed class Mac0SpecificationExampleTests
         var credentials = SpecificationExampleCredentials.Create(host, key, null, algorithm);
 
         var encoded = host.Serializer.EncodeMac0(
-            Content,
+            SpecificationExampleContent.Create(),
             credentials,
             new CoseEncodingParameters()
         );

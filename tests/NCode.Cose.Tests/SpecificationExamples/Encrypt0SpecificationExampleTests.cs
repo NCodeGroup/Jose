@@ -20,11 +20,6 @@ public sealed class Encrypt0SpecificationExampleTests
     private const string Iv = "02D1F7E6F26C43D4868D87CE";
 
     /// <summary>
-    /// Gets the plaintext every example encrypts, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
-    /// <summary>
     /// Decrypts a published message with its key, reading an untagged message as a <c>COSE_Encrypt0</c>.
     /// </summary>
     /// <param name="host">The test host.</param>
@@ -84,7 +79,7 @@ public sealed class Encrypt0SpecificationExampleTests
 
         var decrypted = Decrypt(host, message, key, algorithm, externalAad);
 
-        Assert.Equal(Content, decrypted.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
         Assert.Equal(algorithm, decrypted.Algorithm.Identifier);
     }
 
@@ -152,7 +147,7 @@ public sealed class Encrypt0SpecificationExampleTests
         var credentials = SpecificationExampleCredentials.Create(host, key, null, algorithm);
 
         var encoded = host.Serializer.EncodeEncrypt0(
-            Content,
+            SpecificationExampleContent.Create(),
             credentials,
             new CoseEncodingParameters { ExternalAad = CoseTestKeys.Hex(externalAad) }
         );

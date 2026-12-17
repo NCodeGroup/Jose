@@ -14,11 +14,6 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 /// </summary>
 public sealed class Sign1SpecificationExampleTests
 {
-    /// <summary>
-    /// Gets the content every example signs, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
     #region Verify Tests
 
     [Theory]
@@ -68,7 +63,7 @@ public sealed class Sign1SpecificationExampleTests
 
         var verified = host.Serializer.Verify(CoseTestKeys.Hex(message), parameters);
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
         Assert.Equal(algorithm, verified.Algorithm.Identifier);
     }
 
@@ -119,7 +114,7 @@ public sealed class Sign1SpecificationExampleTests
         var key = SpecificationExampleKeys.Create(host, SpecificationExampleKeys.Ed448, "ed448");
 
         var encoded = await host.Serializer.EncodeSign1Async(
-            Content,
+            SpecificationExampleContent.Create(),
             new CoseCredentials(key, CoseAlgorithms.EdDsa),
             new CoseEncodingParameters(),
             CancellationToken.None

@@ -13,11 +13,6 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 public sealed class X509SpecificationExampleTests
 {
     /// <summary>
-    /// Gets the content every example signs, <c>This is the content.</c>.
-    /// </summary>
-    private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
-
-    /// <summary>
     /// Verifies a published message with the key <c>Alice Lovelace</c>, created without a key identifier.
     /// </summary>
     /// <param name="host">The test host.</param>
@@ -48,7 +43,7 @@ public sealed class X509SpecificationExampleTests
 
         var verified = Verify(host, message);
 
-        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
     }
 
     [Theory]

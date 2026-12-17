@@ -1,0 +1,10 @@
+{
+  "specification": "RFC 9901",
+  "section": "Section 4.2.1",
+  "disclosures": [
+    {"digest":"X9yH0Ajrdm1Oij4tWso9UzzKJvPoDxwmuEcO3XAdRC0","disclosure":"WyJfMjZiYzRMVC1hYzZxMktJNmNCVzVlcyIsICJmYW1pbHlfbmFtZSIsICJNw7ZiaXVzIl0","contents":["_26bc4LT-ac6q2KI6cBW5es", "family_name", "Möbius"]},
+    {"disclosure":"WyJfMjZiYzRMVC1hYzZxMktJNmNCVzVlcyIsICJmYW1pbHlfbmFtZSIsICJNXHUwMGY2Yml1cyJd","contents":["_26bc4LT-ac6q2KI6cBW5es", "family_name", "Möbius"]},
+    {"disclosure":"WyJfMjZiYzRMVC1hYzZxMktJNmNCVzVlcyIsImZhbWlseV9uYW1lIiwiTcO2Yml1cyJd","contents":["_26bc4LT-ac6q2KI6cBW5es", "family_name", "Möbius"]},
+    {"disclosure":"WwoiXzI2YmM0TFQtYWM2cTJLSTZjQlc1ZXMiLAoiZmFtaWx5X25hbWUiLAoiTcO2Yml1cyIKXQ","contents":["_26bc4LT-ac6q2KI6cBW5es", "family_name", "Möbius"]}
+  ]
+}

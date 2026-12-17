@@ -1,0 +1,9 @@
+{
+  "specification": "RFC 9901",
+  "section": "Section 4.2.6",
+  "disclosures": [
+    {"digest":"PmnlrRjhLcwf8zTDdK15HVGwHtPYjddvD362WjBLwro","contents":["16_mAd0GiwaZokU26_0i0h","DE"]},
+    {"digest":"r823HFN6Ba_lpSANYtXqqCBAH-TsQlIzfOK0lRAFLCM","contents":["fn9fN0rD-fFs2n303ZI-0c","FR"]},
+    {"digest":"nP5GYjwhFm6ESlAeC4NCaIliW4tz0hTrUeoJB3lb5TA","contents":["YIKesqOkXXNzMQtsX_-_lw","UK"]}
+  ]
+}

@@ -152,6 +152,36 @@ public class UseNonceChallengeTests
         Assert.False(result);
     }
 
+    // Each body escapes a UTF-16 surrogate that is not half of a pair, in the error, in a member's name or in another
+    // string.
+    [Theory]
+    [InlineData("""{"error":"use_dpop_\ud800nonce"}""")]
+    [InlineData("""{"\udc00":"use_dpop_nonce"}""")]
+    [InlineData("""{"error":"use_dpop_nonce","error_description":"\ud83d"}""")]
+    public async Task IsInBodyAsync_WhenTheBodyEscapesAnUnpairedSurrogate_ReturnsFalse(string body)
+    {
+        using var response = CreateError(CreateJson(body));
+
+        var result = await UseNonceChallenge.IsInBodyAsync(response, CancellationToken.None);
+
+        Assert.False(result);
+    }
+
+    // The body is {"error":"use_dpop_nonce","error_description":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public async Task IsInBodyAsync_WhenTheBodyIsNotUtf8_ReturnsFalse()
+    {
+        var bytes = SecureEncoding.UTF8.GetBytes(
+            """{"error":"use_dpop_nonce","error_description":"?"}"""
+        );
+        bytes[^3] = 0xFF;
+        using var response = CreateError(new ByteArrayContent(bytes));
+
+        var result = await UseNonceChallenge.IsInBodyAsync(response, CancellationToken.None);
+
+        Assert.False(result);
+    }
+
     [Fact]
     public async Task IsInBodyAsync_WhenTheMediaTypeIsNotJson_ReturnsFalse()
     {

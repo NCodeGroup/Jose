@@ -83,6 +83,31 @@ public class StatusListCacheHintsTests
         Assert.False(read);
     }
 
+    // Each payload escapes a UTF-16 surrogate that is not half of a pair, in a member's name or in a string.
+    [Theory]
+    [InlineData("""{"\ud800":1}""")]
+    [InlineData("""{"exp":1900000000,"sub":"\udc00"}""")]
+    [InlineData("""{"sub":"\ud83d","ttl":300}""")]
+    public void TryRead_WhenTheJwtPayloadEscapesAnUnpairedSurrogate_ReadsNothing(string payloadJson)
+    {
+        var token = StatusListTestTokens.Jwt(payloadJson);
+
+        var read = StatusListCacheHints.TryRead(token, StatusListToken.JwtMediaType, out _);
+
+        Assert.False(read);
+    }
+
+    // "eyJzdWIiOiL_In0" is the base64url of {"sub":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+    [Fact]
+    public void TryRead_WhenTheJwtPayloadIsNotUtf8_ReadsNothing()
+    {
+        var token = SecureEncoding.UTF8.GetBytes("eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiL_In0.c2ln");
+
+        var read = StatusListCacheHints.TryRead(token, StatusListToken.JwtMediaType, out _);
+
+        Assert.False(read);
+    }
+
     [Theory]
     [InlineData("no-dots")]
     [InlineData("a.b")]

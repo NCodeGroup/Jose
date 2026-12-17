@@ -14,6 +14,15 @@ Each serialization verifies with each of its keys, and each one that carries its
 fails once that payload is altered. Where the algorithm is deterministic, HMAC and RSASSA-PKCS1-v1_5, signing each
 published JWS Signing Input produces the published signature.
 
+A data file that gives no serialization is a key example, whose keys are checked on their own. A public key, an RSA or
+EC key without a `d` member, parses as a JSON Web Key that writes its published members back and, imported into the
+key model through its key type's projection, exports them again, all but `x5c`; a key example whose keys are all public
+parses as a JWK Set that writes them back. A private key, one with a `d` member, and a symmetric `oct` key are refused
+as a JSON Web Key, which holds only public members
+([ADR-1573](../../../docs/decisions/1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md)).
+Created in the key model from its members, a private key exports its published public key members, and a symmetric key
+exports no JSON Web Key and gives back its published `k`. A published thumbprint is computed again from its key.
+
 ## Sources
 
 - [RFC 7515 Appendix A](https://www.rfc-editor.org/rfc/rfc7515#appendix-A): `rfc7515-appendix-a.1.json`,

@@ -28,8 +28,9 @@ public interface IJoseSerializer
     /// <param name="token">The JSON Web Token (JWT) to parse.</param>
     /// <returns>The parsed <see cref="JoseToken"/>.</returns>
     /// <exception cref="JoseException">The token is malformed, such as one whose header or JSON serialization is not
-    /// valid JSON or whose header is not valid base64url, not valid UTF-8 or not a JSON object, or its JSON
-    /// serialization carries more signatures or recipients than the options allow.</exception>
+    /// valid JSON or escapes a UTF-16 surrogate that is not half of a pair, or whose header is not valid base64url, not
+    /// valid UTF-8 or not a JSON object, or its JSON serialization carries more signatures or recipients than the
+    /// options allow.</exception>
     JoseToken Parse(string token);
 
     /// <summary>

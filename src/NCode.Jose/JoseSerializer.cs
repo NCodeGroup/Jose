@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Disposables;
 using NCode.Jose.Algorithms;
+using NCode.Jose.Json;
 using NCode.Jose.Telemetry;
 using NCode.Secrets.Keys;
 
@@ -234,10 +235,11 @@ internal partial class JoseSerializer(
     /// <param name="encodedHeader">The base64url-encoded header.</param>
     /// <returns>The header as a JSON element.</returns>
     /// <exception cref="JoseException">The header is not valid base64url, is not valid UTF-8, its text is not valid
-    /// JSON, or it is not a JSON object.</exception>
-    // See ADR-1690 decision 8. System.Text.Json checks a string's UTF-8 only when the string is read, so the header is
-    // checked whole before it is parsed. A header is a JSON object (RFC 7515 §4, RFC 7516 §4), and every reader of a
-    // header reads its members, so a header of another JSON kind is refused here, before any of them reads it.
+    /// JSON, escapes a UTF-16 surrogate that is not half of a pair, or it is not a JSON object.</exception>
+    // See ADR-1690 decision 8. System.Text.Json checks a string's UTF-8 and its escapes only when the string is read,
+    // so the header is checked whole before any of its strings is read. A header is a JSON object (RFC 7515 §4,
+    // RFC 7516 §4), and every reader of a header reads its members, so a header of another JSON kind is refused here,
+    // before any of them reads it.
     private static JsonElement DeserializeHeader(ReadOnlySpan<char> encodedHeader)
     {
         using var _ = DecodeBase64Url(encodedHeader, isSensitive: false, out var utf8Json);
@@ -253,6 +255,11 @@ internal partial class JoseSerializer(
         {
             throw new JoseException("The JOSE header is not valid JSON.", exception);
         }
+
+        if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
+            throw new JoseException(
+                "The JOSE header escapes a UTF-16 surrogate that is not half of a pair."
+            );
 
         if (header.ValueKind != JsonValueKind.Object)
             throw new JoseException("The JOSE header is not a JSON object.");
@@ -397,10 +404,10 @@ internal partial class JoseSerializer(
     /// configured options.</param>
     /// <typeparam name="T">The type of the payload.</typeparam>
     /// <returns>The deserialized payload.</returns>
-    /// <exception cref="JsonException">The payload is not valid UTF-8, or is not JSON that
-    /// <typeparamref name="T"/> reads.</exception>
-    // System.Text.Json checks a string's UTF-8 only when the string is read, so the payload is checked whole before it
-    // is read, and no JsonElement it returns holds a string that throws when it is read.
+    /// <exception cref="JsonException">The payload is not valid UTF-8, escapes a UTF-16 surrogate that is not half of
+    /// a pair, or is not JSON that <typeparamref name="T"/> reads.</exception>
+    // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so the payload is checked
+    // whole before it is read, and no JsonElement it returns holds a string that throws when it is read.
     private T? Deserialize<T>(
         ReadOnlySequence<byte> byteSequence,
         JsonSerializerOptions? jsonOptions
@@ -408,6 +415,11 @@ internal partial class JoseSerializer(
     {
         if (!IsValidUtf8(byteSequence))
             throw new JsonException("The JOSE payload is not valid UTF-8.");
+
+        if (JsonElements.HasUnpairedSurrogateEscape(byteSequence))
+            throw new JsonException(
+                "The JOSE payload escapes a UTF-16 surrogate that is not half of a pair."
+            );
 
         var options = jsonOptions ?? JoseSerializerOptions.JsonSerializerOptions;
         var readerOptions = new JsonReaderOptions

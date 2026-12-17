@@ -20,6 +20,19 @@ public class JoseSerializerJsonTests : BaseTests
 {
     private const string Payload = """{"foo":"bar","n":123,"flag":true}""";
 
+    /// <summary>
+    /// RFC 7520 §4.7's flattened JWS: its JWS Protected Header is empty, so its signature has no <c>protected</c> member
+    /// and its unprotected header names its algorithm (RFC 7515 §7.2.1). Its key is RFC 7520 §3.5's.
+    /// </summary>
+    private const string Rfc7520Section47Jws =
+        """{"payload":"SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4","header":{"alg":"HS256","kid":"018c0ae5-4d9b-471b-bfd6-eef314bc7037"},"signature":"xuLifqLGiblpv9zBpuZczWhNj1gARaLV3UxvxhJxZuk"}""";
+
+    /// <summary>
+    /// The payload of RFC 7520 §4.6 to §4.8.
+    /// </summary>
+    private const string Rfc7520Payload =
+        "It\u2019s a dangerous business, Frodo, going out your door. You step onto the road, and if you don't keep your feet, there\u2019s no knowing where you might be swept off to.";
+
     private ServiceProvider ServiceProvider { get; }
     private IJoseSerializer JoseSerializer { get; }
     private IAlgorithmCollection AlgorithmCollection { get; }
@@ -200,6 +213,18 @@ public class JoseSerializerJsonTests : BaseTests
         edit(root);
         return root.ToJsonString();
     }
+
+    /// <summary>
+    /// Creates RFC 7520 §3.5's HMAC key.
+    /// </summary>
+    private static SecretKey CreateRfc7520HmacKey() =>
+        SecretKeyFactory.CreateSymmetric(
+            new KeyMetadata(),
+            BinaryTextEncoding.DecodeToArray(
+                "hJtXIZ2uSN5kbQfbtTNWbpdmhkV8FJG-Onbc6mxCcYg",
+                BinaryTextFormat.Base64UrlStrict
+            )
+        );
 
     #endregion
 
@@ -758,26 +783,6 @@ public class JoseSerializerJsonTests : BaseTests
         // the signature the key verifies, and returns without an exception.
         JoseSerializer.VerifyJws(token, credentials.SecretKey, Payload.AsSpan());
     }
-
-    // RFC 7520 §4.7's flattened JWS: its JWS Protected Header is empty, so its signature has no 'protected' member and
-    // its unprotected header names its algorithm (RFC 7515 §7.2.1). Its key is RFC 7520 §3.5's.
-    private const string Rfc7520Section47Jws =
-        """{"payload":"SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4","header":{"alg":"HS256","kid":"018c0ae5-4d9b-471b-bfd6-eef314bc7037"},"signature":"xuLifqLGiblpv9zBpuZczWhNj1gARaLV3UxvxhJxZuk"}""";
-
-    private const string Rfc7520Payload =
-        "It\u2019s a dangerous business, Frodo, going out your door. You step onto the road, and if you don't keep your feet, there\u2019s no knowing where you might be swept off to.";
-
-    /// <summary>
-    /// Creates RFC 7520 §3.5's HMAC key.
-    /// </summary>
-    private static SecretKey CreateRfc7520HmacKey() =>
-        SecretKeyFactory.CreateSymmetric(
-            new KeyMetadata(),
-            BinaryTextEncoding.DecodeToArray(
-                "hJtXIZ2uSN5kbQfbtTNWbpdmhkV8FJG-Onbc6mxCcYg",
-                BinaryTextFormat.Base64UrlStrict
-            )
-        );
 
     [Fact]
     public async Task DecodeAsync_WhenTheSignatureHasNoProtectedHeader_ReturnsThePayload()

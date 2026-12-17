@@ -45,7 +45,8 @@
     default branch or a detached HEAD. The pull request list is read for pr-branch. When pr-branch isn't the branch
     itself, a request counts for pr only when it holds this plan's commits: its head commit is in this clone, isn't on
     the default branch, and is in HEAD's history or holds HEAD; the requests other plans opened from the same branch are
-    left out.
+    left out. A request closed without merging counts only when it holds this plan's commits too, so one an earlier plan
+    left on a branch of the same name is left out.
     pr-branch-state says whether origin's copy of pr-branch can take this plan: new when origin has no such branch; ours
     when its tip holds this plan's commits, as above; landed when its tip is on the default branch; else unknown when
     GitHub's pull requests can't be read; else busy <number> when a request from it is open; else landed when its tip is
@@ -854,7 +855,11 @@ try {
                     if (-not $chosen) {
                         # A push branch carries other plans' pull requests too: count only those that hold this plan's
                         # commits.
-                        $own = if ($feedback -eq '-' -and $prBranch -ne $branch) { @($requests | Where-Object { Test-PlanCommit $_.Head $default }) } else { $requests }
+                        # A request closed without merging counts only when it holds this plan's commits, so one an
+                        # earlier plan left on a branch of the same name names no pull request.
+                        $own = if ($feedback -eq '-' -and $prBranch -ne $branch) { @($requests | Where-Object { Test-PlanCommit $_.Head $default }) }
+                        elseif ($feedback -eq '-') { @($requests | Where-Object { $_.State -ne 'CLOSED' -or (Test-PlanCommit $_.Head $default) }) }
+                        else { $requests }
                         if ($own.Count) { $chosen = $own[0] }
                     }
                     if ($chosen) {

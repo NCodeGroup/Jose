@@ -43,7 +43,7 @@ Give every `Invoke-RestMethod` call `-TimeoutSec 30`, bound every download the s
 10. Reply with the file's path; per level, how many answers are Met, Unmet, N/A and open; first any SUGGESTED criterion still `?` that keeps passing below 100%; and every MUST criterion that keeps a level from being earned, the Person ones first, with why and the repository change that would clear it. Keep `require_2FA` and `secure_2FA` Unmet and ask me to confirm the organization's two-factor setting; autofill's Met is not evidence. Add the Scorecard table (check, score, action, who). End with these next steps, in this order, leaving out 2 and 5 and saying that the saved answers match the evidence when step 9 wrote no prompt:
    1. Land the repository changes.
    2. Paste `best-practices-prompt.txt` into Claude in Chrome, already signed in to bestpractices.dev.
-   3. Record the number with `.\.template\Update-Project.ps1 -Data @{ best_practices_project = '<number>' }` (only when `best_practices_project` isn't set).
+   3. Record the number with `.\.template\Update-Project.ps1 -Data @{ best_practices_project = '<number>' }` (only when `best_practices_project` isn't set), and in `docs/best-practices-badge.md`, which no update rewrites, put it in place of `PROJECT_ID` and rewrite "Where It Stands".
    4. Add the badge to `README.md` within 48 hours (`documentation_achievements`); the map shows it once the number is recorded.
    5. Once the answers are saved, run `/best-practices` again to compare them.
 

@@ -1,8 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Text.Json;
-
 namespace NCode.Jose.Fuzz;
 
 /// <summary>
@@ -14,29 +12,10 @@ namespace NCode.Jose.Fuzz;
 internal static class KnownFindings
 {
     /// <summary>
-    /// Gets whether the exception is a known finding of the target.
+    /// Gets whether the exception is a known finding of the target. No finding is known now, so no exception is.
     /// </summary>
     /// <param name="target">The name of the target whose read threw the exception.</param>
     /// <param name="exception">The exception the target's read threw.</param>
     /// <returns><see langword="true"/> for a known finding of the target; otherwise, <see langword="false"/>.</returns>
-    public static bool Matches(string target, Exception exception) =>
-        IsLoneSurrogate(target, exception);
-
-    /// <summary>
-    /// Gets whether the <c>sd-jwt</c> target threw System.Text.Json's <see cref="InvalidOperationException"/> for a
-    /// JSON string that escapes a lone surrogate, such as <c>"\ud800"</c>, which <c>ISdJwtHolder.Parse</c> throws for
-    /// such a string in a disclosure and <c>ISdJwtHolder.ResolveDisclosures</c> throws for one in the issuer-signed
-    /// JWT's payload.
-    /// </summary>
-    /// <param name="target">The name of the target whose read threw the exception.</param>
-    /// <param name="exception">The exception the target's read threw.</param>
-    /// <returns><see langword="true"/> for the finding; otherwise, <see langword="false"/>.</returns>
-    // The follow-up "Refuse an escaped lone surrogate in a JSON string a token reads" tracks it.
-    private static bool IsLoneSurrogate(string target, Exception exception) =>
-        target is SdJwtTarget.Name
-        && exception is InvalidOperationException { InnerException: null }
-        && exception.TargetSite?.DeclaringType?.Assembly == typeof(JsonElement).Assembly
-        && exception.TargetSite.Name
-            is "ThrowInvalidOperationException_ReadIncompleteUTF16"
-                or "ThrowInvalidOperationException_ReadInvalidUTF16";
+    public static bool Matches(string target, Exception exception) => false;
 }

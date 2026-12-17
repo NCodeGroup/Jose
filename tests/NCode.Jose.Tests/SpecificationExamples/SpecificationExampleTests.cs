@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Buffers;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -39,6 +40,19 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
 
         Assert.Contains("rfc7515-appendix-a.1.json", fileNames);
         Assert.Equal(fileNames.Order(StringComparer.Ordinal), fileNames);
+    }
+
+    [Fact]
+    public void ListFileNames_WhenRead_ListsOnlyFilesTheReadmeNames()
+    {
+        var readme = File.ReadAllText(
+            Path.Combine(SpecificationExample.FolderPath, "README.md"),
+            SecureEncoding.UTF8
+        );
+
+        Assert.All(SpecificationExample.ListFileNames(), fileName =>
+            Assert.Contains($"`{fileName}`", readme, StringComparison.Ordinal)
+        );
     }
 
     #endregion

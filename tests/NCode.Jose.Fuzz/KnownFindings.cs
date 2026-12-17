@@ -12,7 +12,8 @@ namespace NCode.Jose.Fuzz;
 internal static class KnownFindings
 {
     /// <summary>
-    /// Gets whether the exception is a known finding of the target. No finding is known now, so no exception is.
+    /// Gets whether the exception is a known finding of the target. The harness names no finding, so no exception is
+    /// one.
     /// </summary>
     /// <param name="target">The name of the target whose read threw the exception.</param>
     /// <param name="exception">The exception the target's read threw.</param>

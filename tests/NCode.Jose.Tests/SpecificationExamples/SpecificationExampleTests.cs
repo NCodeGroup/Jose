@@ -43,7 +43,7 @@ public sealed class SpecificationExampleTests : IAsyncLifetime
     }
 
     [Fact]
-    public void ListFileNames_WhenRead_ListsOnlyFilesTheReadmeNames()
+    public void ListFileNames_EveryListedFile_IsNamedInTheReadme()
     {
         var readme = File.ReadAllText(
             Path.Combine(SpecificationExample.FolderPath, "README.md"),

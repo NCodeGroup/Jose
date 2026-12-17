@@ -52,8 +52,7 @@ internal sealed class RsaJsonWebKeyProjection : AsymmetricJsonWebKeyProjection
     /// <returns>The member's octets.</returns>
     // No RSA key has a modulus or an exponent of zero, and .NET's RSA import throws IndexOutOfRangeException rather
     // than CryptographicException for some such values, an empty one on Linux and a zero exponent on Windows, so they
-    // are refused before the platform sees them, as the EC projection checks its point first. See ADR-1068 and
-    // ADR-1692 decision 3.
+    // are refused before the platform sees them, as the EC projection checks its point first. See ADR-1068.
     private static byte[] GetRequiredPositiveInteger(JsonElement root, string memberName)
     {
         var value = GetRequiredBase64UrlMember(root, memberName);

@@ -283,7 +283,8 @@ public sealed class JwsSpecificationExampleTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Replaces a serialization's payload, which its signatures don't cover, with the given one.
+    /// Replaces a serialization's payload with the given one, keeping the published signatures, which sign the original
+    /// payload and so don't match the new one.
     /// </summary>
     private static string ReplacePayload(string token, string form, byte[] payload)
     {

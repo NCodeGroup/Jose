@@ -16,6 +16,14 @@ regexes = [
     '''^849B57219DAE48DE646D07DBB533566E$''',
     # The X25519 private key of Bob in RFC 7748 section 6.1, base64url-encoded as RFC 8037 Appendix A.6 gives it.
     '''^XasIfmJKikt54X-Lg4AO5m87sSkmGLb9HC-LJ_-I4Os$''',
+    # The X25519 private key of Alice in RFC 7748 section 6.1, which RFC 8037 Appendix A.6 gives as its ephemeral secret.
+    '''^dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo$''',
+    # The X25519 shared secret of RFC 7748 section 6.1, which RFC 8037 Appendix A.6 gives as its Z.
+    '''^Sl2dW6TOLeFyjjv0gDUPJeB-IclH0Z4zdvCbPB4WF0I$''',
+    # The X448 private key of Alice in RFC 7748 section 6.2, which RFC 8037 Appendix A.7 gives as its ephemeral secret.
+    '''^mo9JJdFRn1d1z0awS1gA1O6e6LrovFVl1JjCjdnJuvV0qUGXRIlzkQBjgqbxJ6sdmsLYwKWYcms$''',
+    # The X448 shared secret of RFC 7748 section 6.2, which RFC 8037 Appendix A.7 gives as its Z.
+    '''^B__0GBrGzJXsHBapSg900S2iMs5Ap3VSKB0oK7YMC1b9JGTDNVQ5NlIcJEAwhdWaRJpQN1FKh50$''',
     # The JWS of RFC 7515 Appendix A.1, which RFC 7519 section 3.1 gives as its example JWT.
     '''^eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9\.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ\.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk$''',
     # The JWS of RFC 7515 Appendix A.2.

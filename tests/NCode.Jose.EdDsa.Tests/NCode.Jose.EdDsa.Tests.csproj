@@ -28,4 +28,8 @@
     <ProjectReference Include="..\..\src\NCode.Jose.EdDsa\NCode.Jose.EdDsa.csproj" />
     <PackageReference Include="NCode.Secrets" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Update="SpecificationExamples\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

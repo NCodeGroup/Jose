@@ -3,6 +3,7 @@
 
 using System.Formats.Cbor;
 using System.Text.Json;
+using System.Text.Unicode;
 using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cwt;
@@ -91,6 +92,13 @@ internal readonly record struct StatusListCacheHints(
                     out _
                 )
             )
+            {
+                return false;
+            }
+
+            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a payload that
+            // is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
+            if (!Utf8.IsValid(buffer) || JsonElements.HasUnpairedSurrogateEscape(buffer))
             {
                 return false;
             }

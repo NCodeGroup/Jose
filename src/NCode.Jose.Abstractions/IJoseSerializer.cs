@@ -98,6 +98,8 @@ public interface IJoseSerializer
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
     /// <exception cref="NotSupportedException">No resolver of the serializer's configured options supplies
     /// <typeparamref name="T"/>.</exception>
+    /// <exception cref="JsonException">The payload is not valid UTF-8, escapes a UTF-16 surrogate that is not half of
+    /// a pair, or is not JSON that <typeparamref name="T"/> reads.</exception>
     // See ADR-1575.
     ValueTask<T?> DeserializeAsync<T>(
         JoseToken token,
@@ -122,6 +124,8 @@ public interface IJoseSerializer
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <typeparam name="T">The type of the payload to deserialize.</typeparam>
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
+    /// <exception cref="JsonException">The payload is not valid UTF-8, escapes a UTF-16 surrogate that is not half of
+    /// a pair, or is not JSON that <typeparamref name="T"/> reads.</exception>
     // See ADR-1575.
     ValueTask<T?> DeserializeAsync<T>(
         JoseToken token,
@@ -142,6 +146,8 @@ public interface IJoseSerializer
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
     /// <exception cref="NotSupportedException">No resolver of the serializer's configured options supplies
     /// <typeparamref name="T"/>.</exception>
+    /// <exception cref="JsonException">The payload is not valid UTF-8, escapes a UTF-16 surrogate that is not half of
+    /// a pair, or is not JSON that <typeparamref name="T"/> reads.</exception>
     // See ADR-1575.
     ValueTask<T?> DeserializeAsync<T>(
         string token,
@@ -166,6 +172,8 @@ public interface IJoseSerializer
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <typeparam name="T">The type of the payload to deserialize.</typeparam>
     /// <returns>The deserialized payload from the JSON Web Token (JWT).</returns>
+    /// <exception cref="JsonException">The payload is not valid UTF-8, escapes a UTF-16 surrogate that is not half of
+    /// a pair, or is not JSON that <typeparamref name="T"/> reads.</exception>
     // See ADR-1575.
     ValueTask<T?> DeserializeAsync<T>(
         string token,

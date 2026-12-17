@@ -21,6 +21,12 @@ namespace NCode.Jose.Json;
 [PublicAPI]
 public static class JsonElements
 {
+    /// <summary>
+    /// The most bytes an escape takes after its backslash: those of a surrogate pair's two escapes, such as
+    /// <c>ud83d\ude00</c>.
+    /// </summary>
+    private const int MaxEscapeLength = 11;
+
     private static JsonElement EmptyObjectValue { get; } = JsonElement.Parse("{}");
 
     /// <summary>
@@ -28,12 +34,6 @@ public static class JsonElements
     /// value is safe to share and re-use because it is cloned free of its owning <see cref="JsonDocument"/>.
     /// </summary>
     public static JsonElement EmptyObject => EmptyObjectValue;
-
-    /// <summary>
-    /// The most bytes an escape takes after its backslash: those of a surrogate pair's two escapes, such as
-    /// <c>ud83d\ude00</c>.
-    /// </summary>
-    private const int MaxEscapeLength = 11;
 
     /// <summary>
     /// Gets whether UTF-8 JSON text escapes a UTF-16 surrogate that is not half of a pair: a high surrogate that no

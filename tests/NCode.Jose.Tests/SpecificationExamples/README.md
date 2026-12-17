@@ -61,7 +61,8 @@ exports no JSON Web Key and gives back its published `k`. A published thumbprint
   `rfc7520-section-4.2.json`, `rfc7520-section-4.3.json`, `rfc7520-section-4.4.json`, `rfc7520-section-4.5.json`,
   `rfc7520-section-4.6.json`, `rfc7520-section-4.7.json` and `rfc7520-section-4.8.json`.
 - [RFC 7520 §5](https://www.rfc-editor.org/rfc/rfc7520#section-5): `rfc7520-section-5.2.json`,
-  `rfc7520-section-5.3.json`, `rfc7520-section-5.4.json` and `rfc7520-section-5.5.json`.
+  `rfc7520-section-5.3.json`, `rfc7520-section-5.4.json`, `rfc7520-section-5.5.json`, `rfc7520-section-5.6.json`,
+  `rfc7520-section-5.7.json`, `rfc7520-section-5.8.json` and `rfc7520-section-5.9.json`.
 - [RFC 7638 §3.1](https://www.rfc-editor.org/rfc/rfc7638#section-3.1): `rfc7638-section-3.1.json`.
 
 ## Skipped

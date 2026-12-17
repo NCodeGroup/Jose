@@ -28,6 +28,12 @@ regexes = [
     '''^d3qNhUWfqheyPp4H8sjOWsDYajoej4c5Je6rlUtFPWdgtURtmeDV1g$''',
     # The encrypted key of RFC 7520 section 5.4, its Figure 112.
     '''^0DJjBXri_kBcC46IkU5_Jk9BqaQeHdv2$''',
+    # The encrypted key of RFC 7520 section 5.7, its Figure 142.
+    '''^lJf3HbOApxMEBkCMOoTnnABxs_CvTWUmZQ2ElLvYNok$''',
+    # The encrypted key of RFC 7520 section 5.8, its Figure 154.
+    '''^CBI6oDw8MydIx1IBntf_lQcw2MmJKIQx$''',
+    # The encrypted key of RFC 7520 section 5.9, its Figure 165.
+    '''^5vUT2WOtQxKWcekM_IzVQwkGgzlFDwPi$''',
 ]
 
 [[allowlists]]

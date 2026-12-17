@@ -22,6 +22,28 @@ regexes = [
     '''^eyJhbGciOiJSUzI1NiJ9\.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ\.cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw$''',
     # The JWS of RFC 7515 Appendix A.3.
     '''^eyJhbGciOiJFUzI1NiJ9\.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ\.DtEhU3ljbEg8L38VWAfUAqOyKAM6-Xx-F4GawxaepmXFCgfTjDxw5djxLa8ISlSApmWQxfKTUJqPP3-Kg6NU1Q$''',
+    # The encrypted key of RFC 7516 Appendix A.3, which its Appendices A.4 and A.5 give in the JWE JSON serialization.
+    '''^6KB707dM9YTIgHtLvtgWQ8mKwboJW3of9locizkDTHzBC2IlrT1oOQ$''',
+    # The encrypted key of RFC 7520 section 5.3, its Figure 100.
+    '''^d3qNhUWfqheyPp4H8sjOWsDYajoej4c5Je6rlUtFPWdgtURtmeDV1g$''',
+    # The encrypted key of RFC 7520 section 5.4, its Figure 112.
+    '''^0DJjBXri_kBcC46IkU5_Jk9BqaQeHdv2$''',
+    # The encrypted key of RFC 7520 section 5.7, its Figure 142.
+    '''^lJf3HbOApxMEBkCMOoTnnABxs_CvTWUmZQ2ElLvYNok$''',
+    # The encrypted key of RFC 7520 section 5.8, its Figure 154.
+    '''^CBI6oDw8MydIx1IBntf_lQcw2MmJKIQx$''',
+    # The encrypted key of RFC 7520 section 5.9, its Figure 165.
+    '''^5vUT2WOtQxKWcekM_IzVQwkGgzlFDwPi$''',
+    # The encrypted key of RFC 7520 section 5.10, its Figure 177.
+    '''^4YiiQ_ZzH76TaIkJmYfRFgOV9MIpnx4X$''',
+    # The encrypted key of RFC 7520 section 5.11, its Figure 186.
+    '''^jJIcM9J-hbx3wnqhf5FlkEYos0sHsF0H$''',
+    # The encrypted key of RFC 7520 section 5.12, its Figure 196.
+    '''^244YHfO_W7RMpQW81UjQrZcq5LSyqiPv$''',
+    # The encrypted key of the second recipient of RFC 7520 section 5.13, its Figure 208.
+    '''^ExInT0io9BqBMYF6-maw5tZlgoZXThD1zWKsHixJuw_elY4gSSId_w$''',
+    # The encrypted key of the third recipient of RFC 7520 section 5.13, its Figure 212.
+    '''^a7CclAejo_7JSuPB8zeagxXRam8dwCfmkt9-WyTpS1E$''',
 ]
 
 [[allowlists]]

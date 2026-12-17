@@ -4,6 +4,7 @@
 using System.Buffers;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Unicode;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 using NCode.Jose.Discovery.Caching;
@@ -464,17 +465,29 @@ internal class DocumentFetcher(
         body.ToArray();
 
     /// <summary>
-    /// Parses a body as a JSON object with no duplicate member and no escape of a UTF-16 surrogate that is not half of
-    /// a pair, straight from the pooled buffer.
+    /// Parses a body as a JSON object in valid UTF-8 with no duplicate member and no escape of a UTF-16 surrogate that
+    /// is not half of a pair, straight from the pooled buffer.
     /// </summary>
     /// <param name="body">The body as received.</param>
     /// <param name="address">The address of the document, for messages.</param>
     /// <returns>The parsed document.</returns>
-    // System.Text.Json checks a string's escapes only when the string is read, or when a duplicate member's name is
-    // looked for, so the body is checked whole before it is parsed.
+    // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, or when a duplicate
+    // member's name is looked for, so the body is checked whole before it is parsed. A body of several segments is
+    // copied once, to a buffer that is zeroed, as the parse copies it.
     private static JsonElement ParseDocument(ReadOnlySequence<byte> body, Uri address)
     {
-        if (JsonElements.HasUnpairedSurrogateEscape(body))
+        using var lease = body.GetSpanLease(isSensitive: true);
+        var utf8Json = lease.Span;
+        if (!Utf8.IsValid(utf8Json))
+        {
+            throw CreateFailure(
+                address,
+                "is not valid UTF-8",
+                DiscoveryFailureCodes.DocumentInvalid
+            );
+        }
+
+        if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
         {
             throw CreateFailure(
                 address,
@@ -486,7 +499,7 @@ internal class DocumentFetcher(
         JsonElement document;
         try
         {
-            document = JsonElement.Parse(body, ParseOptions);
+            document = JsonElement.Parse(utf8Json, ParseOptions);
         }
         catch (JsonException exception)
         {

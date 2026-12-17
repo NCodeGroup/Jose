@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
@@ -55,7 +56,8 @@ public sealed class JsonWebKeySet
     /// </summary>
     /// <param name="element">The JWK Set document as a JSON object.</param>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
+    /// The element is not a JSON object carrying a <c>keys</c> array, escapes a UTF-16 surrogate that is not half of a
+    /// pair, or a key carries a standard private member.
     /// </exception>
     public JsonWebKeySet(JsonElement element)
         : this(ReadKeys(element, [], nameof(element))) { }
@@ -71,8 +73,9 @@ public sealed class JsonWebKeySet
     /// <param name="element">The JWK Set document as a JSON object.</param>
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
-    /// share one name, or a key carries a private member under the descriptor it is read with.
+    /// The element is not a JSON object carrying a <c>keys</c> array, escapes a UTF-16 surrogate that is not half of a
+    /// pair, a descriptor is <c>null</c>, two descriptors share one name, or a key carries a private member under the
+    /// descriptor it is read with.
     /// </exception>
     public JsonWebKeySet(
         JsonElement element,
@@ -86,8 +89,8 @@ public sealed class JsonWebKeySet
     /// <param name="json">The JWK Set JSON text.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The text is not valid JSON, the document is not a JSON object carrying a <c>keys</c> array, or a key carries a
-    /// standard private member.
+    /// The text is not valid JSON, holds or escapes a UTF-16 surrogate that is not half of a pair, the document is not
+    /// a JSON object carrying a <c>keys</c> array, or a key carries a standard private member.
     /// </exception>
     public static JsonWebKeySet Parse(string json)
     {
@@ -107,9 +110,9 @@ public sealed class JsonWebKeySet
     /// <param name="keyTypeDescriptors">The rules for the contributed key types, each with a distinct name.</param>
     /// <returns>The parsed <see cref="JsonWebKeySet"/>.</returns>
     /// <exception cref="ArgumentException">
-    /// The text is not valid JSON, the document is not a JSON object carrying a <c>keys</c> array, a descriptor is
-    /// <c>null</c>, two descriptors share one name, or a key carries a private member under the descriptor it is read
-    /// with.
+    /// The text is not valid JSON, holds or escapes a UTF-16 surrogate that is not half of a pair, the document is not
+    /// a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors share one name, or a
+    /// key carries a private member under the descriptor it is read with.
     /// </exception>
     public static JsonWebKeySet Parse(
         string json,
@@ -123,11 +126,13 @@ public sealed class JsonWebKeySet
     }
 
     /// <summary>
-    /// Parses the JSON text of a JWK Set, refusing text that is not valid JSON as the caller's argument.
+    /// Parses the JSON text of a JWK Set, refusing text that is not valid JSON or that holds a UTF-16 surrogate that is
+    /// not half of a pair as the caller's argument.
     /// </summary>
     /// <param name="json">The JWK Set JSON text.</param>
     /// <returns>The document as a JSON element.</returns>
-    /// <exception cref="ArgumentException">The text is not valid JSON.</exception>
+    /// <exception cref="ArgumentException">The text is not valid JSON or holds a UTF-16 surrogate that is not half of
+    /// a pair.</exception>
     // See ADR-1690 decision 8.
     private static JsonElement ParseDocument(string json)
     {
@@ -138,6 +143,16 @@ public sealed class JsonWebKeySet
         catch (JsonException exception)
         {
             throw new ArgumentException("The JWK Set is not valid JSON.", nameof(json), exception);
+        }
+        catch (ArgumentException)
+        {
+            // The parse refuses text it cannot transcode to UTF-8. The caught exception is left out as the inner
+            // exception on purpose: its own inner exception names the character, and a refusal never names a value
+            // (ADR-1573 decision 1).
+            throw new ArgumentException(
+                "The JWK Set holds a UTF-16 surrogate that is not half of a pair.",
+                nameof(json)
+            );
         }
     }
 
@@ -182,8 +197,9 @@ public sealed class JsonWebKeySet
     /// <param name="paramName">The name of the caller's parameter that holds the document, or <c>null</c>.</param>
     /// <returns>The keys of the set.</returns>
     /// <exception cref="ArgumentException">
-    /// The element is not a JSON object carrying a <c>keys</c> array, a descriptor is <c>null</c>, two descriptors
-    /// share one name, or a key carries a private member under the descriptor it is read with.
+    /// The element is not a JSON object carrying a <c>keys</c> array, escapes a UTF-16 surrogate that is not half of a
+    /// pair, a descriptor is <c>null</c>, two descriptors share one name, or a key carries a private member under the
+    /// descriptor it is read with.
     /// </exception>
     internal static List<JsonWebKey> ReadKeys(
         JsonElement element,
@@ -192,6 +208,20 @@ public sealed class JsonWebKeySet
     )
     {
         var descriptorsByName = IndexByName(keyTypeDescriptors);
+
+        // See ADR-1690 decision 8. System.Text.Json checks a string's escapes only when the string is read, so the
+        // document is checked whole before any of its members is read.
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var utf8Json = JsonMarshal.GetRawUtf8Value(element);
+            if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
+            {
+                throw new ArgumentException(
+                    "The JWK Set escapes a UTF-16 surrogate that is not half of a pair.",
+                    paramName
+                );
+            }
+        }
 
         // RFC 7517 §5.1: the "keys" member is REQUIRED and is an array of JWK objects.
         if (

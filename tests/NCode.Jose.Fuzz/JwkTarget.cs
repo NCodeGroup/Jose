@@ -1,8 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
+using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets.KeyMaterial;
@@ -45,6 +47,13 @@ internal static class JwkTarget
             // The harness's own parse, not the packages': the input is not JSON.
             return;
         }
+
+        // The lookup of keys below throws outside any Attempt on text that escapes a UTF-16 surrogate that is not half
+        // of a pair, and the projections read such text as any JsonElement reader does. The parsers above refuse it,
+        // so the harness skips it.
+        var utf8Json = JsonMarshal.GetRawUtf8Value(element);
+        if (JsonElements.HasUnpairedSurrogateEscape(utf8Json))
+            return;
 
         if (
             element.ValueKind == JsonValueKind.Object

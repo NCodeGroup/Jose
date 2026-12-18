@@ -17,10 +17,10 @@ ladder; issue [#443](https://github.com/NCodeGroup/Jose/issues/443) asks for the
 
 An Ed448 signature, over the curve edwards448 that RFC 8032 §5.2 defines, multiplies the base point `B` by the clamped
 private scalar `s` and by the nonce `r`, and a verification multiplies `B` by the signature's `S` and the public key `A`
-by `k = SHAKE256(dom4(0, "") || R || A || M, 114) mod L`. The ladder runs 456 doublings and 456 additions for each
-multiplication, `Fe448` raises a value to `p - 2` and to `(p + 1) / 4` one exponent bit at a time, and `Sc448` reduces
-modulo `L` one bit of the value at a time. `EdDsaSignatureBenchmarks` measures `SignEd448` at about 2.8 ms and
-`VerifyEd448` at about 2.7 ms on a four-core Linux container with BenchmarkDotNet's short job (2026-12-18).
+by `k = SHAKE256(dom4(0, "") || R || A || M, 114) mod L`. These multiplications are most of the cost of each: the
+constant-time ladder, `Ge448.ScalarMult`, runs 456 doublings and 456 additions for each multiplication whatever the
+scalar. Each point's encoding inverts a field element, raising it to `p - 2`, each decoding takes a square root, raising
+it to `(p + 1) / 4`, and the nonce and `k` are each a 114-byte hash reduced modulo `L`.
 
 RFC 8032 §8.1 asks for side-channel silence where it protects the private key, as ADR-1704 quotes it. Ed448 signing
 reads two secret scalars, `s` and `r`; verification reads none, since `A`, `R` and `S` come from the public key and the
@@ -89,10 +89,11 @@ keeps the ladder.
 
 ## Consequences
 
-- `EdDsaSignatureBenchmarks` measures `SignEd448` at about 480 µs and `VerifyEd448` at about 920 µs, against about
-  2.8 ms and 2.7 ms with the ladder, the bit-serial powers and the bit-serial scalar reduction, and `Sc448Benchmarks`
-  measures `Reduce` at about 280 ns and `MulAdd` at about 390 ns, against about 15 µs and 19 µs, on a four-core Linux
-  container with BenchmarkDotNet's short job (2026-12-18); a short job's error is wide, so these are estimates.
+- `EdDsaSignatureBenchmarks` measures `SignEd448` at about 480 µs and `VerifyEd448` at about 920 µs, and
+  `Sc448Benchmarks` measures `Reduce` at about 280 ns and `MulAdd` at about 390 ns, on a four-core Linux container with
+  BenchmarkDotNet's short job (2026-12-18); a short job's error is wide, so these are estimates. The pull request that
+  builds this record quotes the benchmark tables, as
+  [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md) decision 5 asks.
 - `Fe448.SqrNMul`, `Ge448.AddBaseDigits` and `Ge448.AddNafDigit` are kept out of line, as their Ed25519 counterparts
   are: inlining each one's field multiplications into its caller makes that caller so large that the JIT compiles it
   into markedly slower code. That shape, chosen for speed alone, rests on

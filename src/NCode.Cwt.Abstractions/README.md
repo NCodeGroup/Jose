@@ -48,5 +48,6 @@ remove it
 - [ADR-1683](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1683-the-cose-and-cwt-parameters-and-options-own-their-collections-and-an-anchored-chain-builds-from-the-policy-it-checks.md):
   the COSE and CWT parameters and options own their collections, and an anchored chain builds from the policy it
   checks.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

@@ -133,5 +133,6 @@ remove it
   JWT VC Issuer Metadata, whose keys are its `jwks` or its `jwks_uri`.
 - [ADR-1676](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md):
   the status list token resolver, its redirects and its cache.
-- NCode.Jose is pre-release: its API changes without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

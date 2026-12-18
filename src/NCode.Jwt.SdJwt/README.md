@@ -50,5 +50,6 @@ remove it
   an SD-JWT VC issuer's key, and the credential's type and its integrity.
 - [ADR-1664](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1664-a-jwt-whose-key-comes-from-an-x5c-chain-has-its-iss-bound-to-the-certificate-by-a-requirement-of-the-jwt-validator.md):
   a JWT whose key comes from an x5c chain has its iss bound to the certificate by a requirement of the JWT validator.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

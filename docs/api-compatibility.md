@@ -30,7 +30,7 @@ Run `./build/Update-PublicApi.ps1` and review the `PublicAPI.Unshipped.txt` diff
 Each public type and member that implements an Internet-Draft carries `ExperimentalAttribute`, `NCJEXP0001` for SD-JWT VC and `NCJEXP0002` for the Token Status List, and stays outside the rules above: a minor release may change or remove it ([ADR-1689](decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md) decision 3).
 
 - A new API of a draft carries its draft's attribute from the start, on its type when the whole type follows the draft. The repository's own projects suppress both IDs in `Directory.Build.props`, so `ExperimentalApisTests` in `tests/NCode.Jose.Site.Tests` checks the attributes: it lists each package's experimental APIs and fails on a public member that names an experimental type without the attribute.
-- The PublicAPI analyzer writes an experimental entry with its ID in front, such as `[NCJEXP0002]NCode.Jose.StatusLists.TokenStatusList`. Adding or removing the attribute on a shipped API changes its entry: `./build/Update-PublicApi.ps1` adds the new entry, and `PublicAPI.Unshipped.txt` takes a `*REMOVED*` line for each old one that `RS0017` names.
+- The PublicAPI analyzer writes an experimental entry with its ID in front, such as `[NCJEXP0002]NCode.Jose.StatusLists.TokenStatusList`. Adding or removing the attribute on a shipped API replaces its entries: `./build/Update-PublicApi.ps1` adds the new entries and the `*REMOVED*` line of each shipped one they replace.
 - After 1.0.0, adding the attribute to a stable API breaks its callers, so it waits for a major version. The change that takes a draft's RFC removes that draft's attribute ([ADR-1648](decisions/1648-sd-jwt-vc-implements-draft-28-and-token-status-list-draft-21-and-a-later-revision-is-taken-by-a-record-of-its-own.md) decision 5).
 
 ## Releasing and the baseline
@@ -96,5 +96,6 @@ Prefer the IDE's code fix. The cases that are not obvious:
 - A non-positional `readonly record struct` does list `Type.Type() -> void` plus its properties.
 - Compiler-synthesized record members (`Equals`, `GetHashCode`, `ToString`, `Deconstruct`, `PrintMembers`, `with`, operators) are never listed.
 - An `extension(Receiver)` block needs the class and the block marker `Ns.Class.extension(Receiver!)`, then two lines for each member: the member line, such as `Ns.Class.extension(Receiver!).Member<T>() -> ReturnType!`, and its static form, such as `static Ns.Class.Member<T>(this Receiver! receiver) -> ReturnType!`. `./build/Update-PublicApi.ps1` writes both.
+- An experimental API's entry starts with its diagnostic ID in brackets, `[<ID>]`, on every member the `ExperimentalAttribute` covers, a type's members included, so adding or removing the attribute on a shipped API replaces its entries: `./build/Update-PublicApi.ps1` adds the new entries and the `*REMOVED*` line of each shipped one they replace.
 
 The fastest path: write the best guess, build, and let `RS0016` and `RS0017` dictate the text.

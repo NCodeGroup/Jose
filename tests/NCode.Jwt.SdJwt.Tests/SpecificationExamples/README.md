@@ -12,8 +12,10 @@ payload of its issuer-signed JWT; `disclosures` lists its disclosures in the ord
 with its `digest`, its encoded `disclosure` and its `contents`, the JSON array it encodes; `sdJwt` is the SD-JWT its
 issuer gives; `presentation` is the presentation its holder sends; `keyBinding` is the payload of that presentation's
 Key Binding JWT; and `processedPayload` is the claims the specification says a verifier has once it has verified the
-presentation. Each value is copied without the line breaks the specification adds for display (RFC 9901 §5). Section
-5.2 gives its Key Binding JWT's payload, and Appendix A.4's `keyBinding` is the payload its Key Binding JWT carries.
+presentation. Each value is copied without the line breaks the specification adds for display (RFC 9901 §5), and each
+character outside ASCII is written as a `\uXXXX` escape, which parses to the published character and which no editor
+can normalize. Section 5.2 gives its Key Binding JWT's payload, and Appendix A.4's `keyBinding` is the payload its Key
+Binding JWT carries.
 
 Each published disclosure parses to the salt, claim name and value of its contents, and each published digest is the
 digest of its disclosure. Section 4.2.6 gives its disclosures by their contents and digests alone, in the compact JSON

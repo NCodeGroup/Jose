@@ -299,6 +299,37 @@ public class EccSignatureAlgorithmTests : BaseTests
     }
 
     [Fact]
+    public void Verify_WhenSameKeyVerifiesTwice_VerifiesSecondThroughKey()
+    {
+        using var source = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var secretKey = new RecordingEccSecretKey(source);
+        var algorithm = CreateEs256Algorithm();
+        var data = new byte[16];
+        var signature = source.SignData(data, HashAlgorithmName.SHA256);
+
+        Assert.True(algorithm.Verify(secretKey, data, signature));
+        Assert.True(algorithm.Verify(secretKey, data, signature));
+
+        Assert.Equal(1, secretKey.Exports);
+        Assert.Equal(1, secretKey.VerifyDataCalls);
+    }
+
+    [Fact]
+    public void Verify_WhenKeyVerifiesOnce_ExportsKeyOnce()
+    {
+        using var source = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var secretKey = new RecordingEccSecretKey(source);
+        var algorithm = CreateEs256Algorithm();
+        var data = new byte[16];
+        var signature = source.SignData(data, HashAlgorithmName.SHA256);
+
+        Assert.True(algorithm.Verify(secretKey, data, signature));
+
+        Assert.Equal(1, secretKey.Exports);
+        Assert.Equal(0, secretKey.VerifyDataCalls);
+    }
+
+    [Fact]
     public void TrySign_WhenSameSizeDifferentCurveSignsTwice_ThrowsBothTimes()
     {
         var secretKey = CreateBrainpoolP256Key();
@@ -389,6 +420,55 @@ public class EccSignatureAlgorithmTests : BaseTests
                 inner.Dispose();
 
             base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>
+    /// A P-256 key that holds only its public half, verifies through the <see cref="ECDsa"/> it wraps, and counts each
+    /// export and each verification it makes itself.
+    /// </summary>
+    /// <param name="ecdsa">The key whose public half each export copies, and that verifies each signature.</param>
+    private sealed class RecordingEccSecretKey(ECDsa ecdsa)
+        : EccSecretKey(
+            new KeyMetadata { KeyId = "keyId" },
+            "P-256",
+            curveSizeBits: 256,
+            certificateRawData: null
+        )
+    {
+        /// <summary>
+        /// Gets or sets how many times the key was exported as an <see cref="ECDsa"/>.
+        /// </summary>
+        public int Exports { get; set; }
+
+        /// <summary>
+        /// Gets or sets how many times the key verified a signature itself.
+        /// </summary>
+        public int VerifyDataCalls { get; set; }
+
+        /// <inheritdoc />
+        public override bool HasPrivateKey => false;
+
+        /// <inheritdoc />
+        public override ECDsa ExportECDsa()
+        {
+            Exports++;
+            return ECDsa.Create(ecdsa.ExportParameters(includePrivateParameters: false));
+        }
+
+        /// <inheritdoc />
+        public override ECDiffieHellman ExportECDiffieHellman() =>
+            throw new NotSupportedException();
+
+        /// <inheritdoc />
+        public override bool VerifyData(
+            ReadOnlySpan<byte> data,
+            ReadOnlySpan<byte> signature,
+            HashAlgorithmName hashAlgorithm
+        )
+        {
+            VerifyDataCalls++;
+            return ecdsa.VerifyData(data, signature, hashAlgorithm);
         }
     }
 

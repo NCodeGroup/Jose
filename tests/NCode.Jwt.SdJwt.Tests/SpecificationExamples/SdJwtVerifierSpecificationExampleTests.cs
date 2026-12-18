@@ -89,10 +89,13 @@ public sealed class SdJwtVerifierSpecificationExampleTests
         );
 
         Assert.True(result.IsValid, result.FailureReason);
-        var canonical = DisclosureSalts.Create([]);
+        Assert.Empty(FindUnprocessedMembers(result.Claims));
+        // Created from no disclosures, the canonical form only sorts each object's members by name, since the claims
+        // hold no digest; it would leave out an unresolved placeholder, so the claims are checked for one first.
+        var sortedMembers = DisclosureSalts.Create([]);
         Assert.Equal(
-            canonical.Canonicalize(specificationExample.ProcessedPayload),
-            canonical.Canonicalize(result.Claims)
+            sortedMembers.Canonicalize(specificationExample.ProcessedPayload),
+            sortedMembers.Canonicalize(result.Claims)
         );
     }
 
@@ -183,6 +186,38 @@ public sealed class SdJwtVerifierSpecificationExampleTests
             IssuerJwtParameters = issuerJwtParameters,
             KeyBinding = SdJwtTestHost.CreateKeyBindingRequirement(audience, nonce),
         };
+    }
+
+    /// <summary>
+    /// Finds each <c>_sd</c>, <c>_sd_alg</c> and <c>...</c> member anywhere in an element, the members a verifier
+    /// removes once it has processed a payload, by the path of member names and array indexes that leads to it.
+    /// </summary>
+    private static List<string> FindUnprocessedMembers(JsonElement element, string path = "")
+    {
+        List<string> found = [];
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            for (var index = 0; index < element.GetArrayLength(); index++)
+                found.AddRange(FindUnprocessedMembers(element[index], $"{path}/{index}"));
+        }
+        else if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var member in element.EnumerateObject())
+            {
+                var memberPath = $"{path}/{member.Name}";
+                if (
+                    member.Name
+                    is JoseClaimNames.Payload.Sd
+                        or JoseClaimNames.Payload.SdAlg
+                        or JoseClaimNames.Payload.SdArrayElement
+                )
+                    found.Add(memberPath);
+
+                found.AddRange(FindUnprocessedMembers(member.Value, memberPath));
+            }
+        }
+
+        return found;
     }
 
     #endregion

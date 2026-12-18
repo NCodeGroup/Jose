@@ -1,7 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -43,6 +46,11 @@ internal struct Ge25519
     /// <summary>The Ed25519 base point B (generator), with <c>y = 4/5</c> and the even <c>x</c>.</summary>
     public static Ge25519 Base { get; } = ComputeBase();
 
+    /// <summary>The fixed-base table: 32 rows of 8 cached points, where entry <c>8 * i + j</c> holds
+    /// <c>(j + 1) * 256^i * B</c>. <see cref="ScalarMultBase"/> reads a whole row for each signed radix-16 digit, so its
+    /// memory accesses don't depend on the digit.</summary>
+    private static Ge25519Cached[] BaseTable { get; } = ComputeBaseTable();
+
     private static Ge25519 ComputeBase()
     {
         var four = Fe25519.FromUInt64(4);
@@ -61,6 +69,30 @@ internal struct Ge25519
             _z = Fe25519.One,
             _t = Fe25519.Mul(x, y),
         };
+    }
+
+    /// <summary>Computes <see cref="BaseTable"/> from <see cref="Base"/>: each row's first eight multiples, then eight
+    /// doublings to the next row's base.</summary>
+    private static Ge25519Cached[] ComputeBaseTable()
+    {
+        var table = new Ge25519Cached[32 * 8];
+        var rowBase = Base;
+        for (var row = 0; row < 32; row++)
+        {
+            var multiple = rowBase;
+            for (var column = 0; column < 8; column++)
+            {
+                table[(row * 8) + column] = multiple.ToCached();
+                multiple = Add(multiple, rowBase);
+            }
+
+            for (var doubling = 0; doubling < 8; doubling++)
+            {
+                rowBase = Dbl(rowBase);
+            }
+        }
+
+        return table;
     }
 
     [MethodImpl(Opt)]
@@ -184,8 +216,98 @@ internal struct Ge25519
         return r;
     }
 
-    /// <summary>Computes <c>[scalar] * B</c> for the base point in constant time.</summary>
-    public static Ge25519 ScalarMultBase(ReadOnlySpan<byte> scalar) => ScalarMult(scalar, Base);
+    /// <summary>Computes <c>[scalar] * B</c> for the base point in constant time, from the precomputed table of
+    /// multiples of <c>B</c>: 64 additions of entries chosen by masked selects and four doublings. The scalar's top bit
+    /// must be clear, as it is for a clamped private scalar and for a scalar reduced modulo <c>L</c>.</summary>
+    public static Ge25519 ScalarMultBase(ReadOnlySpan<byte> scalar)
+    {
+        Debug.Assert(scalar[31] <= 127, "The scalar's top bit must be clear.");
+        Span<sbyte> digits = stackalloc sbyte[64];
+        try
+        {
+            ToSignedRadix16(scalar, digits);
+
+            // [scalar] * B = 16 * (sum of the odd digits' terms) + (sum of the even digits' terms), where digit i
+            // takes row i / 2 of the table.
+            var odd = AddBaseDigits(Identity, digits, 1);
+            for (var doubling = 0; doubling < 4; doubling++)
+            {
+                odd = Dbl(odd);
+            }
+
+            return AddBaseDigits(odd, digits, 0);
+        }
+        finally
+        {
+            var digitBytes = MemoryMarshal.AsBytes(digits);
+            CryptographicOperations.ZeroMemory(digitBytes);
+        }
+    }
+
+    /// <summary>Recodes a little-endian scalar whose top bit is clear into 64 signed radix-16 digits <c>e[i]</c> in
+    /// <c>[-8, 8]</c>, with <c>scalar = sum of e[i] * 16^i</c>. The carry is computed with an arithmetic shift, so no
+    /// branch depends on the scalar.</summary>
+    private static void ToSignedRadix16(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
+    {
+        for (var i = 0; i < 32; i++)
+        {
+            digits[2 * i] = (sbyte)(scalar[i] & 15);
+            digits[(2 * i) + 1] = (sbyte)((scalar[i] >> 4) & 15);
+        }
+
+        var carry = 0;
+        for (var i = 0; i < 63; i++)
+        {
+            var digit = digits[i] + carry;
+            carry = (digit + 8) >> 4;
+            digits[i] = (sbyte)(digit - (carry << 4));
+        }
+
+        digits[63] = (sbyte)(digits[63] + carry);
+    }
+
+    /// <summary>Adds <c>digits[i] * 256^(i / 2) * B</c> to <paramref name="r"/> for every second digit, starting at
+    /// digit <paramref name="first"/>, in constant time. Kept out of line, so its caller inlines no copy of
+    /// <see cref="Add(in Ge25519, in Ge25519Cached)"/>'s field multiplications.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Ge25519 AddBaseDigits(in Ge25519 r, ReadOnlySpan<sbyte> digits, int first)
+    {
+        var sum = r;
+        for (var i = first; i < digits.Length; i += 2)
+        {
+            var entry = SelectBase(i / 2, digits[i]);
+            sum = Add(sum, entry);
+        }
+
+        return sum;
+    }
+
+    /// <summary>Returns <c>digit * 256^row * B</c> for a digit in <c>[-8, 8]</c>. It reads every entry of the row with
+    /// a masked select and negates the result with another, so neither its branches nor its memory accesses depend on
+    /// the digit.</summary>
+    private static Ge25519Cached SelectBase(int row, sbyte digit)
+    {
+        var sign = digit >> 31;
+        var magnitude = (ulong)((digit ^ sign) - sign);
+        var negative = (ulong)(sign & 1);
+        var entries = BaseTable.AsSpan(row * 8, 8);
+        var result = Ge25519Cached.Identity;
+        for (var j = 0; j < 8; j++)
+        {
+            var index = (ulong)(j + 1);
+            var move = IsEqual(magnitude, index);
+            Ge25519Cached.CMov(ref result, entries[j], move);
+        }
+
+        var negated = Ge25519Cached.Neg(result);
+        Ge25519Cached.CMov(ref result, negated, negative);
+        return result;
+    }
+
+    /// <summary>Returns 1 when <paramref name="a"/> equals <paramref name="b"/> and 0 otherwise, for values below
+    /// <c>2^63</c>, without a branch.</summary>
+    [MethodImpl(Opt)]
+    private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
 
     /// <summary>Encodes the point as its 32-byte little-endian compressed form (y with the sign bit of x).</summary>
     public readonly void ToBytes(Span<byte> destination)

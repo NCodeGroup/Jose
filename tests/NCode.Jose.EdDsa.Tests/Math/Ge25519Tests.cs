@@ -116,6 +116,7 @@ public class Ge25519Tests
         for (var i = 0; i < 50; i++)
         {
             random.NextBytes(scalar);
+            scalar[31] &= 0x7F;
             Ge25519.ScalarMultBase(scalar).ToBytes(encoded);
 
             Assert.True(Ge25519.TryFromBytes(encoded, out var decoded));
@@ -169,6 +170,45 @@ public class Ge25519Tests
         var actual = Encode(Ge25519.Add(p, Ge25519Cached.Identity));
 
         Assert.Equal(Encode(p), actual);
+    }
+
+    #endregion
+
+    #region ScalarMultBase Tests
+
+    [Fact]
+    public void ScalarMultBase_RandomScalars_EqualsLadder()
+    {
+        var random = new Random(8032);
+        var scalar = new byte[32];
+        for (var i = 0; i < 100; i++)
+        {
+            random.NextBytes(scalar);
+            scalar[31] &= 0x7F;
+
+            var expected = Encode(Ge25519.ScalarMult(scalar, Ge25519.Base));
+            var actual = Encode(Ge25519.ScalarMultBase(scalar));
+
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Theory]
+    [InlineData(0x00, 0x00)]
+    [InlineData(0x01, 0x00)]
+    [InlineData(0xFF, 0x7F)]
+    [InlineData(0x88, 0x08)]
+    [InlineData(0x77, 0x77)]
+    [InlineData(0xF8, 0x40)]
+    public void ScalarMultBase_EdgeScalars_EqualsLadder(byte fill, byte top)
+    {
+        byte[] scalar = [.. Enumerable.Repeat(fill, 32)];
+        scalar[31] = top;
+
+        var expected = Encode(Ge25519.ScalarMult(scalar, Ge25519.Base));
+        var actual = Encode(Ge25519.ScalarMultBase(scalar));
+
+        Assert.Equal(expected, actual);
     }
 
     #endregion

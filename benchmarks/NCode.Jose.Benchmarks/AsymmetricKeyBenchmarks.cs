@@ -15,7 +15,7 @@ namespace NCode.Jose.Benchmarks;
 /// <summary>
 /// Measures where the time of one asymmetric signature goes, for <c>RS256</c>, <c>ES256</c> and, where the platform
 /// supports ML-DSA, <c>ML-DSA-65</c>: the signature algorithm's own signing and verification, the export of the
-/// private and of the public key into a new platform object, which the algorithm makes for each operation, and the
+/// private and of the public key into a new platform object, which the algorithm makes for each signing, and the
 /// platform's signing and verification with an object held across operations.
 /// </summary>
 [MemoryDiagnoser]
@@ -162,7 +162,8 @@ public class AsymmetricKeyBenchmarks
     public bool Sign() => SignatureAlgorithm.TrySign(PrivateKey, Data, SignatureBuffer, out _);
 
     /// <summary>
-    /// Verifies the signature through the signature algorithm, which exports the public key for the operation.
+    /// Verifies the signature through the signature algorithm with the key that holds only its public half, which
+    /// verifies with a platform object it keeps across verifications.
     /// </summary>
     /// <returns><see langword="true"/> when the signature is valid.</returns>
     [Benchmark]

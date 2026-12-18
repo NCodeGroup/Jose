@@ -59,5 +59,6 @@ and authorization stay with the host's own policy on the endpoint.
   the DPoP scheme validates the token, then its proof, and answers each failure code as RFC 9449 names it.
 - [ADR-1625](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1625-a-jwk-set-is-published-by-an-endpoint-of-the-same-package-with-its-own-media-type-a-configured-max-age-and-an-etag.md):
   a JWK Set is published by an endpoint of the same package with its own media type, a configured max-age and an ETag.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

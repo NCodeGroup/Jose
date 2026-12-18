@@ -98,5 +98,6 @@ remove it
   one type builds every x5c and x5chain to the caller's own trust anchors and states the rule their policy obeys.
 - [ADR-1681](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1681-the-jose-serializer-writes-a-jwss-x5c-from-its-signing-keys-certificates-when-the-signatures-options-ask.md):
   the JOSE serializer writes a JWS's x5c from its signing key's certificates when the signature's options ask.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

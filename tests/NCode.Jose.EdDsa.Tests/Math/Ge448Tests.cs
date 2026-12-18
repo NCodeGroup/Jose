@@ -71,6 +71,19 @@ public class Ge448Tests
         0x00,
     ];
 
+    /// <summary>
+    /// Returns the point's 57-byte compressed encoding, which tells two points apart whatever their projective
+    /// coordinates.
+    /// </summary>
+    /// <param name="point">The point to encode.</param>
+    /// <returns>The point's encoding.</returns>
+    private static byte[] Encode(in Ge448 point)
+    {
+        var encoded = new byte[57];
+        point.ToBytes(encoded);
+        return encoded;
+    }
+
     private static byte[] IdentityEncoding()
     {
         var bytes = new byte[57];
@@ -116,4 +129,45 @@ public class Ge448Tests
             Assert.True(encoded.SequenceEqual(reencoded));
         }
     }
+
+    #region ScalarMultBase Tests
+
+    [Fact]
+    public void ScalarMultBase_RandomScalars_EqualsLadder()
+    {
+        var random = new Random(8032448);
+        var scalar = new byte[57];
+        for (var i = 0; i < 50; i++)
+        {
+            random.NextBytes(scalar);
+            scalar[56] = 0;
+
+            var expected = Encode(Ge448.ScalarMult(scalar, Ge448.Base));
+            var actual = Encode(Ge448.ScalarMultBase(scalar));
+
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Theory]
+    [InlineData(0x00, 0x00)]
+    [InlineData(0x01, 0x00)]
+    [InlineData(0xFF, 0xFF)]
+    [InlineData(0x88, 0x88)]
+    [InlineData(0x77, 0x77)]
+    [InlineData(0xFC, 0x80)]
+    [InlineData(0x00, 0x80)]
+    public void ScalarMultBase_EdgeScalars_EqualsLadder(byte fill, byte top)
+    {
+        byte[] scalar = [.. Enumerable.Repeat(fill, 57)];
+        scalar[55] = top;
+        scalar[56] = 0;
+
+        var expected = Encode(Ge448.ScalarMult(scalar, Ge448.Base));
+        var actual = Encode(Ge448.ScalarMultBase(scalar));
+
+        Assert.Equal(expected, actual);
+    }
+
+    #endregion
 }

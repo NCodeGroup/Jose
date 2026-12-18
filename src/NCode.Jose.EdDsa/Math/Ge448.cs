@@ -1,7 +1,10 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -17,6 +20,17 @@ internal struct Ge448
 
     private const MethodImplOptions Opt =
         MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization;
+
+    /// <summary>
+    /// The number of signed radix-16 digits of a scalar below <c>2^448</c>: two for each of its 56 low bytes, and one
+    /// for the final carry.
+    /// </summary>
+    private const int BaseDigitCount = 113;
+
+    /// <summary>
+    /// The number of rows of the fixed-base table, one for each pair of signed radix-16 digits.
+    /// </summary>
+    private const int BaseRowCount = 57;
 
     private Fe448 _x;
     private Fe448 _y;
@@ -37,6 +51,13 @@ internal struct Ge448
 
     /// <summary>The edwards448 base point B (generator), per RFC 8032 §5.2.</summary>
     public static Ge448 Base { get; } = ComputeBase();
+
+    /// <summary>
+    /// Gets the fixed-base table: 57 rows of 8 points, where entry <c>8 * i + j</c> holds <c>(j + 1) * 256^i * B</c>.
+    /// <see cref="ScalarMultBase"/> reads a whole row for each signed radix-16 digit, so its memory accesses don't
+    /// depend on the digit.
+    /// </summary>
+    private static Ge448[] BaseTable { get; } = ComputeBaseTable();
 
     // Compressed base-point encoding (little-endian y with x even), RFC 8032 §5.2.
     private static ReadOnlySpan<byte> BaseEncoding =>
@@ -108,6 +129,34 @@ internal struct Ge448
         }
 
         return point;
+    }
+
+    /// <summary>
+    /// Computes <see cref="BaseTable"/> from <see cref="Base"/>: each row's first eight multiples, then eight doublings
+    /// to the next row's base.
+    /// </summary>
+    /// <returns>The 456 entries of the table, row by row.</returns>
+    private static Ge448[] ComputeBaseTable()
+    {
+        var table = new Ge448[BaseRowCount * 8];
+        var rowBase = Base;
+        for (var row = 0; row < BaseRowCount; row++)
+        {
+            var multiple = rowBase;
+            table[row * 8] = multiple;
+            for (var column = 1; column < 8; column++)
+            {
+                multiple = Add(multiple, rowBase);
+                table[(row * 8) + column] = multiple;
+            }
+
+            for (var doubling = 0; doubling < 8; doubling++)
+            {
+                rowBase = Dbl(rowBase);
+            }
+        }
+
+        return table;
     }
 
     // Unified addition for a = 1 (add-2008-hwcd), using d (not 2d) and Z1*Z2 (not doubled).
@@ -196,8 +245,123 @@ internal struct Ge448
         return r;
     }
 
-    /// <summary>Computes <c>[scalar] * B</c> for the base point in constant time.</summary>
-    public static Ge448 ScalarMultBase(ReadOnlySpan<byte> scalar) => ScalarMult(scalar, Base);
+    /// <summary>
+    /// Computes <c>[scalar] * B</c> for the base point in constant time, from the precomputed table of multiples of
+    /// <c>B</c>: 113 additions of entries chosen by masked selects and four doublings.
+    /// </summary>
+    /// <param name="scalar">
+    /// The 57-byte little-endian scalar, which may be secret. Its last byte must be zero, as it is for a clamped private
+    /// scalar and for a scalar reduced modulo <c>L</c>.
+    /// </param>
+    /// <returns>The product <c>[scalar] * B</c>.</returns>
+    public static Ge448 ScalarMultBase(ReadOnlySpan<byte> scalar)
+    {
+        Debug.Assert(scalar[56] == 0, "The scalar's last byte must be zero.");
+        Span<sbyte> digits = stackalloc sbyte[BaseDigitCount];
+        try
+        {
+            ToSignedRadix16(scalar, digits);
+
+            // [scalar] * B = 16 * (sum of the odd digits' terms) + (sum of the even digits' terms), where digit i
+            // takes row i / 2 of the table.
+            var odd = AddBaseDigits(Identity, digits, 1);
+            for (var doubling = 0; doubling < 4; doubling++)
+            {
+                odd = Dbl(odd);
+            }
+
+            return AddBaseDigits(odd, digits, 0);
+        }
+        finally
+        {
+            var digitBytes = MemoryMarshal.AsBytes(digits);
+            CryptographicOperations.ZeroMemory(digitBytes);
+        }
+    }
+
+    /// <summary>
+    /// Recodes a 57-byte little-endian scalar whose last byte is zero into 113 signed radix-16 digits <c>e[i]</c>, the
+    /// first 112 in <c>[-8, 8]</c> and the last 0 or 1, with <c>scalar = sum of e[i] * 16^i</c>. The carry is computed
+    /// with an arithmetic shift, so no branch depends on the scalar.
+    /// </summary>
+    /// <param name="scalar">The 57-byte little-endian scalar, whose last byte is zero.</param>
+    /// <param name="digits">The 113 digits, least significant first.</param>
+    private static void ToSignedRadix16(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
+    {
+        for (var i = 0; i < 56; i++)
+        {
+            digits[2 * i] = (sbyte)(scalar[i] & 15);
+            digits[(2 * i) + 1] = (sbyte)((scalar[i] >> 4) & 15);
+        }
+
+        var carry = 0;
+        for (var i = 0; i < 112; i++)
+        {
+            var digit = digits[i] + carry;
+            carry = (digit + 8) >> 4;
+            digits[i] = (sbyte)(digit - (carry << 4));
+        }
+
+        digits[112] = (sbyte)carry;
+    }
+
+    /// <summary>
+    /// Adds <c>digits[i] * 256^(i / 2) * B</c> to <paramref name="r"/> for every second digit, starting at digit
+    /// <paramref name="first"/>, in constant time. Kept out of line, so its caller inlines no copy of
+    /// <see cref="Add(in Ge448, in Ge448)"/>'s field multiplications.
+    /// </summary>
+    /// <param name="r">The point to add to.</param>
+    /// <param name="digits">The 113 signed radix-16 digits of the scalar, each in <c>[-8, 8]</c>.</param>
+    /// <param name="first">The first digit to add, 0 for the even digits or 1 for the odd ones.</param>
+    /// <returns>The sum of <paramref name="r"/> and the chosen digits' terms.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Ge448 AddBaseDigits(in Ge448 r, ReadOnlySpan<sbyte> digits, int first)
+    {
+        var sum = r;
+        for (var i = first; i < digits.Length; i += 2)
+        {
+            var entry = SelectBase(i / 2, digits[i]);
+            sum = Add(sum, entry);
+        }
+
+        return sum;
+    }
+
+    /// <summary>
+    /// Returns <c>digit * 256^row * B</c> for a digit in <c>[-8, 8]</c>. It reads every entry of the row with a masked
+    /// select and negates the result with another, so neither its branches nor its memory accesses depend on the digit.
+    /// </summary>
+    /// <param name="row">The row of the fixed-base table, in <c>[0, 56]</c>.</param>
+    /// <param name="digit">The signed digit, in <c>[-8, 8]</c>, which may be secret.</param>
+    /// <returns>The point <c>digit * 256^row * B</c>.</returns>
+    private static Ge448 SelectBase(int row, sbyte digit)
+    {
+        var sign = digit >> 31;
+        var magnitude = (ulong)((digit ^ sign) - sign);
+        var negative = (ulong)(sign & 1);
+        var entries = BaseTable.AsSpan(row * 8, 8);
+        var result = Identity;
+        for (var j = 0; j < 8; j++)
+        {
+            var index = (ulong)(j + 1);
+            var move = IsEqual(magnitude, index);
+            CMov(ref result, entries[j], move);
+        }
+
+        var negated = Neg(result);
+        CMov(ref result, negated, negative);
+        return result;
+    }
+
+    /// <summary>
+    /// Returns 1 when <paramref name="a"/> equals <paramref name="b"/> and 0 otherwise, for values below <c>2^63</c>,
+    /// without a branch.
+    /// </summary>
+    /// <param name="a">The first value, below <c>2^63</c>.</param>
+    /// <param name="b">The second value, below <c>2^63</c>.</param>
+    /// <returns>1 when the values are equal, and 0 otherwise.</returns>
+    [MethodImpl(Opt)]
+    private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
 
     /// <summary>Encodes the point as its 57-byte compressed form (56-byte y plus the sign bit of x in byte
     /// 56).</summary>

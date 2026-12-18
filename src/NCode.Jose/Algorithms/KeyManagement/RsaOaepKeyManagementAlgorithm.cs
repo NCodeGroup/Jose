@@ -69,8 +69,8 @@ internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hash
 
         var encryptedContentKey = encryptedContentKeyWriter.GetSpan(secretKey.KeySizeBytes);
 
-        // the key encrypts with its public half, and a key that holds only that half, or a remote key, encrypts with
-        // an RSA it keeps, so a wrap imports no key (NCode.Secrets ADR-1706)
+        // a key that holds only its public half, or a remote key, encrypts with an RSA it keeps, so its wrap imports
+        // no key (NCode.Secrets ADR-1706)
         var bytesWritten = validatedSecretKey.Encrypt(contentKey, encryptedContentKey, Padding);
 
         encryptedContentKeyWriter.Advance(bytesWritten);

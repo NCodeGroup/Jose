@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Jose;
 using NCode.Buffers;
+using NCode.Jose.Algorithms;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Secrets.Keys;
 using NCode.Secrets.RemoteKeys;
@@ -267,6 +268,77 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         Assert.Equal(cek.ToArray(), decryptedCek.ToArray());
     }
 
+    #region WrapKey Tests
+
+    [Fact]
+    public void WrapKey_WhenGivenKey_EncryptsThroughKey()
+    {
+        using var source = RSA.Create(2048);
+        var secretKey = new RecordingRsaSecretKey(source);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(
+            AlgorithmNames.KeyManagement.RsaOaep256,
+            HashAlgorithmName.SHA256
+        );
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>(
+            algorithm.GetEncryptedContentKeySizeBytes(2048, contentKey.Length)
+        );
+
+        algorithm.WrapKey(
+            secretKey,
+            new Dictionary<string, object>(),
+            contentKey,
+            encryptedContentKeyWriter
+        );
+
+        var decrypted = source.Decrypt(
+            encryptedContentKeyWriter.WrittenSpan.ToArray(),
+            RSAEncryptionPadding.OaepSHA256
+        );
+        Assert.Equal(contentKey, decrypted);
+        Assert.Equal(1, secretKey.EncryptCalls);
+    }
+
+    [Fact]
+    public void WrapKey_WhenGivenRemoteKey_EncryptsWithoutTheService()
+    {
+        using var heldRsa = RSA.Create(2048);
+        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var secretKey = SecretKeyFactory.CreateRsaRemote(
+            new KeyMetadata { KeyId = "remote" },
+            heldRsa.ExportSubjectPublicKeyInfo(),
+            new RemoteKeyBinding
+            {
+                Provider = provider.Object,
+                Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
+                Algorithm = RsaOaep256Row,
+            }
+        );
+        var algorithm = new RsaOaepKeyManagementAlgorithm(
+            AlgorithmNames.KeyManagement.RsaOaep256,
+            HashAlgorithmName.SHA256
+        );
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>(
+            algorithm.GetEncryptedContentKeySizeBytes(2048, contentKey.Length)
+        );
+
+        algorithm.WrapKey(
+            secretKey,
+            new Dictionary<string, object>(),
+            contentKey,
+            encryptedContentKeyWriter
+        );
+
+        var decrypted = heldRsa.Decrypt(
+            encryptedContentKeyWriter.WrittenSpan.ToArray(),
+            RSAEncryptionPadding.OaepSHA256
+        );
+        Assert.Equal(contentKey, decrypted);
+    }
+
+    #endregion
+
     #region UnwrapKeyAsync Tests
 
     [Fact]
@@ -452,5 +524,37 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         if (hashAlgorithmName == HashAlgorithmName.SHA512)
             return new RsaOaepKeyManagement(512);
         return null;
+    }
+
+    /// <summary>
+    /// An RSA key that holds only its public half, encrypts through the <see cref="RSA"/> it wraps, counts each
+    /// encryption and refuses an export, so an encryption that exports the key fails.
+    /// </summary>
+    /// <param name="rsa">The key that encrypts each content key.</param>
+    private sealed class RecordingRsaSecretKey(RSA rsa)
+        : RsaSecretKey(new KeyMetadata { KeyId = "keyId" }, rsa.KeySize, certificateRawData: null)
+    {
+        /// <summary>
+        /// Gets or sets how many times the key encrypted data.
+        /// </summary>
+        public int EncryptCalls { get; set; }
+
+        /// <inheritdoc />
+        public override bool HasPrivateKey => false;
+
+        /// <inheritdoc />
+        public override RSA ExportRSA() =>
+            throw new InvalidOperationException("The key was exported.");
+
+        /// <inheritdoc />
+        public override int Encrypt(
+            ReadOnlySpan<byte> data,
+            Span<byte> destination,
+            RSAEncryptionPadding padding
+        )
+        {
+            EncryptCalls++;
+            return rsa.Encrypt(data, destination, padding);
+        }
     }
 }

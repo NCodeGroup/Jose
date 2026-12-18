@@ -15,6 +15,13 @@ Verification with an RSA, EC or ML-DSA key that holds only its public half goes 
 platform object it verifies with across verifications, so the `Verify` rows of `AsymmetricKeyBenchmarks` come
 close to its `VerifyWithHeldKey` rows.
 
+Encryption with `RSA-OAEP-256` to an RSA key that holds only its public half goes through the key as well, which
+encrypts with the platform object it keeps across encryptions
+([NCode.Secrets ADR-1706](https://github.com/NCodeGroup/Secrets/blob/v1.8.0/docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)),
+so the `Encrypt` row of `JweBenchmarks` for `RSA-OAEP-256` imports no key. The `JweBenchmarks` section comes from a
+second run of the same command with `--filter '*JweBenchmarks*'` added, on the same machine and job
+([#455](https://github.com/NCodeGroup/Jose/issues/455)).
+
 ## AsymmetricKeyBenchmarks
 
 ```
@@ -102,12 +109,12 @@ Job=ShortRun  IterationCount=3  LaunchCount=1
 WarmupCount=3
 
 ```
-| Method  | Algorithm    | Mean       | Error      | StdDev     | Gen0   | Allocated |
-|-------- |------------- |-----------:|-----------:|-----------:|-------:|----------:|
-| **Encrypt** | **A256GCMKW**    |   **5.350 μs** |   **1.462 μs** |  **0.0802 μs** | **0.0458** |    **2.8 KB** |
-| Decrypt | A256GCMKW    |   5.292 μs |   1.053 μs |  0.0577 μs | 0.0381 |   2.08 KB |
-| **Encrypt** | **RSA-OAEP-256** |  **21.680 μs** |   **6.181 μs** |  **0.3388 μs** | **0.0610** |    **3.4 KB** |
-| Decrypt | RSA-OAEP-256 | 802.045 μs | 218.966 μs | 12.0023 μs |      - |   3.24 KB |
+| Method  | Algorithm    | Mean       | Error         | StdDev     | Gen0   | Allocated |
+|-------- |------------- |-----------:|--------------:|-----------:|-------:|----------:|
+| **Encrypt** | **A256GCMKW**    |   **5.477 μs** |    **10.8313 μs** |  **0.5937 μs** | **0.0458** |    **2.8 KB** |
+| Decrypt | A256GCMKW    |   4.941 μs |     0.6901 μs |  0.0378 μs | 0.0381 |   2.08 KB |
+| **Encrypt** | **RSA-OAEP-256** |  **12.209 μs** |     **1.0555 μs** |  **0.0579 μs** | **0.0305** |   **2.95 KB** |
+| Decrypt | RSA-OAEP-256 | 862.504 μs | 1,806.0434 μs | 98.9953 μs |      - |   3.24 KB |
 
 ## JwkSetBenchmarks
 

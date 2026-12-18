@@ -173,6 +173,8 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         Assert.Equal(expected, result);
     }
 
+    #region WrapKey Tests
+
     [Theory]
     [MemberData(nameof(GetCommonRsaKeyParameterTestData))]
     public void WrapKey_WhenGivenValidKey_EncryptsKey(
@@ -211,6 +213,54 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
             BinaryTextEncoding.EncodeToString(decrypted, BinaryTextFormat.Base64)
         );
     }
+
+    [Fact]
+    public void WrapKey_WhenGivenPublicKey_EncryptsKey()
+    {
+        const string algorithmName = "RSA-OAEP-256";
+
+        using var key = RSA.Create(2048);
+        var secretKey = SecretKeyFactory.CreateRsaPublicKey(
+            new KeyMetadata { KeyId = "public" },
+            key
+        );
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
+        var header = new Dictionary<string, object>();
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>(
+            algorithm.GetEncryptedContentKeySizeBytes(2048, contentKey.Length)
+        );
+
+        algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter);
+
+        var decrypted = key.Decrypt(
+            encryptedContentKeyWriter.WrittenSpan.ToArray(),
+            RSAEncryptionPadding.OaepSHA256
+        );
+        Assert.Equal(contentKey, decrypted);
+    }
+
+    [Fact]
+    public void WrapKey_WhenGivenKey_EncryptsThroughKey()
+    {
+        const string algorithmName = "RSA-OAEP-256";
+
+        using var key = RSA.Create(2048);
+        var secretKey = new RecordingRsaSecretKey(key);
+        var algorithm = new RsaOaepKeyManagementAlgorithm(algorithmName, HashAlgorithmName.SHA256);
+        var header = new Dictionary<string, object>();
+        var contentKey = RandomNumberGenerator.GetBytes(32);
+        var encryptedContentKeyWriter = new ArrayBufferWriter<byte>(
+            algorithm.GetEncryptedContentKeySizeBytes(2048, contentKey.Length)
+        );
+
+        algorithm.WrapKey(secretKey, header, contentKey, encryptedContentKeyWriter);
+
+        Assert.Equal(1, secretKey.EncryptCalls);
+        Assert.Equal(RSAEncryptionPadding.OaepSHA256, secretKey.LastPadding);
+    }
+
+    #endregion
 
     [Theory]
     [MemberData(nameof(GetCommonRsaKeyParameterTestData))]
@@ -452,5 +502,43 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         if (hashAlgorithmName == HashAlgorithmName.SHA512)
             return new RsaOaepKeyManagement(512);
         return null;
+    }
+
+    /// <summary>
+    /// An RSA key that holds only its public half, encrypts through the <see cref="RSA"/> it wraps, records each
+    /// encryption and refuses an export, so a wrap that exports the key fails.
+    /// </summary>
+    /// <param name="rsa">The key that encrypts each content key.</param>
+    private sealed class RecordingRsaSecretKey(RSA rsa)
+        : RsaSecretKey(new KeyMetadata { KeyId = "keyId" }, rsa.KeySize, certificateRawData: null)
+    {
+        /// <summary>
+        /// Gets or sets how many times the key encrypted.
+        /// </summary>
+        public int EncryptCalls { get; set; }
+
+        /// <summary>
+        /// Gets or sets the padding of the key's last encryption.
+        /// </summary>
+        public RSAEncryptionPadding? LastPadding { get; set; }
+
+        /// <inheritdoc />
+        public override bool HasPrivateKey => false;
+
+        /// <inheritdoc />
+        public override RSA ExportRSA() =>
+            throw new InvalidOperationException("The key was exported.");
+
+        /// <inheritdoc />
+        public override int Encrypt(
+            ReadOnlySpan<byte> data,
+            Span<byte> destination,
+            RSAEncryptionPadding padding
+        )
+        {
+            EncryptCalls++;
+            LastPadding = padding;
+            return rsa.Encrypt(data, destination, padding);
+        }
     }
 }

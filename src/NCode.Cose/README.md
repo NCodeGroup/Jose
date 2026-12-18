@@ -47,5 +47,6 @@ returns `IServiceBuilder<CoseLibrary>`. `AddCoseAlgorithm(…)` on that builder 
 - [ADR-1670](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1670-a-standalone-cose-countersignature-carries-tag-19-and-a-cwt-is-countersigned-and-its-countersignatures-required-through-ncode-cwt.md):
   a standalone COSE countersignature carries tag 19, and a CWT is countersigned and its countersignatures required
   through NCode.Cwt.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

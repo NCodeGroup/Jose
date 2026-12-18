@@ -22,7 +22,9 @@ internal struct Ge25519Cached
     private Fe25519 _z;
     private Fe25519 _t2d;
 
-    /// <summary>The identity point <c>(0, 1)</c> in cached form: <c>(1, 1, 1, 0)</c>.</summary>
+    /// <summary>
+    /// Gets the identity point <c>(0, 1)</c> in cached form: <c>(1, 1, 1, 0)</c>.
+    /// </summary>
     public static Ge25519Cached Identity =>
         new()
         {
@@ -32,19 +34,29 @@ internal struct Ge25519Cached
             _t2d = Fe25519.Zero,
         };
 
-    /// <summary>The sum <c>Y + X</c> of the point's extended coordinates.</summary>
+    /// <summary>
+    /// Gets the sum <c>Y + X</c> of the point's extended coordinates.
+    /// </summary>
     public readonly Fe25519 YPlusX => _yPlusX;
 
-    /// <summary>The difference <c>Y - X</c> of the point's extended coordinates.</summary>
+    /// <summary>
+    /// Gets the difference <c>Y - X</c> of the point's extended coordinates.
+    /// </summary>
     public readonly Fe25519 YMinusX => _yMinusX;
 
-    /// <summary>The point's extended coordinate <c>Z</c>.</summary>
+    /// <summary>
+    /// Gets the point's extended coordinate <c>Z</c>.
+    /// </summary>
     public readonly Fe25519 Z => _z;
 
-    /// <summary>The point's extended coordinate <c>T</c> multiplied by <c>2*d</c>.</summary>
+    /// <summary>
+    /// Gets the point's extended coordinate <c>T</c> multiplied by <c>2*d</c>.
+    /// </summary>
     public readonly Fe25519 T2d => _t2d;
 
-    /// <summary>Creates a cached point from its four coordinates.</summary>
+    /// <summary>
+    /// Creates a cached point from its four coordinates.
+    /// </summary>
     /// <param name="yPlusX">The sum <c>Y + X</c>.</param>
     /// <param name="yMinusX">The difference <c>Y - X</c>.</param>
     /// <param name="z">The coordinate <c>Z</c>.</param>
@@ -65,8 +77,10 @@ internal struct Ge25519Cached
             _t2d = t2d,
         };
 
-    /// <summary>Negates a cached point, <c>(x, y)</c> to <c>(-x, y)</c>, by swapping <c>Y + X</c> with <c>Y - X</c> and
-    /// negating <c>2*d*T</c>, without a branch.</summary>
+    /// <summary>
+    /// Negates a cached point, <c>(x, y)</c> to <c>(-x, y)</c>, by swapping <c>Y + X</c> with <c>Y - X</c> and negating
+    /// <c>2*d*T</c>, without a branch.
+    /// </summary>
     /// <param name="p">The point to negate.</param>
     /// <returns>The negated point.</returns>
     [MethodImpl(Opt)]
@@ -79,8 +93,10 @@ internal struct Ge25519Cached
             _t2d = Fe25519.Neg(p._t2d),
         };
 
-    /// <summary>Constant-time conditional move: sets <paramref name="r"/> to <paramref name="a"/> when
-    /// <paramref name="move"/> is 1, leaving it unchanged when 0.</summary>
+    /// <summary>
+    /// Constant-time conditional move: sets <paramref name="r"/> to <paramref name="a"/> when <paramref name="move"/>
+    /// is 1, leaving it unchanged when 0.
+    /// </summary>
     /// <param name="r">The point to overwrite.</param>
     /// <param name="a">The point to copy.</param>
     /// <param name="move">1 to copy <paramref name="a"/>, 0 to keep <paramref name="r"/>.</param>

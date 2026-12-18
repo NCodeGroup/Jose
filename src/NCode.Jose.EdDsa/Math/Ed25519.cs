@@ -5,11 +5,12 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
+// ADR-1704 records why verification may run in variable time.
 /// <summary>
 /// PureEdDSA signing and verification over Curve25519 (Ed25519), per RFC 8032 §5.1 and the JOSE <c>EdDSA</c> algorithm
 /// (RFC 8037). Hashing uses the platform SHA-512; the curve, scalar, and group arithmetic are the clean-room primitives
 /// in this package. Signing is constant-time with respect to the private key and the nonce; verification operates on
-/// public values only, through a variable-time double-scalar multiplication (ADR-1704).
+/// public values only, through a variable-time double-scalar multiplication.
 /// </summary>
 internal static class Ed25519
 {

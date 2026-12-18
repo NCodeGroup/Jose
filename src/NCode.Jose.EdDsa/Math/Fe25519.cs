@@ -194,8 +194,12 @@ internal struct Fe25519
         L0 &= Mask;
     }
 
-    /// <summary>Computes the multiplicative inverse <c>a^(p-2)</c> (and <c>0</c> for <c>0</c>) with a fixed addition
-    /// chain of 254 squarings and 11 multiplications, constant-time with respect to <paramref name="a"/>.</summary>
+    /// <summary>
+    /// Computes the multiplicative inverse <c>a^(p-2)</c> (and <c>0</c> for <c>0</c>) with a fixed addition chain of
+    /// 254 squarings and 11 multiplications, constant-time with respect to <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element to invert, which may be secret.</param>
+    /// <returns>The inverse of <paramref name="a"/>, or 0 when it is 0.</returns>
     public static Fe25519 Invert(in Fe25519 a)
     {
         // p - 2 = 2^255 - 21 = (2^250 - 1) * 2^5 + 11.
@@ -204,8 +208,12 @@ internal struct Fe25519
         return Mul(shifted, a11);
     }
 
-    /// <summary>Computes <c>a^((p-5)/8)</c>, used when taking square roots during point decompression, with a fixed
-    /// addition chain of 251 squarings and 11 multiplications.</summary>
+    /// <summary>
+    /// Computes <c>a^((p-5)/8)</c>, used when taking square roots during point decompression, with a fixed addition
+    /// chain of 251 squarings and 11 multiplications.
+    /// </summary>
+    /// <param name="a">The field element to raise.</param>
+    /// <returns>The power <c>a^((p-5)/8)</c>.</returns>
     public static Fe25519 PowPMinus5Div8(in Fe25519 a)
     {
         // (p - 5) / 8 = 2^252 - 3 = (2^250 - 1) * 2^2 + 1.
@@ -214,9 +222,14 @@ internal struct Fe25519
         return Mul(shifted, a);
     }
 
-    /// <summary>Computes <c>a^(2^250 - 1)</c> with a fixed addition chain of 249 squarings and 10 multiplications, and
-    /// gives <c>a^11</c>, which <see cref="Invert"/> needs, on the way. The schedule depends only on the exponent, so it
-    /// is constant-time with respect to <paramref name="a"/>.</summary>
+    /// <summary>
+    /// Computes <c>a^(2^250 - 1)</c> with a fixed addition chain of 249 squarings and 10 multiplications, and gives
+    /// <c>a^11</c>, which <see cref="Invert"/> needs, on the way. The schedule depends only on the exponent, so it is
+    /// constant-time with respect to <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element to raise, which may be secret.</param>
+    /// <param name="a11">The power <c>a^11</c>.</param>
+    /// <returns>The power <c>a^(2^250 - 1)</c>.</returns>
     private static Fe25519 Pow2To250Minus1(in Fe25519 a, out Fe25519 a11)
     {
         var a2 = Sqr(a);
@@ -234,9 +247,15 @@ internal struct Fe25519
         return SqrNMul(e200, 50, e50);
     }
 
-    /// <summary>Squares <paramref name="a"/> <paramref name="count"/> times, then multiplies by <paramref name="b"/>.
-    /// Kept out of line: inlining a field multiplication into <see cref="Pow2To250Minus1"/> for each link of the chain
-    /// makes that method large enough that its compiled code runs about three times slower.</summary>
+    /// <summary>
+    /// Squares <paramref name="a"/> <paramref name="count"/> times, then multiplies by <paramref name="b"/>. Kept out
+    /// of line: inlining a field multiplication into <see cref="Pow2To250Minus1"/> for each link of the chain makes
+    /// that method so large that the JIT compiles it into markedly slower code.
+    /// </summary>
+    /// <param name="a">The field element to square.</param>
+    /// <param name="count">The number of squarings, at least 1, which depends on no field value.</param>
+    /// <param name="b">The field element to multiply by.</param>
+    /// <returns>The product <c>a^(2^count) * b</c>.</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static Fe25519 SqrNMul(in Fe25519 a, int count, in Fe25519 b)
     {
@@ -244,8 +263,12 @@ internal struct Fe25519
         return Mul(shifted, b);
     }
 
-    /// <summary>Squares <paramref name="a"/> <paramref name="count"/> times in a row, a count that depends on no field
-    /// value.</summary>
+    /// <summary>
+    /// Squares <paramref name="a"/> <paramref name="count"/> times in a row, a count that depends on no field value.
+    /// </summary>
+    /// <param name="a">The field element to square.</param>
+    /// <param name="count">The number of squarings, at least 1.</param>
+    /// <returns>The power <c>a^(2^count)</c>.</returns>
     private static Fe25519 SqrN(in Fe25519 a, int count)
     {
         var result = Sqr(a);

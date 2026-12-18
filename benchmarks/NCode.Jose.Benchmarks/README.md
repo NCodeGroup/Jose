@@ -46,6 +46,11 @@ platform object it exports on that key's first operation only, and verifies that
 object, so a key that verifies once is imported once. An `Ed25519` key holds no platform object: its time is the
 managed arithmetic of `NCode.Jose.EdDsa`, which `benchmarks/NCode.Jose.EdDsa.Benchmarks` measures.
 
+An `RSA-OAEP` key management algorithm wraps a JWE's content key through the recipient's key too, and a key that
+holds only its public half encrypts with the platform objects it keeps to verify with
+([NCode.Secrets ADR-1706](https://github.com/NCodeGroup/Secrets/blob/v1.9.0/docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)),
+so the `RSA-OAEP-256` encryption of `JweBenchmarks` imports the recipient's public key once, not for each JWE.
+
 ## Baseline
 
 [BASELINE.md](BASELINE.md) holds one run's results of every benchmark, with the machine, the runtime and the job,

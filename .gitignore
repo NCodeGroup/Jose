@@ -43,3 +43,6 @@ TestResults/
 *.pfx
 *.publishsettings
 coverage/
+
+# BenchmarkDotNet: the logs and reports each benchmark run writes in the folder it starts in
+BenchmarkDotNet.Artifacts/

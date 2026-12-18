@@ -30,15 +30,21 @@ Add `-- --filter '*JwsBenchmarks*'` to run one class, or `-- --job Dry` to run e
 
 ## Where an Asymmetric Signature's Time Goes
 
-Each RSA, EC and ML-DSA operation exports its key into a new platform object, an `RSA`, an `ECDsa` or an `MLDsa`,
-and disposes it when the operation ends: NCode.Secrets keeps a private key encrypted in memory between operations
+Each RSA, EC and ML-DSA signing exports its private key into a new platform object, an `RSA`, an `ECDsa` or an
+`MLDsa`, and disposes it when the signing ends: NCode.Secrets keeps a private key encrypted in memory between
+operations
 ([ADR-1540](../../docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)),
-and its keys hold no platform object. On Windows, that export costs more than the platform's signing with an RSA
-or EC private key, and more than its verification with an EC public key: compare the `ExportPrivateKey` and
-`ExportPublicKey` rows of `AsymmetricKeyBenchmarks` in [BASELINE.md](BASELINE.md) with its `SignWithHeldKey` and
-`VerifyWithHeldKey` rows. An ECDSA algorithm reads a key's curve from the platform object on that key's first
-operation only. An `Ed25519` key holds no platform object: its time is the managed arithmetic of
-`NCode.Jose.EdDsa`, which `benchmarks/NCode.Jose.EdDsa.Benchmarks` measures.
+and a key holds no platform object between them
+([NCode.Secrets ADR-1701](https://github.com/NCodeGroup/Secrets/blob/v1.7.0/docs/decisions/1701-a-key-holds-no-platform-object-between-operations-and-the-caller-that-exports-one-owns-and-disposes-it.md)).
+On Windows, that export costs more than the platform's signing with an RSA or EC private key: compare the
+`ExportPrivateKey` rows of `AsymmetricKeyBenchmarks` in [BASELINE.md](BASELINE.md) with its `SignWithHeldKey` rows.
+A verification goes through the key, and a key that holds only its public half verifies with a platform object it
+keeps across verifications
+([NCode.Secrets ADR-1702](https://github.com/NCodeGroup/Secrets/blob/v1.7.0/docs/decisions/1702-a-public-key-verifies-with-net-objects-it-keeps-in-a-pool-each-used-by-one-caller-at-a-time-and-released-with-the-key.md)),
+so the `Verify` rows come close to the `VerifyWithHeldKey` rows. An ECDSA algorithm reads a key's curve from a
+platform object it exports on that key's first operation only, and verifies that first signature with the same
+object, so a key that verifies once is imported once. An `Ed25519` key holds no platform object: its time is the
+managed arithmetic of `NCode.Jose.EdDsa`, which `benchmarks/NCode.Jose.EdDsa.Benchmarks` measures.
 
 ## Baseline
 

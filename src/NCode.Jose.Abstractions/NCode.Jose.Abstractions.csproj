@@ -15,7 +15,7 @@
   <ItemGroup>
     <PackageReference Include="JetBrains.Annotations" PrivateAssets="All" />
     <!-- A direct reference, so this package and every package built on it resolve the NCode.Registration that
-         Directory.Packages.props pins, not the older one NCode.Secrets.Abstractions depends on. -->
+         Directory.Packages.props pins, whatever version NCode.Secrets.Abstractions depends on (ADR-1558). -->
     <PackageReference Include="NCode.Registration" />
   </ItemGroup>
 

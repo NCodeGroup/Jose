@@ -63,6 +63,11 @@ internal class RsaSignatureAlgorithm(
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The key verifies the signature itself, so a key that holds only its public half verifies with an
+    /// <see cref="RSA"/> it keeps across verifications instead of importing its public key for each one.
+    /// </remarks>
+    // See ADR-1702 decision 1 in NCodeGroup/Secrets.
     public override bool Verify(
         SecretKey secretKey,
         ReadOnlySpan<byte> inputData,
@@ -71,8 +76,6 @@ internal class RsaSignatureAlgorithm(
     {
         var validatedSecurityKey = secretKey.Validate<RsaSecretKey>(StaticKeyBitSizes);
 
-        using var key = validatedSecurityKey.ExportRSA();
-
-        return key.VerifyData(inputData, signature, HashAlgorithmName, Padding);
+        return validatedSecurityKey.VerifyData(inputData, signature, HashAlgorithmName, Padding);
     }
 }

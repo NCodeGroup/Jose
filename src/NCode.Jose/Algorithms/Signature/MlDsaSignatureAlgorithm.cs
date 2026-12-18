@@ -78,6 +78,12 @@ internal sealed class MlDsaSignatureAlgorithm(
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The key verifies the signature itself with its public half, so a key that holds its private half verifies
+    /// without exporting it, and a key that holds only its public half verifies with an <see cref="MLDsa"/> it keeps
+    /// across verifications instead of importing its public key for each one.
+    /// </remarks>
+    // See ADR-1702 decision 1 in NCodeGroup/Secrets.
     public override bool Verify(
         SecretKey secretKey,
         ReadOnlySpan<byte> inputData,
@@ -91,7 +97,6 @@ internal sealed class MlDsaSignatureAlgorithm(
             return false;
         }
 
-        using var key = akpSecretKey.ExportMLDsa();
-        return key.VerifyData(inputData, signature);
+        return akpSecretKey.VerifyData(inputData, signature);
     }
 }

@@ -155,6 +155,25 @@ public class RsaSignatureAlgorithmTests : BaseTests
         Assert.True(verifyHashUsingControl);
     }
 
+    [Fact]
+    public void Verify_WhenGivenKey_VerifiesThroughKey()
+    {
+        using var source = RSA.Create(2048);
+        var secretKey = new RecordingRsaSecretKey(source);
+        var algorithm = new RsaSignatureAlgorithm(
+            "RS256",
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1
+        );
+        var data = new byte[16];
+        var signature = source.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+        var result = algorithm.Verify(secretKey, data, signature);
+
+        Assert.True(result);
+        Assert.Equal(1, secretKey.VerifyDataCalls);
+    }
+
     private static IJwsAlgorithm GetControlAlgorithm(
         HashAlgorithmName hashAlgorithmName,
         RSASignaturePadding padding
@@ -166,5 +185,38 @@ public class RsaSignatureAlgorithmTests : BaseTests
         if (padding == RSASignaturePadding.Pss)
             return new RsaPssUsingSha((hashSizeBits + 7) >> 3);
         throw new InvalidOperationException();
+    }
+
+    /// <summary>
+    /// An RSA key that holds only its public half, verifies through the <see cref="RSA"/> it wraps, counts each
+    /// verification and refuses an export, so a verification that exports the key fails.
+    /// </summary>
+    /// <param name="rsa">The key that verifies each signature.</param>
+    private sealed class RecordingRsaSecretKey(RSA rsa)
+        : RsaSecretKey(new KeyMetadata { KeyId = "keyId" }, rsa.KeySize, certificateRawData: null)
+    {
+        /// <summary>
+        /// Gets or sets how many times the key verified a signature.
+        /// </summary>
+        public int VerifyDataCalls { get; set; }
+
+        /// <inheritdoc />
+        public override bool HasPrivateKey => false;
+
+        /// <inheritdoc />
+        public override RSA ExportRSA() =>
+            throw new InvalidOperationException("The key was exported.");
+
+        /// <inheritdoc />
+        public override bool VerifyData(
+            ReadOnlySpan<byte> data,
+            ReadOnlySpan<byte> signature,
+            HashAlgorithmName hashAlgorithm,
+            RSASignaturePadding padding
+        )
+        {
+            VerifyDataCalls++;
+            return rsa.VerifyData(data, signature, hashAlgorithm, padding);
+        }
     }
 }

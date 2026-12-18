@@ -111,13 +111,14 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
 
     /// <inheritdoc />
     /// <remarks>
-    /// The first verification with a key instance exports an <see cref="ECDsa"/> to check the key's curve and verifies
-    /// with it. Each later verification with that instance goes through the key itself, so a key that holds only its
-    /// public half verifies with an <see cref="ECDsa"/> it keeps across verifications instead of importing its public
-    /// key for each one.
+    /// The first operation with a key instance, a signing or a verification, exports an <see cref="ECDsa"/> to check
+    /// the key's curve and signs or verifies with it. Each later verification with that instance goes through the key
+    /// itself, so a key that holds only its public half verifies with an <see cref="ECDsa"/> it keeps across
+    /// verifications instead of importing its public key for each one.
     /// </remarks>
-    // See ADR-1392 decision 4, and ADR-1702 decision 1 in NCodeGroup/Secrets. Verifying through the key on the first
-    // verification as well would import a key that verifies only once, such as a DPoP proof's, twice.
+    // See ADR-1392 decision 4, and ADR-1702 decision 1 in NCodeGroup/Secrets. Verifying through the key when the
+    // first operation with a key instance is a verification would import a key that verifies only once, such as a
+    // DPoP proof's, twice.
     public override bool Verify(
         SecretKey secretKey,
         ReadOnlySpan<byte> inputData,

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -32,6 +33,11 @@ internal struct Ge448
     /// </summary>
     private const int BaseRowCount = 57;
 
+    /// <summary>
+    /// The number of digits of a 456-bit scalar's width-5 non-adjacent form, at most 457.
+    /// </summary>
+    private const int NafLength = 457;
+
     private Fe448 _x;
     private Fe448 _y;
     private Fe448 _z;
@@ -58,6 +64,12 @@ internal struct Ge448
     /// depend on the digit.
     /// </summary>
     private static Ge448[] BaseTable { get; } = ComputeBaseTable();
+
+    /// <summary>
+    /// Gets the odd multiples <c>B, 3B, ..., 15B</c>, which <see cref="DoubleScalarMultVartime"/> adds for the digits
+    /// of the base point's scalar.
+    /// </summary>
+    private static Ge448[] BaseOddMultiples { get; } = ComputeBaseOddMultiples();
 
     // Compressed base-point encoding (little-endian y with x even), RFC 8032 §5.2.
     private static ReadOnlySpan<byte> BaseEncoding =>
@@ -157,6 +169,17 @@ internal struct Ge448
         }
 
         return table;
+    }
+
+    /// <summary>
+    /// Computes <see cref="BaseOddMultiples"/> from <see cref="Base"/>.
+    /// </summary>
+    /// <returns>The points <c>B, 3B, ..., 15B</c>.</returns>
+    private static Ge448[] ComputeBaseOddMultiples()
+    {
+        var multiples = new Ge448[8];
+        ComputeOddMultiples(Base, multiples);
+        return multiples;
     }
 
     // Unified addition for a = 1 (add-2008-hwcd), using d (not 2d) and Z1*Z2 (not doubled).
@@ -280,6 +303,48 @@ internal struct Ge448
     }
 
     /// <summary>
+    /// Computes <c>[a] * point + [b] * B</c> in variable time, for public scalars and points only, such as a
+    /// signature's verification uses: its branches and memory accesses depend on the scalars. Each scalar is recoded
+    /// into its width-5 non-adjacent form, so the sum takes at most 457 doublings and about 150 additions of
+    /// precomputed odd multiples for scalars below <c>2^448</c>.
+    /// </summary>
+    /// <param name="a">The 57-byte little-endian scalar that multiplies <paramref name="point"/>, a public value.</param>
+    /// <param name="point">The point to multiply, a public value.</param>
+    /// <param name="b">The 57-byte little-endian scalar that multiplies the base point, a public value.</param>
+    /// <returns>The sum <c>[a] * point + [b] * B</c>.</returns>
+    public static Ge448 DoubleScalarMultVartime(
+        ReadOnlySpan<byte> a,
+        in Ge448 point,
+        ReadOnlySpan<byte> b
+    )
+    {
+        Span<sbyte> aDigits = stackalloc sbyte[NafLength];
+        Span<sbyte> bDigits = stackalloc sbyte[NafLength];
+        ToWidth5Naf(a, aDigits);
+        ToWidth5Naf(b, bDigits);
+
+        Span<Ge448> pointMultiples = stackalloc Ge448[8];
+        ComputeOddMultiples(point, pointMultiples);
+        ReadOnlySpan<Ge448> baseMultiples = BaseOddMultiples;
+
+        var top = NafLength - 1;
+        while (top >= 0 && aDigits[top] == 0 && bDigits[top] == 0)
+        {
+            top--;
+        }
+
+        var r = Identity;
+        for (var i = top; i >= 0; i--)
+        {
+            r = Dbl(r);
+            r = AddNafDigit(r, pointMultiples, aDigits[i]);
+            r = AddNafDigit(r, baseMultiples, bDigits[i]);
+        }
+
+        return r;
+    }
+
+    /// <summary>
     /// Recodes a 57-byte little-endian scalar whose last byte is zero into 113 signed radix-16 digits <c>e[i]</c>, the
     /// first 112 in <c>[-8, 8]</c> and the last 0 or 1, with <c>scalar = sum of e[i] * 16^i</c>. The carry is computed
     /// with an arithmetic shift, so no branch depends on the scalar.
@@ -362,6 +427,116 @@ internal struct Ge448
     /// <returns>1 when the values are equal, and 0 otherwise.</returns>
     [MethodImpl(Opt)]
     private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
+
+    /// <summary>
+    /// Recodes a 456-bit little-endian scalar into its width-5 non-adjacent form: 457 digits, each 0 or odd in
+    /// <c>[-15, 15]</c>, with <c>scalar = sum of digit[i] * 2^i</c>. It operates on public values, so it may branch.
+    /// </summary>
+    /// <param name="scalar">The 57-byte little-endian scalar, a public value.</param>
+    /// <param name="digits">The 457 digits, least significant first.</param>
+    private static void ToWidth5Naf(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
+    {
+        Span<ulong> k = stackalloc ulong[9];
+        for (var limb = 0; limb < 7; limb++)
+        {
+            var limbBytes = scalar.Slice(limb * 8, 8);
+            k[limb] = BinaryPrimitives.ReadUInt64LittleEndian(limbBytes);
+        }
+
+        k[7] = scalar[56];
+        k[8] = 0;
+        for (var i = 0; i < digits.Length; i++)
+        {
+            var digit = 0;
+            if ((k[0] & 1) == 1)
+            {
+                // The digit is k mod 32 taken in [-16, 16); subtracting it clears k's low five bits.
+                digit = (int)(k[0] & 31);
+                if (digit >= 16)
+                {
+                    digit -= 32;
+                    AddSmall(k, (ulong)-digit);
+                }
+                else
+                {
+                    k[0] -= (ulong)digit;
+                }
+            }
+
+            digits[i] = (sbyte)digit;
+            ShiftRightOne(k);
+        }
+    }
+
+    /// <summary>
+    /// Adds a value below <c>2^63</c> to a little-endian multi-limb number, carrying across limbs.
+    /// </summary>
+    /// <param name="k">The limbs of the number, least significant first, updated in place.</param>
+    /// <param name="value">The value to add, below <c>2^63</c>.</param>
+    private static void AddSmall(Span<ulong> k, ulong value)
+    {
+        var carry = value;
+        for (var limb = 0; limb < k.Length && carry != 0; limb++)
+        {
+            var sum = k[limb] + carry;
+            carry = sum < k[limb] ? 1UL : 0UL;
+            k[limb] = sum;
+        }
+    }
+
+    /// <summary>
+    /// Shifts a little-endian multi-limb number right by one bit.
+    /// </summary>
+    /// <param name="k">The limbs of the number, least significant first, updated in place.</param>
+    private static void ShiftRightOne(Span<ulong> k)
+    {
+        for (var limb = 0; limb < k.Length - 1; limb++)
+        {
+            k[limb] = (k[limb] >> 1) | (k[limb + 1] << 63);
+        }
+
+        k[^1] >>= 1;
+    }
+
+    /// <summary>
+    /// Fills <paramref name="multiples"/> with the odd multiples <c>point, 3 * point, ...</c>, one for each of its
+    /// elements.
+    /// </summary>
+    /// <param name="point">The point whose odd multiples to compute.</param>
+    /// <param name="multiples">The multiples, smallest first; it holds at least one element.</param>
+    private static void ComputeOddMultiples(in Ge448 point, Span<Ge448> multiples)
+    {
+        var twice = Dbl(point);
+        var multiple = point;
+        multiples[0] = multiple;
+        for (var j = 1; j < multiples.Length; j++)
+        {
+            multiple = Add(multiple, twice);
+            multiples[j] = multiple;
+        }
+    }
+
+    /// <summary>
+    /// Adds <c>digit * P</c> for an odd digit in <c>[-15, 15]</c>, or nothing for 0, where
+    /// <paramref name="multiples"/> holds <c>P, 3P, ..., 15P</c>. Kept out of line, so
+    /// <see cref="DoubleScalarMultVartime"/> inlines no copy of <see cref="Add(in Ge448, in Ge448)"/>'s field
+    /// multiplications for its two calls.
+    /// </summary>
+    /// <param name="r">The point to add to.</param>
+    /// <param name="multiples">The odd multiples <c>P, 3P, ..., 15P</c>.</param>
+    /// <param name="digit">The digit, 0 or odd in <c>[-15, 15]</c>, a public value.</param>
+    /// <returns>The sum <c>r + digit * P</c>.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Ge448 AddNafDigit(in Ge448 r, ReadOnlySpan<Ge448> multiples, sbyte digit)
+    {
+        if (digit == 0)
+        {
+            return r;
+        }
+
+        var entry = digit > 0 ? multiples[digit >> 1] : Neg(multiples[-digit >> 1]);
+        return Add(r, entry);
+    }
 
     /// <summary>Encodes the point as its 57-byte compressed form (56-byte y plus the sign bit of x in byte
     /// 56).</summary>

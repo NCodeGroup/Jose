@@ -170,4 +170,53 @@ public class Ge448Tests
     }
 
     #endregion
+
+    #region DoubleScalarMultVartime Tests
+
+    [Fact]
+    public void DoubleScalarMultVartime_RandomScalars_EqualsSumOfLadders()
+    {
+        var random = new Random(8032449);
+        var a = new byte[57];
+        var b = new byte[57];
+        var pointScalar = new byte[57];
+        for (var i = 0; i < 20; i++)
+        {
+            random.NextBytes(a);
+            random.NextBytes(b);
+            random.NextBytes(pointScalar);
+            var point = Ge448.ScalarMult(pointScalar, Ge448.Base);
+            var aPoint = Ge448.ScalarMult(a, point);
+            var bBase = Ge448.ScalarMult(b, Ge448.Base);
+
+            var expected = Encode(Ge448.Add(aPoint, bBase));
+            var actual = Encode(Ge448.DoubleScalarMultVartime(a, point, b));
+
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Theory]
+    [InlineData(0x00, 0x00)]
+    [InlineData(0xFF, 0xFF)]
+    [InlineData(0x00, 0xFF)]
+    [InlineData(0xFF, 0x00)]
+    [InlineData(0x0F, 0xF0)]
+    [InlineData(0x55, 0xAA)]
+    public void DoubleScalarMultVartime_EdgeScalars_EqualsSumOfLadders(byte aFill, byte bFill)
+    {
+        byte[] a = [.. Enumerable.Repeat(aFill, 57)];
+        byte[] b = [.. Enumerable.Repeat(bFill, 57)];
+        byte[] pointScalar = [.. Enumerable.Repeat((byte)0x3C, 57)];
+        var point = Ge448.ScalarMult(pointScalar, Ge448.Base);
+        var aPoint = Ge448.ScalarMult(a, point);
+        var bBase = Ge448.ScalarMult(b, Ge448.Base);
+
+        var expected = Encode(Ge448.Add(aPoint, bBase));
+        var actual = Encode(Ge448.DoubleScalarMultVartime(a, point, b));
+
+        Assert.Equal(expected, actual);
+    }
+
+    #endregion
 }

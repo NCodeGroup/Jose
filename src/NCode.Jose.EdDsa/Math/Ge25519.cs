@@ -89,6 +89,42 @@ internal struct Ge25519
         };
     }
 
+    /// <summary>Adds a point in cached form to a point with the unified formula of
+    /// <see cref="Add(in Ge25519, in Ge25519)"/>, whose sums and curve constant the cached form already holds.</summary>
+    [MethodImpl(Opt)]
+    public static Ge25519 Add(in Ge25519 p, in Ge25519Cached q)
+    {
+        var yDifference = Fe25519.Sub(p._y, p._x);
+        var a = Fe25519.Mul(yDifference, q.YMinusX);
+        var ySum = Fe25519.Add(p._y, p._x);
+        var b = Fe25519.Mul(ySum, q.YPlusX);
+        var c = Fe25519.Mul(p._t, q.T2d);
+        var zSum = Fe25519.Add(p._z, p._z);
+        var d = Fe25519.Mul(zSum, q.Z);
+        var e = Fe25519.Sub(b, a);
+        var f = Fe25519.Sub(d, c);
+        var g = Fe25519.Add(d, c);
+        var h = Fe25519.Add(b, a);
+        return new Ge25519
+        {
+            _x = Fe25519.Mul(e, f),
+            _y = Fe25519.Mul(g, h),
+            _t = Fe25519.Mul(e, h),
+            _z = Fe25519.Mul(f, g),
+        };
+    }
+
+    /// <summary>Converts the point to the cached form <c>(Y + X, Y - X, Z, 2*d*T)</c> that
+    /// <see cref="Add(in Ge25519, in Ge25519Cached)"/> adds.</summary>
+    [MethodImpl(Opt)]
+    public readonly Ge25519Cached ToCached()
+    {
+        var yPlusX = Fe25519.Add(_y, _x);
+        var yMinusX = Fe25519.Sub(_y, _x);
+        var t2d = Fe25519.Mul(_t, D2);
+        return Ge25519Cached.Create(yPlusX, yMinusX, _z, t2d);
+    }
+
     [MethodImpl(Opt)]
     public static Ge25519 Dbl(in Ge25519 p)
     {

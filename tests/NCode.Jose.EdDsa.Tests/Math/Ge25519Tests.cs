@@ -60,6 +60,15 @@ public class Ge25519Tests
         0x10,
     ];
 
+    /// <summary>Returns the point's 32-byte compressed encoding, which tells two points apart whatever their projective
+    /// coordinates.</summary>
+    private static byte[] Encode(in Ge25519 point)
+    {
+        var encoded = new byte[32];
+        point.ToBytes(encoded);
+        return encoded;
+    }
+
     [Fact]
     public void SqrtMinusOne_Squared_IsMinusOne()
     {
@@ -114,4 +123,53 @@ public class Ge25519Tests
             Assert.True(encoded.SequenceEqual(reencoded));
         }
     }
+
+    #region Add Tests
+
+    [Fact]
+    public void Add_CachedPoint_EqualsAddOfExtendedPoints()
+    {
+        var random = new Random(25519);
+        var scalar = new byte[32];
+        var other = new byte[32];
+        for (var i = 0; i < 20; i++)
+        {
+            random.NextBytes(scalar);
+            random.NextBytes(other);
+            var p = Ge25519.ScalarMult(scalar, Ge25519.Base);
+            var q = Ge25519.ScalarMult(other, Ge25519.Base);
+
+            var expected = Encode(Ge25519.Add(p, q));
+            var actual = Encode(Ge25519.Add(p, q.ToCached()));
+
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Fact]
+    public void Add_NegatedCachedPoint_IsIdentity()
+    {
+        byte[] scalar = [.. Enumerable.Repeat((byte)0x5A, 32)];
+        var p = Ge25519.ScalarMult(scalar, Ge25519.Base);
+        var expected = new byte[32];
+        expected[0] = 0x01;
+
+        var negated = Ge25519Cached.Neg(p.ToCached());
+        var actual = Encode(Ge25519.Add(p, negated));
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void Add_CachedIdentity_LeavesPointUnchanged()
+    {
+        byte[] scalar = [.. Enumerable.Repeat((byte)0xA5, 32)];
+        var p = Ge25519.ScalarMult(scalar, Ge25519.Base);
+
+        var actual = Encode(Ge25519.Add(p, Ge25519Cached.Identity));
+
+        Assert.Equal(Encode(p), actual);
+    }
+
+    #endregion
 }

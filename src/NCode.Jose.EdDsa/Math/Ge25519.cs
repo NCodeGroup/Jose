@@ -11,10 +11,11 @@ namespace NCode.Jose.EdDsa.Math;
 
 /// <summary>
 /// Points on the Ed25519 twisted-Edwards curve <c>-x^2 + y^2 = 1 + d*x^2*y^2</c> in extended homogeneous coordinates
-/// <c>(X : Y : Z : T)</c> with <c>x = X/Z</c>, <c>y = Y/Z</c>, <c>x*y = T/Z</c>. Point addition, doubling, and scalar
-/// multiplication use branch-free field operations and a constant-time (double-and-add-always, masked select) scalar
-/// ladder, so multiplication by a secret scalar is constant-time. Point decoding operates only on public values and may
-/// branch. Clean-room implementation of the group defined by RFC 8032 §5.1.
+/// <c>(X : Y : Z : T)</c> with <c>x = X/Z</c>, <c>y = Y/Z</c>, <c>x*y = T/Z</c>. Point addition and doubling use
+/// branch-free field operations. Multiplication by a secret scalar is constant-time: the base point's goes through a
+/// precomputed table read with masked selects, and any other point's through a double-and-add-always ladder with masked
+/// selects. The double-scalar multiplication that verification uses and point decoding operate only on public values
+/// and may branch (ADR-1390, ADR-1704). Clean-room implementation of the group defined by RFC 8032 §5.1.
 /// </summary>
 internal struct Ge25519
 {
@@ -216,8 +217,9 @@ internal struct Ge25519
         Fe25519.CMov(ref r._t, a._t, move);
     }
 
-    /// <summary>Computes <c>[scalar] * point</c> in constant time (the schedule is independent of the
-    /// scalar).</summary>
+    /// <summary>Computes <c>[scalar] * point</c> in constant time with a double-and-add-always ladder (the schedule is
+    /// independent of the scalar). The tests compare <see cref="ScalarMultBase"/> and
+    /// <see cref="DoubleScalarMultVartime"/> with it.</summary>
     public static Ge25519 ScalarMult(ReadOnlySpan<byte> scalar, in Ge25519 point)
     {
         var r = Identity;

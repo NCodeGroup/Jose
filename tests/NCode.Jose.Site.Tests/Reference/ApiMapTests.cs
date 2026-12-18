@@ -464,6 +464,26 @@ public partial class ApiMapTests
         Assert.Equal(expected, text);
     }
 
+    // A bare URL is one word the page can't break, so a long one pushes its card past a
+    // phone's width; the page breaks a link anywhere.
+    [Theory]
+    [InlineData(
+        "<summary>Matches RFC 7515. https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9</summary>",
+        "Matches RFC 7515. [https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9)"
+    )]
+    [InlineData(
+        "<summary>See https://example.com/a.</summary>",
+        "See [https://example.com/a](https://example.com/a)."
+    )]
+    public void ToText_WhenGivenABareUrl_WritesItAsALink(string xml, string expected)
+    {
+        var summary = XElement.Parse(xml, LoadOptions.PreserveWhitespace);
+
+        var text = ToText(summary);
+
+        Assert.Equal(expected, text);
+    }
+
     #endregion
 
     private static string CreateMap()

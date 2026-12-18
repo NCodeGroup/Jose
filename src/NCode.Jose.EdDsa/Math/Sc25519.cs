@@ -172,7 +172,10 @@ internal static class Sc25519
         }
     }
 
-    // Subtracts L when r >= L, constant-time (selects r - L vs r via a borrow-derived mask).
+    /// <summary>Subtracts <c>L</c> from <paramref name="r"/> when <c>r &gt;= L</c>, in constant time: it selects
+    /// <c>r - L</c> or <c>r</c> through a borrow-derived mask, and zeroes the limbs of <c>r - L</c>, which hold the secret
+    /// value.</summary>
+    /// <param name="r">The four limbs of a value below <c>2L</c>, reduced in place.</param>
     [MethodImpl(Opt)]
     private static void ConditionalSubtractL(Span<ulong> r)
     {
@@ -189,6 +192,7 @@ internal static class Sc25519
         r[1] ^= mask & (r[1] ^ diff[1]);
         r[2] ^= mask & (r[2] ^ diff[2]);
         r[3] ^= mask & (r[3] ^ diff[3]);
+        ZeroLimbs(diff);
     }
 
     [MethodImpl(Opt)]

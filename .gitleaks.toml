@@ -52,6 +52,10 @@ regexes = [
     '''^ExInT0io9BqBMYF6-maw5tZlgoZXThD1zWKsHixJuw_elY4gSSId_w$''',
     # The encrypted key of the third recipient of RFC 7520 section 5.13, its Figure 212.
     '''^a7CclAejo_7JSuPB8zeagxXRam8dwCfmkt9-WyTpS1E$''',
+    # The Key Binding JWT of RFC 9901 section 5.2, which ends its example presentation.
+    '''^eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK2p3dCJ9\.eyJub25jZSI6ICIxMjM0NTY3ODkwIiwgImF1ZCI6ICJodHRwczovL3ZlcmlmaWVyLmV4YW1wbGUub3JnIiwgImlhdCI6IDE3NDg1MzcyNDQsICJzZF9oYXNoIjogIjBfQWYtMkItRWhMV1g1eWRoX3cyeHp3bU82aU02NkJfMlFDRWFuSTRmVVkifQ\.T3SIus2OidNl41nmVkTZVCKKhOAX97aOldMyHFiYjHm261eLiJ1YiuONFiMN8QlCmYzDlBLAdPvrXh52KaLgUQ$''',
+    # The Key Binding JWT of RFC 9901 Appendix A.4, which ends its example presentation.
+    '''^eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK2p3dCJ9\.eyJub25jZSI6ICIxMjM0NTY3ODkwIiwgImF1ZCI6ICJodHRwczovL3ZlcmlmaWVyLmV4YW1wbGUub3JnIiwgImlhdCI6IDE3NDg1MzcyNDQsICJzZF9oYXNoIjogIklvV1VIOTFsbGYzWEVybDQyYlEzc3hfNTNWMW8xdWpDejA4aERxSEs3RGsifQ\.n0vzyIwCFMDVauEaeJIWEKZZchxXMpXTQewHgAkARbOSZxB09IbXXtHfpoGqO_BtNFN2lShJEIQBGyc-XpHigA$''',
 ]
 
 [[allowlists]]

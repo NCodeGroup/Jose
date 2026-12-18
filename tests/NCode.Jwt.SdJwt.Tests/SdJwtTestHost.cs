@@ -66,24 +66,40 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates what the verifier requires of the Key Binding JWT the tests present: <see cref="Audience"/>,
-    /// <see cref="Nonce"/>, <c>ES256</c> and a five-minute age.
+    /// Creates what the verifier requires of the Key Binding JWT the tests present: the given audience and nonce,
+    /// <c>ES256</c> and a five-minute age.
     /// </summary>
+    /// <param name="audience">The audience the Key Binding JWT must carry, <see cref="Audience"/> by default.</param>
+    /// <param name="nonce">The nonce the Key Binding JWT must carry, <see cref="Nonce"/> by default.</param>
     /// <returns>The requirement.</returns>
-    public static SdJwtKeyBindingRequirement CreateKeyBindingRequirement() =>
+    public static SdJwtKeyBindingRequirement CreateKeyBindingRequirement(
+        string audience = Audience,
+        string nonce = Nonce
+    ) =>
         new()
         {
-            Audience = Audience,
-            Nonce = Nonce,
+            Audience = audience,
+            Nonce = nonce,
             ValidSignatureAlgorithms = [Es256],
             MaxAge = TimeSpan.FromMinutes(5),
         };
 
+    /// <summary>
+    /// Initializes the composition over a fake clock and creates its keys.
+    /// </summary>
+    /// <param name="configureOptions">Configures the SD-JWT options, or <see langword="null"/> for their defaults.
+    /// </param>
+    /// <param name="configureServices">Changes the services once the libraries are added, or <see langword="null"/>.
+    /// </param>
+    /// <param name="startTime">The time the clock starts at, or <see langword="null"/> for <see cref="StartTime"/>.
+    /// </param>
     public SdJwtTestHost(
         Action<SdJwtOptions>? configureOptions = null,
-        Action<IServiceCollection>? configureServices = null
+        Action<IServiceCollection>? configureServices = null,
+        DateTimeOffset? startTime = null
     )
     {
+        TimeProvider = new FakeTimeProvider(startTime ?? StartTime);
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
         serviceCollection.AddMetrics();
@@ -102,7 +118,10 @@ public sealed class SdJwtTestHost : IAsyncDisposable
         StrangerKey = CreateEccKey(secretKeyFactory, StrangerKeyId);
     }
 
-    public FakeTimeProvider TimeProvider { get; } = new(StartTime);
+    /// <summary>
+    /// Gets the fake clock of the composition, which starts at the start time the constructor takes.
+    /// </summary>
+    public FakeTimeProvider TimeProvider { get; }
 
     public ServiceProvider ServiceProvider { get; }
 

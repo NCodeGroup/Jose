@@ -1,0 +1,12 @@
+{
+  "specification": "RFC 9901",
+  "section": "Section 6.1",
+  "claims": {"sub":"6c5c0a49-b589-431d-bae7-219122a9ec2c","address":{"street_address":"Schulstr. 12","locality":"Schulpforta","region":"Sachsen-Anhalt","country":"DE"}},
+  "disclosablePaths": [
+    "/address"
+  ],
+  "payload": {"_sd":["fOBUSQvo46yQO-wRwXBcGqvnbKIueISEL961_Sjd4do"],"iss":"https://issuer.example.com","iat":1683000000,"exp":1883000000,"sub":"6c5c0a49-b589-431d-bae7-219122a9ec2c","_sd_alg":"sha-256"},
+  "disclosures": [
+    {"digest":"fOBUSQvo46yQO-wRwXBcGqvnbKIueISEL961_Sjd4do","disclosure":"WyIyR0xDNDJzS1F2ZUNmR2ZyeU5STjl3IiwgImFkZHJlc3MiLCB7InN0cmVldF9hZGRyZXNzIjogIlNjaHVsc3RyLiAxMiIsICJsb2NhbGl0eSI6ICJTY2h1bHBmb3J0YSIsICJyZWdpb24iOiAiU2FjaHNlbi1BbmhhbHQiLCAiY291bnRyeSI6ICJERSJ9XQ","contents":["2GLC42sKQveCfGfryNRN9w", "address", {"street_address": "Schulstr. 12", "locality": "Schulpforta", "region": "Sachsen-Anhalt", "country": "DE"}]}
+  ]
+}

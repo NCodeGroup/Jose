@@ -29,4 +29,8 @@
     <ProjectReference Include="..\..\src\NCode.Jwt\NCode.Jwt.csproj" />
     <PackageReference Include="NCode.Secrets" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Update="SpecificationExamples\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

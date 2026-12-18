@@ -11,9 +11,10 @@
 decision 2 makes the arithmetic of `NCode.Jose.EdDsa` constant-time: scalar multiplication is double-and-add-always with
 masked selects, and speed yields to constant time and to the test vectors. An Ed25519 signature multiplies the base
 point `B` by the clamped private scalar `s` and by the nonce `r`, and a verification multiplies `B` by the signature's
-`S` and the public key `A` by `k = SHA-512(R || A || M) mod L`. With one ladder of 256 doublings and 256 additions for
-each multiplication, `JwsBenchmarks` measures signing a JWS with `Ed25519` at about 661 µs and verifying one at about
-581 µs on the reference machine (`benchmarks/NCode.Jose.Benchmarks/BASELINE.md`, read 2026-12-18).
+`S` and the public key `A` by `k = SHA-512(R || A || M) mod L`. These multiplications are most of the cost of each: the
+constant-time ladder, `Ge25519.ScalarMult`, runs 256 doublings and 256 additions for each multiplication whatever the
+scalar. Each point's encoding inverts a field element, raising it to `p - 2`, each decoding raises one to `(p - 5) / 8`
+for its square root, and the nonce and `k` are each a 64-byte hash reduced modulo `L`.
 
 RFC 8032 §8.1 asks for side-channel silence where it protects the private key: "For implementations performing
 signatures, secrecy of the private key is fundamental. It is possible to protect against some side-channel attacks by
@@ -78,17 +79,18 @@ verification's is, may run in variable time.
 - **Batch verification.** Rejected: RFC 8032 §8.2 notes that verifying several signatures at once needs random numbers,
   and a JOSE verifier checks one signature at a time.
 - **A bit-serial scalar reduction.** Rejected: shifting in one bit of the 512-bit value at a time, with a conditional
-  subtraction of `L` after each, takes 512 rounds and about 11 µs a call in `Sc25519Benchmarks`, where Barrett
-  reduction takes two multi-limb multiplications and one conditional subtraction.
+  subtraction of `L` after each, takes 512 rounds, where Barrett reduction takes two multi-limb multiplications and one
+  conditional subtraction.
 - **The chosen design:** a constant-time table for the base point, a variable-time double-scalar multiplication for
   verification, an addition chain for inversion, and Barrett reduction for scalars.
 
 ## Consequences
 
-- `EdDsaSignatureBenchmarks` measures `SignEd25519` at about 70 µs and `VerifyEd25519` at about 170 µs, against about
-  485 µs and 400 µs with the ladder and the bit-serial scalar reduction, and `Sc25519Benchmarks` measures
-  `Reduce` at about 110 ns and `MulAdd` at about 160 ns, on a four-core Linux container with BenchmarkDotNet's short job
-  (2026-12-18); a short job's error is wide, so these are estimates.
+- `EdDsaSignatureBenchmarks` measures `SignEd25519` at about 70 µs and `VerifyEd25519` at about 170 µs, and
+  `Sc25519Benchmarks` measures `Reduce` at about 110 ns and `MulAdd` at about 160 ns, on a four-core Linux container
+  with BenchmarkDotNet's short job (2026-12-18); a short job's error is wide, so these are estimates. An optimization's
+  before and after tables belong in its pull request, as
+  [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md) decision 5 asks.
 - `Fe25519.SqrNMul`, `Ge25519.AddBaseDigits` and `Ge25519.AddNafDigit` are kept out of line: inlining each one's field
   multiplications into its caller makes that caller so large that the JIT compiles it into markedly slower code. That
   shape, chosen for speed alone, rests on

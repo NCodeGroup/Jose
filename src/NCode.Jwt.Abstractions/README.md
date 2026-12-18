@@ -73,5 +73,6 @@ remove it
   the JOSE serializer writes a JWS's x5c from its signing key's certificates when the signature's options ask.
 - [ADR-1685](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1685-the-token-profile-builders-share-a-base-that-takes-the-encoders-signature-header-and-status-settings.md):
   the token profile builders share a base that takes the encoder's signature header and status settings.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

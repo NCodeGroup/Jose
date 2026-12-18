@@ -43,5 +43,6 @@ services.AddSecretsLibrary().AddJoseLibrary().AddJwtLibrary();
   JWTs are validated only as signed tokens by requirements and handlers under the caller's stated policy.
 - [ADR-1677](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1677-the-x5c-key-resolver-is-a-service-of-the-jwt-library-that-addjwtlibrary-registers.md):
   the x5c key resolver is a service of the JWT library that AddJwtLibrary registers.
-- NCode.Jose is pre-release: its API and formats change without a deprecation cycle until 1.0.0
-  ([ADR-1547](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md)).
+- [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
+  which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
+  removed.

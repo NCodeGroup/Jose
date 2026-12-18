@@ -156,6 +156,7 @@ internal static class Sc448
         return false; // equal to L is not canonical
     }
 
+    // Mirrors Sc25519.ReduceWide, which reduces eight limbs with shifts of 192 and 320 bits: a fix belongs in both.
     /// <summary>
     /// Reduces a value below <c>2^959</c>, held in fifteen little-endian limbs, modulo <c>L</c> by Barrett reduction,
     /// as Algorithm 14.42 of the Handbook of Applied Cryptography gives it, with shifts of 384 and 576 bits. The
@@ -197,6 +198,7 @@ internal static class Sc448
         ZeroLimbs(multiple);
     }
 
+    // Mirrors Sc25519.Multiply, the same code: a change to its carry handling belongs in both.
     /// <summary>
     /// Writes the full product of two little-endian multi-limb numbers into <paramref name="product"/>, with a fixed
     /// number of limb multiplications.
@@ -265,6 +267,7 @@ internal static class Sc448
         return (ulong)(t >> 64) & 1; // borrow out
     }
 
+    // Mirrors Sc25519.ZeroLimbs, the same code: a change to how limbs are zeroed belongs in both.
     /// <summary>
     /// Zeroes limbs that held a secret value, through a call the compiler doesn't remove.
     /// </summary>

@@ -437,6 +437,7 @@ internal struct Ge448
     [MethodImpl(Opt)]
     private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
 
+    // Mirrors Ge25519.ToWidth5Naf, which recodes a 32-byte scalar into 257 digits: a fix belongs in both.
     /// <summary>
     /// Recodes a 456-bit little-endian scalar into its width-5 non-adjacent form: 457 digits, each 0 or odd in
     /// <c>[-15, 15]</c>, with <c>scalar = sum of digit[i] * 2^i</c>. It operates on public values, so it may branch.
@@ -525,6 +526,7 @@ internal struct Ge448
         }
     }
 
+    // Mirrors Ge25519.AddNafDigit, which adds from cached multiples: a fix belongs in both.
     /// <summary>
     /// Adds <c>digit * P</c> for an odd digit in <c>[-15, 15]</c>, or nothing for 0, where
     /// <paramref name="multiples"/> holds <c>P, 3P, ..., 15P</c>. Kept out of line, so

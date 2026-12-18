@@ -66,15 +66,20 @@ public sealed class SdJwtTestHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates what the verifier requires of the Key Binding JWT the tests present: <see cref="Audience"/>,
-    /// <see cref="Nonce"/>, <c>ES256</c> and a five-minute age.
+    /// Creates what the verifier requires of the Key Binding JWT the tests present: the given audience and nonce,
+    /// <c>ES256</c> and a five-minute age.
     /// </summary>
+    /// <param name="audience">The audience the Key Binding JWT must carry, <see cref="Audience"/> by default.</param>
+    /// <param name="nonce">The nonce the Key Binding JWT must carry, <see cref="Nonce"/> by default.</param>
     /// <returns>The requirement.</returns>
-    public static SdJwtKeyBindingRequirement CreateKeyBindingRequirement() =>
+    public static SdJwtKeyBindingRequirement CreateKeyBindingRequirement(
+        string audience = Audience,
+        string nonce = Nonce
+    ) =>
         new()
         {
-            Audience = Audience,
-            Nonce = Nonce,
+            Audience = audience,
+            Nonce = nonce,
             ValidSignatureAlgorithms = [Es256],
             MaxAge = TimeSpan.FromMinutes(5),
         };

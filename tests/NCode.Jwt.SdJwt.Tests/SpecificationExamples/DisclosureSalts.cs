@@ -109,7 +109,7 @@ internal sealed class DisclosureSalts
     }
 
     /// <summary>
-    /// Gets the digest of an array element's placeholder, an object whose one member is <c>...</c>.
+    /// Tries to get the digest of an array element's placeholder, an object whose one member is <c>...</c>.
     /// </summary>
     private static bool TryGetPlaceholderDigest(JsonElement item, out string digest)
     {

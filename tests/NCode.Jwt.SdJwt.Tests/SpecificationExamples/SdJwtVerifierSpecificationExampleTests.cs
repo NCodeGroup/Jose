@@ -11,10 +11,9 @@ namespace NCode.Jwt.SdJwt.Tests.SpecificationExamples;
 /// Proves the SD-JWT verifier against the examples RFC 9901 publishes: each published SD-JWT verifies with the issuer
 /// key of Appendix A.5 and resolves every published disclosure, and each published presentation verifies, with its Key
 /// Binding JWT when it carries one, to the published payload of its issuer-signed JWT and the processed payload the
-/// specification gives. A Key Binding JWT is verified
-/// with the clock at the moment it was issued, and fails once the presentation leaves out a disclosure its
-/// <c>sd_hash</c> covers. The holder's private key is not published and ES256 signatures are randomized, so no test
-/// signs a Key Binding JWT again.
+/// specification gives. A Key Binding JWT is verified with the clock at the moment it was issued, and a presentation
+/// fails once it leaves out a disclosure the <c>sd_hash</c> of its Key Binding JWT covers. The holder's private key
+/// is not published and ES256 signatures are randomized, so no test signs a Key Binding JWT again.
 /// </summary>
 public sealed class SdJwtVerifierSpecificationExampleTests
 {
@@ -160,8 +159,8 @@ public sealed class SdJwtVerifierSpecificationExampleTests
 
     /// <summary>
     /// Creates the policy that verifies an example: the issuer key of its data file and <c>ES256</c>, and when a Key
-    /// Binding JWT's payload is given, a Key Binding JWT with its audience and nonce, signed with <c>ES256</c> at most
-    /// five minutes before the clock.
+    /// Binding JWT's payload is given, the requirement that a Key Binding JWT carry its audience and nonce, as
+    /// <see cref="SdJwtTestHost.CreateKeyBindingRequirement"/> builds it.
     /// </summary>
     private static SdJwtVerificationParameters CreateParameters(
         SdJwtTestHost host,
@@ -177,18 +176,12 @@ public sealed class SdJwtVerifierSpecificationExampleTests
         if (keyBinding is not { } keyBindingPayload)
             return new SdJwtVerificationParameters { IssuerJwtParameters = issuerJwtParameters };
 
+        var audience = keyBindingPayload.GetProperty(JoseClaimNames.Payload.Aud).GetString() ?? "";
+        var nonce = keyBindingPayload.GetProperty(JoseClaimNames.Payload.Nonce).GetString() ?? "";
         return new SdJwtVerificationParameters
         {
             IssuerJwtParameters = issuerJwtParameters,
-            KeyBinding = new SdJwtKeyBindingRequirement
-            {
-                Audience = keyBindingPayload.GetProperty(JoseClaimNames.Payload.Aud).GetString()
-                    ?? "",
-                Nonce = keyBindingPayload.GetProperty(JoseClaimNames.Payload.Nonce).GetString()
-                    ?? "",
-                ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
-                MaxAge = TimeSpan.FromMinutes(5),
-            },
+            KeyBinding = SdJwtTestHost.CreateKeyBindingRequirement(audience, nonce),
         };
     }
 

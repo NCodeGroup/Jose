@@ -47,7 +47,7 @@
           "items": [
             { "slug": "use-cases/protect-an-api", "label": "Overview" },
             { "slug": "guides/fetch-a-remote-key-set", "label": "Fetch a remote key set" },
-            { "slug": "guides/authenticate-bearer-tokens", "label": "Authenticate bearer tokens" },
+            { "slug": "guides/authenticate-bearer-tokens", "label": "Bearer tokens" },
             { "slug": "guides/validate-dpop-proofs", "label": "Validate DPoP proofs" },
             { "slug": "guides/authenticate-dpop-bound-tokens", "label": "DPoP-bound tokens" }
           ]

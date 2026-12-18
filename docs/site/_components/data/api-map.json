@@ -1086,7 +1086,7 @@
         "namespace NCode.Jose;",
         "public static class JoseTokenTypes"
       ],
-      "summary": "Constants for the registered values that can be used in the `typ` JOSE header parameter, plus helpers that compare `typ` values using the media-type matching rules from `RFC 7515` §4.1.9. https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9",
+      "summary": "Constants for the registered values that can be used in the `typ` JOSE header parameter, plus helpers that compare `typ` values using the media-type matching rules from `RFC 7515` §4.1.9. [https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9)",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1419,7 +1419,7 @@
         "namespace NCode.Jwt.Issuance;",
         "public interface IJwtIssuer"
       ],
-      "summary": "Provides the ability to issue a JSON Web Token (JWT) in the JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515",
+      "summary": "Provides the ability to issue a JSON Web Token (JWT) in the JWS or JWE compact serialization format. See the following RFCs for more information: [https://datatracker.ietf.org/doc/html/rfc7519](https://datatracker.ietf.org/doc/html/rfc7519) [https://datatracker.ietf.org/doc/html/rfc7515](https://datatracker.ietf.org/doc/html/rfc7515)",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -2007,7 +2007,7 @@
         "namespace NCode.Jwt.Validation;",
         "public interface IJwtValidator"
       ],
-      "summary": "Provides the ability to validate a JSON Web Token (JWT) that is encoded using JWS or JWE compact serialization format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519 https://datatracker.ietf.org/doc/html/rfc7515",
+      "summary": "Provides the ability to validate a JSON Web Token (JWT) that is encoded using JWS or JWE compact serialization format. See the following RFCs for more information: [https://datatracker.ietf.org/doc/html/rfc7519](https://datatracker.ietf.org/doc/html/rfc7519) [https://datatracker.ietf.org/doc/html/rfc7515](https://datatracker.ietf.org/doc/html/rfc7515)",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

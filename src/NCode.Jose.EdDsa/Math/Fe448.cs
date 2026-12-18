@@ -182,30 +182,86 @@ internal struct Fe448
         }
     }
 
-    public static Fe448 Invert(in Fe448 a) => Pow(a, PMinus2BitsBE);
-
-    /// <summary>Computes <c>a^((p+1)/4)</c>, the principal square root candidate (p ≡ 3 mod 4).</summary>
-    public static Fe448 Sqrt(in Fe448 a) => Pow(a, PPlus1Div4BitsBE);
-
-    private static Fe448 Pow(in Fe448 a, ReadOnlySpan<byte> exponentBigEndian)
+    /// <summary>
+    /// Computes the multiplicative inverse <c>a^(p-2)</c> (and <c>0</c> for <c>0</c>) with a fixed addition chain of
+    /// 447 squarings and 13 multiplications, constant-time with respect to <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element to invert, which may be secret.</param>
+    /// <returns>The inverse of <paramref name="a"/>, or 0 when it is 0.</returns>
+    public static Fe448 Invert(in Fe448 a)
     {
-        var result = One;
-        var started = false;
-        foreach (var octet in exponentBigEndian)
-        {
-            for (var bit = 7; bit >= 0; bit--)
-            {
-                if (started)
-                {
-                    result = Sqr(result);
-                }
+        // p - 2 = 2^448 - 2^224 - 3 = (2^223 - 1) * 2^225 + (2^222 - 1) * 2^2 + 1.
+        var e223 = Pow2To223Minus1(a, out var e222);
+        var high = SqrNMul(e223, 223, e222);
+        return SqrNMul(high, 2, a);
+    }
 
-                if (((octet >> bit) & 1) == 1)
-                {
-                    result = started ? Mul(result, a) : a;
-                    started = true;
-                }
-            }
+    /// <summary>
+    /// Computes <c>a^((p+1)/4)</c>, the principal square root candidate (p ≡ 3 mod 4), with a fixed addition chain of
+    /// 445 squarings and 12 multiplications, constant-time with respect to <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element whose square root to compute.</param>
+    /// <returns>The power <c>a^((p+1)/4)</c>, a square root of <paramref name="a"/> when it has one.</returns>
+    public static Fe448 Sqrt(in Fe448 a)
+    {
+        // (p + 1) / 4 = 2^446 - 2^222 = (2^224 - 1) * 2^222.
+        var e223 = Pow2To223Minus1(a, out _);
+        var e224 = SqrNMul(e223, 1, a);
+        return SqrN(e224, 222);
+    }
+
+    /// <summary>
+    /// Computes <c>a^(2^223 - 1)</c> with a fixed addition chain of 222 squarings and 11 multiplications, and gives
+    /// <c>a^(2^222 - 1)</c>, which <see cref="Invert"/> needs, on the way. Each local <c>eN</c> holds
+    /// <c>a^(2^N - 1)</c>. The schedule depends only on the exponent, so it is constant-time with respect to
+    /// <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element to raise, which may be secret.</param>
+    /// <param name="e222">The power <c>a^(2^222 - 1)</c>.</param>
+    /// <returns>The power <c>a^(2^223 - 1)</c>.</returns>
+    private static Fe448 Pow2To223Minus1(in Fe448 a, out Fe448 e222)
+    {
+        var e2 = SqrNMul(a, 1, a);
+        var e3 = SqrNMul(e2, 1, a);
+        var e6 = SqrNMul(e3, 3, e3);
+        var e12 = SqrNMul(e6, 6, e6);
+        var e24 = SqrNMul(e12, 12, e12);
+        var e48 = SqrNMul(e24, 24, e24);
+        var e96 = SqrNMul(e48, 48, e48);
+        var e192 = SqrNMul(e96, 96, e96);
+        var e216 = SqrNMul(e192, 24, e24);
+        e222 = SqrNMul(e216, 6, e6);
+        return SqrNMul(e222, 1, a);
+    }
+
+    /// <summary>
+    /// Squares <paramref name="a"/> <paramref name="count"/> times, then multiplies by <paramref name="b"/>. Kept out
+    /// of line: inlining a field multiplication into <see cref="Pow2To223Minus1"/> for each link of the chain makes
+    /// that method so large that the JIT compiles it into markedly slower code.
+    /// </summary>
+    /// <param name="a">The field element to square.</param>
+    /// <param name="count">The number of squarings, at least 1, which depends on no field value.</param>
+    /// <param name="b">The field element to multiply by.</param>
+    /// <returns>The product <c>a^(2^count) * b</c>.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Fe448 SqrNMul(in Fe448 a, int count, in Fe448 b)
+    {
+        var shifted = SqrN(a, count);
+        return Mul(shifted, b);
+    }
+
+    /// <summary>
+    /// Squares <paramref name="a"/> <paramref name="count"/> times in a row, a count that depends on no field value.
+    /// </summary>
+    /// <param name="a">The field element to square.</param>
+    /// <param name="count">The number of squarings, at least 1.</param>
+    /// <returns>The power <c>a^(2^count)</c>.</returns>
+    private static Fe448 SqrN(in Fe448 a, int count)
+    {
+        var result = Sqr(a);
+        for (var i = 1; i < count; i++)
+        {
+            result = Sqr(result);
         }
 
         return result;
@@ -374,126 +430,4 @@ internal struct Fe448
             destination[offset + k] = (byte)(value >> (8 * k));
         }
     }
-
-    // p - 2 = 2^448 - 2^224 - 3, big-endian.
-    private static ReadOnlySpan<byte> PMinus2BitsBE =>
-        [
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFE,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFD,
-        ];
-
-    // (p + 1) / 4 = 2^446 - 2^222, big-endian.
-    private static ReadOnlySpan<byte> PPlus1Div4BitsBE =>
-        [
-            0x3F,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xC0,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-            0x00,
-        ];
 }

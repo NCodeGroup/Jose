@@ -5,11 +5,13 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
+// ADR-1705 records why verification may run in variable time.
 /// <summary>
 /// PureEdDSA signing and verification over edwards448 (Ed448), per RFC 8032 §5.2 and the JOSE <c>EdDSA</c> algorithm
 /// (RFC 8037). Hashing uses the platform SHAKE256 (114-byte output) with the <c>dom4</c> prefix; the curve, scalar, and
-/// group arithmetic are the clean-room constant-time primitives in this package. Signing is constant-time with respect
-/// to the private key; verification operates on public values only.
+/// group arithmetic are the clean-room primitives in this package. Signing is constant-time with respect to the private
+/// key and the nonce; verification operates on public values only, through a variable-time double-scalar
+/// multiplication.
 /// </summary>
 internal static class Ed448
 {
@@ -139,11 +141,10 @@ internal static class Ed448
         Span<byte> k = stackalloc byte[SeedSize];
         Sc448.Reduce(kHash, k);
 
-        var baseScalar = signature.Slice(SeedSize, SeedSize);
-        var sB = Ge448.ScalarMultBase(baseScalar);
-        var kA = Ge448.ScalarMult(k, a);
-        var negKA = Ge448.Neg(kA);
-        var check = Ge448.Add(sB, negKA);
+        // Check the cofactorless group equation [S]B = R + [k]A by recomputing [S]B - [k]A = [k](-A) + [S]B and
+        // comparing it to R. Every value here is public, so the double-scalar multiplication runs in variable time.
+        var negA = Ge448.Neg(a);
+        var check = Ge448.DoubleScalarMultVartime(k, negA, encodedS);
 
         Span<byte> checkBytes = stackalloc byte[PublicKeySize];
         check.ToBytes(checkBytes);

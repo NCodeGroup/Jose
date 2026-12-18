@@ -1,15 +1,22 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
+// ADR-1390 decision 2, as ADR-1704 and ADR-1705 amend it, sets which of these operations run in constant time.
 /// <summary>
 /// Points on the edwards448 Edwards curve <c>x^2 + y^2 = 1 + d*x^2*y^2</c> (untwisted, <c>a = 1</c>, <c>d = -39081</c>)
-/// in extended homogeneous coordinates <c>(X : Y : Z : T)</c>. Scalar multiplication is constant-time
-/// (double-and-add-always with masked select); point decoding operates only on public values and may branch. Clean-room
-/// implementation of the group defined by RFC 8032 §5.2.
+/// in extended homogeneous coordinates <c>(X : Y : Z : T)</c>. Point addition and doubling use branch-free field
+/// operations. Multiplication by a secret scalar is constant-time: the base point's goes through a precomputed table
+/// read with masked selects, and any other point's through a double-and-add-always ladder with masked selects. The
+/// double-scalar multiplication that verification uses and point decoding operate only on public values and may
+/// branch. Clean-room implementation of the group defined by RFC 8032 §5.2.
 /// </summary>
 internal struct Ge448
 {
@@ -18,10 +25,27 @@ internal struct Ge448
     private const MethodImplOptions Opt =
         MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization;
 
-    private Fe448 _x;
-    private Fe448 _y;
-    private Fe448 _z;
-    private Fe448 _t;
+    /// <summary>
+    /// The number of signed radix-16 digits of a scalar below <c>2^448</c>: two for each of its 56 low bytes, and one
+    /// for the final carry.
+    /// </summary>
+    private const int BaseDigitCount = 113;
+
+    /// <summary>
+    /// The number of rows of the fixed-base table, one for each pair of signed radix-16 digits.
+    /// </summary>
+    private const int BaseRowCount = 57;
+
+    /// <summary>
+    /// The number of entries in each row of the fixed-base table: the multiples 1 to 8 of the row's base, one for each
+    /// nonzero magnitude of a signed radix-16 digit.
+    /// </summary>
+    private const int BaseRowWidth = 8;
+
+    /// <summary>
+    /// The number of digits of a 456-bit scalar's width-5 non-adjacent form, at most 457.
+    /// </summary>
+    private const int NafLength = 457;
 
     // Curve constant d = -39081.
     private static Fe448 D { get; } = Fe448.Neg(Fe448.FromUInt64(39081));
@@ -37,6 +61,19 @@ internal struct Ge448
 
     /// <summary>The edwards448 base point B (generator), per RFC 8032 §5.2.</summary>
     public static Ge448 Base { get; } = ComputeBase();
+
+    /// <summary>
+    /// Gets the fixed-base table: 57 rows of 8 points, where entry <c>8 * i + j</c> holds <c>(j + 1) * 256^i * B</c>.
+    /// <see cref="ScalarMultBase"/> reads a whole row for each signed radix-16 digit, so its memory accesses don't
+    /// depend on the digit.
+    /// </summary>
+    private static Ge448[] BaseTable { get; } = ComputeBaseTable();
+
+    /// <summary>
+    /// Gets the odd multiples <c>B, 3B, ..., 15B</c>, which <see cref="DoubleScalarMultVartime"/> adds for the digits
+    /// of the base point's scalar.
+    /// </summary>
+    private static Ge448[] BaseOddMultiples { get; } = ComputeBaseOddMultiples();
 
     // Compressed base-point encoding (little-endian y with x even), RFC 8032 §5.2.
     private static ReadOnlySpan<byte> BaseEncoding =>
@@ -100,6 +137,11 @@ internal struct Ge448
             0x00,
         ];
 
+    private Fe448 _x;
+    private Fe448 _y;
+    private Fe448 _z;
+    private Fe448 _t;
+
     private static Ge448 ComputeBase()
     {
         if (!TryFromBytes(BaseEncoding, out var point))
@@ -108,6 +150,45 @@ internal struct Ge448
         }
 
         return point;
+    }
+
+    /// <summary>
+    /// Computes <see cref="BaseTable"/> from <see cref="Base"/>: each row's first eight multiples, then eight doublings
+    /// to the next row's base.
+    /// </summary>
+    /// <returns>The 456 entries of the table, row by row.</returns>
+    private static Ge448[] ComputeBaseTable()
+    {
+        var table = new Ge448[BaseRowCount * BaseRowWidth];
+        var rowBase = Base;
+        for (var row = 0; row < BaseRowCount; row++)
+        {
+            var multiple = rowBase;
+            table[row * BaseRowWidth] = multiple;
+            for (var column = 1; column < BaseRowWidth; column++)
+            {
+                multiple = Add(multiple, rowBase);
+                table[(row * BaseRowWidth) + column] = multiple;
+            }
+
+            for (var doubling = 0; doubling < 8; doubling++)
+            {
+                rowBase = Dbl(rowBase);
+            }
+        }
+
+        return table;
+    }
+
+    /// <summary>
+    /// Computes <see cref="BaseOddMultiples"/> from <see cref="Base"/>.
+    /// </summary>
+    /// <returns>The points <c>B, 3B, ..., 15B</c>.</returns>
+    private static Ge448[] ComputeBaseOddMultiples()
+    {
+        var multiples = new Ge448[8];
+        ComputeOddMultiples(Base, multiples);
+        return multiples;
     }
 
     // Unified addition for a = 1 (add-2008-hwcd), using d (not 2d) and Z1*Z2 (not doubled).
@@ -179,8 +260,13 @@ internal struct Ge448
         Fe448.CMov(ref r._t, a._t, move);
     }
 
-    /// <summary>Computes <c>[scalar] * point</c> in constant time (the schedule is independent of the
-    /// scalar).</summary>
+    /// <summary>
+    /// Computes <c>[scalar] * point</c> in constant time with a double-and-add-always ladder (the schedule is
+    /// independent of the scalar).
+    /// </summary>
+    /// <param name="scalar">The little-endian scalar, which may be secret.</param>
+    /// <param name="point">The point to multiply.</param>
+    /// <returns>The product <c>[scalar] * point</c>.</returns>
     public static Ge448 ScalarMult(ReadOnlySpan<byte> scalar, in Ge448 point)
     {
         var r = Identity;
@@ -196,8 +282,277 @@ internal struct Ge448
         return r;
     }
 
-    /// <summary>Computes <c>[scalar] * B</c> for the base point in constant time.</summary>
-    public static Ge448 ScalarMultBase(ReadOnlySpan<byte> scalar) => ScalarMult(scalar, Base);
+    /// <summary>
+    /// Computes <c>[scalar] * B</c> for the base point in constant time, from the precomputed table of multiples of
+    /// <c>B</c>: 113 additions of entries chosen by masked selects and four doublings.
+    /// </summary>
+    /// <param name="scalar">
+    /// The 57-byte little-endian scalar, which may be secret. Its last byte must be zero, as it is for a clamped private
+    /// scalar and for a scalar reduced modulo <c>L</c>.
+    /// </param>
+    /// <returns>The product <c>[scalar] * B</c>.</returns>
+    public static Ge448 ScalarMultBase(ReadOnlySpan<byte> scalar)
+    {
+        Debug.Assert(scalar[EncodedSize - 1] == 0, "The scalar's last byte must be zero.");
+        Span<sbyte> digits = stackalloc sbyte[BaseDigitCount];
+        try
+        {
+            ToSignedRadix16(scalar, digits);
+
+            // [scalar] * B = 16 * (sum of the odd digits' terms) + (sum of the even digits' terms), where digit i
+            // takes row i / 2 of the table.
+            var odd = AddBaseDigits(Identity, digits, 1);
+            for (var doubling = 0; doubling < 4; doubling++)
+            {
+                odd = Dbl(odd);
+            }
+
+            return AddBaseDigits(odd, digits, 0);
+        }
+        finally
+        {
+            var digitBytes = MemoryMarshal.AsBytes(digits);
+            CryptographicOperations.ZeroMemory(digitBytes);
+        }
+    }
+
+    /// <summary>
+    /// Computes <c>[a] * point + [b] * B</c> in variable time, for public scalars and points only, such as a
+    /// signature's verification uses: its branches and memory accesses depend on the scalars. Each scalar is recoded
+    /// into its width-5 non-adjacent form, so the sum takes at most 457 doublings and about 150 additions of
+    /// precomputed odd multiples for scalars below <c>2^448</c>.
+    /// </summary>
+    /// <param name="a">The 57-byte little-endian scalar that multiplies <paramref name="point"/>, a public value.</param>
+    /// <param name="point">The point to multiply, a public value.</param>
+    /// <param name="b">The 57-byte little-endian scalar that multiplies the base point, a public value.</param>
+    /// <returns>The sum <c>[a] * point + [b] * B</c>.</returns>
+    public static Ge448 DoubleScalarMultVartime(
+        ReadOnlySpan<byte> a,
+        in Ge448 point,
+        ReadOnlySpan<byte> b
+    )
+    {
+        Span<sbyte> aDigits = stackalloc sbyte[NafLength];
+        Span<sbyte> bDigits = stackalloc sbyte[NafLength];
+        ToWidth5Naf(a, aDigits);
+        ToWidth5Naf(b, bDigits);
+
+        Span<Ge448> pointMultiples = stackalloc Ge448[8];
+        ComputeOddMultiples(point, pointMultiples);
+        ReadOnlySpan<Ge448> baseMultiples = BaseOddMultiples;
+
+        var top = NafLength - 1;
+        while (top >= 0 && aDigits[top] == 0 && bDigits[top] == 0)
+        {
+            top--;
+        }
+
+        var r = Identity;
+        for (var i = top; i >= 0; i--)
+        {
+            r = Dbl(r);
+            r = AddNafDigit(r, pointMultiples, aDigits[i]);
+            r = AddNafDigit(r, baseMultiples, bDigits[i]);
+        }
+
+        return r;
+    }
+
+    /// <summary>
+    /// Recodes a 57-byte little-endian scalar whose last byte is zero into 113 signed radix-16 digits <c>e[i]</c>, the
+    /// first 112 in <c>[-8, 8]</c> and the last 0 or 1, with <c>scalar = sum of e[i] * 16^i</c>. The carry is computed
+    /// with an arithmetic shift, so no branch depends on the scalar.
+    /// </summary>
+    /// <param name="scalar">The 57-byte little-endian scalar, whose last byte is zero.</param>
+    /// <param name="digits">The 113 digits, least significant first.</param>
+    private static void ToSignedRadix16(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
+    {
+        for (var i = 0; i < EncodedSize - 1; i++)
+        {
+            digits[2 * i] = (sbyte)(scalar[i] & 15);
+            digits[(2 * i) + 1] = (sbyte)((scalar[i] >> 4) & 15);
+        }
+
+        var carry = 0;
+        for (var i = 0; i < BaseDigitCount - 1; i++)
+        {
+            var digit = digits[i] + carry;
+            carry = (digit + 8) >> 4;
+            digits[i] = (sbyte)(digit - (carry << 4));
+        }
+
+        digits[BaseDigitCount - 1] = (sbyte)carry;
+    }
+
+    /// <summary>
+    /// Adds <c>digits[i] * 256^(i / 2) * B</c> to <paramref name="r"/> for every second digit, starting at digit
+    /// <paramref name="first"/>, in constant time. Kept out of line, so its caller inlines no copy of
+    /// <see cref="Add(in Ge448, in Ge448)"/>'s field multiplications.
+    /// </summary>
+    /// <param name="r">The point to add to.</param>
+    /// <param name="digits">The 113 signed radix-16 digits of the scalar, each in <c>[-8, 8]</c>.</param>
+    /// <param name="first">The first digit to add, 0 for the even digits or 1 for the odd ones.</param>
+    /// <returns>The sum of <paramref name="r"/> and the chosen digits' terms.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Ge448 AddBaseDigits(in Ge448 r, ReadOnlySpan<sbyte> digits, int first)
+    {
+        var sum = r;
+        for (var i = first; i < digits.Length; i += 2)
+        {
+            var entry = SelectBase(i / 2, digits[i]);
+            sum = Add(sum, entry);
+        }
+
+        return sum;
+    }
+
+    /// <summary>
+    /// Returns <c>digit * 256^row * B</c> for a digit in <c>[-8, 8]</c>. It reads every entry of the row with a masked
+    /// select and negates the result with another, so neither its branches nor its memory accesses depend on the digit.
+    /// </summary>
+    /// <param name="row">The row of the fixed-base table, in <c>[0, 56]</c>.</param>
+    /// <param name="digit">The signed digit, in <c>[-8, 8]</c>, which may be secret.</param>
+    /// <returns>The point <c>digit * 256^row * B</c>.</returns>
+    private static Ge448 SelectBase(int row, sbyte digit)
+    {
+        var sign = digit >> 31;
+        var magnitude = (ulong)((digit ^ sign) - sign);
+        var negative = (ulong)(sign & 1);
+        var entries = BaseTable.AsSpan(row * BaseRowWidth, BaseRowWidth);
+        var result = Identity;
+        for (var j = 0; j < BaseRowWidth; j++)
+        {
+            var index = (ulong)(j + 1);
+            var move = IsEqual(magnitude, index);
+            CMov(ref result, entries[j], move);
+        }
+
+        var negated = Neg(result);
+        CMov(ref result, negated, negative);
+        return result;
+    }
+
+    /// <summary>
+    /// Returns 1 when <paramref name="a"/> equals <paramref name="b"/> and 0 otherwise, for values below <c>2^63</c>,
+    /// without a branch.
+    /// </summary>
+    /// <param name="a">The first value, below <c>2^63</c>.</param>
+    /// <param name="b">The second value, below <c>2^63</c>.</param>
+    /// <returns>1 when the values are equal, and 0 otherwise.</returns>
+    [MethodImpl(Opt)]
+    private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
+
+    // Mirrors Ge25519.ToWidth5Naf, which recodes a 32-byte scalar into 257 digits: a fix belongs in both.
+    /// <summary>
+    /// Recodes a 456-bit little-endian scalar into its width-5 non-adjacent form: 457 digits, each 0 or odd in
+    /// <c>[-15, 15]</c>, with <c>scalar = sum of digit[i] * 2^i</c>. It operates on public values, so it may branch.
+    /// </summary>
+    /// <param name="scalar">The 57-byte little-endian scalar, a public value.</param>
+    /// <param name="digits">The 457 digits, least significant first.</param>
+    private static void ToWidth5Naf(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
+    {
+        Span<ulong> k = stackalloc ulong[9];
+        for (var limb = 0; limb < 7; limb++)
+        {
+            var limbBytes = scalar.Slice(limb * 8, 8);
+            k[limb] = BinaryPrimitives.ReadUInt64LittleEndian(limbBytes);
+        }
+
+        k[7] = scalar[EncodedSize - 1];
+        k[8] = 0;
+        for (var i = 0; i < digits.Length; i++)
+        {
+            var digit = 0;
+            if ((k[0] & 1) == 1)
+            {
+                // The digit is k mod 32 taken in [-16, 16); subtracting it clears k's low five bits.
+                digit = (int)(k[0] & 31);
+                if (digit >= 16)
+                {
+                    digit -= 32;
+                    AddSmall(k, (ulong)-digit);
+                }
+                else
+                {
+                    k[0] -= (ulong)digit;
+                }
+            }
+
+            digits[i] = (sbyte)digit;
+            ShiftRightOne(k);
+        }
+    }
+
+    /// <summary>
+    /// Adds a value below <c>2^63</c> to a little-endian multi-limb number, carrying across limbs.
+    /// </summary>
+    /// <param name="k">The limbs of the number, least significant first, updated in place.</param>
+    /// <param name="value">The value to add, below <c>2^63</c>.</param>
+    private static void AddSmall(Span<ulong> k, ulong value)
+    {
+        var carry = value;
+        for (var limb = 0; limb < k.Length && carry != 0; limb++)
+        {
+            var sum = k[limb] + carry;
+            carry = sum < k[limb] ? 1UL : 0UL;
+            k[limb] = sum;
+        }
+    }
+
+    /// <summary>
+    /// Shifts a little-endian multi-limb number right by one bit.
+    /// </summary>
+    /// <param name="k">The limbs of the number, least significant first, updated in place.</param>
+    private static void ShiftRightOne(Span<ulong> k)
+    {
+        for (var limb = 0; limb < k.Length - 1; limb++)
+        {
+            k[limb] = (k[limb] >> 1) | (k[limb + 1] << 63);
+        }
+
+        k[^1] >>= 1;
+    }
+
+    /// <summary>
+    /// Fills <paramref name="multiples"/> with the odd multiples <c>point, 3 * point, ...</c>, one for each of its
+    /// elements.
+    /// </summary>
+    /// <param name="point">The point whose odd multiples to compute.</param>
+    /// <param name="multiples">The multiples, smallest first; it holds at least one element.</param>
+    private static void ComputeOddMultiples(in Ge448 point, Span<Ge448> multiples)
+    {
+        var twice = Dbl(point);
+        var multiple = point;
+        multiples[0] = multiple;
+        for (var j = 1; j < multiples.Length; j++)
+        {
+            multiple = Add(multiple, twice);
+            multiples[j] = multiple;
+        }
+    }
+
+    // Mirrors Ge25519.AddNafDigit, which adds from cached multiples: a fix belongs in both.
+    /// <summary>
+    /// Adds <c>digit * P</c> for an odd digit in <c>[-15, 15]</c>, or nothing for 0, where
+    /// <paramref name="multiples"/> holds <c>P, 3P, ..., 15P</c>. Kept out of line, so
+    /// <see cref="DoubleScalarMultVartime"/> inlines no copy of <see cref="Add(in Ge448, in Ge448)"/>'s field
+    /// multiplications for its two calls.
+    /// </summary>
+    /// <param name="r">The point to add to.</param>
+    /// <param name="multiples">The odd multiples <c>P, 3P, ..., 15P</c>.</param>
+    /// <param name="digit">The digit, 0 or odd in <c>[-15, 15]</c>, a public value.</param>
+    /// <returns>The sum <c>r + digit * P</c>.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Ge448 AddNafDigit(in Ge448 r, ReadOnlySpan<Ge448> multiples, sbyte digit)
+    {
+        if (digit == 0)
+        {
+            return r;
+        }
+
+        var entry = digit > 0 ? multiples[digit >> 1] : Neg(multiples[-digit >> 1]);
+        return Add(r, entry);
+    }
 
     /// <summary>Encodes the point as its 57-byte compressed form (56-byte y plus the sign bit of x in byte
     /// 56).</summary>

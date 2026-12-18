@@ -87,6 +87,18 @@ public class Fe448Tests
         }
     }
 
+    #region Invert Tests
+
+    [Fact]
+    public void Invert_Zero_IsZero()
+    {
+        var actual = ToBig(Fe448.Invert(Fe448.Zero));
+
+        Assert.Equal(BigInteger.Zero, actual);
+    }
+
+    #endregion
+
     [Fact]
     public void Sqrt_Exponent_MatchesBigInteger()
     {

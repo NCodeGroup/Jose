@@ -160,10 +160,15 @@ internal static class Sc448
     /// Reduces a value below <c>2^959</c>, held in fifteen little-endian limbs, modulo <c>L</c> by Barrett reduction,
     /// as Algorithm 14.42 of the Handbook of Applied Cryptography gives it, with shifts of 384 and 576 bits. The
     /// quotient estimate <c>q = floor(floor(x / 2^384) * floor(2^960 / L) / 2^576)</c> is at most one below
-    /// <c>floor(x / L)</c>: <c>q</c> falls short of <c>x / L</c> by less than
-    /// <c>(floor(x / 2^384) + floor(2^960 / L) + 1) / 2^576</c>, which is below 1 for such an <c>x</c>. Then
-    /// <c>x - q * L</c> lies below <c>2L &lt; 2^447</c>, and one conditional subtraction of <c>L</c> finishes the
-    /// reduction. Every loop runs a fixed number of times, and no branch or memory index depends on the value.
+    /// <c>floor(x / L)</c>: the quotient before its outer floor falls short of <c>x / L</c> by less than
+    /// <c>(floor(x / 2^384) + floor(2^960 / L) + 1) / 2^576</c>, and that floor takes off less than 1 more, so
+    /// <c>q</c> falls short of <c>x / L</c> by less than 2 whenever that sum is at most <c>2^576</c>. The value's bound
+    /// is <c>2^959</c>, not the <c>2^960</c> that fifteen limbs hold, because below <c>2^959</c> the sum is below
+    /// <c>2^575 + 2^515 &lt; 2^576</c>, <c>floor(2^960 / L)</c> being a 515-bit value, while from
+    /// <c>2^960 - 2^898</c> up <c>floor(x / 2^384)</c> is at least <c>2^576 - 2^514</c> and the sum passes
+    /// <c>2^576</c>, so the argument no longer holds. Then <c>x - q * L</c> lies below <c>2L &lt; 2^447</c>, and one
+    /// conditional subtraction of <c>L</c> finishes the reduction. Every loop runs a fixed number of times, and no
+    /// branch or memory index depends on the value.
     /// </summary>
     /// <param name="x">The fifteen limbs of the value, least significant first, which may be secret.</param>
     /// <param name="r">The seven limbs that receive the reduced value.</param>

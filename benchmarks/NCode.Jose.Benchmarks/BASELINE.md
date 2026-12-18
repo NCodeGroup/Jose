@@ -13,9 +13,7 @@ and job, and read a difference within the error as noise. Each table's header re
 
 Verification with an RSA, EC or ML-DSA key that holds only its public half goes through the key, which keeps the
 platform object it verifies with across verifications, so the `Verify` rows of `AsymmetricKeyBenchmarks` come
-close to its `VerifyWithHeldKey` rows. In the run of 2026-12-16, on the same machine and job, each verification
-exported the key into a new platform object, and those `Verify` rows read 17.959 μs for `RS256`, 611.457 μs for
-`ES256` and 132.910 μs for `ML-DSA-65`.
+close to its `VerifyWithHeldKey` rows.
 
 ## AsymmetricKeyBenchmarks
 

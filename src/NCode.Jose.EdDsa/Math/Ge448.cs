@@ -37,14 +37,15 @@ internal struct Ge448
     private const int BaseRowCount = 57;
 
     /// <summary>
+    /// The number of entries in each row of the fixed-base table: the multiples 1 to 8 of the row's base, one for each
+    /// nonzero magnitude of a signed radix-16 digit.
+    /// </summary>
+    private const int BaseRowWidth = 8;
+
+    /// <summary>
     /// The number of digits of a 456-bit scalar's width-5 non-adjacent form, at most 457.
     /// </summary>
     private const int NafLength = 457;
-
-    private Fe448 _x;
-    private Fe448 _y;
-    private Fe448 _z;
-    private Fe448 _t;
 
     // Curve constant d = -39081.
     private static Fe448 D { get; } = Fe448.Neg(Fe448.FromUInt64(39081));
@@ -136,6 +137,11 @@ internal struct Ge448
             0x00,
         ];
 
+    private Fe448 _x;
+    private Fe448 _y;
+    private Fe448 _z;
+    private Fe448 _t;
+
     private static Ge448 ComputeBase()
     {
         if (!TryFromBytes(BaseEncoding, out var point))
@@ -153,16 +159,16 @@ internal struct Ge448
     /// <returns>The 456 entries of the table, row by row.</returns>
     private static Ge448[] ComputeBaseTable()
     {
-        var table = new Ge448[BaseRowCount * 8];
+        var table = new Ge448[BaseRowCount * BaseRowWidth];
         var rowBase = Base;
         for (var row = 0; row < BaseRowCount; row++)
         {
             var multiple = rowBase;
-            table[row * 8] = multiple;
-            for (var column = 1; column < 8; column++)
+            table[row * BaseRowWidth] = multiple;
+            for (var column = 1; column < BaseRowWidth; column++)
             {
                 multiple = Add(multiple, rowBase);
-                table[(row * 8) + column] = multiple;
+                table[(row * BaseRowWidth) + column] = multiple;
             }
 
             for (var doubling = 0; doubling < 8; doubling++)
@@ -256,8 +262,7 @@ internal struct Ge448
 
     /// <summary>
     /// Computes <c>[scalar] * point</c> in constant time with a double-and-add-always ladder (the schedule is
-    /// independent of the scalar). The tests compare <see cref="ScalarMultBase"/> and
-    /// <see cref="DoubleScalarMultVartime"/> with it.
+    /// independent of the scalar).
     /// </summary>
     /// <param name="scalar">The little-endian scalar, which may be secret.</param>
     /// <param name="point">The point to multiply.</param>
@@ -288,7 +293,7 @@ internal struct Ge448
     /// <returns>The product <c>[scalar] * B</c>.</returns>
     public static Ge448 ScalarMultBase(ReadOnlySpan<byte> scalar)
     {
-        Debug.Assert(scalar[56] == 0, "The scalar's last byte must be zero.");
+        Debug.Assert(scalar[EncodedSize - 1] == 0, "The scalar's last byte must be zero.");
         Span<sbyte> digits = stackalloc sbyte[BaseDigitCount];
         try
         {
@@ -362,21 +367,21 @@ internal struct Ge448
     /// <param name="digits">The 113 digits, least significant first.</param>
     private static void ToSignedRadix16(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
     {
-        for (var i = 0; i < 56; i++)
+        for (var i = 0; i < EncodedSize - 1; i++)
         {
             digits[2 * i] = (sbyte)(scalar[i] & 15);
             digits[(2 * i) + 1] = (sbyte)((scalar[i] >> 4) & 15);
         }
 
         var carry = 0;
-        for (var i = 0; i < 112; i++)
+        for (var i = 0; i < BaseDigitCount - 1; i++)
         {
             var digit = digits[i] + carry;
             carry = (digit + 8) >> 4;
             digits[i] = (sbyte)(digit - (carry << 4));
         }
 
-        digits[112] = (sbyte)carry;
+        digits[BaseDigitCount - 1] = (sbyte)carry;
     }
 
     /// <summary>
@@ -413,9 +418,9 @@ internal struct Ge448
         var sign = digit >> 31;
         var magnitude = (ulong)((digit ^ sign) - sign);
         var negative = (ulong)(sign & 1);
-        var entries = BaseTable.AsSpan(row * 8, 8);
+        var entries = BaseTable.AsSpan(row * BaseRowWidth, BaseRowWidth);
         var result = Identity;
-        for (var j = 0; j < 8; j++)
+        for (var j = 0; j < BaseRowWidth; j++)
         {
             var index = (ulong)(j + 1);
             var move = IsEqual(magnitude, index);
@@ -453,7 +458,7 @@ internal struct Ge448
             k[limb] = BinaryPrimitives.ReadUInt64LittleEndian(limbBytes);
         }
 
-        k[7] = scalar[56];
+        k[7] = scalar[EncodedSize - 1];
         k[8] = 0;
         for (var i = 0; i < digits.Length; i++)
         {

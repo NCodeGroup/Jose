@@ -53,6 +53,14 @@ verification, which reads only public values, runs in variable time.
 4. **The constant-time ladder is the reference.** `Ge25519.ScalarMult`, the double-and-add-always ladder with masked
    selects, multiplies any point by any scalar, and tests prove the table's products and the variable-time sum equal to
    it, besides the RFC 8037 examples and the differential tests against the test-only oracle of ADR-1390 decision 10.
+5. **Scalar reduction modulo `L` is Barrett reduction in constant time.** `Sc25519.Reduce`, which reduces the hashes
+   that give the nonce `r` and `k`, and `Sc25519.MulAdd`, which computes `S = (k * s + r) mod L` from the private
+   scalar and the nonce, reduce a 512-bit value by Barrett reduction over 64-bit limbs: the quotient estimate
+   from `floor(2^512 / L)` is at most one below the true quotient, so one conditional subtraction of `L` by a masked
+   select finishes it. Every loop runs a fixed number of times, so neither the branches nor the memory accesses depend
+   on the value, and the limbs of each intermediate value are zeroed after use. Tests prove both equal to
+   `System.Numerics.BigInteger` arithmetic over random values and over the edge values around `L`, its multiples and
+   the largest 64-byte value.
 
 With this record, ADR-1390 decision 2 holds for arithmetic over a secret value: that arithmetic is constant-time, and
 there speed yields to constant time and to the test vectors. Arithmetic over public values alone, which Ed25519
@@ -69,21 +77,23 @@ verification's is, may run in variable time.
   base point, once per process.
 - **Batch verification.** Rejected: RFC 8032 §8.2 notes that verifying several signatures at once needs random numbers,
   and a JOSE verifier checks one signature at a time.
+- **A bit-serial scalar reduction.** Rejected: shifting in one bit of the 512-bit value at a time, with a conditional
+  subtraction of `L` after each, takes 512 rounds and about 11 µs a call in `Sc25519Benchmarks`, where Barrett
+  reduction takes two multi-limb multiplications and one conditional subtraction.
 - **The chosen design:** a constant-time table for the base point, a variable-time double-scalar multiplication for
-  verification, and an addition chain for inversion.
+  verification, an addition chain for inversion, and Barrett reduction for scalars.
 
 ## Consequences
 
-- `EdDsaSignatureBenchmarks` measures `SignEd25519` at about 100 µs and `VerifyEd25519` at about 170 µs, against about
-  485 µs and 400 µs with the ladder alone, on a four-core Linux container with BenchmarkDotNet's short job
+- `EdDsaSignatureBenchmarks` measures `SignEd25519` at about 70 µs and `VerifyEd25519` at about 170 µs, against about
+  485 µs and 400 µs with the ladder and the bit-serial scalar reduction, and `Sc25519Benchmarks` measures
+  `Reduce` at about 110 ns and `MulAdd` at about 160 ns, on a four-core Linux container with BenchmarkDotNet's short job
   (2026-12-18); a short job's error is wide, so these are estimates.
 - A verification's time varies with `k` and `S`, which reveals nothing that the signature, the public key and the hash
   of the message don't already hold.
 - The table holds 256 cached points of 160 bytes each, about 40 KiB, computed once per process with 256 additions and
   256 doublings.
 - `Ge448` and Ed448 keep the double-and-add-always ladder for signing and verifying; this record decides Ed25519 alone.
-- `Sc25519`'s bit-serial reduction modulo `L`, about 11 µs a call in `Sc25519Benchmarks`, is the largest share of a
-  signature's time after the group arithmetic.
 
 ## References
 
@@ -94,5 +104,7 @@ verification's is, may run in variable time.
   decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and
   [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md)
 - Issue [#423](https://github.com/NCodeGroup/Jose/issues/423)
-- `Fe25519`, `Ge25519`, `Ge25519Cached` and `Ed25519` in `NCode.Jose.EdDsa`, and `Ge25519Benchmarks` and
-  `EdDsaSignatureBenchmarks` in `benchmarks/NCode.Jose.EdDsa.Benchmarks`
+- `Fe25519`, `Ge25519`, `Ge25519Cached`, `Sc25519` and `Ed25519` in `NCode.Jose.EdDsa`, and `Ge25519Benchmarks`,
+  `Sc25519Benchmarks` and `EdDsaSignatureBenchmarks` in `benchmarks/NCode.Jose.EdDsa.Benchmarks`
+- Alfred J. Menezes, Paul C. van Oorschot and Scott A. Vanstone, *Handbook of Applied Cryptography*, CRC Press, 1996,
+  Algorithm 14.42 (Barrett modular reduction)

@@ -61,8 +61,8 @@ internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hash
     /// <remarks>
     /// The key encrypts the content key itself, so a key that holds only its public half, such as a recipient's
     /// key or a key that a key management service holds, encrypts with an <see cref="RSA"/> it keeps across
-    /// encryptions instead of importing its public key for each one, and the key management service receives no
-    /// call. A key that holds its private half exports a new <see cref="RSA"/> for each encryption and disposes it.
+    /// encryptions, and the key management service receives no call. A key that holds its private half exports a
+    /// new <see cref="RSA"/> for each encryption and disposes it.
     /// </remarks>
     // See ADR-1706 decisions 1 and 2 in NCodeGroup/Secrets.
     public override void WrapKey(

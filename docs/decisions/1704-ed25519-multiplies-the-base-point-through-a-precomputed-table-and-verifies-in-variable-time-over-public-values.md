@@ -55,12 +55,12 @@ verification, which reads only public values, runs in variable time.
    it, besides the RFC 8037 examples and the differential tests against the test-only oracle of ADR-1390 decision 10.
 5. **Scalar reduction modulo `L` is Barrett reduction in constant time.** `Sc25519.Reduce`, which reduces the hashes
    that give the nonce `r` and `k`, and `Sc25519.MulAdd`, which computes `S = (k * s + r) mod L` from the private
-   scalar and the nonce, reduce a 512-bit value by Barrett reduction over 64-bit limbs: the quotient estimate
-   from `floor(2^512 / L)` is at most one below the true quotient, so one conditional subtraction of `L` by a masked
-   select finishes it. Every loop runs a fixed number of times, so neither the branches nor the memory accesses depend
-   on the value, and the limbs of each intermediate value are zeroed after use. Tests prove both equal to
-   `System.Numerics.BigInteger` arithmetic over random values and over the edge values around `L`, its multiples and
-   the largest 64-byte value.
+   scalar and the nonce, reduce a 512-bit value by Barrett reduction over 64-bit limbs, Algorithm 14.42 of the
+   *Handbook of Applied Cryptography*: the quotient estimate from `floor(2^512 / L)` is at most one below the true
+   quotient, so one conditional subtraction of `L` by a masked select finishes it. Every loop runs a fixed number of
+   times, so neither the branches nor the memory accesses depend on the value, and the limbs of each intermediate value
+   are zeroed after use. Tests prove both equal to `System.Numerics.BigInteger` arithmetic over random values and over
+   the edge values around `L`, its multiples and the largest 64-byte value.
 
 With this record, ADR-1390 decision 2 holds for arithmetic over a secret value: that arithmetic is constant-time, and
 there speed yields to constant time and to the test vectors. Arithmetic over public values alone, which Ed25519
@@ -89,6 +89,13 @@ verification's is, may run in variable time.
   485 µs and 400 µs with the ladder and the bit-serial scalar reduction, and `Sc25519Benchmarks` measures
   `Reduce` at about 110 ns and `MulAdd` at about 160 ns, on a four-core Linux container with BenchmarkDotNet's short job
   (2026-12-18); a short job's error is wide, so these are estimates.
+- `Fe25519.SqrNMul`, `Ge25519.AddBaseDigits` and `Ge25519.AddNafDigit` are kept out of line: inlining each one's field
+  multiplications into its caller makes that caller so large that the JIT compiles it into markedly slower code. That
+  shape, chosen for speed alone, rests on
+  [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+  decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and the
+  benchmarks that justify it are in `benchmarks/NCode.Jose.EdDsa.Benchmarks`, which the build compiles and nothing runs
+  ([ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md)).
 - A verification's time varies with `k` and `S`, which reveals nothing that the signature, the public key and the hash
   of the message don't already hold.
 - The table holds 256 cached points of 160 bytes each, about 40 KiB, computed once per process with 256 additions and

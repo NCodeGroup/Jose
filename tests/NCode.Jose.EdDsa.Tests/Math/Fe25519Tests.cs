@@ -90,6 +90,18 @@ public class Fe25519Tests
         }
     }
 
+    #region Invert Tests
+
+    [Fact]
+    public void Invert_Zero_IsZero()
+    {
+        var actual = ToBig(Fe25519.Invert(Fe25519.Zero));
+
+        Assert.Equal(BigInteger.Zero, actual);
+    }
+
+    #endregion
+
     [Fact]
     public void PowPMinus5Div8_MatchesBigInteger()
     {

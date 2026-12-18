@@ -194,11 +194,91 @@ internal struct Fe25519
         L0 &= Mask;
     }
 
-    /// <summary>Computes the multiplicative inverse <c>a^(p-2)</c> (and <c>0</c> for <c>0</c>).</summary>
-    public static Fe25519 Invert(in Fe25519 a) => Pow(a, PMinus2BitsBE);
+    /// <summary>
+    /// Computes the multiplicative inverse <c>a^(p-2)</c> (and <c>0</c> for <c>0</c>) with a fixed addition chain of
+    /// 254 squarings and 11 multiplications, constant-time with respect to <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element to invert, which may be secret.</param>
+    /// <returns>The inverse of <paramref name="a"/>, or 0 when it is 0.</returns>
+    public static Fe25519 Invert(in Fe25519 a)
+    {
+        // p - 2 = 2^255 - 21 = (2^250 - 1) * 2^5 + 11.
+        var power = Pow2To250Minus1(a, out var a11);
+        var shifted = SqrN(power, 5);
+        return Mul(shifted, a11);
+    }
 
-    /// <summary>Computes <c>a^((p-5)/8)</c>, used when taking square roots during point decompression.</summary>
-    public static Fe25519 PowPMinus5Div8(in Fe25519 a) => Pow(a, PMinus5Div8BitsBE);
+    /// <summary>
+    /// Computes <c>a^((p-5)/8)</c>, used when taking square roots during point decompression, with a fixed addition
+    /// chain of 251 squarings and 11 multiplications.
+    /// </summary>
+    /// <param name="a">The field element to raise.</param>
+    /// <returns>The power <c>a^((p-5)/8)</c>.</returns>
+    public static Fe25519 PowPMinus5Div8(in Fe25519 a)
+    {
+        // (p - 5) / 8 = 2^252 - 3 = (2^250 - 1) * 2^2 + 1.
+        var power = Pow2To250Minus1(a, out _);
+        var shifted = SqrN(power, 2);
+        return Mul(shifted, a);
+    }
+
+    /// <summary>
+    /// Computes <c>a^(2^250 - 1)</c> with a fixed addition chain of 249 squarings and 10 multiplications, and gives
+    /// <c>a^11</c>, which <see cref="Invert"/> needs, on the way. The schedule depends only on the exponent, so it is
+    /// constant-time with respect to <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">The field element to raise, which may be secret.</param>
+    /// <param name="a11">The power <c>a^11</c>.</param>
+    /// <returns>The power <c>a^(2^250 - 1)</c>.</returns>
+    private static Fe25519 Pow2To250Minus1(in Fe25519 a, out Fe25519 a11)
+    {
+        var a2 = Sqr(a);
+        var a8 = SqrN(a2, 2);
+        var a9 = Mul(a, a8);
+        a11 = Mul(a2, a9);
+        var a22 = Sqr(a11);
+        var e5 = Mul(a9, a22);
+        var e10 = SqrNMul(e5, 5, e5);
+        var e20 = SqrNMul(e10, 10, e10);
+        var e40 = SqrNMul(e20, 20, e20);
+        var e50 = SqrNMul(e40, 10, e10);
+        var e100 = SqrNMul(e50, 50, e50);
+        var e200 = SqrNMul(e100, 100, e100);
+        return SqrNMul(e200, 50, e50);
+    }
+
+    /// <summary>
+    /// Squares <paramref name="a"/> <paramref name="count"/> times, then multiplies by <paramref name="b"/>. Kept out
+    /// of line: inlining a field multiplication into <see cref="Pow2To250Minus1"/> for each link of the chain makes
+    /// that method so large that the JIT compiles it into markedly slower code.
+    /// </summary>
+    /// <param name="a">The field element to square.</param>
+    /// <param name="count">The number of squarings, at least 1, which depends on no field value.</param>
+    /// <param name="b">The field element to multiply by.</param>
+    /// <returns>The product <c>a^(2^count) * b</c>.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Fe25519 SqrNMul(in Fe25519 a, int count, in Fe25519 b)
+    {
+        var shifted = SqrN(a, count);
+        return Mul(shifted, b);
+    }
+
+    /// <summary>
+    /// Squares <paramref name="a"/> <paramref name="count"/> times in a row, a count that depends on no field value.
+    /// </summary>
+    /// <param name="a">The field element to square.</param>
+    /// <param name="count">The number of squarings, at least 1.</param>
+    /// <returns>The power <c>a^(2^count)</c>.</returns>
+    private static Fe25519 SqrN(in Fe25519 a, int count)
+    {
+        var result = Sqr(a);
+        for (var i = 1; i < count; i++)
+        {
+            result = Sqr(result);
+        }
+
+        return result;
+    }
 
     // Left-to-right square-and-multiply over a fixed, public exponent: constant-time w.r.t. the (secret) base
     // because the squaring/multiplication schedule depends only on the compile-time exponent constant.
@@ -225,80 +305,6 @@ internal struct Fe25519
 
         return result;
     }
-
-    // p - 2 = 2^255 - 21.
-    private static ReadOnlySpan<byte> PMinus2BitsBE =>
-        [
-            0x7F,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xEB,
-        ];
-
-    // (p - 5) / 8 = 2^252 - 3.
-    private static ReadOnlySpan<byte> PMinus5Div8BitsBE =>
-        [
-            0x0F,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFF,
-            0xFD,
-        ];
 
     // (p - 1) / 4 = 2^253 - 5.
     private static ReadOnlySpan<byte> PMinus1Div4BitsBE =>

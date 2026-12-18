@@ -70,6 +70,13 @@ public class Ge25519Benchmarks
     public void ScalarMult() => Result = Ge25519.ScalarMult(Scalar, _q);
 
     /// <summary>
+    /// Adds multiples of an arbitrary point and the base point in variable time, as verifying a signature does.
+    /// </summary>
+    [Benchmark]
+    public void DoubleScalarMultVartime() =>
+        Result = Ge25519.DoubleScalarMultVartime(Scalar, _q, Scalar);
+
+    /// <summary>
     /// Encodes a point.
     /// </summary>
     [Benchmark]

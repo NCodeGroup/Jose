@@ -9,11 +9,14 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
+// ADR-1390 decision 2, as ADR-1704 and ADR-1705 amend it, sets which of these operations run in constant time.
 /// <summary>
 /// Points on the edwards448 Edwards curve <c>x^2 + y^2 = 1 + d*x^2*y^2</c> (untwisted, <c>a = 1</c>, <c>d = -39081</c>)
-/// in extended homogeneous coordinates <c>(X : Y : Z : T)</c>. Scalar multiplication is constant-time
-/// (double-and-add-always with masked select); point decoding operates only on public values and may branch. Clean-room
-/// implementation of the group defined by RFC 8032 §5.2.
+/// in extended homogeneous coordinates <c>(X : Y : Z : T)</c>. Point addition and doubling use branch-free field
+/// operations. Multiplication by a secret scalar is constant-time: the base point's goes through a precomputed table
+/// read with masked selects, and any other point's through a double-and-add-always ladder with masked selects. The
+/// double-scalar multiplication that verification uses and point decoding operate only on public values and may
+/// branch. Clean-room implementation of the group defined by RFC 8032 §5.2.
 /// </summary>
 internal struct Ge448
 {
@@ -251,8 +254,14 @@ internal struct Ge448
         Fe448.CMov(ref r._t, a._t, move);
     }
 
-    /// <summary>Computes <c>[scalar] * point</c> in constant time (the schedule is independent of the
-    /// scalar).</summary>
+    /// <summary>
+    /// Computes <c>[scalar] * point</c> in constant time with a double-and-add-always ladder (the schedule is
+    /// independent of the scalar). The tests compare <see cref="ScalarMultBase"/> and
+    /// <see cref="DoubleScalarMultVartime"/> with it.
+    /// </summary>
+    /// <param name="scalar">The little-endian scalar, which may be secret.</param>
+    /// <param name="point">The point to multiply.</param>
+    /// <returns>The product <c>[scalar] * point</c>.</returns>
     public static Ge448 ScalarMult(ReadOnlySpan<byte> scalar, in Ge448 point)
     {
         var r = Identity;

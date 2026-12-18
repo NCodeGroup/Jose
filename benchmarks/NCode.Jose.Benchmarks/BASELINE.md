@@ -18,9 +18,8 @@ close to its `VerifyWithHeldKey` rows.
 Encryption with `RSA-OAEP-256` to an RSA key that holds only its public half goes through the key as well, which
 encrypts with the platform object it keeps across encryptions
 ([NCode.Secrets ADR-1706](https://github.com/NCodeGroup/Secrets/blob/v1.8.0/docs/decisions/1706-a-public-rsa-key-encrypts-with-the-net-objects-its-pool-keeps-as-it-verifies-with-them.md)),
-so the `Encrypt` row of `JweBenchmarks` for `RSA-OAEP-256` imports no key: an encryption that exports the key for each
-call measured 21.680 μs with 3.4 KB allocated. The `JweBenchmarks` section comes from a second run of the same command
-with `--filter '*JweBenchmarks*'` added, on the same machine and job
+so the `Encrypt` row of `JweBenchmarks` for `RSA-OAEP-256` imports no key. The `JweBenchmarks` section comes from a
+second run of the same command with `--filter '*JweBenchmarks*'` added, on the same machine and job
 ([#455](https://github.com/NCodeGroup/Jose/issues/455)).
 
 ## AsymmetricKeyBenchmarks

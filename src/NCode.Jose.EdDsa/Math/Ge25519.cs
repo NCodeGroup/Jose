@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -19,6 +20,9 @@ internal struct Ge25519
 {
     private const MethodImplOptions Opt =
         MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization;
+
+    /// <summary>The number of digits of a 256-bit scalar's width-5 non-adjacent form, at most 257.</summary>
+    private const int NafLength = 257;
 
     private Fe25519 _x;
     private Fe25519 _y;
@@ -50,6 +54,10 @@ internal struct Ge25519
     /// <c>(j + 1) * 256^i * B</c>. <see cref="ScalarMultBase"/> reads a whole row for each signed radix-16 digit, so its
     /// memory accesses don't depend on the digit.</summary>
     private static Ge25519Cached[] BaseTable { get; } = ComputeBaseTable();
+
+    /// <summary>The cached odd multiples <c>B, 3B, ..., 15B</c>, which <see cref="DoubleScalarMultVartime"/> adds for
+    /// the digits of the base point's scalar.</summary>
+    private static Ge25519Cached[] BaseOddMultiples { get; } = ComputeBaseOddMultiples();
 
     private static Ge25519 ComputeBase()
     {
@@ -93,6 +101,14 @@ internal struct Ge25519
         }
 
         return table;
+    }
+
+    /// <summary>Computes <see cref="BaseOddMultiples"/> from <see cref="Base"/>.</summary>
+    private static Ge25519Cached[] ComputeBaseOddMultiples()
+    {
+        var multiples = new Ge25519Cached[8];
+        ComputeOddMultiples(Base, multiples);
+        return multiples;
     }
 
     [MethodImpl(Opt)]
@@ -244,6 +260,42 @@ internal struct Ge25519
         }
     }
 
+    /// <summary>Computes <c>[a] * point + [b] * B</c> in variable time, for public scalars and points only, such as a
+    /// signature's verification uses: its branches and memory accesses depend on the scalars. Each scalar is recoded
+    /// into its width-5 non-adjacent form, so the sum takes at most 257 doublings and about 100 additions of
+    /// precomputed odd multiples.</summary>
+    public static Ge25519 DoubleScalarMultVartime(
+        ReadOnlySpan<byte> a,
+        in Ge25519 point,
+        ReadOnlySpan<byte> b
+    )
+    {
+        Span<sbyte> aDigits = stackalloc sbyte[NafLength];
+        Span<sbyte> bDigits = stackalloc sbyte[NafLength];
+        ToWidth5Naf(a, aDigits);
+        ToWidth5Naf(b, bDigits);
+
+        Span<Ge25519Cached> pointMultiples = stackalloc Ge25519Cached[8];
+        ComputeOddMultiples(point, pointMultiples);
+        ReadOnlySpan<Ge25519Cached> baseMultiples = BaseOddMultiples;
+
+        var top = NafLength - 1;
+        while (top >= 0 && aDigits[top] == 0 && bDigits[top] == 0)
+        {
+            top--;
+        }
+
+        var r = Identity;
+        for (var i = top; i >= 0; i--)
+        {
+            r = Dbl(r);
+            r = AddNafDigit(r, pointMultiples, aDigits[i]);
+            r = AddNafDigit(r, baseMultiples, bDigits[i]);
+        }
+
+        return r;
+    }
+
     /// <summary>Recodes a little-endian scalar whose top bit is clear into 64 signed radix-16 digits <c>e[i]</c> in
     /// <c>[-8, 8]</c>, with <c>scalar = sum of e[i] * 16^i</c>. The carry is computed with an arithmetic shift, so no
     /// branch depends on the scalar.</summary>
@@ -308,6 +360,99 @@ internal struct Ge25519
     /// <c>2^63</c>, without a branch.</summary>
     [MethodImpl(Opt)]
     private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
+
+    /// <summary>Recodes a 256-bit little-endian scalar into its width-5 non-adjacent form: 257 digits, each 0 or odd in
+    /// <c>[-15, 15]</c>, with <c>scalar = sum of digit[i] * 2^i</c>. It operates on public values, so it may
+    /// branch.</summary>
+    private static void ToWidth5Naf(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
+    {
+        Span<ulong> k = stackalloc ulong[5];
+        for (var limb = 0; limb < 4; limb++)
+        {
+            var limbBytes = scalar.Slice(limb * 8, 8);
+            k[limb] = BinaryPrimitives.ReadUInt64LittleEndian(limbBytes);
+        }
+
+        k[4] = 0;
+        for (var i = 0; i < digits.Length; i++)
+        {
+            var digit = 0;
+            if ((k[0] & 1) == 1)
+            {
+                // The digit is k mod 32 taken in [-16, 16); subtracting it clears k's low five bits.
+                digit = (int)(k[0] & 31);
+                if (digit >= 16)
+                {
+                    digit -= 32;
+                    AddSmall(k, (ulong)-digit);
+                }
+                else
+                {
+                    k[0] -= (ulong)digit;
+                }
+            }
+
+            digits[i] = (sbyte)digit;
+            ShiftRightOne(k);
+        }
+    }
+
+    /// <summary>Adds a value below <c>2^63</c> to a little-endian multi-limb number, carrying across limbs.</summary>
+    private static void AddSmall(Span<ulong> k, ulong value)
+    {
+        var carry = value;
+        for (var limb = 0; limb < k.Length && carry != 0; limb++)
+        {
+            var sum = k[limb] + carry;
+            carry = sum < k[limb] ? 1UL : 0UL;
+            k[limb] = sum;
+        }
+    }
+
+    /// <summary>Shifts a little-endian multi-limb number right by one bit.</summary>
+    private static void ShiftRightOne(Span<ulong> k)
+    {
+        for (var limb = 0; limb < k.Length - 1; limb++)
+        {
+            k[limb] = (k[limb] >> 1) | (k[limb + 1] << 63);
+        }
+
+        k[^1] >>= 1;
+    }
+
+    /// <summary>Fills <paramref name="multiples"/> with the cached odd multiples <c>point, 3 * point, ...</c>, one
+    /// for each of its elements.</summary>
+    private static void ComputeOddMultiples(in Ge25519 point, Span<Ge25519Cached> multiples)
+    {
+        var twice = Dbl(point);
+        var twiceCached = twice.ToCached();
+        var multiple = point;
+        for (var j = 0; j < multiples.Length; j++)
+        {
+            multiples[j] = multiple.ToCached();
+            multiple = Add(multiple, twiceCached);
+        }
+    }
+
+    /// <summary>Adds <c>digit * P</c> for an odd digit in <c>[-15, 15]</c>, or nothing for 0, where
+    /// <paramref name="multiples"/> holds <c>P, 3P, ..., 15P</c>. Kept out of line, so
+    /// <see cref="DoubleScalarMultVartime"/> inlines no copy of <see cref="Add(in Ge25519, in Ge25519Cached)"/>'s field
+    /// multiplications for its two calls.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Ge25519 AddNafDigit(
+        in Ge25519 r,
+        ReadOnlySpan<Ge25519Cached> multiples,
+        sbyte digit
+    )
+    {
+        if (digit == 0)
+        {
+            return r;
+        }
+
+        var entry = digit > 0 ? multiples[digit >> 1] : Ge25519Cached.Neg(multiples[-digit >> 1]);
+        return Add(r, entry);
+    }
 
     /// <summary>Encodes the point as its 32-byte little-endian compressed form (y with the sign bit of x).</summary>
     public readonly void ToBytes(Span<byte> destination)

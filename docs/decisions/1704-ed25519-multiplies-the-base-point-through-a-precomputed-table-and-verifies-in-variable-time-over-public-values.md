@@ -35,7 +35,9 @@ verification, which reads only public values, runs in variable time.
 1. **The base point's multiplication reads a precomputed table in constant time.** `Ge25519.ScalarMultBase`, which
    derives a public key and multiplies `B` by `s` and `r`, recodes the scalar without a branch into 64 signed radix-16
    digits in `[-8, 8]` and adds one table entry for each digit: the table holds `(j + 1) * 256^i * B` for each row `i`
-   from 0 to 31 and each `j` from 0 to 7, computed from `B` once, when the type loads. Each entry is chosen by masked
+   from 0 to 31 and each `j` from 0 to 7, computed from `B` once, when the type loads. Digits `2i` and `2i + 1` both
+   read row `i`: the sum of the odd digits' entries is doubled four times, which multiplies it by 16, and then the even
+   digits' entries are added, so a multiplication takes 64 additions and 4 doublings. Each entry is chosen by masked
    selects over its whole row and negated by a masked select, so neither the branches nor the memory accesses depend on
    the scalar, and the digits are zeroed after use. The scalar's top bit is clear, as it is for a clamped scalar and for
    one reduced modulo `L`.

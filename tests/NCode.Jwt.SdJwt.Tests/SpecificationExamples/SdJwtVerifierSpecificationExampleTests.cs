@@ -80,13 +80,8 @@ public sealed class SdJwtVerifierSpecificationExampleTests
     )
     {
         var specificationExample = SpecificationExample.Load(example);
-        await using var host = CreateHost(specificationExample);
 
-        var result = await host.Verifier.VerifyAsync(
-            specificationExample.Presentation ?? "",
-            CreateParameters(host, specificationExample, specificationExample.KeyBinding),
-            CancellationToken.None
-        );
+        var result = await VerifyPresentationAsync(specificationExample, CancellationToken.None);
 
         Assert.True(result.IsValid, result.FailureReason);
         Assert.Empty(FindUnprocessedMembers(result.Claims));
@@ -106,13 +101,8 @@ public sealed class SdJwtVerifierSpecificationExampleTests
     )
     {
         var specificationExample = SpecificationExample.Load(example);
-        await using var host = CreateHost(specificationExample);
 
-        var result = await host.Verifier.VerifyAsync(
-            specificationExample.Presentation ?? "",
-            CreateParameters(host, specificationExample, specificationExample.KeyBinding),
-            CancellationToken.None
-        );
+        var result = await VerifyPresentationAsync(specificationExample, CancellationToken.None);
 
         Assert.True(result.IsValid, result.FailureReason);
         Assert.True(JsonElement.DeepEquals(specificationExample.Payload, result.IssuerJwt.Payload));
@@ -186,6 +176,26 @@ public sealed class SdJwtVerifierSpecificationExampleTests
             IssuerJwtParameters = issuerJwtParameters,
             KeyBinding = SdJwtTestHost.CreateKeyBindingRequirement(audience, nonce),
         };
+    }
+
+    /// <summary>
+    /// Verifies an example's published presentation, with its Key Binding JWT when it carries one, in a composition
+    /// of its own.
+    /// </summary>
+    /// <param name="specificationExample">The example whose presentation is verified.</param>
+    /// <param name="cancellationToken">A token to cancel the verification.</param>
+    /// <returns>The result of the verification.</returns>
+    private static async ValueTask<SdJwtVerificationResult> VerifyPresentationAsync(
+        SpecificationExample specificationExample,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var host = CreateHost(specificationExample);
+        return await host.Verifier.VerifyAsync(
+            specificationExample.Presentation ?? "",
+            CreateParameters(host, specificationExample, specificationExample.KeyBinding),
+            cancellationToken
+        );
     }
 
     /// <summary>

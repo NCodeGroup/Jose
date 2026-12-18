@@ -9,20 +9,23 @@ using System.Security.Cryptography;
 
 namespace NCode.Jose.EdDsa.Math;
 
+// ADR-1390 decision 2, as ADR-1704 amends it, sets which of these operations run in constant time.
 /// <summary>
 /// Points on the Ed25519 twisted-Edwards curve <c>-x^2 + y^2 = 1 + d*x^2*y^2</c> in extended homogeneous coordinates
 /// <c>(X : Y : Z : T)</c> with <c>x = X/Z</c>, <c>y = Y/Z</c>, <c>x*y = T/Z</c>. Point addition and doubling use
 /// branch-free field operations. Multiplication by a secret scalar is constant-time: the base point's goes through a
 /// precomputed table read with masked selects, and any other point's through a double-and-add-always ladder with masked
 /// selects. The double-scalar multiplication that verification uses and point decoding operate only on public values
-/// and may branch (ADR-1390, ADR-1704). Clean-room implementation of the group defined by RFC 8032 §5.1.
+/// and may branch. Clean-room implementation of the group defined by RFC 8032 §5.1.
 /// </summary>
 internal struct Ge25519
 {
     private const MethodImplOptions Opt =
         MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization;
 
-    /// <summary>The number of digits of a 256-bit scalar's width-5 non-adjacent form, at most 257.</summary>
+    /// <summary>
+    /// The number of digits of a 256-bit scalar's width-5 non-adjacent form, at most 257.
+    /// </summary>
     private const int NafLength = 257;
 
     private Fe25519 _x;
@@ -51,13 +54,17 @@ internal struct Ge25519
     /// <summary>The Ed25519 base point B (generator), with <c>y = 4/5</c> and the even <c>x</c>.</summary>
     public static Ge25519 Base { get; } = ComputeBase();
 
-    /// <summary>The fixed-base table: 32 rows of 8 cached points, where entry <c>8 * i + j</c> holds
-    /// <c>(j + 1) * 256^i * B</c>. <see cref="ScalarMultBase"/> reads a whole row for each signed radix-16 digit, so its
-    /// memory accesses don't depend on the digit.</summary>
+    /// <summary>
+    /// Gets the fixed-base table: 32 rows of 8 cached points, where entry <c>8 * i + j</c> holds
+    /// <c>(j + 1) * 256^i * B</c>. <see cref="ScalarMultBase"/> reads a whole row for each signed radix-16 digit, so
+    /// its memory accesses don't depend on the digit.
+    /// </summary>
     private static Ge25519Cached[] BaseTable { get; } = ComputeBaseTable();
 
-    /// <summary>The cached odd multiples <c>B, 3B, ..., 15B</c>, which <see cref="DoubleScalarMultVartime"/> adds for
-    /// the digits of the base point's scalar.</summary>
+    /// <summary>
+    /// Gets the cached odd multiples <c>B, 3B, ..., 15B</c>, which <see cref="DoubleScalarMultVartime"/> adds for the
+    /// digits of the base point's scalar.
+    /// </summary>
     private static Ge25519Cached[] BaseOddMultiples { get; } = ComputeBaseOddMultiples();
 
     private static Ge25519 ComputeBase()
@@ -80,8 +87,11 @@ internal struct Ge25519
         };
     }
 
-    /// <summary>Computes <see cref="BaseTable"/> from <see cref="Base"/>: each row's first eight multiples, then eight
-    /// doublings to the next row's base.</summary>
+    /// <summary>
+    /// Computes <see cref="BaseTable"/> from <see cref="Base"/>: each row's first eight multiples, then eight doublings
+    /// to the next row's base.
+    /// </summary>
+    /// <returns>The 256 entries of the table, row by row.</returns>
     private static Ge25519Cached[] ComputeBaseTable()
     {
         var table = new Ge25519Cached[32 * 8];
@@ -89,10 +99,11 @@ internal struct Ge25519
         for (var row = 0; row < 32; row++)
         {
             var multiple = rowBase;
-            for (var column = 0; column < 8; column++)
+            table[row * 8] = multiple.ToCached();
+            for (var column = 1; column < 8; column++)
             {
-                table[(row * 8) + column] = multiple.ToCached();
                 multiple = Add(multiple, rowBase);
+                table[(row * 8) + column] = multiple.ToCached();
             }
 
             for (var doubling = 0; doubling < 8; doubling++)
@@ -104,7 +115,10 @@ internal struct Ge25519
         return table;
     }
 
-    /// <summary>Computes <see cref="BaseOddMultiples"/> from <see cref="Base"/>.</summary>
+    /// <summary>
+    /// Computes <see cref="BaseOddMultiples"/> from <see cref="Base"/>.
+    /// </summary>
+    /// <returns>The cached points <c>B, 3B, ..., 15B</c>.</returns>
     private static Ge25519Cached[] ComputeBaseOddMultiples()
     {
         var multiples = new Ge25519Cached[8];
@@ -138,8 +152,13 @@ internal struct Ge25519
         };
     }
 
-    /// <summary>Adds a point in cached form to a point with the unified formula of
-    /// <see cref="Add(in Ge25519, in Ge25519)"/>, whose sums and curve constant the cached form already holds.</summary>
+    /// <summary>
+    /// Adds a point in cached form to a point with the unified formula of <see cref="Add(in Ge25519, in Ge25519)"/>,
+    /// whose sums and curve constant the cached form already holds.
+    /// </summary>
+    /// <param name="p">The point to add to.</param>
+    /// <param name="q">The point to add, in cached form.</param>
+    /// <returns>The sum <c>p + q</c>.</returns>
     [MethodImpl(Opt)]
     public static Ge25519 Add(in Ge25519 p, in Ge25519Cached q)
     {
@@ -163,8 +182,11 @@ internal struct Ge25519
         };
     }
 
-    /// <summary>Converts the point to the cached form <c>(Y + X, Y - X, Z, 2*d*T)</c> that
-    /// <see cref="Add(in Ge25519, in Ge25519Cached)"/> adds.</summary>
+    /// <summary>
+    /// Converts the point to the cached form <c>(Y + X, Y - X, Z, 2*d*T)</c> that
+    /// <see cref="Add(in Ge25519, in Ge25519Cached)"/> adds.
+    /// </summary>
+    /// <returns>The same point in cached form.</returns>
     [MethodImpl(Opt)]
     public readonly Ge25519Cached ToCached()
     {
@@ -217,9 +239,14 @@ internal struct Ge25519
         Fe25519.CMov(ref r._t, a._t, move);
     }
 
-    /// <summary>Computes <c>[scalar] * point</c> in constant time with a double-and-add-always ladder (the schedule is
+    /// <summary>
+    /// Computes <c>[scalar] * point</c> in constant time with a double-and-add-always ladder (the schedule is
     /// independent of the scalar). The tests compare <see cref="ScalarMultBase"/> and
-    /// <see cref="DoubleScalarMultVartime"/> with it.</summary>
+    /// <see cref="DoubleScalarMultVartime"/> with it.
+    /// </summary>
+    /// <param name="scalar">The 32-byte little-endian scalar, which may be secret.</param>
+    /// <param name="point">The point to multiply.</param>
+    /// <returns>The product <c>[scalar] * point</c>.</returns>
     public static Ge25519 ScalarMult(ReadOnlySpan<byte> scalar, in Ge25519 point)
     {
         var r = Identity;
@@ -234,9 +261,15 @@ internal struct Ge25519
         return r;
     }
 
-    /// <summary>Computes <c>[scalar] * B</c> for the base point in constant time, from the precomputed table of
-    /// multiples of <c>B</c>: 64 additions of entries chosen by masked selects and four doublings. The scalar's top bit
-    /// must be clear, as it is for a clamped private scalar and for a scalar reduced modulo <c>L</c>.</summary>
+    /// <summary>
+    /// Computes <c>[scalar] * B</c> for the base point in constant time, from the precomputed table of multiples of
+    /// <c>B</c>: 64 additions of entries chosen by masked selects and four doublings.
+    /// </summary>
+    /// <param name="scalar">
+    /// The 32-byte little-endian scalar, which may be secret. Its top bit must be clear, as it is for a clamped private
+    /// scalar and for a scalar reduced modulo <c>L</c>.
+    /// </param>
+    /// <returns>The product <c>[scalar] * B</c>.</returns>
     public static Ge25519 ScalarMultBase(ReadOnlySpan<byte> scalar)
     {
         Debug.Assert(scalar[31] <= 127, "The scalar's top bit must be clear.");
@@ -262,10 +295,16 @@ internal struct Ge25519
         }
     }
 
-    /// <summary>Computes <c>[a] * point + [b] * B</c> in variable time, for public scalars and points only, such as a
+    /// <summary>
+    /// Computes <c>[a] * point + [b] * B</c> in variable time, for public scalars and points only, such as a
     /// signature's verification uses: its branches and memory accesses depend on the scalars. Each scalar is recoded
     /// into its width-5 non-adjacent form, so the sum takes at most 257 doublings and about 100 additions of
-    /// precomputed odd multiples.</summary>
+    /// precomputed odd multiples.
+    /// </summary>
+    /// <param name="a">The 32-byte little-endian scalar that multiplies <paramref name="point"/>.</param>
+    /// <param name="point">The point to multiply, a public value.</param>
+    /// <param name="b">The 32-byte little-endian scalar that multiplies the base point, a public value.</param>
+    /// <returns>The sum <c>[a] * point + [b] * B</c>.</returns>
     public static Ge25519 DoubleScalarMultVartime(
         ReadOnlySpan<byte> a,
         in Ge25519 point,
@@ -298,9 +337,13 @@ internal struct Ge25519
         return r;
     }
 
-    /// <summary>Recodes a little-endian scalar whose top bit is clear into 64 signed radix-16 digits <c>e[i]</c> in
+    /// <summary>
+    /// Recodes a little-endian scalar whose top bit is clear into 64 signed radix-16 digits <c>e[i]</c> in
     /// <c>[-8, 8]</c>, with <c>scalar = sum of e[i] * 16^i</c>. The carry is computed with an arithmetic shift, so no
-    /// branch depends on the scalar.</summary>
+    /// branch depends on the scalar.
+    /// </summary>
+    /// <param name="scalar">The 32-byte little-endian scalar, whose top bit is clear.</param>
+    /// <param name="digits">The 64 digits, least significant first.</param>
     private static void ToSignedRadix16(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
     {
         for (var i = 0; i < 32; i++)
@@ -320,9 +363,15 @@ internal struct Ge25519
         digits[63] = (sbyte)(digits[63] + carry);
     }
 
-    /// <summary>Adds <c>digits[i] * 256^(i / 2) * B</c> to <paramref name="r"/> for every second digit, starting at
-    /// digit <paramref name="first"/>, in constant time. Kept out of line, so its caller inlines no copy of
-    /// <see cref="Add(in Ge25519, in Ge25519Cached)"/>'s field multiplications.</summary>
+    /// <summary>
+    /// Adds <c>digits[i] * 256^(i / 2) * B</c> to <paramref name="r"/> for every second digit, starting at digit
+    /// <paramref name="first"/>, in constant time. Kept out of line, so its caller inlines no copy of
+    /// <see cref="Add(in Ge25519, in Ge25519Cached)"/>'s field multiplications.
+    /// </summary>
+    /// <param name="r">The point to add to.</param>
+    /// <param name="digits">The 64 signed radix-16 digits of the scalar, each in <c>[-8, 8]</c>.</param>
+    /// <param name="first">The first digit to add, 0 for the even digits or 1 for the odd ones.</param>
+    /// <returns>The sum of <paramref name="r"/> and the chosen digits' terms.</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static Ge25519 AddBaseDigits(in Ge25519 r, ReadOnlySpan<sbyte> digits, int first)
     {
@@ -336,9 +385,13 @@ internal struct Ge25519
         return sum;
     }
 
-    /// <summary>Returns <c>digit * 256^row * B</c> for a digit in <c>[-8, 8]</c>. It reads every entry of the row with
-    /// a masked select and negates the result with another, so neither its branches nor its memory accesses depend on
-    /// the digit.</summary>
+    /// <summary>
+    /// Returns <c>digit * 256^row * B</c> for a digit in <c>[-8, 8]</c>. It reads every entry of the row with a masked
+    /// select and negates the result with another, so neither its branches nor its memory accesses depend on the digit.
+    /// </summary>
+    /// <param name="row">The row of the fixed-base table, in <c>[0, 31]</c>.</param>
+    /// <param name="digit">The signed digit, in <c>[-8, 8]</c>, which may be secret.</param>
+    /// <returns>The point <c>digit * 256^row * B</c> in cached form.</returns>
     private static Ge25519Cached SelectBase(int row, sbyte digit)
     {
         var sign = digit >> 31;
@@ -358,14 +411,22 @@ internal struct Ge25519
         return result;
     }
 
-    /// <summary>Returns 1 when <paramref name="a"/> equals <paramref name="b"/> and 0 otherwise, for values below
-    /// <c>2^63</c>, without a branch.</summary>
+    /// <summary>
+    /// Returns 1 when <paramref name="a"/> equals <paramref name="b"/> and 0 otherwise, for values below <c>2^63</c>,
+    /// without a branch.
+    /// </summary>
+    /// <param name="a">The first value, below <c>2^63</c>.</param>
+    /// <param name="b">The second value, below <c>2^63</c>.</param>
+    /// <returns>1 when the values are equal, and 0 otherwise.</returns>
     [MethodImpl(Opt)]
     private static ulong IsEqual(ulong a, ulong b) => ((a ^ b) - 1) >> 63;
 
-    /// <summary>Recodes a 256-bit little-endian scalar into its width-5 non-adjacent form: 257 digits, each 0 or odd in
-    /// <c>[-15, 15]</c>, with <c>scalar = sum of digit[i] * 2^i</c>. It operates on public values, so it may
-    /// branch.</summary>
+    /// <summary>
+    /// Recodes a 256-bit little-endian scalar into its width-5 non-adjacent form: 257 digits, each 0 or odd in
+    /// <c>[-15, 15]</c>, with <c>scalar = sum of digit[i] * 2^i</c>. It operates on public values, so it may branch.
+    /// </summary>
+    /// <param name="scalar">The 32-byte little-endian scalar, a public value.</param>
+    /// <param name="digits">The 257 digits, least significant first.</param>
     private static void ToWidth5Naf(ReadOnlySpan<byte> scalar, Span<sbyte> digits)
     {
         Span<ulong> k = stackalloc ulong[5];
@@ -399,7 +460,11 @@ internal struct Ge25519
         }
     }
 
-    /// <summary>Adds a value below <c>2^63</c> to a little-endian multi-limb number, carrying across limbs.</summary>
+    /// <summary>
+    /// Adds a value below <c>2^63</c> to a little-endian multi-limb number, carrying across limbs.
+    /// </summary>
+    /// <param name="k">The limbs of the number, least significant first, updated in place.</param>
+    /// <param name="value">The value to add, below <c>2^63</c>.</param>
     private static void AddSmall(Span<ulong> k, ulong value)
     {
         var carry = value;
@@ -411,7 +476,10 @@ internal struct Ge25519
         }
     }
 
-    /// <summary>Shifts a little-endian multi-limb number right by one bit.</summary>
+    /// <summary>
+    /// Shifts a little-endian multi-limb number right by one bit.
+    /// </summary>
+    /// <param name="k">The limbs of the number, least significant first, updated in place.</param>
     private static void ShiftRightOne(Span<ulong> k)
     {
         for (var limb = 0; limb < k.Length - 1; limb++)
@@ -422,24 +490,35 @@ internal struct Ge25519
         k[^1] >>= 1;
     }
 
-    /// <summary>Fills <paramref name="multiples"/> with the cached odd multiples <c>point, 3 * point, ...</c>, one
-    /// for each of its elements.</summary>
+    /// <summary>
+    /// Fills <paramref name="multiples"/> with the cached odd multiples <c>point, 3 * point, ...</c>, one for each of
+    /// its elements.
+    /// </summary>
+    /// <param name="point">The point whose odd multiples to compute.</param>
+    /// <param name="multiples">The multiples, smallest first; it holds at least one element.</param>
     private static void ComputeOddMultiples(in Ge25519 point, Span<Ge25519Cached> multiples)
     {
         var twice = Dbl(point);
         var twiceCached = twice.ToCached();
         var multiple = point;
-        for (var j = 0; j < multiples.Length; j++)
+        multiples[0] = multiple.ToCached();
+        for (var j = 1; j < multiples.Length; j++)
         {
-            multiples[j] = multiple.ToCached();
             multiple = Add(multiple, twiceCached);
+            multiples[j] = multiple.ToCached();
         }
     }
 
-    /// <summary>Adds <c>digit * P</c> for an odd digit in <c>[-15, 15]</c>, or nothing for 0, where
+    /// <summary>
+    /// Adds <c>digit * P</c> for an odd digit in <c>[-15, 15]</c>, or nothing for 0, where
     /// <paramref name="multiples"/> holds <c>P, 3P, ..., 15P</c>. Kept out of line, so
     /// <see cref="DoubleScalarMultVartime"/> inlines no copy of <see cref="Add(in Ge25519, in Ge25519Cached)"/>'s field
-    /// multiplications for its two calls.</summary>
+    /// multiplications for its two calls.
+    /// </summary>
+    /// <param name="r">The point to add to.</param>
+    /// <param name="multiples">The cached odd multiples <c>P, 3P, ..., 15P</c>.</param>
+    /// <param name="digit">The digit, 0 or odd in <c>[-15, 15]</c>, a public value.</param>
+    /// <returns>The sum <c>r + digit * P</c>.</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static Ge25519 AddNafDigit(
         in Ge25519 r,

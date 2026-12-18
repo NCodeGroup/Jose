@@ -698,6 +698,11 @@ public partial class ApiMapTests
         return WhitespacePattern().Replace(text, " ").Trim();
     }
 
+    /// <summary>
+    /// Appends the text of an XML documentation element as the map's text: a reference or
+    /// <c>c</c> element as a code span, and a bare URL as a link, which the page can break
+    /// anywhere.
+    /// </summary>
     private static void AppendText(StringBuilder builder, XElement element)
     {
         foreach (var node in element.Nodes())
@@ -706,7 +711,8 @@ public partial class ApiMapTests
             {
                 case XText text:
                     var plain = text.Value.Replace('`', '\'');
-                    builder.Append(plain);
+                    var linked = UrlPattern().Replace(plain, "[$0]($0)");
+                    builder.Append(linked);
                     break;
                 case XElement { Name.LocalName: "see" or "seealso" } see
                     when see.Attribute("cref") is { } cref:
@@ -752,6 +758,13 @@ public partial class ApiMapTests
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespacePattern();
+
+    /// <summary>
+    /// Matches a bare http or https URL in a summary's text, without the punctuation mark
+    /// that ends its sentence.
+    /// </summary>
+    [GeneratedRegex(@"https?://[^\s()<>\[\]]*[^\s()<>\[\].,;:!?]")]
+    private static partial Regex UrlPattern();
 
     private sealed record PackagePage(string Name, string Page);
 

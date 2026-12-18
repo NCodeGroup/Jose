@@ -22,12 +22,13 @@ Include:
 
 ## Supported Versions
 
-Fixes ship as a patch of the latest minor version of the current major version. Before 1.0.0, only the latest release gets fixes.
+From 1.0.0, the latest minor version of the current major version gets every fix, and the latest minor version of the previous major version gets security fixes for 180 days after the next major version's first release. A security fix ships as the next patch version of each, or as the next minor version when it adds a public member, also when it refuses an input, a key or a token that the version it fixes accepts, and its advisory names each patched version. Before 1.0.0, only the latest release gets fixes, and a release candidate, such as `1.0.0-rc.1`, gets none. [ADR-1703](docs/decisions/1703-a-security-fix-ships-as-a-patch-of-the-current-majors-latest-minor-and-of-the-previous-majors-for-180-days-after-the-next-major.md) decides which versions get fixes and how a fix is versioned.
 
 | Version | Fixes |
 | --- | --- |
-| The latest minor of the current major, such as 2.3.x while 2.3 is the newest minor | Yes |
-| Every older version | No |
+| The latest minor of the current major, such as 2.3.x while 2.3 is the newest minor | Every fix |
+| The latest minor of the previous major, such as 1.8.x, for 180 days after 2.0.0 is released | Security fixes only |
+| Every older version | None |
 
 The [support and compatibility policy](https://jose.ncode.io/reference/support-policy/) on the documentation site says what a version number promises, which .NET releases the packages target and how a public API is deprecated and removed.
 

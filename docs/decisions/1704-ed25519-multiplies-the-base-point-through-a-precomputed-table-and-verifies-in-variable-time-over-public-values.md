@@ -1,6 +1,6 @@
 # 1704. Ed25519 multiplies the base point through a precomputed table and verifies in variable time over public values
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1705)
 - **Date:** 2026-12-18
 - **Deciders:** NCode Group
 - **Amends:** 1390

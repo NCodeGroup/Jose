@@ -9,7 +9,10 @@ The results of every benchmark of this project from one run:
 - Date: 2026-12-18
 
 A short job's error is wide: compare another run with these numbers only when it comes from the same machine
-and job, and read a difference within the error as noise. Each table's header repeats the machine and runtime.
+and job, and read a difference within the error as noise. A short job's mean can move by more than its error from
+one run to the next: when a check on one row fails against a threshold, run the same command once more before
+concluding the code changed, and judge a row the change doesn't touch by whether it moves at all. Each table's
+header repeats the machine and runtime.
 
 Verification with an RSA, EC or ML-DSA key that holds only its public half goes through the key, which keeps the
 platform object it verifies with across verifications, so the `Verify` rows of `AsymmetricKeyBenchmarks` come

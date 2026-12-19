@@ -10,8 +10,8 @@ namespace NCode.Jose.DPoP;
 /// registers its own service over shared state.
 /// </summary>
 /// <remarks>
-/// An application that declares a type of its own named <c>IDPoPNonceService</c> must keep the two apart. In a
-/// namespace nested in the one that declares the application's type, the name means the application's type even
+/// An application that declares a type of its own named <c>IDPoPNonceService</c> must keep the two apart. In the
+/// namespace that declares the application's type, or one nested in it, the name means the application's type even
 /// with <c>using NCode.Jose.DPoP;</c>, and the compiler reports nothing, so a service registered under that name
 /// doesn't replace the in-memory one <c>AddJoseLibrary</c> registers. Elsewhere, with both namespaces imported, the
 /// name is ambiguous (CS0104). Refer to this type through a using alias of another name, such as

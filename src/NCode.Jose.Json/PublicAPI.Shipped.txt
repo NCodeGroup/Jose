@@ -54,6 +54,8 @@ static NCode.Jose.Json.DateCoercion.TryParseDateTimeOffset(string? text, out Sys
 static NCode.Jose.Json.DateCoercion.TryParseNumericDate(string? text, out System.DateTimeOffset value) -> bool
 static NCode.Jose.Json.JsonElements.EmptyObject.get -> System.Text.Json.JsonElement
 static NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).Parse(System.Buffers.ReadOnlySequence<byte> utf8Json, System.Text.Json.JsonDocumentOptions options = default(System.Text.Json.JsonDocumentOptions)) -> System.Text.Json.JsonElement
+static NCode.Jose.Json.JsonElements.HasUnpairedSurrogateEscape(System.Buffers.ReadOnlySequence<byte> utf8Json) -> bool
+static NCode.Jose.Json.JsonElements.HasUnpairedSurrogateEscape(System.ReadOnlySpan<byte> utf8Json) -> bool
 static NCode.Jose.Json.JsonElements.IsNullOrUndefined(this System.Text.Json.JsonElement jsonElement) -> bool
 static NCode.Jose.Json.JsonElements.OrEmptyObject(this System.Text.Json.JsonElement jsonElement) -> System.Text.Json.JsonElement
 static NCode.Jose.Json.JsonElements.Parse(System.Buffers.ReadOnlySequence<byte> utf8Json, System.Text.Json.JsonDocumentOptions options = default(System.Text.Json.JsonDocumentOptions)) -> System.Text.Json.JsonElement

@@ -10,21 +10,23 @@ maintainers say whether it fits.
 
 ## Next Twelve Months
 
-- **A stable 1.0.0.** Release 1.0.0, the first stable version of every package the stability decision names as stable,
-  once the public API of every package is reviewed and its rules recorded, and a release candidate has proven the
-  release path ([#201](https://github.com/NCodeGroup/Jose/issues/201)).
-- **Conformance and interoperability.** Test each format against the examples its specification publishes
-  ([#190](https://github.com/NCodeGroup/Jose/issues/190)), and prove that tokens, encrypted tokens and JWK Sets pass
-  both ways between these packages and Microsoft.IdentityModel
-  ([#191](https://github.com/NCodeGroup/Jose/issues/191)).
-- **Robustness and performance.** Fuzz the parsers that read untrusted input
-  ([#192](https://github.com/NCodeGroup/Jose/issues/192)), and record a benchmark baseline of the hot paths
-  ([#193](https://github.com/NCodeGroup/Jose/issues/193)).
-- **Guidance for adopters.** Publish on the documentation site a guide to moving from Microsoft.IdentityModel and
-  `JwtBearer` ([#195](https://github.com/NCodeGroup/Jose/issues/195)), a list of every supported algorithm generated
-  from the code ([#196](https://github.com/NCodeGroup/Jose/issues/196)), a guide to the security considerations
-  ([#197](https://github.com/NCodeGroup/Jose/issues/197)), and the support and compatibility policy
-  ([#198](https://github.com/NCodeGroup/Jose/issues/198)).
+1.0.0, the first stable release of every package, shipped in December 2026
+([#201](https://github.com/NCodeGroup/Jose/issues/201)), and the conformance, interoperability, robustness and adopter
+guidance work this page listed before it is done. The year after it:
+
+- **Stable 1.x releases.** Ship fixes and additions as patch and minor releases of 1.x, each of which keeps every
+  application that relies only on what the
+  [support and compatibility policy](https://jose.ncode.io/reference/support-policy/) covers compiling and running,
+  with package validation comparing each package with a published release of it
+  ([#465](https://github.com/NCodeGroup/Jose/issues/465), [docs/api-compatibility.md](docs/api-compatibility.md)).
+- **Draft specifications that become RFCs.** The SD-JWT VC and Token Status List APIs implement Internet-Drafts and are
+  experimental, behind `NCJEXP0001` and `NCJEXP0002`. When a draft is published as an RFC, a release takes the RFC,
+  with a decision record that names it, and that API's experimental attribute goes
+  ([ADR-1648](docs/decisions/1648-sd-jwt-vc-implements-draft-28-and-token-status-list-draft-21-and-a-later-revision-is-taken-by-a-record-of-its-own.md),
+  [ADR-1689](docs/decisions/1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)).
+- **The next LTS release of .NET.** When Microsoft ships it, the packages move to it before the LTS they target now
+  reaches its end of support, as the support and compatibility policy says
+  ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
   and raise the OpenSSF Scorecard score where the repository controls it

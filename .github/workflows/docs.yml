@@ -30,7 +30,7 @@ jobs:
       contents: read # checks out this repository
       pages: write # reads the site's URL, and creates the deployment
       id-token: write # proves to GitHub Pages where the deployment comes from
-    uses: NCodeGroup/docs/.github/workflows/site.yml@2737b3b40fd427d05e5aee4e9275e75a2f52c6dc # v0.26.0
+    uses: NCodeGroup/docs/.github/workflows/site.yml@3e431f1e333de8887d0235a91b55a90e1fd85f28 # v0.29.0
     with:
       content-path: docs/site
       deploy: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}

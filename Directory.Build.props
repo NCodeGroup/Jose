@@ -4,6 +4,12 @@
   <Import Project="$(MSBuildThisFileDirectory)build/ProjectTemplate.props" />
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
+  <!-- Package validation compares each pack with this release of its package on nuget.org (the template's ADR-0147):
+       .github/workflows/raise-baseline.yml raises it after each stable release (the template's ADR-0150). -->
+  <PropertyGroup>
+    <PackageValidationBaselineVersion>1.0.1</PackageValidationBaselineVersion>
+  </PropertyGroup>
+
   <!-- The repository's own projects use the experimental SD-JWT VC and Token Status List APIs (ADR-1689 decision 3);
        ExperimentalApisTests in tests/NCode.Jose.Site.Tests checks what the suppression hides. Each ID's suppression
        goes when its draft's attribute does, once the RFC that replaces the draft is taken. -->

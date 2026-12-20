@@ -7,7 +7,7 @@
   <!-- Package validation compares each pack with this release of its package on nuget.org (the template's ADR-0147):
        .github/workflows/raise-baseline.yml raises it after each stable release (the template's ADR-0150). -->
   <PropertyGroup>
-    <PackageValidationBaselineVersion>1.0.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.0.2</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <!-- The repository's own projects use the experimental SD-JWT VC and Token Status List APIs (ADR-1689 decision 3);

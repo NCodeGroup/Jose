@@ -87,15 +87,24 @@ that throws fails the DPoP request validator closed the same way, with the code 
 
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) —
   machine-readable failure codes
-- [ADR-1624](1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md)
+- [ADR-1624](1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md):
+  A failed bearer token is challenged with invalid_token alone, and a key source outage is answered with 503
   — the failed bearer token and the key source outage (amended)
-- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)
+- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
+  The DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
+  replace
   — the DPoP request validator
-- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)
+- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md):
+  A replay cache adds a key with an expiry only if it is absent, in one atomic call, and its in-memory default is
+  bounded
   — the replay cache
-- [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)
+- [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md):
+  A replay key is a hash of the issuer and jti, or of the key thumbprint and jti, kept until the token or proof is last
+  accepted
   — replay keys and lifetimes
-- [ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md)
+- [ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md):
+  The DPoP server nonce is a random value a nonce service rotates, required only when the host asks, and refused with
+  use_dpop_nonce
   — the DPoP server nonce
 - [project-template ADR-0111](project-template/0111-failures-carry-a-machine-readable-code.md) — a failure carries a
   machine-readable code

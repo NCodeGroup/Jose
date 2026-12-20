@@ -76,13 +76,19 @@ services
 
 ## References
 
-- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
+- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md):
+  The Bearer scheme validates through IJwtValidator under a stated policy and reads its token only from the
+  Authorization header
   — the registration (amended)
-- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)
+- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md):
+  ASP.NET Core support is the opt-in package NCode.Jwt.AspNetCore, the only package that references ASP.NET Core
   — the package's references
-- [ADR-1626](1626-the-aspnet-core-package-is-trim-and-aot-compatible-and-its-options-are-set-in-code-and-validated-without-reflection.md)
+- [ADR-1626](1626-the-aspnet-core-package-is-trim-and-aot-compatible-and-its-options-are-set-in-code-and-validated-without-reflection.md):
+  The ASP.NET Core package is trim and AOT compatible, and its options are set in code and validated without reflection
   — options set in code
-- [ADR-1633](1633-dpop-proofs-are-added-to-httpclient-requests-by-a-handler-of-the-opt-in-package-ncode-jose-dpop-http-which-retries-once-for-a-nonce.md)
+- [ADR-1633](1633-dpop-proofs-are-added-to-httpclient-requests-by-a-handler-of-the-opt-in-package-ncode-jose-dpop-http-which-retries-once-for-a-nonce.md):
+  DPoP proofs are added to HttpClient requests by a handler of the opt-in package NCode.Jose.DPoP.Http, which retries
+  once for a nonce
   — a `Func<IServiceProvider, …>` for a value a service provides
 - `src/NCode.Jwt.AspNetCore/JwtAuthenticationRegistration.cs`
 - [#128](https://github.com/NCodeGroup/Jose/issues/128) (this decision)

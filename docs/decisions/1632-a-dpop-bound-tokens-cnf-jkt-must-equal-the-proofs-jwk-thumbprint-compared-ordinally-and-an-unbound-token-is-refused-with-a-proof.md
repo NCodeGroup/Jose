@@ -67,11 +67,16 @@ has the Bearer scheme of `NCode.Jwt.AspNetCore` validate through `IJwtValidator`
 
 ## References
 
-- [ADR-1580](1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md)
+- [ADR-1580](1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md):
+  DPoP proofs are created and validated by one JOSE service, and their stateful checks stay with the caller
   — DPoP proofs and their stateful checks
-- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
+- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md):
+  The Bearer scheme validates through IJwtValidator under a stated policy and reads its token only from the
+  Authorization header
   — the Bearer scheme
-- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)
+- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
+  The DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
+  replace
   — the DPoP request validator
 - [project-template ADR-0146](project-template/0146-secrets-are-never-logged-compared-in-constant-time-and-shown-once.md)
   — secrets

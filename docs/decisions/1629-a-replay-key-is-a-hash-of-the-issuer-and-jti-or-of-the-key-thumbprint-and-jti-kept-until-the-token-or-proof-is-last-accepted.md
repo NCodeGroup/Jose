@@ -97,19 +97,25 @@ skew and one second, or `iat` plus the proof's `Lifetime`.**
 
 ## References
 
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — JWT validation by requirements and handlers
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) —
   machine-readable failure codes
-- [ADR-1566](1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md)
+- [ADR-1566](1566-ncode-jose-json-holds-the-json-value-model-and-its-strict-readers-and-ncode-jose-time-the-whole-second-time-helpers.md):
+  NCode.Jose.Json holds the JSON value model and its strict readers, and NCode.Jose.Time the whole-second time helpers
   — the whole-second time helpers
 - [ADR-1587](1587-a-clock-skew-widens-a-time-bound-only-as-far-as-datetimeoffsets-range-and-never-wraps-or-throws.md) —
   a clock skew never wraps or throws
 - [ADR-1588](1588-the-jwt-validator-refuses-a-negative-clock-skew-as-every-other-validator-in-the-product-does.md) — a
   negative clock skew is refused
-- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)
+- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
+  The DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
+  replace
   — the DPoP request validator
-- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)
+- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md):
+  A replay cache adds a key with an expiry only if it is absent, in one atomic call, and its in-memory default is
+  bounded
   — the replay cache
 - RFC 7519 (JWT) §4.1.7
 - RFC 7638 (JWK Thumbprint)

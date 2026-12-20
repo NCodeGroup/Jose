@@ -82,7 +82,9 @@ and has no record that repeats them; central pinning of transitive packages stay
   — the rules this record places
 - [ADR-1547](1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md) — the
   version line
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the banned-API lists and the allowed-package check
 - [Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) —
   transitive pinning and `dotnet pack`

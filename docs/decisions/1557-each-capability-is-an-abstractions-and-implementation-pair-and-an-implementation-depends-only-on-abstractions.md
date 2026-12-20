@@ -84,13 +84,17 @@ them, never on another implementation, and an opt-in package implements another 
 
 - [NCodeGroup/identity ADR-1500](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1500-every-package-names-one-capability-under-the-ncode-identity-prefix-as-an-abstractions-and-implementation-pair.md)
   — the rule this record takes
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — the product's package names and namespaces
 - [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md),
   [ADR-0132](project-template/0132-implementation-packages-depend-only-on-abstractions.md) and
   [ADR-0133](project-template/0133-abstractions-are-framework-free-and-tiered.md) — the template's package rules
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the allowed packages
-- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md):
+  Registration proves every prerequisite at compile time through NCode.Registration's marker builders
   — the registration markers
 - [#13](https://github.com/NCodeGroup/Jose/issues/13) (this decision)

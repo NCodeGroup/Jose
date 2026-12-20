@@ -54,11 +54,14 @@ helpers.**
 
 - [NCodeGroup/identity ADR-1543](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1543-the-json-value-model-and-the-whole-second-time-helpers-go-with-ncode-jose-and-the-payload-serializer-and-periods-stay.md)
   — decisions 1 and 3, split from it
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — the product's package names
-- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
+- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md):
+  Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
   — foundation packages
-- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md):
+  A NumericDate and a whole number a remote party sends are read strictly through the readers of NCode.Jose.Json
   — the strict readers
 - `src/NCode.Jose.Json/NCode.Jose.Json.csproj`, `src/NCode.Jose.Json/JsonElements.cs`
 - `src/NCode.Jose.Time/NCode.Jose.Time.csproj`, `src/NCode.Jose.Time/TimeProviderExtensions.cs`

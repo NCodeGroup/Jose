@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
+### Changed
+
+- `IDPoPNonceService`'s documentation and the Validate DPoP proofs guide say how a type of that name that an application declares hides the library's interface or makes its name ambiguous, and how a using alias of another name, or the full name `NCode.Jose.DPoP.IDPoPNonceService`, refers to it. ([#463](https://github.com/NCodeGroup/Jose/issues/463))
+
 ## [1.0.0] - 2026-12-18
 
 ### Added
@@ -158,5 +164,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ed25519 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements through a fixed addition chain, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#423](https://github.com/NCodeGroup/Jose/issues/423), [ADR-1704](docs/decisions/1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 - Ed448 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements and takes square roots through fixed addition chains, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#443](https://github.com/NCodeGroup/Jose/issues/443), [ADR-1705](docs/decisions/1705-ed448-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 
-[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/NCodeGroup/Jose/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/NCodeGroup/Jose/releases/tag/v1.0.0

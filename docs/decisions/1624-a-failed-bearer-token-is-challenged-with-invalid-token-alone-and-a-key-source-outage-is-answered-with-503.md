@@ -88,11 +88,15 @@ source fails that way, decision 2 answers every failure.
 
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) — a JWT
   validation failure carries a machine-readable code
-- [ADR-1619](1619-a-failed-discovery-fetch-throws-a-discoveryexception-with-a-machine-readable-code-and-a-stale-answer-is-logged.md)
+- [ADR-1619](1619-a-failed-discovery-fetch-throws-a-discoveryexception-with-a-machine-readable-code-and-a-stale-answer-is-logged.md):
+  A failed discovery fetch throws a DiscoveryException with a machine-readable code, and a stale answer is logged
   — a failed discovery fetch throws a `DiscoveryException`
-- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
+- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md):
+  The Bearer scheme validates through IJwtValidator under a stated policy and reads its token only from the
+  Authorization header
   — the scheme and where its token is read
-- [ADR-1623](1623-a-validated-tokens-principal-is-the-jwt-validators-claims-identity-and-the-token-is-kept-only-when-the-host-asks.md)
+- [ADR-1623](1623-a-validated-tokens-principal-is-the-jwt-validators-claims-identity-and-the-token-is-kept-only-when-the-host-asks.md):
+  A validated token's principal is the JWT validator's claims identity, and the token is kept only when the host asks
   — the result and the events
 - [project-template ADR-0111](project-template/0111-failures-carry-a-machine-readable-code.md) — failures carry a
   machine-readable code

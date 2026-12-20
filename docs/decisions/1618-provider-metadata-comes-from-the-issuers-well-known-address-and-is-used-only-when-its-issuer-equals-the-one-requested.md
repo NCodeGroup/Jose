@@ -103,9 +103,12 @@ only from the configured issuer its `iss` names.**
 ## References
 
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) — vocabularies are open unless provably closed
-- [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)
+- [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md):
+  A discovery fetch is HTTPS only, follows no redirect, reaches only vetted addresses and is bounded by Polly.Core
   — the transport and the private-network setting
-- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
+- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
+  A fetched document is cached within fixed bounds of its Cache-Control lifetime and refreshed once per cooldown for an
+  unknown kid
   — the cache
 - `src/NCode.Jose.Abstractions/JoseToken.cs`
 - RFC 8414 §2, §2.1, §3, §3.1, §3.2, §3.3, §4, §5 and §6.2, OpenID Connect Discovery 1.0 §2, §3, §4.1, §4.3, §5 and

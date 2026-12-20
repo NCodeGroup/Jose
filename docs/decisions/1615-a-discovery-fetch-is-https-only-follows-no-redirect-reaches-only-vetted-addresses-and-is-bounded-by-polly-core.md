@@ -122,13 +122,20 @@ the host starts.**
 
 ## References
 
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — outbound HTTP calls and the first pipeline's record
-- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md)
+- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md):
+  A JWE payload decompresses only up to a configured limit, and a failed decompression is an error of its own
   — the 1 048 576-byte limit
-- [ADR-1614](1614-remote-key-sets-and-provider-metadata-are-the-package-pair-ncode-jose-discovery-which-fetches-through-ihttpclientfactory.md)
+- [ADR-1614](1614-remote-key-sets-and-provider-metadata-are-the-package-pair-ncode-jose-discovery-which-fetches-through-ihttpclientfactory.md):
+  Remote key sets and provider metadata are the package pair NCode.Jose.Discovery, which fetches through
+  IHttpClientFactory
   — the package pair and its named clients
-- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
+- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
+  A fetched document is cached within fixed bounds of its Cache-Control lifetime and refreshed once per cooldown for an
+  unknown kid
   — one fetch in flight per source
 - [project-template ADR-0106](project-template/0106-configuration-binds-strictly-and-is-validated-at-startup.md)
   — options validated at startup

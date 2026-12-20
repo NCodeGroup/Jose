@@ -81,13 +81,19 @@ skipped, and a set with a private member is refused.**
 
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) — a
   set that carries a private key is refused whole
-- [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md)
+- [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
+  The key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
+  closed
   — the catalog screens an element for private material
-- [ADR-1585](1585-the-key-type-catalog-builds-a-json-web-key-under-its-registered-key-types-rules-and-reports-its-descriptor.md)
+- [ADR-1585](1585-the-key-type-catalog-builds-a-json-web-key-under-its-registered-key-types-rules-and-reports-its-descriptor.md):
+  The key type catalog builds a JSON Web Key under its registered key type's rules and reports its descriptor
   — the catalog builds a key under its key type's rules
-- [ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)
+- [ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md):
+  The key model is the product NCode.Secrets in a repository of its own, and a key's JSON Web Key form is NCode.Jose's
   — the key model and the JSON Web Key form
-- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
+- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
+  A fetched document is cached within fixed bounds of its Cache-Control lifetime and refreshed once per cooldown for an
+  unknown kid
   — the cache and its stale window
 - `src/NCode.Jose.Abstractions/JsonWebKeys/JsonWebKeyProjectionCatalogExtensions.cs`,
   `src/NCode.Jose/DPoP/DefaultDPoPProofService.cs`

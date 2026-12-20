@@ -75,9 +75,12 @@ cites this record.**
 
 - `Directory.Build.targets`, `build/Test-BuildGuards.ps1`
 - `docs/best-practices-criteria.md` — `dynamic_analysis_unsafe` and its Unsafe code check
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — the build guards and how each is proved
-- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
+  Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
   — spans and `BufferFactory`'s pooled buffers
 - [Project-template ADR-0112](project-template/0112-binary-data-uses-spans-pooled-buffers-and-cleared-secrets.md) —
   binary data and hot paths

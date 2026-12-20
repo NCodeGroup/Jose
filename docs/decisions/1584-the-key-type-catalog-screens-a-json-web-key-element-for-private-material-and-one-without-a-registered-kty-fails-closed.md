@@ -70,7 +70,8 @@ element by every private member name the catalog knows.**
 
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) —
   decision 2, the screen this one builds on
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key type catalog
 - [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md) — the
   JWK package and its key type descriptors

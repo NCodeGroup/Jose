@@ -55,7 +55,9 @@ This amends ADR-1559 decision 4, whose guard checks a package's folder, readme a
 
 ## References
 
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — the packing-folder guard
 - [Project-template ADR-0158](project-template/0158-package-metadata-drift-names-only-lost-metadata.md) — the
   placeholder is lost metadata

@@ -96,9 +96,11 @@ algorithm, with a `JoseDecompressionException` that ends the decode.**
 
 - `src/NCode.Jose/Algorithms/Compression/DecompressionLimitWriter.cs`, `src/NCode.Jose/JoseSerializer.Jwe.Decrypt.cs`,
   `src/NCode.Jose/JoseSerializerOptions.cs`, `src/NCode.Jose/JoseSerializerOptionsValidator.cs`
-- [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)
+- [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md):
+  The JOSE library implements neither none nor RSA1_5, and a failed JWE decryption reveals no cause
   — a failed JWE decryption reveals no cause
-- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
+- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
+  COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
   — the COSE limits
 - RFC 1951 (DEFLATE), RFC 7516 §4.1.3 and §5.2 (the `zip` header and its decompression)
 - [GHSA-c5q2-7r4c-mv6g](https://github.com/advisories/GHSA-c5q2-7r4c-mv6g) (Go JOSE's decompression limit)

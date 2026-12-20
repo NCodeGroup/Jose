@@ -81,11 +81,14 @@ descriptor, one of another `kty` under the standard rules with none, and one wit
 
 ## References
 
-- [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md)
+- [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
+  The key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
+  closed
   — the screen this one builds on
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) — the
   `JsonWebKey` constructors and their refusals
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key type catalog
 - RFC 7517 §4.1 and §5 — `kty` is required, and a reader may ignore a key it doesn't understand
 - `src/NCode.Jose.Secrets.Abstractions/KeyTypes/SecretKeyTypeCatalogExtensions.cs`

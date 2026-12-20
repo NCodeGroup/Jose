@@ -146,9 +146,12 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
   spans, pooled buffers and cleared secrets
 - [project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
   — secrets in pinned, pooled buffers
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
+  A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — the per-process key
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the banned-API lists and the allowed packages
 - [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md) — the benchmarks
 - [NCodeGroup/Buffers ADR-1031](https://github.com/NCodeGroup/Buffers/blob/v5.7.1/docs/decisions/1031-a-strict-base64url-format-decodes-only-the-canonical-unpadded-text-jose-requires.md)

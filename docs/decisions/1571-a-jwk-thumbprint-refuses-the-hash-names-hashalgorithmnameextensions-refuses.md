@@ -58,9 +58,11 @@ refuses, with the same `ArgumentException`.**
 
 ## References
 
-- [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md)
+- [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md):
+  A hash algorithm is the framework's HashAlgorithmName, and an encoding chosen by name is a registered strategy
   — the refused names; decision 3 amended
-- [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md)
+- [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md): A
+  DI-free JWK package models keys, sets and thumbprints, and key types register their rules
   — the JWK package and its thumbprints; decision 13 amended
 - [RFC 6151](https://www.rfc-editor.org/rfc/rfc6151) — MD5's security considerations
 - [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638) — JSON Web Key thumbprints

@@ -81,13 +81,16 @@ fixed order, and leaves the replay, nonce and binding checks to the caller, whic
 
 - [NCodeGroup/identity ADR-1176](https://github.com/NCodeGroup/identity/blob/v0.8.1/docs/decisions/1176-dpop-proofs-are-created-and-validated-by-a-jose-service.md)
   — the whole record, split from it
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key-type catalog that imports the proof's `jwk`
-- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md):
+  A NumericDate and a whole number a remote party sends are read strictly through the readers of NCode.Jose.Json
   — the strict reading of `iat`
 - [ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md) —
   the asynchronous signing
-- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
+  Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
   — the base64url text of `jti` and `ath`
 - [ADR-1571](1571-a-jwk-thumbprint-refuses-the-hash-names-hashalgorithmnameextensions-refuses.md) — the JWK thumbprint
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) —

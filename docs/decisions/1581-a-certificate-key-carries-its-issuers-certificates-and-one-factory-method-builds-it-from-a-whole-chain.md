@@ -65,9 +65,11 @@ taking the one certificate with a private key as the key's own.**
 
 - [NCodeGroup/identity ADR-1300](https://github.com/NCodeGroup/identity/blob/v0.8.1/docs/decisions/1300-the-protocol-client-authenticates-with-a-key-rings-tls-client-certificate-and-its-issuers-certificates.md)
   — decisions 4, 5 and 10, split from it
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
+  A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — the protection of private material, which issuer certificates do not need
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the asymmetric key's certificate and the stored encodings
 - `src/NCode.Jose.Secrets.Abstractions/Keys/AsymmetricSecretKey.cs` — the issuers
 - `src/NCode.Jose.Secrets/KeyMaterial/DefaultSecretKeyFactory.cs` — the chain

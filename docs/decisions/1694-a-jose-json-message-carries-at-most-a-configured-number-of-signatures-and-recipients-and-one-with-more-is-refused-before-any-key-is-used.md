@@ -76,13 +76,18 @@ parses, verifies or decrypts it, before it reads any of their headers or uses an
   `src/NCode.Jose/JoseSerializer.Jwe.cs`, `src/NCode.Jose.Abstractions/JoseSerializerOptions.cs`,
   `src/NCode.Jose/JoseSerializerOptionsValidator.cs`
 - RFC 7515 §7.2.1 and RFC 7516 §7.2.1 (the general JSON serializations)
-- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
+- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
+  COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
   — the COSE limits
-- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md)
+- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md):
+  A JWE payload decompresses only up to a configured limit, and a failed decompression is an error of its own
   — the JOSE serializer's decompression limit
-- [ADR-1695](1695-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md)
+- [ADR-1695](1695-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md):
+  A PBES2 algorithm writes OWASP's iteration count for its hash by default and refuses a count below 1000 or above twice
+  it
   — the PBES2 iteration counts
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — the JWT validator reads only the compact serialization
 - [#197](https://github.com/NCodeGroup/Jose/issues/197) — the security considerations guide, whose statements led to
   this decision

@@ -64,9 +64,11 @@ caller's that names it.**
 ## References
 
 - `src/NCode.Jwt/Validation/DefaultJwtValidator.cs`, `src/NCode.Jose/JoseSerializer.Jwe.cs`
-- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md)
+- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md):
+  A JWE payload decompresses only up to a configured limit, and a failed decompression is an error of its own
   — the `zip` header and its decompression
-- [ADR-1686](1686-the-jose-jwt-and-sd-jwt-parameters-and-options-own-their-collections-and-keep-a-json-dictionarys-order.md)
+- [ADR-1686](1686-the-jose-jwt-and-sd-jwt-parameters-and-options-own-their-collections-and-keep-a-json-dictionarys-order.md):
+  The JOSE, JWT and SD-JWT parameters and options own their collections and keep a JSON dictionary's order
   — the parameters and options own their collections
 - RFC 7516 §4.1.3 (the `zip` header)
 - [#309](https://github.com/NCodeGroup/Jose/issues/309), [#310](https://github.com/NCodeGroup/Jose/issues/310)

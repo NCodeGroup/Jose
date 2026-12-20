@@ -71,7 +71,9 @@ analyzer rule `NCJ0007` fails the build on a synchronous disposal of one.**
 
 ## References
 
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the analyzer, its copied rules and the `RS0030` exception form
 - [project-template ADR-0102](project-template/0102-disallowed-apis-are-banned-at-build-time.md) — banned APIs
 - [`analyzers/NCode.Jose.Analyzers/SynchronousDisposalAnalyzer.cs`](../../analyzers/NCode.Jose.Analyzers/SynchronousDisposalAnalyzer.cs)

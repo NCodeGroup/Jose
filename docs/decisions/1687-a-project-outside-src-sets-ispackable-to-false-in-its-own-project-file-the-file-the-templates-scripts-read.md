@@ -71,7 +71,9 @@ carried here beside the other guards the two repositories share.
 
 ## References
 
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — the packing-folder guard
 - [NCodeGroup/Secrets ADR-1657](https://github.com/NCodeGroup/Secrets/blob/v1.5.0/docs/decisions/1657-a-project-outside-src-sets-ispackable-to-false-in-its-own-project-file-the-file-the-templates-scripts-read.md)
   — the rule and guard this record carries

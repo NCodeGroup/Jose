@@ -70,9 +70,13 @@ from its signing key's certificates; `JwtEncodingParameters.IncludeCertificateCh
 
 ## References
 
-- [ADR-1654](1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md)
+- [ADR-1654](1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md):
+  A COSE signer's x5chain supplies its key only once the caller's X509ChainPolicy builds it to the caller's own trust
+  anchors
   — the COSE serializer's `x5chain`, the same design in the COSE family
-- [ADR-1668](1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md)
+- [ADR-1668](1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md):
+  One type of NCode.Jose.Abstractions builds every x5c and x5chain to the caller's own trust anchors and states the rule
+  their policy obeys,
   and [ADR-1677](1677-the-x5c-key-resolver-is-a-service-of-the-jwt-library-that-addjwtlibrary-registers.md) — the
   reading of `x5c` that the written chain feeds
 - [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515) §4.1.6

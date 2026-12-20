@@ -100,7 +100,8 @@ algorithm's primitive for local material, signs synchronously.**
   — decisions 1, 2 and 4 to 8, and 3 for the product's callers, split from it
 - [ADR-1562](1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md) — the
   remote key
-- [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)
+- [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md):
+  The JOSE library implements neither none nor RSA1_5, and a failed JWE decryption reveals no cause
   — the random content key on a failed unwrap
 - [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
   [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md),

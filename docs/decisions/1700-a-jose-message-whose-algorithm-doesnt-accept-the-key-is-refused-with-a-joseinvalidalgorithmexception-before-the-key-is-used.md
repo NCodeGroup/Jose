@@ -86,11 +86,14 @@ the same way.
 
 - [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md) —
   a failed JWE decryption reveals no cause, amended here
-- [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md)
+- [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md):
+  One algorithm name serves every key type and curve it declares, and ECDH-ES agreements are registered
   — decision 11, the decryption key check, amended here
-- [ADR-1690](1690-the-public-api-names-each-concept-one-way-and-its-types-signatures-and-failures-follow-one-set-of-rules.md)
+- [ADR-1690](1690-the-public-api-names-each-concept-one-way-and-its-types-signatures-and-failures-follow-one-set-of-rules.md):
+  The public API names each concept one way, and its types, signatures and failures follow one set of rules
   — decision 8, the failures
-- [ADR-1692](1692-the-parsers-of-untrusted-input-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md)
+- [ADR-1692](1692-the-parsers-of-untrusted-input-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md):
+  The parsers of untrusted input are fuzzed with SharpFuzz and libFuzzer, and only a documented failure refuses an input
   — decision 3, the fuzz targets' documented failures
 - RFC 8725 §3.1 — algorithm verification; RFC 7516 §11.5 — the JWE's failures
 - `src/NCode.Jose/JoseSerializer.cs`, `src/NCode.Jose/JoseSerializer.Jws.Verify.cs`,

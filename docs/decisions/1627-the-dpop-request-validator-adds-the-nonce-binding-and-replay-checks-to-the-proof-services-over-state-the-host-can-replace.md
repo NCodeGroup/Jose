@@ -98,17 +98,28 @@ and which a host can replace.**
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) — open vocabularies
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) — the
   validation failure codes
-- [ADR-1580](1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md)
+- [ADR-1580](1580-dpop-proofs-are-created-and-validated-by-one-jose-service-and-their-stateful-checks-stay-with-the-caller.md):
+  DPoP proofs are created and validated by one JOSE service, and their stateful checks stay with the caller
   — DPoP proofs and their stateful checks, amended by this record
-- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)
+- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md):
+  A replay cache adds a key with an expiry only if it is absent, in one atomic call, and its in-memory default is
+  bounded
   — the replay cache
-- [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)
+- [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md):
+  A replay key is a hash of the issuer and jti, or of the key thumbprint and jti, kept until the token or proof is last
+  accepted
   — replay keys and lifetimes
-- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
+- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md):
+  A replay cache that cannot answer fails the validation closed with the code replay_cache_unavailable, answered with
+  503
   — a replay cache or nonce service that cannot answer
-- [ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md)
+- [ADR-1631](1631-the-dpop-server-nonce-is-a-random-value-a-nonce-service-rotates-required-only-when-the-host-asks-and-refused-with-use-dpop-nonce.md):
+  The DPoP server nonce is a random value a nonce service rotates, required only when the host asks, and refused with
+  use_dpop_nonce
   — the DPoP server nonce
-- [ADR-1632](1632-a-dpop-bound-tokens-cnf-jkt-must-equal-the-proofs-jwk-thumbprint-compared-ordinally-and-an-unbound-token-is-refused-with-a-proof.md)
+- [ADR-1632](1632-a-dpop-bound-tokens-cnf-jkt-must-equal-the-proofs-jwk-thumbprint-compared-ordinally-and-an-unbound-token-is-refused-with-a-proof.md):
+  A DPoP-bound token's cnf.jkt must equal the proof's JWK thumbprint, compared ordinally, and an unbound token is
+  refused with a proof
   — token binding
 - RFC 9449 (DPoP) §4.3, §7.1, §9 and §11.1
 - `src/NCode.Jose.Abstractions/DPoP/IDPoPProofService.cs` (`NCodeGroup/Jose` branch `main` at cf092a2, read 2026-12-12)

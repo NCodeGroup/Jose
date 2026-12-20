@@ -89,11 +89,14 @@ specification warns that requiring the type breaks deployments, and, with no typ
 
 ## References
 
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — defaults that are never unsafe
-- [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)
+- [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md):
+  The token profiles cover eight kinds of OAuth and OpenID Connect JWT and leave out every endpoint and transport
   — the profiles
-- [ADR-1644](1644-the-token-profiles-reuse-each-jwt-failure-code-whose-meaning-is-the-same-and-add-eleven-codes-to-the-open-set.md)
+- [ADR-1644](1644-the-token-profiles-reuse-each-jwt-failure-code-whose-meaning-is-the-same-and-add-eleven-codes-to-the-open-set.md):
+  The token profiles reuse each JWT failure code whose meaning is the same and add eleven codes to the open set
   — `invalid_token_type`
 - RFC 7515 §4.1.9, RFC 7519 §5.1, RFC 8725 §3.11 and §3.12, RFC 9068, RFC 9701, RFC 8417, RFC 9101 and RFC 10070
   (rfc-editor.org, read 2026-12-13)

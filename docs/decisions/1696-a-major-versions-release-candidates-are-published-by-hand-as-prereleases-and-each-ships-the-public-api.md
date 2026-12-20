@@ -92,7 +92,8 @@ ships the public API, and its merge releases nothing.**
 
 ## References
 
-- [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)
+- [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md):
+  Every package ships stable at one shared version, and a draft specification's API is marked experimental
   — every package stable at one version (amended)
 - [project-template ADR-0075](project-template/0075-a-releases-version-carries-no-prerelease-label.md),
   [project-template ADR-0136](project-template/0136-packages-follow-semantic-versioning-and-the-assembly-version-moves-only-with-the-major.md)

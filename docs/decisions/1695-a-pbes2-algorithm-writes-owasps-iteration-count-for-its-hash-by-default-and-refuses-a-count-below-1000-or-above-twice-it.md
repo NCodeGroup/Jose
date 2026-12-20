@@ -122,9 +122,11 @@ or the salt sizes.**
   §3.13 (the cost of a large `p2c`, and its limit)
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2)
   (PBKDF2's work factors)
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — the JWT validator's allow-lists
-- [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md)
+- [ADR-1282](1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md):
+  The JOSE library implements neither none nor RSA1_5, and a failed JWE decryption reveals no cause
   — a failed JWE decryption reveals no cause
 - [#197](https://github.com/NCodeGroup/Jose/issues/197) — the security considerations guide, whose statements led to
   this decision

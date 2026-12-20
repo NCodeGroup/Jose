@@ -63,13 +63,17 @@ implementation.**
 
 - [NCodeGroup/identity ADR-1539](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1539-the-key-model-is-a-package-pair-of-ncode-jose-and-secrets-management-stays-in-ncode-identity-and-builds-on-it.md)
   — decisions 1 and 2, split from it
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — the product's package names
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
+  A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — key material in memory
-- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
+- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md):
+  Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
   — the contracts and implementation pair
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key types
 - `src/NCode.Jose.Secrets.Abstractions/Keys/IRemoteSecretKey.cs` — a key held remotely
 - `src/NCode.Jose.Secrets.Abstractions/RemoteKeys/IRemoteKeyProvider.cs` — the one remote-key contract

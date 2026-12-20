@@ -90,17 +90,23 @@ matching `If-None-Match` turns into a 304; CORS and authorization stay with the 
 
 ## References
 
-- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md):
+  Registration proves every prerequisite at compile time through NCode.Registration's marker builders
   — registration proves every prerequisite through marker builders
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) — a
   JSON Web Key holds only public members
-- [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+- [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md):
+  A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window
   — a key's active and validity windows
-- [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)
+- [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md):
+  A discovery fetch is HTTPS only, follows no redirect, reaches only vetted addresses and is bounded by Polly.Core
   — the discovery fetch and its media types
-- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
+- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
+  A fetched document is cached within fixed bounds of its Cache-Control lifetime and refreshed once per cooldown for an
+  unknown kid
   — the cache of a fetched document, and the providers' measured headers
-- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)
+- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md):
+  ASP.NET Core support is the opt-in package NCode.Jwt.AspNetCore, the only package that references ASP.NET Core
   — the package
 - `src/NCode.Jose/JsonWebKeys/SymmetricJsonWebKeyProjection.cs`
 - `src/Http/Routing/src/Builder/EndpointRouteBuilderExtensions.cs` (`dotnet/aspnetcore` branch `release/10.0`, read

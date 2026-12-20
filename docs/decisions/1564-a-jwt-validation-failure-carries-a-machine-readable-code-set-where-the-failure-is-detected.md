@@ -92,7 +92,8 @@ code is set.
   — decisions 2 to 5 and the JWT half of 1 and 9, split from it
 - [project-template ADR-0111](project-template/0111-failures-carry-a-machine-readable-code.md) — failures carry a
   machine-readable code
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — requirements and handlers
 - [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md) — the
   CWT validator's codes

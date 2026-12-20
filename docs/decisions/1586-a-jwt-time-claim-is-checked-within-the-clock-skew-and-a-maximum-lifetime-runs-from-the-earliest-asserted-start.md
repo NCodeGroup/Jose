@@ -96,11 +96,13 @@ lifetime is measured from the token's earliest asserted start.**
 
 ## References
 
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — lifetime policy lives in a requirement
 - [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md) — the
   CWT validator's lifetime rule
-- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md):
+  A NumericDate and a whole number a remote party sends are read strictly through the readers of NCode.Jose.Json
   — strict reads of a `NumericDate`
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) — the
   failure codes

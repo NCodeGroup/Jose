@@ -83,13 +83,19 @@ starts with `NCode.` at a version below 1.0.0, with a message that names each su
 ## References
 
 - `Directory.Build.targets`, `build/Test-BuildGuards.ps1`
-- [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)
+- [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md):
+  Every package ships stable at one shared version, and a draft specification's API is marked experimental
   — every package stable at one version, and only stable NCodeGroup dependencies (amended)
-- [ADR-1696](1696-a-major-versions-release-candidates-are-published-by-hand-as-prereleases-and-each-ships-the-public-api.md)
+- [ADR-1696](1696-a-major-versions-release-candidates-are-published-by-hand-as-prereleases-and-each-ships-the-public-api.md):
+  A major version's release candidates are published by hand as prereleases, and each ships the public API
   — a major version's release candidates
-- [ADR-1558](1558-the-template-adr-1547-and-adr-1549-hold-identitys-versioning-and-warning-rules-and-no-transitive-package-is-pinned.md)
+- [ADR-1558](1558-the-template-adr-1547-and-adr-1549-hold-identitys-versioning-and-warning-rules-and-no-transitive-package-is-pinned.md):
+  The template, ADR-1547 and ADR-1549 hold NCodeGroup/identity's versioning and warning rules, and no transitive package
+  is pinned
   — no transitive package is pinned
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — the build guards and how each is proved
 - [NuGet Warning NU5104](https://learn.microsoft.com/nuget/reference/errors-and-warnings/nu5104) — a stable package
   with a prerelease dependency

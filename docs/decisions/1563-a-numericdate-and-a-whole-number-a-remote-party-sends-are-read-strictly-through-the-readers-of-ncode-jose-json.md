@@ -101,9 +101,12 @@ read at `v0.7.4` on 2026-12-05, and the rule that the product's own code reads t
 
 - [NCodeGroup/identity ADR-1123](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1123-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-shared-readers.md)
   — the readers and their strictness, split from it
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the Unix-time bans
-- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
+- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md):
+  Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
   — foundation packages
 - [project-template ADR-0104](project-template/0104-no-cross-assembly-internalsvisibleto.md) — no cross-assembly
   `InternalsVisibleTo`

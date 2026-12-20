@@ -59,7 +59,9 @@ arguments.**
 
 ## References
 
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the analyzer rule `NCJ0006` and its scope
 - `.editorconfig`, `.copier-answers.yml`, `.template/Update-Project.ps1`
 - [#115](https://github.com/NCodeGroup/Jose/issues/115) (this decision)

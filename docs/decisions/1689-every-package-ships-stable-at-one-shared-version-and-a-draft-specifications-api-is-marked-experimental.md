@@ -137,11 +137,15 @@ package, and a stable release depends only on stable NCodeGroup packages.**
 
 - [ADR-1547](1547-ncode-joses-versions-start-at-0-1-0-above-every-version-nuget-org-lists-for-its-packages.md) — one
   version from `version.json`, at major 0 until the first stable release
-- [ADR-1550](1550-every-package-of-the-product-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md)
+- [ADR-1550](1550-every-package-of-the-product-is-published-by-publish-yml-through-nuget-org-trusted-publishing.md):
+  Every package of the product is published by publish.yml through nuget.org trusted publishing
   — `publish.yml` publishes every package
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — every project under `src/` packs
-- [ADR-1648](1648-sd-jwt-vc-implements-draft-28-and-token-status-list-draft-21-and-a-later-revision-is-taken-by-a-record-of-its-own.md)
+- [ADR-1648](1648-sd-jwt-vc-implements-draft-28-and-token-status-list-draft-21-and-a-later-revision-is-taken-by-a-record-of-its-own.md):
+  SD-JWT VC implements draft 28 and Token Status List draft 21, and a later revision is taken by a record of its own
   and
   [ADR-1649](1649-the-sd-jwt-vc-profile-stays-in-ncode-jwt-sdjwt-and-the-token-status-list-spans-ncode-jose-abstractions-ncode-jwt-and-ncode-cwt.md)
   — the Internet-Draft revisions and the packages that hold them

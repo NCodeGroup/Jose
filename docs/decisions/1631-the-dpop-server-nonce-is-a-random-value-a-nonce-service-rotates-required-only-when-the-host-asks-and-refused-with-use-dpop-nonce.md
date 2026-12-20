@@ -86,9 +86,13 @@ refuses a missing or unknown one with `use_dpop_nonce` and the nonce to send.**
 
 ## References
 
-- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)
+- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
+  The DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
+  replace
   — the DPoP request validator
-- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
+- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md):
+  A replay cache that cannot answer fails the validation closed with the code replay_cache_unavailable, answered with
+  503
   — a replay cache or nonce service that cannot answer
 - [project-template ADR-0105](project-template/0105-the-canonical-implementation-is-named-defaultfoo.md) — the name of
   a canonical implementation and its carve-outs

@@ -69,8 +69,11 @@ decision 2).
   `InternalsVisibleTo`
 - [project-template ADR-0112](project-template/0112-binary-data-uses-spans-pooled-buffers-and-cleared-secrets.md) — the
   hot-path exception a benchmark justifies
-- [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md)
+- [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md):
+  The product's code arrives as a copy of NCodeGroup/identity at a release tag, and its history stays there
   — the benchmark arrives with the code
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — `NCJ0001`
 - [#13](https://github.com/NCodeGroup/Jose/issues/13) (this decision)

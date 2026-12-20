@@ -79,9 +79,11 @@ hand.**
 ## References
 
 - `tests/NCode.Jose.Site.Tests/Reference/`, `docs/site/reference/algorithms.mdx`
-- [ADR-1570](1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md)
+- [ADR-1570](1570-every-csharp-sample-in-the-readmes-and-on-the-site-is-a-compiled-test-and-the-api-map-is-generated-from-the-packages.md):
+  Every C# sample in the READMEs and on the site is a compiled test, and the API map is generated from the packages,
   and [ADR-1591](1591-the-api-map-takes-the-toolchains-schema-and-is-drawn-by-its-apimap-component.md): the
   generated API map.
-- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
-  decision 10: the COSE algorithms the COSE package doesn't implement.
+- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
+  COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
+  — decision 10: the COSE algorithms the COSE package doesn't implement.
 - Issue [#196](https://github.com/NCodeGroup/Jose/issues/196)

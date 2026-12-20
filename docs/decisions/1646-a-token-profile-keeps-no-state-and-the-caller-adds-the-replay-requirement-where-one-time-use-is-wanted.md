@@ -70,15 +70,25 @@ adds.**
 
 ## References
 
-- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md)
+- [ADR-1627](1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md):
+  The DPoP request validator adds the nonce, binding and replay checks to the proof service's, over state the host can
+  replace
   — the DPoP request validator
-- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)
+- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md):
+  A replay cache adds a key with an expiry only if it is absent, in one atomic call, and its in-memory default is
+  bounded
   — the replay cache
-- [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md)
+- [ADR-1629](1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md):
+  A replay key is a hash of the issuer and jti, or of the key thumbprint and jti, kept until the token or proof is last
+  accepted
   — replay keys
-- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md)
+- [ADR-1630](1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md):
+  A replay cache that cannot answer fails the validation closed with the code replay_cache_unavailable, answered with
+  503
   — a replay cache that cannot answer
-- [ADR-1643](1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md)
+- [ADR-1643](1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md):
+  A token profile is one validation extension method and one encoding builder, and adds a handler only for a rule no
+  requirement expresses
   — the profiles' shape
 - RFC 7523 §3, RFC 8417 §2.2, RFC 9449 §11.1, RFC 9701 §5 (rfc-editor.org, read 2026-12-13); OpenID Connect Core
   §3.1.3.7 and §9, Back-Channel Logout §2.6 (openid.net, read 2026-12-13)

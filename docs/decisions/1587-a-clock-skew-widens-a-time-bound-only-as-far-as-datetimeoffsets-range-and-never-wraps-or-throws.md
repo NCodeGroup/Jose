@@ -59,9 +59,11 @@ bound saturates there, so no skew wraps or throws, and a larger skew never refus
 
 ## References
 
-- [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)
+- [ADR-1579](1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md):
+  A key signs and encrypts only in its active window, and verifies and decrypts only in its validity window
   — the key validity window this record amends
-- [ADR-1586](1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md)
+- [ADR-1586](1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md):
+  A JWT time claim is checked within the clock skew, and a maximum lifetime runs from the earliest asserted start
   — the time-claim bounds this record amends
 - `src/NCode.Jwt/Validation/ClockSkewBounds.cs`, `src/NCode.Jwt/Validation/Handlers/TokenLifetimeRequirementHandler.cs`,
   `src/NCode.Jwt/Validation/Handlers/CertificateLifetimeRequirementHandler.cs`,

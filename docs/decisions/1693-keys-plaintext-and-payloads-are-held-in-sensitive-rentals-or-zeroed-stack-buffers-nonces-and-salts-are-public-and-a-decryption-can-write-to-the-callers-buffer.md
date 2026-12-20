@@ -105,15 +105,18 @@ plaintext to a buffer the caller owns.**
 - `src/NCode.Jose/Encoders/CommonJoseEncoder.cs`, `src/NCode.Jose/JoseSerializer.Jws.Encode.cs`,
   `src/NCode.Jose/JoseSerializer.Jws.Verify.cs`, `src/NCode.Jwt/Issuance/DefaultJwtIssuer.cs`,
   `src/NCode.Jose.EdDsa/KeyTypes/OkpKeyEncoder.cs`, `src/NCode.Cose/DefaultCoseSerializer.Encrypt.cs`
-- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
+  Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
   — binary data uses BufferFactory rentals with explicit sensitivity
 - [project-template ADR-0156](project-template/0156-byte-arrays-are-the-exception-and-secrets-live-in-pinned-pooled-buffers.md)
   — secrets in pinned, pooled buffers, and small ones on the stack
 - [project-template ADR-0112](project-template/0112-binary-data-uses-spans-pooled-buffers-and-cleared-secrets.md)
   — binary data in spans and caller-owned writers, and the generic shape a struct writer needs
-- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
+- [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
+  COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
   — the COSE package family over `System.Formats.Cbor`
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
+  A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — the per-process key
 - RFC 7519 §5.2 (the Nested JWT), RFC 8410 §7 (an OKP key's PKCS#8), RFC 5958 §2 (`OneAsymmetricKey`)
 - [#197](https://github.com/NCodeGroup/Jose/issues/197) — the security considerations guide, whose statements led to

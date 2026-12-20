@@ -156,13 +156,16 @@ that created the key does.**
 
 - [NCodeGroup/identity ADR-1474](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1474-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md)
   — decisions 1 to 11 and 13, and decision 12's reference text form, split from it
-- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md)
+- [ADR-1553](1553-registration-proves-every-prerequisite-at-compile-time-through-ncode-registrations-marker-builders.md):
+  Registration proves every prerequisite at compile time through NCode.Registration's marker builders
   — the registration builder
-- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
+- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md):
+  Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
   — opt-in packages
 - [ADR-1562](1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md) — the
   key model's packages
-- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
+  Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
   — the rental
 - `src/NCode.Jose.Secrets.Abstractions/RemoteKeys/IRemoteKeyProvider.cs` — the contract
 - `src/NCode.Jose.Secrets/RemoteKeys/DefaultRemoteKeyDescriptorCatalog.cs` — the descriptor catalog

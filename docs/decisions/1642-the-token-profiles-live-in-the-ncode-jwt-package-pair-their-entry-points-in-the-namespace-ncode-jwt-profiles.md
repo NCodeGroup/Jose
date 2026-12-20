@@ -76,15 +76,21 @@ entry points are in the namespace `NCode.Jwt.Profiles`, and the requirements and
 
 ## References
 
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — requirements and handlers, and the abstractions-only consumer
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — package names and namespaces
-- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
+- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md):
+  Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
   — abstractions and implementation pairs, and opt-in packages
-- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
+- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md):
+  The Bearer scheme validates through IJwtValidator under a stated policy and reads its token only from the
+  Authorization header
   — the bearer scheme's stated policy
-- [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)
+- [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md):
+  The token profiles cover eight kinds of OAuth and OpenID Connect JWT and leave out every endpoint and transport
   — the profiles
 - `src/NCode.Jwt/DefaultRegistration.cs`, `src/NCode.Jwt/Validation/DefaultJwtValidator.cs`,
   `src/NCode.Jwt.SdJwt/Profiles/SdJwtProfile.cs` and `src/NCode.Jose.Abstractions/JoseTokenTypes.cs`

@@ -98,17 +98,25 @@ a `JwtValidationException`, and a stale answer is a success with a logged warnin
 
 ## References
 
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — logging and metrics
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) — the
   JWT validation failure codes
-- [ADR-1614](1614-remote-key-sets-and-provider-metadata-are-the-package-pair-ncode-jose-discovery-which-fetches-through-ihttpclientfactory.md)
+- [ADR-1614](1614-remote-key-sets-and-provider-metadata-are-the-package-pair-ncode-jose-discovery-which-fetches-through-ihttpclientfactory.md):
+  Remote key sets and provider metadata are the package pair NCode.Jose.Discovery, which fetches through
+  IHttpClientFactory
   — the package pair and the JWT binding
-- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)
+- [ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
+  A fetched document is cached within fixed bounds of its Cache-Control lifetime and refreshed once per cooldown for an
+  unknown kid
   — the cache and its cooldown
-- [ADR-1617](1617-a-fetched-jwk-set-yields-only-public-keys-through-the-projection-catalog-and-a-set-with-a-private-member-is-refused.md)
+- [ADR-1617](1617-a-fetched-jwk-set-yields-only-public-keys-through-the-projection-catalog-and-a-set-with-a-private-member-is-refused.md):
+  A fetched JWK Set yields only public keys through the projection catalog, and a set with a private member is refused
   — what a fetched key is
-- [ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md)
+- [ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md):
+  Provider metadata comes from the issuer's well-known address and is used only when its issuer equals the one requested
   — metadata discovery and `invalid_issuer`
 - [project-template ADR-0111](project-template/0111-failures-carry-a-machine-readable-code.md) — failures carry a
   machine-readable code

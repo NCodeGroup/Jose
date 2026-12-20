@@ -64,6 +64,8 @@ project-template ADR-0103's ladder as NCodeGroup/identity ADR-1001 applies it, a
   default implementation's name
 - [NCodeGroup/identity ADR-1001](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1001-behavior-is-a-service-a-strategy-collection-or-a-mediator-seam-chosen-by-one-ladder.md)
   — the rule this record takes
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the allowed packages
 - [#13](https://github.com/NCodeGroup/Jose/issues/13) (this decision)

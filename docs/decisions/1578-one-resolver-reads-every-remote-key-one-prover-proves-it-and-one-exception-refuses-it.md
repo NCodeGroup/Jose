@@ -86,7 +86,9 @@ request; a failure of the service is never that exception.**
   — the read and proof of a key in decisions 7 and 8, split from it
 - [ADR-1568](1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md) — the
   provider contract, which the resolver reads through
-- [ADR-1575](1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)
+- [ADR-1575](1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
+  A remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
+  checked locally
   — the remote key types and the proof
 - `src/NCode.Jose.Secrets/RemoteKeys/DefaultRemoteKeyResolver.cs` — the resolver
 - `src/NCode.Jose/DefaultRemoteKeyProver.cs` — the prover

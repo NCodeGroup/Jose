@@ -112,10 +112,13 @@ The rule applies to the compact serialization and to every recipient of the JSON
 
 ## References
 
-- [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md)
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
-- [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md)
-- [ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md)
+- [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md): Vocabularies are open unless provably closed
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
+- [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md):
+  One algorithm name serves every key type and curve it declares, and ECDH-ES agreements are registered
+- [ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md):
+  Signing and content-key unwrapping are asynchronous from the JOSE algorithm to every caller
 - RFC 3218 (preventing the million message attack on CMS)
 - RFC 7516 §11.5 (timing attacks and Bleichenbacher)
 - RFC 7518 §3.6, §4.2–4.3 (the `none` algorithm; RSAES-PKCS1-v1_5 and RSAES-OAEP key encryption)

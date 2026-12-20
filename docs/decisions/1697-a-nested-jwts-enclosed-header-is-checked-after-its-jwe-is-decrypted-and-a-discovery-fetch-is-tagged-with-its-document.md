@@ -69,11 +69,16 @@ document and outcome, never an algorithm.**
 
 ## References
 
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — the validator's header checks
-- [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)
+- [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md):
+  Each token and cryptographic operation records one duration histogram and one span, tagged with its algorithm and
+  outcome
   — the histograms and spans
-- [ADR-1676](1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md)
+- [ADR-1676](1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md):
+  NCode.Jose.Discovery ships an HTTP status list token resolver that follows a bounded number of redirects and caches
+  each token within its ttl and exp
   — the `status_list` document
 - [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) §3.1 (algorithm verification)
 - [src/NCode.Jwt/Validation/DefaultJwtValidator.cs](../../src/NCode.Jwt/Validation/DefaultJwtValidator.cs) and

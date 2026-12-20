@@ -93,9 +93,12 @@ is ever an attribute, a span name, an event or a status description; every value
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) — a vocabulary stays open, so a host's code passes
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) — the
   JWT validation failure code
-- [ADR-1619](1619-a-failed-discovery-fetch-throws-a-discoveryexception-with-a-machine-readable-code-and-a-stale-answer-is-logged.md)
+- [ADR-1619](1619-a-failed-discovery-fetch-throws-a-discoveryexception-with-a-machine-readable-code-and-a-stale-answer-is-logged.md):
+  A failed discovery fetch throws a DiscoveryException with a machine-readable code, and a stale answer is logged
   — the discovery failure code and the log of a stale answer
-- [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)
+- [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md):
+  Each token and cryptographic operation records one duration histogram and one span, tagged with its algorithm and
+  outcome
   — the operations, their outcome and their algorithm attributes
 - [project-template ADR-0111](project-template/0111-failures-carry-a-machine-readable-code.md) — a failure carries a
   machine-readable code

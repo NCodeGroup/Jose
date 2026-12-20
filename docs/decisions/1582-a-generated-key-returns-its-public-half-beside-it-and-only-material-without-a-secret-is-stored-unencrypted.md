@@ -81,15 +81,20 @@ encrypted.**
   — decision 5, split from it
 - [NCodeGroup/identity ADR-1391](https://github.com/NCodeGroup/identity/blob/v0.8.1/docs/decisions/1391-a-client-secret-is-a-one-way-verifier-unless-its-method-keys-from-its-utf-8-octets.md)
   — the encrypted verifier, split from it
-- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)
+- [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
+  A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
   — the protection of private material in memory
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the stored encodings
 - [ADR-1568](1568-a-remote-key-provider-is-described-by-data-and-reads-signs-and-decrypts-by-key-identifier.md) — a
   remote key's public half
-- [ADR-1572](1572-a-generated-symmetric-key-is-revealed-once-as-base64url-text-in-a-secret-that-its-caller-disposes.md)
+- [ADR-1572](1572-a-generated-symmetric-key-is-revealed-once-as-base64url-text-in-a-secret-that-its-caller-disposes.md):
+  A generated symmetric key is revealed once as base64url text in a Secret that its caller disposes
   — the one-time reveal of a symmetric key
-- [ADR-1575](1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)
+- [ADR-1575](1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md):
+  A remote key is an RSA or ECC key that holds its public half, acts only as its row's kind, and has every result
+  checked locally
   — the remote reference's encoding
 - `src/NCode.Jose.Secrets.Abstractions/SecretEncodings.cs` — the encodings
 - [#52](https://github.com/NCodeGroup/Jose/issues/52) (this decision)

@@ -92,7 +92,8 @@ returns is checked locally against the public half before it is used.**
 
 - [NCodeGroup/identity ADR-1471](https://github.com/NCodeGroup/identity/blob/v0.8.1/docs/decisions/1471-a-tenants-signing-and-encryption-keys-can-be-held-in-a-key-management-service.md)
   — decisions 1, 2 and 5, and decision 3's stored reference, split from it
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key-type seam
 - [ADR-1565](1565-signing-and-content-key-unwrapping-are-asynchronous-from-the-jose-algorithm-to-every-caller.md) —
   the asynchronous seams and the verification of a remote signature

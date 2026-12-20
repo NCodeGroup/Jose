@@ -112,11 +112,13 @@ at 256 bits and X448 at 448, and the polymorphic `EdDSA` onto Ed25519 at 256 bit
   — decisions 1 to 4 and the `ValidateKeySize` rule of decision 8, split from it
 - [ADR-1068](1068-elliptic-curves-are-one-extensible-catalog-and-an-imported-point-is-checked-against-its-curve.md) —
   the elliptic-curve catalog
-- [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md)
+- [ADR-1389](1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md):
+  One algorithm name serves every key type and curve it declares, and ECDH-ES agreements are registered
   — the key types and curves an algorithm declares
 - [ADR-1392](1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md) —
   algorithms bound to their curve
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the key-type descriptor
 - `AlgorithmKeyType.GetCurves`, and `TryResolveKeyGeneration` and `ValidateKeySize` in
   `src/NCode.Jose.Abstractions/Algorithms/AlgorithmCollectionExtensions.cs`; `IEccCurveCatalog` in

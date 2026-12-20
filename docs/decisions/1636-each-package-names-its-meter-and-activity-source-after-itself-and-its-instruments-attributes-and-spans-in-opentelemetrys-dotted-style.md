@@ -96,11 +96,16 @@ its spans are its histograms' names without `.duration`, and its attributes come
 
 ## References
 
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — the packages' names
-- [ADR-1635](1635-metrics-and-traces-use-system-diagnostics-alone-each-packages-meter-comes-from-the-hosts-imeterfactory-and-its-activity-source-is-static.md)
+- [ADR-1635](1635-metrics-and-traces-use-system-diagnostics-alone-each-packages-meter-comes-from-the-hosts-imeterfactory-and-its-activity-source-is-static.md):
+  Metrics and traces use System.Diagnostics alone, each package's meter comes from the host's IMeterFactory, and its
+  activity source is static
   — the API and the meter's source
-- [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md)
+- [ADR-1637](1637-each-token-and-cryptographic-operation-records-one-duration-histogram-and-one-span-tagged-with-its-algorithm-and-outcome.md):
+  Each token and cryptographic operation records one duration histogram and one span, tagged with its algorithm and
+  outcome
   — what is recorded
 - [project-template ADR-0113](project-template/0113-metrics-have-one-owner-per-signal-and-bounded-dimensions.md) — one
   owner per signal

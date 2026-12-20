@@ -19,7 +19,7 @@ Four records govern a secret that the model would hold:
 
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
   Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
-  decision 9 keeps a secret held in a field in NCode.Buffers' `Secret<T>`, which pins it, zeroes it on dispose and
+  — decision 9 keeps a secret held in a field in NCode.Buffers' `Secret<T>`, which pins it, zeroes it on dispose and
   prints `[REDACTED]`, and its Consequences list `JsonWebKey` among the types that break that rule while it holds a
   private key's members;
   [ADR-1572](1572-a-generated-symmetric-key-is-revealed-once-as-base64url-text-in-a-secret-that-its-caller-disposes.md)
@@ -33,10 +33,10 @@ Four records govern a secret that the model would hold:
   text form that prints a key's members prints every private member the key holds.
 - [ADR-1540](1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md):
   A secret key's private material stays encrypted in memory under a per-process AES-GCM key behind the key model's seam
-  keeps a secret key's private material encrypted in memory behind the key model's `ISecretKeyMaterialProtector`.
+  — keeps a secret key's private material encrypted in memory behind the key model's `ISecretKeyMaterialProtector`.
 - [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
   A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
-  decision 1 has the key model import public material only and refuse material that carries a private key, and
+  — decision 1 has the key model import public material only and refuse material that carries a private key, and
   [ADR-1562](1562-the-key-model-is-the-package-pair-ncode-jose-secrets-abstractions-and-ncode-jose-secrets.md) makes
   `NCode.Jose.Secrets.Abstractions` and `NCode.Jose.Secrets` that key model.
 

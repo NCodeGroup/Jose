@@ -261,7 +261,7 @@ keep is listed with its reason.**
 
 - [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
   The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
-  decision 5, which decision 2 amends
+  — decision 5, which decision 2 amends
 - ADR-1552, ADR-1553, ADR-1554, ADR-1557, ADR-1564, ADR-1565, ADR-1619, ADR-1624, ADR-1683 and ADR-1686, whose rules
   the decisions above apply
 - [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md):

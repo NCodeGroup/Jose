@@ -117,7 +117,7 @@ keeps the ladder.
   whose design this record gives Ed448 and whose consequence that Ed448 keeps the ladder it amends
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
   Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
-  decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and
+  — decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and
   [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md)
 - Issue [#443](https://github.com/NCodeGroup/Jose/issues/443)
 - `Fe448`, `Ge448`, `Sc448` and `Ed448` in `NCode.Jose.EdDsa`, and `Ge448Benchmarks`, `Sc448Benchmarks` and

@@ -111,7 +111,7 @@ verification's is, may run in variable time.
   whose decision 2 this record amends
 - [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
   Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
-  decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and
+  — decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and
   [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md)
 - Issue [#423](https://github.com/NCodeGroup/Jose/issues/423)
 - `Fe25519`, `Ge25519`, `Ge25519Cached`, `Sc25519` and `Ed25519` in `NCode.Jose.EdDsa`, and `Ge25519Benchmarks`,

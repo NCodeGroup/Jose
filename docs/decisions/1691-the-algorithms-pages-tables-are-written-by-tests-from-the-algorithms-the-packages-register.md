@@ -85,5 +85,5 @@ hand.**
   generated API map.
 - [ADR-1409](1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md):
   COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
-  decision 10: the COSE algorithms the COSE package doesn't implement.
+  — decision 10: the COSE algorithms the COSE package doesn't implement.
 - Issue [#196](https://github.com/NCodeGroup/Jose/issues/196)

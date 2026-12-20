@@ -73,13 +73,18 @@ profile of the NCode.Jwt pair; and its CWT form is in the NCode.Cwt pair, namesp
 
 ## References
 
-- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)
+- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
+  Selective Disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator
   — the SD-JWT package
-- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md)
+- [ADR-1557](1557-each-capability-is-an-abstractions-and-implementation-pair-and-an-implementation-depends-only-on-abstractions.md):
+  Each capability is an .Abstractions and implementation pair, and an implementation depends only on abstractions
   — abstractions and implementation pairs
-- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md)
+- [ADR-1628](1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md):
+  A replay cache adds a key with an expiry only if it is absent, in one atomic call, and its in-memory default is
+  bounded
   — a shared contract in `NCode.Jose.Abstractions`
-- [ADR-1642](1642-the-token-profiles-live-in-the-ncode-jwt-package-pair-their-entry-points-in-the-namespace-ncode-jwt-profiles.md)
+- [ADR-1642](1642-the-token-profiles-live-in-the-ncode-jwt-package-pair-their-entry-points-in-the-namespace-ncode-jwt-profiles.md):
+  The token profiles live in the NCode.Jwt package pair, their entry points in the namespace NCode.Jwt.Profiles
   and
   [ADR-1643](1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md)
   — where a token profile lives and its shape

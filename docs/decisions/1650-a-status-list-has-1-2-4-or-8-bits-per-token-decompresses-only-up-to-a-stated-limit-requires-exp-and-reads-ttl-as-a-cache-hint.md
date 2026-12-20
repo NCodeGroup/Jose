@@ -86,10 +86,13 @@ the reader returns and never enforces; and the library names the statuses `VALID
 - [draft-ietf-oauth-status-list-21](https://www.ietf.org/archive/id/draft-ietf-oauth-status-list-21.html), read on
   2026-12-13; [RFC 1950](https://datatracker.ietf.org/doc/html/rfc1950) and
   [RFC 1951](https://datatracker.ietf.org/doc/html/rfc1951)
-- [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)
+- [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md): A CWT
+  is validated fail-closed, and its claims are read only after its COSE layer verifies
   — the lifetime rule and the issuers of a CWT
-- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md)
+- [ADR-1611](1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md):
+  A JWE payload decompresses only up to a configured limit, and a failed decompression is an error of its own
   — the JWE decompression limit
-- [ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md)
+- [ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md):
+  Provider metadata comes from the issuer's well-known address and is used only when its issuer equals the one requested
   — keys by issuer
 - [#146](https://github.com/NCodeGroup/Jose/issues/146) (this decision)

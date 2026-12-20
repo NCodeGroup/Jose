@@ -69,9 +69,12 @@ under `tests/` and `benchmarks/` await without it.**
 
 - `.editorconfig` — CA2007 for `src/**/*.cs` and `src/NCode.Jwt.AspNetCore/**.cs`
 - `.github/instructions/csharp.instructions.md` — the `ConfigureAwait` rule
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the repository's own analyzer rules
-- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)
+- [ADR-1621](1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md):
+  ASP.NET Core support is the opt-in package NCode.Jwt.AspNetCore, the only package that references ASP.NET Core
   — the ASP.NET Core package
 - [NCodeGroup/Secrets ADR-1603](https://github.com/NCodeGroup/Secrets/blob/v1.0.1/docs/decisions/1603-the-key-models-helpers-live-in-ncode-secrets-and-every-await-in-its-packages-takes-configureawait-false.md)
   decision 4 — the same rule in the key model's packages

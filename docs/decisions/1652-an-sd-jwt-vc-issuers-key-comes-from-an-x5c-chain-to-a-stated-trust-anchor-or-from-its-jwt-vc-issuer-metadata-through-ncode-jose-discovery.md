@@ -89,13 +89,16 @@ metadata source of `NCode.Jose.Discovery` of the kind `jwt-vc-issuer`, or an `x5
 
 - [draft-ietf-oauth-sd-jwt-vc-28](https://www.ietf.org/archive/id/draft-ietf-oauth-sd-jwt-vc-28.html), read on
   2026-12-13, and [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515)
-- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)
+- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
+  Selective Disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator
   — the verifier's JWT parameters
-- [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)
+- [ADR-1615](1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md):
+  A discovery fetch is HTTPS only, follows no redirect, reaches only vetted addresses and is bounded by Polly.Core
   and
   [ADR-1617](1617-a-fetched-jwk-set-yields-only-public-keys-through-the-projection-catalog-and-a-set-with-a-private-member-is-refused.md)
   — the discovery transport and its key sets
-- [ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md)
+- [ADR-1618](1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md):
+  Provider metadata comes from the issuer's well-known address and is used only when its issuer equals the one requested
   — provider metadata, which this record amends
 - `src/NCode.Jose.Discovery.Abstractions/ProviderMetadataKinds.cs` and
   `src/NCode.Jwt.Abstractions/Validation/JwtValidationDelegates.cs`

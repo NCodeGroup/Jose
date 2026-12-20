@@ -79,11 +79,15 @@ changes the code and records the change, and no two revisions are served side by
   [pages](https://datatracker.ietf.org/doc/draft-ietf-oauth-status-list/), read on 2026-12-13
 - [RFC 9901](https://datatracker.ietf.org/doc/html/rfc9901), [RFC 9596](https://datatracker.ietf.org/doc/html/rfc9596)
   and [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515)
-- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)
+- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
+  Selective Disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator
   — the SD-JWT package and the SD-JWT VC profile
-- [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)
+- [ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md): A CWT
+  is validated fail-closed, and its claims are read only after its COSE layer verifies
   — the CWT validator and its token type
-- [ADR-1645](1645-each-token-profile-checks-typ-through-tokentyperequirement-and-accepts-an-untyped-token-only-where-its-specification-permits-one.md)
+- [ADR-1645](1645-each-token-profile-checks-typ-through-tokentyperequirement-and-accepts-an-untyped-token-only-where-its-specification-permits-one.md):
+  Each token profile checks typ through TokenTypeRequirement, and accepts an untyped token only where its specification
+  permits one
   — matching a `typ`
 - `src/NCode.Jwt.SdJwt/Profiles/SdJwtProfiles.cs` and `src/NCode.Jose.Abstractions/JoseTokenTypes.cs`
 - [#146](https://github.com/NCodeGroup/Jose/issues/146) (this decision)

@@ -67,9 +67,11 @@ shape, and checks `vct#integrity` against a Type Metadata document only when the
 
 - [draft-ietf-oauth-sd-jwt-vc-28](https://www.ietf.org/archive/id/draft-ietf-oauth-sd-jwt-vc-28.html), read on
   2026-12-13, and [W3C Subresource Integrity](https://www.w3.org/TR/SRI/)
-- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md)
+- [ADR-1405](1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
+  Selective Disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator
   — the SD-JWT verifier and the SD-JWT VC profile
-- [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md)
+- [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md):
+  A hash algorithm is the framework's HashAlgorithmName, and an encoding chosen by name is a registered strategy
   — the platform hashes
 - `src/NCode.Jwt.SdJwt/Verification/SdJwtVerificationFailureCodes.cs`
 - [#146](https://github.com/NCodeGroup/Jose/issues/146) (this decision)

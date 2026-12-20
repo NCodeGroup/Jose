@@ -139,10 +139,12 @@ as built-in data and takes any other member from its caller as an argument.**
 - Issues [NCodeGroup/identity#72](https://github.com/NCodeGroup/identity/issues/72),
   [NCodeGroup/identity#328](https://github.com/NCodeGroup/identity/issues/328) and
   [NCodeGroup/identity#329](https://github.com/NCodeGroup/identity/issues/329)
-- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md)
+- [ADR-1560](1560-a-key-type-is-one-registered-descriptor-in-one-catalog-and-stored-key-material-is-decoded-by-its-encoding.md):
+  A key type is one registered descriptor in one catalog, and stored key material is decoded by its encoding
   — the secret key type descriptor seam
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) — open vocabularies
-- [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md)
+- [ADR-1555](1555-a-hash-algorithm-is-the-frameworks-hashalgorithmname-and-an-encoding-chosen-by-name-is-a-registered-strategy.md):
+  A hash algorithm is the framework's HashAlgorithmName, and an encoding chosen by name is a registered strategy
   — hashing names the framework algorithm
 - RFC 7517 §5 — JWK Set Format
 - RFC 7638 — JSON Web Key (JWK) Thumbprint

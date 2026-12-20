@@ -116,11 +116,13 @@ identity's.
 
 - [NCodeGroup/identity ADR-1018](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1018-tenant-selection-is-shared-and-tenant-bound-rows-are-scoped-at-the-persistence-layer.md)
   — NCID0004's rule
-- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)
+- [ADR-1563](1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md):
+  A NumericDate and a whole number a remote party sends are read strictly through the readers of NCode.Jose.Json
   — the Unix-time bans
 - [NCodeGroup/identity ADR-1127](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1127-every-project-builds-with-zero-warnings-and-the-familys-own-banned-apis-bind-shipping-code.md)
   — the lists and their scopes
-- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
+  Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
   — the encoding and buffer bans
 - [NCodeGroup/identity ADR-1486](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1486-the-repositorys-own-analyzer-project-fails-the-build-on-a-field-an-auto-property-could-replace.md)
   — NCID0001's rule
@@ -132,7 +134,8 @@ identity's.
   — the property-bag ban
 - [NCodeGroup/identity ADR-1522](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1522-an-analyzer-fails-the-build-on-a-call-await-or-object-creation-nested-in-another-calls-arguments.md)
   — NCID0006's rule
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — the product's namespaces
 - [NCodeGroup/identity ADR-1544](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1544-the-ncode-jose-packages-reference-only-each-other-and-an-allowed-set-of-packages-and-the-build-enforces-it.md)
   — the allowed packages
@@ -151,6 +154,7 @@ identity's.
 - [project-template ADR-0102](project-template/0102-disallowed-apis-are-banned-at-build-time.md) — banned APIs
 - [project-template ADR-0118](project-template/0118-the-null-forgiving-operator-is-banned-outside-tests.md) — the
   null-forgiving ban
-- [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md)
+- [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md):
+  The product's code arrives as a copy of NCodeGroup/identity at a release tag, and its history stays there
   — how the code arrives
 - [#4](https://github.com/NCodeGroup/Jose/issues/4) (this decision)

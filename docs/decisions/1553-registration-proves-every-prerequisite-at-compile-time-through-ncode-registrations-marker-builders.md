@@ -75,7 +75,8 @@ is a compile error, never a runtime check.**
   — the rule this record takes
 - [NCodeGroup/identity ADR-1541](https://github.com/NCodeGroup/identity/blob/v0.7.4/docs/decisions/1541-the-registration-builder-is-ncode-registration-a-standalone-package-in-a-repository-of-its-own.md)
   — the `NCode.Registration` package
-- [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md)
+- [ADR-1548](1548-the-products-code-arrives-as-a-copy-of-ncodegroup-identity-at-a-release-tag-and-its-history-stays-there.md):
+  The product's code arrives as a copy of NCodeGroup/identity at a release tag, and its history stays there
   — the reference to `NCode.Registration`
 - [project-template ADR-0132](project-template/0132-implementation-packages-depend-only-on-abstractions.md) — the
   composition root

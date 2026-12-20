@@ -65,7 +65,8 @@ published to GitHub Pages from the default branch and served at https://jose.nco
 - [NCodeGroup/NCode.Disposables ADR-1013](https://github.com/NCodeGroup/NCode.Disposables/blob/v9.1.0/docs/decisions/1013-the-documentation-site-is-served-at-disposables-ncode-io.md)
   — served at a subdomain of `ncode.io`
 - [NCodeGroup/docs](https://github.com/NCodeGroup/docs) — the shared toolchain
-- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md)
+- [ADR-1538](1538-the-jose-stack-is-the-ncode-jose-product-and-its-packages-are-named-for-the-specifications-they-implement.md):
+  The JOSE stack is the NCode.Jose product, and its packages are named for the specifications they implement
   — the NCode.Jose product
 - [project-template ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md) — a
   package's project page is its documentation site

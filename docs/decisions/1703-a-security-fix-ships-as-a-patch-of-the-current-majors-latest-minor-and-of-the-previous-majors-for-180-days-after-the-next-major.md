@@ -128,7 +128,8 @@ How a security fix is versioned:
   [project-template ADR-0131](project-template/0131-public-api-is-tracked-and-evolves-compatibly.md) — deprecation
 - [project-template ADR-0074](project-template/0074-images-publish-from-protected-release-lines-and-only-where-releases-publish-and-their-check-caches-layers.md)
   — protected release lines and their releases by hand
-- [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)
+- [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md):
+  Every package ships stable at one shared version, and a draft specification's API is marked experimental
   decision 5 and
   [ADR-1696](1696-a-major-versions-release-candidates-are-published-by-hand-as-prereleases-and-each-ships-the-public-api.md)
 - [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)

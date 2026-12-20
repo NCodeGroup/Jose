@@ -44,7 +44,9 @@ remove it
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
 - [ADR-1405](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1405-selective-disclosure-jwts-are-an-opt-in-package-that-issues-presents-and-verifies-over-the-jwt-validator.md):
   selective disclosure JWTs are an opt-in package that issues, presents and verifies over the JWT validator.
-- [ADR-1652](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md)
+- [ADR-1652](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md):
+  An SD-JWT VC issuer's key comes from an x5c chain to a stated trust anchor or from its JWT VC Issuer Metadata through
+  NCode.Jose.Discovery
   and
   [ADR-1653](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1653-sd-jwt-vc-type-metadata-is-neither-fetched-nor-applied-and-vct-integrity-is-checked-against-a-document-only-the-caller-supplies.md):
   an SD-JWT VC issuer's key, and the credential's type and its integrity.

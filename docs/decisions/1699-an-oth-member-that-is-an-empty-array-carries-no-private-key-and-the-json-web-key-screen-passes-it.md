@@ -90,9 +90,12 @@ and ADR-1584 decision 3, whose screen tests each registered key type's private m
 
 - [ADR-1573](1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md) — a
   JSON Web Key holds only public members, amended here
-- [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md)
+- [ADR-1584](1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md):
+  The key type catalog screens a JSON Web Key element for private material, and one without a registered kty fails
+  closed
   — the catalog's screen, amended here
-- [ADR-1617](1617-a-fetched-jwk-set-yields-only-public-keys-through-the-projection-catalog-and-a-set-with-a-private-member-is-refused.md)
+- [ADR-1617](1617-a-fetched-jwk-set-yields-only-public-keys-through-the-projection-catalog-and-a-set-with-a-private-member-is-refused.md):
+  A fetched JWK Set yields only public keys through the projection catalog, and a set with a private member is refused
   — the discovery key set reader
 - [ADR-1119](1119-a-di-free-jwk-package-models-keys-sets-and-thumbprints-and-key-types-register-their-rules.md) —
   decision 8, the fail-closed rule

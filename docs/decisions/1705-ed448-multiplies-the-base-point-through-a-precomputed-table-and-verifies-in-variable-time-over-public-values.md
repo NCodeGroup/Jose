@@ -115,7 +115,8 @@ keeps the ladder.
   whose decision 2 this record amends
 - [ADR-1704](1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md),
   whose design this record gives Ed448 and whose consequence that Ed448 keeps the ladder it amends
-- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md)
+- [ADR-1567](1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md):
+  Binary data uses BufferFactory rentals with explicit sensitivity, and text only strict encodings
   decision 5, which lets a hot-path primitive trade readability for speed that a benchmark justifies, and
   [ADR-1556](1556-primitives-are-benchmarked-in-a-project-the-build-compiles-and-nothing-runs.md)
 - Issue [#443](https://github.com/NCodeGroup/Jose/issues/443)

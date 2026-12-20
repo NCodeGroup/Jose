@@ -123,7 +123,8 @@ remove it
 ## Documentation
 
 - [NCode.Jose](https://github.com/NCodeGroup/Jose#readme), the product's overview.
-- [ADR-1615](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)
+- [ADR-1615](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md):
+  A discovery fetch is HTTPS only, follows no redirect, reaches only vetted addresses and is bounded by Polly.Core
   and
   [ADR-1616](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md):
   the transport policy and the cache.

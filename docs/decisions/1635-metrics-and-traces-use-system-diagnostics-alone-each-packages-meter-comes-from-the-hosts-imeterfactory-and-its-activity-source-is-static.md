@@ -111,13 +111,20 @@ activity source is static.**
 
 ## References
 
-- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)
+- [ADR-1549](1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md):
+  The product carries NCodeGroup/identity's banned-API lists, four analyzer rules and allowed-package check as copies of
+  its own
   — the allowed package list
-- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md)
+- [ADR-1559](1559-the-product-carries-identitys-logging-generator-runtime-band-and-packing-folder-guards-and-drops-its-opentelemetry-guard.md):
+  The product carries NCodeGroup/identity's logging-generator, runtime-band and packing-folder guards, and drops its
+  OpenTelemetry guard
   — metrics and traces through `System.Diagnostics`, in a change with a record of its own
-- [ADR-1626](1626-the-aspnet-core-package-is-trim-and-aot-compatible-and-its-options-are-set-in-code-and-validated-without-reflection.md)
+- [ADR-1626](1626-the-aspnet-core-package-is-trim-and-aot-compatible-and-its-options-are-set-in-code-and-validated-without-reflection.md):
+  The ASP.NET Core package is trim and AOT compatible, and its options are set in code and validated without reflection
   — trim and AOT compatibility
-- [ADR-1636](1636-each-package-names-its-meter-and-activity-source-after-itself-and-its-instruments-attributes-and-spans-in-opentelemetrys-dotted-style.md)
+- [ADR-1636](1636-each-package-names-its-meter-and-activity-source-after-itself-and-its-instruments-attributes-and-spans-in-opentelemetrys-dotted-style.md):
+  Each package names its meter and activity source after itself, and its instruments, attributes and spans in
+  OpenTelemetry's dotted style
   — the names
 - [project-template ADR-0113](project-template/0113-metrics-have-one-owner-per-signal-and-bounded-dimensions.md) — one
   owner per signal

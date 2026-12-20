@@ -100,13 +100,18 @@ wherever one expresses a rule, and a rule none expresses gets a record and a han
 
 ## References
 
-- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)
+- [ADR-1154](1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md):
+  JWTs are validated only as signed tokens, by requirements and handlers under the caller's stated policy
   — requirements and handlers
-- [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md)
+- [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md): A JWT
+  validation failure carries a machine-readable code set where the failure is detected
   — the failure code of an assertion
-- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md)
+- [ADR-1622](1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md):
+  The Bearer scheme validates through IJwtValidator under a stated policy and reads its token only from the
+  Authorization header
   — a stated algorithm policy
-- [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md)
+- [ADR-1641](1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md):
+  The token profiles cover eight kinds of OAuth and OpenID Connect JWT and leave out every endpoint and transport
   and
   [ADR-1642](1642-the-token-profiles-live-in-the-ncode-jwt-package-pair-their-entry-points-in-the-namespace-ncode-jwt-profiles.md)
   — the profiles and their packages

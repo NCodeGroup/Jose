@@ -77,9 +77,12 @@ an error of its own: `invalid_token` for a resource server (RFC 9068 §4), `inva
 - [ADR-1554](1554-vocabularies-are-open-unless-provably-closed.md) — open vocabularies
 - [ADR-1564](1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md) —
   JWT failure codes
-- [ADR-1624](1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md)
+- [ADR-1624](1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md):
+  A failed bearer token is challenged with invalid_token alone, and a key source outage is answered with 503
   — the bearer scheme's answer to a code
-- [ADR-1643](1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md)
+- [ADR-1643](1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md):
+  A token profile is one validation extension method and one encoding builder, and adds a handler only for a rule no
+  requirement expresses
   — the profiles' requirements
 - RFC 9068 §4, RFC 7523 §3.2 (rfc-editor.org, read 2026-12-13); OpenID Connect Back-Channel Logout 1.0 §2.6
   (openid.net, read 2026-12-13)

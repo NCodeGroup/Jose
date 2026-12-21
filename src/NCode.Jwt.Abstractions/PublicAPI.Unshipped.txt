@@ -10,3 +10,5 @@ override NCode.Jwt.Validation.ReplicatedClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.ReplicatedClaimRequirement.ToString() -> string!
 static NCode.Jwt.Validation.ReplicatedClaimRequirement.operator !=(NCode.Jwt.Validation.ReplicatedClaimRequirement? left, NCode.Jwt.Validation.ReplicatedClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.ReplicatedClaimRequirement.operator ==(NCode.Jwt.Validation.ReplicatedClaimRequirement? left, NCode.Jwt.Validation.ReplicatedClaimRequirement? right) -> bool
+NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateReplicatedClaims() -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateReplicatedClaims(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!

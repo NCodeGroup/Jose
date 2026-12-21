@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using NCode.Jose;
 using NCode.Jwt.Validation;
 using NCode.Secrets.Keys;
 
@@ -464,6 +465,41 @@ public sealed class JwtValidationParametersExtensionsTests
         );
 
         Assert.Equal("parameters", exception.ParamName);
+    }
+
+    #endregion
+
+    #region ValidateReplicatedClaims Tests
+
+    [Fact]
+    public void ValidateReplicatedClaims_WhenTheParametersAreNull_ThrowsArgumentNullException()
+    {
+        JwtValidationParameters parameters = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateReplicatedClaims()
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
+    // RFC 7519 §10.4.1 registers iss, sub and aud as JWE header parameters. See ADR-1710.
+    [Fact]
+    public void ValidateReplicatedClaims_WhenCalled_AddsARequirementForIssSubAndAud()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var result = parameters.ValidateReplicatedClaims();
+
+        Assert.Same(parameters, result);
+        Assert.Equal<IJwtValidationRequirement>(
+            [
+                new ReplicatedClaimRequirement(JoseClaimNames.Payload.Iss),
+                new ReplicatedClaimRequirement(JoseClaimNames.Payload.Sub),
+                new ReplicatedClaimRequirement(JoseClaimNames.Payload.Aud),
+            ],
+            parameters.Requirements
+        );
     }
 
     #endregion

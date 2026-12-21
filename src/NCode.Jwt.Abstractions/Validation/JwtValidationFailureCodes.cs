@@ -176,6 +176,13 @@ public static class JwtValidationFailureCodes
     public const string InvalidEvents = "invalid_events";
 
     /// <summary>
+    /// A claim the JWE header of a Nested JWT replicates, such as <c>iss</c>, <c>sub</c> or <c>aud</c>, isn't
+    /// identical to the payload's claim of the same name, or the payload doesn't carry it.
+    /// </summary>
+    // See ADR-1710.
+    public const string InvalidReplicatedClaim = "invalid_replicated_claim";
+
+    /// <summary>
     /// The token's <c>status</c> claim has no <c>status_list</c>, an <c>idx</c> that is not a non-negative whole
     /// number, or a <c>uri</c> that is not a string.
     /// </summary>

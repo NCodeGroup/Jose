@@ -1,1 +1,2 @@
 #nullable enable
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidReplicatedClaim = "invalid_replicated_claim" -> string!

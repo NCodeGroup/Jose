@@ -413,6 +413,81 @@ public sealed class LogoutTokenBuilderTests
     }
 
     [Fact]
+    public async Task Build_WhenNoEncryptionCredentialsAreSet_WritesNoEncryptionHeaderClaims()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            Subject = "248289761001",
+        };
+
+        var parameters = builder.Build();
+
+        Assert.Null(parameters.EncryptionCredentials);
+        Assert.Null(parameters.ExtraEncryptionHeaderClaims);
+    }
+
+    [Fact]
+    public async Task Build_WhenTheEncryptionCredentialsAreSet_ReplicatesTheIssuerInTheEncryptionHeader()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var encryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(provider);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            Subject = "248289761001",
+            EncryptionCredentials = encryptionCredentials,
+        };
+
+        var parameters = builder.Build();
+
+        Assert.Same(encryptionCredentials, parameters.EncryptionCredentials);
+        Assert.NotNull(parameters.ExtraEncryptionHeaderClaims);
+        var claim = Assert.Single(parameters.ExtraEncryptionHeaderClaims);
+        Assert.Equal(JoseClaimNames.Payload.Iss, claim.Key);
+        Assert.Equal(Issuer, claim.Value);
+    }
+
+    [Fact]
+    public async Task Build_WhenSignedThenEncryptedAndValidated_CarriesTheIssuerInTheEncryptionHeader()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var encryptionKey = ProfileTestKeys.CreateEncryptionKey(provider);
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider, key);
+        var builder = new LogoutTokenBuilder(credentials, Issuer, ClientId, UtcNow)
+        {
+            SessionId = "08a5019c-17e1-4977-8f42-65a12843ea02",
+            EncryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(
+                provider,
+                encryptionKey
+            ),
+        };
+        var token = await provider
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
+            ValidKeyManagementAlgorithms = [AlgorithmNames.KeyManagement.Direct],
+            ValidContentEncryptionAlgorithms = [AlgorithmNames.AuthenticatedEncryption.Aes256Gcm],
+        }
+            .UseValidationKeys([key])
+            .UseDecryptionKeys([encryptionKey])
+            .ValidateLogoutToken(Issuer, ClientId);
+
+        var result = await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(token, validationParameters, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+        Assert.NotNull(result.DecodedJwt);
+        var encryptionHeader = Assert.NotNull(result.DecodedJwt.EncryptionHeader);
+        Assert.Equal(Issuer, encryptionHeader.GetProperty(JoseClaimNames.Payload.Iss).GetString());
+    }
+
+    [Fact]
     public async Task Build_WhenSignedAndValidated_IsValidAndReadsBackTheClaims()
     {
         await using var provider = ValidationContexts.CreateProvider();

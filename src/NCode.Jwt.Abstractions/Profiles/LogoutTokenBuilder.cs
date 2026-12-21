@@ -209,7 +209,7 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
         if (EncryptionCredentials is null)
             return null;
 
-        return new Dictionary<string, object>(StringComparer.Ordinal)
+        return new Dictionary<string, object>(1, StringComparer.Ordinal)
         {
             [JoseClaimNames.Payload.Iss] = Issuer,
         };

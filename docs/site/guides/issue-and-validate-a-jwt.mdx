@@ -49,6 +49,7 @@ The credentials are `JoseSigningCredentials`, a key and a signature algorithm, m
 | `AddRequirement(new AnyRequiredClaimRequirement(…))` | At least one of the payload claims the requirement names, else `missing_required_claim`, each it carries neither `null` nor empty and of the JSON kind its `ValueKind` names, else `invalid_claim` |
 | `AddRequirement(new ProhibitedClaimRequirement(…))` | No payload claim of the name the requirement holds, whatever its value, else `prohibited_claim` |
 | `AddRequirement(new SecurityEventsRequirement(…))` | An `events` object of at least one event, each named once with a JSON object as its value, that holds each event type the requirement names, else `invalid_events` |
+| `ValidateReplicatedClaims()` | For a Nested JWT whose JWE header replicates `iss`, `sub` or `aud`, as RFC 7519 §5.3 allows, the payload's claim of that name with the same JSON value, else `invalid_replicated_claim`; `AddRequirement(new ReplicatedClaimRequirement(…))` checks another claim the same way |
 | `UseX509CertificateChain(…)` | An `x5c` whose chain builds to the trust anchors the call names, else `key_not_found` or `invalid_certificate`, and no `iss` or one of the end-entity certificate's URI names, else `invalid_issuer` |
 | `RequireAssertion(…)` | Whatever your delegate decides |
 

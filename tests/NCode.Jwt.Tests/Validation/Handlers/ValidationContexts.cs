@@ -63,6 +63,26 @@ internal static class ValidationContexts
         IJwtValidationRequirement requirement,
         string headerJson,
         string payloadJson
+    ) => Create(provider, requirement, headerJson, payloadJson, encryptionHeaderJson: null);
+
+    /// <summary>
+    /// Creates a validation context for a token with the given JWS header and payload, enclosed in a JWE with the
+    /// given header when one is given, as a Nested JWT is. Neither the signature nor the encryption is checked, so
+    /// either header may name any algorithm.
+    /// </summary>
+    /// <param name="provider">The service provider from <see cref="CreateProvider()"/>.</param>
+    /// <param name="requirement">The requirement the context holds.</param>
+    /// <param name="headerJson">The JWS protected header as JSON.</param>
+    /// <param name="payloadJson">The JWT claims set as JSON.</param>
+    /// <param name="encryptionHeaderJson">The JWE protected header as JSON, or <see langword="null"/> for a token
+    /// that isn't encrypted.</param>
+    /// <returns>The validation context.</returns>
+    public static JwtValidationContext Create(
+        ServiceProvider provider,
+        IJwtValidationRequirement requirement,
+        string headerJson,
+        string payloadJson,
+        string? encryptionHeaderJson
     )
     {
         var key = provider
@@ -78,7 +98,12 @@ internal static class ValidationContexts
         var joseToken = provider
             .GetRequiredService<IJoseSerializer>()
             .Parse($"{encodedHeader}.e30.c2ln");
-        var decodedJwt = new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), key);
+        var decodedJwt = new DecodedJwt(joseToken, JsonElement.Parse(payloadJson), key)
+        {
+            EncryptionHeader = encryptionHeaderJson is null
+                ? null
+                : JsonElement.Parse(encryptionHeaderJson),
+        };
         return new JwtValidationContext(
             key,
             decodedJwt,

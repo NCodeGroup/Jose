@@ -278,6 +278,30 @@ public static class JwtValidationParametersExtensions
         }
 
         /// <summary>
+        /// Adds a <see cref="ReplicatedClaimRequirement"/> for each of <c>iss</c>, <c>sub</c> and <c>aud</c>, the
+        /// claims <c>RFC 7519</c> §10.4.1 registers as JWE header parameters, so a Nested JWT whose JWE header carries
+        /// one that isn't identical to the payload's fails with
+        /// <see cref="JwtValidationFailureCodes.InvalidReplicatedClaim"/>. Add a
+        /// <see cref="ReplicatedClaimRequirement"/> with <c>AddRequirement</c> for another claim a JWE header
+        /// replicates.
+        /// </summary>
+        /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance is
+        /// <see langword="null"/>.</exception>
+        // See ADR-1710.
+        public JwtValidationParameters ValidateReplicatedClaims()
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+
+            var issuer = new ReplicatedClaimRequirement(JoseClaimNames.Payload.Iss);
+            var subject = new ReplicatedClaimRequirement(JoseClaimNames.Payload.Sub);
+            var audience = new ReplicatedClaimRequirement(JoseClaimNames.Payload.Aud);
+            parameters.AddRequirement(issuer);
+            parameters.AddRequirement(subject);
+            return parameters.AddRequirement(audience);
+        }
+
+        /// <summary>
         /// Adds a <see cref="TokenStatusRequirement"/> that checks the token's status in the Token Status List its
         /// <c>status.status_list</c> claim references, which a caller-supplied resolver fetches. A token without the
         /// reference fails with <see cref="JwtValidationFailureCodes.InvalidStatusReference"/>, a resolver that

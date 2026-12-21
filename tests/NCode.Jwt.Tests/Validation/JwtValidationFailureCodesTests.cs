@@ -54,4 +54,15 @@ public sealed class JwtValidationFailureCodesTests
     }
 
     #endregion
+
+    #region InvalidReplicatedClaim Property Tests
+
+    // See ADR-1710.
+    [Fact]
+    public void InvalidReplicatedClaim_WhenRead_IsTheCodeTheDecisionNames()
+    {
+        Assert.Equal("invalid_replicated_claim", JwtValidationFailureCodes.InvalidReplicatedClaim);
+    }
+
+    #endregion
 }

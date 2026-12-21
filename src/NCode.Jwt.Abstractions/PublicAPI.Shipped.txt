@@ -85,6 +85,7 @@ const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidEvents = "invalid_ev
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidIssuer = "invalid_issuer" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidLifetime = "invalid_lifetime" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidNonce = "invalid_nonce" -> string!
+const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidReplicatedClaim = "invalid_replicated_claim" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidSignature = "invalid_signature" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidSubject = "invalid_subject" -> string!
 const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidToken = "invalid_token" -> string!
@@ -490,6 +491,7 @@ NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Valid
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateCertificateLifetime() -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateClaim(string! claimName, bool usePayload, bool allowCollection, System.Collections.Generic.IReadOnlyCollection<string!>! validValues) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIssuer(params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateReplicatedClaims() -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenLifetime() -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenLifetime(System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenReplay() -> NCode.Jwt.Validation.JwtValidationParameters!
@@ -509,6 +511,11 @@ NCode.Jwt.Validation.ProhibitedClaimRequirement.<Clone>$() -> NCode.Jwt.Validati
 NCode.Jwt.Validation.ProhibitedClaimRequirement.ClaimName.get -> string!
 NCode.Jwt.Validation.ProhibitedClaimRequirement.Equals(NCode.Jwt.Validation.ProhibitedClaimRequirement? other) -> bool
 NCode.Jwt.Validation.ProhibitedClaimRequirement.ProhibitedClaimRequirement(string! claimName) -> void
+NCode.Jwt.Validation.ReplicatedClaimRequirement
+NCode.Jwt.Validation.ReplicatedClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.ReplicatedClaimRequirement!
+NCode.Jwt.Validation.ReplicatedClaimRequirement.ClaimName.get -> string!
+NCode.Jwt.Validation.ReplicatedClaimRequirement.Equals(NCode.Jwt.Validation.ReplicatedClaimRequirement? other) -> bool
+NCode.Jwt.Validation.ReplicatedClaimRequirement.ReplicatedClaimRequirement(string! claimName) -> void
 NCode.Jwt.Validation.RequiredClaimRequirement
 NCode.Jwt.Validation.RequiredClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.RequiredClaimRequirement!
 NCode.Jwt.Validation.RequiredClaimRequirement.ClaimName.get -> string!
@@ -617,6 +624,9 @@ override NCode.Jwt.Validation.ClaimValueRequirement.ToString() -> string!
 override NCode.Jwt.Validation.ProhibitedClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.ProhibitedClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.ProhibitedClaimRequirement.ToString() -> string!
+override NCode.Jwt.Validation.ReplicatedClaimRequirement.Equals(object? obj) -> bool
+override NCode.Jwt.Validation.ReplicatedClaimRequirement.GetHashCode() -> int
+override NCode.Jwt.Validation.ReplicatedClaimRequirement.ToString() -> string!
 override NCode.Jwt.Validation.RequiredClaimRequirement.Equals(object? obj) -> bool
 override NCode.Jwt.Validation.RequiredClaimRequirement.GetHashCode() -> int
 override NCode.Jwt.Validation.RequiredClaimRequirement.ToString() -> string!
@@ -694,6 +704,7 @@ static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateAudience(t
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateCertificateLifetime(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateClaim(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! claimName, bool usePayload, bool allowCollection, System.Collections.Generic.IReadOnlyCollection<string!>! validValues) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateIssuer(this NCode.Jwt.Validation.JwtValidationParameters! parameters, params System.Collections.Generic.IEnumerable<string!>! validIssuers) -> NCode.Jwt.Validation.JwtValidationParameters!
+static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateReplicatedClaims(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenLifetime(this NCode.Jwt.Validation.JwtValidationParameters! parameters, System.Action<NCode.Jwt.Validation.ValidateTokenLifetimeOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenLifetime(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!
 static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenReplay(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!
@@ -702,6 +713,8 @@ static NCode.Jwt.Validation.JwtValidationResult.Fail(NCode.Jwt.Validation.JwtVal
 static NCode.Jwt.Validation.JwtValidationResult.Success(NCode.Jwt.Validation.JwtValidationParameters! parameters, NCode.PropertyBag.IPropertyBag! propertyBag, NCode.Jwt.DecodedJwt! decodedJwt, NCode.Jwt.Validation.CreateClaimsIdentityAsync! createClaimsIdentity) -> NCode.Jwt.Validation.JwtValidationResult!
 static NCode.Jwt.Validation.ProhibitedClaimRequirement.operator !=(NCode.Jwt.Validation.ProhibitedClaimRequirement? left, NCode.Jwt.Validation.ProhibitedClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.ProhibitedClaimRequirement.operator ==(NCode.Jwt.Validation.ProhibitedClaimRequirement? left, NCode.Jwt.Validation.ProhibitedClaimRequirement? right) -> bool
+static NCode.Jwt.Validation.ReplicatedClaimRequirement.operator !=(NCode.Jwt.Validation.ReplicatedClaimRequirement? left, NCode.Jwt.Validation.ReplicatedClaimRequirement? right) -> bool
+static NCode.Jwt.Validation.ReplicatedClaimRequirement.operator ==(NCode.Jwt.Validation.ReplicatedClaimRequirement? left, NCode.Jwt.Validation.ReplicatedClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.RequiredClaimRequirement.operator !=(NCode.Jwt.Validation.RequiredClaimRequirement? left, NCode.Jwt.Validation.RequiredClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.RequiredClaimRequirement.operator ==(NCode.Jwt.Validation.RequiredClaimRequirement? left, NCode.Jwt.Validation.RequiredClaimRequirement? right) -> bool
 static NCode.Jwt.Validation.SecurityEventsRequirement.operator !=(NCode.Jwt.Validation.SecurityEventsRequirement? left, NCode.Jwt.Validation.SecurityEventsRequirement? right) -> bool

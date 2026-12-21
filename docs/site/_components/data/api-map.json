@@ -2142,6 +2142,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-validation-replicatedclaimrequirement",
+      "group": "ncode-jwt-abstractions",
+      "type": "ReplicatedClaimRequirement",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Validation;",
+        "public sealed record ReplicatedClaimRequirement"
+      ],
+      "summary": "A requirement that asserts a claim the JWE header of a Nested JSON Web Token (JWT) replicates is identical to the payload's claim of the same name (`RFC 7519` §5.3). A header member of the name whose JSON value isn't equal to the payload's, or that the payload doesn't carry, fails with `InvalidReplicatedClaim`. A token whose JWE header doesn't carry the member, and a token that isn't encrypted, pass.",
+      "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-validation-requiredclaimrequirement",
       "group": "ncode-jwt-abstractions",
       "type": "RequiredClaimRequirement",

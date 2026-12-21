@@ -28,6 +28,8 @@ The token's `typ` is `secevent+jwt`; its `iss` is the issuer and its `aud` holds
 ```cs snippet=SiteLogoutTokenIssue
 ```
 
+Set `EncryptionCredentials` to encrypt the token as a nested JWT, signed then encrypted: `Build()` then replicates its `iss` claim in the JWE header, as Back-Channel Logout §2.4 asks.
+
 ## Validate a logout token
 
 `ValidateLogoutToken` takes the provider's issuer identifier and your client identifier, and adds the checks of Back-Channel Logout §2.6; `ValidateTokenReplay()` is its optional `jti` check. `GetSessionId()` reads the `sid` of the session to end:

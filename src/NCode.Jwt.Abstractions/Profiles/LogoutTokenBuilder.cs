@@ -122,7 +122,8 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
     public string? TokenId { get; init; }
 
     /// <summary>
-    /// Gets the credentials that encrypt the token, which makes it a nested JWT, or <see langword="null"/> (the
+    /// Gets the credentials that encrypt the token, which makes it a nested JWT whose JWE header replicates the
+    /// <c>iss</c> claim, as <c>OpenID Connect Back-Channel Logout 1.0</c> §2.4 asks, or <see langword="null"/> (the
     /// default) to leave it signed only.
     /// </summary>
     public JoseEncryptionCredentials? EncryptionCredentials { get; init; }
@@ -175,6 +176,8 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
 
         ThrowIfStatusClaimIsHeld(claims);
 
+        var encryptionHeaderClaims = GetEncryptionHeaderClaims();
+
         return new JwtIssuanceParameters
         {
             TokenType = JoseTokenTypes.LogoutJwt,
@@ -185,11 +188,30 @@ public sealed class LogoutTokenBuilder : JwtProfileBuilder
             ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
+            ExtraEncryptionHeaderClaims = encryptionHeaderClaims,
             Issuer = Issuer,
             Audiences = [ClientId],
             IssuedAt = IssuedAt,
             Expires = expires,
             ExtraPayloadClaims = claims,
+        };
+    }
+
+    /// <summary>
+    /// Gets the claims to write to the JWE header: the <c>iss</c> claim, replicated from the payload as
+    /// <c>RFC 7519</c> §5.3 describes, when <see cref="EncryptionCredentials"/> is set, or <see langword="null"/> for a
+    /// token that is signed only.
+    /// </summary>
+    /// <returns>The claims of the JWE header, or <see langword="null"/>.</returns>
+    // OpenID Connect Back-Channel Logout 1.0 §2.4: an encrypted logout token SHOULD replicate 'iss' in its JWE header.
+    private Dictionary<string, object>? GetEncryptionHeaderClaims()
+    {
+        if (EncryptionCredentials is null)
+            return null;
+
+        return new Dictionary<string, object>(1, StringComparer.Ordinal)
+        {
+            [JoseClaimNames.Payload.Iss] = Issuer,
         };
     }
 

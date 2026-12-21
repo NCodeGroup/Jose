@@ -1,14 +1,1 @@
 #nullable enable
-const NCode.Jwt.Validation.JwtValidationFailureCodes.InvalidReplicatedClaim = "invalid_replicated_claim" -> string!
-NCode.Jwt.Validation.ReplicatedClaimRequirement
-NCode.Jwt.Validation.ReplicatedClaimRequirement.<Clone>$() -> NCode.Jwt.Validation.ReplicatedClaimRequirement!
-NCode.Jwt.Validation.ReplicatedClaimRequirement.ClaimName.get -> string!
-NCode.Jwt.Validation.ReplicatedClaimRequirement.Equals(NCode.Jwt.Validation.ReplicatedClaimRequirement? other) -> bool
-NCode.Jwt.Validation.ReplicatedClaimRequirement.ReplicatedClaimRequirement(string! claimName) -> void
-override NCode.Jwt.Validation.ReplicatedClaimRequirement.Equals(object? obj) -> bool
-override NCode.Jwt.Validation.ReplicatedClaimRequirement.GetHashCode() -> int
-override NCode.Jwt.Validation.ReplicatedClaimRequirement.ToString() -> string!
-static NCode.Jwt.Validation.ReplicatedClaimRequirement.operator !=(NCode.Jwt.Validation.ReplicatedClaimRequirement? left, NCode.Jwt.Validation.ReplicatedClaimRequirement? right) -> bool
-static NCode.Jwt.Validation.ReplicatedClaimRequirement.operator ==(NCode.Jwt.Validation.ReplicatedClaimRequirement? left, NCode.Jwt.Validation.ReplicatedClaimRequirement? right) -> bool
-NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateReplicatedClaims() -> NCode.Jwt.Validation.JwtValidationParameters!
-static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateReplicatedClaims(this NCode.Jwt.Validation.JwtValidationParameters! parameters) -> NCode.Jwt.Validation.JwtValidationParameters!

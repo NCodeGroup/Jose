@@ -144,6 +144,10 @@ public static class DefaultRegistration
                 IJwtValidationHandler,
                 X509ChainIssuerRequirementHandler
             >();
+            serviceCollection.TryAddEnumerableSingleton<
+                IJwtValidationHandler,
+                ReplicatedClaimRequirementHandler
+            >();
 
             return newBuilder;
         }

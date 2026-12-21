@@ -197,6 +197,31 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             cancellationToken
         );
 
+    /// <summary>
+    /// Issues a Nested JWT, signed with <see cref="SigningKey"/> and encrypted to <see cref="EncryptionKey"/>, whose
+    /// JWE header carries the given members beside the ones the issuer writes.
+    /// </summary>
+    /// <param name="encryptionHeaderClaims">The members to write to the JWE header.</param>
+    /// <param name="cancellationToken">A token that cancels the issuance.</param>
+    /// <returns>The encoded token.</returns>
+    private ValueTask<string> EncodeNestedTokenAsync(
+        IReadOnlyDictionary<string, object> encryptionHeaderClaims,
+        CancellationToken cancellationToken
+    ) =>
+        JwtIssuer.IssueAsync(
+            new JwtIssuanceParameters
+            {
+                SigningCredentials = CreateSigningCredentials(SigningKey),
+                EncryptionCredentials = CreateEncryptionCredentials(),
+                ExtraEncryptionHeaderClaims = encryptionHeaderClaims,
+                Issuer = Issuer,
+                IssuedAt = UtcNow,
+                NotBefore = UtcNow,
+                Expires = UtcNow.AddMinutes(5),
+            },
+            cancellationToken
+        );
+
     private ValueTask<string> EncryptContentAsync(
         string content,
         CancellationToken cancellationToken
@@ -935,6 +960,79 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
 
         Assert.False(result.IsValid);
         Assert.Contains("none", result.Exception.Message, StringComparison.Ordinal);
+    }
+
+    // See ADR-1710.
+    [Fact]
+    public async Task ValidateAsync_WhenTheJweHeaderReplicatesTheIss_SucceedsWithReplicatedClaimsValidated()
+    {
+        var token = await EncodeNestedTokenAsync(
+            new Dictionary<string, object> { [JoseClaimNames.Payload.Iss] = Issuer },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+                x.UseValidationKeys([SigningKey])
+                    .UseDecryptionKeys([EncryptionKey])
+                    .ValidateReplicatedClaims(),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    // See ADR-1710.
+    [Fact]
+    public async Task ValidateAsync_WhenTheJweHeaderReplicatesAnotherIss_FailsWithInvalidReplicatedClaim()
+    {
+        var token = await EncodeNestedTokenAsync(
+            new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Iss] = "https://attacker.example",
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x =>
+                x.UseValidationKeys([SigningKey])
+                    .UseDecryptionKeys([EncryptionKey])
+                    .ValidateReplicatedClaims(),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidReplicatedClaim, result.FailureCode);
+    }
+
+    // The check is a requirement the caller states, so a policy without it accepts the replica unchecked. See
+    // ADR-1710.
+    [Fact]
+    public async Task ValidateAsync_WhenReplicatedClaimsAreNotValidated_AcceptsAnotherIssInTheJweHeader()
+    {
+        var token = await EncodeNestedTokenAsync(
+            new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Iss] = "https://attacker.example",
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            token,
+            x => x.UseValidationKeys([SigningKey]).UseDecryptionKeys([EncryptionKey]),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+        var encryptionHeader = Assert.NotNull(result.DecodedJwt.EncryptionHeader);
+        Assert.Equal(
+            "https://attacker.example",
+            encryptionHeader.GetProperty(JoseClaimNames.Payload.Iss).GetString()
+        );
     }
 
     [Fact]

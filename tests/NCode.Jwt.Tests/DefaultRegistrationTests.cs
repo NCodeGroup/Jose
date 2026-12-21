@@ -57,6 +57,7 @@ public sealed class DefaultRegistrationTests
     [InlineData(typeof(AnyRequiredClaimRequirementHandler))]
     [InlineData(typeof(SecurityEventsRequirementHandler))]
     [InlineData(typeof(X509ChainIssuerRequirementHandler))]
+    [InlineData(typeof(ReplicatedClaimRequirementHandler))]
     public async Task AddJwtLibrary_WhenCalled_RegistersTheHandler(Type handlerType)
     {
         await using var provider = ValidationContexts.CreateProvider();

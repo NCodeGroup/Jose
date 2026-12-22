@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
+### Added
+
+- `ValidateReplicatedClaims()` checks that each of `iss`, `sub` and `aud` that the JWE header of a Nested JWT replicates is identical to the payload's claim, as RFC 7519 §5.3 asks, and fails a token whose replica differs with `invalid_replicated_claim`; `ReplicatedClaimRequirement` checks another claim a JWE header replicates the same way. A validation checks no replica unless its parameters add one of them. ([#478](https://github.com/NCodeGroup/Jose/issues/478), [ADR-1710](docs/decisions/1710-a-claim-a-nested-jwts-jwe-header-replicates-is-checked-against-its-payload-by-a-requirement-the-caller-adds.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.1.0 package.
+
+## [1.1.0] - 2026-12-21
+
+### Changed
+
+- Package validation compares each package with the published 1.0.2 package.
+- `LogoutTokenBuilder` replicates the `iss` claim in the JWE header of a logout token it encrypts, when `EncryptionCredentials` is set, as OpenID Connect Back-Channel Logout 1.0 §2.4 asks. ([#475](https://github.com/NCodeGroup/Jose/issues/475))
+
+## [1.0.2] - 2026-12-20
+
+### Changed
+
+- Package validation compares each package with the published 1.0.1 package. ([#465](https://github.com/NCodeGroup/Jose/issues/465))
+- [ROADMAP.md](ROADMAP.md)'s Next Twelve Months names the direction after 1.0.0: stable 1.x releases, the RFCs that replace the SD-JWT VC and Token Status List drafts, and the next LTS release of .NET. ([#466](https://github.com/NCodeGroup/Jose/issues/466))
+- [docs/api-compatibility.md](docs/api-compatibility.md)'s Releasing and the baseline section says when a local pack skips package validation's comparison with the baseline and how deleting the `Microsoft.NET.ApiCompat.ValidatePackage.semaphore` files under `src/` makes it compare again, and that `dotnet restore --no-http-cache` restores a baseline that nuget.org has just published when the restore fails with `NU1102`. ([#471](https://github.com/NCodeGroup/Jose/issues/471))
+- The `NCode.Jose.Discovery` and `NCode.Jwt.SdJwt` readmes, which nuget.org shows, name the title of each decision record they cite. ([project-template#1287](https://github.com/NCodeGroup/project-template/issues/1287))
+
 ## [1.0.1] - 2026-12-19
 
 ### Changed
@@ -164,6 +190,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ed25519 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements through a fixed addition chain, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#423](https://github.com/NCodeGroup/Jose/issues/423), [ADR-1704](docs/decisions/1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 - Ed448 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements and takes square roots through fixed addition chains, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#443](https://github.com/NCodeGroup/Jose/issues/443), [ADR-1705](docs/decisions/1705-ed448-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 
-[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.0.1...HEAD
+[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/NCodeGroup/Jose/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/NCodeGroup/Jose/compare/v1.0.2...v1.1.0
+[1.0.2]: https://github.com/NCodeGroup/Jose/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/NCodeGroup/Jose/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/NCodeGroup/Jose/releases/tag/v1.0.0

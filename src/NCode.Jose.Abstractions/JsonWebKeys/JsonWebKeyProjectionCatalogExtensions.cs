@@ -1,11 +1,14 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 using JetBrains.Annotations;
+using NCode.Buffers;
 using NCode.Jwk;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -275,7 +278,7 @@ public static class JsonWebKeyProjectionCatalogExtensions
             try
             {
                 var parameters = projection.ReadPublicKey(element);
-                var secretKey = descriptor.ImportPublicKey(keyMetadata, parameters);
+                var secretKey = ImportPublicKeyMaterial(descriptor, keyMetadata, parameters);
                 return JsonWebKeyImportResult.Success(secretKey, jsonWebKey);
             }
             catch (Exception exception)
@@ -460,6 +463,32 @@ public static class JsonWebKeyProjectionCatalogExtensions
         element.TryGetProperty(name, out var member) && member.ValueKind == JsonValueKind.String
             ? member.GetString()
             : null;
+
+    /// <summary>
+    /// Imports caller-supplied public key material through a key type descriptor and deserializes it into a
+    /// <see cref="SecretKey"/>, as NCode.Secrets' <c>ImportPublicKey</c> does, which the package
+    /// <c>NCode.Secrets.Abstractions</c> doesn't hold.
+    /// </summary>
+    /// <param name="descriptor">The key type descriptor that imports the material.</param>
+    /// <param name="metadata">The <see cref="KeyMetadata"/> for the secret key.</param>
+    /// <param name="parameters">The caller-supplied material to import.</param>
+    /// <returns>The deserialized public <see cref="SecretKey"/>.</returns>
+    // See ADR-1610 decision 1 and ADR-1715.
+    private static SecretKey ImportPublicKeyMaterial(
+        ISecretKeyTypeDescriptor descriptor,
+        KeyMetadata metadata,
+        SecretKeyImportParameters parameters
+    )
+    {
+        using var keyMaterial = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        IBufferWriter<byte> keyMaterialWriter = keyMaterial;
+        var imported = descriptor.ImportPublicKeyMaterial(parameters, ref keyMaterialWriter);
+        return descriptor.DeserializeKeyMaterial(
+            metadata,
+            imported.SecretEncoding,
+            keyMaterial.WrittenSpan
+        );
+    }
 
     /// <summary>
     /// Reads a JSON Web Key element's <c>kty</c> when it is a non-empty string.

@@ -266,10 +266,19 @@ const NCode.Jose.JoseTokenTypes.KeyBindingJwt = "kb+jwt" -> string!
 const NCode.Jose.JoseTokenTypes.LogoutJwt = "logout+jwt" -> string!
 const NCode.Jose.JoseTokenTypes.SecurityEventJwt = "secevent+jwt" -> string!
 const NCode.Jose.JoseTokenTypes.TokenIntrospectionJwt = "token-introspection+jwt" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidJsonWebKey = "invalid_json_web_key" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidKeyType = "invalid_key_type" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidPublicKey = "invalid_public_key" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.PrivateKeyMaterial = "private_key_material" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.SymmetricKeyType = "symmetric_key_type" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.UnsupportedKeyType = "unsupported_key_type" -> string!
 NCode.Jose.Algorithms.Algorithm
 NCode.Jose.Algorithms.Algorithm.Algorithm() -> void
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!)
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetAsymmetricKeyManagementAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.KeyManagementAlgorithm!>!
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetAsymmetricSignatureAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetSymmetricSignatureAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetAsymmetricSignatureAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryGetKeyedAlgorithm(string! algorithmName, out NCode.Jose.Algorithms.KeyedAlgorithm? algorithm, out string? impliedUse) -> bool
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).TryResolveKeyGeneration(NCode.Jose.Algorithms.KeyGenerationDeclaration declaration, out NCode.Jose.Algorithms.ResolvedKeyGeneration? resolved, out string? error) -> bool
@@ -474,6 +483,8 @@ NCode.Jose.DPoP.DPoPRequestValidationParameters
 NCode.Jose.DPoP.DPoPRequestValidationParameters.DPoPRequestValidationParameters() -> void
 NCode.Jose.DPoP.DPoPRequestValidationParameters.ExpectedJwkThumbprint.get -> string?
 NCode.Jose.DPoP.DPoPRequestValidationParameters.ExpectedJwkThumbprint.init -> void
+NCode.Jose.DPoP.DPoPRequestValidationParameters.Partition.get -> string?
+NCode.Jose.DPoP.DPoPRequestValidationParameters.Partition.init -> void
 NCode.Jose.DPoP.DPoPRequestValidationParameters.Proof.get -> NCode.Jose.DPoP.DPoPProofValidationParameters!
 NCode.Jose.DPoP.DPoPRequestValidationParameters.Proof.init -> void
 NCode.Jose.DPoP.DPoPRequestValidationParameters.RequireNonce.get -> bool
@@ -487,7 +498,9 @@ NCode.Jose.DPoP.DPoPRequestValidationResult.Nonce.get -> string?
 NCode.Jose.DPoP.DPoPRequestValidationResult.Proof.get -> NCode.Jose.DPoP.DPoPProof?
 NCode.Jose.DPoP.DPoPValidationFailureCodes
 NCode.Jose.DPoP.IDPoPNonceService
+NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(string! partition, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
 NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string! partition, string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
 NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
 NCode.Jose.DPoP.IDPoPProofService
 NCode.Jose.DPoP.IDPoPProofService.CreateProofAsync(NCode.Jose.DPoP.DPoPProofCreationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
@@ -636,12 +649,30 @@ NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog
 NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog.Projections.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Jose.JsonWebKeys.IJsonWebKeyProjection!>!
 NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog.TryGet(string! keyType, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
 NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog.TryGetByJwkKeyType(string! jwkKeyType, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Exception.get -> System.Exception?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.FailureCode.get -> string?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.FailureReason.get -> string?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.IsValid.get -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.JsonWebKey.get -> NCode.Jwk.JsonWebKey?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.SecretKey.get -> NCode.Secrets.Keys.SecretKey?
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!)
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).ContainsPrivateKeyMaterial(System.Text.Json.JsonElement element) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).ExportPublicKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).ImportPublicKey(NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, System.Text.Json.JsonElement element, NCode.Secrets.Keys.KeyMetadata? metadata = null) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryCreateJsonWebKey(System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey, out NCode.Jwk.JsonWebKey? publicKey) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryImportPublicKey(NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, System.Text.Json.JsonElement element, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryImportPublicKeys(NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, NCode.Jwk.JsonWebKeySet! keySet, NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode mode, out System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>? secretKeys) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryReadJsonWebKeySet(System.Text.Json.JsonElement document, NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode mode, out NCode.Jwk.JsonWebKeySet? keySet) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Lenient = 0 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Strict = 1 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.Replay.IReplayCache
 NCode.Jose.Replay.IReplayCache.TryAddAsync(string! key, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+NCode.Jose.Replay.IReplayCache.TryAddAsync(string! partition, string! key, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 NCode.Jose.Replay.MemoryReplayCacheOptions
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.get -> int
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.set -> void
@@ -680,6 +711,9 @@ override NCode.Jose.JsonJoseToken.ToString() -> string!
 override sealed NCode.Jose.Credentials.JoseEncryptionCredentials.Equals(NCode.Jose.Credentials.JoseCredentials? other) -> bool
 override sealed NCode.Jose.Credentials.JoseKeyManagementCredentials.Equals(NCode.Jose.Credentials.JoseCredentials? other) -> bool
 override sealed NCode.Jose.Credentials.JoseSigningCredentials.Equals(NCode.Jose.Credentials.JoseCredentials? other) -> bool
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetAsymmetricKeyManagementAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.KeyManagementAlgorithm!>!
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetAsymmetricSignatureAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetSymmetricSignatureAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetAsymmetricSignatureAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! algorithmName, out NCode.Jose.Algorithms.SignatureAlgorithm? algorithm) -> bool
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryGetKeyedAlgorithm(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, string! algorithmName, out NCode.Jose.Algorithms.KeyedAlgorithm? algorithm, out string? impliedUse) -> bool
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.TryResolveKeyGeneration(this NCode.Jose.Algorithms.IAlgorithmCollection! collection, NCode.Jose.Algorithms.KeyGenerationDeclaration declaration, out NCode.Jose.Algorithms.ResolvedKeyGeneration? resolved, out string? error) -> bool
@@ -718,8 +752,16 @@ static NCode.Jose.DPoP.DPoPRequestValidationResult.Fail(string! failureCode, str
 static NCode.Jose.DPoP.DPoPRequestValidationResult.Success(NCode.Jose.DPoP.DPoPProof! proof, string? nonce) -> NCode.Jose.DPoP.DPoPRequestValidationResult!
 static NCode.Jose.JoseTokenTypes.AreSame(string? left, string? right) -> bool
 static NCode.Jose.JoseTokenTypes.Normalize(string! tokenType) -> string!
+static NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Fail(string! failureCode, string! failureReason, System.Exception? exception = null) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
+static NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Success(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Jwk.JsonWebKey! jsonWebKey) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ContainsPrivateKeyMaterial(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ExportPublicKeySet(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ImportPublicKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, System.Text.Json.JsonElement element, NCode.Secrets.Keys.KeyMetadata? metadata = null) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryCreateJsonWebKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement element, out NCode.Jwk.JsonWebKey? key, out NCode.Jose.JsonWebKeys.IJsonWebKeyProjection? projection) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryExportPublicKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.Keys.SecretKey! secretKey, out NCode.Jwk.JsonWebKey? publicKey) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryImportPublicKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, System.Text.Json.JsonElement element, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryImportPublicKeys(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, NCode.Jwk.JsonWebKeySet! keySet, NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode mode, out System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>? secretKeys) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryReadJsonWebKeySet(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement document, NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode mode, out NCode.Jwk.JsonWebKeySet? keySet) -> bool
 virtual NCode.Jose.Algorithms.HashFunction.Invoke(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) -> bool
 virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 virtual NCode.Jose.Algorithms.KeyManagementAlgorithm.SupportsKeyWrapping.get -> bool

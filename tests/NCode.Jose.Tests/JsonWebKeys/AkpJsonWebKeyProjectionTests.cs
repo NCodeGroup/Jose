@@ -158,6 +158,27 @@ public class AkpJsonWebKeyProjectionTests : BaseTests
         Assert.Equal("element", exception.ParamName);
     }
 
+    /// <summary>
+    /// An <c>alg</c> that names no ML-DSA parameter set, compared case-sensitively, or no <c>alg</c> at all, is
+    /// refused before the key is read, on every platform.
+    /// </summary>
+    [Theory]
+    [InlineData(",\"alg\":\"ML-DSA-99\"")]
+    [InlineData(",\"alg\":\"ml-dsa-65\"")]
+    [InlineData(",\"alg\":\"RS256\"")]
+    [InlineData("")]
+    public void ReadPublicKey_WhenAlgNamesNoParameterSet_IsRejected(string algMember)
+    {
+        var jwk = $$"""{"kty":"AKP"{{algMember}},"pub":"AAAA"}""";
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new AkpJsonWebKeyProjection().ReadPublicKey(JsonElement.Parse(jwk))
+        );
+
+        Assert.Contains("unsupported or missing 'alg'", exception.Message);
+        Assert.Equal("element", exception.ParamName);
+    }
+
     #endregion
 
     #region ExportPublicKey Tests

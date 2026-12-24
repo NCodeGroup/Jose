@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
@@ -55,16 +54,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string name, in
     {
         var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
-
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-        Debug.Assert(privateKeyBuffer.WrittenCount == validatedSecretKey.KeySizeBytes);
-
-        var privateKeySpan = privateKeyBuffer.WrittenSpan;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
         AesKeyWrap.WrapKey(privateKeySpan, contentKey, ref encryptedContentKeyWriter);
     }
@@ -86,16 +76,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string name, in
             return false;
         }
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
-
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-        Debug.Assert(privateKeyBuffer.WrittenCount == validatedSecretKey.KeySizeBytes);
-
-        var privateKeySpan = privateKeyBuffer.WrittenSpan;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
         var contentKeyWriter = contentKey.GetFixedBufferWriter();
 

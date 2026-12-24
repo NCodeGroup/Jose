@@ -158,16 +158,7 @@ internal class Pbes2KeyManagementAlgorithm(
             BinaryTextFormat.Base64UrlStrict
         );
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
-
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-        Debug.Assert(privateKeyBuffer.WrittenCount == validatedSecretKey.KeySizeBytes);
-
-        var privateKeySpan = privateKeyBuffer.WrittenSpan;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
         using var newKek = BufferFactory.CreatePinnedArray(KeySizeBytes);
 
@@ -274,16 +265,7 @@ internal class Pbes2KeyManagementAlgorithm(
 
         DecodeSaltInput(saltInputString, salt[(algByteCount + 1)..]);
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
-
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-        Debug.Assert(privateKeyBuffer.WrittenCount == validatedSecretKey.KeySizeBytes);
-
-        var privateKeySpan = privateKeyBuffer.WrittenSpan;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
         using var newKek = BufferFactory.CreatePinnedArray(KeySizeBytes);
 

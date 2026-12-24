@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Buffers;
 using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Secrets.Keys;
@@ -75,20 +74,9 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
     {
         var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKey);
 
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-
-        return KeyedHashFunction(
-            privateKeyBuffer.WrittenSpan,
-            inputData,
-            signature,
-            out bytesWritten
-        );
+        return KeyedHashFunction(privateKey, inputData, signature, out bytesWritten);
     }
 
     /// <inheritdoc />

@@ -59,19 +59,14 @@ internal partial class DefaultCoseSerializer
         RandomSource.Fill(nonce);
         unprotectedHeaders[CoseHeaderLabels.InitializationVector] = CoseValue.FromByteString(nonce);
 
-        using var keyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            key.KeySizeBytes
-        );
-        IBufferWriter<byte> keyWriter = keyBuffer;
-        key.ExportPrivateKey(ref keyWriter);
+        using var keyLease = key.RentPrivateKey(out var keyBytes);
 
         var structure = CoseStructures.Encrypt(
             "Encrypt0",
             protectedBytes,
             parameters.ExternalAad.Span
         );
-        var ciphertext = Encrypt(algorithm, keyBuffer.WrittenSpan, nonce, content, structure);
+        var ciphertext = Encrypt(algorithm, keyBytes, nonce, content, structure);
 
         var carriedContent = CarriedContent(ciphertext, parameters);
         return CoseMessageWriter.Encrypt0(
@@ -295,17 +290,12 @@ internal partial class DefaultCoseSerializer
 
         foreach (var candidate in candidates)
         {
-            using var keyBuffer = BufferFactory.CreateContiguousBufferWriter(
-                isSensitive: true,
-                candidate.KeySizeBytes
-            );
-            IBufferWriter<byte> keyWriter = keyBuffer;
-            ((SymmetricSecretKey)candidate).ExportPrivateKey(ref keyWriter);
+            using var keyLease = ((SymmetricSecretKey)candidate).RentPrivateKey(out var keyBytes);
 
             if (
                 TryDecrypt(
                     algorithm,
-                    keyBuffer.WrittenSpan,
+                    keyBytes,
                     nonce.Span,
                     ciphertext.Span,
                     structure,

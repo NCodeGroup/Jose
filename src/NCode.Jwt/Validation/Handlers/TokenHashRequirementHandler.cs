@@ -119,12 +119,12 @@ internal class TokenHashRequirementHandler(IAlgorithmCollectionProvider algorith
         string tokenHash
     )
     {
-        Span<byte> rented = default;
-        using var lease =
-            hashSizeBytes <= StackAllocLimit
-                ? null
-                : BufferFactory.Rent(hashSizeBytes, isSensitive: false, out rented);
-        Span<byte> hashBuffer = lease is null ? stackalloc byte[hashSizeBytes] : rented;
+        using var lease = BufferFactory.RentOrStack(
+            stackalloc byte[StackAllocLimit],
+            hashSizeBytes,
+            isSensitive: false,
+            out var hashBuffer
+        );
 
         return TokenHash.Verify(hashFunction, value, tokenHash, hashBuffer);
     }

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
@@ -115,7 +116,9 @@ public sealed class CoseCertificateChainTests : IDisposable
         );
 
         var info = host.Serializer.Inspect(message, null);
-        var expected = CoseX509Headers.CreateThumbprint(Certificates.Leaf.RawData);
+        var expected = CoseX509Headers.CreateThumbprintFromHash(
+            SHA256.HashData(Certificates.Leaf.RawData)
+        );
         Assert.Equal(
             Certificates.ChainOf(Certificates.Leaf),
             Chain(info.UnprotectedHeaders[CoseHeaderLabels.X509Chain])

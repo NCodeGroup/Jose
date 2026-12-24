@@ -157,18 +157,22 @@ partial class JoseSerializer
         );
 
         var nonceSizeBytes = authenticatedEncryptionAlgorithm.NonceSizeBytes;
-        var nonce =
-            nonceSizeBytes <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[nonceSizeBytes]
-                : GC.AllocateUninitializedArray<byte>(nonceSizeBytes, pinned: false);
+        using var nonceLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            nonceSizeBytes,
+            isSensitive: false,
+            out var nonce
+        );
 
         RandomNumberGenerator.Fill(nonce);
 
         var tagSizeBytes = authenticatedEncryptionAlgorithm.AuthenticationTagSizeBytes;
-        var tag =
-            tagSizeBytes <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[tagSizeBytes]
-                : GC.AllocateUninitializedArray<byte>(tagSizeBytes, pinned: false);
+        using var tagLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            tagSizeBytes,
+            isSensitive: false,
+            out var tag
+        );
 
         var cipherTextSizeBytes = authenticatedEncryptionAlgorithm.GetCipherTextSizeBytes(
             plainText.Length

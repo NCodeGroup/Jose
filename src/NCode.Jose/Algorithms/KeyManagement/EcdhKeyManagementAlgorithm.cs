@@ -7,6 +7,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose.Json;
@@ -275,48 +276,43 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         }
     }
 
+    /// <summary>
+    /// Writes the Concat KDF OtherInfo of RFC 7518 §4.6.2.
+    /// </summary>
+    /// <param name="algorithm">The <c>alg</c> or <c>enc</c> value, which must contain only ASCII characters.</param>
+    /// <param name="apu">The base64url <c>apu</c> header value, or <see langword="null"/>.</param>
+    /// <param name="apv">The base64url <c>apv</c> header value, or <see langword="null"/>.</param>
+    /// <param name="keySizeBits">The size of the derived key in bits.</param>
+    /// <returns>The OtherInfo bytes.</returns>
+    /// <exception cref="JoseException">
+    /// <paramref name="algorithm"/> contains a non-ASCII character, or <paramref name="apu"/> or
+    /// <paramref name="apv"/> is not valid base64url.
+    /// </exception>
     private static byte[] GetOtherInfo(string algorithm, string? apu, string? apv, int keySizeBits)
     {
+        // RFC 7518 §4.6.2: AlgorithmID is the ASCII of the 'alg' or 'enc' value. LengthPrefixed writes a char span as
+        // UTF-8, which is the same bytes for ASCII text.
+        if (!Ascii.IsValid(algorithm))
+            throw new JoseException("The algorithm must contain only ASCII characters.");
+
         var apuBytes = DecodePartyInfo(JoseClaimNames.Header.Apu, apu);
         var apvBytes = DecodePartyInfo(JoseClaimNames.Header.Apv, apv);
-        var algorithmByteCount = SecureEncoding.ASCII.GetByteCount(algorithm);
 
-        var bytes = GC.AllocateUninitializedArray<byte>(
-            // AlgorithmID: length prefix and ASCII bytes
-            sizeof(int)
-                + algorithmByteCount
-                // PartyUInfo: length prefix and bytes
-                + sizeof(int)
-                + apuBytes.Length
-                // PartyVInfo: length prefix and bytes
-                + sizeof(int)
-                + apvBytes.Length
-                // SuppPubInfo: key size in bits
-                + sizeof(int),
-            pinned: false
-        );
-        var pos = bytes.AsSpan();
+        // AlgorithmID, PartyUInfo and PartyVInfo, each a length prefix and its bytes, then SuppPubInfo, the key size in
+        // bits.
+        var algorithmByteCount = LengthPrefixed.GetByteCount(algorithm);
+        var apuByteCount = LengthPrefixed.GetByteCount(apuBytes);
+        var apvByteCount = LengthPrefixed.GetByteCount(apvBytes);
+        var totalByteCount = algorithmByteCount + apuByteCount + apvByteCount + sizeof(int);
 
-        BinaryPrimitives.WriteInt32BigEndian(pos, algorithmByteCount);
-        pos = pos[sizeof(int)..];
+        var bytes = GC.AllocateUninitializedArray<byte>(totalByteCount, pinned: false);
+        var writer = new FixedSpanBufferWriter<byte>(bytes);
+        _ = LengthPrefixed.Write(algorithm, ref writer);
+        _ = LengthPrefixed.Write(apuBytes, ref writer);
+        _ = LengthPrefixed.Write(apvBytes, ref writer);
 
-        var bytesWritten = SecureEncoding.ASCII.GetBytes(algorithm, pos);
-        Debug.Assert(bytesWritten == algorithmByteCount);
-        pos = pos[algorithmByteCount..];
-
-        BinaryPrimitives.WriteInt32BigEndian(pos, apuBytes.Length);
-        pos = pos[sizeof(int)..];
-
-        apuBytes.CopyTo(pos);
-        pos = pos[apuBytes.Length..];
-
-        BinaryPrimitives.WriteInt32BigEndian(pos, apvBytes.Length);
-        pos = pos[sizeof(int)..];
-
-        apvBytes.CopyTo(pos);
-        pos = pos[apvBytes.Length..];
-
-        BinaryPrimitives.WriteInt32BigEndian(pos, keySizeBits);
+        var suppPubInfo = bytes.AsSpan(writer.WrittenCount);
+        BinaryPrimitives.WriteInt32BigEndian(suppPubInfo, keySizeBits);
 
         return bytes;
     }

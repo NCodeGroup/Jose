@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
@@ -36,7 +37,7 @@ internal partial class DefaultCoseSerializer
         if (certificateHeaders == CoseCertificateHeaders.None)
             return;
 
-        if (key is not AsymmetricSecretKey { CertificateRawData: { } certificate } asymmetricKey)
+        if (key is not AsymmetricSecretKey { HasCertificate: true } asymmetricKey)
             throw new ArgumentException(
                 "Certificate header parameters need a signing key that carries its certificate.",
                 parameterName
@@ -53,11 +54,7 @@ internal partial class DefaultCoseSerializer
                 parameterName
             );
 
-        List<ReadOnlyMemory<byte>> chain =
-        [
-            certificate,
-            .. asymmetricKey.IssuerCertificatesRawData,
-        ];
+        var chain = asymmetricKey.CertificateChainRawData;
         switch (certificateHeaders)
         {
             case CoseCertificateHeaders.ProtectedChain:
@@ -66,13 +63,11 @@ internal partial class DefaultCoseSerializer
 
             case CoseCertificateHeaders.UnprotectedChain:
                 unprotectedHeaders[CoseHeaderLabels.X509Chain] = CoseX509Headers.CreateChain(chain);
-                protectedHeaders[CoseHeaderLabels.X509Thumbprint] =
-                    CoseX509Headers.CreateThumbprint(certificate.Span);
+                protectedHeaders[CoseHeaderLabels.X509Thumbprint] = CreateThumbprint(asymmetricKey);
                 break;
 
             case CoseCertificateHeaders.Thumbprint:
-                protectedHeaders[CoseHeaderLabels.X509Thumbprint] =
-                    CoseX509Headers.CreateThumbprint(certificate.Span);
+                protectedHeaders[CoseHeaderLabels.X509Thumbprint] = CreateThumbprint(asymmetricKey);
                 break;
 
             default:
@@ -81,6 +76,20 @@ internal partial class DefaultCoseSerializer
                     parameterName
                 );
         }
+    }
+
+    /// <summary>
+    /// Writes the SHA-256 <c>x5t</c> parameter value of a key's certificate, hashed without exporting the certificate.
+    /// </summary>
+    /// <param name="key">The signing key, which carries a certificate.</param>
+    /// <returns>An array of the SHA-256 identifier and the hash of the key's certificate.</returns>
+    private static CoseValue CreateThumbprint(AsymmetricSecretKey key)
+    {
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        var hashed = key.TryComputeCertificateHash(HashAlgorithmName.SHA256, hash, out _);
+        if (!hashed)
+            throw new InvalidOperationException("The certificate hash could not be computed.");
+        return CoseX509Headers.CreateThumbprintFromHash(hash);
     }
 
     /// <summary>

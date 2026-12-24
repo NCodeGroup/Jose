@@ -120,33 +120,23 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
         var hmacKey = cek[..ComponentSizeBytes];
         var aesKey = cek[ComponentSizeBytes..];
 
-        var expectedAuthenticationTag =
-            ComponentSizeBytes <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[ComponentSizeBytes]
-                : GC.AllocateUninitializedArray<byte>(ComponentSizeBytes, pinned: true);
+        using var expectedAuthenticationTagLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            ComponentSizeBytes,
+            isSensitive: true,
+            out var expectedAuthenticationTag
+        );
 
-        try
-        {
-            ComputeAuthenticationTag(
-                hmacKey,
-                nonce,
-                associatedData,
-                cipherText,
-                expectedAuthenticationTag
-            );
+        ComputeAuthenticationTag(
+            hmacKey,
+            nonce,
+            associatedData,
+            cipherText,
+            expectedAuthenticationTag
+        );
 
-            if (
-                !CryptographicOperations.FixedTimeEquals(
-                    expectedAuthenticationTag,
-                    authenticationTag
-                )
-            )
-                throw new JoseIntegrityException("Failed to verify authentication tag.");
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(expectedAuthenticationTag);
-        }
+        if (!CryptographicOperations.FixedTimeEquals(expectedAuthenticationTag, authenticationTag))
+            throw new JoseIntegrityException("Failed to verify authentication tag.");
 
         using var aes = CreateAes(aesKey);
         try
@@ -172,42 +162,32 @@ internal class AesCbcHmacAuthenticatedEncryptionAlgorithm : CommonAuthenticatedE
 
         var hmacInputByteCount =
             associatedData.Length + nonce.Length + cipherText.Length + sizeof(long);
-        var hmacInput =
-            hmacInputByteCount <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[hmacInputByteCount]
-                : GC.AllocateUninitializedArray<byte>(hmacInputByteCount, pinned: true);
+        using var hmacInputLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            hmacInputByteCount,
+            isSensitive: true,
+            out var hmacInput
+        );
 
-        try
-        {
-            Concat(associatedData, nonce, cipherText, hmacInput);
+        Concat(associatedData, nonce, cipherText, hmacInput);
 
-            var hmacOutput =
-                ContentKeySizeBytes <= JoseConstants.MaxStackAlloc
-                    ? stackalloc byte[ContentKeySizeBytes]
-                    : GC.AllocateUninitializedArray<byte>(ContentKeySizeBytes, pinned: true);
+        using var hmacOutputLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            ContentKeySizeBytes,
+            isSensitive: true,
+            out var hmacOutput
+        );
 
-            try
-            {
-                var hmacResult = KeyedHashFunction(
-                    hmacKey,
-                    hmacInput,
-                    hmacOutput,
-                    out var hmacBytesWritten
-                );
-                if (!hmacResult || hmacBytesWritten != ContentKeySizeBytes)
-                    throw new InvalidOperationException();
+        var hmacResult = KeyedHashFunction(
+            hmacKey,
+            hmacInput,
+            hmacOutput,
+            out var hmacBytesWritten
+        );
+        if (!hmacResult || hmacBytesWritten != ContentKeySizeBytes)
+            throw new InvalidOperationException();
 
-                hmacOutput[..ComponentSizeBytes].CopyTo(authenticationTag);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(hmacOutput);
-            }
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(hmacInput);
-        }
+        hmacOutput[..ComponentSizeBytes].CopyTo(authenticationTag);
     }
 
     private static void Concat(

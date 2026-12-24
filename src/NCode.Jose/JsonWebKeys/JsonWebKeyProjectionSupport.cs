@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jwk;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 
@@ -18,11 +19,6 @@ namespace NCode.Jose.JsonWebKeys;
 // See ADR-1592.
 internal static class JsonWebKeyProjectionSupport
 {
-    /// <summary>
-    /// The label of the <c>PUBLIC KEY</c> PEM (RFC 7468 §13) that a projection reads a public JSON Web Key into.
-    /// </summary>
-    public const string PublicKeyPemLabel = "PUBLIC KEY";
-
     /// <summary>
     /// Returns the import parameters of a public JSON Web Key whose key members hold the public key
     /// <paramref name="subjectPublicKeyInfo"/>: the leaf certificate of its <c>x5c</c>, in the <c>certificate</c> import
@@ -42,11 +38,7 @@ internal static class JsonWebKeyProjectionSupport
     )
     {
         if (!element.TryGetProperty(JsonWebKeyParameterNames.X509CertificateChain, out _))
-            return new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Pem,
-                KeyMaterial = PemEncoding.WriteString(PublicKeyPemLabel, subjectPublicKeyInfo),
-            };
+            return SecretKeyImportParameters.FromSubjectPublicKeyInfo(subjectPublicKeyInfo);
 
         // The first 'x5c' certificate carries the key (RFC 7517 §4.7); keeping it lets a certificate the client
         // registered or published be matched by thumbprint (RFC 8705 §2.2). The rest of the chain is not needed.
@@ -121,5 +113,38 @@ internal static class JsonWebKeyProjectionSupport
     {
         if (!string.IsNullOrEmpty(value))
             jwk[name] = value;
+    }
+
+    /// <summary>
+    /// Writes the <c>x5c</c> member of <paramref name="jwk"/>, the key's certificate then its issuers, each the
+    /// base64 of its DER (RFC 7517 §4.7), and its <c>x5t#S256</c> member, the base64url SHA-256 hash of the key's
+    /// certificate (RFC 7517 §4.9), when <paramref name="key"/> carries a certificate, and writes neither otherwise.
+    /// </summary>
+    /// <param name="jwk">The JSON Web Key being written.</param>
+    /// <param name="key">The key whose public half the JSON Web Key holds.</param>
+    // See ADR-1714. OkpJsonWebKeyProjection.AddCertificate in NCode.Jose.EdDsa is its deliberate copy.
+    public static void AddCertificate(JsonObject jwk, AsymmetricSecretKey key)
+    {
+        if (!key.HasCertificate)
+            return;
+
+        var chain = new JsonArray();
+        foreach (var certificate in key.CertificateChainRawData)
+        {
+            JsonNode? encoded = BinaryTextEncoding.EncodeToString(
+                certificate.Span,
+                BinaryTextFormat.Base64
+            );
+            chain.Add(encoded);
+        }
+
+        jwk[JsonWebKeyParameterNames.X509CertificateChain] = chain;
+
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        var hashed = key.TryComputeCertificateHash(HashAlgorithmName.SHA256, hash, out _);
+        if (!hashed)
+            throw new InvalidOperationException("The certificate hash could not be computed.");
+        jwk[JsonWebKeyParameterNames.X509CertificateSha256Thumbprint] =
+            BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }
 }

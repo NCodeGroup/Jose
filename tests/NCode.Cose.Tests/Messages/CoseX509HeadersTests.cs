@@ -120,7 +120,7 @@ public class CoseX509HeadersTests
     [Fact]
     public void CreateThumbprint_WhenGivenACertificate_WritesItsSha256Hash()
     {
-        var value = CoseX509Headers.CreateThumbprint(Certificate);
+        var value = CoseX509Headers.CreateThumbprintFromHash(SHA256.HashData(Certificate));
 
         var expected = Thumbprint(CoseX509Headers.Sha256, SHA256.HashData(Certificate));
         Assert.Equal(expected.EncodedValue.ToArray(), value.EncodedValue.ToArray());

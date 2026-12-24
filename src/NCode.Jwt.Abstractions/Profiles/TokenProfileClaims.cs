@@ -65,8 +65,8 @@ internal static class TokenProfileClaims
     /// <returns>The caller's identifier, or the base64url text, without padding, of <see cref="TokenIdSizeBytes"/>
     /// random bytes, which are not sensitive because the token publishes them.</returns>
     /// <exception cref="InvalidOperationException"><paramref name="tokenId"/> is empty.</exception>
-    // See ADR-1557 decision 1, which puts builders over NCode.Buffers in an abstractions package, and ADR-1567,
-    // which takes random bytes from BufferFactory.RentRandom.
+    // See ADR-1557 decision 1, which puts builders over NCode.Buffers in an abstractions package, and ADR-1713,
+    // which takes random text from BinaryTextEncoding.CreateRandomString.
     public static string GetTokenId(string? tokenId)
     {
         if (tokenId is not null)
@@ -76,12 +76,10 @@ internal static class TokenProfileClaims
                 : tokenId;
         }
 
-        using var lease = BufferFactory.RentRandom(
+        return BinaryTextEncoding.CreateRandomString(
             TokenIdSizeBytes,
-            isSensitive: false,
-            out Span<byte> bytes
+            BinaryTextFormat.Base64UrlStrict
         );
-        return BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.Base64UrlStrict);
     }
 
     /// <summary>

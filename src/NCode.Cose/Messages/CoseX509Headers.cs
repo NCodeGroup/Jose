@@ -114,17 +114,16 @@ internal static class CoseX509Headers
     }
 
     /// <summary>
-    /// Writes the SHA-256 <c>x5t</c> parameter value of a certificate.
+    /// Writes the SHA-256 <c>x5t</c> parameter value of a certificate's hash.
     /// </summary>
-    /// <param name="certificate">The DER certificate.</param>
-    /// <returns>An array of the SHA-256 identifier and the hash of the certificate.</returns>
-    public static CoseValue CreateThumbprint(ReadOnlySpan<byte> certificate)
+    /// <param name="sha256Hash">The SHA-256 hash of the DER certificate.</param>
+    /// <returns>An array of the SHA-256 identifier and <paramref name="sha256Hash"/>.</returns>
+    public static CoseValue CreateThumbprintFromHash(ReadOnlySpan<byte> sha256Hash)
     {
-        var hash = SHA256.HashData(certificate);
         var writer = new CborWriter(CborConformanceMode.Strict);
         writer.WriteStartArray(2);
         writer.WriteInt64(Sha256);
-        writer.WriteByteString(hash);
+        writer.WriteByteString(sha256Hash);
         writer.WriteEndArray();
         var encoded = writer.Encode();
         return CoseValue.FromEncodedValue(encoded);

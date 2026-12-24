@@ -616,6 +616,24 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
         Assert.Equal("The 'apu' header is not valid base64url.", exception.Message);
     }
 
+    [Fact]
+    public void TryUnwrapKey_WhenTheAlgorithmIsNotAscii_Throws()
+    {
+        var header = new JsonObject { ["enc"] = "A128G\u00C7M", ["epk"] = CreateEpk(256) };
+
+        var exception = Assert.Throws<JoseException>(() =>
+            Algorithm.TryUnwrapKey(
+                CreateRecipientKey(256),
+                header.Deserialize<JsonElement>(),
+                [],
+                new byte[16],
+                out _
+            )
+        );
+
+        Assert.Equal("The algorithm must contain only ASCII characters.", exception.Message);
+    }
+
     /// <summary>
     /// The example of RFC 7518 Appendix C: Bob's key, Alice's ephemeral key and the <c>apu</c> and <c>apv</c> of the
     /// example agree on the content encryption key <c>VqqN6vgjbSBcIijNcacQGg</c> for <c>A128GCM</c>.

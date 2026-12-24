@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
@@ -46,7 +47,7 @@ public sealed class CoseCertificateResolverTests : IDisposable
         );
 
     private static CoseValue Thumbprint(X509Certificate2 certificate) =>
-        CoseX509Headers.CreateThumbprint(certificate.RawData);
+        CoseX509Headers.CreateThumbprintFromHash(SHA256.HashData(certificate.RawData));
 
     private static SecretKey? Resolve(
         CoseTestHost host,

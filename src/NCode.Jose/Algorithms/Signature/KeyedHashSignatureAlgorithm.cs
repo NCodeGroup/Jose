@@ -101,10 +101,13 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
         if (signature.Length != SignatureSizeBytes)
             return false;
 
-        var computedSignature =
-            SignatureSizeBytes <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[SignatureSizeBytes]
-                : GC.AllocateUninitializedArray<byte>(SignatureSizeBytes, pinned: false);
+        // The computed MAC is sensitive: one that leaks is a forgery of the signature it verifies.
+        using var computedSignatureLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            SignatureSizeBytes,
+            isSensitive: true,
+            out var computedSignature
+        );
 
         return TrySign(secretKey, inputData, computedSignature, out _)
             && CryptographicOperations.FixedTimeEquals(computedSignature, signature);

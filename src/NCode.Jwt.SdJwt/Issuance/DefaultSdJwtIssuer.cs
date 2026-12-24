@@ -245,28 +245,31 @@ internal class DefaultSdJwtIssuer(
         return new SelectiveDisclosureJwt(issuerSignedJwt, walk.Disclosures, keyBindingJwt: null);
     }
 
-    // The key type's own private members count too, not only the standard private names, so the key is read under
-    // its registered projection; a key of an unregistered or symmetric type binds no presentation.
+    // The key is imported under its registered projection, so the key type's own private members count too, not only
+    // the standard private names; a key of an unregistered or symmetric type, or one that is not a valid public key,
+    // binds no presentation.
     private void EnsurePublicHolderKey(SdJwtIssuanceParameters parameters, JsonWebKey holderKey)
     {
-        if (
-            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(holderKey.KeyType, out var projection)
-            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
-        )
-            throw new ArgumentException(
-                $"The holder key type '{holderKey.KeyType}' is not registered.",
-                nameof(parameters)
-            );
-
-        if (!descriptor.IsAsymmetric)
-            throw new ArgumentException("The holder key must be asymmetric.", nameof(parameters));
-
         var holderElement = holderKey.AsElement();
-        if (JsonWebKey.ContainsPrivateKeyMaterial(holderElement, projection.JwkKeyType))
-            throw new ArgumentException(
+        var keyMetadata = new KeyMetadata();
+        var result = JsonWebKeyProjectionCatalog.ImportPublicKey(
+            SecretKeyTypeCatalog,
+            holderElement,
+            keyMetadata
+        );
+        if (result.IsValid)
+            return;
+
+        var message = result.FailureCode switch
+        {
+            JsonWebKeyImportFailureCodes.UnsupportedKeyType =>
+                $"The holder key type '{holderKey.KeyType}' is not registered.",
+            JsonWebKeyImportFailureCodes.SymmetricKeyType => "The holder key must be asymmetric.",
+            JsonWebKeyImportFailureCodes.PrivateKeyMaterial =>
                 "The holder key must carry only public members.",
-                nameof(parameters)
-            );
+            _ => "The holder key is not a valid public key.",
+        };
+        throw new ArgumentException(message, nameof(parameters));
     }
 
     private HashSet<string> ReadDisclosablePaths(SdJwtIssuanceParameters parameters)

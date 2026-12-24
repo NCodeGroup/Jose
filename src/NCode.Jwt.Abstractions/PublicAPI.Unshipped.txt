@@ -3,9 +3,13 @@ NCode.Jwt.Claims.JwtPayloadExtensions
 NCode.Jwt.Claims.JwtPayloadExtensions.extension(System.Text.Json.JsonElement)
 NCode.Jwt.Claims.JwtPayloadExtensions.extension(System.Text.Json.JsonElement).GetAudiences() -> System.Collections.Generic.IReadOnlyList<string!>!
 NCode.Jwt.Claims.JwtPayloadExtensions.extension(System.Text.Json.JsonElement).GetScopes() -> System.Collections.Generic.IReadOnlyList<string!>!
+NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenReplay(string! partition) -> NCode.Jwt.Validation.JwtValidationParameters!
+NCode.Jwt.Validation.TokenReplayRequirement.Partition.get -> string?
+NCode.Jwt.Validation.TokenReplayRequirement.Partition.init -> void
 static NCode.Jwt.Claims.JwtPayloadExtensions.GetAudiences(this System.Text.Json.JsonElement payload) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Claims.JwtPayloadExtensions.GetScopes(this System.Text.Json.JsonElement payload) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.UnverifiedJwt.TryReadAlgorithm(string? compactJwt, out string? algorithm) -> bool
 static NCode.Jwt.UnverifiedJwt.TryReadClaim(string? compactJwt, string! claimName, out string? value) -> bool
 static NCode.Jwt.UnverifiedJwt.TryReadHeaderParameter(string? compactJwt, string! parameterName, out string? value) -> bool
 static NCode.Jwt.UnverifiedJwt.TryReadSubject(string? compactJwt, out string? subject) -> bool
+static NCode.Jwt.Validation.JwtValidationParametersExtensions.ValidateTokenReplay(this NCode.Jwt.Validation.JwtValidationParameters! parameters, string! partition) -> NCode.Jwt.Validation.JwtValidationParameters!

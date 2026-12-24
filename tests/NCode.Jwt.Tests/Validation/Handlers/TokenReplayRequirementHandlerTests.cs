@@ -90,6 +90,15 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
             .ValidateTokenLifetime()
             .ValidateTokenReplay();
 
+    private static JwtValidationParameters CreatePartitionedPolicy(
+        SecretKey key,
+        string partition
+    ) =>
+        new JwtValidationParameters { ValidSignatureAlgorithms = ["HS256"] }
+            .UseValidationKeys([key])
+            .ValidateTokenLifetime()
+            .ValidateTokenReplay(partition);
+
     private static ValueTask<JwtValidationResult> ValidateAsync(
         ServiceProvider provider,
         string token,
@@ -201,6 +210,78 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         var result = await IssueAndValidateAsync(replayCache.Object, CancellationToken.None);
 
         Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenTwoPartitionsSeeOneToken_AcceptsItInEach()
+    {
+        await using var provider = CreateProvider(replayCache: null, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+
+        var first = await ValidateAsync(
+            provider,
+            token,
+            CreatePartitionedPolicy(key, "tenant-a"),
+            CancellationToken.None
+        );
+        var second = await ValidateAsync(
+            provider,
+            token,
+            CreatePartitionedPolicy(key, "tenant-b"),
+            CancellationToken.None
+        );
+        var replayed = await ValidateAsync(
+            provider,
+            token,
+            CreatePartitionedPolicy(key, "tenant-a"),
+            CancellationToken.None
+        );
+
+        Assert.True(first.IsValid, first.Exception?.Message);
+        Assert.True(second.IsValid, second.Exception?.Message);
+        Assert.False(replayed.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.TokenReplayed, replayed.FailureCode);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_WhenAPartitionIsSet_AddsTheKeyToThatPartition()
+    {
+        var expectedExpiresAt = UtcNow.AddMinutes(10).AddSeconds(1);
+        var replayCache = MockRepository.Create<IReplayCache>();
+        replayCache
+            .Setup(x =>
+                x.TryAddAsync(
+                    "tenant-a",
+                    ExpectedKey,
+                    expectedExpiresAt,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true)
+            .Verifiable();
+        await using var provider = CreateProvider(replayCache.Object, withTenantHandler: false);
+        var (key, credentials) = CreateSigning(provider);
+        var token = await IssueAsync(provider, credentials, Issuer, Jti, CancellationToken.None);
+
+        var result = await ValidateAsync(
+            provider,
+            token,
+            CreatePartitionedPolicy(key, "tenant-a"),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ValidateTokenReplay_WhenThePartitionIsNullOrEmpty_Throws(string? partition)
+    {
+        var parameters = new JwtValidationParameters();
+
+        Assert.ThrowsAny<ArgumentException>(() => parameters.ValidateTokenReplay(partition!));
     }
 
     [Fact]

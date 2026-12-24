@@ -1,5 +1,24 @@
 #nullable enable
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidJsonWebKey = "invalid_json_web_key" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidKeyType = "invalid_key_type" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidPublicKey = "invalid_public_key" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.PrivateKeyMaterial = "private_key_material" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.SymmetricKeyType = "symmetric_key_type" -> string!
+const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.UnsupportedKeyType = "unsupported_key_type" -> string!
+NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Exception.get -> System.Exception?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.FailureCode.get -> string?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.FailureReason.get -> string?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.IsValid.get -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.JsonWebKey.get -> NCode.Jwk.JsonWebKey?
+NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.SecretKey.get -> NCode.Secrets.Keys.SecretKey?
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).ExportPublicKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!
 NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey, out NCode.Jwk.JsonWebKey? publicKey) -> bool
+NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Lenient = 0 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Strict = 1 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+static NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Fail(string! failureCode, string! failureReason, System.Exception? exception = null) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
+static NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Success(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Jwk.JsonWebKey! jsonWebKey) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ExportPublicKeySet(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryExportPublicKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.Keys.SecretKey! secretKey, out NCode.Jwk.JsonWebKey? publicKey) -> bool

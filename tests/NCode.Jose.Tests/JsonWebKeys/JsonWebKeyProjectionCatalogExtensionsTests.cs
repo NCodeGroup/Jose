@@ -439,4 +439,266 @@ public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
     }
 
     #endregion
+
+    #region ImportPublicKey Tests
+
+    private static JsonElement ExportEccPublicJwk(string keyId)
+    {
+        var catalog = CreateStandardCatalog();
+        var secretKey = CreateEccKey(keyId);
+        Assert.True(catalog.TryExportPublicKey(secretKey, out var publicKey));
+        return publicKey.AsElement();
+    }
+
+    [Fact]
+    public void ImportPublicKey_WhenPublicEccJwk_ReturnsKeyWithJwkMetadata()
+    {
+        var catalog = CreateStandardCatalog();
+        var element = ExportEccPublicJwk("k1");
+
+        var result = catalog.ImportPublicKey(DefaultSecretKeyTypeCatalog, element);
+
+        Assert.True(result.IsValid);
+        Assert.Equal("k1", result.SecretKey.Metadata.KeyId);
+        Assert.Equal("sig", result.SecretKey.Metadata.Use);
+        Assert.Equal("ES256", result.SecretKey.Metadata.Algorithm);
+        Assert.Equal("EC", result.JsonWebKey.KeyType);
+        Assert.Null(result.FailureCode);
+    }
+
+    [Fact]
+    public void ImportPublicKey_WhenMetadataGiven_UsesIt()
+    {
+        var catalog = CreateStandardCatalog();
+        var element = ExportEccPublicJwk("k1");
+
+        var result = catalog.ImportPublicKey(
+            DefaultSecretKeyTypeCatalog,
+            element,
+            new KeyMetadata { KeyId = "other" }
+        );
+
+        Assert.True(result.IsValid);
+        Assert.Equal("other", result.SecretKey.Metadata.KeyId);
+        Assert.Null(result.SecretKey.Metadata.Use);
+    }
+
+    [Theory]
+    [InlineData("""{"crv":"P-256"}""", JsonWebKeyImportFailureCodes.InvalidKeyType)]
+    [InlineData("""{"kty":""}""", JsonWebKeyImportFailureCodes.InvalidKeyType)]
+    [InlineData("""{"kty":7}""", JsonWebKeyImportFailureCodes.InvalidKeyType)]
+    [InlineData("""{"kty":"XYZ"}""", JsonWebKeyImportFailureCodes.UnsupportedKeyType)]
+    [InlineData("""{"kty":"oct","k":"AQID"}""", JsonWebKeyImportFailureCodes.SymmetricKeyType)]
+    [InlineData(
+        """{"kty":"EC","crv":"P-256","x":"AQ","y":"AQ","d":"AQ"}""",
+        JsonWebKeyImportFailureCodes.PrivateKeyMaterial
+    )]
+    [InlineData(
+        """{"kty":"EC","crv":"P-256","x":"\uD800","y":"AQ"}""",
+        JsonWebKeyImportFailureCodes.InvalidJsonWebKey
+    )]
+    [InlineData(
+        """{"kty":"EC","crv":"P-256","x":"AQ","y":"AQ"}""",
+        JsonWebKeyImportFailureCodes.InvalidPublicKey
+    )]
+    public void ImportPublicKey_WhenCheckFails_ReturnsFailureCode(string json, string expected)
+    {
+        var catalog = CreateStandardCatalog();
+        var element = JsonElement.Parse(json);
+
+        var result = catalog.ImportPublicKey(DefaultSecretKeyTypeCatalog, element);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(expected, result.FailureCode);
+        Assert.NotNull(result.FailureReason);
+        Assert.Null(result.SecretKey);
+    }
+
+    [Fact]
+    public void ImportPublicKey_WhenPublicKeyInvalid_CarriesException()
+    {
+        var catalog = CreateStandardCatalog();
+        var element = JsonElement.Parse("""{"kty":"EC","crv":"P-256","x":"AQ","y":"AQ"}""");
+
+        var result = catalog.ImportPublicKey(DefaultSecretKeyTypeCatalog, element);
+
+        Assert.NotNull(result.Exception);
+    }
+
+    [Fact]
+    public void ImportPublicKey_WhenElementIsNotObject_ThrowsArgumentException()
+    {
+        var catalog = CreateStandardCatalog();
+        var element = JsonElement.Parse("[]");
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            catalog.ImportPublicKey(DefaultSecretKeyTypeCatalog, element)
+        );
+
+        Assert.Equal("element", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryImportPublicKey_WhenPublicEccJwk_ReturnsTrue()
+    {
+        var catalog = CreateStandardCatalog();
+        var element = ExportEccPublicJwk("k1");
+
+        var result = catalog.TryImportPublicKey(
+            DefaultSecretKeyTypeCatalog,
+            element,
+            out var secretKey
+        );
+
+        Assert.True(result);
+        Assert.Equal("k1", secretKey?.Metadata.KeyId);
+    }
+
+    [Fact]
+    public void TryImportPublicKey_WhenSymmetricJwk_ReturnsFalse()
+    {
+        var catalog = CreateStandardCatalog();
+        var element = JsonElement.Parse("""{"kty":"oct","k":"AQID"}""");
+
+        var result = catalog.TryImportPublicKey(
+            DefaultSecretKeyTypeCatalog,
+            element,
+            out var secretKey
+        );
+
+        Assert.False(result);
+        Assert.Null(secretKey);
+    }
+
+    #endregion
+
+    #region TryReadJsonWebKeySet Tests
+
+    private static JsonElement CreateSetDocument(params string[] keys) =>
+        JsonElement.Parse($$"""{"keys":[{{string.Join(",", keys)}}]}""");
+
+    [Theory]
+    [InlineData(JsonWebKeySetReadMode.Lenient)]
+    [InlineData(JsonWebKeySetReadMode.Strict)]
+    public void TryReadJsonWebKeySet_WhenValidKeys_KeepsEachInOrder(JsonWebKeySetReadMode mode)
+    {
+        var catalog = CreateStandardCatalog();
+        var first = ExportEccPublicJwk("k1").GetRawText();
+        var document = CreateSetDocument(first, """{"kty":"XYZ","kid":"k2"}""");
+
+        var result = catalog.TryReadJsonWebKeySet(document, mode, out var keySet);
+
+        Assert.True(result);
+        Assert.Equal(["k1", "k2"], keySet?.Keys.Select(key => key.KeyId));
+    }
+
+    [Theory]
+    [InlineData(JsonWebKeySetReadMode.Lenient, true, 1)]
+    [InlineData(JsonWebKeySetReadMode.Strict, false, 0)]
+    public void TryReadJsonWebKeySet_WhenMalformedKey_FollowsMode(
+        JsonWebKeySetReadMode mode,
+        bool expected,
+        int expectedCount
+    )
+    {
+        var catalog = CreateStandardCatalog();
+        var first = ExportEccPublicJwk("k1").GetRawText();
+        var document = CreateSetDocument(first, "7", """{"crv":"P-256"}""");
+
+        var result = catalog.TryReadJsonWebKeySet(document, mode, out var keySet);
+
+        Assert.Equal(expected, result);
+        Assert.Equal(expectedCount, keySet?.Keys.Length ?? 0);
+    }
+
+    [Theory]
+    [InlineData(JsonWebKeySetReadMode.Lenient)]
+    [InlineData(JsonWebKeySetReadMode.Strict)]
+    public void TryReadJsonWebKeySet_WhenKeyCarriesPrivateMember_ReturnsFalse(
+        JsonWebKeySetReadMode mode
+    )
+    {
+        var catalog = CreateStandardCatalog();
+        var document = CreateSetDocument("""{"kty":"oct","k":"AQID"}""");
+
+        var result = catalog.TryReadJsonWebKeySet(document, mode, out var keySet);
+
+        Assert.False(result);
+        Assert.Null(keySet);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("""{"keys":{}}""")]
+    [InlineData("""{"other":[]}""")]
+    public void TryReadJsonWebKeySet_WhenNoKeysArray_ReturnsFalse(string json)
+    {
+        var catalog = CreateStandardCatalog();
+        var document = JsonElement.Parse(json);
+
+        var result = catalog.TryReadJsonWebKeySet(
+            document,
+            JsonWebKeySetReadMode.Lenient,
+            out var keySet
+        );
+
+        Assert.False(result);
+        Assert.Null(keySet);
+    }
+
+    #endregion
+
+    #region TryImportPublicKeys Tests
+
+    [Theory]
+    [InlineData(JsonWebKeySetReadMode.Lenient, true, 2)]
+    [InlineData(JsonWebKeySetReadMode.Strict, false, 0)]
+    public void TryImportPublicKeys_WhenKeyCannotBeImported_FollowsMode(
+        JsonWebKeySetReadMode mode,
+        bool expected,
+        int expectedCount
+    )
+    {
+        var catalog = CreateStandardCatalog();
+        var first = ExportEccPublicJwk("k1").GetRawText();
+        var second = ExportEccPublicJwk("k2").GetRawText();
+        var document = CreateSetDocument(first, """{"kty":"XYZ","kid":"k3"}""", second);
+        Assert.True(
+            catalog.TryReadJsonWebKeySet(document, JsonWebKeySetReadMode.Strict, out var keySet)
+        );
+
+        var result = catalog.TryImportPublicKeys(
+            DefaultSecretKeyTypeCatalog,
+            keySet,
+            mode,
+            out var secretKeys
+        );
+
+        Assert.Equal(expected, result);
+        Assert.Equal(expectedCount, secretKeys?.Count ?? 0);
+    }
+
+    [Fact]
+    public void TryImportPublicKeys_WhenEveryKeyImports_KeepsOrder()
+    {
+        var catalog = CreateStandardCatalog();
+        var first = ExportEccPublicJwk("k1").GetRawText();
+        var second = ExportEccPublicJwk("k2").GetRawText();
+        var document = CreateSetDocument(first, second);
+        Assert.True(
+            catalog.TryReadJsonWebKeySet(document, JsonWebKeySetReadMode.Strict, out var keySet)
+        );
+
+        var result = catalog.TryImportPublicKeys(
+            DefaultSecretKeyTypeCatalog,
+            keySet,
+            JsonWebKeySetReadMode.Strict,
+            out var secretKeys
+        );
+
+        Assert.True(result);
+        Assert.Equal(["k1", "k2"], secretKeys?.Select(key => key.Metadata.KeyId));
+    }
+
+    #endregion
 }

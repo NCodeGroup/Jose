@@ -1437,6 +1437,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-claims-jwtpayloadextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "JwtPayloadExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Claims;",
+        "public static class JwtPayloadExtensions"
+      ],
+      "summary": "Provides lenient readers of the `aud` and `scope` claims of a JWT payload `JsonElement`, which read each claim as a string or an array of strings and never throw for a claim of another type.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-decodedjwt",
       "group": "ncode-jwt-abstractions",
       "type": "DecodedJwt",

@@ -136,6 +136,7 @@ public partial class ApiMapTests
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointOptions"] = JwksPage,
             ["NCode.Jwt.AspNetCore.JsonWebKeySetEndpointRouteBuilderExtensions"] =
                 JwksPage,
+            ["NCode.Jwt.Claims.JwtPayloadExtensions"] = AccessTokensPage,
             ["NCode.Jwt.JwtTelemetry"] = TelemetryPage,
             ["NCode.Jwt.Profiles.AccessTokenBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.AccessTokenClaimExtensions"] = AccessTokensPage,

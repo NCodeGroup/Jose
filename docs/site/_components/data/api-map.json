@@ -748,7 +748,7 @@
         "namespace NCode.Jose.DPoP;",
         "public interface IDPoPNonceService"
       ],
-      "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state.",
+      "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state, and a host that serves several tenants keeps their nonces apart with the partitioned members.",
       "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1190,7 +1190,7 @@
         "namespace NCode.Jose.Replay;",
         "public interface IReplayCache"
       ],
-      "summary": "Records the keys of the tokens and proofs a validator has accepted, so a second presentation is refused. A host of several instances registers its own over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`.",
+      "summary": "Records the keys of the tokens and proofs a validator has accepted, so a second presentation is refused. A host of several instances registers its own over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`. A host that serves several tenants keeps their keys apart with the partitioned `TryAddAsync`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1445,7 +1445,7 @@
         "namespace NCode.Jwt.Claims;",
         "public static class JwtPayloadExtensions"
       ],
-      "summary": "Provides lenient readers of the `aud` and `scope` claims of a JWT payload `JsonElement`, which read each claim as a string or an array of strings and never throw for a claim of another type.",
+      "summary": "Provides lenient readers of the `aud`, `scope` and `cnf` claims of a JWT payload `JsonElement`, which never throw for a claim of another type.",
       "page": "/guides/issue-and-validate-access-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },

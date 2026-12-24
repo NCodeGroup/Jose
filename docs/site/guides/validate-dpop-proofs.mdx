@@ -25,7 +25,7 @@ Only a proof that passes every other check is recorded as used. The replay cache
 
 ## Bind the proof to the access token
 
-Pass the thumbprint the request is bound to as `ExpectedJwkThumbprint`: the `jkt` string member of a JWT access token's `cnf` object, the `cnf.jkt` of an introspection response, or, at a token endpoint, the authorization request's `dpop_jkt`. A `cnf` that isn't an object, or a `jkt` that isn't a string, binds nothing: pass `null`. The thumbprints are compared as exact strings.
+Pass the thumbprint the request is bound to as `ExpectedJwkThumbprint`: the `jkt` string member of a JWT access token's `cnf` object, the `cnf.jkt` of an introspection response, or, at a token endpoint, the authorization request's `dpop_jkt`. A `cnf` that isn't an object, or a `jkt` that isn't a string, binds nothing: pass `null`. `GetConfirmationJwkThumbprint()` of `NCode.Jwt.Claims` reads a validated JWT payload this way. The thumbprints are compared as exact strings.
 
 ## Ask for a nonce
 
@@ -48,6 +48,10 @@ Send `result.Nonce` whenever it is set, in one `DPoP-Nonce` header with `Cache-C
 | `replay_cache_unavailable` or `nonce_service_unavailable` | 503 with a problem details body whose `code` is the failure code, and no `WWW-Authenticate` |
 
 An authorization server answers `use_dpop_nonce` with 400, the error `use_dpop_nonce` and the nonce in `DPoP-Nonce`. In ASP.NET Core, the `DPoP` scheme of `NCode.Jwt.AspNetCore` validates the token and its proof and makes these answers for you, as [Authenticate DPoP-bound tokens](/guides/authenticate-dpop-bound-tokens/) shows.
+
+## Keep tenants apart
+
+Set `Partition` on `DPoPRequestValidationParameters` to the tenant the request is for. The validator then checks the proof's nonce with `IDPoPNonceService.ValidateNonceAsync(partition, nonce, cancellationToken)` and records the proof with `IReplayCache.TryAddAsync(partition, key, expiresAt, cancellationToken)`, so a nonce issued for one tenant fails for another and one proof is accepted once by each tenant. Issue a tenant's first nonce with `IssueNonceAsync(partition, cancellationToken)`. The in-memory nonce service keeps a nonce for each partition it is asked about; a nonce service of your own that doesn't override the partitioned members serves only the empty partition and throws `NotSupportedException` for any other ([ADR-1716](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1716-a-replay-cache-and-a-dpop-nonce-service-keep-a-separate-state-for-each-partition-a-caller-names.md)).
 
 ## Pitfalls
 

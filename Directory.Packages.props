@@ -26,15 +26,15 @@
   <!-- NCode.Secrets, the key model every package signs, encrypts and verifies with, in a repository of its own
        (ADR-1592): the packages reference NCode.Secrets.Abstractions, and the tests and the site's samples NCode.Secrets
        and NCode.Secrets.AwsKms. -->
-  <!-- Cooldown exception (project-template ADR-0009 decision 3): 1.8.0 was published on 2026-12-18T16:11Z and is taken
-       before it is three days old, because NCode.Jose takes each NCode.Secrets release in the pull request that
-       needs it (ADR-1592 decision 6), and 1.8.0 is the release whose RSA keys encrypt a content key themselves, a
-       key that holds only its public half with a .NET object it keeps. Delete this comment once 1.8.0 is three days
-       old, from 2026-12-21T16:11Z. -->
+  <!-- Cooldown exception (project-template ADR-0009 decision 3): 1.12.0 was published on 2026-12-24T06:38Z and is
+       taken before it is three days old, because NCode.Jose takes each NCode.Secrets release in the pull request that
+       needs it (ADR-1592 decision 6), and 1.12.0 is the release whose public-key PEM members, certificate chain list
+       and certificate hash the packages use. Delete this comment once 1.12.0 is three days old, from
+       2026-12-27T06:38Z. -->
   <ItemGroup>
-    <PackageVersion Include="NCode.Secrets" Version="1.8.0" />
-    <PackageVersion Include="NCode.Secrets.Abstractions" Version="1.8.0" />
-    <PackageVersion Include="NCode.Secrets.AwsKms" Version="1.8.0" />
+    <PackageVersion Include="NCode.Secrets" Version="1.12.0" />
+    <PackageVersion Include="NCode.Secrets.Abstractions" Version="1.12.0" />
+    <PackageVersion Include="NCode.Secrets.AwsKms" Version="1.12.0" />
   </ItemGroup>
 
   <!-- The .NET release's packages stay on the target framework's band, one patch of it, so a host runs one release's
@@ -59,12 +59,16 @@
     <PackageVersion Include="System.Formats.Cbor" Version="10.0.16" />
   </ItemGroup>
 
+  <!-- Cooldown exception (project-template ADR-0009 decision 3): NCode.Buffers 5.10.0 was published on
+       2026-12-24T03:17Z and is taken before it is three days old, because NCode.Secrets 1.12.0 depends on it, and it
+       is the release whose stack-or-rent lease, random text and length-prefixed writer the packages use. Delete this
+       comment once 5.10.0 is three days old, from 2026-12-27T03:17Z. -->
   <!-- The packages' other dependencies, each on build/NCode.Jose.Boundary.targets' allowed list (ADR-1549). NCodeGroup's
        own packages are the versions the build and tests pass against, which may be newer than the ones the code was copied
        from. -->
   <ItemGroup>
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
-    <PackageVersion Include="NCode.Buffers" Version="5.8.0" />
+    <PackageVersion Include="NCode.Buffers" Version="5.10.0" />
     <PackageVersion Include="NCode.Disposables" Version="9.2.0" />
     <PackageVersion Include="NCode.LiveCollections" Version="5.2.0" />
     <PackageVersion Include="NCode.LiveCollections.Abstractions" Version="5.2.0" />

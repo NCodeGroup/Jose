@@ -99,4 +99,23 @@ public class DPoPNonceStoreTests
     }
 
     #endregion
+
+    #region SetNonce Argument Tests
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("has space")]
+    [InlineData("quote\"")]
+    public void SetNonce_WhenTheValueIsNotANonce_Throws(string nonce)
+    {
+        var store = new DPoPNonceStore();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            store.SetNonce(Key("orders", 443), nonce)
+        );
+
+        Assert.Equal("nonce", exception.ParamName);
+    }
+
+    #endregion
 }

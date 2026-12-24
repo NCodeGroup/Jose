@@ -34,4 +34,32 @@ public class DPoPNonceKeyTests
     }
 
     #endregion
+
+    #region Create Argument Tests
+
+    [Fact]
+    public void Create_WhenTheUriIsRelative_Throws()
+    {
+        var requestUri = new Uri("/orders", UriKind.Relative);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            DPoPNonceKey.Create("orders", requestUri)
+        );
+
+        Assert.Equal("requestUri", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenTheClientNameIsNull_Throws()
+    {
+        var requestUri = new Uri("https://api.example/orders");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            DPoPNonceKey.Create(null!, requestUri)
+        );
+
+        Assert.Equal("clientName", exception.ParamName);
+    }
+
+    #endregion
 }

@@ -32,10 +32,23 @@ NCode.Jwt.Profiles.IdTokenBuilder.SessionId.get -> string?
 NCode.Jwt.Profiles.IdTokenBuilder.SessionId.init -> void
 NCode.Jwt.Profiles.IdTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jwt.Profiles.IdTokenBuilder.Subject.get -> string!
+NCode.Jwt.Profiles.UserInfoResponseBuilder
+NCode.Jwt.Profiles.UserInfoResponseBuilder.ClientId.get -> string!
+NCode.Jwt.Profiles.UserInfoResponseBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
+NCode.Jwt.Profiles.UserInfoResponseBuilder.EncryptionCredentials.init -> void
+NCode.Jwt.Profiles.UserInfoResponseBuilder.Expires.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.UserInfoResponseBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.UserInfoResponseBuilder.ExtraPayloadClaims.init -> void
+NCode.Jwt.Profiles.UserInfoResponseBuilder.IssuedAt.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.UserInfoResponseBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.UserInfoResponseBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
+NCode.Jwt.Profiles.UserInfoResponseBuilder.Subject.get -> string!
+NCode.Jwt.Profiles.UserInfoResponseBuilder.UserInfoResponseBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! clientId, string! subject, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
 NCode.Jwt.Validation.JwtValidationParametersExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateTokenReplay(string! partition) -> NCode.Jwt.Validation.JwtValidationParameters!
 NCode.Jwt.Validation.TokenReplayRequirement.Partition.get -> string?
 NCode.Jwt.Validation.TokenReplayRequirement.Partition.init -> void
 override NCode.Jwt.Profiles.IdTokenBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
+override NCode.Jwt.Profiles.UserInfoResponseBuilder.Build() -> NCode.Jwt.Issuance.JwtIssuanceParameters!
 static NCode.Jwt.Claims.JwtPayloadExtensions.GetAudiences(this System.Text.Json.JsonElement payload) -> System.Collections.Generic.IReadOnlyList<string!>!
 static NCode.Jwt.Claims.JwtPayloadExtensions.GetConfirmationJwkThumbprint(this System.Text.Json.JsonElement payload) -> string?
 static NCode.Jwt.Claims.JwtPayloadExtensions.GetScopes(this System.Text.Json.JsonElement payload) -> System.Collections.Generic.IReadOnlyList<string!>!

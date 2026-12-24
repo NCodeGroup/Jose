@@ -9,7 +9,7 @@ A key type is a JSON Web Key's `kty`: COSE calls `oct` keys `Symmetric` and `EC`
 
 ## JWS signatures
 
-The `alg` of a JWS. `NCode.Jose` registers its algorithms with `AddJoseLibrary()`, `NCode.Jose.EdDsa` the EdDSA algorithms with `AddEdDsa()`, and `NCode.Jose.Secp256k1` `ES256K` with `AddSecp256k1()`. [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) shows how to use them.
+The `alg` of a JWS. `NCode.Jose` registers its algorithms with `AddJoseLibrary()`, `NCode.Jose.EdDsa` the EdDSA algorithms with `AddEdDsa()`, and `NCode.Jose.Secp256k1` `ES256K` with `AddSecp256k1()`. [Sign and verify a JWS](/guides/sign-and-verify-a-jws/) shows how to use them. `IAlgorithmCollection`'s `GetAsymmetricSignatureAlgorithms()` and `GetSymmetricSignatureAlgorithms()` list the registered algorithms that accept only asymmetric keys and only symmetric keys, as each algorithm's key types declare, and `GetAsymmetricKeyManagementAlgorithms()` the JWE key management algorithms that accept only asymmetric keys; none of them returns `none`.
 
 {/* begin-generated: jws */}
 

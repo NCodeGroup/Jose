@@ -3,7 +3,6 @@
 
 using System.Diagnostics;
 using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using NCode.Buffers;
 using NCode.Jose;
@@ -96,13 +95,10 @@ internal static class DefaultValidationKeyResolver
                 if (key is not AsymmetricSecretKey { HasCertificate: true } secretKey)
                     continue;
 
-                using var certificate = secretKey.ExportCertificate();
-                Debug.Assert(certificate is not null);
-
                 if (
                     hasThumbprintSha1
                     && VerifyCertificateHash(
-                        certificate,
+                        secretKey,
                         HashAlgorithmName.SHA1,
                         expectedSha1,
                         actualHash
@@ -115,7 +111,7 @@ internal static class DefaultValidationKeyResolver
                 if (
                     hasThumbprintSha256
                     && VerifyCertificateHash(
-                        certificate,
+                        secretKey,
                         HashAlgorithmName.SHA256,
                         expectedSha256,
                         actualHash
@@ -193,9 +189,10 @@ internal static class DefaultValidationKeyResolver
     }
 
     /// <summary>
-    /// Determines whether a certificate's hash under the given algorithm is the thumbprint a token's header names.
+    /// Determines whether the hash of a key's certificate under the given algorithm is the thumbprint a token's header
+    /// names.
     /// </summary>
-    /// <param name="certificate">The certificate of a candidate key.</param>
+    /// <param name="key">A candidate key, which carries a certificate.</param>
     /// <param name="hashAlgorithmName">The hash algorithm of the thumbprint, SHA-1 for <c>x5t</c> and SHA-256 for
     /// <c>x5t#S256</c>.</param>
     /// <param name="expected">The thumbprint the header names, or an empty span when the header names none.</param>
@@ -203,7 +200,7 @@ internal static class DefaultValidationKeyResolver
     /// <returns><see langword="true"/> when the certificate's hash equals <paramref name="expected"/>; otherwise,
     /// <see langword="false"/>.</returns>
     private static bool VerifyCertificateHash(
-        X509Certificate certificate,
+        AsymmetricSecretKey key,
         HashAlgorithmName hashAlgorithmName,
         ReadOnlySpan<byte> expected,
         Span<byte> actual
@@ -212,7 +209,7 @@ internal static class DefaultValidationKeyResolver
         if (expected.IsEmpty)
             return false;
 
-        var result = certificate.TryGetCertHash(hashAlgorithmName, actual, out var bytesWritten);
+        var result = key.TryComputeCertificateHash(hashAlgorithmName, actual, out var bytesWritten);
 
         // A thumbprint is a hash, so its bytes are compared in fixed time; its length is no secret.
         return result

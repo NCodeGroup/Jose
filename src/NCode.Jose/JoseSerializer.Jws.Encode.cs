@@ -195,22 +195,18 @@ partial class JoseSerializer
     // See ADR-1681.
     private static string[] CreateCertificateChain(SecretKey secretKey)
     {
-        if (
-            secretKey
-            is not AsymmetricSecretKey { CertificateRawData: { } certificate } asymmetricKey
-        )
+        if (secretKey is not AsymmetricSecretKey { HasCertificate: true } asymmetricKey)
             throw new JoseException(
                 "The x5c header parameter needs a signing key that carries its certificate."
             );
 
-        var issuerCertificates = asymmetricKey.IssuerCertificatesRawData;
-        var chain = new string[1 + issuerCertificates.Count];
-        chain[0] = BinaryTextEncoding.EncodeToString(certificate.Span, BinaryTextFormat.Base64);
-        for (var index = 0; index < issuerCertificates.Count; index++)
+        var certificates = asymmetricKey.CertificateChainRawData;
+        var chain = new string[certificates.Count];
+        for (var index = 0; index < certificates.Count; index++)
         {
-            var issuerCertificate = issuerCertificates[index];
-            chain[index + 1] = BinaryTextEncoding.EncodeToString(
-                issuerCertificate.Span,
+            var certificate = certificates[index];
+            chain[index] = BinaryTextEncoding.EncodeToString(
+                certificate.Span,
                 BinaryTextFormat.Base64
             );
         }

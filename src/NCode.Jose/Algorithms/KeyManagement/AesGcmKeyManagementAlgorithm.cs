@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Buffers;
@@ -59,16 +58,7 @@ internal class AesGcmKeyManagementAlgorithm(string name, int kekSizeBits)
     {
         var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
-
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-        Debug.Assert(privateKeyBuffer.WrittenCount == validatedSecretKey.KeySizeBytes);
-
-        var privateKeySpan = privateKeyBuffer.WrittenSpan;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
         using var key = new AesGcm(privateKeySpan, TagSizeBytes);
 
@@ -118,16 +108,7 @@ internal class AesGcmKeyManagementAlgorithm(string name, int kekSizeBits)
 
         ValidateHeaderForUnwrap(header, iv, tag);
 
-        using var privateKeyBuffer = BufferFactory.CreateContiguousBufferWriter(
-            isSensitive: true,
-            secretKey.KeySizeBytes
-        );
-        IBufferWriter<byte> privateKeyWriter = privateKeyBuffer;
-
-        validatedSecretKey.ExportPrivateKey(ref privateKeyWriter);
-        Debug.Assert(privateKeyBuffer.WrittenCount == validatedSecretKey.KeySizeBytes);
-
-        var privateKeySpan = privateKeyBuffer.WrittenSpan;
+        using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
         try
         {

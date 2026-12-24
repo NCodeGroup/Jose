@@ -25,6 +25,7 @@ NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jos
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Lenient = 0 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Strict = 1 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+NCode.Jose.Replay.IReplayCache.TryAddAsync(string! partition, string! key, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetAsymmetricKeyManagementAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.KeyManagementAlgorithm!>!
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetAsymmetricSignatureAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
 static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetSymmetricSignatureAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!

@@ -4,16 +4,18 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Unicode;
+using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Json;
 
 namespace NCode.Jose.DPoP.Http.Protocol;
 
-// RFC 9449 §8 and §9 and RFC 6749 §5.2; see ADR-1633 decision 6.
+// RFC 9449 §8 and §9 and RFC 6749 §5.2; see ADR-1633 decision 6 and ADR-1717.
 /// <summary>
 /// Provides the test of whether a response asks for a new nonce, in a challenge or in the body of an error.
 /// </summary>
-internal static class UseNonceChallenge
+[PublicAPI]
+public static class UseNonceChallenge
 {
     /// <summary>
     /// The largest length of an error body that is read, in bytes.
@@ -26,12 +28,37 @@ internal static class UseNonceChallenge
     private const string JsonMediaType = "application/json";
 
     /// <summary>
+    /// Determines whether a response asks for a new nonce: a <c>401</c> whose DPoP challenge holds the
+    /// <c>use_dpop_nonce</c> error, or a <c>400</c> whose JSON body does. A body is buffered, so the caller can still
+    /// read it.
+    /// </summary>
+    /// <param name="response">The response to test.</param>
+    /// <param name="cancellationToken">The token to cancel the read of the body.</param>
+    /// <returns><see langword="true"/> when the response asks for a new nonce.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is <see langword="null"/>.</exception>
+    /// <exception cref="HttpRequestException">The body has no stated length and is longer than the limit.</exception>
+    public static ValueTask<bool> IsUseNonceAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(response);
+
+        return IsInChallenge(response)
+            ? ValueTask.FromResult(true)
+            : IsInBodyAsync(response, cancellationToken);
+    }
+
+    /// <summary>
     /// Determines whether a response is a <c>401</c> whose DPoP challenge holds the <c>use_dpop_nonce</c> error.
     /// </summary>
     /// <param name="response">The response to test.</param>
     /// <returns><see langword="true"/> when a challenge of the response asks for a new nonce.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is <see langword="null"/>.</exception>
     public static bool IsInChallenge(HttpResponseMessage response)
     {
+        ArgumentNullException.ThrowIfNull(response);
+
         if (response.StatusCode != HttpStatusCode.Unauthorized)
         {
             return false;
@@ -66,12 +93,15 @@ internal static class UseNonceChallenge
     /// <param name="response">The response to test.</param>
     /// <param name="cancellationToken">The token to cancel the read of the body.</param>
     /// <returns><see langword="true"/> when the body of the response asks for a new nonce.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is <see langword="null"/>.</exception>
     /// <exception cref="HttpRequestException">The body has no stated length and is longer than the limit.</exception>
     public static async ValueTask<bool> IsInBodyAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(response);
+
         if (response.StatusCode != HttpStatusCode.BadRequest)
         {
             return false;

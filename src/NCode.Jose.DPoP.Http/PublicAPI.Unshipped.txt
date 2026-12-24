@@ -1,1 +1,15 @@
 #nullable enable
+const NCode.Jose.DPoP.Http.Protocol.DPoPHttpNames.ErrorName = "error" -> string!
+const NCode.Jose.DPoP.Http.Protocol.DPoPHttpNames.NonceHeader = "DPoP-Nonce" -> string!
+const NCode.Jose.DPoP.Http.Protocol.DPoPHttpNames.ProofHeader = "DPoP" -> string!
+const NCode.Jose.DPoP.Http.Protocol.DPoPHttpNames.Scheme = "DPoP" -> string!
+const NCode.Jose.DPoP.Http.Protocol.DPoPHttpNames.UseNonceError = "use_dpop_nonce" -> string!
+const NCode.Jose.DPoP.Http.Protocol.UseNonceChallenge.MaxErrorBodySize = 65536 -> int
+NCode.Jose.DPoP.Http.Protocol.DPoPHttpNames
+NCode.Jose.DPoP.Http.Protocol.DPoPNonceHeader
+NCode.Jose.DPoP.Http.Protocol.UseNonceChallenge
+static NCode.Jose.DPoP.Http.Protocol.DPoPNonceHeader.IsNonce(System.ReadOnlySpan<char> value) -> bool
+static NCode.Jose.DPoP.Http.Protocol.DPoPNonceHeader.TryRead(System.Net.Http.HttpResponseMessage! response, out string? nonce) -> bool
+static NCode.Jose.DPoP.Http.Protocol.UseNonceChallenge.IsInBodyAsync(System.Net.Http.HttpResponseMessage! response, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+static NCode.Jose.DPoP.Http.Protocol.UseNonceChallenge.IsInChallenge(System.Net.Http.HttpResponseMessage! response) -> bool
+static NCode.Jose.DPoP.Http.Protocol.UseNonceChallenge.IsUseNonceAsync(System.Net.Http.HttpResponseMessage! response, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>

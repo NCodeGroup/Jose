@@ -10,6 +10,7 @@ using NCode.Jwk;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.JsonWebKeys;
 
@@ -24,30 +25,6 @@ namespace NCode.Jose.JsonWebKeys;
 // See ADR-1592.
 internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
 {
-    /// <summary>
-    /// Gets the ML-DSA parameter sets whose names an <c>AKP</c> JSON Web Key's <c>alg</c> may carry.
-    /// </summary>
-    // NCode.Secrets lists the same sets in MlDsaParameterSets, which is public in the NCode.Secrets package that
-    // NCode.Jose's packages don't reference (ADR-1592), so the projection lists them itself.
-    private static MLDsaAlgorithm[] ParameterSets { get; } =
-    [MLDsaAlgorithm.MLDsa44, MLDsaAlgorithm.MLDsa65, MLDsaAlgorithm.MLDsa87];
-
-    /// <summary>
-    /// Finds the ML-DSA parameter set that has the specified name.
-    /// </summary>
-    /// <param name="name">The name of the parameter set, such as <c>ML-DSA-44</c>.</param>
-    /// <returns>The parameter set, or <see langword="null"/> when none has the name.</returns>
-    private static MLDsaAlgorithm? FindParameterSet(string name)
-    {
-        foreach (var candidate in ParameterSets)
-        {
-            if (candidate.Name == name)
-                return candidate;
-        }
-
-        return null;
-    }
-
     /// <inheritdoc />
     public string KeyType => SecretKeyTypes.Akp;
 
@@ -116,7 +93,7 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
 
         if (
             !element.TryGetPropertyValue<string>(JsonWebKeyParameterNames.Algorithm, out var alg)
-            || FindParameterSet(alg) is not { } algorithm
+            || !MlDsaParameterSets.TryGetByName(alg, out var algorithm)
         )
             throw new ArgumentException(
                 "The supplied AKP JWK has an unsupported or missing 'alg'.",

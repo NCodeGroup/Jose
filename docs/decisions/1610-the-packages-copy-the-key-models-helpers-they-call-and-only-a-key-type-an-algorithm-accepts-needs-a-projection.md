@@ -1,6 +1,6 @@
 # 1610. The packages copy the key model's helpers they call, and only a key type an algorithm accepts needs a projection
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1715)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 - **Amends:** 1592

@@ -234,28 +234,7 @@ public sealed class OkpSecretKeyTypeDescriptor(
 
     private static (OkpCurve Curve, byte[] PublicKey) ParsePemPublicKey(string keyMaterial)
     {
-        if (!PemEncoding.TryFind(keyMaterial, out var fields))
-        {
-            throw new ArgumentException("The supplied PEM material is malformed.");
-        }
-
-        var label = keyMaterial.AsSpan()[fields.Label];
-        if (!label.SequenceEqual("PUBLIC KEY"))
-        {
-            throw new ArgumentException(
-                $"Only 'PUBLIC KEY' PEM material may be imported for OKP keys; got '{label}'."
-            );
-        }
-
-        var der = new byte[fields.DecodedDataLength];
-        var base64Data = keyMaterial.AsSpan()[fields.Base64Data];
-        if (
-            !BinaryTextEncoding.IsValid(base64Data, BinaryTextFormat.Base64)
-            || !BinaryTextEncoding.TryDecode(base64Data, BinaryTextFormat.Base64, der, out _)
-        )
-        {
-            throw new ArgumentException("The supplied PEM material is not valid base64.");
-        }
+        var der = PublicKeyPem.ReadSubjectPublicKeyInfo(keyMaterial);
 
         if (
             !OkpKeyEncoder.TryParseSubjectPublicKeyInfo(der, out var curve, out var publicKey)

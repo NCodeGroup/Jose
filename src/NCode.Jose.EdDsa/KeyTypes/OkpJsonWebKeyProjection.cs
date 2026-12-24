@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NCode.Buffers;
@@ -129,12 +128,7 @@ internal sealed class OkpJsonWebKeyProjection : IJsonWebKeyProjection
 
         var subjectPublicKeyInfo = BufferFactory.CreateArrayBufferWriter();
         OkpKeyEncoder.WriteSubjectPublicKeyInfo(curve, publicKey, ref subjectPublicKeyInfo);
-        var pem = PemEncoding.WriteString("PUBLIC KEY", subjectPublicKeyInfo.WrittenSpan);
-        return new SecretKeyImportParameters
-        {
-            Format = SecretKeyImportFormats.Pem,
-            KeyMaterial = pem,
-        };
+        return SecretKeyImportParameters.FromSubjectPublicKeyInfo(subjectPublicKeyInfo.WrittenSpan);
     }
 
     /// <summary>

@@ -81,7 +81,8 @@ bytes, and bytes become text, only through a strict encoding, and binary text on
    `BufferFactory.CreateContiguousBufferWriter(isSensitive:)`; a stream over one pooled buffer is
    `CreatePooledStream(isSensitive:)`; sensitive text is built in a `PooledTextBuilder`; and a secret held in a field,
    an auto-property's backing field included, is a `Secret<T>`, which never prints it. `BannedSymbols.Buffers.txt`
-   bans `RandomNumberGenerator.GetBytes(int)` in every project that is not a test project.
+   bans `RandomNumberGenerator.GetBytes(int)` in every project that is not a test project. Random bytes that are used
+   only as text are `BinaryTextEncoding.CreateRandomString`, which ADR-1713 records.
 
 ### Binary text
 

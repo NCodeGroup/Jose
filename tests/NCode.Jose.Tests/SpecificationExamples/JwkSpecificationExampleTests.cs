@@ -197,7 +197,7 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
         if (expected[JsonWebKeyParameterNames.X509CertificateChain] is JsonArray chain)
         {
             // The read keeps only the leaf certificate (RFC 7517 §4.7), and the export adds its SHA-256 thumbprint.
-            var leaf = chain[0]!.GetValue<string>();
+            var leaf = Assert.IsType<JsonValue>(chain[0], exactMatch: false).GetValue<string>();
             expected[JsonWebKeyParameterNames.X509CertificateChain] = new JsonArray(leaf);
             expected[JsonWebKeyParameterNames.X509CertificateSha256Thumbprint] =
                 BinaryTextEncoding.EncodeToString(

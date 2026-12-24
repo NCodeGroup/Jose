@@ -276,6 +276,18 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         }
     }
 
+    /// <summary>
+    /// Writes the Concat KDF OtherInfo of RFC 7518 §4.6.2.
+    /// </summary>
+    /// <param name="algorithm">The <c>alg</c> or <c>enc</c> value, which must contain only ASCII characters.</param>
+    /// <param name="apu">The base64url <c>apu</c> header value, or <see langword="null"/>.</param>
+    /// <param name="apv">The base64url <c>apv</c> header value, or <see langword="null"/>.</param>
+    /// <param name="keySizeBits">The size of the derived key in bits.</param>
+    /// <returns>The OtherInfo bytes.</returns>
+    /// <exception cref="JoseException">
+    /// <paramref name="algorithm"/> contains a non-ASCII character, or <paramref name="apu"/> or
+    /// <paramref name="apv"/> is not valid base64url.
+    /// </exception>
     private static byte[] GetOtherInfo(string algorithm, string? apu, string? apv, int keySizeBits)
     {
         // RFC 7518 §4.6.2: AlgorithmID is the ASCII of the 'alg' or 'enc' value. LengthPrefixed writes a char span as

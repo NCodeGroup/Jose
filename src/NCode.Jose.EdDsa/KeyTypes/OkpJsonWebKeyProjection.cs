@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -181,7 +180,8 @@ internal sealed class OkpJsonWebKeyProjection : IJsonWebKeyProjection
 
         Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
         var hashed = key.TryComputeCertificateHash(HashAlgorithmName.SHA256, hash, out _);
-        Debug.Assert(hashed);
+        if (!hashed)
+            throw new InvalidOperationException("The certificate hash could not be computed.");
         jwk[JsonWebKeyParameterNames.X509CertificateSha256Thumbprint] =
             BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }

@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
@@ -123,7 +122,7 @@ internal static class JsonWebKeyProjectionSupport
     /// </summary>
     /// <param name="jwk">The JSON Web Key being written.</param>
     /// <param name="key">The key whose public half the JSON Web Key holds.</param>
-    // See ADR-1714.
+    // See ADR-1714. OkpJsonWebKeyProjection.AddCertificate in NCode.Jose.EdDsa is its deliberate copy.
     public static void AddCertificate(JsonObject jwk, AsymmetricSecretKey key)
     {
         if (!key.HasCertificate)
@@ -143,7 +142,8 @@ internal static class JsonWebKeyProjectionSupport
 
         Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
         var hashed = key.TryComputeCertificateHash(HashAlgorithmName.SHA256, hash, out _);
-        Debug.Assert(hashed);
+        if (!hashed)
+            throw new InvalidOperationException("The certificate hash could not be computed.");
         jwk[JsonWebKeyParameterNames.X509CertificateSha256Thumbprint] =
             BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }

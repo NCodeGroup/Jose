@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NCode.Cose.Algorithms;
@@ -88,7 +87,8 @@ internal partial class DefaultCoseSerializer
     {
         Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
         var hashed = key.TryComputeCertificateHash(HashAlgorithmName.SHA256, hash, out _);
-        Debug.Assert(hashed);
+        if (!hashed)
+            throw new InvalidOperationException("The certificate hash could not be computed.");
         return CoseX509Headers.CreateThumbprintFromHash(hash);
     }
 

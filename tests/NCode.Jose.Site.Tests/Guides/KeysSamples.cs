@@ -131,18 +131,17 @@ public class KeysSamples
 
         // begin-snippet: SiteKeysExportJwk
         var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
-        if (!projections.TryGet(ecKey.KeyType, out var projection))
+        if (!projections.TryExportPublicKey(ecKey, out var jwk))
             throw new InvalidOperationException(
-                $"No JSON Web Key form for {ecKey.KeyType}."
+                $"No public JSON Web Key for {ecKey.KeyType}."
             );
 
-        var jwk = projection.ExportPublicKey(ecKey);
-        var json = jwk?.ToJsonString();
-        var thumbprint = jwk?.ComputeThumbprint();
+        var json = jwk.ToJsonString();
+        var thumbprint = jwk.ComputeThumbprint();
+        var jwks = projections.ExportPublicKeySet([ecKey]);
         // end-snippet
 
-        Assert.NotNull(jwk);
-        Assert.NotNull(json);
+        Assert.Single(jwks.Keys);
         Assert.Contains("\"kty\":\"EC\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"d\":", json, StringComparison.Ordinal);
         Assert.NotNull(thumbprint);

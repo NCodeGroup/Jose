@@ -41,7 +41,7 @@ An `ISecretKeyCollection` finds a key by its ID, as a verifier does with a token
 
 ## Export a public key as a JWK
 
-`AddJoseLibrary()` registers the JSON Web Key projections of the RSA, elliptic-curve, AKP and symmetric key types in `IJsonWebKeyProjectionCatalog`, which exports a key's public half as a `JsonWebKey` with its `kid`, `use` and `alg` and, for a key that carries a certificate, its `x5c` chain and `x5t#S256` thumbprint:
+`AddJoseLibrary()` registers the JSON Web Key projections of the RSA, elliptic-curve, AKP and symmetric key types in `IJsonWebKeyProjectionCatalog`. Its `TryExportPublicKey` exports a key's public half as a `JsonWebKey` with its `kid`, `use` and `alg` and, for a key that carries a certificate, its `x5c` chain and `x5t#S256` thumbprint, and returns `false` for a key with no public form, such as a symmetric key. `ExportPublicKeySet` exports the public keys of a collection as a `JsonWebKeySet`, in order, leaving out each key with no public form and each key an optional predicate refuses:
 
 ```cs snippet=SiteKeysExportJwk
 ```

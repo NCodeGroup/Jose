@@ -1138,7 +1138,7 @@
         "namespace NCode.Jose.JsonWebKeys;",
         "public static class JsonWebKeyProjectionCatalogExtensions"
       ],
-      "summary": "Provides extension members for the `IJsonWebKeyProjectionCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered projections' rules.",
+      "summary": "Provides extension members for the `IJsonWebKeyProjectionCatalog` abstraction that screen a JSON Web Key element for private key material, build a `JsonWebKey` from it under the registered projections' rules, and export the public JSON Web Keys of secret keys.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

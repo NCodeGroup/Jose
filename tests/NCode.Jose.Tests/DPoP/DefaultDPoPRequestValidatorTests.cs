@@ -344,7 +344,7 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
     }
 
     [Fact]
-    public async Task ValidateAsync_WhenTwoPartitionsSeeOneProof_AcceptsItInEach()
+    public async Task ValidateAsync_WhenTwoPartitionsSeeOneProof_AcceptsItInEachAndRefusesItsReplayWithinOne()
     {
         var validator = CreateValidator();
         var proofJwt = await CreateProofAsync(

@@ -7,6 +7,8 @@ namespace NCode.Jose.Json.Tests;
 
 public class JsonElementsStringTests
 {
+    #region GetStringOrNull Tests
+
     [Theory]
     [InlineData("""{"name":"value"}""", "value")]
     [InlineData("""{"name":""}""", "")]
@@ -16,7 +18,10 @@ public class JsonElementsStringTests
     [InlineData("""{"name":["value"]}""", null)]
     [InlineData("""["name"]""", null)]
     [InlineData("\"name\"", null)]
-    public void GetStringOrNull_ReturnsTheStringMemberOrNull(string json, string? expected)
+    public void GetStringOrNull_WhenTheMemberVaries_ReturnsTheStringOrNull(
+        string json,
+        string? expected
+    )
     {
         var element = JsonElement.Parse(json);
 
@@ -30,8 +35,14 @@ public class JsonElementsStringTests
     {
         var element = JsonElement.Parse("{}");
 
-        Assert.Throws<ArgumentNullException>(() => element.GetStringOrNull(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => element.GetStringOrNull(null!));
+
+        Assert.Equal("propertyName", exception.ParamName);
     }
+
+    #endregion
+
+    #region TryGetNonEmptyString Tests
 
     [Fact]
     public void TryGetNonEmptyString_WhenTheMemberIsANonEmptyString_ReturnsIt()
@@ -67,6 +78,12 @@ public class JsonElementsStringTests
     {
         var element = JsonElement.Parse("{}");
 
-        Assert.Throws<ArgumentNullException>(() => element.TryGetNonEmptyString(null!, out _));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            element.TryGetNonEmptyString(null!, out _)
+        );
+
+        Assert.Equal("propertyName", exception.ParamName);
     }
+
+    #endregion
 }

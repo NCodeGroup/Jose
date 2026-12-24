@@ -15,6 +15,7 @@ namespace NCode.Jwt.Claims;
 [PublicAPI]
 public static class JwtPayloadExtensions
 {
+    /// <summary>The name of the <c>cnf</c> member that holds the JWK SHA-256 thumbprint (<c>RFC 9449</c> §6.1).</summary>
     private const string JwkThumbprintName = "jkt";
 
     /// <param name="payload">The JWT payload, a JSON object.</param>
@@ -60,7 +61,19 @@ public static class JwtPayloadExtensions
             if (scope.ValueKind == JsonValueKind.String)
             {
                 var value = scope.GetString() ?? string.Empty;
-                return value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var span = value.AsSpan();
+                List<string>? scopes = null;
+                foreach (var range in span.Split(' '))
+                {
+                    var part = span[range];
+                    if (part.IsEmpty)
+                        continue;
+
+                    var text = part.ToString();
+                    (scopes ??= []).Add(text);
+                }
+
+                return scopes ?? [];
             }
 
             return ReadStrings(scope);
@@ -117,15 +130,17 @@ public static class JwtPayloadExtensions
         if (claim.ValueKind != JsonValueKind.Array)
             return [];
 
-        var values = new List<string>();
+        List<string>? values = null;
         foreach (var item in claim.EnumerateArray())
         {
             if (item.ValueKind == JsonValueKind.String && item.GetString() is { Length: > 0 } value)
             {
+                var capacity = claim.GetArrayLength();
+                values ??= new List<string>(capacity);
                 values.Add(value);
             }
         }
 
-        return values;
+        return values ?? [];
     }
 }

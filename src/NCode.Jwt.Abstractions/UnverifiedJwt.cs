@@ -18,9 +18,16 @@ namespace NCode.Jwt;
 [PublicAPI]
 public static class UnverifiedJwt
 {
+    /// <summary>The number of parts of a compact JWS.</summary>
     private const int JwsSegmentCount = 3;
+
+    /// <summary>The number of parts of a compact JWE.</summary>
     private const int JweSegmentCount = 5;
+
+    /// <summary>The index of the protected header part.</summary>
     private const int HeaderSegment = 0;
+
+    /// <summary>The index of the payload part of a compact JWS.</summary>
     private const int PayloadSegment = 1;
 
     /// <summary>
@@ -81,6 +88,10 @@ public static class UnverifiedJwt
     /// <param name="keyId">The <c>kid</c> header when the method returns <c>true</c>; otherwise
     /// <see langword="null"/>.</param>
     /// <returns><c>true</c> when the header is a JSON object with a non-empty string <c>kid</c>.</returns>
+    /// <remarks>
+    /// A compact JWE with five parts has no payload to read and is decrypted, not verified, so a caller that must tell
+    /// a JWS from a JWE counts the parts itself.
+    /// </remarks>
     public static bool TryReadKeyId(string? compactJwt, [NotNullWhen(true)] out string? keyId) =>
         TryReadHeaderParameter(compactJwt, JoseClaimNames.Header.Kid, out keyId);
 

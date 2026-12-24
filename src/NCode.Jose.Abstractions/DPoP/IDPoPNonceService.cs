@@ -46,7 +46,8 @@ public interface IDPoPNonceService
     /// unpartitioned service. The default implementation serves only the empty partition, so a service a host
     /// registers for several tenants overrides it.
     /// </summary>
-    /// <param name="partition">The partition, or the empty string for the unpartitioned service.</param>
+    /// <param name="partition">The partition, or the empty string for the unpartitioned service. Take it from a closed
+    /// set the host trusts, such as its tenants, never from raw request input.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The current nonce of the partition.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="partition"/> is <see langword="null"/>.</exception>
@@ -63,7 +64,8 @@ public interface IDPoPNonceService
     /// issued in another partition is refused. The empty partition is the unpartitioned service. The default
     /// implementation serves only the empty partition, so a service a host registers for several tenants overrides it.
     /// </summary>
-    /// <param name="partition">The partition, or the empty string for the unpartitioned service.</param>
+    /// <param name="partition">The partition, or the empty string for the unpartitioned service. Take it from a closed
+    /// set the host trusts, such as its tenants, never from raw request input.</param>
     /// <param name="nonce">The proof's <c>nonce</c> claim, or <see langword="null"/> when the proof has none.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>Whether the nonce is accepted, and the nonce of the partition to send in the response, if
@@ -86,7 +88,7 @@ public interface IDPoPNonceService
     /// Throws unless <paramref name="partition"/> is the empty partition, the only one a service that doesn't
     /// partition its nonces serves.
     /// </summary>
-    /// <param name="partition">The partition.</param>
+    /// <param name="partition">The partition, which comes from a closed set the host trusts, never from raw request input.</param>
     private static void ThrowIfNotDefaultPartition(string partition)
     {
         ArgumentNullException.ThrowIfNull(partition);

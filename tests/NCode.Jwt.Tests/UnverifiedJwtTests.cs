@@ -209,9 +209,11 @@ public class UnverifiedJwtTests
     [Fact]
     public void TryReadClaim_WhenTheClaimNameIsNull_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             UnverifiedJwt.TryReadClaim(Compact("{}"), null!, out _)
         );
+
+        Assert.Equal("claimName", exception.ParamName);
     }
 
     [Fact]
@@ -307,8 +309,10 @@ public class UnverifiedJwtTests
     [Fact]
     public void TryReadHeaderParameter_WhenTheParameterNameIsNull_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var exception = Assert.Throws<ArgumentNullException>(() =>
             UnverifiedJwt.TryReadHeaderParameter(CompactWithHeader("{}"), null!, out _)
         );
+
+        Assert.Equal("parameterName", exception.ParamName);
     }
 }

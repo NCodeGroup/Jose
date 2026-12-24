@@ -208,12 +208,20 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         // The minimal epk carries the key type's 'kty', so the catalog reads it under the recipient key's projection.
         var minimalEpk = JsonElement.Parse(minimalBuffer.WrittenSpan);
-        var keyMetadata = new KeyMetadata();
-        var result = projectionCatalog.ImportPublicKey(keyTypeCatalog, minimalEpk, keyMetadata);
+        var message = $"The 'epk' header is not a valid '{jwkKeyType.Name}' public key.";
+        JsonWebKeyImportResult result;
+        try
+        {
+            result = projectionCatalog.ImportPublicKey(keyTypeCatalog, minimalEpk);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new JoseException(message, exception);
+        }
+
         if (result.IsValid)
             return result.SecretKey;
 
-        var message = $"The 'epk' header is not a valid '{jwkKeyType.Name}' public key.";
         throw result.Exception is { } inner
             ? new JoseException(message, inner)
             : new JoseException(message);

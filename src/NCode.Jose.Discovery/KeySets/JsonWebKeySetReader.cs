@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using NCode.Jose.Discovery.Logging;
 using NCode.Jose.Discovery.Transport;
+using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets.Keys;
@@ -120,32 +121,13 @@ internal class JsonWebKeySetReader(
 
         if (result.Exception is not null)
         {
-            var keyId = ReadString(element, JsonWebKeyParameterNames.KeyId);
-            var keyType = ReadString(element, JsonWebKeyParameterNames.KeyType);
+            var keyId = element.GetStringOrNull(JsonWebKeyParameterNames.KeyId);
+            var keyType = element.GetStringOrNull(JsonWebKeyParameterNames.KeyType);
             var redacted = DiscoveryAddress.Redact(address);
             Logger.KeySkipped(keyId, keyType, redacted, result.Exception);
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Reads a member that is a string, or <c>null</c> when it is missing or another kind.
-    /// </summary>
-    /// <param name="element">The JSON object that holds the member.</param>
-    /// <param name="name">The name of the member.</param>
-    /// <returns>The member's string, or <see langword="null"/> when it is missing or not a string.</returns>
-    private static string? ReadString(JsonElement element, string name)
-    {
-        if (
-            !element.TryGetProperty(name, out var member)
-            || member.ValueKind != JsonValueKind.String
-        )
-        {
-            return null;
-        }
-
-        return member.GetString();
     }
 
     /// <summary>

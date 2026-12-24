@@ -62,6 +62,15 @@ public interface IReplayCache
         return TryAddAsync(partitionKey, expiresAt, cancellationToken);
     }
 
+    /// <summary>
+    /// Creates the key an entry is stored under: the key itself for the empty partition, otherwise the key prefixed
+    /// with the base64url of the partition, so partitions never collide.
+    /// </summary>
+    /// <param name="partition">The partition, or the empty string for the unpartitioned cache.</param>
+    /// <param name="key">The key of the entry.</param>
+    /// <returns>The key to store.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="partition"/> or <paramref name="key"/> is
+    /// <see langword="null"/>.</exception>
     private static string CreatePartitionKey(string partition, string key)
     {
         ArgumentNullException.ThrowIfNull(partition);

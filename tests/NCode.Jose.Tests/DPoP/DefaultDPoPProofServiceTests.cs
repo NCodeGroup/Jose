@@ -755,6 +755,27 @@ public class DefaultDPoPProofServiceTests : BaseTests
         AssertRejected(proof, parameters, "is not a valid JSON Web Key");
     }
 
+    [Theory]
+    [InlineData("\"AAAA\"")]
+    [InlineData("1")]
+    [InlineData("[]")]
+    public void ValidateProof_WhenJwkIsNotAnObject_Fails(string jwkJson)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var header = new Dictionary<string, object>
+        {
+            ["typ"] = "dpop+jwt",
+            ["alg"] = "ES256",
+            ["jwk"] = JsonElement.Parse(jwkJson),
+        };
+
+        AssertRejected(
+            BuildEs256Proof(ecdsa, header, CreatePayload()),
+            CreateParameters(),
+            "missing the 'jwk' header"
+        );
+    }
+
     [Fact]
     public void ValidateProof_WhenSymmetricAlgorithmAllowed_StillFails()
     {

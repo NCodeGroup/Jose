@@ -14,7 +14,7 @@ namespace NCode.Jose.DPoP.Http.Nonces;
 /// proofs can resolve it, or create one of its own, to keep the nonces of each origin.
 /// </summary>
 [PublicAPI]
-public class DPoPNonceStore
+public sealed class DPoPNonceStore
 {
     /// <summary>
     /// The number of nonces the store holds before a new key empties it.

@@ -3049,7 +3049,7 @@
       "member": null,
       "signatures": [
         "namespace NCode.Jose.DPoP.Http.Nonces;",
-        "public class DPoPNonceStore"
+        "public sealed class DPoPNonceStore"
       ],
       "summary": "Keeps the last nonce each server gave to each named client, by its `DPoPNonceKey`. `AddDPoPProofs` registers one as a singleton, so the handlers the client factory builds again share it; a client that signs its own proofs can resolve it, or create one of its own, to keep the nonces of each origin.",
       "page": "/guides/send-dpop-proofs/",

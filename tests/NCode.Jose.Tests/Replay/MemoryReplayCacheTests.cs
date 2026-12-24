@@ -301,9 +301,11 @@ public class MemoryReplayCacheTests
         IReplayCache cache = CreateCache();
         var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
 
-        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await cache.TryAddAsync(null!, Key, expiresAt, CancellationToken.None)
         );
+
+        Assert.Equal("partition", exception.ParamName);
     }
 
     #endregion

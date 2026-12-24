@@ -206,9 +206,46 @@ public class MemoryDPoPNonceServiceTests
     {
         var service = CreateService();
 
-        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await service.IssueNonceAsync(null!, CancellationToken.None)
         );
+
+        Assert.Equal("partition", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateNonceAsync_WhenThePartitionIsNull_ThrowsArgumentNullException()
+    {
+        var service = CreateService();
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await service.ValidateNonceAsync(null!, "nonce", CancellationToken.None)
+        );
+
+        Assert.Equal("partition", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task ValidateNonceAsync_WhenOnePartitionRotates_KeepsItsPreviousNonceAndLeavesTheOtherAlone()
+    {
+        var service = CreateService();
+        var firstA = await service.IssueNonceAsync("tenant-a", CancellationToken.None);
+        TimeProvider.Advance(RotationPeriod + TimeSpan.FromSeconds(1));
+        var currentB = await service.IssueNonceAsync("tenant-b", CancellationToken.None);
+
+        var result = await service.ValidateNonceAsync("tenant-a", firstA, CancellationToken.None);
+        var currentA = await service.IssueNonceAsync("tenant-a", CancellationToken.None);
+        var resultB = await service.ValidateNonceAsync(
+            "tenant-b",
+            currentB,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+        Assert.Equal(currentA, result.NextNonce);
+        Assert.NotEqual(firstA, currentA);
+        Assert.True(resultB.IsValid);
+        Assert.Null(resultB.NextNonce);
     }
 
     [Fact]

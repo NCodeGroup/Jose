@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
 using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
@@ -84,6 +85,52 @@ public sealed class IdTokenBuilderTests
     #endregion
 
     #region Build Tests
+
+    [Fact]
+    public async Task Build_WhenEncryptionCredentialsAreSet_PassesThemToTheParameters()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var encryption = ProfileTestKeys.CreateEncryptionCredentials(provider);
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            EncryptionCredentials = encryption,
+        };
+
+        var parameters = builder.Build();
+
+        Assert.Same(encryption, parameters.EncryptionCredentials);
+    }
+
+    [Fact]
+    public async Task Build_WhenAStatusListReferenceIsSet_PassesItToTheParameters()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var reference = new StatusListReference(7, "https://status.example/lists/1");
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            StatusListReference = reference,
+        };
+
+        var parameters = builder.Build();
+
+        Assert.Equal(reference, parameters.StatusListReference);
+    }
 
     [Fact]
     public async Task Build_WhenCalled_WritesTheRequiredClaims()
@@ -248,7 +295,9 @@ public sealed class IdTokenBuilderTests
             AccessToken = "tök",
         };
 
-        Assert.ThrowsAny<ArgumentException>(() => builder.Build());
+        var exception = Assert.Throws<ArgumentException>(() => builder.Build());
+
+        Assert.Equal("value", exception.ParamName);
     }
 
     [Fact]

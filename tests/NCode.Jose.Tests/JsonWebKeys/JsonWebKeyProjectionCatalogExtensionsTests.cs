@@ -570,6 +570,26 @@ public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
         Assert.Null(secretKey);
     }
 
+    [Theory]
+    [InlineData("\"AAAA\"")]
+    [InlineData("1")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public void TryImportPublicKey_WhenTheElementIsNotAnObject_ReturnsFalse(string json)
+    {
+        var catalog = CreateStandardCatalog();
+        var element = JsonElement.Parse(json);
+
+        var result = catalog.TryImportPublicKey(
+            DefaultSecretKeyTypeCatalog,
+            element,
+            out var secretKey
+        );
+
+        Assert.False(result);
+        Assert.Null(secretKey);
+    }
+
     #endregion
 
     #region TryReadJsonWebKeySet Tests

@@ -10,7 +10,9 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Provides the in-memory <see cref="IDPoPNonceService"/> that <c>AddJoseLibrary</c> registers, which serves one
 /// instance and rotates its nonce every <see cref="DPoPNonceOptions.RotationPeriod"/>, still accepting the replaced
-/// nonce until it is twice that old. Each partition has nonces of its own, kept for the life of the service.
+/// nonce until it is twice that old. Each partition has nonces of its own, kept for the life of the service, so a
+/// partition must come from a closed set the host trusts, such as its tenants, never from raw request input, which
+/// would grow the service without bound.
 /// </summary>
 /// <param name="timeProvider">The <see cref="System.TimeProvider"/> that gives the current time.</param>
 /// <param name="options">The options that set the rotation period.</param>
@@ -154,36 +156,5 @@ internal class MemoryDPoPNonceService(TimeProvider timeProvider, IOptions<DPoPNo
             NonceSizeBytes,
             BinaryTextFormat.Base64UrlStrict
         );
-    }
-
-    /// <summary>
-    /// Holds one partition's current and replaced nonces and the gate that guards them.
-    /// </summary>
-    private sealed class NonceState
-    {
-        /// <summary>
-        /// Gets the gate that serializes reads and rotations of the partition's nonces.
-        /// </summary>
-        public Lock Gate { get; } = new();
-
-        /// <summary>
-        /// Gets or sets the current nonce, or <see langword="null"/> before the first is created.
-        /// </summary>
-        public string? CurrentNonce { get; set; }
-
-        /// <summary>
-        /// Gets or sets when the current nonce was created.
-        /// </summary>
-        public DateTimeOffset CurrentCreatedAt { get; set; }
-
-        /// <summary>
-        /// Gets or sets the replaced nonce, or <see langword="null"/> before the first rotation.
-        /// </summary>
-        public string? PreviousNonce { get; set; }
-
-        /// <summary>
-        /// Gets or sets when the replaced nonce was created.
-        /// </summary>
-        public DateTimeOffset PreviousCreatedAt { get; set; }
     }
 }

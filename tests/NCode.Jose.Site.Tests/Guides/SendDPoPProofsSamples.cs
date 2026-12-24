@@ -77,7 +77,12 @@ public class SendDPoPProofsSamples
                 var algorithms = provider
                     .GetRequiredService<IAlgorithmCollectionProvider>()
                     .Collection;
-                if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+                if (
+                    !algorithms.TryGetSignatureAlgorithm(
+                        AlgorithmNames.DigitalSignature.EcdsaSha256,
+                        out var es256
+                    )
+                )
                     throw new InvalidOperationException("ES256 is not registered.");
                 return new JoseSigningCredentials(dpopKey, es256);
             });
@@ -102,7 +107,12 @@ public class SendDPoPProofsSamples
                 var algorithms = provider
                     .GetRequiredService<IAlgorithmCollectionProvider>()
                     .Collection;
-                if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+                if (
+                    !algorithms.TryGetSignatureAlgorithm(
+                        AlgorithmNames.DigitalSignature.EcdsaSha256,
+                        out var es256
+                    )
+                )
                     throw new InvalidOperationException("ES256 is not registered.");
                 return new JoseSigningCredentials(dpopKey, es256);
             });
@@ -162,7 +172,12 @@ public class SendDPoPProofsSamples
                 var algorithms = provider
                     .GetRequiredService<IAlgorithmCollectionProvider>()
                     .Collection;
-                if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+                if (
+                    !algorithms.TryGetSignatureAlgorithm(
+                        AlgorithmNames.DigitalSignature.EcdsaSha256,
+                        out var es256
+                    )
+                )
                     throw new InvalidOperationException("ES256 is not registered.");
                 var credentials = new JoseSigningCredentials(key, es256);
                 return ValueTask.FromResult(credentials);

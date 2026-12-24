@@ -4,6 +4,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
+using NCode.Jose.StatusLists;
 using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
@@ -85,9 +86,68 @@ public sealed class UserInfoResponseBuilderTests
         Assert.Equal("expires", exception.ParamName);
     }
 
+    [Fact]
+    public async Task Constructor_WhenItExpiresAtIssue_ThrowsArgumentException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new UserInfoResponseBuilder(credentials, Issuer, ClientId, Subject, UtcNow, UtcNow)
+        );
+
+        Assert.Equal("expires", exception.ParamName);
+    }
+
     #endregion
 
     #region Build Tests
+
+    [Fact]
+    public async Task Build_WhenEncryptionCredentialsAreSet_PassesThemToTheParameters()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var encryption = ProfileTestKeys.CreateEncryptionCredentials(provider);
+        var builder = new UserInfoResponseBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            EncryptionCredentials = encryption,
+        };
+
+        var parameters = builder.Build();
+
+        Assert.Same(encryption, parameters.EncryptionCredentials);
+    }
+
+    [Fact]
+    public async Task Build_WhenAStatusListReferenceIsSet_PassesItToTheParameters()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var reference = new StatusListReference(7, "https://status.example/lists/1");
+        var builder = new UserInfoResponseBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            StatusListReference = reference,
+        };
+
+        var parameters = builder.Build();
+
+        Assert.Equal(reference, parameters.StatusListReference);
+    }
 
     [Fact]
     public async Task Build_WhenCalled_WritesTheIdentifyingClaimsAndTheEndUsersClaims()

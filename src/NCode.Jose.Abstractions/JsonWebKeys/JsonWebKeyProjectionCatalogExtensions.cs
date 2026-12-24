@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Buffers;
+using NCode.Jose.Json;
 using NCode.Jwk;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -271,8 +272,8 @@ public static class JsonWebKeyProjectionCatalogExtensions
                 ?? new KeyMetadata
                 {
                     KeyId = jsonWebKey.KeyId,
-                    Use = ReadString(element, JsonWebKeyParameterNames.PublicKeyUse),
-                    Algorithm = ReadString(element, JsonWebKeyParameterNames.Algorithm),
+                    Use = element.GetStringOrNull(JsonWebKeyParameterNames.PublicKeyUse),
+                    Algorithm = element.GetStringOrNull(JsonWebKeyParameterNames.Algorithm),
                 };
 
             try
@@ -288,7 +289,6 @@ public static class JsonWebKeyProjectionCatalogExtensions
                             or JsonException
                             or NotSupportedException
                             or CryptographicException
-                            or InvalidOperationException
                 )
             {
                 return JsonWebKeyImportResult.Fail(
@@ -304,20 +304,31 @@ public static class JsonWebKeyProjectionCatalogExtensions
         /// <c>kid</c>, <c>use</c> and <c>alg</c> from its string members.
         /// </summary>
         /// <param name="keyTypeCatalog">The catalog of the secret key types that import public keys.</param>
-        /// <param name="element">The JSON Web Key, a JSON object.</param>
+        /// <param name="element">The JSON Web Key, a JSON object; any other kind of element fails the import.</param>
         /// <param name="secretKey">When this method returns <c>true</c>, the imported key; otherwise
         /// <c>null</c>.</param>
-        /// <returns><c>true</c> when the key was imported; otherwise <c>false</c>.</returns>
+        /// <returns>
+        /// <c>true</c> when the key was imported; otherwise <c>false</c>, including when <paramref name="element"/>
+        /// is not a JSON object.
+        /// </returns>
         /// <exception cref="ArgumentNullException">
         /// The catalog or <paramref name="keyTypeCatalog"/> is <c>null</c>.
         /// </exception>
-        /// <exception cref="ArgumentException"><paramref name="element"/> is not a JSON object.</exception>
         public bool TryImportPublicKey(
             ISecretKeyTypeCatalog keyTypeCatalog,
             JsonElement element,
             [NotNullWhen(true)] out SecretKey? secretKey
         )
         {
+            ArgumentNullException.ThrowIfNull(catalog);
+            ArgumentNullException.ThrowIfNull(keyTypeCatalog);
+
+            if (element.ValueKind != JsonValueKind.Object)
+            {
+                secretKey = null;
+                return false;
+            }
+
             var result = catalog.ImportPublicKey(keyTypeCatalog, element);
             secretKey = result.SecretKey;
             return result.IsValid;
@@ -350,7 +361,7 @@ public static class JsonWebKeyProjectionCatalogExtensions
 
             if (
                 document.ValueKind != JsonValueKind.Object
-                || !document.TryGetProperty("keys", out var keys)
+                || !document.TryGetProperty(JsonWebKeySetParameterNames.Keys, out var keys)
                 || keys.ValueKind != JsonValueKind.Array
             )
             {
@@ -452,17 +463,6 @@ public static class JsonWebKeyProjectionCatalogExtensions
         if (element.ValueKind != JsonValueKind.Object)
             throw new ArgumentException("The JWK is not a JSON object.", nameof(element));
     }
-
-    /// <summary>
-    /// Reads a member that is a string, or <c>null</c> when it is missing or another kind.
-    /// </summary>
-    /// <param name="element">The JSON object that holds the member.</param>
-    /// <param name="name">The name of the member.</param>
-    /// <returns>The member's string, or <see langword="null"/> when it is missing or not a string.</returns>
-    private static string? ReadString(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var member) && member.ValueKind == JsonValueKind.String
-            ? member.GetString()
-            : null;
 
     /// <summary>
     /// Imports caller-supplied public key material through a key type descriptor and deserializes it into a

@@ -307,11 +307,12 @@ internal class DefaultDPoPProofService(
         );
         if (!result.IsValid)
         {
+            var keyType = ReadKeyType(jwkElement);
             error = result.FailureCode switch
             {
                 JsonWebKeyImportFailureCodes.UnsupportedKeyType
                 or JsonWebKeyImportFailureCodes.SymmetricKeyType =>
-                    $"The DPoP proof 'jwk' key type '{ReadKeyType(jwkElement)}' is not supported.",
+                    $"The DPoP proof 'jwk' key type '{keyType}' is not supported.",
                 JsonWebKeyImportFailureCodes.PrivateKeyMaterial =>
                     "The DPoP proof 'jwk' header must not contain private key material.",
                 JsonWebKeyImportFailureCodes.InvalidPublicKey =>
@@ -327,7 +328,12 @@ internal class DefaultDPoPProofService(
         return true;
     }
 
-    // The import fails as unsupported only for a key whose 'kty' is a non-empty string.
+    /// <summary>
+    /// Reads the <c>kty</c> of the proof's <c>jwk</c> header for a message; the import fails as unsupported only for a
+    /// key whose <c>kty</c> is a non-empty string.
+    /// </summary>
+    /// <param name="jwkElement">The <c>jwk</c> header, a JSON object.</param>
+    /// <returns>The <c>kty</c> string, or <see langword="null"/> when it is missing or not a string.</returns>
     private static string? ReadKeyType(JsonElement jwkElement) =>
         jwkElement.TryGetPropertyValue<string>(JsonWebKeyParameterNames.KeyType, out var keyType)
             ? keyType

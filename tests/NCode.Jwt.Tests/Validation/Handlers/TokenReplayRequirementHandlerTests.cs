@@ -274,14 +274,28 @@ public sealed class TokenReplayRequirementHandlerTests : IDisposable
         Assert.True(result.IsValid, result.Exception?.Message);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    public void ValidateTokenReplay_WhenThePartitionIsNullOrEmpty_Throws(string? partition)
+    [Fact]
+    public void ValidateTokenReplay_WhenThePartitionIsNull_ThrowsArgumentNullException()
     {
         var parameters = new JwtValidationParameters();
 
-        Assert.ThrowsAny<ArgumentException>(() => parameters.ValidateTokenReplay(partition!));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            parameters.ValidateTokenReplay(null!)
+        );
+
+        Assert.Equal("partition", exception.ParamName);
+    }
+
+    // An empty partition names the unpartitioned cache, which ValidateTokenReplay() already selects, so the
+    // partitioned overload refuses it as a likely mistake (ADR-1716).
+    [Fact]
+    public void ValidateTokenReplay_WhenThePartitionIsEmpty_ThrowsArgumentException()
+    {
+        var parameters = new JwtValidationParameters();
+
+        var exception = Assert.Throws<ArgumentException>(() => parameters.ValidateTokenReplay(""));
+
+        Assert.Equal("partition", exception.ParamName);
     }
 
     [Fact]

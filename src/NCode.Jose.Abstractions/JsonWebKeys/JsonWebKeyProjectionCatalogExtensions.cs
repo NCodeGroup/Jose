@@ -5,15 +5,16 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using JetBrains.Annotations;
 using NCode.Jwk;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 
 /// <summary>
 /// Provides extension members for the <see cref="IJsonWebKeyProjectionCatalog"/> abstraction that screen a JSON Web Key
-/// element for private key material and build a <see cref="JsonWebKey"/> from it under the registered projections'
-/// rules.
+/// element for private key material, build a <see cref="JsonWebKey"/> from it under the registered projections' rules,
+/// and export the public JSON Web Keys of secret keys.
 /// </summary>
-// See ADR-1584, ADR-1585, ADR-1592 and ADR-1699.
+// See ADR-1584, ADR-1585, ADR-1592, ADR-1699 and ADR-1715.
 [PublicAPI]
 public static class JsonWebKeyProjectionCatalogExtensions
 {
@@ -112,6 +113,73 @@ public static class JsonWebKeyProjectionCatalogExtensions
             key = new JsonWebKey(element);
             projection = null;
             return true;
+        }
+
+        /// <summary>
+        /// Exports the public JSON Web Key of a secret key through the projection of its key type, carrying the key's
+        /// <c>kid</c>, <c>use</c> and <c>alg</c> and no private member.
+        /// </summary>
+        /// <param name="secretKey">The key whose public half is exported.</param>
+        /// <param name="publicKey">
+        /// When this method returns <c>true</c>, the public JSON Web Key; otherwise <c>null</c>.
+        /// </param>
+        /// <returns>
+        /// <c>true</c> when the key's type has a registered projection and the key has a public form; <c>false</c>
+        /// when its type has no projection or it has no public form, such as a symmetric key.
+        /// </returns>
+        /// <exception cref="ArgumentNullException">The catalog or <paramref name="secretKey"/> is <c>null</c>.</exception>
+        public bool TryExportPublicKey(
+            SecretKey secretKey,
+            [NotNullWhen(true)] out JsonWebKey? publicKey
+        )
+        {
+            ArgumentNullException.ThrowIfNull(catalog);
+            ArgumentNullException.ThrowIfNull(secretKey);
+
+            if (!catalog.TryGet(secretKey.KeyType, out var projection))
+            {
+                publicKey = null;
+                return false;
+            }
+
+            publicKey = projection.ExportPublicKey(secretKey);
+            return publicKey is not null;
+        }
+
+        /// <summary>
+        /// Exports a JSON Web Key Set of the public JSON Web Keys of secret keys, in the order of
+        /// <paramref name="secretKeys"/>, leaving out each key whose type has no projection, each key with no public
+        /// form, such as a symmetric key, and each key <paramref name="predicate"/> refuses.
+        /// </summary>
+        /// <param name="secretKeys">The keys whose public halves are exported.</param>
+        /// <param name="predicate">
+        /// The test a key passes to be exported, such as that it has not expired, or <c>null</c> to test none.
+        /// </param>
+        /// <returns>The JSON Web Key Set of the exported keys.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// The catalog or <paramref name="secretKeys"/> is <c>null</c>, or <paramref name="secretKeys"/> holds a
+        /// <c>null</c> key.
+        /// </exception>
+        public JsonWebKeySet ExportPublicKeySet(
+            IReadOnlyCollection<SecretKey> secretKeys,
+            Func<SecretKey, bool>? predicate = null
+        )
+        {
+            ArgumentNullException.ThrowIfNull(catalog);
+            ArgumentNullException.ThrowIfNull(secretKeys);
+
+            var publicKeys = new List<JsonWebKey>(secretKeys.Count);
+            foreach (var secretKey in secretKeys)
+            {
+                ArgumentNullException.ThrowIfNull(secretKey, nameof(secretKeys));
+                if (predicate is not null && !predicate(secretKey))
+                    continue;
+
+                if (catalog.TryExportPublicKey(secretKey, out var publicKey))
+                    publicKeys.Add(publicKey);
+            }
+
+            return new JsonWebKeySet(publicKeys);
         }
     }
 

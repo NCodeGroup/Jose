@@ -1,13 +1,15 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Tests.JsonWebKeys;
 
-// See ADR-1584, ADR-1585 and ADR-1592.
+// See ADR-1584, ADR-1585, ADR-1592 and ADR-1715.
 public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
 {
     private DefaultJsonWebKeyProjectionCatalog CreateCatalog()
@@ -318,6 +320,122 @@ public class JsonWebKeyProjectionCatalogExtensionsTests : BaseTests
         );
 
         Assert.Equal("catalog", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TryExportPublicKey Tests
+
+    private static DefaultJsonWebKeyProjectionCatalog CreateStandardCatalog() =>
+        new([
+            new RsaJsonWebKeyProjection(),
+            new EccJsonWebKeyProjection(EccCurveCatalog),
+            new SymmetricJsonWebKeyProjection(),
+        ]);
+
+    private static SecretKey CreateEccKey(string keyId)
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return SecretKeyFactory.CreateEcc(
+            new KeyMetadata
+            {
+                KeyId = keyId,
+                Use = "sig",
+                Algorithm = "ES256",
+            },
+            ecdsa
+        );
+    }
+
+    [Fact]
+    public void TryExportPublicKey_WhenAsymmetricKey_ReturnsPublicJwk()
+    {
+        var catalog = CreateStandardCatalog();
+        var secretKey = CreateEccKey("k1");
+
+        var result = catalog.TryExportPublicKey(secretKey, out var publicKey);
+
+        Assert.True(result);
+        Assert.NotNull(publicKey);
+        Assert.Equal("EC", publicKey.KeyType);
+        Assert.Equal("k1", publicKey.KeyId);
+        Assert.False(publicKey.AsElement().TryGetProperty("d", out _));
+    }
+
+    [Fact]
+    public void TryExportPublicKey_WhenSymmetricKey_ReturnsFalse()
+    {
+        var catalog = CreateStandardCatalog();
+        var secretKey = SecretKeyFactory.CreateSymmetric(new KeyMetadata(), new byte[32]);
+
+        var result = catalog.TryExportPublicKey(secretKey, out var publicKey);
+
+        Assert.False(result);
+        Assert.Null(publicKey);
+    }
+
+    [Fact]
+    public void TryExportPublicKey_WhenKeyTypeHasNoProjection_ReturnsFalse()
+    {
+        var catalog = new DefaultJsonWebKeyProjectionCatalog([new RsaJsonWebKeyProjection()]);
+        var secretKey = CreateEccKey("k1");
+
+        var result = catalog.TryExportPublicKey(secretKey, out var publicKey);
+
+        Assert.False(result);
+        Assert.Null(publicKey);
+    }
+
+    [Fact]
+    public void TryExportPublicKey_WhenCatalogIsNull_ThrowsArgumentNullException()
+    {
+        IJsonWebKeyProjectionCatalog catalog = null!;
+        var secretKey = CreateEccKey("k1");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            catalog.TryExportPublicKey(secretKey, out _)
+        );
+
+        Assert.Equal("catalog", exception.ParamName);
+    }
+
+    #endregion
+
+    #region ExportPublicKeySet Tests
+
+    [Fact]
+    public void ExportPublicKeySet_WhenMixedKeys_ExportsPublicKeysInOrder()
+    {
+        var catalog = CreateStandardCatalog();
+        var first = CreateEccKey("k1");
+        var symmetric = SecretKeyFactory.CreateSymmetric(new KeyMetadata(), new byte[32]);
+        var second = CreateEccKey("k2");
+
+        var keySet = catalog.ExportPublicKeySet([first, symmetric, second]);
+
+        Assert.Equal(["k1", "k2"], keySet.Keys.Select(key => key.KeyId));
+    }
+
+    [Fact]
+    public void ExportPublicKeySet_WhenPredicateRefusesKey_LeavesItOut()
+    {
+        var catalog = CreateStandardCatalog();
+        var first = CreateEccKey("k1");
+        var second = CreateEccKey("k2");
+
+        var keySet = catalog.ExportPublicKeySet([first, second], key => key.Metadata.KeyId != "k1");
+
+        Assert.Equal(["k2"], keySet.Keys.Select(key => key.KeyId));
+    }
+
+    [Fact]
+    public void ExportPublicKeySet_WhenNoKeys_ReturnsEmptySet()
+    {
+        var catalog = CreateStandardCatalog();
+
+        var keySet = catalog.ExportPublicKeySet([]);
+
+        Assert.Empty(keySet.Keys);
     }
 
     #endregion

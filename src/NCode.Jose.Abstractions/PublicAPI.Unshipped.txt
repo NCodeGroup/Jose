@@ -1,1 +1,5 @@
 #nullable enable
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).ExportPublicKeySet(System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!
+NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog!).TryExportPublicKey(NCode.Secrets.Keys.SecretKey! secretKey, out NCode.Jwk.JsonWebKey? publicKey) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ExportPublicKeySet(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!
+static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryExportPublicKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.Keys.SecretKey! secretKey, out NCode.Jwk.JsonWebKey? publicKey) -> bool

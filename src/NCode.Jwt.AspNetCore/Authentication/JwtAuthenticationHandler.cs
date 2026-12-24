@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using NCode.Jwt.AspNetCore.Logging;
+using NCode.Jwt.Claims;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
@@ -120,10 +121,7 @@ internal sealed class JwtAuthenticationHandler(
 
         // A DPoP-bound token is refused as a bearer token (RFC 9449 §7.2).
         var decodedJwt = result.DecodedJwt;
-        if (
-            decodedJwt is not null
-            && ConfirmationReader.ReadJwkThumbprint(decodedJwt.Payload) is not null
-        )
+        if (decodedJwt is not null && decodedJwt.Payload.GetConfirmationJwkThumbprint() is not null)
         {
             // No OnAuthenticationFailed, which reports a token the validator refused: the validator accepted this one.
             Logger.BoundTokenPresentedAsBearer(Scheme.Name);

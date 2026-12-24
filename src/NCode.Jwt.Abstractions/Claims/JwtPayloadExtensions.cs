@@ -8,12 +8,15 @@ using NCode.Jose;
 namespace NCode.Jwt.Claims;
 
 /// <summary>
-/// Provides lenient readers of the <c>aud</c> and <c>scope</c> claims of a JWT payload <see cref="JsonElement"/>, which
-/// read each claim as a string or an array of strings and never throw for a claim of another type.
+/// Provides lenient readers of the <c>aud</c>, <c>scope</c> and <c>cnf</c> claims of a JWT payload
+/// <see cref="JsonElement"/>, which never throw for a claim of another type.
 /// </summary>
+// See ADR-1716.
 [PublicAPI]
 public static class JwtPayloadExtensions
 {
+    private const string JwkThumbprintName = "jkt";
+
     /// <param name="payload">The JWT payload, a JSON object.</param>
     extension(JsonElement payload)
     {
@@ -61,6 +64,30 @@ public static class JwtPayloadExtensions
             }
 
             return ReadStrings(scope);
+        }
+
+        /// <summary>
+        /// Gets the JWK SHA-256 thumbprint that the payload's <c>cnf</c> claim binds the token to, its <c>jkt</c>
+        /// member (<c>RFC 9449</c> §6.1). Read it from a validated payload: the value is untrusted until the token's
+        /// signature is verified.
+        /// </summary>
+        /// <returns>
+        /// The <c>jkt</c> string, or <see langword="null"/> when the payload is not a JSON object, has no <c>cnf</c>
+        /// object or its <c>jkt</c> is missing or not a string.
+        /// </returns>
+        public string? GetConfirmationJwkThumbprint()
+        {
+            if (
+                !TryGetClaim(payload, JoseClaimNames.Payload.Cnf, out var confirmation)
+                || confirmation.ValueKind != JsonValueKind.Object
+                || !confirmation.TryGetProperty(JwkThumbprintName, out var thumbprint)
+                || thumbprint.ValueKind != JsonValueKind.String
+            )
+            {
+                return null;
+            }
+
+            return thumbprint.GetString();
         }
     }
 

@@ -52,4 +52,36 @@ public sealed class JwtPayloadExtensionsTests
     }
 
     #endregion
+
+    #region GetConfirmationJwkThumbprint Tests
+
+    [Fact]
+    public void GetConfirmationJwkThumbprint_WhenCnfHoldsAStringJkt_ReturnsIt()
+    {
+        var payload = JsonElement.Parse("""{"sub":"alice","cnf":{"jkt":"abc-123_x"}}""");
+
+        var thumbprint = payload.GetConfirmationJwkThumbprint();
+
+        Assert.Equal("abc-123_x", thumbprint);
+    }
+
+    [Theory]
+    [InlineData("""{"sub":"alice"}""")]
+    [InlineData("""{"cnf":"abc"}""")]
+    [InlineData("""{"cnf":["abc"]}""")]
+    [InlineData("""{"cnf":{}}""")]
+    [InlineData("""{"cnf":{"jkt":42}}""")]
+    [InlineData("""{"cnf":{"jkt":null}}""")]
+    [InlineData("""{"cnf":{"jwk":{"kty":"EC"}}}""")]
+    [InlineData("""["cnf"]""")]
+    public void GetConfirmationJwkThumbprint_WhenNoStringJkt_ReturnsNull(string json)
+    {
+        var payload = JsonElement.Parse(json);
+
+        var thumbprint = payload.GetConfirmationJwkThumbprint();
+
+        Assert.Null(thumbprint);
+    }
+
+    #endregion
 }

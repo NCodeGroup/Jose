@@ -1916,7 +1916,7 @@
         "namespace NCode.Jwt;",
         "public static class UnverifiedJwt"
       ],
-      "summary": "Reads claims of a compact JWT without verifying it, to find the keys or the validator that verify it.",
+      "summary": "Reads the header parameters and claims of a compact JWT without verifying it, to find the keys or the validator that verify it. A value these members read is untrusted until the token's signature is verified.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },

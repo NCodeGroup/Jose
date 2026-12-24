@@ -16,7 +16,7 @@ The audience is the authorization server's issuer identifier, never its token en
 
 ## Validate an assertion
 
-The server finds the client before it validates the assertion: from the `client_id` parameter when the request sends one, or from the assertion's `iss`, which `UnverifiedJwt.TryReadIssuer` reads without verifying it, only to look up the client's registered keys. `ValidateClientAssertion` takes the client identifier and your issuer identifier, and `ValidateTokenReplay()` lets each assertion be used once, as OpenID Connect Core §9 requires. State the signature algorithms first: the profile has no default.
+The server finds the client before it validates the assertion: from the `client_id` parameter when the request sends one, or from the assertion's `iss`, which `UnverifiedJwt.TryReadIssuer` reads without verifying it, only to look up the client's registered keys. `UnverifiedJwt` also reads `sub`, `alg`, a named claim and a named header parameter of a JWS or JWE the same way, and each value it reads is untrusted until the signature is verified. `ValidateClientAssertion` takes the client identifier and your issuer identifier, and `ValidateTokenReplay()` lets each assertion be used once, as OpenID Connect Core §9 requires. State the signature algorithms first: the profile has no default.
 
 ```cs snippet=SiteClientAssertionValidate
 ```

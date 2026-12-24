@@ -107,12 +107,12 @@ public static class TokenHash
         // The two encodings share one buffer, on the stack within the limit and rented past it. Neither holds a
         // secret: a token hash is a claim the token carries.
         var bufferLength = 2 * encodedLength;
-        Span<byte> rented = default;
-        using var lease =
-            encodedLength <= StackAllocLimit
-                ? null
-                : BufferFactory.Rent(bufferLength, isSensitive: false, out rented);
-        Span<byte> buffer = lease is null ? stackalloc byte[bufferLength] : rented;
+        using var lease = BufferFactory.RentOrStack(
+            stackalloc byte[2 * StackAllocLimit],
+            bufferLength,
+            isSensitive: false,
+            out var buffer
+        );
 
         var expected = buffer[..encodedLength];
         var claim = buffer[encodedLength..];
@@ -137,12 +137,12 @@ public static class TokenHash
             throw new ArgumentException("The hash buffer must not be empty.", nameof(hashBuffer));
 
         // A value within the stack limit is transcoded on the stack; a longer one into a rented buffer.
-        Span<byte> rented = default;
-        using var lease =
-            value.Length <= StackAllocLimit
-                ? null
-                : BufferFactory.Rent(value.Length, isSensitive: false, out rented);
-        Span<byte> source = lease is null ? stackalloc byte[value.Length] : rented;
+        using var lease = BufferFactory.RentOrStack(
+            stackalloc byte[StackAllocLimit],
+            value.Length,
+            isSensitive: false,
+            out var source
+        );
 
         var status = Ascii.FromUtf16(value, source, out var written);
         if (status != OperationStatus.Done)

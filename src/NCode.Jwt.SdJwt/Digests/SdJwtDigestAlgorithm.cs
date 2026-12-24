@@ -51,12 +51,12 @@ public sealed class SdJwtDigestAlgorithm
 
         // The digest is on the stack within the limit and rented past it. It holds no secret: the SD-JWT carries it.
         // No platform hash exceeds the limit: the rental guards a hash unknown today, so no test reaches it.
-        Span<byte> rented = default;
-        using var lease =
-            digestSizeBytes <= StackAllocLimit
-                ? null
-                : BufferFactory.Rent(digestSizeBytes, isSensitive: false, out rented);
-        Span<byte> digest = lease is null ? stackalloc byte[digestSizeBytes] : rented;
+        using var lease = BufferFactory.RentOrStack(
+            stackalloc byte[StackAllocLimit],
+            digestSizeBytes,
+            isSensitive: false,
+            out var digest
+        );
 
         HashAscii(value, digest);
 
@@ -77,12 +77,12 @@ public sealed class SdJwtDigestAlgorithm
         var hashFunction = HashAlgorithmName.GetHashFunction();
 
         // A value within the stack limit is transcoded on the stack; a longer one into a rented buffer.
-        Span<byte> rented = default;
-        using var lease =
-            value.Length <= StackAllocLimit
-                ? null
-                : BufferFactory.Rent(value.Length, isSensitive: false, out rented);
-        Span<byte> source = lease is null ? stackalloc byte[StackAllocLimit] : rented;
+        using var lease = BufferFactory.RentOrStack(
+            stackalloc byte[StackAllocLimit],
+            value.Length,
+            isSensitive: false,
+            out var source
+        );
 
         var status = Ascii.FromUtf16(value, source, out var written);
         if (status != OperationStatus.Done)

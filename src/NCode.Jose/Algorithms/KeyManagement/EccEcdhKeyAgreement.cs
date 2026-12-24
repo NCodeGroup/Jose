@@ -67,7 +67,7 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
         );
 
     /// <inheritdoc />
-    public int GetSharedSecretSizeBytes(SecretKey secretKey) => (secretKey.KeySizeBits + 7) >> 3;
+    public int GetSharedSecretSizeBytes(SecretKey secretKey) => secretKey.KeySizeBytes;
 
     /// <inheritdoc />
     public void AgreeWithEphemeralKey(

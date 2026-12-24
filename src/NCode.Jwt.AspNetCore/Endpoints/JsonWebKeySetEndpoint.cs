@@ -65,23 +65,9 @@ internal class JsonWebKeySetEndpoint(
     public JsonWebKeySet CreateKeySet()
     {
         var now = TimeProvider.GetUtcNow();
-        var collection = KeyCollectionProvider.Collection;
-        var keys = new List<JsonWebKey>(collection.Count);
-        foreach (var secretKey in collection)
-        {
-            if (
-                secretKey.Metadata.IsExpired(now)
-                || !ProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
-                || projection.ExportPublicKey(secretKey) is not { } publicKey
-            )
-            {
-                continue;
-            }
-
-            keys.Add(publicKey);
-        }
-
-        return new JsonWebKeySet(keys);
+        return ProjectionCatalog.ExportPublicKeySet(KeyCollectionProvider.Collection, secretKey =>
+            !secretKey.Metadata.IsExpired(now)
+        );
     }
 
     /// <summary>

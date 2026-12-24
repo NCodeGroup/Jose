@@ -1,1 +1,5 @@
 #nullable enable
+NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).GetStringOrNull(string! propertyName) -> string?
+NCode.Jose.Json.JsonElements.extension(System.Text.Json.JsonElement).TryGetNonEmptyString(string! propertyName, out string? value) -> bool
+static NCode.Jose.Json.JsonElements.GetStringOrNull(this System.Text.Json.JsonElement jsonElement, string! propertyName) -> string?
+static NCode.Jose.Json.JsonElements.TryGetNonEmptyString(this System.Text.Json.JsonElement jsonElement, string! propertyName, out string? value) -> bool

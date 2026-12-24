@@ -82,18 +82,17 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         ];
 
     /// <summary>
-    /// Writes the ephemeral public key as the <c>epk</c> JSON Web Key: the projection exports the key and only the
-    /// required members of the key type (RFC 7638 §3.2) are kept, so the <c>epk</c> carries the minimum that represents
-    /// the key (RFC 7518 §4.6.1.1) and never a private member.
+    /// Writes the ephemeral public key as the <c>epk</c> JSON Web Key: the projection catalog exports the key and only
+    /// the required members of the key type (RFC 7638 §3.2) are kept, so the <c>epk</c> carries the minimum that
+    /// represents the key (RFC 7518 §4.6.1.1) and never a private member.
     /// </summary>
     private static Dictionary<string, object> WriteEphemeralKey(
         ISecretKeyTypeDescriptor descriptor,
-        IJsonWebKeyProjection projection,
+        IJsonWebKeyProjectionCatalog projectionCatalog,
+        JsonWebKeyTypeDescriptor jwkKeyType,
         ReadOnlySpan<byte> subjectPublicKeyInfo
     )
     {
-        var jwkKeyType = projection.JwkKeyType;
-
         SecretKey ephemeralPublicKey;
         try
         {
@@ -112,10 +111,13 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             );
         }
 
-        var exported = projection.ExportPublicKey(ephemeralPublicKey)
-            ?? throw new JoseException(
+        if (!projectionCatalog.TryExportPublicKey(ephemeralPublicKey, out var exported))
+        {
+            throw new JoseException(
                 "The ephemeral public key cannot be represented as a JSON Web Key."
             );
+        }
+
         var jwk = exported.AsElement();
 
         var epk = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -470,7 +472,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         header[JoseClaimNames.Header.Epk] = WriteEphemeralKey(
             descriptor,
-            projection,
+            JsonWebKeyProjectionCatalog,
+            projection.JwkKeyType,
             ephemeralPublicKeyBuffer.WrittenSpan
         );
 

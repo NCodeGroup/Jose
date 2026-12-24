@@ -146,10 +146,7 @@ internal class DefaultCoseKeyConverter(
     {
         ArgumentNullException.ThrowIfNull(secretKey);
 
-        if (
-            !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
-            || projection.ExportPublicKey(secretKey) is not { } jwk
-        )
+        if (!JsonWebKeyProjectionCatalog.TryExportPublicKey(secretKey, out var jwk))
             throw new ArgumentException(
                 "The key has no public form and cannot be written as a COSE_Key.",
                 nameof(secretKey)

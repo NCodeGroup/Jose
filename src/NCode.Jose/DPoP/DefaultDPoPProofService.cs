@@ -77,10 +77,7 @@ internal class DefaultDPoPProofService(
             );
         }
 
-        if (
-            !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
-            || projection.ExportPublicKey(secretKey) is not { } publicJwk
-        )
+        if (!JsonWebKeyProjectionCatalog.TryExportPublicKey(secretKey, out var publicJwk))
         {
             throw new ArgumentException(
                 "The DPoP signing key's public key cannot be exported as a JSON Web Key.",

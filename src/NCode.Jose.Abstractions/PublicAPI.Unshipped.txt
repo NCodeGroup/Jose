@@ -5,6 +5,9 @@ const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.InvalidPublicKey = "in
 const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.PrivateKeyMaterial = "private_key_material" -> string!
 const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.SymmetricKeyType = "symmetric_key_type" -> string!
 const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.UnsupportedKeyType = "unsupported_key_type" -> string!
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetAsymmetricKeyManagementAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.KeyManagementAlgorithm!>!
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetAsymmetricSignatureAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
+NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetSymmetricSignatureAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
 NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes
 NCode.Jose.JsonWebKeys.JsonWebKeyImportResult
 NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Exception.get -> System.Exception?
@@ -22,6 +25,9 @@ NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jos
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Lenient = 0 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Strict = 1 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetAsymmetricKeyManagementAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.KeyManagementAlgorithm!>!
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetAsymmetricSignatureAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
+static NCode.Jose.Algorithms.AlgorithmCollectionExtensions.GetSymmetricSignatureAlgorithms(this NCode.Jose.Algorithms.IAlgorithmCollection! collection) -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
 static NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Fail(string! failureCode, string! failureReason, System.Exception? exception = null) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Success(NCode.Secrets.Keys.SecretKey! secretKey, NCode.Jwk.JsonWebKey! jsonWebKey) -> NCode.Jose.JsonWebKeys.JsonWebKeyImportResult!
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.ExportPublicKeySet(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>! secretKeys, System.Func<NCode.Secrets.Keys.SecretKey!, bool>? predicate = null) -> NCode.Jwk.JsonWebKeySet!

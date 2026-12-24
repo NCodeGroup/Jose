@@ -36,6 +36,41 @@ public static class AlgorithmCollectionExtensions
         return string.Join(", ", descriptions);
     }
 
+    /// <summary>
+    /// Gets the registered algorithms of one kind that accept only keys of one base type, leaving out <c>none</c>.
+    /// </summary>
+    /// <param name="collection">The algorithm collection.</param>
+    /// <typeparam name="TAlgorithm">The kind of algorithm.</typeparam>
+    /// <typeparam name="TKey">The base type of every key the algorithm accepts.</typeparam>
+    /// <returns>The algorithms, in the collection's order.</returns>
+    private static List<TAlgorithm> GetKeyedAlgorithms<TAlgorithm, TKey>(
+        IAlgorithmCollection collection
+    )
+        where TAlgorithm : KeyedAlgorithm
+        where TKey : SecretKey
+    {
+        ArgumentNullException.ThrowIfNull(collection);
+
+        var algorithms = new List<TAlgorithm>();
+        foreach (var algorithm in collection)
+        {
+            if (
+                algorithm is TAlgorithm keyedAlgorithm
+                && !string.Equals(
+                    keyedAlgorithm.Name,
+                    AlgorithmNames.DigitalSignature.None,
+                    StringComparison.Ordinal
+                )
+                && keyedAlgorithm.AcceptsOnly<TKey>()
+            )
+            {
+                algorithms.Add(keyedAlgorithm);
+            }
+        }
+
+        return algorithms;
+    }
+
     /// <param name="collection">The <see cref="IAlgorithmCollection"/> of registered algorithms.</param>
     extension(IAlgorithmCollection collection)
     {
@@ -112,6 +147,37 @@ public static class AlgorithmCollectionExtensions
             algorithm = null;
             return false;
         }
+
+        /// <summary>
+        /// Gets the registered signature algorithms that accept only asymmetric keys, as each declares through its
+        /// <see cref="KeyedAlgorithm.KeyTypes"/>, so an algorithm an application registers is classified as the
+        /// built-in ones are. <c>none</c> is never returned.
+        /// </summary>
+        /// <returns>The algorithms, in the collection's order.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="IAlgorithmCollection"/> is
+        /// <see langword="null"/>.</exception>
+        public IReadOnlyList<SignatureAlgorithm> GetAsymmetricSignatureAlgorithms() =>
+            GetKeyedAlgorithms<SignatureAlgorithm, AsymmetricSecretKey>(collection);
+
+        /// <summary>
+        /// Gets the registered signature algorithms that accept only symmetric keys, the MACs such as <c>HS256</c>, as
+        /// each declares through its <see cref="KeyedAlgorithm.KeyTypes"/>. <c>none</c> is never returned.
+        /// </summary>
+        /// <returns>The algorithms, in the collection's order.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="IAlgorithmCollection"/> is
+        /// <see langword="null"/>.</exception>
+        public IReadOnlyList<SignatureAlgorithm> GetSymmetricSignatureAlgorithms() =>
+            GetKeyedAlgorithms<SignatureAlgorithm, SymmetricSecretKey>(collection);
+
+        /// <summary>
+        /// Gets the registered key-management algorithms that accept only asymmetric keys, such as <c>RSA-OAEP</c>
+        /// and <c>ECDH-ES</c>, as each declares through its <see cref="KeyedAlgorithm.KeyTypes"/>.
+        /// </summary>
+        /// <returns>The algorithms, in the collection's order.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="IAlgorithmCollection"/> is
+        /// <see langword="null"/>.</exception>
+        public IReadOnlyList<KeyManagementAlgorithm> GetAsymmetricKeyManagementAlgorithms() =>
+            GetKeyedAlgorithms<KeyManagementAlgorithm, AsymmetricSecretKey>(collection);
 
         /// <summary>
         /// Checks that a key may be declared for an algorithm: the algorithm is a registered signature or

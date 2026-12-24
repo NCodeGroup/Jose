@@ -1,6 +1,6 @@
 # 1631. The DPoP server nonce is a random value a nonce service rotates, required only when the host asks, and refused with use_dpop_nonce
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1716)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

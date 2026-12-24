@@ -1,6 +1,6 @@
 # 1628. A replay cache adds a key with an expiry only if it is absent, in one atomic call, and its in-memory default is bounded
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1716)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

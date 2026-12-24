@@ -1,6 +1,6 @@
 # 1629. A replay key is a hash of the issuer and jti, or of the key thumbprint and jti, kept until the token or proof is last accepted
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1716)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

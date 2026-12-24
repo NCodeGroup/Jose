@@ -299,70 +299,39 @@ internal class DefaultDPoPProofService(
             return false;
         }
 
-        if (
-            !jwkElement.TryGetPropertyValue<string>(
-                JsonWebKeyParameterNames.KeyType,
-                out var keyType
-            )
-            || keyType.Length == 0
-        )
+        var keyMetadata = new KeyMetadata();
+        var result = JsonWebKeyProjectionCatalog.ImportPublicKey(
+            SecretKeyTypeCatalog,
+            jwkElement,
+            keyMetadata
+        );
+        if (!result.IsValid)
         {
-            error = InvalidJwkError;
+            error = result.FailureCode switch
+            {
+                JsonWebKeyImportFailureCodes.UnsupportedKeyType
+                or JsonWebKeyImportFailureCodes.SymmetricKeyType =>
+                    $"The DPoP proof 'jwk' key type '{ReadKeyType(jwkElement)}' is not supported.",
+                JsonWebKeyImportFailureCodes.PrivateKeyMaterial =>
+                    "The DPoP proof 'jwk' header must not contain private key material.",
+                JsonWebKeyImportFailureCodes.InvalidPublicKey =>
+                    "The DPoP proof 'jwk' header is not a valid public key.",
+                _ => InvalidJwkError,
+            };
             return false;
         }
 
-        if (
-            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(keyType, out var projection)
-            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
-            || !descriptor.IsAsymmetric
-        )
-        {
-            error = $"The DPoP proof 'jwk' key type '{keyType}' is not supported.";
-            return false;
-        }
-
-        var jwkKeyType = projection.JwkKeyType;
-
-        // The key type's own private members count too, not only the standard private names.
-        if (JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, jwkKeyType))
-        {
-            error = "The DPoP proof 'jwk' header must not contain private key material.";
-            return false;
-        }
-
-        try
-        {
-            jwk = new JsonWebKey(jwkElement, jwkKeyType);
-        }
-        catch (ArgumentException)
-        {
-            error = InvalidJwkError;
-            return false;
-        }
-
-        try
-        {
-            var importParameters = projection.ReadPublicKey(jwkElement);
-            var keyMetadata = new KeyMetadata();
-            secretKey = descriptor.ImportPublicKey(keyMetadata, importParameters);
-        }
-        catch (Exception exception)
-            when (exception
-                    is ArgumentException
-                        or FormatException
-                        or JsonException
-                        or NotSupportedException
-                        or CryptographicException
-            )
-        {
-            jwk = null;
-            error = "The DPoP proof 'jwk' header is not a valid public key.";
-            return false;
-        }
-
+        jwk = result.JsonWebKey;
+        secretKey = result.SecretKey;
         error = null;
         return true;
     }
+
+    // The import fails as unsupported only for a key whose 'kty' is a non-empty string.
+    private static string? ReadKeyType(JsonElement jwkElement) =>
+        jwkElement.TryGetPropertyValue<string>(JsonWebKeyParameterNames.KeyType, out var keyType)
+            ? keyType
+            : null;
 
     private static bool TryVerifySignature(
         SignatureAlgorithm signatureAlgorithm,

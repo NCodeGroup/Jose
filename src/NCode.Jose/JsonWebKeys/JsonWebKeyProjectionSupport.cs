@@ -19,11 +19,6 @@ namespace NCode.Jose.JsonWebKeys;
 internal static class JsonWebKeyProjectionSupport
 {
     /// <summary>
-    /// The label of the <c>PUBLIC KEY</c> PEM (RFC 7468 §13) that a projection reads a public JSON Web Key into.
-    /// </summary>
-    public const string PublicKeyPemLabel = "PUBLIC KEY";
-
-    /// <summary>
     /// Returns the import parameters of a public JSON Web Key whose key members hold the public key
     /// <paramref name="subjectPublicKeyInfo"/>: the leaf certificate of its <c>x5c</c>, in the <c>certificate</c> import
     /// format, when the key has an <c>x5c</c> member, and a <c>PUBLIC KEY</c> PEM otherwise.
@@ -42,11 +37,7 @@ internal static class JsonWebKeyProjectionSupport
     )
     {
         if (!element.TryGetProperty(JsonWebKeyParameterNames.X509CertificateChain, out _))
-            return new SecretKeyImportParameters
-            {
-                Format = SecretKeyImportFormats.Pem,
-                KeyMaterial = PemEncoding.WriteString(PublicKeyPemLabel, subjectPublicKeyInfo),
-            };
+            return SecretKeyImportParameters.FromSubjectPublicKeyInfo(subjectPublicKeyInfo);
 
         // The first 'x5c' certificate carries the key (RFC 7517 §4.7); keeping it lets a certificate the client
         // registered or published be matched by thumbprint (RFC 8705 §2.2). The rest of the chain is not needed.

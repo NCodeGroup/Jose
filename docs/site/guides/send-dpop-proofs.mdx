@@ -14,6 +14,13 @@ description: Add a fresh DPoP proof to each request an HttpClient sends, bind it
 
 The function runs once for each handler the client factory builds, about every two minutes by default, so it can read a key that rotates.
 
+## Sign each request with its own key
+
+A client that signs for several tenants or users passes a resolver instead. It runs once for each request with the handler's services, the request and its cancellation token, and returns the key and algorithm for that request; the handler sends a retry after a nonce challenge with the same key. Here the request carries its key in `HttpRequestMessage.Options`:
+
+```cs snippet=SiteDPoPPerRequestKey
+```
+
 ## Send a DPoP access token
 
 Send an access token bound to the key with the `DPoP` scheme. The handler hashes it into the proof's `ath` claim and leaves the `Authorization` header as it is:
@@ -36,6 +43,15 @@ A server that wants a nonce in each proof refuses a proof without it and supplie
 | `use_dpop_nonce` for a request whose body is a stream | Returns it as it is; the next request carries the nonce |
 
 A request is sent again only when it has no body, or a body held in memory: `StringContent`, `FormUrlEncodedContent`, `ByteArrayContent` or `ReadOnlyMemoryContent`. Any other refusal, such as `invalid_dpop_proof`, is returned as it is.
+
+## Read a nonce challenge yourself
+
+A client that signs its proofs without the handler reads the same answers with the types the handler uses, in `NCode.Jose.DPoP.Http.Protocol` and `NCode.Jose.DPoP.Http.Nonces` ([ADR-1717](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1717-a-dpop-client-can-sign-each-request-with-the-key-a-resolver-returns-and-reuse-the-nonce-challenge-reader-and-store.md)):
+
+- `UseNonceChallenge.IsUseNonceAsync(response, cancellationToken)` tells whether a response asks for a new nonce, by a 401 `DPoP` challenge or a 400 JSON body; `IsInChallenge` and `IsInBodyAsync` test one each.
+- `DPoPNonceHeader.TryRead(response, out var nonce)` reads the response's one valid `DPoP-Nonce`.
+- `DPoPNonceStore` keeps the last nonce of each client and origin, keyed by `DPoPNonceKey.Create(clientName, requestUri)`. `AddDPoPProofs` registers one as a singleton that its handlers share.
+- `DPoPHttpNames` holds the header, scheme and error names.
 
 ## Pitfalls
 

@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
@@ -193,7 +194,19 @@ public sealed class JwkSpecificationExampleTests : IAsyncLifetime
             Algorithm = GetMember(published, JsonWebKeyParameterNames.Algorithm),
         };
         var expected = Assert.IsType<JsonObject>(JsonNode.Parse(published.GetRawText()));
-        expected.Remove(JsonWebKeyParameterNames.X509CertificateChain);
+        if (expected[JsonWebKeyParameterNames.X509CertificateChain] is JsonArray chain)
+        {
+            // The read keeps only the leaf certificate (RFC 7517 §4.7), and the export adds its SHA-256 thumbprint.
+            var leaf = chain[0]!.GetValue<string>();
+            expected[JsonWebKeyParameterNames.X509CertificateChain] = new JsonArray(leaf);
+            expected[JsonWebKeyParameterNames.X509CertificateSha256Thumbprint] =
+                BinaryTextEncoding.EncodeToString(
+                    SHA256.HashData(
+                        BinaryTextEncoding.DecodeToArray(leaf, BinaryTextFormat.Base64)
+                    ),
+                    BinaryTextFormat.Base64UrlStrict
+                );
+        }
 
         var secretKey = descriptor.ImportPublicKey(metadata, projection.ReadPublicKey(published));
         var exported = projection.ExportPublicKey(secretKey);

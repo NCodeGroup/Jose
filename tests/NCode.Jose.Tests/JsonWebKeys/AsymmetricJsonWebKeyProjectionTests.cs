@@ -431,5 +431,90 @@ public class AsymmetricJsonWebKeyProjectionTests : BaseTests
         Assert.Null(EccProjection().ExportPublicKey(secretKey));
     }
 
+    // Returns an EC key whose certificate chain is a P-256 leaf and the self-signed root that issued it.
+    private static AsymmetricSecretKey CreateEccKeyWithChain(
+        out byte[] leafRawData,
+        out byte[] rootRawData
+    )
+    {
+        var now = DateTimeOffset.UtcNow;
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var rootRequest = new CertificateRequest("CN=root", rootKey, HashAlgorithmName.SHA256);
+        rootRequest.CertificateExtensions.Add(
+            new X509BasicConstraintsExtension(true, false, 0, true)
+        );
+        using var rootWithKey = rootRequest.CreateSelfSigned(now.AddDays(-2), now.AddDays(2));
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var leafRequest = new CertificateRequest("CN=leaf", leafKey, HashAlgorithmName.SHA256);
+        using var issued = leafRequest.Create(
+            rootWithKey,
+            now.AddDays(-1),
+            now.AddDays(1),
+            RandomNumberGenerator.GetBytes(8)
+        );
+        using var leaf = issued.CopyWithPrivateKey(leafKey);
+        using var root = X509CertificateLoader.LoadCertificate(rootWithKey.RawData);
+
+        leafRawData = leaf.RawData;
+        rootRawData = root.RawData;
+        return SecretKeyFactory.Create(Metadata, new X509Certificate2Collection { leaf, root });
+    }
+
+    // See ADR-1714.
+    [Fact]
+    public void ExportPublicKey_WhenEcKeyCarriesACertificateChain_WritesX5cAndX5tS256()
+    {
+        var secretKey = CreateEccKeyWithChain(out var leafRawData, out var rootRawData);
+
+        var exported = EccProjection().ExportPublicKey(secretKey);
+
+        Assert.NotNull(exported);
+        string[] expectedChain =
+        [
+            BinaryTextEncoding.EncodeToString(leafRawData, BinaryTextFormat.Base64),
+            BinaryTextEncoding.EncodeToString(rootRawData, BinaryTextFormat.Base64),
+        ];
+        Assert.Equal(expectedChain, exported.X509CertificateChain);
+        Assert.Equal(
+            BinaryTextEncoding.EncodeToString(
+                SHA256.HashData(leafRawData),
+                BinaryTextFormat.Base64UrlStrict
+            ),
+            exported.X509CertificateSha256Thumbprint
+        );
+    }
+
+    [Fact]
+    public void ExportPublicKey_WhenKeyHasNoCertificate_WritesNoX5cOrX5tS256()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var secretKey = SecretKeyFactory.CreateEcc(Metadata, ecdsa);
+
+        var exported = EccProjection().ExportPublicKey(secretKey);
+
+        Assert.NotNull(exported);
+        Assert.Null(exported.X509CertificateChain);
+        Assert.Null(exported.X509CertificateSha256Thumbprint);
+    }
+
+    // A published JWKS reads back to a key with the same certificate: the read side keeps the x5c leaf.
+    [Fact]
+    public void ExportPublicKey_WhenTheExportedJwkIsReadBack_KeepsTheLeafCertificate()
+    {
+        var secretKey = CreateEccKeyWithChain(out var leafRawData, out _);
+        var exported = EccProjection().ExportPublicKey(secretKey);
+        Assert.NotNull(exported);
+
+        var descriptor = Ecc();
+        var material = ImportEccJwk(exported.ToJsonString(), out var keyMaterial);
+        var imported = Assert.IsType<AsymmetricSecretKey>(
+            descriptor.DeserializeKeyMaterial(Metadata, material.SecretEncoding, keyMaterial),
+            exactMatch: false
+        );
+
+        Assert.True(imported.HasCertificate);
+        Assert.Equal(leafRawData, imported.CertificateRawData?.ToArray());
+    }
+
     #endregion
 }

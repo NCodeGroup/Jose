@@ -159,5 +159,39 @@ public class AkpJsonWebKeyProjectionTests : BaseTests
     }
 
     #endregion
+
+    #region ExportPublicKey Tests
+
+    /// <summary>
+    /// A key that carries a certificate exports its <c>x5c</c> and <c>x5t#S256</c>; see ADR-1714.
+    /// </summary>
+    [MlDsaTheory]
+    [InlineData("ML-DSA-44")]
+    [InlineData("ML-DSA-65")]
+    [InlineData("ML-DSA-87")]
+    public void ExportPublicKey_WhenKeyCarriesACertificate_WritesX5cAndX5tS256(string name)
+    {
+        using var key = MLDsa.GenerateKey(Resolve(name));
+        using var leaf = CreateCertificate(key);
+        var secretKey = ImportJwk(AkpJwk(key, X5c(leaf)));
+
+        var exported = new AkpJsonWebKeyProjection().ExportPublicKey(secretKey);
+
+        Assert.NotNull(exported);
+        string[] expectedChain =
+        [
+            BinaryTextEncoding.EncodeToString(leaf.RawData, BinaryTextFormat.Base64),
+        ];
+        Assert.Equal(expectedChain, exported.X509CertificateChain);
+        Assert.Equal(
+            BinaryTextEncoding.EncodeToString(
+                SHA256.HashData(leaf.RawData),
+                BinaryTextFormat.Base64UrlStrict
+            ),
+            exported.X509CertificateSha256Thumbprint
+        );
+    }
+
+    #endregion
 }
 #pragma warning restore SYSLIB5006

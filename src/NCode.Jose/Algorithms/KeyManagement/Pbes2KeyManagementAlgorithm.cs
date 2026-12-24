@@ -135,10 +135,12 @@ internal class Pbes2KeyManagementAlgorithm(
         var algByteCount = SecureEncoding.ASCII.GetByteCount(alg);
         var saltByteCount = algByteCount + 1 + SaltInputSizeBytes;
 
-        var salt =
-            saltByteCount <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[saltByteCount]
-                : GC.AllocateUninitializedArray<byte>(saltByteCount, pinned: false);
+        using var saltLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            saltByteCount,
+            isSensitive: false,
+            out var salt
+        );
 
         var algBytesWritten = SecureEncoding.ASCII.GetBytes(alg, salt);
         Debug.Assert(algBytesWritten == algByteCount);
@@ -258,10 +260,12 @@ internal class Pbes2KeyManagementAlgorithm(
         var saltByteCount = algByteCount + 1 + saltInputByteCount;
 
         // The salt input's bounds keep this buffer small, whatever size the header names.
-        var salt =
-            saltByteCount <= JoseConstants.MaxStackAlloc
-                ? stackalloc byte[saltByteCount]
-                : GC.AllocateUninitializedArray<byte>(saltByteCount, pinned: false);
+        using var saltLease = BufferFactory.RentOrStack(
+            stackalloc byte[JoseConstants.MaxStackAlloc],
+            saltByteCount,
+            isSensitive: false,
+            out var salt
+        );
 
         var algBytesWritten = SecureEncoding.ASCII.GetBytes(alg, salt);
         Debug.Assert(algBytesWritten == algByteCount);

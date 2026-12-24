@@ -1659,6 +1659,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-idtokenbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "IdTokenBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class IdTokenBuilder"
+      ],
+      "summary": "Builds the `JwtIssuanceParameters` of an OpenID Connect ID token (`OpenID Connect Core 1.0` §2 and §3.1.3.6): the `iss`, `sub`, `aud`, `iat`, `nbf` and `exp` claims, the optional claims that are set, and the `at_hash` and `c_hash` of the access token and authorization code that are set.",
+      "page": "/guides/validate-id-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-idtokenprofileextensions",
       "group": "ncode-jwt-abstractions",
       "type": "IdTokenProfileExtensions",
@@ -1853,6 +1866,19 @@
       ],
       "summary": "Provides the validation method of the JWT status list token profile (draft-ietf-oauth-status-list-21 §5.1) for `JwtValidationParameters`.",
       "page": "/guides/token-status-lists/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
+      "id": "ncode-jwt-profiles-userinforesponsebuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "UserInfoResponseBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class UserInfoResponseBuilder"
+      ],
+      "summary": "Builds the `JwtIssuanceParameters` of a signed UserInfo response (`OpenID Connect Core 1.0` §5.3.2): the `iss`, `sub`, `aud`, `iat`, `nbf` and `exp` claims, and the end-user's claims.",
+      "page": "/guides/validate-id-tokens/",
       "package": "NCode.Jwt.Abstractions"
     },
     {

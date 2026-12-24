@@ -49,37 +49,106 @@ public class ValidateIdTokensSamples
         CancellationToken cancellationToken
     )
     {
-        var hashFunction = credentials.SignatureAlgorithm.GetTokenHashFunction(
-            credentials.SecretKey,
-            out var hashSizeBytes
-        );
-        var hashBuffer = new byte[hashSizeBytes];
         var now = TimeProvider.System.GetUtcNow();
+        var builder = new IdTokenBuilder(
+            credentials,
+            issuer: "https://server.example.com",
+            clientId: "s6BhdRkqt3",
+            subject: "24400320",
+            issuedAt: now,
+            expires: now.AddMinutes(5)
+        )
+        {
+            Nonce = "n-0S6_WzA2Mj",
+            AuthenticationTime = now,
+            AccessToken = AccessToken,
+            AuthorizationCode = Code,
+        };
         return provider
             .GetRequiredService<IJwtIssuer>()
-            .IssueAsync(
-                new JwtIssuanceParameters
-                {
-                    SigningCredentials = credentials,
-                    Issuer = "https://server.example.com",
-                    Audiences = ["s6BhdRkqt3"],
-                    IssuedAt = now,
-                    Expires = now.AddMinutes(5),
-                    ExtraPayloadClaims = new Dictionary<string, object>
-                    {
-                        ["sub"] = "24400320",
-                        ["nonce"] = "n-0S6_WzA2Mj",
-                        ["auth_time"] = now.ToUnixTimeSeconds(),
-                        ["at_hash"] = TokenHash.Compute(
-                            hashFunction,
-                            AccessToken,
-                            hashBuffer
-                        ),
-                        ["c_hash"] = TokenHash.Compute(hashFunction, Code, hashBuffer),
-                    },
-                },
-                cancellationToken
-            );
+            .IssueAsync(builder.Build(), cancellationToken);
+    }
+
+    [Fact]
+    public async Task SiteIdTokenIssueSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var issuer = provider.GetRequiredService<IJwtIssuer>();
+        var (key, credentials) = CreateSigning(provider);
+        var (nonce, accessToken, code) = ("n-0S6_WzA2Mj", AccessToken, Code);
+        var authenticatedAt = TimeProvider.System.GetUtcNow().AddMinutes(-1);
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteIdTokenIssue
+        var now = TimeProvider.System.GetUtcNow();
+        var builder = new IdTokenBuilder(
+            credentials,
+            issuer: "https://server.example.com",
+            clientId: "s6BhdRkqt3",
+            subject: "24400320",
+            issuedAt: now,
+            expires: now.AddMinutes(5)
+        )
+        {
+            Nonce = nonce,
+            AuthenticationTime = authenticatedAt,
+            AuthenticationMethods = ["pwd"],
+            AccessToken = accessToken,
+            AuthorizationCode = code,
+        };
+
+        var idToken = await issuer.IssueAsync(builder.Build(), cancellationToken);
+        // end-snippet
+
+        var parameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = ["HS256"],
+        }
+            .UseValidationKeys([key])
+            .ValidateIdToken("https://server.example.com", "s6BhdRkqt3", options =>
+            {
+                options.Nonce = nonce;
+                options.AccessToken = accessToken;
+                options.RequireAccessTokenHash = true;
+                options.AuthorizationCode = code;
+                options.RequireCodeHash = true;
+            });
+        var result = await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(idToken, parameters, cancellationToken);
+        Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task SiteUserInfoResponseIssueSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var issuer = provider.GetRequiredService<IJwtIssuer>();
+        var (_, credentials) = CreateSigning(provider);
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteUserInfoResponseIssue
+        var now = TimeProvider.System.GetUtcNow();
+        var builder = new UserInfoResponseBuilder(
+            credentials,
+            issuer: "https://server.example.com",
+            clientId: "s6BhdRkqt3",
+            subject: "24400320",
+            issuedAt: now,
+            expires: now.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                ["name"] = "Jane Doe",
+                ["email"] = "janedoe@example.com",
+            },
+        };
+
+        var userInfoJwt = await issuer.IssueAsync(builder.Build(), cancellationToken);
+        // end-snippet
+
+        Assert.Equal(3, userInfoJwt.Split('.').Length);
     }
 
     [Fact]

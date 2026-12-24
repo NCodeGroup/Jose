@@ -152,7 +152,9 @@ public partial class ApiMapTests
                 ClientAssertionsPage,
             ["NCode.Jwt.Profiles.ClientAssertionTypes"] = ClientAssertionsPage,
             ["NCode.Jwt.Profiles.ValidateClientAssertionOptions"] = ClientAssertionsPage,
+            ["NCode.Jwt.Profiles.IdTokenBuilder"] = IdTokensPage,
             ["NCode.Jwt.Profiles.IdTokenProfileExtensions"] = IdTokensPage,
+            ["NCode.Jwt.Profiles.UserInfoResponseBuilder"] = IdTokensPage,
             ["NCode.Jwt.Profiles.ValidateIdTokenOptions"] = IdTokensPage,
             ["NCode.Jwt.Profiles.IntrospectionResponseBuilder"] = AccessTokensPage,
             ["NCode.Jwt.Profiles.IntrospectionResponseProfileExtensions"] =

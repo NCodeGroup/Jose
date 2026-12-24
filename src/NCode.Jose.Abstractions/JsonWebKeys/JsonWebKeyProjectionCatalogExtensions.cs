@@ -129,7 +129,9 @@ public static class JsonWebKeyProjectionCatalogExtensions
         /// <c>true</c> when the key's type has a registered projection and the key has a public form; <c>false</c>
         /// when its type has no projection or it has no public form, such as a symmetric key.
         /// </returns>
-        /// <exception cref="ArgumentNullException">The catalog or <paramref name="secretKey"/> is <c>null</c>.</exception>
+        /// <exception cref="ArgumentNullException">
+        /// The catalog or <paramref name="secretKey"/> is <c>null</c>.
+        /// </exception>
         public bool TryExportPublicKey(
             SecretKey secretKey,
             [NotNullWhen(true)] out JsonWebKey? publicKey

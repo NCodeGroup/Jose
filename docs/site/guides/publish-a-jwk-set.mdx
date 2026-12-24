@@ -16,7 +16,7 @@ Without a `KeyCollectionProvider`, the endpoint publishes the keys of the regist
 
 ## What the endpoint publishes
 
-Each key of the provider, in its order, as the public JWK its projection exports, with its `kid`, `use` and `alg`:
+Each key of the provider, in its order, as the public JWK its projection exports, with its `kid`, `use` and `alg` and, for a key that carries a certificate, its `x5c` chain and `x5t#S256` thumbprint:
 
 - A private member is never written, and a symmetric key, which has no public half, is never listed.
 - A key is listed until it expires: an upcoming key, before it activates, and a retired key, until it expires, are listed too, so a relying party knows a key before its first token and keeps it for the tokens it signed.

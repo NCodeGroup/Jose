@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using JetBrains.Annotations;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Cose.Keys;
 
@@ -22,7 +23,7 @@ public static class CoseEllipticCurves
         {
             Identifier = CoseEllipticCurveIdentifiers.P256,
             KeyType = CoseKeyTypeIdentifiers.Ec2,
-            JwkCurveName = "P-256",
+            JwkCurveName = EccCurveSpecification.P256.CurveName,
         };
 
     /// <summary>
@@ -33,7 +34,7 @@ public static class CoseEllipticCurves
         {
             Identifier = CoseEllipticCurveIdentifiers.P384,
             KeyType = CoseKeyTypeIdentifiers.Ec2,
-            JwkCurveName = "P-384",
+            JwkCurveName = EccCurveSpecification.P384.CurveName,
         };
 
     /// <summary>
@@ -44,7 +45,7 @@ public static class CoseEllipticCurves
         {
             Identifier = CoseEllipticCurveIdentifiers.P521,
             KeyType = CoseKeyTypeIdentifiers.Ec2,
-            JwkCurveName = "P-521",
+            JwkCurveName = EccCurveSpecification.P521.CurveName,
         };
 
     /// <summary>

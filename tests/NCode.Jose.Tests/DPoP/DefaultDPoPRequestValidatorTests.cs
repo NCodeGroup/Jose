@@ -96,7 +96,8 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
         string? accessToken = null,
         bool requireNonce = false,
         string? expectedJwkThumbprint = null,
-        TimeSpan? lifetime = null
+        TimeSpan? lifetime = null,
+        string? partition = null
     ) =>
         new()
         {
@@ -110,6 +111,7 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
             },
             RequireNonce = requireNonce,
             ExpectedJwkThumbprint = expectedJwkThumbprint,
+            Partition = partition,
         };
 
     private async ValueTask<string> GetThumbprintAsync(
@@ -298,6 +300,79 @@ public class DefaultDPoPRequestValidatorTests : BaseTests
 
         Assert.True(second.IsValid);
         Assert.Null(second.Nonce);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheNonceIsAnotherPartitions_FailsWithUseDPoPNonce()
+    {
+        var validator = CreateValidator();
+        var nonce = await NonceService.IssueNonceAsync("tenant-a", CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { Nonce = nonce },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true, partition: "tenant-b"),
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.UseNonce, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTheNonceIsThePartitions_Succeeds()
+    {
+        var validator = CreateValidator();
+        var nonce = await NonceService.IssueNonceAsync("tenant-a", CancellationToken.None);
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions { Nonce = nonce },
+            CancellationToken.None
+        );
+
+        var result = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(requireNonce: true, partition: "tenant-a"),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_WhenTwoPartitionsSeeOneProof_AcceptsItInEachAndRefusesItsReplayWithinOne()
+    {
+        var validator = CreateValidator();
+        var proofJwt = await CreateProofAsync(
+            CreateCredentials(),
+            new DPoPProofTestOptions(),
+            CancellationToken.None
+        );
+
+        var first = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(partition: "tenant-a"),
+            CancellationToken.None
+        );
+        var second = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(partition: "tenant-b"),
+            CancellationToken.None
+        );
+        var replayed = await validator.ValidateAsync(
+            proofJwt,
+            CreateParameters(partition: "tenant-a"),
+            CancellationToken.None
+        );
+
+        Assert.True(first.IsValid, first.FailureReason);
+        Assert.True(second.IsValid, second.FailureReason);
+        Assert.False(replayed.IsValid);
+        Assert.Equal(DPoPValidationFailureCodes.ProofReplayed, replayed.FailureCode);
     }
 
     [Fact]

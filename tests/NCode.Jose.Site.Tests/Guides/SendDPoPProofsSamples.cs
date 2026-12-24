@@ -16,6 +16,9 @@ namespace NCode.Jose.Site.Guides;
 
 public class SendDPoPProofsSamples
 {
+    private static HttpRequestOptionsKey<SecretKey> TenantKeyOption { get; } =
+        new("tenant-dpop-key");
+
     private sealed class NonceServerHandler : HttpMessageHandler
     {
         public List<string?> Proofs { get; } = [];
@@ -74,7 +77,12 @@ public class SendDPoPProofsSamples
                 var algorithms = provider
                     .GetRequiredService<IAlgorithmCollectionProvider>()
                     .Collection;
-                if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+                if (
+                    !algorithms.TryGetSignatureAlgorithm(
+                        AlgorithmNames.DigitalSignature.EcdsaSha256,
+                        out var es256
+                    )
+                )
                     throw new InvalidOperationException("ES256 is not registered.");
                 return new JoseSigningCredentials(dpopKey, es256);
             });
@@ -99,7 +107,12 @@ public class SendDPoPProofsSamples
                 var algorithms = provider
                     .GetRequiredService<IAlgorithmCollectionProvider>()
                     .Collection;
-                if (!algorithms.TryGetSignatureAlgorithm("ES256", out var es256))
+                if (
+                    !algorithms.TryGetSignatureAlgorithm(
+                        AlgorithmNames.DigitalSignature.EcdsaSha256,
+                        out var es256
+                    )
+                )
                     throw new InvalidOperationException("ES256 is not registered.");
                 return new JoseSigningCredentials(dpopKey, es256);
             });
@@ -138,5 +151,54 @@ public class SendDPoPProofsSamples
         Assert.Equal(2, server.Proofs.Count);
         Assert.All(server.Proofs, proof => Assert.False(string.IsNullOrEmpty(proof)));
         Assert.NotEqual(server.Proofs[0], server.Proofs[1]);
+    }
+
+    [Fact]
+    public async Task SiteDPoPPerRequestKeySample_Runs()
+    {
+        await using var seed = CreateSeed();
+        var tenantKey = CreateDPoPKey(seed);
+        var server = new NonceServerHandler();
+        var services = new ServiceCollection();
+
+        // begin-snippet: SiteDPoPPerRequestKey
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        services
+            .AddHttpClient("tenants")
+            .AddDPoPProofs(jose, (provider, request, cancellationToken) =>
+            {
+                if (!request.Options.TryGetValue(TenantKeyOption, out var key))
+                    throw new InvalidOperationException("The request names no DPoP key.");
+                var algorithms = provider
+                    .GetRequiredService<IAlgorithmCollectionProvider>()
+                    .Collection;
+                if (
+                    !algorithms.TryGetSignatureAlgorithm(
+                        AlgorithmNames.DigitalSignature.EcdsaSha256,
+                        out var es256
+                    )
+                )
+                    throw new InvalidOperationException("ES256 is not registered.");
+                var credentials = new JoseSigningCredentials(key, es256);
+                return ValueTask.FromResult(credentials);
+            });
+        // end-snippet
+        services
+            .AddHttpClient("tenants")
+            .ConfigurePrimaryHttpMessageHandler(() => server);
+
+        await using var provider = services.BuildServiceProvider();
+        var client = provider
+            .GetRequiredService<IHttpClientFactory>()
+            .CreateClient("tenants");
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            "https://api.example/orders"
+        );
+        request.Options.Set(TenantKeyOption, tenantKey);
+        using var response = await client.SendAsync(request, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(2, server.Proofs.Count);
     }
 }

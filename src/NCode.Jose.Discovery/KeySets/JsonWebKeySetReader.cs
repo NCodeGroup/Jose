@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using NCode.Jose.Discovery.Logging;
 using NCode.Jose.Discovery.Transport;
+using NCode.Jose.Json;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets.Keys;
@@ -21,7 +21,7 @@ namespace NCode.Jose.Discovery.KeySets;
 /// <param name="projectionCatalog">The catalog that recognizes and reads the key members of a JWK.</param>
 /// <param name="keyTypeCatalog">The catalog of the key types that can import a public key.</param>
 /// <param name="logger">The logger of the reader.</param>
-// See ADR-1617.
+// See ADR-1617 and ADR-1715.
 internal class JsonWebKeySetReader(
     IJsonWebKeyProjectionCatalog projectionCatalog,
     ISecretKeyTypeCatalog keyTypeCatalog,
@@ -105,69 +105,29 @@ internal class JsonWebKeySetReader(
     }
 
     /// <summary>
-    /// Imports one key as a public key, or returns <c>null</c> after logging when it cannot be imported.
+    /// Imports one key as a public key, or returns <c>null</c> when it cannot be imported, logging the exception of a
+    /// key whose members are not a valid key.
     /// </summary>
     /// <param name="element">The key, a JSON object of the set's <c>keys</c> array.</param>
     /// <param name="address">The address the document was fetched from, for messages.</param>
     /// <returns>The public key, or <see langword="null"/> when the key cannot be imported.</returns>
     private SecretKey? TryImport(JsonElement element, Uri address)
     {
-        var keyId = ReadString(element, JsonWebKeyParameterNames.KeyId);
-        var keyType = ReadString(element, JsonWebKeyParameterNames.KeyType);
-
-        try
+        var result = ProjectionCatalog.ImportPublicKey(KeyTypeCatalog, element);
+        if (result.IsValid)
         {
-            if (
-                !ProjectionCatalog.TryCreateJsonWebKey(element, out _, out var projection)
-                || projection is null
-                || !KeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
-                || !descriptor.IsAsymmetric
-            )
-            {
-                return null;
-            }
-
-            var metadata = new KeyMetadata
-            {
-                KeyId = keyId,
-                Use = ReadString(element, JsonWebKeyParameterNames.PublicKeyUse),
-                Algorithm = ReadString(element, JsonWebKeyParameterNames.Algorithm),
-            };
-            var parameters = projection.ReadPublicKey(element);
-            return descriptor.ImportPublicKey(metadata, parameters);
+            return result.SecretKey;
         }
-        catch (Exception exception)
-            when (exception
-                    is ArgumentException
-                        or FormatException
-                        or JsonException
-                        or NotSupportedException
-                        or CryptographicException
-            )
+
+        if (result.Exception is not null)
         {
+            var keyId = element.GetStringOrNull(JsonWebKeyParameterNames.KeyId);
+            var keyType = element.GetStringOrNull(JsonWebKeyParameterNames.KeyType);
             var redacted = DiscoveryAddress.Redact(address);
-            Logger.KeySkipped(keyId, keyType, redacted, exception);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Reads a member that is a string, or <c>null</c> when it is missing or another kind.
-    /// </summary>
-    /// <param name="element">The JSON object that holds the member.</param>
-    /// <param name="name">The name of the member.</param>
-    /// <returns>The member's string, or <see langword="null"/> when it is missing or not a string.</returns>
-    private static string? ReadString(JsonElement element, string name)
-    {
-        if (
-            !element.TryGetProperty(name, out var member)
-            || member.ValueKind != JsonValueKind.String
-        )
-        {
-            return null;
+            Logger.KeySkipped(keyId, keyType, redacted, result.Exception);
         }
 
-        return member.GetString();
+        return null;
     }
 
     /// <summary>

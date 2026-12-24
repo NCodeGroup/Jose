@@ -748,7 +748,7 @@
         "namespace NCode.Jose.DPoP;",
         "public interface IDPoPNonceService"
       ],
-      "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state.",
+      "summary": "Issues, rotates, and checks the nonces a server asks DPoP proofs to carry (RFC 9449 §8). A host of several instances registers its own service over shared state, and a host that serves several tenants keeps their nonces apart with the partitioned members.",
       "page": "/guides/validate-dpop-proofs/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1130,6 +1130,32 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-jsonwebkeys-jsonwebkeyimportfailurecodes",
+      "group": "ncode-jose-abstractions",
+      "type": "JsonWebKeyImportFailureCodes",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public static class JsonWebKeyImportFailureCodes"
+      ],
+      "summary": "The codes of a failed public JSON Web Key import, carried on `FailureCode` so a caller maps a failure to its own error without matching on the text of the failure reason.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-jsonwebkeys-jsonwebkeyimportresult",
+      "group": "ncode-jose-abstractions",
+      "type": "JsonWebKeyImportResult",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public sealed class JsonWebKeyImportResult"
+      ],
+      "summary": "Represents the outcome of importing a JSON Web Key as a public key: the key and its JSON Web Key when the import succeeds, or the code and reason of the check that failed.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-jsonwebkeys-jsonwebkeyprojectioncatalogextensions",
       "group": "ncode-jose-abstractions",
       "type": "JsonWebKeyProjectionCatalogExtensions",
@@ -1138,7 +1164,20 @@
         "namespace NCode.Jose.JsonWebKeys;",
         "public static class JsonWebKeyProjectionCatalogExtensions"
       ],
-      "summary": "Provides extension members for the `IJsonWebKeyProjectionCatalog` abstraction that screen a JSON Web Key element for private key material and build a `JsonWebKey` from it under the registered projections' rules.",
+      "summary": "Provides extension members for the `IJsonWebKeyProjectionCatalog` abstraction that screen a JSON Web Key element for private key material, build a `JsonWebKey` from it under the registered projections' rules, and export the public JSON Web Keys of secret keys.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-jsonwebkeys-jsonwebkeysetreadmode",
+      "group": "ncode-jose-abstractions",
+      "type": "JsonWebKeySetReadMode",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public enum JsonWebKeySetReadMode"
+      ],
+      "summary": "How a JSON Web Key Set is read when one of its keys is malformed or can't be imported.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1151,7 +1190,7 @@
         "namespace NCode.Jose.Replay;",
         "public interface IReplayCache"
       ],
-      "summary": "Records the keys of the tokens and proofs a validator has accepted, so a second presentation is refused. A host of several instances registers its own over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`.",
+      "summary": "Records the keys of the tokens and proofs a validator has accepted, so a second presentation is refused. A host of several instances registers its own over a shared store with an atomic add-if-absent, such as Redis's `SET` with `NX` and `PXAT`. A host that serves several tenants keeps their keys apart with the partitioned `TryAddAsync`.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jose.Abstractions"
     },
@@ -1398,6 +1437,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-claims-jwtpayloadextensions",
+      "group": "ncode-jwt-abstractions",
+      "type": "JwtPayloadExtensions",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Claims;",
+        "public static class JwtPayloadExtensions"
+      ],
+      "summary": "Provides lenient readers of the `aud`, `scope` and `cnf` claims of a JWT payload `JsonElement`, which never throw for a claim of another type.",
+      "page": "/guides/issue-and-validate-access-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-decodedjwt",
       "group": "ncode-jwt-abstractions",
       "type": "DecodedJwt",
@@ -1607,6 +1659,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-idtokenbuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "IdTokenBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class IdTokenBuilder"
+      ],
+      "summary": "Builds the `JwtIssuanceParameters` of an OpenID Connect ID token (`OpenID Connect Core 1.0` §2 and §3.1.3.6): the `iss`, `sub`, `aud`, `iat`, `nbf` and `exp` claims, the optional claims that are set, and the `at_hash` and `c_hash` of the access token and authorization code that are set.",
+      "page": "/guides/validate-id-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-idtokenprofileextensions",
       "group": "ncode-jwt-abstractions",
       "type": "IdTokenProfileExtensions",
@@ -1804,6 +1869,19 @@
       "package": "NCode.Jwt.Abstractions"
     },
     {
+      "id": "ncode-jwt-profiles-userinforesponsebuilder",
+      "group": "ncode-jwt-abstractions",
+      "type": "UserInfoResponseBuilder",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jwt.Profiles;",
+        "public sealed class UserInfoResponseBuilder"
+      ],
+      "summary": "Builds the `JwtIssuanceParameters` of a signed UserInfo response (`OpenID Connect Core 1.0` §5.3.2): the `iss`, `sub`, `aud`, `iat`, `nbf` and `exp` claims, and the end-user's claims.",
+      "page": "/guides/validate-id-tokens/",
+      "package": "NCode.Jwt.Abstractions"
+    },
+    {
       "id": "ncode-jwt-profiles-validateclientassertionoptions",
       "group": "ncode-jwt-abstractions",
       "type": "ValidateClientAssertionOptions",
@@ -1877,7 +1955,7 @@
         "namespace NCode.Jwt;",
         "public static class UnverifiedJwt"
       ],
-      "summary": "Reads claims of a compact JWT without verifying it, to find the keys or the validator that verify it.",
+      "summary": "Reads the header parameters and claims of a compact JWT without verifying it, to find the keys or the validator that verify it. A value these members read is untrusted until the token's signature is verified.",
       "page": "/guides/issue-and-validate-a-jwt/",
       "package": "NCode.Jwt.Abstractions"
     },
@@ -2948,6 +3026,71 @@
         "public static class DPoPProofRegistration"
       ],
       "summary": "Provides extension methods for `IHttpClientBuilder` to add DPoP proofs to the requests a client sends.",
+      "page": "/guides/send-dpop-proofs/",
+      "package": "NCode.Jose.DPoP.Http"
+    },
+    {
+      "id": "ncode-jose-dpop-http-nonces-dpopnoncekey",
+      "group": "ncode-jose-dpop-http",
+      "type": "DPoPNonceKey",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP.Http.Nonces;",
+        "public record struct DPoPNonceKey"
+      ],
+      "summary": "Identifies the nonce a server last gave to a named client: the client's name and the origin of the server. A client that signs its own proofs keys a `DPoPNonceStore` with it.",
+      "page": "/guides/send-dpop-proofs/",
+      "package": "NCode.Jose.DPoP.Http"
+    },
+    {
+      "id": "ncode-jose-dpop-http-nonces-dpopnoncestore",
+      "group": "ncode-jose-dpop-http",
+      "type": "DPoPNonceStore",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP.Http.Nonces;",
+        "public sealed class DPoPNonceStore"
+      ],
+      "summary": "Keeps the last nonce each server gave to each named client, by its `DPoPNonceKey`. `AddDPoPProofs` registers one as a singleton, so the handlers the client factory builds again share it; a client that signs its own proofs can resolve it, or create one of its own, to keep the nonces of each origin.",
+      "page": "/guides/send-dpop-proofs/",
+      "package": "NCode.Jose.DPoP.Http"
+    },
+    {
+      "id": "ncode-jose-dpop-http-protocol-dpophttpnames",
+      "group": "ncode-jose-dpop-http",
+      "type": "DPoPHttpNames",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP.Http.Protocol;",
+        "public static class DPoPHttpNames"
+      ],
+      "summary": "Provides the names of the headers, the authentication scheme and the error that DPoP uses on HTTP.",
+      "page": "/guides/send-dpop-proofs/",
+      "package": "NCode.Jose.DPoP.Http"
+    },
+    {
+      "id": "ncode-jose-dpop-http-protocol-dpopnonceheader",
+      "group": "ncode-jose-dpop-http",
+      "type": "DPoPNonceHeader",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP.Http.Protocol;",
+        "public static class DPoPNonceHeader"
+      ],
+      "summary": "Provides the check of a nonce and the read of the nonce that a response carries.",
+      "page": "/guides/send-dpop-proofs/",
+      "package": "NCode.Jose.DPoP.Http"
+    },
+    {
+      "id": "ncode-jose-dpop-http-protocol-usenoncechallenge",
+      "group": "ncode-jose-dpop-http",
+      "type": "UseNonceChallenge",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.DPoP.Http.Protocol;",
+        "public static class UseNonceChallenge"
+      ],
+      "summary": "Provides the test of whether a response asks for a new nonce, in a challenge or in the body of an error.",
       "page": "/guides/send-dpop-proofs/",
       "package": "NCode.Jose.DPoP.Http"
     },

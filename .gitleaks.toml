@@ -63,6 +63,8 @@ description = "Made-up fixture values in the tests and the site's samples, which
 regexes = [
     # The access token of the token hash and ID token tests.
     '''^jHkWEdUXMU1BwAsC4vtUsZwnNg$''',
+    # The access token of the ID token builder test, the access token of OpenID Connect Core section A.3.
+    '''^jHkWEdUXMU1BwAsC4vtUsZwnNvTIxEl0z9K3vx5KF0Y$''',
     # The client secret of the client assertion tests and of the JWT assertions guide's sample.
     '''^kDjoA8iB5yqfSE2v3Fx1Nq7eQ0cW6gT9hZ4uL2mR8pY$''',
     # An SD-JWT key binding JWT whose payload is {} and whose signature is the text kb.

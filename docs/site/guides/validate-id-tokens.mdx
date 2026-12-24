@@ -1,9 +1,27 @@
 ---
 title: Validate ID tokens
-description: Validate an OpenID Connect ID token under OpenID Connect Core §3.1.3.7 with one call, its nonce, auth_time, acr, at_hash and c_hash included.
+description: Issue an OpenID Connect ID token or a signed UserInfo response with a builder, and validate an ID token under OpenID Connect Core §3.1.3.7 with one call, its nonce, auth_time, acr, at_hash and c_hash included.
 ---
 
-A relying party validates the ID token it receives from an OpenID provider with one call: `ValidateIdToken`, in `NCode.Jwt.Profiles`, adds the requirements of OpenID Connect Core 1.0 §3.1.3.7 to `JwtValidationParameters`, and `AddJwtLibrary()` registers every handler they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. The profile validates ID tokens; it doesn't issue them, fetch the provider's keys or call its endpoints.
+A relying party validates the ID token it receives from an OpenID provider with one call: `ValidateIdToken`, in `NCode.Jwt.Profiles`, adds the requirements of OpenID Connect Core 1.0 §3.1.3.7 to `JwtValidationParameters`, and `AddJwtLibrary()` registers every handler they need, as [Issue and validate a JWT](/guides/issue-and-validate-a-jwt/) shows. An OpenID provider issues the token with `IdTokenBuilder`, and a signed UserInfo response with `UserInfoResponseBuilder`. Neither the builders nor the profile fetch the provider's keys or call its endpoints.
+
+## Issue an ID token
+
+`IdTokenBuilder`, in `NCode.Jwt.Profiles`, takes the credentials that sign the token, the issuer identifier, the client identifier, the subject and the token's lifetime. Its `Build` gives the `JwtIssuanceParameters` that `IJwtIssuer` signs. The token's `aud` holds the client identifier, and its `nbf` is its `iat`. Set the claims your authentication request calls for, such as `Nonce` and `AuthenticationTime`. Give the access token or the authorization code issued beside the ID token, and the builder writes its `at_hash` or `c_hash` with the hash function of the signing algorithm:
+
+```cs snippet=SiteIdTokenIssue
+```
+
+The builder writes `iss`, `sub`, `aud`, `iat`, `nbf`, `exp`, `nonce`, `auth_time`, `acr`, `amr`, `azp`, `sid`, `at_hash` and `c_hash` itself. `Build` throws `InvalidOperationException` when `ExtraPayloadClaims` holds one of them, or when an entry in `AuthenticationMethods` is empty. `AuthorizedParty` sets `azp`, and `SessionId` sets `sid` for front-channel or back-channel logout. To encrypt the token, set `EncryptionCredentials`.
+
+## Sign a UserInfo response
+
+A UserInfo endpoint that answers with a signed JWT, as OpenID Connect Core §5.3.2 describes, builds it with `UserInfoResponseBuilder`. It writes `iss`, `sub`, `aud`, `iat`, `nbf` and `exp`, and `ExtraPayloadClaims` holds the End-User's claims:
+
+```cs snippet=SiteUserInfoResponseIssue
+```
+
+Its `sub` must be the `sub` of the ID token, and its `aud` holds the client identifier, so a client reads it like an ID token, with the issuer and the audience it expects.
 
 ## Validate an ID token
 

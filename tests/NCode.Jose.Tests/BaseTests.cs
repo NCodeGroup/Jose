@@ -27,6 +27,9 @@ public class BaseTests : IAsyncDisposable
     internal static IEccCurveCatalog EccCurveCatalog { get; } =
         KeyModelServices.GetRequiredService<IEccCurveCatalog>();
 
+    internal static ISecretKeyTypeCatalog DefaultSecretKeyTypeCatalog { get; } =
+        KeyModelServices.GetRequiredService<ISecretKeyTypeCatalog>();
+
     // A key factory whose elliptic-curve catalog holds the given curves beside the built-in ones, as
     // an application registers a curve of its own.
     protected static ISecretKeyFactory CreateSecretKeyFactory(

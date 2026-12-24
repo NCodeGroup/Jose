@@ -256,4 +256,55 @@ public class UseNonceChallengeTests
     }
 
     #endregion
+
+    #region IsUseNonceAsync Tests
+
+    [Fact]
+    public async Task IsUseNonceAsync_WhenAChallengeAsksForTheNonce_ReturnsTrue()
+    {
+        using var response = CreateChallenge(
+            HttpStatusCode.Unauthorized,
+            "DPoP error=\"use_dpop_nonce\""
+        );
+
+        var result = await UseNonceChallenge.IsUseNonceAsync(response, CancellationToken.None);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task IsUseNonceAsync_WhenAnErrorBodyAsksForTheNonce_ReturnsTrue()
+    {
+        using var content = CreateJson(UseNonceBody);
+        using var response = CreateError(content);
+
+        var result = await UseNonceChallenge.IsUseNonceAsync(response, CancellationToken.None);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task IsUseNonceAsync_WhenNeitherAsksForTheNonce_ReturnsFalse()
+    {
+        using var response = CreateChallenge(
+            HttpStatusCode.Unauthorized,
+            "DPoP error=\"invalid_token\""
+        );
+
+        var result = await UseNonceChallenge.IsUseNonceAsync(response, CancellationToken.None);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public async Task IsUseNonceAsync_WhenTheResponseIsNull_Throws()
+    {
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await UseNonceChallenge.IsUseNonceAsync(null!, CancellationToken.None)
+        );
+
+        Assert.Equal("response", exception.ParamName);
+    }
+
+    #endregion
 }

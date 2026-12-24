@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Buffers;
@@ -631,7 +632,12 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
     public async Task IssueAsync_WhenContributedHolderKeyIsPublic_WritesItIntoCnf()
     {
         await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
-        var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID"}""");
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = BinaryTextEncoding.EncodeToString(
+            ecdsa.ExportSubjectPublicKeyInfo(),
+            BinaryTextFormat.Base64UrlStrict
+        );
+        var holderKey = JsonWebKey.Parse($$"""{"kty":"XKP","pub":"{{publicKey}}"}""");
         var options = new SdJwtIssuanceParameters
         {
             SigningCredentials = host.IssuerCredentials,
@@ -647,7 +653,30 @@ public sealed class DefaultSdJwtIssuerTests : IAsyncLifetime
             CancellationToken.None
         );
         var jwk = payload.GetProperty("cnf").GetProperty("jwk");
-        Assert.Equal("AQID", jwk.GetProperty("pub").GetString());
+        Assert.Equal(publicKey, jwk.GetProperty("pub").GetString());
+    }
+
+    [Fact]
+    public async Task IssueAsync_WhenContributedHolderKeyIsNotAValidPublicKey_Throws()
+    {
+        await using var host = new SdJwtTestHost(configureServices: SdJwtTestHost.AddXkpKeyType);
+        var holderKey = JsonWebKey.Parse("""{"kty":"XKP","pub":"AQID"}""");
+        var options = new SdJwtIssuanceParameters
+        {
+            SigningCredentials = host.IssuerCredentials,
+            Claims = Claims,
+            HolderKey = holderKey,
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.IssueAsync(options, CancellationToken.None)
+        );
+
+        Assert.StartsWith(
+            "The holder key is not a valid public key.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     [Fact]

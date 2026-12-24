@@ -1,10 +1,12 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Jose.EdDsa.KeyTypes;
+using NCode.Secrets;
 using NCode.Secrets.Keys;
 using Xunit;
 
@@ -66,6 +68,30 @@ public class EdDsaSignatureAlgorithmTests
                 .Single(algorithm.KeyTypes)
                 .Curves.Select(curve => (curve.Name, curve.KeySizeBits))
         );
+    }
+
+    #endregion
+
+    #region GetAsymmetricSignatureAlgorithms Tests
+
+    [Fact]
+    public async Task GetAsymmetricSignatureAlgorithms_WhenEdDsaIsRegistered_ReturnsItsAlgorithms()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary().AddEdDsa();
+        await using var serviceProvider = serviceCollection.BuildServiceProvider();
+        var collection = serviceProvider
+            .GetRequiredService<IAlgorithmCollectionProvider>()
+            .Collection;
+
+        var names = collection
+            .GetAsymmetricSignatureAlgorithms()
+            .Select(algorithm => algorithm.Name)
+            .ToList();
+
+        Assert.Contains(AlgorithmNames.DigitalSignature.EdDsa, names);
+        Assert.Contains(AlgorithmNames.DigitalSignature.Ed25519, names);
+        Assert.Contains(AlgorithmNames.DigitalSignature.Ed448, names);
     }
 
     #endregion

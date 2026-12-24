@@ -278,6 +278,26 @@ public static class JwtValidationParametersExtensions
         }
 
         /// <summary>
+        /// Adds a <see cref="TokenReplayRequirement"/> that refuses a token presented before in one partition of the
+        /// replay cache, such as a tenant, keyed by its <c>iss</c> and <c>jti</c>, so a token presented in another
+        /// partition is not refused. The parameters must also hold a <see cref="TokenLifetimeRequirement"/> that
+        /// requires <c>exp</c>, such as the one <c>ValidateTokenLifetime()</c> adds.
+        /// </summary>
+        /// <param name="partition">The partition of the replay cache that records the token.</param>
+        /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
+        /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
+        /// <paramref name="partition"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException"><paramref name="partition"/> is empty.</exception>
+        public JwtValidationParameters ValidateTokenReplay(string partition)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentException.ThrowIfNullOrEmpty(partition);
+
+            var requirement = new TokenReplayRequirement { Partition = partition };
+            return parameters.AddRequirement(requirement);
+        }
+
+        /// <summary>
         /// Adds a <see cref="ReplicatedClaimRequirement"/> for each of <c>iss</c>, <c>sub</c> and <c>aud</c>, the
         /// claims <c>RFC 7519</c> §10.4.1 registers as JWE header parameters, so a Nested JWT whose JWE header carries
         /// one that isn't identical to the payload's fails with

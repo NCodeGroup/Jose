@@ -1,6 +1,6 @@
 # 1633. DPoP proofs are added to HttpClient requests by a handler of the opt-in package NCode.Jose.DPoP.Http, which retries once for a nonce
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1717)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 - **Amends:** 1614

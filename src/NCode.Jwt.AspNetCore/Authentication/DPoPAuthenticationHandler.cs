@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using NCode.Jose.DPoP;
 using NCode.Jwt.AspNetCore.Logging;
+using NCode.Jwt.Claims;
 using NCode.Jwt.Validation;
 
 namespace NCode.Jwt.AspNetCore.Authentication;
@@ -198,7 +199,7 @@ internal sealed class DPoPAuthenticationHandler(
 
         string? thumbprint = null;
         if (result.DecodedJwt is { } decodedJwt)
-            thumbprint = ConfirmationReader.ReadJwkThumbprint(decodedJwt.Payload);
+            thumbprint = decodedJwt.Payload.GetConfirmationJwkThumbprint();
 
         var proofParameters = new DPoPProofValidationParameters
         {

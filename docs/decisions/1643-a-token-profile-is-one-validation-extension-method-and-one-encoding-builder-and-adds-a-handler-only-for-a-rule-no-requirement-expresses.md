@@ -1,6 +1,6 @@
 # 1643. A token profile is one validation extension method and one encoding builder, and adds a handler only for a rule no requirement expresses
 
-- **Status:** Accepted (amended by 1685)
+- **Status:** Accepted (amended by 1685, 1718)
 - **Date:** 2026-12-13
 - **Deciders:** NCode Group
 

@@ -18,7 +18,7 @@ namespace NCode.Jwt.Validation;
 /// key only when nothing has failed and no other requirement is pending.
 /// </summary>
 /// <param name="replayCache">The <see cref="IReplayCache"/> that records the accepted tokens.</param>
-// See ADR-1629 and ADR-1630.
+// See ADR-1629, ADR-1630 and ADR-1716.
 internal class TokenReplayRequirementHandler(IReplayCache replayCache)
     : JwtValidationHandler<TokenReplayRequirement>
 {
@@ -84,9 +84,10 @@ internal class TokenReplayRequirementHandler(IReplayCache replayCache)
         bool added;
         try
         {
-            added = await ReplayCache
-                .TryAddAsync(key, expiresAt, cancellationToken)
-                .ConfigureAwait(false);
+            var addTask = requirement.Partition is { } partition
+                ? ReplayCache.TryAddAsync(partition, key, expiresAt, cancellationToken)
+                : ReplayCache.TryAddAsync(key, expiresAt, cancellationToken);
+            added = await addTask.ConfigureAwait(false);
         }
         catch (Exception exception)
             when (exception is not OperationCanceledException

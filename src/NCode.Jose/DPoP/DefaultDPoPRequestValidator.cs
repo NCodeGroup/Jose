@@ -12,7 +12,7 @@ namespace NCode.Jose.DPoP;
 /// <param name="proofService">The <see cref="IDPoPProofService"/> that validates the proof on its own.</param>
 /// <param name="nonceService">The <see cref="IDPoPNonceService"/> that checks the proof's nonce.</param>
 /// <param name="replayCache">The <see cref="IReplayCache"/> that records the proof as used.</param>
-// See ADR-1627 decision 4, ADR-1630 decisions 3, 5 and 8, ADR-1631 decision 5 and ADR-1659 decision 4.
+// See ADR-1627 decision 4, ADR-1630 decisions 3, 5 and 8, ADR-1631 decision 5, ADR-1659 decision 4 and ADR-1716.
 internal class DefaultDPoPRequestValidator(
     IDPoPProofService proofService,
     IDPoPNonceService nonceService,
@@ -66,9 +66,14 @@ internal class DefaultDPoPRequestValidator(
             DPoPNonceValidationResult nonceResult;
             try
             {
-                nonceResult = await NonceService
-                    .ValidateNonceAsync(proof.Nonce, cancellationToken)
-                    .ConfigureAwait(false);
+                var nonceTask = parameters.Partition is { } noncePartition
+                    ? NonceService.ValidateNonceAsync(
+                        noncePartition,
+                        proof.Nonce,
+                        cancellationToken
+                    )
+                    : NonceService.ValidateNonceAsync(proof.Nonce, cancellationToken);
+                nonceResult = await nonceTask.ConfigureAwait(false);
             }
             catch (Exception exception)
                 when (exception is not OperationCanceledException
@@ -106,9 +111,10 @@ internal class DefaultDPoPRequestValidator(
         bool added;
         try
         {
-            added = await ReplayCache
-                .TryAddAsync(key, expiresAt, cancellationToken)
-                .ConfigureAwait(false);
+            var addTask = parameters.Partition is { } replayPartition
+                ? ReplayCache.TryAddAsync(replayPartition, key, expiresAt, cancellationToken)
+                : ReplayCache.TryAddAsync(key, expiresAt, cancellationToken);
+            added = await addTask.ConfigureAwait(false);
         }
         catch (Exception exception)
             when (exception is not OperationCanceledException

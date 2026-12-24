@@ -3,6 +3,7 @@
 
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using NCode.Jose.Credentials;
 using NCode.Jose.DPoP.Http.Nonces;
 using NCode.Secrets;
 
@@ -179,10 +180,133 @@ public class DPoPProofRegistrationTests
         var builder = services.AddHttpClient("orders");
 
         var exception = Assert.Throws<ArgumentNullException>(() =>
-            builder.AddDPoPProofs(jose, null!)
+            builder.AddDPoPProofs(jose, (Func<IServiceProvider, JoseSigningCredentials>)null!)
         );
 
         Assert.Equal("signingCredentials", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task AddDPoPProofs_WhenAResolverIsGiven_SignsEachRequestWithItsCredentials()
+    {
+        using var inner = new FakeInnerHandler();
+        using var first = Answer();
+        using var second = Answer();
+        inner.Enqueue(first);
+        inner.Enqueue(second);
+
+        var resolved = new List<string>();
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        services
+            .AddHttpClient("orders")
+            .ConfigurePrimaryHttpMessageHandler(() => inner)
+            .AddDPoPProofs(jose, (handlerServices, request, _) =>
+            {
+                var credentials = DPoPTestServices.CreateCredentials(handlerServices);
+                resolved.Add(request.RequestUri!.AbsoluteUri);
+                return ValueTask.FromResult(credentials);
+            });
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        using var client = factory.CreateClient("orders");
+        using var firstResponse = await client.GetAsync(OrdersUri, CancellationToken.None);
+        using var secondResponse = await client.GetAsync(
+            "https://api.example/items",
+            CancellationToken.None
+        );
+
+        Assert.Equal(2, inner.Requests.Count);
+        Assert.Equal(["https://api.example/orders", "https://api.example/items"], resolved);
+        var firstProof = DPoPTestServices.ValidateProof(
+            provider,
+            Assert.Single(inner.Requests[0].Proofs),
+            "GET",
+            OrdersUri
+        );
+        var secondProof = DPoPTestServices.ValidateProof(
+            provider,
+            Assert.Single(inner.Requests[1].Proofs),
+            "GET",
+            "https://api.example/items"
+        );
+        Assert.NotEqual(firstProof.JwkThumbprint, secondProof.JwkThumbprint);
+    }
+
+    [Fact]
+    public async Task AddDPoPProofs_WhenAResolverIsGivenAndTheServerAsksForANonce_RetriesOnceWithTheSameKey()
+    {
+        using var inner = new FakeInnerHandler();
+        using var refused = new HttpResponseMessage(HttpStatusCode.Unauthorized);
+        refused.Headers.TryAddWithoutValidation("DPoP-Nonce", "n-1");
+        refused.Headers.TryAddWithoutValidation(
+            "WWW-Authenticate",
+            "DPoP error=\"use_dpop_nonce\""
+        );
+        using var accepted = Answer();
+        inner.Enqueue(refused);
+        inner.Enqueue(accepted);
+
+        var calls = 0;
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        services
+            .AddHttpClient("orders")
+            .ConfigurePrimaryHttpMessageHandler(() => inner)
+            .AddDPoPProofs(jose, (handlerServices, _, _) =>
+            {
+                calls++;
+                var credentials = DPoPTestServices.CreateCredentials(handlerServices);
+                return ValueTask.FromResult(credentials);
+            });
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        using var client = factory.CreateClient("orders");
+        using var response = await client.GetAsync(OrdersUri, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(1, calls);
+        Assert.Equal(2, inner.Requests.Count);
+        var firstProof = DPoPTestServices.ValidateProof(
+            provider,
+            Assert.Single(inner.Requests[0].Proofs),
+            "GET",
+            OrdersUri
+        );
+        var secondProof = DPoPTestServices.ValidateProof(
+            provider,
+            Assert.Single(inner.Requests[1].Proofs),
+            "GET",
+            OrdersUri
+        );
+        Assert.Null(firstProof.Nonce);
+        Assert.Equal("n-1", secondProof.Nonce);
+        Assert.Equal(firstProof.JwkThumbprint, secondProof.JwkThumbprint);
+    }
+
+    [Fact]
+    public void AddDPoPProofs_WhenTheResolverIsNull_Throws()
+    {
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        var builder = services.AddHttpClient("orders");
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDPoPProofs(
+                jose,
+                (Func<
+                    IServiceProvider,
+                    HttpRequestMessage,
+                    CancellationToken,
+                    ValueTask<JoseSigningCredentials>
+                >)
+                    null!
+            )
+        );
+
+        Assert.Equal("signingCredentialsResolver", exception.ParamName);
     }
 
     #endregion

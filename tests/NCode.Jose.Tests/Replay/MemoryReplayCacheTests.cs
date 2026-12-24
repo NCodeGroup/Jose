@@ -231,4 +231,82 @@ public class MemoryReplayCacheTests
     }
 
     #endregion
+
+    #region Partitioned TryAddAsync Tests
+
+    [Fact]
+    public async Task TryAddAsync_WhenTwoPartitionsAddOneKey_ReturnsTrueForEach()
+    {
+        IReplayCache cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+
+        var first = await cache.TryAddAsync("tenant-a", Key, expiresAt, CancellationToken.None);
+        var second = await cache.TryAddAsync("tenant-b", Key, expiresAt, CancellationToken.None);
+
+        Assert.True(first);
+        Assert.True(second);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenOnePartitionAddsAKeyTwice_ReturnsFalseTheSecondTime()
+    {
+        IReplayCache cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        await cache.TryAddAsync("tenant-a", Key, expiresAt, CancellationToken.None);
+
+        var added = await cache.TryAddAsync("tenant-a", Key, expiresAt, CancellationToken.None);
+
+        Assert.False(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenThePartitionIsEmpty_SharesTheUnpartitionedEntries()
+    {
+        IReplayCache cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        await cache.TryAddAsync(Key, expiresAt, CancellationToken.None);
+
+        var added = await cache.TryAddAsync(string.Empty, Key, expiresAt, CancellationToken.None);
+
+        Assert.False(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenAPartitionEndsWithTheKeysPrefix_KeepsThePartitionsApart()
+    {
+        IReplayCache cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        await cache.TryAddAsync("a:b", "c", expiresAt, CancellationToken.None);
+
+        var added = await cache.TryAddAsync("a", "b:c", expiresAt, CancellationToken.None);
+
+        Assert.True(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenAPartitionIsNamed_AddsTheComposedKeyToTheUnpartitionedCache()
+    {
+        IReplayCache cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+        await cache.TryAddAsync("a:b", "c", expiresAt, CancellationToken.None);
+
+        var added = await cache.TryAddAsync("partition:YTpi:c", expiresAt, CancellationToken.None);
+
+        Assert.False(added);
+    }
+
+    [Fact]
+    public async Task TryAddAsync_WhenThePartitionIsNull_ThrowsArgumentNullException()
+    {
+        IReplayCache cache = CreateCache();
+        var expiresAt = TimeProvider.GetUtcNow().AddMinutes(5);
+
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await cache.TryAddAsync(null!, Key, expiresAt, CancellationToken.None)
+        );
+
+        Assert.Equal("partition", exception.ParamName);
+    }
+
+    #endregion
 }

@@ -29,4 +29,12 @@ public sealed class DPoPRequestValidationParameters
     /// access token must have one.
     /// </summary>
     public string? ExpectedJwkThumbprint { get; init; }
+
+    /// <summary>
+    /// Gets the partition, such as a tenant, whose nonces the proof's <c>nonce</c> is checked against and whose replay
+    /// entries the proof is recorded in, or <see langword="null"/> for the unpartitioned nonce service and replay
+    /// cache. The default value is <see langword="null"/>.
+    /// </summary>
+    // See ADR-1716.
+    public string? Partition { get; init; }
 }

@@ -439,6 +439,47 @@ public static class JsonElements
         }
 
         /// <summary>
+        /// Gets the string value of a JSON property with the specified name, or <see langword="null"/> when this
+        /// element is not a JSON object or the property is missing or not a JSON string.
+        /// </summary>
+        /// <param name="propertyName">The name of the JSON property to get.</param>
+        /// <returns>The property's string, which may be empty, or <see langword="null"/>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyName"/> is <c>null</c>.</exception>
+        public string? GetStringOrNull(string propertyName)
+        {
+            ArgumentNullException.ThrowIfNull(propertyName);
+
+            return
+                jsonElement.ValueKind == JsonValueKind.Object
+                && jsonElement.TryGetProperty(propertyName, out var property)
+                && property.ValueKind == JsonValueKind.String
+                ? property.GetString()
+                : null;
+        }
+
+        /// <summary>
+        /// Attempts to get the string value of a JSON property with the specified name when it is a non-empty JSON
+        /// string.
+        /// </summary>
+        /// <param name="propertyName">The name of the JSON property to get.</param>
+        /// <param name="value">When this method returns <see langword="true"/>, the property's string; otherwise
+        /// <see langword="null"/>.</param>
+        /// <returns><see langword="true"/> when this element is a JSON object whose property of that name is a
+        /// non-empty JSON string; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyName"/> is <c>null</c>.</exception>
+        public bool TryGetNonEmptyString(string propertyName, [NotNullWhen(true)] out string? value)
+        {
+            value = jsonElement.GetStringOrNull(propertyName);
+            if (string.IsNullOrEmpty(value))
+            {
+                value = null;
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Attempts to read the JSON property with the specified name as an RFC 7519 <c>NumericDate</c>. See
         /// <see cref="TryGetNumericDate"/>.
         /// </summary>

@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Concurrent;
+using JetBrains.Annotations;
+using NCode.Jose.DPoP.Http.Protocol;
 
 namespace NCode.Jose.DPoP.Http.Nonces;
 
-// RFC 9449 §8.2 and §9; see ADR-1633 decision 5.
+// RFC 9449 §8.2 and §9; see ADR-1633 decision 5 and ADR-1717.
 /// <summary>
-/// Keeps the last nonce each server gave to each named client. It is a singleton, so the handlers the client factory
-/// builds again share it.
+/// Keeps the last nonce each server gave to each named client, by its <see cref="DPoPNonceKey"/>. <c>AddDPoPProofs</c>
+/// registers one as a singleton, so the handlers the client factory builds again share it; a client that signs its own
+/// proofs can resolve it, or create one of its own, to keep the nonces of each origin.
 /// </summary>
-internal class DPoPNonceStore
+[PublicAPI]
+public sealed class DPoPNonceStore
 {
     /// <summary>
     /// The number of nonces the store holds before a new key empties it.
@@ -39,8 +43,15 @@ internal class DPoPNonceStore
     /// </summary>
     /// <param name="key">The key of the client and the origin.</param>
     /// <param name="nonce">The nonce the server gave.</param>
+    /// <exception cref="ArgumentException"><paramref name="nonce"/> is not a nonce, as
+    /// <see cref="DPoPNonceHeader.IsNonce"/> says.</exception>
     public void SetNonce(DPoPNonceKey key, string nonce)
     {
+        if (!DPoPNonceHeader.IsNonce(nonce))
+        {
+            throw new ArgumentException("The value is not a DPoP nonce.", nameof(nonce));
+        }
+
         if (!Nonces.ContainsKey(key) && Nonces.Count >= Capacity)
         {
             Nonces.Clear();

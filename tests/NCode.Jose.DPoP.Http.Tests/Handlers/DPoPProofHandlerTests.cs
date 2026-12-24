@@ -32,7 +32,9 @@ public class DPoPProofHandlerTests
     {
         var proofService = services.GetRequiredService<IDPoPProofService>();
         var credentials = DPoPTestServices.CreateCredentials(services);
-        var handler = new DPoPProofHandler(proofService, store, "orders", credentials)
+        var handler = new DPoPProofHandler(proofService, store, "orders", (_, _) =>
+            ValueTask.FromResult(credentials)
+        )
         {
             InnerHandler = inner,
         };

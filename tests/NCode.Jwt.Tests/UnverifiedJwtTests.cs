@@ -144,4 +144,175 @@ public class UnverifiedJwtTests
         Assert.False(result);
         Assert.Null(keyId);
     }
+
+    [Fact]
+    public void TryReadSubject_WhenThePayloadHasASubject_ReturnsIt()
+    {
+        var result = UnverifiedJwt.TryReadSubject(Compact("{\"sub\":\"user-1\"}"), out var subject);
+
+        Assert.True(result);
+        Assert.Equal("user-1", subject);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"sub\":1}")]
+    [InlineData("{\"sub\":\"\"}")]
+    [InlineData("[]")]
+    public void TryReadSubject_WhenThePayloadHasNoUsableSubject_ReturnsFalse(string payload)
+    {
+        var result = UnverifiedJwt.TryReadSubject(Compact(payload), out var subject);
+
+        Assert.False(result);
+        Assert.Null(subject);
+    }
+
+    [Fact]
+    public void TryReadClaim_WhenThePayloadHasTheClaim_ReturnsIt()
+    {
+        var result = UnverifiedJwt.TryReadClaim(
+            Compact("{\"client_id\":\"client-1\"}"),
+            "client_id",
+            out var value
+        );
+
+        Assert.True(result);
+        Assert.Equal("client-1", value);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("a.b")]
+    [InlineData("a.b.c.d")]
+    [InlineData("a.b.c.d.e")]
+    [InlineData("a.!!!.c")]
+    public void TryReadClaim_WhenTheShapeIsWrong_ReturnsFalse(string? token)
+    {
+        var result = UnverifiedJwt.TryReadClaim(token, "sub", out var value);
+
+        Assert.False(result);
+        Assert.Null(value);
+    }
+
+    [Fact]
+    public void TryReadClaim_WhenTheClaimEscapesAnUnpairedSurrogate_ReturnsFalse()
+    {
+        var token = Compact("{\"sub\":\"\\uD800\"}");
+
+        var result = UnverifiedJwt.TryReadClaim(token, "sub", out var value);
+
+        Assert.False(result);
+        Assert.Null(value);
+    }
+
+    [Fact]
+    public void TryReadClaim_WhenTheClaimNameIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            UnverifiedJwt.TryReadClaim(Compact("{}"), null!, out _)
+        );
+
+        Assert.Equal("claimName", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryReadAlgorithm_WhenTheHeaderHasAnAlgorithm_ReturnsIt()
+    {
+        var result = UnverifiedJwt.TryReadAlgorithm(
+            CompactWithHeader("{\"alg\":\"ES256\"}"),
+            out var algorithm
+        );
+
+        Assert.True(result);
+        Assert.Equal("ES256", algorithm);
+    }
+
+    [Fact]
+    public void TryReadAlgorithm_WhenTheTokenIsACompactJwe_ReadsItsHeader()
+    {
+        var token = $"{Encode("{\"alg\":\"RSA-OAEP\",\"enc\":\"A256GCM\"}")}.key.iv.ciphertext.tag";
+
+        var result = UnverifiedJwt.TryReadAlgorithm(token, out var algorithm);
+
+        Assert.True(result);
+        Assert.Equal("RSA-OAEP", algorithm);
+    }
+
+    [Theory]
+    [InlineData("{\"kid\":\"key-1\"}")]
+    [InlineData("{\"alg\":1}")]
+    [InlineData("{\"alg\":\"\"}")]
+    [InlineData("[]")]
+    public void TryReadAlgorithm_WhenTheHeaderHasNoStringAlgorithm_ReturnsFalse(string headerJson)
+    {
+        var result = UnverifiedJwt.TryReadAlgorithm(
+            CompactWithHeader(headerJson),
+            out var algorithm
+        );
+
+        Assert.False(result);
+        Assert.Null(algorithm);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("a.b")]
+    [InlineData("a.b.c.d")]
+    [InlineData("a.b.c.d.e.f")]
+    [InlineData("!!!.b.c")]
+    public void TryReadAlgorithm_WhenTheShapeIsWrong_ReturnsFalse(string? token)
+    {
+        var result = UnverifiedJwt.TryReadAlgorithm(token, out var algorithm);
+
+        Assert.False(result);
+        Assert.Null(algorithm);
+    }
+
+    [Fact]
+    public void TryReadHeaderParameter_WhenTheJweHeaderHasTheParameter_ReturnsIt()
+    {
+        var token = $"{Encode("{\"alg\":\"dir\",\"enc\":\"A256GCM\"}")}.key.iv.ciphertext.tag";
+
+        var result = UnverifiedJwt.TryReadHeaderParameter(token, "enc", out var value);
+
+        Assert.True(result);
+        Assert.Equal("A256GCM", value);
+    }
+
+    [Fact]
+    public void TryReadHeaderParameter_WhenTheHeaderIsNotUtf8_ReturnsFalse()
+    {
+        // "eyJlbmMiOiL_In0" is the base64url of {"enc":"?"} whose "?" is the byte 0xFF, which is not UTF-8.
+        var result = UnverifiedJwt.TryReadHeaderParameter(
+            "eyJlbmMiOiL_In0.e30.sig",
+            "enc",
+            out var value
+        );
+
+        Assert.False(result);
+        Assert.Null(value);
+    }
+
+    [Fact]
+    public void TryReadKeyId_WhenTheTokenIsACompactJwe_ReadsItsHeader()
+    {
+        var token = $"{Encode("{\"alg\":\"dir\",\"kid\":\"key-1\"}")}.key.iv.ciphertext.tag";
+
+        var result = UnverifiedJwt.TryReadKeyId(token, out var keyId);
+
+        Assert.True(result);
+        Assert.Equal("key-1", keyId);
+    }
+
+    [Fact]
+    public void TryReadHeaderParameter_WhenTheParameterNameIsNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            UnverifiedJwt.TryReadHeaderParameter(CompactWithHeader("{}"), null!, out _)
+        );
+
+        Assert.Equal("parameterName", exception.ParamName);
+    }
 }

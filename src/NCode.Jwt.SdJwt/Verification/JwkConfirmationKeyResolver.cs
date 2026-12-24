@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using System.Text.Json;
 using NCode.Jose;
 using NCode.Jose.Json;
@@ -47,49 +46,16 @@ internal class JwkConfirmationKeyResolver(
         )
             return ValueTask.FromResult<SecretKey?>(null);
 
-        JsonWebKey jwk;
-        try
-        {
-            jwk = new JsonWebKey(jwkElement);
-        }
-        catch (ArgumentException)
-        {
-            return ValueTask.FromResult<SecretKey?>(null);
-        }
-
-        if (
-            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(jwk.KeyType, out var projection)
-            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var descriptor)
-            || !descriptor.IsAsymmetric
-        )
-            return ValueTask.FromResult<SecretKey?>(null);
-
-        var jwkKeyType = projection.JwkKeyType;
+        jwkElement.TryGetPropertyValue<string>(JsonWebKeyParameterNames.KeyId, out var keyId);
+        var keyMetadata = new KeyMetadata { KeyId = keyId };
 
         // The key type's own private members count too, not only the standard private names: a holder key that
         // discloses its private half binds nothing.
-        if (JsonWebKey.ContainsPrivateKeyMaterial(jwkElement, jwkKeyType))
-            return ValueTask.FromResult<SecretKey?>(null);
-
-        jwk = new JsonWebKey(jwkElement, jwkKeyType);
-
-        try
-        {
-            var importParameters = projection.ReadPublicKey(jwkElement);
-            var keyMetadata = new KeyMetadata { KeyId = jwk.KeyId };
-            var secretKey = descriptor.ImportPublicKey(keyMetadata, importParameters);
-            return ValueTask.FromResult<SecretKey?>(secretKey);
-        }
-        catch (Exception exception)
-            when (exception
-                    is ArgumentException
-                        or FormatException
-                        or JsonException
-                        or NotSupportedException
-                        or CryptographicException
-            )
-        {
-            return ValueTask.FromResult<SecretKey?>(null);
-        }
+        var result = JsonWebKeyProjectionCatalog.ImportPublicKey(
+            SecretKeyTypeCatalog,
+            jwkElement,
+            keyMetadata
+        );
+        return ValueTask.FromResult(result.IsValid ? result.SecretKey : null);
     }
 }

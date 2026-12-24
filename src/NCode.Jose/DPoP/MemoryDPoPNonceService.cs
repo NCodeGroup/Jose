@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 
@@ -9,11 +10,13 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Provides the in-memory <see cref="IDPoPNonceService"/> that <c>AddJoseLibrary</c> registers, which serves one
 /// instance and rotates its nonce every <see cref="DPoPNonceOptions.RotationPeriod"/>, still accepting the replaced
-/// nonce until it is twice that old.
+/// nonce until it is twice that old. Each partition has nonces of its own, kept for the life of the service, so a
+/// partition must come from a closed set the host trusts, such as its tenants, never from raw request input, which
+/// would grow the service without bound.
 /// </summary>
 /// <param name="timeProvider">The <see cref="System.TimeProvider"/> that gives the current time.</param>
 /// <param name="options">The options that set the rotation period.</param>
-// See ADR-1631 decisions 3 to 5.
+// See ADR-1631 decisions 3 to 5 and ADR-1716.
 internal class MemoryDPoPNonceService(TimeProvider timeProvider, IOptions<DPoPNonceOptions> options)
     : IDPoPNonceService
 {
@@ -28,48 +31,35 @@ internal class MemoryDPoPNonceService(TimeProvider timeProvider, IOptions<DPoPNo
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     /// <summary>
-    /// Gets how long a nonce stays current before the next call replaces it.
+    /// Gets how long a nonce stays current before it is replaced.
     /// </summary>
     private TimeSpan RotationPeriod { get; } = options.Value.RotationPeriod;
 
     /// <summary>
-    /// Gets the lock that guards <see cref="CurrentNonce"/>, <see cref="CurrentCreatedAt"/>,
-    /// <see cref="PreviousNonce"/>, and <see cref="PreviousCreatedAt"/>.
+    /// Gets the nonces of the empty partition, the unpartitioned service.
     /// </summary>
-    private Lock Gate { get; } = new();
+    private NonceState DefaultState { get; } = new();
 
     /// <summary>
-    /// Gets or sets the current nonce, or <see langword="null"/> before the first call. Read and written only under
-    /// <see cref="Gate"/>.
+    /// Gets the nonces of each other partition, by its name, compared ordinally.
     /// </summary>
-    private string? CurrentNonce { get; set; }
-
-    /// <summary>
-    /// Gets or sets the instant <see cref="CurrentNonce"/> was made. Read and written only under <see cref="Gate"/>.
-    /// </summary>
-    private DateTimeOffset CurrentCreatedAt { get; set; }
-
-    /// <summary>
-    /// Gets or sets the nonce that <see cref="CurrentNonce"/> replaced, or <see langword="null"/> when none has been
-    /// replaced. Read and written only under <see cref="Gate"/>.
-    /// </summary>
-    private string? PreviousNonce { get; set; }
-
-    /// <summary>
-    /// Gets or sets the instant <see cref="PreviousNonce"/> was made. Read and written only under
-    /// <see cref="Gate"/>.
-    /// </summary>
-    private DateTimeOffset PreviousCreatedAt { get; set; }
+    private ConcurrentDictionary<string, NonceState> PartitionStates { get; } =
+        new(StringComparer.Ordinal);
 
     /// <inheritdoc />
-    public ValueTask<string> IssueNonceAsync(CancellationToken cancellationToken)
+    public ValueTask<string> IssueNonceAsync(CancellationToken cancellationToken) =>
+        IssueNonceAsync(string.Empty, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<string> IssueNonceAsync(string partition, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        var state = GetState(partition);
         var now = TimeProvider.GetUtcNow();
-        lock (Gate)
+        lock (state.Gate)
         {
-            var nonce = GetCurrentNonce(now);
+            var nonce = GetCurrentNonce(state, now);
             return ValueTask.FromResult(nonce);
         }
     }
@@ -78,20 +68,28 @@ internal class MemoryDPoPNonceService(TimeProvider timeProvider, IOptions<DPoPNo
     public ValueTask<DPoPNonceValidationResult> ValidateNonceAsync(
         string? nonce,
         CancellationToken cancellationToken
+    ) => ValidateNonceAsync(string.Empty, nonce, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<DPoPNonceValidationResult> ValidateNonceAsync(
+        string partition,
+        string? nonce,
+        CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        var state = GetState(partition);
         var now = TimeProvider.GetUtcNow();
-        lock (Gate)
+        lock (state.Gate)
         {
-            var current = GetCurrentNonce(now);
+            var current = GetCurrentNonce(state, now);
 
             DPoPNonceValidationResult result;
             if (string.Equals(nonce, current, StringComparison.Ordinal))
                 result = DPoPNonceValidationResult.Success(null);
             // A client that holds the replaced nonce is accepted and moves on to the current one (RFC 9449 §8.2).
-            else if (IsPreviousNonce(nonce, now))
+            else if (IsPreviousNonce(state, nonce, now))
                 result = DPoPNonceValidationResult.Success(current);
             else
                 result = DPoPNonceValidationResult.Fail(current);
@@ -101,41 +99,57 @@ internal class MemoryDPoPNonceService(TimeProvider timeProvider, IOptions<DPoPNo
     }
 
     /// <summary>
-    /// Determines whether <paramref name="nonce"/> is the replaced nonce and is still under twice the rotation period
-    /// old. The caller holds <see cref="Gate"/>.
+    /// Gets the nonces of a partition, adding them the first time the partition is seen.
     /// </summary>
-    /// <param name="nonce">The nonce to check.</param>
-    /// <param name="now">The current time.</param>
-    /// <returns><see langword="true"/> when the replaced nonce is still accepted.</returns>
-    private bool IsPreviousNonce(string? nonce, DateTimeOffset now) =>
-        PreviousNonce is not null
-        && string.Equals(nonce, PreviousNonce, StringComparison.Ordinal)
-        && now - PreviousCreatedAt < RotationPeriod * 2;
+    /// <param name="partition">The partition, or the empty string for the unpartitioned service.</param>
+    /// <returns>The partition's nonces.</returns>
+    private NonceState GetState(string partition)
+    {
+        ArgumentNullException.ThrowIfNull(partition);
+
+        return partition.Length == 0
+            ? DefaultState
+            : PartitionStates.GetOrAdd(partition, static _ => new NonceState());
+    }
 
     /// <summary>
-    /// Gets the current nonce, first replacing it with a fresh one when it is older than the rotation period. The
-    /// caller holds <see cref="Gate"/>.
+    /// Gets whether <paramref name="nonce"/> is a partition's replaced nonce and is less than twice the rotation
+    /// period old. The caller holds the partition's gate.
     /// </summary>
+    /// <param name="state">The partition's nonces.</param>
+    /// <param name="nonce">The proof's nonce.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns>Whether the replaced nonce is still accepted.</returns>
+    private bool IsPreviousNonce(NonceState state, string? nonce, DateTimeOffset now) =>
+        state.PreviousNonce is not null
+        && string.Equals(nonce, state.PreviousNonce, StringComparison.Ordinal)
+        && now - state.PreviousCreatedAt < RotationPeriod * 2;
+
+    /// <summary>
+    /// Gets a partition's current nonce, replacing it when it is older than the rotation period. The caller holds the
+    /// partition's gate.
+    /// </summary>
+    /// <param name="state">The partition's nonces.</param>
     /// <param name="now">The current time.</param>
     /// <returns>The current nonce.</returns>
-    private string GetCurrentNonce(DateTimeOffset now)
+    private string GetCurrentNonce(NonceState state, DateTimeOffset now)
     {
-        if (CurrentNonce is { } current && now - CurrentCreatedAt <= RotationPeriod)
+        if (state.CurrentNonce is { } current && now - state.CurrentCreatedAt <= RotationPeriod)
             return current;
 
-        PreviousNonce = CurrentNonce;
-        PreviousCreatedAt = CurrentCreatedAt;
+        state.PreviousNonce = state.CurrentNonce;
+        state.PreviousCreatedAt = state.CurrentCreatedAt;
 
         var nonce = CreateNonce();
-        CurrentNonce = nonce;
-        CurrentCreatedAt = now;
+        state.CurrentNonce = nonce;
+        state.CurrentCreatedAt = now;
         return nonce;
     }
 
     /// <summary>
-    /// Makes a nonce from random bytes.
+    /// Creates a random nonce of <see cref="NonceSizeBytes"/> bytes, base64url-encoded.
     /// </summary>
-    /// <returns>The nonce, encoded in base64url.</returns>
+    /// <returns>The nonce.</returns>
     private static string CreateNonce()
     {
         return BinaryTextEncoding.CreateRandomString(

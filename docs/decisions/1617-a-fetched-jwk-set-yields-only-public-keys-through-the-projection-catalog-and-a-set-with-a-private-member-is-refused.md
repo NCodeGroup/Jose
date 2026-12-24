@@ -1,6 +1,6 @@
 # 1617. A fetched JWK Set yields only public keys through the projection catalog, and a set with a private member is refused
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1715)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

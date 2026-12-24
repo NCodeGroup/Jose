@@ -3,14 +3,16 @@
 
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
+using JetBrains.Annotations;
 
 namespace NCode.Jose.DPoP.Http.Protocol;
 
-// RFC 9449 §8, §8.1 and §8.2; see ADR-1633 decision 5.
+// RFC 9449 §8, §8.1 and §8.2; see ADR-1633 decision 5 and ADR-1717.
 /// <summary>
 /// Provides the check of a nonce and the read of the nonce that a response carries.
 /// </summary>
-internal static class DPoPNonceHeader
+[PublicAPI]
+public static class DPoPNonceHeader
 {
     // NQCHAR (RFC 6749 Appendix A): %x21 / %x23-5B / %x5D-7E.
     /// <summary>
@@ -38,8 +40,11 @@ internal static class DPoPNonceHeader
     /// <param name="response">The response to read.</param>
     /// <param name="nonce">The nonce when the method returns <see langword="true"/>; otherwise <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when the response carries exactly one nonce.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is <see langword="null"/>.</exception>
     public static bool TryRead(HttpResponseMessage response, [NotNullWhen(true)] out string? nonce)
     {
+        ArgumentNullException.ThrowIfNull(response);
+
         nonce = null;
 
         if (!response.Headers.TryGetValues(DPoPHttpNames.NonceHeader, out var values))

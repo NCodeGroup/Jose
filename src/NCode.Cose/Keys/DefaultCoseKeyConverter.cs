@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Formats.Cbor;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
@@ -146,10 +145,7 @@ internal class DefaultCoseKeyConverter(
     {
         ArgumentNullException.ThrowIfNull(secretKey);
 
-        if (
-            !JsonWebKeyProjectionCatalog.TryGet(secretKey.KeyType, out var projection)
-            || projection.ExportPublicKey(secretKey) is not { } jwk
-        )
+        if (!JsonWebKeyProjectionCatalog.TryExportPublicKey(secretKey, out var jwk))
             throw new ArgumentException(
                 "The key has no public form and cannot be written as a COSE_Key.",
                 nameof(secretKey)
@@ -368,7 +364,7 @@ internal class DefaultCoseKeyConverter(
             members[JsonWebKeyParameterNames.KeyOperations] = operations;
         }
 
-        return Import(descriptor, members, keyId, joseAlgorithm, use);
+        return Import(members, keyId, joseAlgorithm, use);
     }
 
     private static string[] ReadKeyOperations(CoseValue value)
@@ -402,60 +398,38 @@ internal class DefaultCoseKeyConverter(
         return [.. operations];
     }
 
-    private SecretKey Import(
-        CoseKeyTypeDescriptor descriptor,
-        JsonObject members,
-        string? keyId,
-        string? joseAlgorithm,
-        string? use
-    )
+    private SecretKey Import(JsonObject members, string? keyId, string? joseAlgorithm, string? use)
     {
-        if (
-            !JsonWebKeyProjectionCatalog.TryGetByJwkKeyType(
-                descriptor.JwkKeyType,
-                out var projection
-            )
-            || !SecretKeyTypeCatalog.TryGet(projection.KeyType, out var secretKeyDescriptor)
-            || !secretKeyDescriptor.IsAsymmetric
-        )
-            throw Unsupported(
+        var element = JsonSerializer.SerializeToElement(
+            members,
+            CoseJsonSerializerContext.Default.JsonObject
+        );
+        var keyMetadata = new KeyMetadata
+        {
+            KeyId = keyId,
+            Algorithm = joseAlgorithm,
+            Use = use,
+        };
+        var result = JsonWebKeyProjectionCatalog.ImportPublicKey(
+            SecretKeyTypeCatalog,
+            element,
+            keyMetadata
+        );
+        if (result.IsValid)
+            return result.SecretKey;
+
+        throw result.FailureCode switch
+        {
+            JsonWebKeyImportFailureCodes.UnsupportedKeyType
+            or JsonWebKeyImportFailureCodes.SymmetricKeyType => Unsupported(
                 CoseFailureCodes.UnsupportedKeyType,
                 "No registered secret key type imports a public COSE_Key of this key type."
-            );
-
-        try
-        {
-            var jwkKeyType = projection.JwkKeyType;
-            var element = JsonSerializer.SerializeToElement(
-                members,
-                CoseJsonSerializerContext.Default.JsonObject
-            );
-            if (JsonWebKey.ContainsPrivateKeyMaterial(element, jwkKeyType))
-                throw InvalidKey("The COSE_Key carries private key material.");
-
-            var jwk = new JsonWebKey(element, jwkKeyType);
-            var jwkElement = jwk.AsElement();
-
-            var importParameters = projection.ReadPublicKey(jwkElement);
-            var keyMetadata = new KeyMetadata
-            {
-                KeyId = keyId,
-                Algorithm = joseAlgorithm,
-                Use = use,
-            };
-            return secretKeyDescriptor.ImportPublicKey(keyMetadata, importParameters);
-        }
-        catch (Exception exception)
-            when (exception
-                    is ArgumentException
-                        or FormatException
-                        or JsonException
-                        or NotSupportedException
-                        or CryptographicException
-            )
-        {
-            throw InvalidKey("The COSE_Key cannot be imported as a public key.", exception);
-        }
+            ),
+            JsonWebKeyImportFailureCodes.PrivateKeyMaterial => InvalidKey(
+                "The COSE_Key carries private key material."
+            ),
+            _ => InvalidKey("The COSE_Key cannot be imported as a public key.", result.Exception),
+        };
     }
 
     // ReadKeyOperations admits only the eight registered operations: sign and verify are signature operations, and the

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
@@ -728,4 +729,172 @@ public class AlgorithmCollectionExtensionsTests : BaseTests
     }
 
     #endregion
+
+    #region GetAsymmetricSignatureAlgorithms Tests
+
+    [Fact]
+    public void GetAsymmetricSignatureAlgorithms_ReturnsTheRsaRsaPssAndEcdsaAlgorithms()
+    {
+        var names = AlgorithmCollection
+            .GetAsymmetricSignatureAlgorithms()
+            .Select(algorithm => algorithm.Name)
+            .ToList();
+
+        Assert.Contains(AlgorithmNames.DigitalSignature.RsaSha256, names);
+        Assert.Contains(AlgorithmNames.DigitalSignature.RsaSsaPssSha256, names);
+        Assert.Contains(AlgorithmNames.DigitalSignature.EcdsaSha256, names);
+        Assert.DoesNotContain(AlgorithmNames.DigitalSignature.HmacSha256, names);
+        Assert.DoesNotContain(AlgorithmNames.DigitalSignature.None, names);
+    }
+
+    [Fact]
+    public void GetAsymmetricSignatureAlgorithms_WhenAnAlgorithmIsRegistered_ClassifiesItByItsKeyTypes()
+    {
+        var custom = new CustomSignatureAlgorithm("X-ASYMMETRIC", typeof(AsymmetricSecretKey));
+        var none = new CustomSignatureAlgorithm(
+            AlgorithmNames.DigitalSignature.None,
+            typeof(AsymmetricSecretKey)
+        );
+        var collection = new TestAlgorithmCollection([custom, none]);
+
+        var algorithms = collection.GetAsymmetricSignatureAlgorithms();
+
+        var algorithm = Assert.Single(algorithms);
+        Assert.Same(custom, algorithm);
+    }
+
+    [Fact]
+    public void GetAsymmetricSignatureAlgorithms_WhenTheCollectionIsNull_Throws()
+    {
+        IAlgorithmCollection collection = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            collection.GetAsymmetricSignatureAlgorithms()
+        );
+
+        Assert.Equal("collection", exception.ParamName);
+    }
+
+    #endregion
+
+    #region GetSymmetricSignatureAlgorithms Tests
+
+    [Fact]
+    public void GetSymmetricSignatureAlgorithms_ReturnsTheHmacAlgorithms()
+    {
+        var names = AlgorithmCollection
+            .GetSymmetricSignatureAlgorithms()
+            .Select(algorithm => algorithm.Name)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(
+            [
+                AlgorithmNames.DigitalSignature.HmacSha256,
+                AlgorithmNames.DigitalSignature.HmacSha384,
+                AlgorithmNames.DigitalSignature.HmacSha512,
+            ],
+            names
+        );
+    }
+
+    [Fact]
+    public void GetSymmetricSignatureAlgorithms_WhenNoneIsRegistered_LeavesItOut()
+    {
+        var none = new CustomSignatureAlgorithm(
+            AlgorithmNames.DigitalSignature.None,
+            typeof(SymmetricSecretKey)
+        );
+        var custom = new CustomSignatureAlgorithm("X-SYMMETRIC", typeof(SymmetricSecretKey));
+        var collection = new TestAlgorithmCollection([none, custom]);
+
+        var algorithms = collection.GetSymmetricSignatureAlgorithms();
+
+        var algorithm = Assert.Single(algorithms);
+        Assert.Same(custom, algorithm);
+    }
+
+    #endregion
+
+    #region GetAsymmetricKeyManagementAlgorithms Tests
+
+    [Fact]
+    public void GetAsymmetricKeyManagementAlgorithms_ReturnsTheRsaAndEcdhAlgorithms()
+    {
+        var names = AlgorithmCollection
+            .GetAsymmetricKeyManagementAlgorithms()
+            .Select(algorithm => algorithm.Name)
+            .ToList();
+
+        Assert.Contains(AlgorithmNames.KeyManagement.RsaOaep, names);
+        Assert.Contains(AlgorithmNames.KeyManagement.EcdhEs, names);
+        Assert.Contains(AlgorithmNames.KeyManagement.EcdhEsAes128, names);
+        Assert.DoesNotContain(AlgorithmNames.KeyManagement.Direct, names);
+        Assert.DoesNotContain(AlgorithmNames.KeyManagement.Aes128, names);
+    }
+
+    #endregion
+
+    private sealed class CustomSignatureAlgorithm(string name, Type keyClrType) : SignatureAlgorithm
+    {
+        public override string Name => name;
+
+        public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; } =
+        [new(keyClrType, [new KeySizes(minSize: 256, maxSize: 256, skipSize: 0)])];
+
+        public override HashAlgorithmName HashAlgorithmName => HashAlgorithmName.SHA256;
+
+        public override int GetSignatureSizeBytes(int keySizeBits) => 32;
+
+        public override bool TrySign(
+            SecretKey secretKey,
+            ReadOnlySpan<byte> inputData,
+            Span<byte> signature,
+            out int bytesWritten
+        ) => throw new NotSupportedException();
+
+        public override bool Verify(
+            SecretKey secretKey,
+            ReadOnlySpan<byte> inputData,
+            ReadOnlySpan<byte> signature
+        ) => throw new NotSupportedException();
+    }
+
+    private sealed class TestAlgorithmCollection(IReadOnlyList<Algorithm> algorithms)
+        : IAlgorithmCollection
+    {
+        public int Count => algorithms.Count;
+
+        public IEnumerator<Algorithm> GetEnumerator() => algorithms.GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() =>
+            GetEnumerator();
+
+        public bool TryGetAlgorithm<T>(
+            AlgorithmType type,
+            string algorithmName,
+            [NotNullWhen(true)] out T? algorithm
+        )
+            where T : Algorithm => throw new NotSupportedException();
+
+        public bool TryGetSignatureAlgorithm(
+            string algorithmName,
+            [NotNullWhen(true)] out SignatureAlgorithm? algorithm
+        ) => throw new NotSupportedException();
+
+        public bool TryGetKeyManagementAlgorithm(
+            string algorithmName,
+            [NotNullWhen(true)] out KeyManagementAlgorithm? algorithm
+        ) => throw new NotSupportedException();
+
+        public bool TryGetAuthenticatedEncryptionAlgorithm(
+            string algorithmName,
+            [NotNullWhen(true)] out AuthenticatedEncryptionAlgorithm? algorithm
+        ) => throw new NotSupportedException();
+
+        public bool TryGetCompressionAlgorithm(
+            string algorithmName,
+            [NotNullWhen(true)] out CompressionAlgorithm? algorithm
+        ) => throw new NotSupportedException();
+    }
 }

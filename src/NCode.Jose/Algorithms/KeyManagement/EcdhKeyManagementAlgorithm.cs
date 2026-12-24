@@ -82,18 +82,17 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         ];
 
     /// <summary>
-    /// Writes the ephemeral public key as the <c>epk</c> JSON Web Key: the projection exports the key and only the
-    /// required members of the key type (RFC 7638 §3.2) are kept, so the <c>epk</c> carries the minimum that represents
-    /// the key (RFC 7518 §4.6.1.1) and never a private member.
+    /// Writes the ephemeral public key as the <c>epk</c> JSON Web Key: the projection catalog exports the key and only
+    /// the required members of the key type (RFC 7638 §3.2) are kept, so the <c>epk</c> carries the minimum that
+    /// represents the key (RFC 7518 §4.6.1.1) and never a private member.
     /// </summary>
     private static Dictionary<string, object> WriteEphemeralKey(
         ISecretKeyTypeDescriptor descriptor,
-        IJsonWebKeyProjection projection,
+        IJsonWebKeyProjectionCatalog projectionCatalog,
+        JsonWebKeyTypeDescriptor jwkKeyType,
         ReadOnlySpan<byte> subjectPublicKeyInfo
     )
     {
-        var jwkKeyType = projection.JwkKeyType;
-
         SecretKey ephemeralPublicKey;
         try
         {
@@ -112,10 +111,13 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             );
         }
 
-        var exported = projection.ExportPublicKey(ephemeralPublicKey)
-            ?? throw new JoseException(
+        if (!projectionCatalog.TryExportPublicKey(ephemeralPublicKey, out var exported))
+        {
+            throw new JoseException(
                 "The ephemeral public key cannot be represented as a JSON Web Key."
             );
+        }
+
         var jwk = exported.AsElement();
 
         var epk = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -146,13 +148,12 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
     }
 
     private static SecretKey ReadEphemeralKey(
-        ISecretKeyTypeDescriptor descriptor,
-        IJsonWebKeyProjection projection,
+        IJsonWebKeyProjectionCatalog projectionCatalog,
+        ISecretKeyTypeCatalog keyTypeCatalog,
+        JsonWebKeyTypeDescriptor jwkKeyType,
         JsonElement epk
     )
     {
-        var jwkKeyType = projection.JwkKeyType;
-
         if (epk.ValueKind != JsonValueKind.Object)
         {
             throw new JoseException("The 'epk' header must be a JSON object.");
@@ -205,26 +206,25 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             writer.WriteEndObject();
         }
 
+        // The minimal epk carries the key type's 'kty', so the catalog reads it under the recipient key's projection.
+        var minimalEpk = JsonElement.Parse(minimalBuffer.WrittenSpan);
+        var message = $"The 'epk' header is not a valid '{jwkKeyType.Name}' public key.";
+        JsonWebKeyImportResult result;
         try
         {
-            var minimalEpk = JsonElement.Parse(minimalBuffer.WrittenSpan);
-            var importParameters = projection.ReadPublicKey(minimalEpk);
-            return descriptor.ImportPublicKey(default, importParameters);
+            result = projectionCatalog.ImportPublicKey(keyTypeCatalog, minimalEpk);
         }
-        catch (Exception exception)
-            when (exception
-                    is ArgumentException
-                        or InvalidOperationException
-                        or NotSupportedException
-                        or CryptographicException
-                        or FormatException
-            )
+        catch (InvalidOperationException exception)
         {
-            throw new JoseException(
-                $"The 'epk' header is not a valid '{jwkKeyType.Name}' public key.",
-                exception
-            );
+            throw new JoseException(message, exception);
         }
+
+        if (result.IsValid)
+            return result.SecretKey;
+
+        throw result.Exception is { } inner
+            ? new JoseException(message, inner)
+            : new JoseException(message);
     }
 
     /// <summary>
@@ -470,7 +470,8 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
 
         header[JoseClaimNames.Header.Epk] = WriteEphemeralKey(
             descriptor,
-            projection,
+            JsonWebKeyProjectionCatalog,
+            projection.JwkKeyType,
             ephemeralPublicKeyBuffer.WrittenSpan
         );
 
@@ -748,7 +749,12 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             throw new JoseException("The JWT header is missing the 'epk' field.");
         }
 
-        var ephemeralPublicKey = ReadEphemeralKey(descriptor, projection, epk);
+        var ephemeralPublicKey = ReadEphemeralKey(
+            JsonWebKeyProjectionCatalog,
+            SecretKeyTypeCatalog,
+            projection.JwkKeyType,
+            epk
+        );
 
         algorithm = localAlgorithm;
 

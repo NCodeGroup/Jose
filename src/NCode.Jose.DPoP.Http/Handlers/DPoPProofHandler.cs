@@ -14,12 +14,17 @@ namespace NCode.Jose.DPoP.Http.Handlers;
 /// <param name="proofService">The service that signs the proofs.</param>
 /// <param name="nonceStore">The store of the nonces the servers supplied.</param>
 /// <param name="clientName">The name of the client the handler is added to.</param>
-/// <param name="signingCredentials">The asymmetric key and signature algorithm that sign the proofs.</param>
+/// <param name="signingCredentials">The function that returns the asymmetric key and signature algorithm that sign the
+/// proofs of a request, called once for each request.</param>
 internal class DPoPProofHandler(
     IDPoPProofService proofService,
     DPoPNonceStore nonceStore,
     string clientName,
-    JoseSigningCredentials signingCredentials
+    Func<
+        HttpRequestMessage,
+        CancellationToken,
+        ValueTask<JoseSigningCredentials>
+    > signingCredentials
 ) : DelegatingHandler
 {
     /// <summary>
@@ -38,9 +43,13 @@ internal class DPoPProofHandler(
     private string ClientName { get; } = clientName;
 
     /// <summary>
-    /// Gets the asymmetric key and signature algorithm that sign the proofs.
+    /// Gets the function that returns the asymmetric key and signature algorithm that sign the proofs of a request.
     /// </summary>
-    private JoseSigningCredentials SigningCredentials { get; } = signingCredentials;
+    private Func<
+        HttpRequestMessage,
+        CancellationToken,
+        ValueTask<JoseSigningCredentials>
+    > SigningCredentials { get; } = signingCredentials;
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">The request has no absolute URI.</exception>
@@ -55,10 +64,18 @@ internal class DPoPProofHandler(
             throw new InvalidOperationException("A DPoP proof needs the request's absolute URI.");
         }
 
+        var credentials = await SigningCredentials(request, cancellationToken)
+            .ConfigureAwait(false);
         var key = DPoPNonceKey.Create(ClientName, requestUri);
         var sentNonce = NonceStore.GetNonce(key);
 
-        var response = await SendWithProofAsync(request, requestUri, sentNonce, cancellationToken)
+        var response = await SendWithProofAsync(
+                request,
+                requestUri,
+                credentials,
+                sentNonce,
+                cancellationToken
+            )
             .ConfigureAwait(false);
 
         if (!DPoPNonceHeader.TryRead(response, out var nonce))
@@ -82,7 +99,13 @@ internal class DPoPProofHandler(
 
         response.Dispose();
 
-        var retry = await SendWithProofAsync(request, requestUri, nonce, cancellationToken)
+        var retry = await SendWithProofAsync(
+                request,
+                requestUri,
+                credentials,
+                nonce,
+                cancellationToken
+            )
             .ConfigureAwait(false);
 
         if (DPoPNonceHeader.TryRead(retry, out var nextNonce))
@@ -112,15 +135,10 @@ internal class DPoPProofHandler(
         CancellationToken cancellationToken
     )
     {
-        if (UseNonceChallenge.IsInChallenge(response))
-        {
-            return true;
-        }
-
         try
         {
             return await UseNonceChallenge
-                .IsInBodyAsync(response, cancellationToken)
+                .IsUseNonceAsync(response, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch
@@ -135,12 +153,14 @@ internal class DPoPProofHandler(
     /// </summary>
     /// <param name="request">The request to send.</param>
     /// <param name="requestUri">The absolute URI of the request.</param>
+    /// <param name="credentials">The asymmetric key and signature algorithm that sign the proof.</param>
     /// <param name="nonce">The nonce to put in the proof, or <see langword="null"/> for none.</param>
     /// <param name="cancellationToken">The token to cancel the operation.</param>
     /// <returns>The response of the inner handler.</returns>
     private async ValueTask<HttpResponseMessage> SendWithProofAsync(
         HttpRequestMessage request,
         Uri requestUri,
+        JoseSigningCredentials credentials,
         string? nonce,
         CancellationToken cancellationToken
     )
@@ -150,7 +170,7 @@ internal class DPoPProofHandler(
         var accessToken = GetAccessToken(request);
         var creationParameters = new DPoPProofCreationParameters
         {
-            SigningCredentials = SigningCredentials,
+            SigningCredentials = credentials,
             HttpMethod = httpMethod,
             HttpUri = httpUri,
             AccessToken = accessToken,

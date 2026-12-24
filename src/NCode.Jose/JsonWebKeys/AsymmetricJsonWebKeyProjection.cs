@@ -51,6 +51,7 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
             JsonWebKeyParameterNames.Algorithm,
             metadata.Algorithm
         );
+        JsonWebKeyProjectionSupport.AddCertificate(jwk, asymmetricSecretKey);
 
         return new JsonWebKey(jwk, JwkKeyType);
     }

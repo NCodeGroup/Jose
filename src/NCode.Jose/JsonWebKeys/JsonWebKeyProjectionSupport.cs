@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
@@ -8,6 +9,7 @@ using System.Text.Json.Nodes;
 using NCode.Buffers;
 using NCode.Jwk;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.Keys;
 
 namespace NCode.Jose.JsonWebKeys;
 
@@ -112,5 +114,37 @@ internal static class JsonWebKeyProjectionSupport
     {
         if (!string.IsNullOrEmpty(value))
             jwk[name] = value;
+    }
+
+    /// <summary>
+    /// Writes the <c>x5c</c> member of <paramref name="jwk"/>, the key's certificate then its issuers, each the
+    /// base64 of its DER (RFC 7517 §4.7), and its <c>x5t#S256</c> member, the base64url SHA-256 hash of the key's
+    /// certificate (RFC 7517 §4.9), when <paramref name="key"/> carries a certificate, and writes neither otherwise.
+    /// </summary>
+    /// <param name="jwk">The JSON Web Key being written.</param>
+    /// <param name="key">The key whose public half the JSON Web Key holds.</param>
+    // See ADR-1714.
+    public static void AddCertificate(JsonObject jwk, AsymmetricSecretKey key)
+    {
+        if (!key.HasCertificate)
+            return;
+
+        var chain = new JsonArray();
+        foreach (var certificate in key.CertificateChainRawData)
+        {
+            JsonNode? encoded = BinaryTextEncoding.EncodeToString(
+                certificate.Span,
+                BinaryTextFormat.Base64
+            );
+            chain.Add(encoded);
+        }
+
+        jwk[JsonWebKeyParameterNames.X509CertificateChain] = chain;
+
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        var hashed = key.TryComputeCertificateHash(HashAlgorithmName.SHA256, hash, out _);
+        Debug.Assert(hashed);
+        jwk[JsonWebKeyParameterNames.X509CertificateSha256Thumbprint] =
+            BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }
 }

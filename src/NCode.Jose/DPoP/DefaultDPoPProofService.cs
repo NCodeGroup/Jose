@@ -520,12 +520,10 @@ internal class DefaultDPoPProofService(
     /// sensitive because the proof publishes them.</returns>
     private static string CreateJti()
     {
-        using var owner = BufferFactory.RentRandom(
+        return BinaryTextEncoding.CreateRandomString(
             JtiSizeBytes,
-            isSensitive: false,
-            out Span<byte> bytes
+            BinaryTextFormat.Base64UrlStrict
         );
-        return BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.Base64UrlStrict);
     }
 
     /// <summary>

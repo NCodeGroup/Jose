@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using NCode.Buffers;
 
@@ -139,8 +138,9 @@ internal class MemoryDPoPNonceService(TimeProvider timeProvider, IOptions<DPoPNo
     /// <returns>The nonce, encoded in base64url.</returns>
     private static string CreateNonce()
     {
-        Span<byte> bytes = stackalloc byte[NonceSizeBytes];
-        RandomNumberGenerator.Fill(bytes);
-        return BinaryTextEncoding.EncodeToString(bytes, BinaryTextFormat.Base64UrlStrict);
+        return BinaryTextEncoding.CreateRandomString(
+            NonceSizeBytes,
+            BinaryTextFormat.Base64UrlStrict
+        );
     }
 }

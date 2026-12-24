@@ -1,1 +1,5 @@
 #nullable enable
+static NCode.Jwt.UnverifiedJwt.TryReadAlgorithm(string? compactJwt, out string? algorithm) -> bool
+static NCode.Jwt.UnverifiedJwt.TryReadClaim(string? compactJwt, string! claimName, out string? value) -> bool
+static NCode.Jwt.UnverifiedJwt.TryReadHeaderParameter(string? compactJwt, string! parameterName, out string? value) -> bool
+static NCode.Jwt.UnverifiedJwt.TryReadSubject(string? compactJwt, out string? subject) -> bool

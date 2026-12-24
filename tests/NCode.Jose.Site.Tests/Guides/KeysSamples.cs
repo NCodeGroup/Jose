@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.JsonWebKeys;
@@ -11,6 +12,7 @@ using NCode.Secrets.AwsKms;
 using NCode.Secrets.Collections;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Jose.Site.Guides;
@@ -178,6 +180,53 @@ public class KeysSamples
         // crypto.createHash("sha256").update(json).digest("base64url"), where json is
         // {"crv":"P-256","kty":"EC","x":"<x>","y":"<y>"} with the key's x and y.
         Assert.Equal("oKIywvGUpTVTyxMQ3bwIIeQUudfr_CkLMjCE19ECD-U", thumbprint);
+    }
+
+    [Fact]
+    public async Task SiteKeysImportJwksSample_Runs()
+    {
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSecretsLibrary().AddJoseLibrary();
+        await using var provider = serviceCollection.BuildServiceProvider();
+        var document = JsonElement.Parse(
+            """
+            {
+              "keys": [
+                {
+                  "kty": "EC",
+                  "kid": "ec-1",
+                  "crv": "P-256",
+                  "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+                  "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+                }
+              ]
+            }
+            """
+        );
+
+        // begin-snippet: SiteKeysImportJwks
+        var projections = provider.GetRequiredService<IJsonWebKeyProjectionCatalog>();
+        var keyTypes = provider.GetRequiredService<ISecretKeyTypeCatalog>();
+        if (
+            !projections.TryReadJsonWebKeySet(
+                document,
+                JsonWebKeySetReadMode.Strict,
+                out var keySet
+            )
+            || !projections.TryImportPublicKeys(
+                keyTypes,
+                keySet,
+                JsonWebKeySetReadMode.Strict,
+                out var publicKeys
+            )
+        )
+            throw new InvalidOperationException("The JWK Set is not valid.");
+        // end-snippet
+
+        var publicKey = Assert.Single(publicKeys);
+        Assert.Equal("ec-1", publicKey.KeyId);
+        var asymmetricKey = Assert.IsAssignableFrom<AsymmetricSecretKey>(publicKey);
+        Assert.False(asymmetricKey.HasPrivateKey);
     }
 
     [Fact]

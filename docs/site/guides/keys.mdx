@@ -59,6 +59,13 @@ NCode.Secrets' ML-KEM, SLH-DSA and composite ML-DSA keys have no JOSE algorithm 
 ```cs snippet=SiteKeysParseJwk
 ```
 
+## Import a JWK Set as public keys
+
+`IJsonWebKeyProjectionCatalog` reads a JWK Set a party publishes into public `SecretKey`s that verify its signatures or encrypt to it. `TryReadJsonWebKeySet` reads the document as a `JsonWebKeySet` and `TryImportPublicKeys` imports each key through its registered key type: the strict mode fails the whole set when one key can't be read or imported, and the lenient mode leaves that key out. Both modes refuse a set that carries a private member. `ImportPublicKey` imports one JWK and says why it refused it: an unknown `kty`, a symmetric key, a private member or material that isn't a valid public key.
+
+```cs snippet=SiteKeysImportJwks
+```
+
 ## Hold keys in a key management service
 
 A remote key's private half never leaves the service that holds it: signing and decrypting happen there. Three opt-in packages of NCode.Secrets each add a provider:

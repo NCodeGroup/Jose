@@ -153,4 +153,105 @@ public class MemoryDPoPNonceServiceTests
     }
 
     #endregion
+
+    #region Partitioned Nonce Tests
+
+    [Fact]
+    public async Task IssueNonceAsync_WhenTwoPartitionsAsk_ReturnsDifferentNonces()
+    {
+        var service = CreateService();
+
+        var first = await service.IssueNonceAsync("tenant-a", CancellationToken.None);
+        var second = await service.IssueNonceAsync("tenant-b", CancellationToken.None);
+
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public async Task ValidateNonceAsync_WhenTheNonceIsAnotherPartitions_Fails()
+    {
+        var service = CreateService();
+        var nonce = await service.IssueNonceAsync("tenant-a", CancellationToken.None);
+
+        var result = await service.ValidateNonceAsync("tenant-b", nonce, CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.NotEqual(nonce, result.NextNonce);
+    }
+
+    [Fact]
+    public async Task ValidateNonceAsync_WhenTheNonceIsThePartitions_Succeeds()
+    {
+        var service = CreateService();
+        var nonce = await service.IssueNonceAsync("tenant-a", CancellationToken.None);
+
+        var result = await service.ValidateNonceAsync("tenant-a", nonce, CancellationToken.None);
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task IssueNonceAsync_WhenThePartitionIsEmpty_ReturnsTheUnpartitionedNonce()
+    {
+        var service = CreateService();
+        var unpartitioned = await service.IssueNonceAsync(CancellationToken.None);
+
+        var nonce = await service.IssueNonceAsync(string.Empty, CancellationToken.None);
+
+        Assert.Equal(unpartitioned, nonce);
+    }
+
+    [Fact]
+    public async Task IssueNonceAsync_WhenThePartitionIsNull_ThrowsArgumentNullException()
+    {
+        var service = CreateService();
+
+        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
+            await service.IssueNonceAsync(null!, CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task IssueNonceAsync_WhenAServiceDoesNotPartition_ThrowsForAPartition()
+    {
+        IDPoPNonceService service = new UnpartitionedNonceService();
+
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
+            await service.IssueNonceAsync("tenant-a", CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public async Task ValidateNonceAsync_WhenAServiceDoesNotPartition_UsesItForTheEmptyPartition()
+    {
+        IDPoPNonceService service = new UnpartitionedNonceService();
+
+        var result = await service.ValidateNonceAsync(
+            string.Empty,
+            "nonce-1",
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid);
+    }
+
+    private sealed class UnpartitionedNonceService : IDPoPNonceService
+    {
+        public ValueTask<string> IssueNonceAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult("nonce-1");
+
+        public ValueTask<DPoPNonceValidationResult> ValidateNonceAsync(
+            string? nonce,
+            CancellationToken cancellationToken
+        )
+        {
+            var result =
+                nonce == "nonce-1"
+                    ? DPoPNonceValidationResult.Success(null)
+                    : DPoPNonceValidationResult.Fail("nonce-1");
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    #endregion
 }

@@ -8,6 +8,8 @@ const NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes.UnsupportedKeyType = "
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetAsymmetricKeyManagementAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.KeyManagementAlgorithm!>!
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetAsymmetricSignatureAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
 NCode.Jose.Algorithms.AlgorithmCollectionExtensions.extension(NCode.Jose.Algorithms.IAlgorithmCollection!).GetSymmetricSignatureAlgorithms() -> System.Collections.Generic.IReadOnlyList<NCode.Jose.Algorithms.SignatureAlgorithm!>!
+NCode.Jose.DPoP.IDPoPNonceService.IssueNonceAsync(string! partition, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string!>
+NCode.Jose.DPoP.IDPoPNonceService.ValidateNonceAsync(string! partition, string? nonce, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.DPoP.DPoPNonceValidationResult!>
 NCode.Jose.JsonWebKeys.JsonWebKeyImportFailureCodes
 NCode.Jose.JsonWebKeys.JsonWebKeyImportResult
 NCode.Jose.JsonWebKeys.JsonWebKeyImportResult.Exception.get -> System.Exception?

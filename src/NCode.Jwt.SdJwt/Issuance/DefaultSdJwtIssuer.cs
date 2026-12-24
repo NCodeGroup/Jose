@@ -153,8 +153,7 @@ internal class DefaultSdJwtIssuer(
 
         if (
             parameters.IncludeCertificateChain
-            && signingCredentials.SecretKey
-                is not AsymmetricSecretKey { CertificateRawData: not null }
+            && signingCredentials.SecretKey is not AsymmetricSecretKey { HasCertificate: true }
         )
             throw new ArgumentException(
                 "The certificate chain needs a signing key that carries its certificate.",

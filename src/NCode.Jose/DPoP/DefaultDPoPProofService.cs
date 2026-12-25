@@ -520,7 +520,11 @@ internal class DefaultDPoPProofService(
 
     private static string ComputeAccessTokenHash(string accessToken)
     {
-        var accessTokenBytes = SecureEncoding.ASCII.GetBytes(accessToken);
+        using var accessTokenLease = SecureEncoding.ASCII.RentBytes(
+            accessToken,
+            isSensitive: true,
+            out Span<byte> accessTokenBytes
+        );
         var hash = SHA256.HashData(accessTokenBytes);
         return BinaryTextEncoding.EncodeToString(hash, BinaryTextFormat.Base64UrlStrict);
     }

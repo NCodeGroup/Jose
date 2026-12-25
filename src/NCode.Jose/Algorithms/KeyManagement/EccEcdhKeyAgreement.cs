@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Security.Cryptography;
+using NCode.Buffers;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -37,7 +38,7 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
 
     private static void CopySharedSecret(byte[] secret, Span<byte> sharedSecret)
     {
-        try
+        using (secret.AsSpan().GetSecureLifetime())
         {
             if (secret.Length != sharedSecret.Length)
             {
@@ -47,10 +48,6 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
             }
 
             secret.CopyTo(sharedSecret);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(secret);
         }
     }
 

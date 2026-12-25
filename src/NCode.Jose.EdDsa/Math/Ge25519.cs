@@ -4,8 +4,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -274,7 +273,7 @@ internal struct Ge25519
     {
         Debug.Assert(scalar[31] <= 127, "The scalar's top bit must be clear.");
         Span<sbyte> digits = stackalloc sbyte[64];
-        try
+        using (digits.GetSecureLifetime())
         {
             ToSignedRadix16(scalar, digits);
 
@@ -287,11 +286,6 @@ internal struct Ge25519
             }
 
             return AddBaseDigits(odd, digits, 0);
-        }
-        finally
-        {
-            var digitBytes = MemoryMarshal.AsBytes(digits);
-            CryptographicOperations.ZeroMemory(digitBytes);
         }
     }
 

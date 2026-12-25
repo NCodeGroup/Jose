@@ -22,9 +22,6 @@ public static class CoseKeyIdentifiers
     private const string NotationPrefix = "h'";
     private const char NotationSuffix = '\'';
 
-    private static UTF8Encoding StrictUtf8 { get; } =
-        new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
     /// <summary>
     /// Names a COSE key identifier as the text <c>KeyId</c> of a key.
     /// </summary>
@@ -34,7 +31,7 @@ public static class CoseKeyIdentifiers
     {
         try
         {
-            var text = StrictUtf8.GetString(keyId);
+            var text = SecureEncoding.UTF8.GetString(keyId);
             if (!text.StartsWith(NotationPrefix, StringComparison.Ordinal))
                 return text;
         }
@@ -80,7 +77,7 @@ public static class CoseKeyIdentifiers
             }
         }
 
-        return StrictUtf8.GetBytes(keyId);
+        return SecureEncoding.UTF8.GetBytes(keyId);
     }
 
     private static bool IsLowerHex(ReadOnlySpan<char> digits)

@@ -4,8 +4,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -295,7 +294,7 @@ internal struct Ge448
     {
         Debug.Assert(scalar[EncodedSize - 1] == 0, "The scalar's last byte must be zero.");
         Span<sbyte> digits = stackalloc sbyte[BaseDigitCount];
-        try
+        using (digits.GetSecureLifetime())
         {
             ToSignedRadix16(scalar, digits);
 
@@ -308,11 +307,6 @@ internal struct Ge448
             }
 
             return AddBaseDigits(odd, digits, 0);
-        }
-        finally
-        {
-            var digitBytes = MemoryMarshal.AsBytes(digits);
-            CryptographicOperations.ZeroMemory(digitBytes);
         }
     }
 

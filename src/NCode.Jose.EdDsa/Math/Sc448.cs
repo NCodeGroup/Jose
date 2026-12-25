@@ -3,8 +3,8 @@
 
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -274,8 +274,7 @@ internal static class Sc448
     /// <param name="limbs">The limbs to zero.</param>
     private static void ZeroLimbs(Span<ulong> limbs)
     {
-        var bytes = MemoryMarshal.AsBytes(limbs);
-        CryptographicOperations.ZeroMemory(bytes);
+        CryptographicOperations.ZeroMemory(limbs);
     }
 
     /// <summary>

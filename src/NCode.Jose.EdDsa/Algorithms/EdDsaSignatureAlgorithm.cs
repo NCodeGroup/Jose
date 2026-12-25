@@ -129,15 +129,11 @@ internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curv
         }
 
         Span<byte> seed = stackalloc byte[curve.PrivateKeySize];
-        try
+        using (seed.GetSecureLifetime())
         {
             var writer = new FixedSpanBufferWriter<byte>(seed);
             okpSecretKey.ExportPrivateKey(ref writer);
             curve.Sign(seed, inputData, signature[..curve.SignatureSize]);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(seed);
         }
 
         bytesWritten = curve.SignatureSize;

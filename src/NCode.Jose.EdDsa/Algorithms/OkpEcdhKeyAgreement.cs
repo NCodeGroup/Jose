@@ -60,7 +60,7 @@ internal sealed class OkpEcdhKeyAgreement : IEcdhKeyAgreement
 
         Span<byte> ephemeralPrivateKey = stackalloc byte[curve.PrivateKeySize];
         Span<byte> ephemeralPublicKey = stackalloc byte[curve.PublicKeySize];
-        try
+        using (ephemeralPrivateKey.GetSecureLifetime())
         {
             RandomNumberGenerator.Fill(ephemeralPrivateKey);
             curve.GeneratePublicKey(ephemeralPrivateKey, ephemeralPublicKey);
@@ -74,10 +74,6 @@ internal sealed class OkpEcdhKeyAgreement : IEcdhKeyAgreement
                     "The recipient's public key is a point of small order, which yields an all-zero shared secret."
                 );
             }
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(ephemeralPrivateKey);
         }
 
         // RFC 7518 §4.6.1.1: only the ephemeral public key leaves this method.
@@ -118,7 +114,7 @@ internal sealed class OkpEcdhKeyAgreement : IEcdhKeyAgreement
         ephemeralOkpSecretKey.ExportPublicKey(ref peerPublicKeyWriter);
 
         Span<byte> privateKey = stackalloc byte[curve.PrivateKeySize];
-        try
+        using (privateKey.GetSecureLifetime())
         {
             var privateKeyWriter = new FixedSpanBufferWriter<byte>(privateKey);
             okpSecretKey.ExportPrivateKey(ref privateKeyWriter);
@@ -132,10 +128,6 @@ internal sealed class OkpEcdhKeyAgreement : IEcdhKeyAgreement
                     "The ephemeral public key is a point of small order, which yields an all-zero shared secret."
                 );
             }
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(privateKey);
         }
     }
 

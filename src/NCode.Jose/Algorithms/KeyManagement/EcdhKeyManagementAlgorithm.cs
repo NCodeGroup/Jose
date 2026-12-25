@@ -253,7 +253,7 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         Span<byte> counter = stackalloc byte[sizeof(int)];
         Span<byte> block = stackalloc byte[hashSizeBytes];
 
-        try
+        using (block.GetSecureLifetime())
         {
             for (var rep = 1; destination.Length > 0; ++rep)
             {
@@ -269,10 +269,6 @@ internal class EcdhKeyManagementAlgorithm : CommonKeyManagementAlgorithm
                 block[..partialLength].CopyTo(destination);
                 destination = destination[partialLength..];
             }
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(block);
         }
     }
 

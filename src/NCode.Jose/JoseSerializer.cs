@@ -3,7 +3,6 @@
 
 using System.Buffers;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -484,8 +483,7 @@ internal partial class JoseSerializer(
         finally
         {
             // A payload may carry secrets, so the text decoded from it is zeroed.
-            var charBytes = MemoryMarshal.AsBytes(chars);
-            CryptographicOperations.ZeroMemory(charBytes);
+            CryptographicOperations.ZeroMemory(chars);
         }
     }
 

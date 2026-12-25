@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -30,17 +31,13 @@ internal static class Ed448
     {
         Span<byte> h = stackalloc byte[HashSize];
         Span<byte> s = stackalloc byte[SeedSize];
-        try
+        using (h.GetSecureLifetime())
+        using (s.GetSecureLifetime())
         {
             Shake256.HashData(privateKey, h);
             h[..SeedSize].CopyTo(s);
             Clamp(s);
             Ge448.ScalarMultBase(s).ToBytes(publicKey);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(h);
-            CryptographicOperations.ZeroMemory(s);
         }
     }
 
@@ -60,7 +57,12 @@ internal static class Ed448
         Span<byte> k = stackalloc byte[SeedSize];
         Span<byte> a = stackalloc byte[PublicKeySize];
         Span<byte> rPoint = stackalloc byte[PublicKeySize];
-        try
+        using (h.GetSecureLifetime())
+        using (s.GetSecureLifetime())
+        using (rHash.GetSecureLifetime())
+        using (r.GetSecureLifetime())
+        using (kHash.GetSecureLifetime())
+        using (k.GetSecureLifetime())
         {
             Shake256.HashData(privateKey, h);
             h[..SeedSize].CopyTo(s);
@@ -96,15 +98,6 @@ internal static class Ed448
             rPoint.CopyTo(signature[..SeedSize]);
             var signatureS = signature.Slice(SeedSize, SeedSize);
             Sc448.MulAdd(k, s, r, signatureS);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(h);
-            CryptographicOperations.ZeroMemory(s);
-            CryptographicOperations.ZeroMemory(rHash);
-            CryptographicOperations.ZeroMemory(r);
-            CryptographicOperations.ZeroMemory(kHash);
-            CryptographicOperations.ZeroMemory(k);
         }
     }
 

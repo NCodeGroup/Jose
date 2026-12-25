@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
@@ -14,6 +15,32 @@ public class ObjectJsonConverterTests
     {
         var options = new JsonSerializerOptions { Converters = { converter } };
         return JsonSerializer.Deserialize<object>(json, options);
+    }
+
+    private sealed class Segment : ReadOnlySequenceSegment<byte>
+    {
+        public Segment(ReadOnlyMemory<byte> memory) => Memory = memory;
+
+        public Segment Append(ReadOnlyMemory<byte> memory)
+        {
+            var next = new Segment(memory) { RunningIndex = RunningIndex + Memory.Length };
+            Next = next;
+            return next;
+        }
+    }
+
+    // Splits the UTF-8 JSON in two at the offset, so a value can straddle the two segments.
+    private static object? DeserializeSplit(string json, int split, ObjectJsonConverter converter)
+    {
+        var bytes = SecureEncoding.UTF8.GetBytes(json);
+        var headMemory = bytes.AsMemory(0, split);
+        var tailMemory = bytes.AsMemory(split);
+        var head = new Segment(headMemory);
+        var tail = head.Append(tailMemory);
+        var sequence = new ReadOnlySequence<byte>(head, 0, tail, tail.Memory.Length);
+        var options = new JsonSerializerOptions { Converters = { converter } };
+        var reader = new Utf8JsonReader(sequence);
+        return JsonSerializer.Deserialize<object>(ref reader, options);
     }
 
     #region Read Tests
@@ -271,6 +298,46 @@ public class ObjectJsonConverterTests
         var inner = Assert.IsType<Dictionary<string, object?>>(outer["outer"]);
         var array = Assert.IsType<List<object?>>(inner["inner"]);
         Assert.Equal([1, 2], array);
+    }
+
+    /// <summary>
+    /// An integer too large for <see cref="ulong"/> whose digits span two segments reads as a
+    /// <see cref="BigInteger"/>.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(15)]
+    [InlineData(29)]
+    public void Read_WhenABigIntegerSpansTwoSegments_ReturnsBigInteger(int split)
+    {
+        var expected = BigInteger.Parse(
+            "123456789012345678901234567890",
+            CultureInfo.InvariantCulture
+        );
+
+        var result = DeserializeSplit(
+            "123456789012345678901234567890",
+            split,
+            ObjectJsonConverter.Default
+        );
+
+        Assert.Equal(expected, Assert.IsType<BigInteger>(result));
+    }
+
+    /// <summary>
+    /// A real number too large for <see cref="ulong"/> whose digits span two segments reads as a
+    /// <see cref="double"/>.
+    /// </summary>
+    [Fact]
+    public void Read_WhenARealNumberSpansTwoSegments_ReturnsDouble()
+    {
+        var result = DeserializeSplit(
+            "123456789012345678901234567890.5",
+            15,
+            ObjectJsonConverter.Default
+        );
+
+        Assert.Equal(1.2345678901234568E+29d, Assert.IsType<double>(result));
     }
 
     #endregion

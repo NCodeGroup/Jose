@@ -15,21 +15,22 @@ using NCode.Registration;
 namespace NCode.Cwt;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register CBOR Web Tokens (CWT, RFC 8392):
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register CBOR Web Tokens (CWT, RFC 8392):
 /// the issuer and the validator.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410.
 [PublicAPI]
 public static class DefaultRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="CoseLibrary"/>, whose messages
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="CoseLibrary"/>, whose messages
     /// carry the tokens.</param>
     extension(IServiceBuilder<CoseLibrary> builder)
     {
         /// <summary>
         /// Registers the CWT services: <see cref="ICwtIssuer"/> and <see cref="ICwtValidator"/>.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> of the <see cref="CwtLibrary"/>.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="CwtLibrary"/>.</returns>
         public IServiceBuilder<CwtLibrary> AddCwtLibrary()
         {
             var serviceCollection = builder.ServiceCollection;

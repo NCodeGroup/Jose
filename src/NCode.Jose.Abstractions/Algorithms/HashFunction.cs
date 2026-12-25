@@ -8,6 +8,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides a delegate to perform the calculation of a cryptographic hash function.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public delegate bool HashFunction(
     ReadOnlySpan<byte> source,

@@ -12,6 +12,7 @@ namespace NCode.Jose.Json;
 /// falling back to <see cref="string"/> — which is richer than the built-in <see cref="System.Text.Json"/> behavior.
 /// Each coercion can be disabled for strict round-trip fidelity.
 /// </summary>
+/// <seealso href="/concepts/how-the-packages-fit-together/"/>
 [PublicAPI]
 public sealed class ObjectJsonConverterOptions
 {

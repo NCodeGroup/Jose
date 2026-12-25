@@ -16,6 +16,7 @@ namespace NCode.Jwt.Profiles;
 /// optional claims that are set, and the <c>at_hash</c> and <c>c_hash</c> of the access token and authorization code
 /// that are set.
 /// </summary>
+/// <seealso href="/guides/validate-id-tokens/"/>
 // See ADR-1643 decision 6 and ADR-1718.
 [PublicAPI]
 public sealed class IdTokenBuilder : JwtProfileBuilder

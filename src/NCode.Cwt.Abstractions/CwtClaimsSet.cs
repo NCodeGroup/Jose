@@ -10,6 +10,7 @@ namespace NCode.Cwt;
 /// The claims set of a CBOR Web Token (CWT) with the registered claims read into typed members. Every claim, typed or
 /// not, is also available in <see cref="Claims"/> as received.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410.
 [PublicAPI]
 public sealed class CwtClaimsSet

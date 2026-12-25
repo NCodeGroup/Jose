@@ -8,6 +8,7 @@ namespace NCode.Cose;
 /// <summary>
 /// Describes where a countersignature goes and what it covers besides the message.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1655.
 [PublicAPI]
 public sealed class CoseCountersigningParameters

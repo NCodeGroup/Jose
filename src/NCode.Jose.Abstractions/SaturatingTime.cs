@@ -10,6 +10,7 @@ namespace NCode.Jose;
 /// <see cref="DateTimeOffset"/> holds is that instant, so a lifetime or a clock skew near
 /// <see cref="TimeSpan.MaxValue"/> never throws.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1587.
 [PublicAPI]
 public static class SaturatingTime

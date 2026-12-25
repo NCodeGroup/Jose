@@ -10,6 +10,7 @@ namespace NCode.Cose;
 /// Represents a label of a CBOR Object Signing and Encryption (COSE) map: an integer or a text string. A label keys the
 /// header buckets of a COSE message, a COSE_Key and the claims set of a CBOR Web Token (CWT).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public readonly record struct CoseLabel
 {

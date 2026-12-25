@@ -12,6 +12,7 @@ namespace NCode.Jwt.Claims;
 /// a <see cref="ClaimsIdentity"/>, typing each claim by its JSON value, so every claim set the family reads maps the
 /// same way. A member whose value is an array becomes one claim per element.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1122.
 [PublicAPI]
 public interface IClaimsIdentityFactory

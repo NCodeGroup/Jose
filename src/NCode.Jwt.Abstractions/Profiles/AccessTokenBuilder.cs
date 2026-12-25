@@ -13,6 +13,7 @@ namespace NCode.Jwt.Profiles;
 /// Builds the <see cref="JwtIssuanceParameters"/> of a JWT access token (<c>RFC 9068</c> §2): a <c>typ</c> of
 /// <c>at+jwt</c>, the required claims, and the optional claims that are set.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-access-tokens/"/>
 // See ADR-1643 decision 6.
 [PublicAPI]
 public sealed class AccessTokenBuilder : JwtProfileBuilder

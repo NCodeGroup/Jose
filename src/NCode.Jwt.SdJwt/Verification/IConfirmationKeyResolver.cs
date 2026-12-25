@@ -12,6 +12,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// <c>jwk</c>. The confirmation methods are an open vocabulary: a resolver for another method, such as a key identifier
 /// looked up in a store, is registered beside the built-in one.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1405.
 [PublicAPI]
 public interface IConfirmationKeyResolver

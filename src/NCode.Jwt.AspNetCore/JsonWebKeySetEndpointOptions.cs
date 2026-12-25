@@ -10,12 +10,13 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Provides the options of a JSON Web Key Set endpoint.
 /// </summary>
+/// <seealso href="/guides/publish-a-jwk-set/"/>
 [PublicAPI]
 public sealed class JsonWebKeySetEndpointOptions
 {
     /// <summary>
     /// Gets or sets the provider whose keys the endpoint publishes, or <see langword="null"/> to publish the keys of
-    /// the registered <see cref="ISecretKeyCollectionProvider"/>. The default is <see langword="null"/>.
+    /// the registered <c>ISecretKeyCollectionProvider</c>. The default is <see langword="null"/>.
     /// </summary>
     public ISecretKeyCollectionProvider? KeyCollectionProvider { get; set; }
 

@@ -8,6 +8,7 @@ namespace NCode.Jose.Discovery;
 /// <summary>
 /// The options of one named provider metadata source, validated when the host starts.
 /// </summary>
+/// <seealso href="/guides/discover-a-provider/"/>
 [PublicAPI]
 public sealed class ProviderMetadataSourceOptions
 {

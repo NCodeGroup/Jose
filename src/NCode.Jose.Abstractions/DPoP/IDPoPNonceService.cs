@@ -18,6 +18,7 @@ namespace NCode.Jose.DPoP;
 /// name is ambiguous (CS0104). Refer to this type through a using alias of another name, such as
 /// <c>using JoseNonceService = NCode.Jose.DPoP.IDPoPNonceService;</c>, or by its full name.
 /// </remarks>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1631 and ADR-1716.
 [PublicAPI]
 public interface IDPoPNonceService

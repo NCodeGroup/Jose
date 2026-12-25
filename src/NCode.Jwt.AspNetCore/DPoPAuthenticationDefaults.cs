@@ -10,6 +10,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Holds the default values of the DPoP authentication scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public static class DPoPAuthenticationDefaults
 {

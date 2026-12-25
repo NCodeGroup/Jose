@@ -9,6 +9,7 @@ namespace NCode.Jose;
 /// Represents the error that occurs when the decrypted payload of a JWE cannot be decompressed: it is not valid data
 /// for its compression algorithm, or it decompresses to more bytes than the configured limit allows.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 [Serializable]
 public sealed class JoseDecompressionException : JoseEncryptionException

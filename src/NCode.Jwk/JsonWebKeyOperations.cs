@@ -12,6 +12,7 @@ namespace NCode.Jwk;
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-4.3">RFC 7517 - The "key_ops" (Key Operations)
 /// Parameter</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 public static class JsonWebKeyOperations
 {

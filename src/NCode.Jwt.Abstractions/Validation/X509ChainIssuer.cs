@@ -15,6 +15,7 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 /// <param name="Subject">The subject of the end-entity certificate.</param>
 /// <param name="UriNames">The URI Subject Alternative Names of the end-entity certificate, in order.</param>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1652 decision 4 and ADR-1664.
 [PublicAPI]
 public sealed record X509ChainIssuer(string Subject, ImmutableArray<string> UriNames)

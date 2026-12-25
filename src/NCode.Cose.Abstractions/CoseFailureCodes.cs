@@ -10,6 +10,7 @@ namespace NCode.Cose;
 /// are the known ones, never all of them. A code that names the same concept as one of the JSON Web Token validation
 /// codes uses the same string.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseFailureCodes
 {

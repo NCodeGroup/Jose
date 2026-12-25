@@ -9,6 +9,7 @@ namespace NCode.Jwt;
 /// Provides the names under which the JWT library records the metrics and traces of its issuance and validation, so a
 /// host can subscribe to them.
 /// </summary>
+/// <seealso href="/guides/collect-metrics-and-traces/"/>
 [PublicAPI]
 public static class JwtTelemetry
 {

@@ -9,6 +9,7 @@ namespace NCode.Cose;
 /// Contains the header parameter labels of CBOR Object Signing and Encryption (COSE, RFC 9052 §3.1) that this library
 /// knows. The labels are the known ones, never all of them: a header carries any integer or text label.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseHeaderLabels
 {

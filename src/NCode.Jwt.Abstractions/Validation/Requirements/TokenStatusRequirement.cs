@@ -23,6 +23,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="JwtValidationFailureCodes.TokenSuspended"/> and
 /// <see cref="JwtValidationFailureCodes.TokenStatusRefused"/>.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1651 decision 4.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

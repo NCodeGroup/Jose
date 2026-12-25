@@ -13,6 +13,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Provides the options of the DPoP authentication scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public sealed class DPoPAuthenticationOptions : AuthenticationSchemeOptions
 {

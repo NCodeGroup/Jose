@@ -10,6 +10,7 @@ namespace NCode.Jose.Algorithms;
 /// the size of its keys. Two curves can share a size, as P-256 and secp256k1 or Ed25519 and X25519 do, so a curve is
 /// told apart by its name, and a key's size is checked against its curve's.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1389.
 [PublicAPI]
 public sealed class AlgorithmCurve

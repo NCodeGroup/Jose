@@ -9,6 +9,7 @@ namespace NCode.Jose.StatusLists;
 /// <summary>
 /// Provides the failure codes of a status list that cannot be read.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1650.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

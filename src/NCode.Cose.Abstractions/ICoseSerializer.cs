@@ -10,6 +10,7 @@ namespace NCode.Cose;
 /// Reads and writes CBOR Object Signing and Encryption (COSE) messages (RFC 9052). Reading is strict and bounded, and
 /// writing is deterministic.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public interface ICoseSerializer

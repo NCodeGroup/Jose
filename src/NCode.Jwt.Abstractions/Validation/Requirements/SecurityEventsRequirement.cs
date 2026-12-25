@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// once, whose values are JSON objects. A token whose <c>events</c> claim is missing, is not such an object, is empty or
 /// lacks a required event fails with <see cref="JwtValidationFailureCodes.InvalidEvents"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1643 decision 5 and ADR-1644.
 [PublicAPI]
 public sealed record SecurityEventsRequirement : IJwtValidationRequirement

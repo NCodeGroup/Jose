@@ -10,6 +10,7 @@ namespace NCode.Jose.Discovery;
 /// Provides the names of the <c>HttpClient</c> instances that fetch remote documents. A test or a host behind an egress
 /// proxy replaces a client's primary handler by its name and then owns that client's transport policy.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 [PublicAPI]
 public static class DiscoveryHttpClientNames
 {

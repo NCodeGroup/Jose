@@ -14,6 +14,7 @@ namespace NCode.Jose.Discovery;
 /// <c>issuer</c> is the one requested. The members the library uses are typed, each <see langword="null"/> when the
 /// document omits it, and every member stays readable by name from <see cref="Document"/>.
 /// </summary>
+/// <seealso href="/guides/discover-a-provider/"/>
 [PublicAPI]
 public sealed class ProviderMetadata
 {

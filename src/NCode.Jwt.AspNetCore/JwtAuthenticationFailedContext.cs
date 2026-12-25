@@ -13,10 +13,11 @@ namespace NCode.Jwt.AspNetCore;
 /// The host reads its <see cref="JwtValidationResult.FailureCode"/> and <see cref="JwtValidationResult.Exception"/>,
 /// and the authentication fails whatever the event does.
 /// </summary>
-/// <param name="context">The <see cref="HttpContext"/> of the request.</param>
-/// <param name="scheme">The <see cref="AuthenticationScheme"/> that handles the request.</param>
+/// <param name="context">The <c>HttpContext</c> of the request.</param>
+/// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
 /// <param name="validationResult">The <see cref="JwtValidationResult"/> of the refused token.</param>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public sealed class JwtAuthenticationFailedContext(
     HttpContext context,

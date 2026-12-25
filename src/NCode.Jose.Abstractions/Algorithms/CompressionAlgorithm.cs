@@ -9,6 +9,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides methods for all compressions algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class CompressionAlgorithm : Algorithm
 {

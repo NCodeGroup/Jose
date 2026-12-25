@@ -15,6 +15,7 @@ namespace NCode.Jwt.SdJwt.Digests;
 /// algorithm's name from the IANA Named Information Hash Algorithm Registry and the platform hash that computes it. The
 /// registered algorithms are an open vocabulary: an application registers another instance beside the built-in ones.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1405.
 [PublicAPI]
 public sealed class SdJwtDigestAlgorithm

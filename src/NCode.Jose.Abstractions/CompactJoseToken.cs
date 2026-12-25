@@ -15,6 +15,7 @@ namespace NCode.Jose;
 /// <param name="encodedToken">Contains the original encoded compact token value.</param>
 /// <param name="segments">Contains the dot-separated segments of the compact token, as slices over
 /// <paramref name="encodedToken"/> (no copies are made).</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed class CompactJoseToken(
     string protectionType,

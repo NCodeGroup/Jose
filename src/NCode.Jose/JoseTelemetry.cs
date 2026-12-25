@@ -9,6 +9,7 @@ namespace NCode.Jose;
 /// Provides the names under which the JOSE library records the metrics and traces of its signing, verification,
 /// encryption and decryption, so a host can subscribe to them.
 /// </summary>
+/// <seealso href="/guides/collect-metrics-and-traces/"/>
 [PublicAPI]
 public static class JoseTelemetry
 {

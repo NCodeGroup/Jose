@@ -9,6 +9,7 @@ namespace NCode.Cose;
 /// The limits of the CBOR Object Signing and Encryption (COSE) services, validated when the host starts. The limits
 /// bound the work a received message, map or key can demand.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseOptions

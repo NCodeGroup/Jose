@@ -12,6 +12,7 @@ namespace NCode.Cose;
 /// </summary>
 /// <param name="secretKey">The key.</param>
 /// <param name="algorithm">The algorithm.</param>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public sealed class CoseCredentials(SecretKey secretKey, CoseAlgorithm algorithm)
 {

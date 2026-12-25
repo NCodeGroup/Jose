@@ -12,6 +12,7 @@ namespace NCode.Cose;
 /// Names the layer a countersignature counters (RFC 9338 §3.3): the message body, a signature of a <c>COSE_Sign</c>
 /// message, or a full countersignature of either, at any depth.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1655.
 [PublicAPI]
 public sealed class CoseCountersignatureTarget : IEquatable<CoseCountersignatureTarget>

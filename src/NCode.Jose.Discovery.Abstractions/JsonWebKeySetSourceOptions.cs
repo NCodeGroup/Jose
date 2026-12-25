@@ -8,6 +8,7 @@ namespace NCode.Jose.Discovery;
 /// <summary>
 /// The options of one named remote <c>JSON Web Key Set (JWK Set)</c> source, validated when the host starts.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 [PublicAPI]
 public sealed class JsonWebKeySetSourceOptions
 {

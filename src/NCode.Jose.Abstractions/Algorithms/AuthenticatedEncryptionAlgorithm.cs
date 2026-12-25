@@ -8,6 +8,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides methods for all cryptographic authenticated encryption (AEAD) algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class AuthenticatedEncryptionAlgorithm : Algorithm
 {

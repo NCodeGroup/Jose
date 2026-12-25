@@ -12,6 +12,7 @@ namespace NCode.Jose.Discovery;
 /// <remarks>
 /// The codes are an open vocabulary and are compared ordinally.
 /// </remarks>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 [PublicAPI]
 public static class DiscoveryFailureCodes
 {

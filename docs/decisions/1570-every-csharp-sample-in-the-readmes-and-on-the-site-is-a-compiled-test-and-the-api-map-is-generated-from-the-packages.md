@@ -1,6 +1,6 @@
 # 1570. Every C# sample in the READMEs and on the site is a compiled test, and the API map is generated from the packages
 
-- **Status:** Accepted (amended by 1591)
+- **Status:** Accepted (amended by 1591 and 1719)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

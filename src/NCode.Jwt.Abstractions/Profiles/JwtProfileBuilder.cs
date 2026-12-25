@@ -14,6 +14,7 @@ namespace NCode.Jwt.Profiles;
 /// the signature header's <c>kid</c>, <c>x5c</c> and other parameters, and the token's <c>status</c> claim, which each
 /// builder's <see cref="Build"/> passes to the <see cref="JwtIssuanceParameters"/> it returns.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1685.
 [PublicAPI]
 public abstract class JwtProfileBuilder

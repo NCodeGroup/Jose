@@ -15,6 +15,7 @@ namespace NCode.Jose;
 /// JSON serializations additionally support unprotected header members, and the general JSON serialization supports
 /// multiple signatures.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class JoseSigningParameters

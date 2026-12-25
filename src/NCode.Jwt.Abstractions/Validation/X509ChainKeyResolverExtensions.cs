@@ -11,6 +11,7 @@ namespace NCode.Jwt.Validation;
 /// Provides extension methods for <see cref="JwtValidationParameters"/> that resolve a token's key from its <c>x5c</c>
 /// header parameter, such as the issuer-signed JWT of an SD-JWT VC, and bind its <c>iss</c> claim to the certificate.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1652 decisions 3 and 5, ADR-1664 and ADR-1677.
 [PublicAPI]
 public static class X509ChainKeyResolverExtensions

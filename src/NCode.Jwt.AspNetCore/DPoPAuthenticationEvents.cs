@@ -12,6 +12,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <see cref="DPoPAuthenticationOptions.Events"/> or through <c>EventsType</c>. A host type may derive from it, and each
 /// event does nothing until it is set.
 /// </summary>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public class DPoPAuthenticationEvents
 {

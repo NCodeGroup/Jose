@@ -8,6 +8,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Provides the settings of the in-memory <see cref="IDPoPNonceService"/> that <c>AddJoseLibrary</c> registers.
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1631 decision 4.
 [PublicAPI]
 public sealed class DPoPNonceOptions

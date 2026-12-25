@@ -18,6 +18,7 @@ namespace NCode.Jose.Json;
 /// access), and accidentally using a <see langword="default"/> element whose <see cref="JsonElement.ValueKind"/> is
 /// <see cref="JsonValueKind.Undefined"/> rather than a well-formed object.
 /// </summary>
+/// <seealso href="/concepts/how-the-packages-fit-together/"/>
 [PublicAPI]
 public static class JsonElements
 {

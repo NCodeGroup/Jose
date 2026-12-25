@@ -10,6 +10,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <see cref="JwtAuthenticationOptions.Events"/> or through <c>EventsType</c>. A host type may derive from it, and each
 /// event does nothing until it is set.
 /// </summary>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public class JwtAuthenticationEvents
 {

@@ -9,6 +9,7 @@ namespace NCode.Cose;
 /// Provides the names under which the COSE library records the metrics and traces of its signing, message
 /// authentication, encryption, verification and decryption, so a host can subscribe to them.
 /// </summary>
+/// <seealso href="/guides/collect-metrics-and-traces/"/>
 [PublicAPI]
 public static class CoseTelemetry
 {

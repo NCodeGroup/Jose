@@ -11,6 +11,7 @@ namespace NCode.Jwt.SdJwt.Digests;
 /// Information Hash Algorithm Registry names them (RFC 9901 §4.1.1). These are the known algorithms, not all of them:
 /// an application registers another <see cref="SdJwtDigestAlgorithm"/> beside them.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public static class SdJwtDigestAlgorithms
 {

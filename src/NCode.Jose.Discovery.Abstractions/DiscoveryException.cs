@@ -9,6 +9,7 @@ namespace NCode.Jose.Discovery;
 /// Represents errors that occur while a remote document, such as a <c>JSON Web Key Set (JWK Set)</c>, is fetched or
 /// read.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 [PublicAPI]
 [Serializable]
 public sealed class DiscoveryException : Exception

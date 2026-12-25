@@ -14,6 +14,7 @@ namespace NCode.Jose.DPoP;
 /// The codes are an open vocabulary: a host that validates a request for its own cause may pass a code of its own.
 /// Codes are compared ordinally.
 /// </remarks>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1627 decisions 5 and 6.
 [PublicAPI]
 public static class DPoPValidationFailureCodes

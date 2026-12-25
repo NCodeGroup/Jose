@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Profiles;
 /// <summary>
 /// The known <see cref="SdJwtProfile"/> instances. An application defines another profile by constructing one.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public static class SdJwtProfiles
 {

@@ -13,6 +13,7 @@ namespace NCode.Jose.DPoP.Http.Nonces;
 /// registers one as a singleton, so the handlers the client factory builds again share it; a client that signs its own
 /// proofs can resolve it, or create one of its own, to keep the nonces of each origin.
 /// </summary>
+/// <seealso href="/guides/send-dpop-proofs/"/>
 [PublicAPI]
 public sealed class DPoPNonceStore
 {

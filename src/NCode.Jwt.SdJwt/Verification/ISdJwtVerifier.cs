@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// validation policy, the disclosures against the digests they must match, and the Key Binding JWT against the holder
 /// key in <c>cnf</c> and the audience and nonce the verifier supplied.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public interface ISdJwtVerifier
 {

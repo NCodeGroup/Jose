@@ -16,6 +16,7 @@ namespace NCode.Jwt.Validation;
 /// The codes are an open vocabulary: a validation handler or requirement that fails a token for its own cause passes a
 /// code of its own. Codes are compared ordinally.
 /// </remarks>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public static class JwtValidationFailureCodes
 {

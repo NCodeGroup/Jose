@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// <c>iss</c>, when present, must be a string that equals one of its <see cref="X509ChainIssuer.UriNames"/> ordinally,
 /// else the token fails with <see cref="JwtValidationFailureCodes.InvalidIssuer"/>. A token without <c>iss</c> passes.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1652 decision 4 and ADR-1664.
 [PublicAPI]
 public sealed record X509ChainIssuerRequirement : IJwtValidationRequirement;

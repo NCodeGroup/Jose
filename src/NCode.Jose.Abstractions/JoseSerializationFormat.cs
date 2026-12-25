@@ -8,6 +8,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Specifies the wire serialization used to represent a JOSE (JWS or JWE) token.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public enum JoseSerializationFormat
 {

@@ -15,6 +15,7 @@ namespace NCode.Cose.Keys;
 /// the bytes it spells and any other name for its UTF-8 text, so <c>GetBytes(GetKeyId(bytes))</c> returns <c>bytes</c>
 /// for every byte string and two different identifiers never share a name.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class CoseKeyIdentifiers

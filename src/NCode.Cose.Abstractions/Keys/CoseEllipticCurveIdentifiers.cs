@@ -9,6 +9,7 @@ namespace NCode.Cose.Keys;
 /// Contains the values of the IANA COSE Elliptic Curves registry that this library knows. The values are the known
 /// ones, never all of them: a curve is registered as a <see cref="CoseEllipticCurve"/>.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseEllipticCurveIdentifiers
 {

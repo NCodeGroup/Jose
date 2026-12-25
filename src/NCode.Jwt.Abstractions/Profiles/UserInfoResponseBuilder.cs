@@ -14,6 +14,7 @@ namespace NCode.Jwt.Profiles;
 /// §5.3.2): the <c>iss</c>, <c>sub</c>, <c>aud</c>, <c>iat</c>, <c>nbf</c> and <c>exp</c> claims, and the end-user's
 /// claims.
 /// </summary>
+/// <seealso href="/guides/validate-id-tokens/"/>
 // See ADR-1643 decision 6 and ADR-1718.
 [PublicAPI]
 public sealed class UserInfoResponseBuilder : JwtProfileBuilder

@@ -13,6 +13,7 @@ namespace NCode.Jose.Credentials;
 /// </summary>
 /// <param name="SecretKey">The Key Encryption Key (KEK) to use for signing.</param>
 /// <param name="SignatureAlgorithm">The <see cref="SignatureAlgorithm"/> to use for signing.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed record JoseSigningCredentials(
     SecretKey SecretKey,

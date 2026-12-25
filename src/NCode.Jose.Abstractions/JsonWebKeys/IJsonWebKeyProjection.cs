@@ -13,6 +13,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// Projects the keys of one secret key type onto their JSON Web Key (RFC 7517) form: it exports a key's public half as
 /// a <see cref="JsonWebKey"/> and reads a public JSON Web Key into the public key material the key model imports.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1592.
 [PublicAPI]
 public interface IJsonWebKeyProjection

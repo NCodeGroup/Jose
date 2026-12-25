@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// that holds one of them. A value of any other JSON kind, such as a number or a boolean, fails with
 /// <see cref="FailureCode"/> whatever its text.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed record ClaimValueRequirement : IJwtValidationRequirement
 {

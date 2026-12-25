@@ -8,6 +8,7 @@ namespace NCode.Cose.Keys;
 /// <summary>
 /// Contains the labels of the COSE_Key parameters that every key type shares (RFC 9052 §7.1).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseKeyParameterLabels
 {

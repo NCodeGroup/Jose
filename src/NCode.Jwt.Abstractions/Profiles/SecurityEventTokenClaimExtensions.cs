@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// <summary>
 /// Provides the readers of a validated security event token's (<c>RFC 8417</c>) values for <see cref="DecodedJwt"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-security-event-tokens/"/>
 // See ADR-1643 decision 7.
 // Validation reads the events claim through TryGetSecurityEvents, so both accept the same tokens.
 [PublicAPI]

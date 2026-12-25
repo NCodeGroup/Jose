@@ -8,6 +8,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Represents errors that occur during <c>Jose</c> encoding or decoding.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 [Serializable]
 public class JoseException : Exception

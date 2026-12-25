@@ -10,6 +10,7 @@ namespace NCode.Cwt;
 /// Contains the integer keys of the CWT claims this library knows (RFC 8392 §4, RFC 8747, RFC 9200). The keys are the
 /// known ones, never all of them: a claims set carries any integer or text key.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CwtClaimKeys
 {

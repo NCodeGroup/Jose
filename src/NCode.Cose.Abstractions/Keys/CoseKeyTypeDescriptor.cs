@@ -10,6 +10,7 @@ namespace NCode.Cose.Keys;
 /// Describes a COSE_Key key type: its IANA value, the JSON Web Key type it maps onto and its parameters. Descriptors
 /// are registered data, so an application adds a key type by registering a descriptor.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseKeyTypeDescriptor

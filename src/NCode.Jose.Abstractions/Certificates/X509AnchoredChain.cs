@@ -14,6 +14,7 @@ namespace NCode.Jose.Certificates;
 /// revocation until the chain has built to an anchor, so no certificate the sender supplied makes the build fetch an
 /// address the anchors don't vouch for.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // One implementation serves the COSE x5chain and the JWT x5c resolvers, so the two can't drift. See ADR-1668,
 // ADR-1654 decision 3 and ADR-1652 decision 3.
 [PublicAPI]

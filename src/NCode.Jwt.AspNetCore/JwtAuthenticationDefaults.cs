@@ -8,6 +8,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Holds the default values of the JWT bearer authentication scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public static class JwtAuthenticationDefaults
 {

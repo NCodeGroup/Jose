@@ -9,6 +9,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides a read-only collection of <see cref="Algorithm"/> instances that can be accessed by their purpose.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public interface IAlgorithmCollection : IReadOnlyCollection<Algorithm>
 {

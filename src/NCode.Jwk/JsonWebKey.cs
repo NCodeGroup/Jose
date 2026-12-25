@@ -24,6 +24,7 @@ namespace NCode.Jwk;
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517">RFC 7517 - JSON Web Key (JWK)</seealso>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7638">RFC 7638 - JWK Thumbprint</seealso>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc9278">RFC 9278 - JWK Thumbprint URI</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 [JsonConverter(typeof(JsonWebKeyJsonConverter))]
 public sealed class JsonWebKey

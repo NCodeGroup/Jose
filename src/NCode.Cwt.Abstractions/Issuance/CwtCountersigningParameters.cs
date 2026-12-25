@@ -9,6 +9,7 @@ namespace NCode.Cwt.Issuance;
 /// <summary>
 /// Describes a countersignature of a CBOR Web Token (CWT): its countersigner, and what it covers besides the token.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1670.
 [PublicAPI]
 public sealed class CwtCountersigningParameters

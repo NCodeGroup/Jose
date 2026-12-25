@@ -10,6 +10,7 @@ namespace NCode.Cwt.Issuance;
 /// Describes how an issued CBOR Web Token (CWT) is encrypted: with credentials as a <c>COSE_Encrypt0</c> message, or
 /// with recipients as a <c>COSE_Encrypt</c> message. Exactly one of them is given.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1680 decision 1.
 [PublicAPI]
 public sealed class CwtEncryptionParameters

@@ -19,6 +19,7 @@ namespace NCode.Jose.Algorithms;
 /// <see cref="SignatureAlgorithm.GetTokenHashFunction"/>, and allocate a buffer of that size once: the overloads take
 /// it as <c>hashBuffer</c>, so a caller can reuse it for the several values of one ID token.
 /// </remarks>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class TokenHash
 {

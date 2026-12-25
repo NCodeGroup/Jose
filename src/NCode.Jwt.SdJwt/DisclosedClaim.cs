@@ -15,6 +15,7 @@ namespace NCode.Jwt.SdJwt;
 /// <c>/address/street_address</c> or <c>/nationalities/1</c>.</param>
 /// <param name="parent">The disclosure whose value carries the digest of this one, or <c>null</c> when the
 /// issuer-signed JWT payload carries it.</param>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class DisclosedClaim(Disclosure disclosure, string path, Disclosure? parent)
 {

@@ -10,6 +10,7 @@ namespace NCode.Jose.Discovery;
 /// Provides the public keys of one remote <c>JSON Web Key Set (JWK Set)</c>, which the source fetches, caches and
 /// refreshes.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 [PublicAPI]
 public interface IJsonWebKeySetSource
 {

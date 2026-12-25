@@ -13,6 +13,7 @@ namespace NCode.Jwt.Validation;
 /// and <c>false</c> otherwise.
 /// </summary>
 /// <param name="Assertion">The delegate that evaluates the decoded token.</param>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed record AssertionRequirement(
     Func<JwtValidationContext, CancellationToken, ValueTask<bool>> Assertion

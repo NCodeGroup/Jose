@@ -17,6 +17,7 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// The inputs of issuing a Selective Disclosure JWT (RFC 9901 §5): the claims, which of them the holder may disclose
 /// selectively, and the key the issuer signs with.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class SdJwtIssuanceParameters

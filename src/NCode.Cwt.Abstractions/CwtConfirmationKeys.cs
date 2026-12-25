@@ -8,6 +8,7 @@ namespace NCode.Cwt;
 /// <summary>
 /// Contains the integer keys of the members of the <c>cnf</c> claim this library knows (RFC 8747 §3.1).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CwtConfirmationKeys
 {

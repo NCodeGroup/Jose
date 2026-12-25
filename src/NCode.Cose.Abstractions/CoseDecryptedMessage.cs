@@ -11,6 +11,7 @@ namespace NCode.Cose;
 /// The result of decrypting a COSE message into a buffer the caller owns: what decrypted the message. The plaintext is
 /// in the caller's buffer, not in this result.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1693.
 [PublicAPI]
 public sealed class CoseDecryptedMessage

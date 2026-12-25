@@ -24,6 +24,7 @@ namespace NCode.Jwk;
 /// </remarks>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-5">RFC 7517 Section 5 - JWK Set
 /// Format</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 [JsonConverter(typeof(JsonWebKeySetJsonConverter))]
 public sealed class JsonWebKeySet

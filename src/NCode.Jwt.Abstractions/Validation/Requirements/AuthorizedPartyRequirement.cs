@@ -11,6 +11,7 @@ namespace NCode.Jwt.Validation;
 /// <c>azp</c> of another value fails with <see cref="JwtValidationFailureCodes.InvalidAuthorizedParty"/>, and one that
 /// isn't a JSON string with <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1641 decision 3, ADR-1643 decision 5, ADR-1644 and ADR-1684.
 [PublicAPI]
 public sealed record AuthorizedPartyRequirement : IJwtValidationRequirement

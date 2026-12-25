@@ -12,10 +12,11 @@ namespace NCode.Jwt.AspNetCore;
 /// Provides the context of the <c>OnTokenValidated</c> event, which runs once the validator accepted the token and the
 /// principal is made. The host may replace the principal or fail the authentication.
 /// </summary>
-/// <param name="context">The <see cref="HttpContext"/> of the request.</param>
-/// <param name="scheme">The <see cref="AuthenticationScheme"/> that handles the request.</param>
+/// <param name="context">The <c>HttpContext</c> of the request.</param>
+/// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
 /// <param name="validationResult">The <see cref="JwtValidationResult"/> of the accepted token.</param>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public sealed class JwtTokenValidatedContext(
     HttpContext context,

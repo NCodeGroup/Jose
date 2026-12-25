@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the OpenID Connect ID token profile (<c>OpenID Connect Core 1.0</c> section
 /// 3.1.3.7) for <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/validate-id-tokens/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class IdTokenProfileExtensions

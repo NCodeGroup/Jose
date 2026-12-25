@@ -12,6 +12,7 @@ namespace NCode.Cwt.StatusLists;
 /// Describes a CWT status list token to issue (draft-ietf-oauth-status-list-21 §5.2): the claims it carries and how it
 /// is protected.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1648 decision 3 and ADR-1650 decision 6.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

@@ -12,6 +12,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// Represents the outcome of importing a JSON Web Key as a public key: the key and its JSON Web Key when the import
 /// succeeds, or the code and reason of the check that failed.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1715.
 [PublicAPI]
 public sealed class JsonWebKeyImportResult

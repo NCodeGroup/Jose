@@ -8,6 +8,7 @@ namespace NCode.Cose.Keys;
 /// <summary>
 /// Describes one parameter of a COSE_Key key type and the JSON Web Key member it maps onto.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public sealed class CoseKeyParameter
 {

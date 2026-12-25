@@ -9,6 +9,7 @@ namespace NCode.Jose.Discovery;
 /// Provides the names under which the discovery library records the metrics and traces of its key set and provider
 /// metadata fetches and lookups, so a host can subscribe to them.
 /// </summary>
+/// <seealso href="/guides/collect-metrics-and-traces/"/>
 [PublicAPI]
 public static class DiscoveryTelemetry
 {

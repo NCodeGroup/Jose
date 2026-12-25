@@ -11,6 +11,7 @@ namespace NCode.Jwt.Validation;
 /// judged after every other requirement, so a token another check refuses takes no entry, and it needs a
 /// <see cref="TokenLifetimeRequirement"/> that requires <c>exp</c>, which ends the entry.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1629 and ADR-1716.
 [PublicAPI]
 public sealed record TokenReplayRequirement : IJwtValidationRequirement

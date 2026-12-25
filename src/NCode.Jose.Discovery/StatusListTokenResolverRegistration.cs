@@ -13,22 +13,23 @@ using NCode.Registration;
 namespace NCode.Jose.Discovery;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register the HTTP resolver of status list
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register the HTTP resolver of status list
 /// tokens.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1676 decision 1.
 [PublicAPI]
 [Experimental("NCJEXP0002")]
 public static class StatusListTokenResolverRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="DiscoveryLibrary"/>.</param>
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="DiscoveryLibrary"/>.</param>
     extension(IServiceBuilder<DiscoveryLibrary> builder)
     {
         /// <summary>
         /// Registers the HTTP <see cref="IStatusListTokenResolver"/> with the default
         /// <see cref="StatusListTokenResolverOptions"/>.
         /// </summary>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/>.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c>.</returns>
         public IServiceBuilder<DiscoveryLibrary> AddStatusListTokenResolver() =>
             builder.AddStatusListTokenResolver(static _ => { });
 
@@ -39,7 +40,7 @@ public static class StatusListTokenResolverRegistration
         /// </summary>
         /// <param name="configureOptions">The callback that configures the
         /// <see cref="StatusListTokenResolverOptions"/>.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/>.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c>.</returns>
         public IServiceBuilder<DiscoveryLibrary> AddStatusListTokenResolver(
             Action<StatusListTokenResolverOptions> configureOptions
         )

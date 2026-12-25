@@ -10,6 +10,7 @@ namespace NCode.Jose.StatusLists;
 /// Provides the member names of a status list and of a token's status reference (draft-ietf-oauth-status-list-21 §4.2,
 /// §4.3, §6.2 and §6.3), which the JSON and the CBOR forms share.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 [PublicAPI]
 [Experimental("NCJEXP0002")]
 public static class StatusListMemberNames

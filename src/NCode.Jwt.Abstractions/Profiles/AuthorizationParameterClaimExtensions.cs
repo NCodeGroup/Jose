@@ -10,6 +10,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the readers of the OAuth 2.0 authorization parameters that a validated request object (<c>RFC 9101</c>) or
 /// JWT secured authorization response (JARM) carries as claims, for <see cref="DecodedJwt"/>.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1643 decision 7.
 [PublicAPI]
 public static class AuthorizationParameterClaimExtensions

@@ -14,6 +14,7 @@ namespace NCode.Cose;
 /// nothing the serializer checks or writes.
 /// </summary>
 /// <param name="credentials">The recipient key and its key distribution algorithm.</param>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseRecipient(CoseCredentials credentials)

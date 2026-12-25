@@ -12,6 +12,7 @@ namespace NCode.Cose;
 /// caller acts on the code and never on the message text. The message is fixed text and never carries message bytes or
 /// content.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public sealed class CoseException : JoseException
 {

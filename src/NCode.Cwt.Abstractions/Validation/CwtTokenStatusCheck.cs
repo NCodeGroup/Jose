@@ -17,6 +17,7 @@ namespace NCode.Cwt.Validation;
 /// check runs after every other rule of the validation, so a token that fails its own rules fetches no list, and a
 /// token without a reference fails it.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1651 and ADR-1666.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

@@ -10,6 +10,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// Provides lookup over the registered <see cref="IJsonWebKeyProjection"/> instances, by secret key type and by JSON
 /// Web Key <c>kty</c>.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1592.
 [PublicAPI]
 public interface IJsonWebKeyProjectionCatalog

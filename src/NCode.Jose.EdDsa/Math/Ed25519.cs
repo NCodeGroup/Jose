@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -25,17 +26,13 @@ internal static class Ed25519
     {
         Span<byte> h = stackalloc byte[HashSize];
         Span<byte> s = stackalloc byte[32];
-        try
+        using (h.GetSecureLifetime())
+        using (s.GetSecureLifetime())
         {
             SHA512.HashData(privateKey, h);
             h[..32].CopyTo(s);
             Clamp(s);
             Ge25519.ScalarMultBase(s).ToBytes(publicKey);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(h);
-            CryptographicOperations.ZeroMemory(s);
         }
     }
 
@@ -55,7 +52,12 @@ internal static class Ed25519
         Span<byte> k = stackalloc byte[32];
         Span<byte> a = stackalloc byte[PublicKeySize];
         Span<byte> rPoint = stackalloc byte[32];
-        try
+        using (h.GetSecureLifetime())
+        using (s.GetSecureLifetime())
+        using (rHash.GetSecureLifetime())
+        using (r.GetSecureLifetime())
+        using (kHash.GetSecureLifetime())
+        using (k.GetSecureLifetime())
         {
             SHA512.HashData(privateKey, h);
             h[..32].CopyTo(s);
@@ -90,15 +92,6 @@ internal static class Ed25519
             rPoint.CopyTo(signature[..32]);
             var signatureS = signature.Slice(32, 32);
             Sc25519.MulAdd(k, s, r, signatureS);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(h);
-            CryptographicOperations.ZeroMemory(s);
-            CryptographicOperations.ZeroMemory(rHash);
-            CryptographicOperations.ZeroMemory(r);
-            CryptographicOperations.ZeroMemory(kHash);
-            CryptographicOperations.ZeroMemory(k);
         }
     }
 

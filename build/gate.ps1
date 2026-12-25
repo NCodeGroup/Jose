@@ -9,7 +9,7 @@
     sample key check (build/Assert-SampleKeys.ps1, tested offline by build/Test-AssertSampleKeys.ps1), the README
     samples check (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1) and the offline test of
     the native AOT smoke check, build/Test-AotSmoke.ps1, which CI runs (build/Test-AotSmokeExit.ps1), then the
-    Definition of Done, build/dod.ps1, whose Test stage runs the site's samples and the API map test (ADR-1570).
+    Definition of Done, build/dod.ps1, whose Test stage runs the site's samples (ADR-1570).
 .DESCRIPTION
     build/dod.ps1 is template-owned and has no stage for the project's own checks, so this script runs them before it.
     -Fast and -Filter are passed on to build/dod.ps1.

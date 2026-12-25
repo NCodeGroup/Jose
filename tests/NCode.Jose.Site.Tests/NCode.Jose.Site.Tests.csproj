@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The documentation site's samples and its API map (ADR-1570). No package grants this assembly InternalsVisibleTo, so
+    The documentation site's samples (ADR-1570). No package grants this assembly InternalsVisibleTo, so
     a sample compiles only as a consumer's code would. It references every package, so the API map test sees every
     public type. samples.runsettings excludes every module from code coverage, so a sample never counts as coverage of
     a package.

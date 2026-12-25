@@ -13,6 +13,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Provides extension methods for <c>AuthenticationBuilder</c> to register the DPoP authentication scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public static class DPoPAuthenticationRegistration
 {

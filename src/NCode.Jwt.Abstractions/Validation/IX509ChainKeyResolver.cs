@@ -15,6 +15,7 @@ namespace NCode.Jwt.Validation;
 /// JWT, such as a client assertion, and is the Inline X.509 Certificates mechanism of an SD-JWT VC's issuer
 /// (draft-ietf-oauth-sd-jwt-vc-28 §2.5). <c>UseX509CertificateChain</c> binds it to a validation.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1652 decisions 3 and 4 and ADR-1677.
 [PublicAPI]
 public interface IX509ChainKeyResolver

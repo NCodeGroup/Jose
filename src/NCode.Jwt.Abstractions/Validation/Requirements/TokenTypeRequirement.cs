@@ -13,6 +13,7 @@ namespace NCode.Jwt.Validation;
 /// <c>RFC 9068</c> §4. Matching follows the media-type rules of <c>RFC 7515</c> §4.1.9 (the <c>application/</c> prefix
 /// is optional and the comparison is case-insensitive).
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed record TokenTypeRequirement : IJwtValidationRequirement
 {

@@ -18,6 +18,7 @@ namespace NCode.Jose;
 /// additional authenticated data (AAD); the flattened and general JSON serializations additionally support those, and
 /// the general JSON serialization supports multiple recipients.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class JoseEncryptionParameters

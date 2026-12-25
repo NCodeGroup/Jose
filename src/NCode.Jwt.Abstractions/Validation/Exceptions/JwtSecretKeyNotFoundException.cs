@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using JetBrains.Annotations;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.Validation;
 
@@ -10,6 +9,7 @@ namespace NCode.Jwt.Validation;
 /// Represents errors that occur when a <c>SecretKey</c> is not found during <c>JSON Web Token (JWT)</c>
 /// validation. The failure code defaults to <see cref="JwtValidationFailureCodes.KeyNotFound"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 [Serializable]
 public sealed class JwtSecretKeyNotFoundException : JwtValidationException

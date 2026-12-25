@@ -13,6 +13,7 @@ namespace NCode.Jwt.Validation;
 /// with <see cref="FailureCode"/>; a claim that isn't a JSON string, <c>null</c> included, with
 /// <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1643 decision 5, ADR-1644, ADR-1646 decision 2 and ADR-1684.
 [PublicAPI]
 public sealed record TokenHashRequirement : IJwtValidationRequirement

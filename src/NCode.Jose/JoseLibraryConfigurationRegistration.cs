@@ -13,6 +13,7 @@ namespace NCode.Jose;
 /// Provides extension methods for <c>IServiceBuilder&lt;T&gt;</c> to configure the options of the services that
 /// <c>AddJoseLibrary</c> registers, in the same chain as the registration.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class JoseLibraryConfigurationRegistration
 {

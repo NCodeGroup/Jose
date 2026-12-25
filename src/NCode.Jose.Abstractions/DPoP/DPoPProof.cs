@@ -9,6 +9,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Represents a DPoP proof whose structure, signature, HTTP binding, and freshness are valid (RFC 9449 §4.3).
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 [PublicAPI]
 public sealed class DPoPProof
 {

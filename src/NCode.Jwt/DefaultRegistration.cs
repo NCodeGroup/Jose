@@ -19,6 +19,7 @@ namespace NCode.Jwt;
 /// Provides extension methods for <c>IServiceBuilder&lt;T&gt;</c> to register the services needed for issuing and
 /// validating JSON Web Tokens (JWT).
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

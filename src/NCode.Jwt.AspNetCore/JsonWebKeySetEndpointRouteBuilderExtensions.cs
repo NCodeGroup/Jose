@@ -17,6 +17,7 @@ namespace NCode.Jwt.AspNetCore;
 /// Provides extension methods for <c>IEndpointRouteBuilder</c> that map an endpoint publishing a JSON Web Key
 /// Set.
 /// </summary>
+/// <seealso href="/guides/publish-a-jwk-set/"/>
 [PublicAPI]
 public static class JsonWebKeySetEndpointRouteBuilderExtensions
 {

@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// and, when <see cref="ValueKind"/> is set, a claim of another JSON kind fails with
 /// <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1643 decision 5, ADR-1644 and ADR-1684.
 [PublicAPI]
 public sealed record RequiredClaimRequirement : IJwtValidationRequirement

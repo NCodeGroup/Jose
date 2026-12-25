@@ -13,6 +13,7 @@ namespace NCode.Jose.Discovery;
 /// <summary>
 /// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register named remote key set sources.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 // See ADR-1614.
 [PublicAPI]
 public static class JsonWebKeySetSourceRegistration

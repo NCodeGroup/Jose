@@ -11,6 +11,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the JWT secured authorization response profile (JARM, <c>OpenID FAPI JWT Secured
 /// Authorization Response Mode for OAuth 2.0</c>) for <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class AuthorizationResponseProfileExtensions

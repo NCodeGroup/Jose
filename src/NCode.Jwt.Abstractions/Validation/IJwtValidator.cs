@@ -10,6 +10,7 @@ namespace NCode.Jwt.Validation;
 /// format. See the following RFCs for more information: https://datatracker.ietf.org/doc/html/rfc7519
 /// https://datatracker.ietf.org/doc/html/rfc7515
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public interface IJwtValidator
 {

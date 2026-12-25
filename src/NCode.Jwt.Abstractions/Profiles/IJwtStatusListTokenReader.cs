@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// Reads a JWT status list token (draft-ietf-oauth-status-list-21 §5.1): it counts only when it verifies and its
 /// <c>sub</c> equals the URI the referencing token names.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1650 and ADR-1651 decision 3.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

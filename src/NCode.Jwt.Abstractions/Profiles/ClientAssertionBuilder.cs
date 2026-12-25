@@ -16,6 +16,7 @@ namespace NCode.Jwt.Profiles;
 /// <c>nbf</c> equal to <c>iat</c> and a short <c>exp</c>. The client's private key makes a <c>private_key_jwt</c>
 /// assertion, and a key made from its client secret, with an HMAC algorithm, makes a <c>client_secret_jwt</c> one.
 /// </summary>
+/// <seealso href="/guides/authenticate-clients-with-jwt-assertions/"/>
 // See ADR-1641 decision 2 and ADR-1643 decision 6.
 [PublicAPI]
 public sealed class ClientAssertionBuilder : JwtProfileBuilder

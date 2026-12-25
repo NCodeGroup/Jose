@@ -9,6 +9,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Contains the request and policy a DPoP proof is validated against (RFC 9449 §4.3).
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class DPoPProofValidationParameters

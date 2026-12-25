@@ -10,6 +10,7 @@ namespace NCode.Jose.Json;
 /// deserializing into a loosely-typed object graph. A JSON number is never interpreted as a date; only quoted strings
 /// are considered, and only when enabled here.
 /// </summary>
+/// <seealso href="/reference/api-map/"/>
 [PublicAPI]
 public enum ObjectJsonDateStringHandling
 {

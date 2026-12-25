@@ -14,6 +14,7 @@ namespace NCode.Jose.Json;
 /// <see cref="JsonException"/>. Apply it with <c>[JsonConverter(typeof(WholeInt32JsonConverter))]</c> to an
 /// <see cref="int"/> or nullable <see cref="int"/> member.
 /// </summary>
+/// <seealso href="/reference/api-map/"/>
 [PublicAPI]
 public sealed class WholeInt32JsonConverter : JsonConverter<int>
 {

@@ -15,6 +15,7 @@ namespace NCode.Cwt.Validation;
 /// one of the countersigners' keys. Nothing is inferred from the token. Each collection is copied when it is set and
 /// refuses <see langword="null"/>.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1670 decision 5 and ADR-1680 decision 6.
 [PublicAPI]
 public sealed class CwtCountersignaturePolicy

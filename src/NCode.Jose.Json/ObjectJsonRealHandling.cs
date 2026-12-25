@@ -9,6 +9,7 @@ namespace NCode.Jose.Json;
 /// Specifies how a JSON real (fractional or exponential) number is mapped to a CLR type when
 /// <see cref="ObjectJsonConverter"/> deserializes into a loosely-typed object graph.
 /// </summary>
+/// <seealso href="/reference/api-map/"/>
 [PublicAPI]
 public enum ObjectJsonRealHandling
 {

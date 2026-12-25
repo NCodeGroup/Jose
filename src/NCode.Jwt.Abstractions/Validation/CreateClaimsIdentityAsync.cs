@@ -11,6 +11,7 @@ namespace NCode.Jwt.Validation;
 /// Provides the signature for a delegate that creates a <see cref="ClaimsIdentity"/> instance from a decoded JSON Web
 /// Token (JWT).
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public delegate ValueTask<ClaimsIdentity> CreateClaimsIdentityAsync(
     DecodedJwt decodedJwt,

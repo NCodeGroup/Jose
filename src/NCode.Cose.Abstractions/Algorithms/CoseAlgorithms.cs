@@ -11,6 +11,7 @@ namespace NCode.Cose.Algorithms;
 /// are data: <c>AddCoseLibrary</c> registers the default set, and an application registers the others, or its own, with
 /// <c>AddCoseAlgorithm</c>.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class CoseAlgorithms

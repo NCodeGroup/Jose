@@ -10,6 +10,7 @@ namespace NCode.Jose.StatusLists;
 /// Provides the status values that draft-ietf-oauth-status-list-21 §7.1 registers. Any other value reaches the caller
 /// as it is.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1650 decision 5.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

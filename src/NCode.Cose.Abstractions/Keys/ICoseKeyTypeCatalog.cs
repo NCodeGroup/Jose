@@ -9,6 +9,7 @@ namespace NCode.Cose.Keys;
 /// <summary>
 /// Provides the registered COSE_Key key types and elliptic curves.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public interface ICoseKeyTypeCatalog

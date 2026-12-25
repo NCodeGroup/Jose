@@ -11,6 +11,7 @@ namespace NCode.Jwt.SdJwt.Presentation;
 /// verifier asks. The holder trusts the issuer-signed JWT it received; a holder that checks it on receipt verifies it
 /// as a verifier does.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public interface ISdJwtHolder
 {

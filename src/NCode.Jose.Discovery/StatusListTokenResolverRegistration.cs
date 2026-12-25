@@ -16,6 +16,7 @@ namespace NCode.Jose.Discovery;
 /// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register the HTTP resolver of status list
 /// tokens.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1676 decision 1.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

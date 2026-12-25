@@ -10,6 +10,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Provides the options of a JSON Web Key Set endpoint.
 /// </summary>
+/// <seealso href="/guides/publish-a-jwk-set/"/>
 [PublicAPI]
 public sealed class JsonWebKeySetEndpointOptions
 {

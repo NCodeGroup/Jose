@@ -11,6 +11,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the request object profile (<c>RFC 9101</c> §4, §5 and §6.3) for
 /// <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class RequestObjectProfileExtensions

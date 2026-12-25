@@ -10,6 +10,7 @@ namespace NCode.Cose.Algorithms;
 /// Descriptors are registered data, so an application adds an algorithm by registering a descriptor and never by
 /// editing the library.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseAlgorithm

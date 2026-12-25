@@ -8,6 +8,7 @@ namespace NCode.Jwt.SdJwt;
 /// <summary>
 /// The limits and parameters of the Selective Disclosure JWT (SD-JWT) services, validated when the host starts.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1405.
 [PublicAPI]
 public sealed class SdJwtOptions

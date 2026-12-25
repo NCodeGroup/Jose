@@ -15,6 +15,7 @@ namespace NCode.Jose.Algorithms;
 /// type. A key type without curves, such as <c>RSA</c>, <c>oct</c> or <c>AKP</c>, is built with the constructor; a key
 /// type whose keys are on curves is built with <see cref="OnCurves"/>, which takes the sizes from the curves.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1389 and ADR-1392.
 [PublicAPI]
 public sealed class AlgorithmKeyType

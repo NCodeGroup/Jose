@@ -15,6 +15,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <param name="context">The <c>HttpContext</c> of the request.</param>
 /// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public sealed class JwtMessageReceivedContext(
     HttpContext context,

@@ -11,5 +11,6 @@ namespace NCode.Jwt.Validation;
 /// </summary>
 /// <param name="ClockSkew">The amount of time to allow for clock skew when comparing certificate validity dates. It
 /// must not be negative.</param>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed record CertificateLifetimeRequirement(TimeSpan ClockSkew) : IJwtValidationRequirement;

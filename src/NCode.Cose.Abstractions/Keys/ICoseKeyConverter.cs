@@ -12,6 +12,7 @@ namespace NCode.Cose.Keys;
 /// public form is never written. The <c>kid</c> of a COSE_Key becomes the key's <c>KeyId</c> through
 /// <see cref="CoseKeyIdentifiers"/>, and a key's <c>KeyId</c> is written the same way.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public interface ICoseKeyConverter

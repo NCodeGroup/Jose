@@ -8,6 +8,7 @@ namespace NCode.Cose.Algorithms;
 /// <summary>
 /// Describes the class of a COSE algorithm (RFC 9052 §8), which decides the message structure that processes it.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // The classes are a closed set: RFC 9052 defines exactly these four, and each is processed by a message structure that
 // this library implements, so a fifth class needs a change to the message processing as well as a new member here.
 // The algorithms themselves, which are open, are CoseAlgorithm descriptors. See ADR-1409.

@@ -11,6 +11,7 @@ namespace NCode.Jose.DPoP.Http.Protocol;
 /// <summary>
 /// Provides the check of a nonce and the read of the nonce that a response carries.
 /// </summary>
+/// <seealso href="/guides/send-dpop-proofs/"/>
 [PublicAPI]
 public static class DPoPNonceHeader
 {

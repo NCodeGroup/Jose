@@ -9,6 +9,7 @@ namespace NCode.Cose.Algorithms;
 /// Contains the IANA COSE Algorithms registry values of the algorithms this library describes. The values are the known
 /// ones, never all of them: an application registers any other algorithm with a <see cref="CoseAlgorithm"/>.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseAlgorithmIdentifiers
 {

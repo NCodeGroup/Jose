@@ -19,6 +19,7 @@ namespace NCode.Jose.Discovery;
 /// <see cref="DiscoveryOptions"/>, the document fetcher, the key set reader and the named <c>HttpClient</c> instances
 /// that apply the transport policy.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 // See ADR-1614.
 [PublicAPI]
 public static class DefaultRegistration

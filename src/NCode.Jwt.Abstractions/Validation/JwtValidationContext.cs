@@ -21,6 +21,7 @@ namespace NCode.Jwt.Validation;
 /// <param name="propertyBag">The <c>IPropertyBag</c> for custom state information.</param>
 /// <param name="serviceProvider">The <see cref="IServiceProvider"/> used to resolve services.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/> used to get the current time.</param>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed class JwtValidationContext(
     SecretKey secretKey,

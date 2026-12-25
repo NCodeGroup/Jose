@@ -9,5 +9,6 @@ namespace NCode.Cwt;
 /// <summary>
 /// Provides a type discriminator for <c>IServiceBuilder&lt;T&gt;</c>.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public readonly struct CwtLibrary : IRegistrationMarker<CwtLibrary>;

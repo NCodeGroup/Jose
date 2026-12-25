@@ -9,6 +9,7 @@ namespace NCode.Jose.Discovery;
 /// The limits and lifetimes of the remote document fetches, validated when the host starts. The limits bound the time,
 /// the attempts and the size of each fetch, and the lifetimes bound how long a fetched document is kept.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 [PublicAPI]
 public sealed class DiscoveryOptions
 {

@@ -17,6 +17,7 @@ namespace NCode.Cose;
 /// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register CBOR Object Signing and Encryption
 /// (COSE, RFC 9052 / 9053): the serializer, the algorithms, the key types and curves, and the COSE_Key converter.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class DefaultRegistration

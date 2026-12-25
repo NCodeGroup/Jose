@@ -11,6 +11,7 @@ namespace NCode.Cose.Keys;
 /// data: <c>AddCoseLibrary</c> registers them. Whether a key on a curve can be read depends on the registered secret
 /// key types and on the platform.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class CoseEllipticCurves

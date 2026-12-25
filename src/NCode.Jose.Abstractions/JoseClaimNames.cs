@@ -9,6 +9,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Defines some of the standard claim names used in <c>JOSE</c>.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 [SuppressMessage("ReSharper", "IdentifierTypo")]
 [SuppressMessage("ReSharper", "InconsistentNaming")]
@@ -17,6 +18,7 @@ public static class JoseClaimNames
     /// <summary>
     /// Defines some of the standard claim names used in <c>JOSE</c> headers.
     /// </summary>
+    /// <seealso href="/guides/sign-and-verify-a-jws/"/>
     [PublicAPI]
     public static class Header
     {
@@ -166,6 +168,7 @@ public static class JoseClaimNames
     /// Defines the top-level member names used by the JWS and JWE JSON serializations (<c>RFC 7515</c> §7.2 and
     /// <c>RFC 7516</c> §7.2).
     /// </summary>
+    /// <seealso href="/guides/sign-and-verify-a-jws/"/>
     [PublicAPI]
     public static class Json
     {
@@ -233,6 +236,7 @@ public static class JoseClaimNames
     /// <summary>
     /// Defines some of the standard claim names used in <c>JOSE</c> payloads.
     /// </summary>
+    /// <seealso href="/guides/sign-and-verify-a-jws/"/>
     [PublicAPI]
     public static class Payload
     {

@@ -21,6 +21,7 @@ namespace NCode.Jose.EdDsa.KeyTypes;
 /// <see cref="OkpSecretKey"/> instances, which hold the private key protected in memory.
 /// </summary>
 /// <param name="secretKeyMaterialProtector">Protects the private key each key holds in memory.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed class OkpSecretKeyTypeDescriptor(
     ISecretKeyMaterialProtector secretKeyMaterialProtector

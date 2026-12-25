@@ -15,6 +15,7 @@ namespace NCode.Jose.StatusLists;
 /// 1, 2, 4 or 8 bits, packed into bytes, where the status at index <c>i</c> occupies bits <c>i * Bits</c> up to
 /// <c>(i + 1) * Bits</c> from the least significant bit of the first byte.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1650 decision 1.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

@@ -10,6 +10,7 @@ namespace NCode.Jwt.Profiles;
 /// <summary>
 /// Provides the readers of a validated JWT access token's (<c>RFC 9068</c>) values for <see cref="DecodedJwt"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-access-tokens/"/>
 // See ADR-1643 decision 7.
 [PublicAPI]
 public static class AccessTokenClaimExtensions

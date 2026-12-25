@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Digests;
 /// Provides lookup over the registered <see cref="SdJwtDigestAlgorithm"/> instances by the name an <c>_sd_alg</c> claim
 /// carries.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public interface ISdJwtDigestAlgorithmCatalog
 {

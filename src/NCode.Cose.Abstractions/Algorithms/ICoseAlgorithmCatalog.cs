@@ -10,6 +10,7 @@ namespace NCode.Cose.Algorithms;
 /// Provides the COSE algorithms that are registered and available, each bound to its JOSE implementation. An algorithm
 /// whose JOSE implementation is not registered, such as EdDSA without the EdDSA package, is not in the catalog.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public interface ICoseAlgorithmCatalog

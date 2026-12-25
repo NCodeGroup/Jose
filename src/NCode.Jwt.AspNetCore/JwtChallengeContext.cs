@@ -15,6 +15,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
 /// <param name="properties">The <c>AuthenticationProperties</c> of the challenge.</param>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public sealed class JwtChallengeContext(
     HttpContext context,

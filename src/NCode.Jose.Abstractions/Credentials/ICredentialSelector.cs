@@ -12,6 +12,7 @@ namespace NCode.Jose.Credentials;
 /// Provides the ability to retrieve <see cref="JoseSigningCredentials"/> and <see cref="JoseEncryptionCredentials"/>
 /// instances based on criteria that specify preferred algorithms and secret keys.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public interface ICredentialSelector
 {

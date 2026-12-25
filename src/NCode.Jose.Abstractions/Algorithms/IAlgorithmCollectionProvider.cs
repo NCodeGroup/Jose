@@ -10,6 +10,7 @@ namespace NCode.Jose.Algorithms;
 /// Provides the composition root (i.e. top-level collection) of <see cref="Algorithm"/> instances by aggregating
 /// multiple data sources and providing change notifications.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public interface IAlgorithmCollectionProvider : ICollectionProvider<Algorithm, IAlgorithmCollection>
 {

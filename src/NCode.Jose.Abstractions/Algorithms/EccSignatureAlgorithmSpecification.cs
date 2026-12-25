@@ -16,6 +16,7 @@ namespace NCode.Jose.Algorithms;
 /// <c>EccCurveSpecification</c> too, so that keys on it can be generated, imported and published as <c>JWK</c>s;
 /// the library refuses to compose an algorithm whose curve is not.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1392.
 [PublicAPI]
 public sealed class EccSignatureAlgorithmSpecification

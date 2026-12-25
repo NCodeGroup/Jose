@@ -17,6 +17,7 @@ namespace NCode.Jwt.Profiles;
 /// <c>iat</c>, <c>exp</c> and <c>status_list</c> claims, and a <c>ttl</c> claim when one is set. The list is compressed
 /// when the builder is created, so <see cref="Build"/> is a snapshot of it.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1643 decision 6 and ADR-1650 decision 6.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

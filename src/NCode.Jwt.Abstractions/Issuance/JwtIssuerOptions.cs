@@ -9,6 +9,7 @@ namespace NCode.Jwt.Issuance;
 /// Contains the options of the JWT issuer that a host configures, through <c>AddJwtLibrary</c> or
 /// <c>Configure&lt;JwtIssuerOptions&gt;</c>, checked when the host starts.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1690 decisions 5 and 6.
 [PublicAPI]
 public sealed class JwtIssuerOptions

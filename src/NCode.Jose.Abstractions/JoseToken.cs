@@ -12,6 +12,7 @@ namespace NCode.Jose;
 /// <see cref="Header"/> is exposed here so it can be inspected <b>before</b> validation/decryption (for example to
 /// resolve the <c>kid</c> / <c>alg</c> used to pick a key).
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class JoseToken
 {

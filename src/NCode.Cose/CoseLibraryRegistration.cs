@@ -11,6 +11,7 @@ namespace NCode.Cose;
 /// Provides extension methods for the <c>IServiceBuilder&lt;TMarker&gt;</c> of the <see cref="CoseLibrary"/> to
 /// register further COSE algorithms.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class CoseLibraryRegistration

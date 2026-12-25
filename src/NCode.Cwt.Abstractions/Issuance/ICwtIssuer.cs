@@ -10,6 +10,7 @@ namespace NCode.Cwt.Issuance;
 /// Issues CBOR Web Tokens (CWT, RFC 8392): a claims set protected by a <c>COSE_Sign1</c> or <c>COSE_Mac0</c> message,
 /// optionally inside a <c>COSE_Encrypt0</c> or <c>COSE_Encrypt</c> message.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410.
 [PublicAPI]
 public interface ICwtIssuer

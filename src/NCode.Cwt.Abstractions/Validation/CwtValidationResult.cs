@@ -11,6 +11,7 @@ namespace NCode.Cwt.Validation;
 /// The result of validating a CBOR Web Token (CWT): the claims and the verified message of a valid token, or a failure
 /// code and reason. A failure reason never carries the token.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410.
 [PublicAPI]
 public sealed class CwtValidationResult

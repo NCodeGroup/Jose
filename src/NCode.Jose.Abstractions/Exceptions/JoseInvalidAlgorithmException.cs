@@ -8,6 +8,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Represents errors that occur when the <c>Jose</c> implementation is unable to determine what algorithm to use.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 [Serializable]
 public sealed class JoseInvalidAlgorithmException : JoseException

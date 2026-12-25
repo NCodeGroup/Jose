@@ -16,6 +16,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// The codes are an open vocabulary: a confirmation-key resolver or a profile that refuses a presentation for its own
 /// cause names a code of its own. Codes are compared ordinally.
 /// </remarks>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public static class SdJwtVerificationFailureCodes
 {

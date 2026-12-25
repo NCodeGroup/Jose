@@ -10,6 +10,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides methods for all cryptographic digital signature algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class SignatureAlgorithm : KeyedAlgorithm
 {

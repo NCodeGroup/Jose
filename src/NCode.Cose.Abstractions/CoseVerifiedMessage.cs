@@ -11,6 +11,7 @@ namespace NCode.Cose;
 /// The result of verifying or decrypting a COSE message. Its content is the only way to read the content of a message,
 /// so the content is readable only once the signature, the authentication code or the authentication tag has verified.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseVerifiedMessage

@@ -18,6 +18,7 @@ namespace NCode.Jose.EdDsa;
 /// <c>Ed25519</c> and <c>Ed448</c> <c>JWS</c> signature algorithms, RFC 9864), and <c>ECDH-ES</c> key agreement over
 /// X25519 and X448.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

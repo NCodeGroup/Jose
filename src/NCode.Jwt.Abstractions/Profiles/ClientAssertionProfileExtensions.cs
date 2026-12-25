@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the JWT client assertion profile (<c>RFC 7523</c> §2.2 and §3, as
 /// <c>RFC 10070</c> updates them, and <c>OpenID Connect Core 1.0</c> §9) for <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/authenticate-clients-with-jwt-assertions/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class ClientAssertionProfileExtensions

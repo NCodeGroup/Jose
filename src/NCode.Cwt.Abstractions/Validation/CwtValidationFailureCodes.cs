@@ -12,6 +12,7 @@ namespace NCode.Cwt.Validation;
 /// <see cref="Cose.CoseFailureCodes"/> code instead. The codes are the known ones, never all of them. A code that names
 /// the same concept as a JSON Web Token validation code uses the same string.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CwtValidationFailureCodes
 {

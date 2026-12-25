@@ -18,6 +18,7 @@ namespace NCode.Cwt;
 /// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register CBOR Web Tokens (CWT, RFC 8392):
 /// the issuer and the validator.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410.
 [PublicAPI]
 public static class DefaultRegistration

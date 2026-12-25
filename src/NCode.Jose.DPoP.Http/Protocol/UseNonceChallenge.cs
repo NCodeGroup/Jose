@@ -13,6 +13,7 @@ namespace NCode.Jose.DPoP.Http.Protocol;
 /// <summary>
 /// Provides the test of whether a response asks for a new nonce, in a challenge or in the body of an error.
 /// </summary>
+/// <seealso href="/guides/send-dpop-proofs/"/>
 [PublicAPI]
 public static class UseNonceChallenge
 {

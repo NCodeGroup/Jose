@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Presentation;
 /// The inputs of presenting a Selective Disclosure JWT (RFC 9901 §6): the SD-JWT the holder received, the disclosures
 /// it chooses to reveal, and the Key Binding JWT the verifier asked for, if any.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class SdJwtPresentationParameters

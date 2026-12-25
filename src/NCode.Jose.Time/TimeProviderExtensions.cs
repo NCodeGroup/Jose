@@ -8,6 +8,7 @@ namespace NCode.Jose.Time;
 /// <summary>
 /// Provides extension methods for <see cref="TimeProvider"/> to truncate to the nearest second.
 /// </summary>
+/// <seealso href="/reference/api-map/"/>
 [PublicAPI]
 public static class TimeProviderExtensions
 {

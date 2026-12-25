@@ -23,6 +23,7 @@ namespace NCode.Jose.EdDsa.Keys;
 /// <param name="keySizeBits">The size, in bits, of the raw public key.</param>
 /// <param name="publicKey">The raw public key bytes (32 for Ed25519 and X25519, 57 for Ed448, 56 for X448).</param>
 /// <param name="certificateRawData">The optional DER-encoded certificate bytes, or <see langword="null"/>.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class OkpSecretKey(
     KeyMetadata metadata,

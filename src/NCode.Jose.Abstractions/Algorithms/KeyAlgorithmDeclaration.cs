@@ -13,6 +13,7 @@ namespace NCode.Jose.Algorithms;
 /// applies before it uses the key. A key that is still to be generated is described by a
 /// <see cref="KeyGenerationDeclaration"/> instead.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public readonly record struct KeyAlgorithmDeclaration
 {

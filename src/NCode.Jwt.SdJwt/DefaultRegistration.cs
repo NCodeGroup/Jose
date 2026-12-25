@@ -19,6 +19,7 @@ namespace NCode.Jwt.SdJwt;
 /// (SD-JWT, RFC 9901): the issuer, the holder, the verifier, the <c>_sd_alg</c> hash algorithms and the
 /// confirmation-key resolvers.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

@@ -11,6 +11,7 @@ namespace NCode.Jose.StatusLists;
 /// The caller supplies it, such as the HTTP resolver that <c>AddStatusListTokenResolver()</c> of
 /// <c>NCode.Jose.Discovery</c> registers.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1651 decisions 1 and 2, and ADR-1676.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

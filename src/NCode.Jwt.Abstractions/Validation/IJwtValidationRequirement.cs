@@ -10,5 +10,6 @@ namespace NCode.Jwt.Validation;
 /// Modeled on <c>Microsoft.AspNetCore.Authorization.IAuthorizationRequirement</c>: a requirement carries no logic; it
 /// is interpreted at validation time by one or more registered <see cref="IJwtValidationHandler"/> strategies.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public interface IJwtValidationRequirement;

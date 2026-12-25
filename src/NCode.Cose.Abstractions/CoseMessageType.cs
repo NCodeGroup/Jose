@@ -8,6 +8,7 @@ namespace NCode.Cose;
 /// <summary>
 /// Describes the type of a COSE message (RFC 9052 §2).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // The types are a closed set: RFC 9052 defines exactly these six message structures, each with its own tag, and a new
 // structure needs a new specification and new processing here. See ADR-1409.
 [PublicAPI]

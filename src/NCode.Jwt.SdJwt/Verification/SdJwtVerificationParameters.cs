@@ -11,6 +11,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// <summary>
 /// The policy a presentation of a Selective Disclosure JWT is verified against (RFC 9901 §7).
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class SdJwtVerificationParameters
 {

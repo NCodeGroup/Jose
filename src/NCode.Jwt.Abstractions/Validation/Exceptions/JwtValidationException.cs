@@ -9,6 +9,7 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// Represents errors that occur during <c>JSON Web Token (JWT)</c> validation.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 [Serializable]
 public class JwtValidationException : JoseException

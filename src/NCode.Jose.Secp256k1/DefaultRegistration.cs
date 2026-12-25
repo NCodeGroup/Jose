@@ -5,7 +5,6 @@ using JetBrains.Annotations;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Secp256k1.KeyTypes;
 using NCode.Registration;
-using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Secp256k1;
 
@@ -13,6 +12,7 @@ namespace NCode.Jose.Secp256k1;
 /// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register secp256k1 support: the secp256k1
 /// curve (<c>JWK</c> <c>crv</c> <c>secp256k1</c>) and the <c>ES256K</c> <c>JWS</c> signature algorithm (RFC 8812).
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

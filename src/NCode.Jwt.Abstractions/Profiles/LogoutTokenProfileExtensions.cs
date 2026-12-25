@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the logout token profile (<c>OpenID Connect Back-Channel Logout 1.0</c> §2.4 and
 /// §2.6) for <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-security-event-tokens/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class LogoutTokenProfileExtensions

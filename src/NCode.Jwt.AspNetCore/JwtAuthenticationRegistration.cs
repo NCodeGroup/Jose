@@ -14,6 +14,7 @@ namespace NCode.Jwt.AspNetCore;
 /// Provides extension methods for <c>AuthenticationBuilder</c> to register the JWT bearer authentication
 /// scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public static class JwtAuthenticationRegistration
 {

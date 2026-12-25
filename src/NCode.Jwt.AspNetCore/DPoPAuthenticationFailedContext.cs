@@ -20,6 +20,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="DPoPAuthenticationOptions"/> of the scheme.</param>
 /// <param name="failureCode">The code of the failure.</param>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public sealed class DPoPAuthenticationFailedContext(
     HttpContext context,

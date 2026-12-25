@@ -17,6 +17,7 @@ namespace NCode.Jose;
 /// One-shot overloads that accept a raw token <see cref="string"/> are provided for convenience. The header is always
 /// read from <see cref="JoseToken.Header"/> rather than returned via <c>out</c> parameters.
 /// </remarks>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public interface IJoseSerializer
 {

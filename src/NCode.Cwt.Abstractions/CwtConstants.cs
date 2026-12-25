@@ -8,6 +8,7 @@ namespace NCode.Cwt;
 /// <summary>
 /// Contains the constants of CBOR Web Tokens (CWT, RFC 8392).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CwtConstants
 {

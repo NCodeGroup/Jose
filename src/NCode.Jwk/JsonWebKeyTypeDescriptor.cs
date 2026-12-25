@@ -14,6 +14,7 @@ namespace NCode.Jwk;
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7638#section-3.2">RFC 7638 Section 3.2 - JWK Members Used in
 /// the Thumbprint Computation</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 public sealed class JsonWebKeyTypeDescriptor
 {

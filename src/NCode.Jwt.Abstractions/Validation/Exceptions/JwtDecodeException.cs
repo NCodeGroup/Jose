@@ -9,6 +9,7 @@ namespace NCode.Jwt.Validation;
 /// Represents errors that occur when decoding a <c>JSON Web Token (JWT)</c> fails. The failure code defaults to
 /// <see cref="JwtValidationFailureCodes.InvalidSignature"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 [Serializable]
 public sealed class JwtDecodeException : JwtValidationException

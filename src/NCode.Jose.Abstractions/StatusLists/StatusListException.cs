@@ -10,6 +10,7 @@ namespace NCode.Jose.StatusLists;
 /// Represents the error that occurs when a status list or its token could not be read. <see cref="FailureCode"/> names
 /// why: a format code, or the code of the token's validation.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 [PublicAPI]
 [Serializable]
 [Experimental("NCJEXP0002")]

@@ -17,6 +17,7 @@ namespace NCode.Jwt.SdJwt;
 /// issuer-signed JWT carries is computed over <see cref="Encoded"/> exactly as it was issued, so a disclosure is never
 /// re-encoded.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class Disclosure
 {

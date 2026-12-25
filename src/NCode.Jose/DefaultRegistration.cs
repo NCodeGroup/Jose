@@ -22,6 +22,7 @@ namespace NCode.Jose;
 /// Provides extension methods for <see cref="IServiceCollection"/> to register the required services needed for using
 /// Jose algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

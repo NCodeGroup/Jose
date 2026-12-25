@@ -12,6 +12,7 @@ namespace NCode.Jwk;
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-4.2">RFC 7517 - The "use" (Public Key Use)
 /// Parameter</seealso>
+/// <seealso href="/guides/keys/"/>
 // NCode.Secrets.SecretKeyUses holds the same values for a key's use, but this package references no NCode.Secrets
 // package: a JWK reader or writer that takes no key model keeps the RFC 7517 vocabulary here.
 [PublicAPI]

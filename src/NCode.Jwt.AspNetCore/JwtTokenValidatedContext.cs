@@ -16,6 +16,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
 /// <param name="validationResult">The <see cref="JwtValidationResult"/> of the accepted token.</param>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public sealed class JwtTokenValidatedContext(
     HttpContext context,

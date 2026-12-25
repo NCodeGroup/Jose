@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="JwtValidationFailureCodes.InvalidReplicatedClaim"/>. A token whose JWE header doesn't carry the member,
 /// and a token that isn't encrypted, pass.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1710.
 [PublicAPI]
 public sealed record ReplicatedClaimRequirement : IJwtValidationRequirement

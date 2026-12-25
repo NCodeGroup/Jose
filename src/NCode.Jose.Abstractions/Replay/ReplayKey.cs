@@ -14,6 +14,7 @@ namespace NCode.Jose.Replay;
 /// keeps the keys of each kind apart in a shared cache, and the length prefixes keep a character that moves from one
 /// part to the other from giving the same key.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1629 decisions 1 and 3.
 [PublicAPI]
 public static class ReplayKey

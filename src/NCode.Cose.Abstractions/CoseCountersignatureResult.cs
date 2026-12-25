@@ -10,6 +10,7 @@ namespace NCode.Cose;
 /// <summary>
 /// The outcome of verifying one countersignature of a COSE message.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1655.
 [PublicAPI]
 public sealed class CoseCountersignatureResult

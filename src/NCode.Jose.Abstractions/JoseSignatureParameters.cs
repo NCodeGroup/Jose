@@ -13,6 +13,7 @@ namespace NCode.Jose;
 /// </summary>
 /// <param name="signingCredentials">The <see cref="JoseSigningCredentials"/> that are used to produce this
 /// signature.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class JoseSignatureParameters(JoseSigningCredentials signingCredentials)

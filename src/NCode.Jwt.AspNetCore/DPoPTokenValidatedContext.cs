@@ -20,6 +20,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <param name="options">The <see cref="DPoPAuthenticationOptions"/> of the scheme.</param>
 /// <param name="validationResult">The <see cref="JwtValidationResult"/> of the accepted token.</param>
 /// <param name="proofValidationResult">The <see cref="DPoPRequestValidationResult"/> of the accepted proof.</param>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public sealed class DPoPTokenValidatedContext(
     HttpContext context,

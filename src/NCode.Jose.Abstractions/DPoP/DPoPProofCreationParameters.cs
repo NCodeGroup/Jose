@@ -9,6 +9,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Contains the inputs for creating a DPoP proof (RFC 9449 §4.2).
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed class DPoPProofCreationParameters
 {

@@ -16,6 +16,7 @@ namespace NCode.Jwt.SdJwt;
 /// <param name="issuerSignedJwt">The compact JWS the issuer signed.</param>
 /// <param name="disclosures">The disclosures, in the order they are serialized.</param>
 /// <param name="keyBindingJwt">The compact Key Binding JWT of a presentation, or <c>null</c>.</param>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class SelectiveDisclosureJwt(
     string issuerSignedJwt,

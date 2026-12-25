@@ -14,6 +14,7 @@ namespace NCode.Jwt.Issuance;
 /// <summary>
 /// Contains the parameters used to issue a JSON Web Token (JWT).
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class JwtIssuanceParameters

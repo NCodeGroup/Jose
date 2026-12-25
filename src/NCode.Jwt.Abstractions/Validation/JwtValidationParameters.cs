@@ -32,6 +32,7 @@ namespace NCode.Jwt.Validation;
 /// nothing the validator checks or applies.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class JwtValidationParameters

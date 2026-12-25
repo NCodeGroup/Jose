@@ -10,6 +10,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Contains options for Jose services and algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed class JoseSerializerOptions
 {

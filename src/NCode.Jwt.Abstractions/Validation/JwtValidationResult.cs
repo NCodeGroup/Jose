@@ -11,6 +11,7 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// Contains the result after a JSON Web Token (JWT) has been validated.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed class JwtValidationResult
 {

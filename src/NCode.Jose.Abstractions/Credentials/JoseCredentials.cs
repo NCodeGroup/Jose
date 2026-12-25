@@ -11,5 +11,6 @@ namespace NCode.Jose.Credentials;
 /// JOSE token.
 /// </summary>
 /// <param name="SecretKey">The Key Encryption Key (KEK) to use for encoding.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract record JoseCredentials(SecretKey SecretKey);

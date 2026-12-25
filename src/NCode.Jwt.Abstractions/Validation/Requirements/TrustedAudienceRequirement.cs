@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// <c>aud</c>, or one that holds an untrusted or non-string value, fails with
 /// <see cref="JwtValidationFailureCodes.InvalidAudience"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1641 decision 3 and ADR-1643 decision 5.
 [PublicAPI]
 public sealed record TrustedAudienceRequirement : IJwtValidationRequirement

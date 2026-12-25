@@ -13,6 +13,7 @@ namespace NCode.Jose.Discovery;
 /// <summary>
 /// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register named provider metadata sources.
 /// </summary>
+/// <seealso href="/guides/discover-a-provider/"/>
 // See ADR-1614 and ADR-1618.
 [PublicAPI]
 public static class ProviderMetadataSourceRegistration

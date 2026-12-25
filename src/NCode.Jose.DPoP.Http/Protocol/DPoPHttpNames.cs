@@ -9,6 +9,7 @@ namespace NCode.Jose.DPoP.Http.Protocol;
 /// <summary>
 /// Provides the names of the headers, the authentication scheme and the error that DPoP uses on HTTP.
 /// </summary>
+/// <seealso href="/guides/send-dpop-proofs/"/>
 [PublicAPI]
 public static class DPoPHttpNames
 {

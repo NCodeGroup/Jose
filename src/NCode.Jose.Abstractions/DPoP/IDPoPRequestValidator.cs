@@ -9,6 +9,7 @@ namespace NCode.Jose.DPoP;
 /// Validates the DPoP proof of a request with four checks in order: the proof's own checks, the server's nonce, the key
 /// the request is bound to, and replay.
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1627.
 [PublicAPI]
 public interface IDPoPRequestValidator

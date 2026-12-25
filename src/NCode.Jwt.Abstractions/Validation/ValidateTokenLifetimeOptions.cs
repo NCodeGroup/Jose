@@ -8,6 +8,7 @@ namespace NCode.Jwt.Validation;
 /// <summary>
 /// Provides the ability to configure the behavior when validating the lifetime of a JSON Web Token (JWT).
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed class ValidateTokenLifetimeOptions
 {

@@ -17,6 +17,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="DPoPAuthenticationOptions"/> of the scheme.</param>
 /// <param name="properties">The <c>AuthenticationProperties</c> of the challenge.</param>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public sealed class DPoPChallengeContext(
     HttpContext context,

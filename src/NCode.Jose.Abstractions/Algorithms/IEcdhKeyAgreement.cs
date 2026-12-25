@@ -16,6 +16,7 @@ namespace NCode.Jose.Algorithms;
 /// public key (<c>epk</c>) as a JSON Web Key through the key type's <c>IJsonWebKeyProjection</c> and imports it through
 /// the key type's <c>ISecretKeyTypeDescriptor</c>, so the agreement handles key material only, never JSON.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1389.
 [PublicAPI]
 public interface IEcdhKeyAgreement

@@ -8,6 +8,7 @@ namespace NCode.Cose;
 /// <summary>
 /// Holds the header buckets of one layer of a COSE message: the message body, a signature or a recipient.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public sealed class CoseLayerHeaders
 {

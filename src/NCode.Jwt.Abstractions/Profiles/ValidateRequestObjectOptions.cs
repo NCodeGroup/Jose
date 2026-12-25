@@ -9,6 +9,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the optional values of a request object's validation: whether a token without the
 /// <c>oauth-authz-req+jwt</c> type is accepted, and the longest lifetime a request object may have.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1643 decision 2 and ADR-1645 decision 4.
 [PublicAPI]
 public sealed class ValidateRequestObjectOptions

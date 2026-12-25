@@ -11,6 +11,7 @@ namespace NCode.Jose.Algorithms;
 /// <see cref="Curve"/> is always one of the key type's curves, so no key for a curve-bound algorithm is generated on a
 /// curve the size alone selects.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed class ResolvedKeyGeneration
 {

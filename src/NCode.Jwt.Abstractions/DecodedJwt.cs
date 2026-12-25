@@ -15,6 +15,7 @@ namespace NCode.Jwt;
 /// <param name="token">The parsed JWS whose signature was verified.</param>
 /// <param name="payload">The deserialized payload (the JWT Claims Set) from the JWS.</param>
 /// <param name="signingKey">The <c>SecretKey</c> that verified the signature of the JWS.</param>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed class DecodedJwt(JoseToken token, JsonElement payload, SecretKey signingKey)
 {

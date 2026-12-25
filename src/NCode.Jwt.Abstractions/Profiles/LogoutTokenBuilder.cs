@@ -15,6 +15,7 @@ namespace NCode.Jwt.Profiles;
 /// <c>events</c> claims, the <c>sub</c> and <c>sid</c> claims that are set, and no <c>nonce</c>, so that it can't pass
 /// for an ID token.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-security-event-tokens/"/>
 // See ADR-1641 decision 1 and ADR-1643 decision 6.
 [PublicAPI]
 public sealed class LogoutTokenBuilder : JwtProfileBuilder

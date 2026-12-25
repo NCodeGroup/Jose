@@ -10,6 +10,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Common abstractions for all <c>JOSE</c> algorithms that use a <c>SecretKey</c>.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class KeyedAlgorithm : Algorithm
 {

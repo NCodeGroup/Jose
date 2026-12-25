@@ -18,6 +18,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="IJwtValidationHandler"/> strategies, so these helpers carry no logic and remain in the Abstractions
 /// package.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public static class JwtValidationParametersExtensions
 {

@@ -113,6 +113,14 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
         CopySharedSecret(rawSecret, sharedSecret);
     }
 
+    /// <summary>
+    /// Checks that a key is an <see cref="EccSecretKey"/> that the key type accepts and that is on a supported curve.
+    /// </summary>
+    /// <param name="secretKey">The key to check.</param>
+    /// <returns>The key as an <see cref="EccSecretKey"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKey"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">The key is not valid for the ECDH-ES algorithms; its parameter name is
+    /// <c>recipientKey</c>.</exception>
     // See ADR-1720: a key agreement isn't a KeyedAlgorithm, so it checks the key through its AlgorithmKeyType, then by
     // the curve itself.
     private EccSecretKey Validate(SecretKey secretKey)

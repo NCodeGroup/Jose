@@ -93,7 +93,7 @@ public class CommonKeyManagementAlgorithmTests : BaseTests
     [InlineData(20, false)]
     [InlineData(8, false)]
     [InlineData(40, false)]
-    public void IsLegalCekByteSize_ReturnsWhetherAnyLegalSizeHoldsIt(
+    public void IsLegalCekByteSize_WhenTheSizeIsOrIsNotAmongTheLegalSizes_ReturnsExpected(
         int cekSizeBytes,
         bool expected
     )

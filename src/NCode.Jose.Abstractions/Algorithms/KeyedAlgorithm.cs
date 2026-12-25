@@ -90,7 +90,8 @@ public abstract class KeyedAlgorithm : Algorithm
     /// <summary>
     /// Gets a secret key as the type the algorithm uses it as, once it passes the one check of a key's type, size and
     /// curve, <see cref="AlgorithmKeyType.IsKeyCompatible"/>, against the first of <see cref="KeyTypes"/> that its
-    /// runtime type is of. Every algorithm checks the key it is given with it before it uses the key.
+    /// runtime type is of. Every algorithm checks the key it is given with it before it uses the key. It checks the key
+    /// type directly and doesn't consult an override of <see cref="IsKeyCompatible"/>.
     /// </summary>
     /// <param name="secretKey">The <see cref="SecretKey"/> to check.</param>
     /// <typeparam name="TKey">The type the algorithm uses the key as.</typeparam>

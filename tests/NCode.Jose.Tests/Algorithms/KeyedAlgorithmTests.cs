@@ -167,7 +167,11 @@ public class KeyedAlgorithmTests : BaseTests
     {
         var algorithm = new MultiKeyTypeAlgorithm(RsaKeyType);
 
-        Assert.Throws<ArgumentNullException>(() => algorithm.GetCompatibleKey<RsaSecretKey>(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            algorithm.GetCompatibleKey<RsaSecretKey>(null!)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
     }
 
     #endregion

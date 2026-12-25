@@ -131,6 +131,14 @@ internal sealed class OkpEcdhKeyAgreement : IEcdhKeyAgreement
         }
     }
 
+    /// <summary>
+    /// Checks that a key is an <see cref="OkpSecretKey"/> that the key type accepts and that is on a Montgomery curve.
+    /// </summary>
+    /// <param name="secretKey">The key to check.</param>
+    /// <returns>The curve of the key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKey"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">The key is not valid for the ECDH-ES algorithms; its parameter name is
+    /// <c>recipientKey</c>.</exception>
     // The key's curve is checked again when it is used, so a key on a signing curve never agrees keys. See ADR-1720: a
     // key agreement isn't a KeyedAlgorithm, so it checks the key through its AlgorithmKeyType.
     private MontgomeryOkpCurve Validate(SecretKey secretKey)

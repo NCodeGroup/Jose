@@ -43,6 +43,12 @@ internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curv
         ),
     ];
 
+    /// <summary>
+    /// Looks up the implementation of a key's curve.
+    /// </summary>
+    /// <param name="key">The key, already checked by <c>GetCompatibleKey</c>.</param>
+    /// <returns>The curve's implementation.</returns>
+    /// <exception cref="InvalidOperationException">The curve has no implementation.</exception>
     // See ADR-1390 and ADR-1720: GetCompatibleKey has already checked the key's curve against KeyTypes, which name
     // only signing curves, so an X25519 or X448 key never gets here; this only looks up the curve's implementation.
     private EdwardsOkpCurve ResolveCurve(OkpSecretKey key) =>

@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
 
@@ -103,6 +104,99 @@ public static class JsonElements
         finally
         {
             CryptographicOperations.ZeroMemory(escape);
+        }
+    }
+
+    /// <summary>
+    /// Gets whether UTF-8 JSON text is safe to parse and read: its bytes are valid UTF-8 and it escapes no UTF-16
+    /// surrogate that is not half of a pair, as <see cref="HasUnpairedSurrogateEscape(ReadOnlySpan{byte})"/> checks.
+    /// <see cref="JsonElement"/> checks a string's UTF-8 and its escapes only when the string is read, so a reader of
+    /// untrusted JSON refuses text that fails this check before it parses it. It checks the encoding and the escapes
+    /// alone, not the JSON grammar, which the parse that follows checks.
+    /// </summary>
+    /// <param name="utf8Json">The UTF-8 JSON text, which holds no comment.</param>
+    /// <returns><see langword="true"/> when the text is valid UTF-8 and escapes no surrogate that is not half of a
+    /// pair; otherwise, <see langword="false"/>.</returns>
+    public static bool IsWellFormed(ReadOnlySpan<byte> utf8Json) =>
+        Utf8.IsValid(utf8Json) && !HasUnpairedSurrogateEscape(utf8Json);
+
+    /// <summary>
+    /// Decodes base64url text, as RFC 4648 §5 defines it without padding, and parses the bytes as JSON once
+    /// <see cref="IsWellFormed"/> accepts them, as a compact JWS segment or an SD-JWT disclosure is read.
+    /// </summary>
+    /// <param name="base64Url">The base64url text.</param>
+    /// <param name="value">The parsed JSON value, of any kind, when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the text decodes to well-formed JSON; otherwise,
+    /// <see langword="false"/>.</returns>
+    public static bool TryParseBase64UrlJson(ReadOnlySpan<char> base64Url, out JsonElement value)
+    {
+        value = default;
+        try
+        {
+            using var lease = BinaryTextEncoding.RentDecoded(
+                base64Url,
+                BinaryTextFormat.Base64UrlStrict,
+                isSensitive: false,
+                out Span<byte> bytes
+            );
+            if (!IsWellFormed(bytes))
+                return false;
+
+            value = JsonElement.Parse(bytes);
+            return true;
+        }
+        catch (Exception exception) when (exception is FormatException or JsonException)
+        {
+            value = default;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Decodes base64url text held as UTF-8 bytes, as RFC 4648 §5 defines it without padding, and parses the decoded
+    /// bytes as JSON once <see cref="IsWellFormed"/> accepts them, as
+    /// <see cref="TryParseBase64UrlJson(ReadOnlySpan{char}, out JsonElement)"/> does for text held as characters.
+    /// </summary>
+    /// <param name="utf8Base64Url">The base64url text, as UTF-8 bytes.</param>
+    /// <param name="value">The parsed JSON value, of any kind, when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when the text decodes to well-formed JSON; otherwise,
+    /// <see langword="false"/>.</returns>
+    public static bool TryParseBase64UrlJson(
+        ReadOnlySpan<byte> utf8Base64Url,
+        out JsonElement value
+    )
+    {
+        value = default;
+        try
+        {
+            var length = BinaryTextEncoding.GetDecodedLength(
+                utf8Base64Url.Length,
+                BinaryTextFormat.Base64UrlStrict
+            );
+            using var lease = BufferFactory.Rent(length, isSensitive: false, out Span<byte> buffer);
+            if (
+                !BinaryTextEncoding.TryDecodeUtf8(
+                    utf8Base64Url,
+                    BinaryTextFormat.Base64UrlStrict,
+                    buffer,
+                    out var written
+                )
+            )
+            {
+                return false;
+            }
+
+            var bytes = buffer[..written];
+            if (!IsWellFormed(bytes))
+                return false;
+
+            value = JsonElement.Parse(bytes);
+            return true;
+        }
+        catch (Exception exception) when (exception is FormatException or JsonException)
+        {
+            value = default;
+            return false;
         }
     }
 

@@ -5,7 +5,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Unicode;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
@@ -560,30 +559,7 @@ internal class DefaultDPoPProofService(
         return true;
     }
 
-    private static bool TryDecodeObject(ReadOnlySpan<char> encoded, out JsonElement element)
-    {
-        try
-        {
-            using var lease = Jose.JoseSerializer.DecodeBase64Url(
-                encoded,
-                isSensitive: false,
-                out var utf8Json
-            );
-            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a header or
-            // payload that is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
-            if (!Utf8.IsValid(utf8Json) || JsonElements.HasUnpairedSurrogateEscape(utf8Json))
-            {
-                element = default;
-                return false;
-            }
-
-            element = JsonElement.Parse(utf8Json);
-            return element.ValueKind == JsonValueKind.Object;
-        }
-        catch (Exception exception) when (exception is JoseException or JsonException)
-        {
-            element = default;
-            return false;
-        }
-    }
+    private static bool TryDecodeObject(ReadOnlySpan<char> encoded, out JsonElement element) =>
+        JsonElements.TryParseBase64UrlJson(encoded, out element)
+        && element.ValueKind == JsonValueKind.Object;
 }

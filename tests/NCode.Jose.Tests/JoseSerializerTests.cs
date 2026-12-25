@@ -933,6 +933,54 @@ public class JoseSerializerTests : BaseTests
         Assert.False(result);
     }
 
+    // A string value is handed out as its own UTF-8 bytes, never as a JSON string.
+    [Fact]
+    public void SerializeToUtf8_WhenTheValueIsAString_HandsOutItsUtf8Bytes()
+    {
+        const string value = "{\"a\":\"\u00e9\"}";
+        var expected = SecureEncoding.UTF8.GetBytes(value);
+
+        using var lease = JoseSerializer.SerializeToUtf8(
+            value,
+            options: null,
+            out ReadOnlyMemory<byte> bytes
+        );
+
+        Assert.Equal(expected, bytes.ToArray());
+    }
+
+    // Any other value is handed out as its JSON, written with the options the caller gives.
+    [Fact]
+    public void SerializeToUtf8_WhenTheValueIsAnObject_HandsOutItsJson()
+    {
+        var value = new Dictionary<string, object> { ["key1"] = "p-value" };
+        var expected = JsonSerializer.SerializeToUtf8Bytes(value, JsonSerializerOptions);
+
+        using var lease = JoseSerializer.SerializeToUtf8(
+            value,
+            JsonSerializerOptions,
+            out ReadOnlyMemory<byte> bytes
+        );
+
+        Assert.Equal(expected, bytes.ToArray());
+    }
+
+    // The span overload hands out the same bytes as the memory overload it reads them from.
+    [Fact]
+    public void SerializeToUtf8_WhenTheBytesAreASpan_HandsOutTheSameJson()
+    {
+        var value = new Dictionary<string, object> { ["key1"] = "p-value" };
+        var expected = JsonSerializer.SerializeToUtf8Bytes(value, JsonSerializerOptions);
+
+        using var lease = JoseSerializer.SerializeToUtf8(
+            value,
+            JsonSerializerOptions,
+            out ReadOnlySpan<byte> bytes
+        );
+
+        Assert.Equal(expected, bytes.ToArray());
+    }
+
     // The signature is computed over the token's own segments, so the token passes its signature check and only its
     // payload is malformed.
     [Fact]

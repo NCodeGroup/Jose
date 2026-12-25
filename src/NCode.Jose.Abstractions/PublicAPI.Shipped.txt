@@ -395,6 +395,7 @@ NCode.Jose.Algorithms.SignatureAlgorithm.SignAsync(NCode.Secrets.Keys.SecretKey!
 NCode.Jose.Algorithms.SignatureAlgorithm.SignatureAlgorithm() -> void
 NCode.Jose.Algorithms.TokenHash
 NCode.Jose.Certificates.X509AnchoredChain
+NCode.Jose.Certificates.X509LeafKey
 NCode.Jose.CompactJoseToken
 NCode.Jose.CompactJoseToken.CompactJoseToken(string! protectionType, System.Text.Json.JsonElement header, string! encodedToken, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<char>>! segments) -> void
 NCode.Jose.CompactJoseToken.Segments.get -> System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<char>>!
@@ -670,6 +671,7 @@ NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.extension(NCode.Jos
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Lenient = 0 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
 NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode.Strict = 1 -> NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode
+NCode.Jose.JsonWebKeys.JsonWebKeyWriter
 NCode.Jose.Replay.IReplayCache
 NCode.Jose.Replay.IReplayCache.TryAddAsync(string! key, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 NCode.Jose.Replay.IReplayCache.TryAddAsync(string! partition, string! key, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
@@ -677,6 +679,8 @@ NCode.Jose.Replay.MemoryReplayCacheOptions
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.get -> int
 NCode.Jose.Replay.MemoryReplayCacheOptions.MaxEntries.set -> void
 NCode.Jose.Replay.MemoryReplayCacheOptions.MemoryReplayCacheOptions() -> void
+NCode.Jose.Replay.ReplayKey
+NCode.Jose.SaturatingTime
 override abstract NCode.Jose.JoseToken.ToString() -> string!
 override NCode.Jose.Algorithms.AuthenticatedEncryptionAlgorithm.Type.get -> NCode.Jose.Algorithms.AlgorithmType
 override NCode.Jose.Algorithms.CompressionAlgorithm.Type.get -> NCode.Jose.Algorithms.AlgorithmType
@@ -735,6 +739,7 @@ static NCode.Jose.Algorithms.TokenHash.Compute(NCode.Jose.Algorithms.HashFunctio
 static NCode.Jose.Algorithms.TokenHash.Verify(NCode.Jose.Algorithms.HashFunction! hashFunction, System.ReadOnlySpan<char> value, System.ReadOnlySpan<char> tokenHash, System.Span<byte> hashBuffer) -> bool
 static NCode.Jose.Certificates.X509AnchoredChain.ThrowIfUnsafe(System.Security.Cryptography.X509Certificates.X509ChainPolicy? policy, string! paramName) -> void
 static NCode.Jose.Certificates.X509AnchoredChain.TryBuild(System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2!>! certificates, System.Security.Cryptography.X509Certificates.X509ChainPolicy! policy, System.DateTimeOffset verificationTime, System.Threading.CancellationToken cancellationToken) -> bool
+static NCode.Jose.Certificates.X509LeafKey.TryCreate(NCode.Secrets.KeyMaterial.ISecretKeyFactory! keyFactory, System.Security.Cryptography.X509Certificates.X509Certificate2! leaf, out NCode.Secrets.Keys.SecretKey? key, out System.Exception? exception) -> bool
 static NCode.Jose.Credentials.JoseCredentials.operator !=(NCode.Jose.Credentials.JoseCredentials? left, NCode.Jose.Credentials.JoseCredentials? right) -> bool
 static NCode.Jose.Credentials.JoseCredentials.operator ==(NCode.Jose.Credentials.JoseCredentials? left, NCode.Jose.Credentials.JoseCredentials? right) -> bool
 static NCode.Jose.Credentials.JoseEncryptionCredentials.operator !=(NCode.Jose.Credentials.JoseEncryptionCredentials? left, NCode.Jose.Credentials.JoseEncryptionCredentials? right) -> bool
@@ -762,6 +767,10 @@ static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryExportPub
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryImportPublicKey(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, System.Text.Json.JsonElement element, out NCode.Secrets.Keys.SecretKey? secretKey) -> bool
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryImportPublicKeys(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, NCode.Secrets.KeyTypes.ISecretKeyTypeCatalog! keyTypeCatalog, NCode.Jwk.JsonWebKeySet! keySet, NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode mode, out System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>? secretKeys) -> bool
 static NCode.Jose.JsonWebKeys.JsonWebKeyProjectionCatalogExtensions.TryReadJsonWebKeySet(this NCode.Jose.JsonWebKeys.IJsonWebKeyProjectionCatalog! catalog, System.Text.Json.JsonElement document, NCode.Jose.JsonWebKeys.JsonWebKeySetReadMode mode, out NCode.Jwk.JsonWebKeySet? keySet) -> bool
+static NCode.Jose.JsonWebKeys.JsonWebKeyWriter.AddCertificate(System.Text.Json.Nodes.JsonObject! jwk, NCode.Secrets.Keys.AsymmetricSecretKey! key) -> void
+static NCode.Jose.JsonWebKeys.JsonWebKeyWriter.AddKeyMetadata(System.Text.Json.Nodes.JsonObject! jwk, NCode.Secrets.Keys.SecretKey! key) -> void
+static NCode.Jose.Replay.ReplayKey.Create(string! purpose, string! firstPart, string! secondPart) -> string!
+static NCode.Jose.SaturatingTime.Add(System.DateTimeOffset start, System.TimeSpan span) -> System.DateTimeOffset
 virtual NCode.Jose.Algorithms.HashFunction.Invoke(System.ReadOnlySpan<byte> source, System.Span<byte> destination, out int bytesWritten) -> bool
 virtual NCode.Jose.Algorithms.KeyedAlgorithm.IsKeyCompatible(NCode.Secrets.Keys.SecretKey! secretKey) -> bool
 virtual NCode.Jose.Algorithms.KeyManagementAlgorithm.SupportsKeyWrapping.get -> bool

@@ -1,10 +1,1 @@
 #nullable enable
-NCode.Jose.Replay.ReplayKey
-static NCode.Jose.Replay.ReplayKey.Create(string! purpose, string! firstPart, string! secondPart) -> string!
-NCode.Jose.SaturatingTime
-static NCode.Jose.SaturatingTime.Add(System.DateTimeOffset start, System.TimeSpan span) -> System.DateTimeOffset
-NCode.Jose.JsonWebKeys.JsonWebKeyWriter
-static NCode.Jose.JsonWebKeys.JsonWebKeyWriter.AddCertificate(System.Text.Json.Nodes.JsonObject! jwk, NCode.Secrets.Keys.AsymmetricSecretKey! key) -> void
-static NCode.Jose.JsonWebKeys.JsonWebKeyWriter.AddKeyMetadata(System.Text.Json.Nodes.JsonObject! jwk, NCode.Secrets.Keys.SecretKey! key) -> void
-NCode.Jose.Certificates.X509LeafKey
-static NCode.Jose.Certificates.X509LeafKey.TryCreate(NCode.Secrets.KeyMaterial.ISecretKeyFactory! keyFactory, System.Security.Cryptography.X509Certificates.X509Certificate2! leaf, out NCode.Secrets.Keys.SecretKey? key, out System.Exception? exception) -> bool

@@ -60,6 +60,7 @@ static NCode.Jose.Json.JsonElements.GetStringOrNull(this System.Text.Json.JsonEl
 static NCode.Jose.Json.JsonElements.HasUnpairedSurrogateEscape(System.Buffers.ReadOnlySequence<byte> utf8Json) -> bool
 static NCode.Jose.Json.JsonElements.HasUnpairedSurrogateEscape(System.ReadOnlySpan<byte> utf8Json) -> bool
 static NCode.Jose.Json.JsonElements.IsNullOrUndefined(this System.Text.Json.JsonElement jsonElement) -> bool
+static NCode.Jose.Json.JsonElements.IsWellFormed(System.ReadOnlySpan<byte> utf8Json) -> bool
 static NCode.Jose.Json.JsonElements.OrEmptyObject(this System.Text.Json.JsonElement jsonElement) -> System.Text.Json.JsonElement
 static NCode.Jose.Json.JsonElements.Parse(System.Buffers.ReadOnlySequence<byte> utf8Json, System.Text.Json.JsonDocumentOptions options = default(System.Text.Json.JsonDocumentOptions)) -> System.Text.Json.JsonElement
 static NCode.Jose.Json.JsonElements.TryGetNonEmptyString(this System.Text.Json.JsonElement jsonElement, string! propertyName, out string? value) -> bool
@@ -71,6 +72,8 @@ static NCode.Jose.Json.JsonElements.TryGetPropertyWholeInt64(this System.Text.Js
 static NCode.Jose.Json.JsonElements.TryGetValue<T>(this System.Text.Json.JsonElement jsonElement, out T value) -> bool
 static NCode.Jose.Json.JsonElements.TryGetWholeInt32(this System.Text.Json.JsonElement jsonElement, out int value) -> bool
 static NCode.Jose.Json.JsonElements.TryGetWholeInt64(this System.Text.Json.JsonElement jsonElement, out long value) -> bool
+static NCode.Jose.Json.JsonElements.TryParseBase64UrlJson(System.ReadOnlySpan<byte> utf8Base64Url, out System.Text.Json.JsonElement value) -> bool
+static NCode.Jose.Json.JsonElements.TryParseBase64UrlJson(System.ReadOnlySpan<char> base64Url, out System.Text.Json.JsonElement value) -> bool
 static NCode.Jose.Json.ObjectGraphExtensions.TryGetValue<T>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object!>>! collection, string! key, out T value) -> bool
 static NCode.Jose.Json.ObjectJsonConverter.Default.get -> NCode.Jose.Json.ObjectJsonConverter!
 static NCode.Jose.Json.ObjectJsonConverterOptions.Default.get -> NCode.Jose.Json.ObjectJsonConverterOptions!

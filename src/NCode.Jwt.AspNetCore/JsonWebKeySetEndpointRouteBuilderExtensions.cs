@@ -14,7 +14,7 @@ namespace NCode.Jwt.AspNetCore;
 
 // See ADR-1625 decisions 2, 3 and 7 and ADR-1626 decisions 2 and 4.
 /// <summary>
-/// Provides extension methods for <see cref="IEndpointRouteBuilder"/> that map an endpoint publishing a JSON Web Key
+/// Provides extension methods for <c>IEndpointRouteBuilder</c> that map an endpoint publishing a JSON Web Key
 /// Set.
 /// </summary>
 [PublicAPI]
@@ -30,7 +30,7 @@ public static class JsonWebKeySetEndpointRouteBuilderExtensions
     /// </summary>
     private static TimeSpan MaximumCacheMaxAge { get; } = TimeSpan.FromDays(1);
 
-    /// <param name="endpoints">The <see cref="IEndpointRouteBuilder"/> to add the endpoint to.</param>
+    /// <param name="endpoints">The <c>IEndpointRouteBuilder</c> to add the endpoint to.</param>
     extension(IEndpointRouteBuilder endpoints)
     {
         /// <summary>
@@ -42,8 +42,8 @@ public static class JsonWebKeySetEndpointRouteBuilderExtensions
         /// <param name="pattern">The route pattern of the endpoint.</param>
         /// <param name="configureOptions">The action that states the <see cref="JsonWebKeySetEndpointOptions"/> of the
         /// endpoint, or <see langword="null"/> for the defaults.</param>
-        /// <returns>The <see cref="IEndpointConventionBuilder"/> of the endpoint, to add conventions to.</returns>
-        /// <exception cref="ArgumentNullException">The <see cref="IEndpointRouteBuilder"/> is
+        /// <returns>The <c>IEndpointConventionBuilder</c> of the endpoint, to add conventions to.</returns>
+        /// <exception cref="ArgumentNullException">The <c>IEndpointRouteBuilder</c> is
         /// <see langword="null"/>, or <paramref name="pattern"/> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="pattern"/> is empty.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The

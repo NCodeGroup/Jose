@@ -20,7 +20,7 @@ public sealed class JwtValidationResult
     /// </summary>
     /// <param name="parameters">A <see cref="JwtValidationParameters"/> instance that was used to validate the JSON Web
     /// Token (JWT).</param>
-    /// <param name="propertyBag">An <see cref="IPropertyBag"/> that can provide additional user-defined information
+    /// <param name="propertyBag">An <c>IPropertyBag</c> that can provide additional user-defined information
     /// about the current operation.</param>
     /// <param name="encodedToken">A <see cref="string"/> that contains the JSON Web Token (JWT) which failed
     /// validation.</param>
@@ -39,7 +39,7 @@ public sealed class JwtValidationResult
     /// </summary>
     /// <param name="parameters">A <see cref="JwtValidationParameters"/> instance that was used to validate the JSON Web
     /// Token (JWT).</param>
-    /// <param name="propertyBag">An <see cref="IPropertyBag"/> that can provide additional user-defined information
+    /// <param name="propertyBag">An <c>IPropertyBag</c> that can provide additional user-defined information
     /// about the current operation.</param>
     /// <param name="decodedJwt">A <see cref="DecodedJwt"/> that contains the decoded JSON Web Token (JWT).</param>
     /// <param name="createClaimsIdentity">The resolved delegate used to lazily create a <see cref="ClaimsIdentity"/>
@@ -87,7 +87,7 @@ public sealed class JwtValidationResult
     public JwtValidationParameters Parameters { get; }
 
     /// <summary>
-    /// Gets an <see cref="IPropertyBag"/> that can provide additional user-defined information about the current
+    /// Gets an <c>IPropertyBag</c> that can provide additional user-defined information about the current
     /// operation.
     /// </summary>
     public IPropertyBag PropertyBag { get; }

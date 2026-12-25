@@ -22,11 +22,11 @@ public sealed class AlgorithmKeyType
     /// <summary>
     /// Initializes a new instance of the <see cref="AlgorithmKeyType"/> class for a key type without curves.
     /// </summary>
-    /// <param name="keyClrType">The runtime <see cref="SecretKey"/> type of the keys (for example the
-    /// <see cref="RsaSecretKey"/> type); a key whose type derives from it is accepted.</param>
+    /// <param name="keyClrType">The runtime <c>SecretKey</c> type of the keys (for example the
+    /// <c>RsaSecretKey</c> type); a key whose type derives from it is accepted.</param>
     /// <param name="keyBitSizes">The sizes, in bits, of the keys of this type that the algorithm accepts.</param>
     /// <exception cref="ArgumentException"><paramref name="keyClrType"/> does not derive from
-    /// <see cref="SecretKey"/>.</exception>
+    /// <c>SecretKey</c>.</exception>
     public AlgorithmKeyType(Type keyClrType, IReadOnlyCollection<KeySizes> keyBitSizes)
         : this(keyClrType, [.. ValidateKeyBitSizes(keyBitSizes)], curves: []) { }
 
@@ -51,11 +51,11 @@ public sealed class AlgorithmKeyType
     /// Creates an <see cref="AlgorithmKeyType"/> whose keys must be on one of the specified curves. Its
     /// <see cref="KeyBitSizes"/> are the curves' sizes, so the sizes and the curves have one source.
     /// </summary>
-    /// <param name="keyClrType">The runtime <see cref="SecretKey"/> type of the keys (for example the
-    /// <see cref="EccSecretKey"/> type); a key whose type derives from it is accepted.</param>
+    /// <param name="keyClrType">The runtime <c>SecretKey</c> type of the keys (for example the
+    /// <c>EccSecretKey</c> type); a key whose type derives from it is accepted.</param>
     /// <param name="curves">The curves the keys must be on, in the algorithm's order of preference.</param>
     /// <returns>The new <see cref="AlgorithmKeyType"/>.</returns>
-    /// <exception cref="ArgumentException"><paramref name="keyClrType"/> does not derive from <see cref="SecretKey"/>,
+    /// <exception cref="ArgumentException"><paramref name="keyClrType"/> does not derive from <c>SecretKey</c>,
     /// <paramref name="curves"/> is empty, or two of its curves share a name.</exception>
     public static AlgorithmKeyType OnCurves(
         Type keyClrType,
@@ -106,7 +106,7 @@ public sealed class AlgorithmKeyType
     }
 
     /// <summary>
-    /// Gets the runtime <see cref="SecretKey"/> type of the keys; a key whose type derives from it is accepted.
+    /// Gets the runtime <c>SecretKey</c> type of the keys; a key whose type derives from it is accepted.
     /// </summary>
     public Type KeyClrType { get; }
 
@@ -170,7 +170,7 @@ public sealed class AlgorithmKeyType
 
     /// <summary>
     /// Determines whether a key is of this key type: its runtime type is <see cref="KeyClrType"/>, its size is one of
-    /// <see cref="KeyBitSizes"/>, and, for a key type on curves, its <see cref="AsymmetricSecretKey.CurveName"/> is one
+    /// <see cref="KeyBitSizes"/>, and, for a key type on curves, its <c>AsymmetricSecretKey.CurveName</c> is one
     /// of <see cref="Curves"/> with that size. It is the one rule that algorithms and key agreements check a key's
     /// type, size and curve by.
     /// </summary>

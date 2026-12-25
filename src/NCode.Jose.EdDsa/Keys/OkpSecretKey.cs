@@ -17,7 +17,7 @@ namespace NCode.Jose.EdDsa.Keys;
 /// <see cref="System.Security.Cryptography.AsymmetricAlgorithm"/> representation; their public material is produced as
 /// <c>SubjectPublicKeyInfo</c> DER (RFC 8410).
 /// </summary>
-/// <param name="metadata">The <see cref="KeyMetadata"/> for the key.</param>
+/// <param name="metadata">The <c>KeyMetadata</c> for the key.</param>
 /// <param name="curve">The JWK <c>crv</c> name of the key: <c>Ed25519</c>, <c>Ed448</c>, <c>X25519</c> or
 /// <c>X448</c>.</param>
 /// <param name="keySizeBits">The size, in bits, of the raw public key.</param>
@@ -32,7 +32,7 @@ public abstract class OkpSecretKey(
     ReadOnlyMemory<byte>? certificateRawData
 ) : AsymmetricSecretKey(metadata, keySizeBits, certificateRawData)
 {
-    /// <summary>The <see cref="SecretKey.KeyType"/> value for an OKP key.</summary>
+    /// <summary>The <c>SecretKey.KeyType</c> value for an OKP key.</summary>
     public const string TypeName = "okp";
 
     private ReadOnlyMemory<byte> PublicKey { get; } = publicKey;

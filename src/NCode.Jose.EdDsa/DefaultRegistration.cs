@@ -13,7 +13,7 @@ using NCode.Secrets.KeyTypes;
 namespace NCode.Jose.EdDsa;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register clean-room <c>OKP</c> (RFC 8037)
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register clean-room <c>OKP</c> (RFC 8037)
 /// support — the <c>OKP</c> secret-key type, <c>EdDSA</c> signing over Ed25519 and Ed448 (the <c>EdDSA</c>,
 /// <c>Ed25519</c> and <c>Ed448</c> <c>JWS</c> signature algorithms, RFC 9864), and <c>ECDH-ES</c> key agreement over
 /// X25519 and X448.
@@ -21,7 +21,7 @@ namespace NCode.Jose.EdDsa;
 [PublicAPI]
 public static class DefaultRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="JoseLibrary"/>, whose key types,
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="JoseLibrary"/>, whose key types,
     /// algorithms and key agreements the registration adds to.</param>
     extension(IServiceBuilder<JoseLibrary> builder)
     {
@@ -33,7 +33,7 @@ public static class DefaultRegistration
         /// <c>ECDH-ES+A128KW</c>, <c>ECDH-ES+A192KW</c> and <c>ECDH-ES+A256KW</c> key-management algorithms accept
         /// <c>OKP</c> keys (RFC 8037 §3.2). Safe to call more than once.
         /// </summary>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JoseLibrary> AddEdDsa()
         {
             var serviceCollection = builder.ServiceCollection;

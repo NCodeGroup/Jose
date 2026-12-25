@@ -37,7 +37,7 @@ namespace NCode.Jwt.Validation;
 public sealed class JwtValidationParameters
 {
     /// <summary>
-    /// Gets an <see cref="IPropertyBag"/> that carries additional user-defined information about the validation. Each
+    /// Gets an <c>IPropertyBag</c> that carries additional user-defined information about the validation. Each
     /// validation layers a child bag over it, which reads its values and keeps the validation's own writes.
     /// </summary>
     public IPropertyBag PropertyBag { get; } = new PropertyBagDictionary();
@@ -68,7 +68,7 @@ public sealed class JwtValidationParameters
     public TimeSpan ClockSkew { get; init; } = TimeSpan.FromMinutes(5.0);
 
     /// <summary>
-    /// Gets or sets an explicit collection of <see cref="SecretKey"/> instances to use for validation. When set (and
+    /// Gets or sets an explicit collection of <c>SecretKey</c> instances to use for validation. When set (and
     /// when <see cref="ResolveValidationKeysAsync"/> is <c>null</c>), these keys are used instead of the default
     /// <c>kid</c>/thumbprint resolution over the ambient secret-key collection.
     /// </summary>
@@ -79,7 +79,7 @@ public sealed class JwtValidationParameters
     }
 
     /// <summary>
-    /// Gets or sets the collection of <see cref="SecretKey"/> instances that decrypt the enclosing JWE of a Nested JWT
+    /// Gets or sets the collection of <c>SecretKey</c> instances that decrypt the enclosing JWE of a Nested JWT
     /// — the recipient's keys, for example the server's key that a client encrypted its request object to. The keys
     /// that verify the enclosed signature are the signer's (<see cref="ValidationKeys"/>). When <c>null</c>, an
     /// encrypted token is rejected: decryption keys are never inferred from the keys that verify signatures.
@@ -140,7 +140,7 @@ public sealed class JwtValidationParameters
     public List<IJwtValidationRequirement> Requirements { get; } = [];
 
     /// <summary>
-    /// Gets or sets a delegate that resolves the <see cref="SecretKey"/> instances used to validate the token. When
+    /// Gets or sets a delegate that resolves the <c>SecretKey</c> instances used to validate the token. When
     /// <c>null</c>, the implementation uses <see cref="ValidationKeys"/> if set, otherwise the default resolver.
     /// </summary>
     public ResolveJwtValidationKeysAsync? ResolveValidationKeysAsync { get; set; }

@@ -11,10 +11,10 @@ namespace NCode.Jwt.AspNetCore;
 /// Provides the context of the <c>OnForbidden</c> event, which runs before the scheme answers 403. The host may write
 /// the answer itself, such as with <c>error="insufficient_scope"</c>.
 /// </summary>
-/// <param name="context">The <see cref="HttpContext"/> of the request.</param>
-/// <param name="scheme">The <see cref="AuthenticationScheme"/> that handles the request.</param>
+/// <param name="context">The <c>HttpContext</c> of the request.</param>
+/// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
-/// <param name="properties">The <see cref="AuthenticationProperties"/> of the forbid.</param>
+/// <param name="properties">The <c>AuthenticationProperties</c> of the forbid.</param>
 [PublicAPI]
 public sealed class JwtForbiddenContext(
     HttpContext context,

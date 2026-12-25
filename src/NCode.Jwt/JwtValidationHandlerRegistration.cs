@@ -9,13 +9,13 @@ using NCode.Registration;
 namespace NCode.Jwt;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register custom JSON Web Token (JWT) validation
+/// Provides extension methods for <c>IServiceBuilder&lt;T&gt;</c> to register custom JSON Web Token (JWT) validation
 /// handlers.
 /// </summary>
 [PublicAPI]
 public static class JwtValidationHandlerRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> to configure services for
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> to configure services for
     /// <see cref="JwtLibrary"/>.</param>
     extension(IServiceBuilder<JwtLibrary> builder)
     {
@@ -24,7 +24,7 @@ public static class JwtValidationHandlerRegistration
         /// Token (JWT) validation requirements.
         /// </summary>
         /// <typeparam name="THandler">The <see cref="IJwtValidationHandler"/> implementation to register.</typeparam>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddJwtValidationHandler<
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler
         >()

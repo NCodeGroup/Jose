@@ -12,8 +12,8 @@ namespace NCode.Jwt.AspNetCore;
 /// <c>Authorization</c> header. The host supplies the token, or ends the authentication with no result or a failure,
 /// but never with a success.
 /// </summary>
-/// <param name="context">The <see cref="HttpContext"/> of the request.</param>
-/// <param name="scheme">The <see cref="AuthenticationScheme"/> that handles the request.</param>
+/// <param name="context">The <c>HttpContext</c> of the request.</param>
+/// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="JwtAuthenticationOptions"/> of the scheme.</param>
 [PublicAPI]
 public sealed class JwtMessageReceivedContext(

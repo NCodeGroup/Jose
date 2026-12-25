@@ -16,20 +16,20 @@ using NCode.Registration;
 namespace NCode.Jwt;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to register the services needed for issuing and
+/// Provides extension methods for <c>IServiceBuilder&lt;T&gt;</c> to register the services needed for issuing and
 /// validating JSON Web Tokens (JWT).
 /// </summary>
 [PublicAPI]
 public static class DefaultRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> to configure services for
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> to configure services for
     /// <see cref="JoseLibrary"/>.</param>
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
         /// Registers the JSON Web Token (JWT) services with the default <see cref="JwtIssuerOptions"/>.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddJwtLibrary() =>
             builder.AddJwtLibrary(static _ => { });
 
@@ -40,7 +40,7 @@ public static class DefaultRegistration
         /// when the host starts.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the <see cref="JwtIssuerOptions"/>.</param>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddJwtLibrary(Action<JwtIssuerOptions> configureOptions)
         {
             ArgumentNullException.ThrowIfNull(configureOptions);

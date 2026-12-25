@@ -10,13 +10,13 @@ using NCode.Registration;
 namespace NCode.Jose;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{T}"/> to configure the options of the services that
+/// Provides extension methods for <c>IServiceBuilder&lt;T&gt;</c> to configure the options of the services that
 /// <c>AddJoseLibrary</c> registers, in the same chain as the registration.
 /// </summary>
 [PublicAPI]
 public static class JoseLibraryConfigurationRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="JoseLibrary"/>.</param>
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="JoseLibrary"/>.</param>
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
@@ -24,7 +24,7 @@ public static class JoseLibraryConfigurationRegistration
         /// <c>AddJoseLibrary</c> registers, which are validated when the host starts.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the options.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JoseLibrary> ConfigureReplayCache(
             Action<MemoryReplayCacheOptions> configureOptions
         )
@@ -41,7 +41,7 @@ public static class JoseLibraryConfigurationRegistration
         /// <c>AddJoseLibrary</c> registers, which are validated when the host starts.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the options.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JoseLibrary> ConfigureDPoPNonces(
             Action<DPoPNonceOptions> configureOptions
         )

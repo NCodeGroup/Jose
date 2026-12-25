@@ -13,7 +13,7 @@ namespace NCode.Jose.Algorithms;
 /// registered <see cref="EccSignatureAlgorithmSpecification"/> service and registers <see cref="Es256"/>,
 /// <see cref="Es384"/> and <see cref="Es512"/> itself, so a package contributes an <c>ECDSA</c> algorithm, such as
 /// <c>ES256K</c> over secp256k1 (RFC 8812), as data. The algorithm's curve must be registered as an
-/// <see cref="EccCurveSpecification"/> too, so that keys on it can be generated, imported and published as <c>JWK</c>s;
+/// <c>EccCurveSpecification</c> too, so that keys on it can be generated, imported and published as <c>JWK</c>s;
 /// the library refuses to compose an algorithm whose curve is not.
 /// </summary>
 // See ADR-1392.

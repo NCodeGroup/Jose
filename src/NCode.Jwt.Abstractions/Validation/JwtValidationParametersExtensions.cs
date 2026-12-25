@@ -27,7 +27,7 @@ public static class JwtValidationParametersExtensions
         /// <summary>
         /// Sets <see cref="JwtValidationParameters.ValidationKeys"/> to the specified <paramref name="secretKeys"/>.
         /// </summary>
-        /// <param name="secretKeys">The collection of <see cref="SecretKey"/> instances to use for JSON Web Token (JWT)
+        /// <param name="secretKeys">The collection of <c>SecretKey</c> instances to use for JSON Web Token (JWT)
         /// validation.</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or
@@ -45,7 +45,7 @@ public static class JwtValidationParametersExtensions
         /// <summary>
         /// Sets <see cref="JwtValidationParameters.DecryptionKeys"/> to the specified <paramref name="secretKeys"/>.
         /// </summary>
-        /// <param name="secretKeys">The collection of <see cref="SecretKey"/> instances that decrypt the enclosing JWE
+        /// <param name="secretKeys">The collection of <c>SecretKey</c> instances that decrypt the enclosing JWE
         /// of a Nested JSON Web Token (JWT).</param>
         /// <returns>The <see cref="JwtValidationParameters"/> instance for method chaining.</returns>
         /// <exception cref="ArgumentNullException">The <see cref="JwtValidationParameters"/> instance or

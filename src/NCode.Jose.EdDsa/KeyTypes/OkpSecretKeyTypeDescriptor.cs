@@ -15,7 +15,7 @@ using NCode.Secrets.KeyTypes;
 namespace NCode.Jose.EdDsa.KeyTypes;
 
 /// <summary>
-/// The <see cref="ISecretKeyTypeDescriptor"/> for <c>OKP</c> (Octet Key Pair) keys (RFC 8037): the <c>EdDSA</c> signing
+/// The <c>ISecretKeyTypeDescriptor</c> for <c>OKP</c> (Octet Key Pair) keys (RFC 8037): the <c>EdDSA</c> signing
 /// curves Ed25519 and Ed448 and the <c>ECDH-ES</c> key-agreement curves X25519 and X448. Generates private keys,
 /// imports public <c>PEM</c> material, and deserializes stored <c>PKCS#8</c>/<c>SPKI</c> DER into
 /// <see cref="OkpSecretKey"/> instances, which hold the private key protected in memory.

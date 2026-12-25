@@ -15,7 +15,7 @@ using NCode.Registration;
 namespace NCode.Jose.Discovery;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register the discovery library: the
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register the discovery library: the
 /// <see cref="DiscoveryOptions"/>, the document fetcher, the key set reader and the named <c>HttpClient</c> instances
 /// that apply the transport policy.
 /// </summary>
@@ -23,14 +23,14 @@ namespace NCode.Jose.Discovery;
 [PublicAPI]
 public static class DefaultRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="JoseLibrary"/>, whose key types and
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="JoseLibrary"/>, whose key types and
     /// key projections the key set reader uses.</param>
     extension(IServiceBuilder<JoseLibrary> builder)
     {
         /// <summary>
         /// Registers the discovery services with the default <see cref="DiscoveryOptions"/>.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> of the <see cref="DiscoveryLibrary"/>.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="DiscoveryLibrary"/>.</returns>
         public IServiceBuilder<DiscoveryLibrary> AddDiscoveryLibrary() =>
             builder.AddDiscoveryLibrary(static _ => { });
 
@@ -40,7 +40,7 @@ public static class DefaultRegistration
         /// <see cref="DiscoveryOptions"/> the callback configures, validated when the host starts.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the <see cref="DiscoveryOptions"/>.</param>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> of the <see cref="DiscoveryLibrary"/>.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="DiscoveryLibrary"/>.</returns>
         public IServiceBuilder<DiscoveryLibrary> AddDiscoveryLibrary(
             Action<DiscoveryOptions> configureOptions
         )

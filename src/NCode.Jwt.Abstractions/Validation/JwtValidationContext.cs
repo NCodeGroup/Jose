@@ -18,7 +18,7 @@ namespace NCode.Jwt.Validation;
 /// <param name="secretKey">The <see cref="SecretKey"/> that was used to decode the JSON Web Token (JWT).</param>
 /// <param name="decodedJwt">The <see cref="DecodedJwt"/> that contains the decoded header and payload.</param>
 /// <param name="requirements">The collection of <see cref="IJwtValidationRequirement"/> instances to evaluate.</param>
-/// <param name="propertyBag">The <see cref="IPropertyBag"/> for custom state information.</param>
+/// <param name="propertyBag">The <c>IPropertyBag</c> for custom state information.</param>
 /// <param name="serviceProvider">The <see cref="IServiceProvider"/> used to resolve services.</param>
 /// <param name="timeProvider">The <see cref="TimeProvider"/> used to get the current time.</param>
 [PublicAPI]
@@ -50,7 +50,7 @@ public sealed class JwtValidationContext(
     public IReadOnlyCollection<IJwtValidationRequirement> Requirements { get; } = requirements;
 
     /// <summary>
-    /// Gets an <see cref="IPropertyBag"/> that can provide additional user-defined information about the current
+    /// Gets an <c>IPropertyBag</c> that can provide additional user-defined information about the current
     /// operation.
     /// </summary>
     /// <remarks>

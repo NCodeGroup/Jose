@@ -11,13 +11,13 @@ using NCode.Registration;
 namespace NCode.Jose.Discovery;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register named provider metadata sources.
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register named provider metadata sources.
 /// </summary>
 // See ADR-1614 and ADR-1618.
 [PublicAPI]
 public static class ProviderMetadataSourceRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="DiscoveryLibrary"/>.</param>
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="DiscoveryLibrary"/>.</param>
     extension(IServiceBuilder<DiscoveryLibrary> builder)
     {
         /// <summary>
@@ -28,7 +28,7 @@ public static class ProviderMetadataSourceRegistration
         /// <param name="name">The name of the source, which is also its service key.</param>
         /// <param name="configureOptions">The callback that configures the <see cref="ProviderMetadataSourceOptions"/>
         /// of the source.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/>, so more sources can be registered.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c>, so more sources can be registered.</returns>
         public IServiceBuilder<DiscoveryLibrary> AddProviderMetadataSource(
             string name,
             Action<ProviderMetadataSourceOptions> configureOptions

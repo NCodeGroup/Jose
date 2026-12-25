@@ -15,14 +15,14 @@ using NCode.Registration;
 namespace NCode.Jwt.SdJwt;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register Selective Disclosure for JWTs
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register Selective Disclosure for JWTs
 /// (SD-JWT, RFC 9901): the issuer, the holder, the verifier, the <c>_sd_alg</c> hash algorithms and the
 /// confirmation-key resolvers.
 /// </summary>
 [PublicAPI]
 public static class DefaultRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="JwtLibrary"/>, whose JWT validator
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="JwtLibrary"/>, whose JWT validator
     /// verifies the issuer-signed JWT and the Key Binding JWT.</param>
     extension(IServiceBuilder<JwtLibrary> builder)
     {
@@ -31,7 +31,7 @@ public static class DefaultRegistration
         /// <see cref="ISdJwtHolder"/>, <see cref="ISdJwtVerifier"/>, the <c>sha-256</c>, <c>sha-384</c> and
         /// <c>sha-512</c> digest algorithms and the <c>jwk</c> confirmation-key resolver. Safe to call more than once.
         /// </summary>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddSdJwt() => builder.AddSdJwt(static _ => { });
 
         /// <summary>
@@ -41,7 +41,7 @@ public static class DefaultRegistration
         /// validated when the host starts. Safe to call more than once.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the <see cref="SdJwtOptions"/>.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JwtLibrary> AddSdJwt(Action<SdJwtOptions> configureOptions)
         {
             ArgumentNullException.ThrowIfNull(configureOptions);

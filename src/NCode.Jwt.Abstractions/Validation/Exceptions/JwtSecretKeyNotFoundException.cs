@@ -7,7 +7,7 @@ using NCode.Secrets.Keys;
 namespace NCode.Jwt.Validation;
 
 /// <summary>
-/// Represents errors that occur when a <see cref="SecretKey"/> is not found during <c>JSON Web Token (JWT)</c>
+/// Represents errors that occur when a <c>SecretKey</c> is not found during <c>JSON Web Token (JWT)</c>
 /// validation. The failure code defaults to <see cref="JwtValidationFailureCodes.KeyNotFound"/>.
 /// </summary>
 [PublicAPI]

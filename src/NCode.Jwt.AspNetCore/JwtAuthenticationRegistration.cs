@@ -11,13 +11,13 @@ namespace NCode.Jwt.AspNetCore;
 
 // See ADR-1622 decisions 2 and 4 and ADR-1626 decisions 4 to 6.
 /// <summary>
-/// Provides extension methods for <see cref="AuthenticationBuilder"/> to register the JWT bearer authentication
+/// Provides extension methods for <c>AuthenticationBuilder</c> to register the JWT bearer authentication
 /// scheme.
 /// </summary>
 [PublicAPI]
 public static class JwtAuthenticationRegistration
 {
-    /// <param name="builder">The <see cref="AuthenticationBuilder"/> to add the scheme to.</param>
+    /// <param name="builder">The <c>AuthenticationBuilder</c> to add the scheme to.</param>
     extension(AuthenticationBuilder builder)
     {
         /// <summary>
@@ -29,10 +29,10 @@ public static class JwtAuthenticationRegistration
         /// registered.</param>
         /// <param name="configureOptions">The action that states the <see cref="JwtAuthenticationOptions"/> of the
         /// scheme.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         public AuthenticationBuilder AddJwtAuthentication(
             IServiceBuilder<JwtLibrary> jwtLibrary,
             Action<JwtAuthenticationOptions> configureOptions
@@ -53,10 +53,10 @@ public static class JwtAuthenticationRegistration
         /// <param name="authenticationScheme">The name of the scheme.</param>
         /// <param name="configureOptions">The action that states the <see cref="JwtAuthenticationOptions"/> of the
         /// scheme.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentNullException"><paramref name="authenticationScheme"/> is
         /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="authenticationScheme"/> is empty.</exception>
@@ -97,10 +97,10 @@ public static class JwtAuthenticationRegistration
         /// registered.</param>
         /// <param name="configureOptions">The action that states the <see cref="JwtAuthenticationOptions"/> of the
         /// scheme from the application's services.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         public AuthenticationBuilder AddJwtAuthentication(
             IServiceBuilder<JwtLibrary> jwtLibrary,
             Action<JwtAuthenticationOptions, IServiceProvider> configureOptions
@@ -122,10 +122,10 @@ public static class JwtAuthenticationRegistration
         /// <param name="authenticationScheme">The name of the scheme.</param>
         /// <param name="configureOptions">The action that states the <see cref="JwtAuthenticationOptions"/> of the
         /// scheme from the application's services.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentNullException"><paramref name="authenticationScheme"/> is
         /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="authenticationScheme"/> is empty.</exception>

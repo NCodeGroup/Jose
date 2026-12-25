@@ -23,14 +23,15 @@ public interface IRemoteKeyProver
     /// <summary>
     /// Proves that the key holds the private half of its public half.
     /// </summary>
-    /// <param name="secretKey">The <see cref="IRemoteSecretKey"/> to prove.</param>
+    /// <param name="secretKey">The <c>IRemoteSecretKey</c> to prove.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task that completes when the key is proved.</returns>
-    /// <exception cref="ArgumentException">The key is not an <see cref="IRemoteSecretKey"/>.</exception>
-    /// <exception cref="RemoteKeyRefusedException">
-    /// The key's algorithm is not a registered signature or key-management algorithm, or the signature, the decryption
-    /// or the decapsulation does not prove that the key holds the private half.
-    /// </exception>
+    /// <remarks>
+    /// Throws <c>RemoteKeyRefusedException</c> when the key's algorithm is not a registered signature or key-management
+    /// algorithm, or the signature, the decryption or the decapsulation does not prove that the key holds the private
+    /// half.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The key is not an <c>IRemoteSecretKey</c>.</exception>
     /// <exception cref="PlatformNotSupportedException">
     /// The platform's cryptography does not support the key's algorithm, so the proof can't run on this host.
     /// </exception>

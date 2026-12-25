@@ -25,24 +25,24 @@ namespace NCode.Jose;
 [PublicAPI]
 public static class DefaultRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> to configure services for
-    /// <see cref="SecretsLibrary"/>.</param>
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> to configure services for
+    /// <c>SecretsLibrary</c>.</param>
     extension(IServiceBuilder<SecretsLibrary> builder)
     {
         /// <summary>
-        /// Registers the required Jose services and algorithms, layered on the <see cref="SecretsLibrary"/>, with the
+        /// Registers the required Jose services and algorithms, layered on the <c>SecretsLibrary</c>, with the
         /// default <see cref="JoseSerializerOptions"/>.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JoseLibrary> AddJoseLibrary() =>
             builder.AddJoseLibrary(static _ => { });
 
         /// <summary>
-        /// Registers the required Jose services and algorithms, layered on the <see cref="SecretsLibrary"/>, with the
+        /// Registers the required Jose services and algorithms, layered on the <c>SecretsLibrary</c>, with the
         /// <see cref="JoseSerializerOptions"/> the callback configures, validated when the host starts.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the <see cref="JoseSerializerOptions"/>.</param>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         public IServiceBuilder<JoseLibrary> AddJoseLibrary(
             Action<JoseSerializerOptions> configureOptions
         )

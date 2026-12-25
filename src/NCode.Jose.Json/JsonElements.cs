@@ -4,7 +4,6 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Unicode;
 using JetBrains.Annotations;
@@ -85,7 +84,7 @@ public static class JsonElements
 
         var reader = new SequenceReader<byte>(utf8Json);
         Span<byte> escape = stackalloc byte[MaxEscapeLength];
-        try
+        using (escape.GetSecureLifetime())
         {
             while (reader.TryAdvanceTo((byte)'\\'))
             {
@@ -100,10 +99,6 @@ public static class JsonElements
             }
 
             return false;
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(escape);
         }
     }
 

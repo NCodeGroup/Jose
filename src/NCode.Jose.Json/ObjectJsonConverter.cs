@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
@@ -162,10 +161,21 @@ public sealed class ObjectJsonConverter(ObjectJsonConverterOptions options) : Js
 
     private static bool TryGetBigInteger(ref Utf8JsonReader reader, out BigInteger value)
     {
-        ReadOnlySpan<byte> utf8 = reader.HasValueSequence
-            ? reader.ValueSequence.ToArray()
-            : reader.ValueSpan;
+        if (!reader.HasValueSequence)
+            return TryParseBigInteger(reader.ValueSpan, out value);
 
+        using var lease = reader.ValueSequence.GetSpanLease(isSensitive: true);
+        return TryParseBigInteger(lease.Span, out value);
+    }
+
+    /// <summary>
+    /// Parses the UTF-8 text of a JSON number as a <see cref="BigInteger"/> when it is an integer.
+    /// </summary>
+    /// <param name="utf8">The UTF-8 text of the JSON number.</param>
+    /// <param name="value">When this method returns <see langword="true"/>, the parsed integer.</param>
+    /// <returns><see langword="true"/> when the number is an integer; otherwise, <see langword="false"/>.</returns>
+    private static bool TryParseBigInteger(ReadOnlySpan<byte> utf8, out BigInteger value)
+    {
         // A real number (fraction or exponent) is not a BigInteger.
         foreach (var b in utf8)
         {

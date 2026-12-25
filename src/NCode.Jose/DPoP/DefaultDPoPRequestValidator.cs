@@ -106,7 +106,8 @@ internal class DefaultDPoPRequestValidator(
             );
 
         var key = DPoPReplayKey.Create(proof.JwkThumbprint, proof.Jti);
-        var expiresAt = DPoPReplayKey.GetExpiresAt(proof.IssuedAt, proofParameters.Lifetime);
+        // See ADR-1629 decision 5: the entry is kept until the proof's iat plus its lifetime.
+        var expiresAt = SaturatingTime.Add(proof.IssuedAt, proofParameters.Lifetime);
 
         bool added;
         try

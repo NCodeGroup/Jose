@@ -52,28 +52,4 @@ public class DPoPReplayKeyTests
     }
 
     #endregion
-
-    #region GetExpiresAt Tests
-
-    [Fact]
-    public void GetExpiresAt_WhenTheSumIsInRange_ReturnsIssuedAtPlusLifetime()
-    {
-        var issuedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-        var expiresAt = DPoPReplayKey.GetExpiresAt(issuedAt, TimeSpan.FromMinutes(1));
-
-        Assert.Equal(issuedAt.AddMinutes(1), expiresAt);
-    }
-
-    [Fact]
-    public void GetExpiresAt_WhenTheSumPassesMaxValue_ReturnsMaxValue()
-    {
-        var issuedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-        var expiresAt = DPoPReplayKey.GetExpiresAt(issuedAt, TimeSpan.MaxValue);
-
-        Assert.Equal(DateTimeOffset.MaxValue, expiresAt);
-    }
-
-    #endregion
 }

@@ -3,10 +3,10 @@
 
 using System.Collections.Immutable;
 using System.Runtime.ExceptionServices;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
@@ -554,10 +554,8 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     private static bool AreEqual(string presented, string expected)
     {
         var presentedSpan = presented.AsSpan();
-        var presentedBytes = MemoryMarshal.AsBytes(presentedSpan);
         var expectedSpan = expected.AsSpan();
-        var expectedBytes = MemoryMarshal.AsBytes(expectedSpan);
-        return CryptographicOperations.FixedTimeEquals(presentedBytes, expectedBytes);
+        return CryptographicOperations.FixedTimeEquals(presentedSpan, expectedSpan);
     }
 
     private async ValueTask<SecretKey?> ResolveHolderKeyAsync(

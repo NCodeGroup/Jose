@@ -33,8 +33,10 @@ public class ObjectJsonConverterTests
     private static object? DeserializeSplit(string json, int split, ObjectJsonConverter converter)
     {
         var bytes = SecureEncoding.UTF8.GetBytes(json);
-        var head = new Segment(bytes.AsMemory(0, split));
-        var tail = head.Append(bytes.AsMemory(split));
+        var headMemory = bytes.AsMemory(0, split);
+        var tailMemory = bytes.AsMemory(split);
+        var head = new Segment(headMemory);
+        var tail = head.Append(tailMemory);
         var sequence = new ReadOnlySequence<byte>(head, 0, tail, tail.Memory.Length);
         var options = new JsonSerializerOptions { Converters = { converter } };
         var reader = new Utf8JsonReader(sequence);
@@ -323,11 +325,11 @@ public class ObjectJsonConverterTests
     }
 
     /// <summary>
-    /// A real number too large for <see cref="ulong"/> whose digits span two segments reads as no
-    /// <see cref="BigInteger"/>.
+    /// A real number too large for <see cref="ulong"/> whose digits span two segments reads as a
+    /// <see cref="double"/>.
     /// </summary>
     [Fact]
-    public void Read_WhenARealNumberSpansTwoSegments_ReturnsNoBigInteger()
+    public void Read_WhenARealNumberSpansTwoSegments_ReturnsDouble()
     {
         var result = DeserializeSplit(
             "123456789012345678901234567890.5",
@@ -335,7 +337,7 @@ public class ObjectJsonConverterTests
             ObjectJsonConverter.Default
         );
 
-        Assert.IsNotType<BigInteger>(result);
+        Assert.Equal(1.2345678901234568E+29d, Assert.IsType<double>(result));
     }
 
     #endregion

@@ -86,4 +86,57 @@ public abstract class KeyedAlgorithm : Algorithm
         return TryGetKeyType(secretKeyType, out var algorithmKeyType)
             && algorithmKeyType.IsKeyCompatible(secretKey);
     }
+
+    /// <summary>
+    /// Gets a secret key as the type the algorithm uses it as, once it passes the one check of a key's type, size and
+    /// curve, <see cref="AlgorithmKeyType.IsKeyCompatible"/>, against the first of <see cref="KeyTypes"/> that its
+    /// runtime type is of. Every algorithm checks the key it is given with it before it uses the key.
+    /// </summary>
+    /// <param name="secretKey">The <see cref="SecretKey"/> to check.</param>
+    /// <typeparam name="TKey">The type the algorithm uses the key as.</typeparam>
+    /// <returns>The secret key as <typeparamref name="TKey"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKey"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">The key is not a <typeparamref name="TKey"/>, the algorithm accepts no key
+    /// of its type, or its size or curve is not one the algorithm accepts.</exception>
+    // See ADR-1720.
+    public TKey GetCompatibleKey<TKey>(SecretKey secretKey)
+        where TKey : SecretKey
+    {
+        ArgumentNullException.ThrowIfNull(secretKey);
+
+        var secretKeyType = secretKey.GetType();
+        if (secretKey is not TKey typedSecretKey)
+        {
+            throw new ArgumentException(
+                $"The secret key was expected to be a type of '{typeof(TKey).FullName}', but '{secretKeyType.FullName}' was given instead.",
+                nameof(secretKey)
+            );
+        }
+
+        if (!TryGetKeyType(secretKeyType, out var algorithmKeyType))
+        {
+            throw new ArgumentException(
+                $"The secret key of type '{secretKeyType.FullName}' is not a type of key that this cryptographic algorithm accepts.",
+                nameof(secretKey)
+            );
+        }
+
+        if (!algorithmKeyType.IsLegalSize(secretKey.KeySizeBits))
+        {
+            throw new ArgumentException(
+                "The secret key does not have a valid size for this cryptographic algorithm.",
+                nameof(secretKey)
+            );
+        }
+
+        if (!algorithmKeyType.IsKeyCompatible(secretKey))
+        {
+            throw new ArgumentException(
+                "The secret key is not on a curve that this cryptographic algorithm accepts.",
+                nameof(secretKey)
+            );
+        }
+
+        return typedSecretKey;
+    }
 }

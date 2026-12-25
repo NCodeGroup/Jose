@@ -1,1 +1,2 @@
 #nullable enable
+NCode.Jose.Algorithms.KeyedAlgorithm.GetCompatibleKey<TKey>(NCode.Secrets.Keys.SecretKey! secretKey) -> TKey!

@@ -69,6 +69,109 @@ public class KeyedAlgorithmTests : BaseTests
 
     #endregion
 
+    #region GetCompatibleKey Tests
+
+    [Fact]
+    public void GetCompatibleKey_WhenTheKeyIsCompatible_ReturnsItAsTheType()
+    {
+        var algorithm = new MultiKeyTypeAlgorithm(EccKeyType, RsaKeyType);
+        using var rsa = RSA.Create(2048);
+        var secretKey = SecretKeyFactory.CreateRsa(new KeyMetadata { KeyId = "key" }, rsa);
+
+        var result = algorithm.GetCompatibleKey<RsaSecretKey>(secretKey);
+
+        Assert.Same(secretKey, result);
+    }
+
+    [Fact]
+    public void GetCompatibleKey_WhenTheKeyIsOfAnotherType_Throws()
+    {
+        var algorithm = new MultiKeyTypeAlgorithm(EccKeyType, RsaKeyType);
+        using var rsa = RSA.Create(2048);
+        var secretKey = SecretKeyFactory.CreateRsa(new KeyMetadata { KeyId = "key" }, rsa);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            algorithm.GetCompatibleKey<EccSecretKey>(secretKey)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(
+            $"The secret key was expected to be a type of '{typeof(EccSecretKey).FullName}'",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void GetCompatibleKey_WhenNoKeyTypeAcceptsTheKey_Throws()
+    {
+        var algorithm = new MultiKeyTypeAlgorithm(EccKeyType);
+        using var rsa = RSA.Create(2048);
+        var secretKey = SecretKeyFactory.CreateRsa(new KeyMetadata { KeyId = "key" }, rsa);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            algorithm.GetCompatibleKey<AsymmetricSecretKey>(secretKey)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(
+            $"The secret key of type '{secretKey.GetType().FullName}' is not a type of key",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void GetCompatibleKey_WhenTheKeyHasAnotherSize_Throws()
+    {
+        var algorithm = new MultiKeyTypeAlgorithm(EccKeyType, RsaKeyType);
+        using var rsa = RSA.Create(1024);
+        var secretKey = SecretKeyFactory.CreateRsa(new KeyMetadata { KeyId = "key" }, rsa);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            algorithm.GetCompatibleKey<RsaSecretKey>(secretKey)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(
+            "The secret key does not have a valid size for this cryptographic algorithm.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    // secp256k1 keys have P-256's size, so only the curve's name refuses a P-256 key.
+    [Fact]
+    public void GetCompatibleKey_WhenTheKeyIsOnAnotherCurve_Throws()
+    {
+        var algorithm = new MultiKeyTypeAlgorithm(
+            AlgorithmKeyType.OnCurves(typeof(EccSecretKey), [new AlgorithmCurve("secp256k1", 256)])
+        );
+        using var ecc = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var secretKey = SecretKeyFactory.CreateEcc(new KeyMetadata { KeyId = "key" }, ecc);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            algorithm.GetCompatibleKey<EccSecretKey>(secretKey)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(
+            "The secret key is not on a curve that this cryptographic algorithm accepts.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void GetCompatibleKey_WhenTheKeyIsNull_Throws()
+    {
+        var algorithm = new MultiKeyTypeAlgorithm(RsaKeyType);
+
+        Assert.Throws<ArgumentNullException>(() => algorithm.GetCompatibleKey<RsaSecretKey>(null!));
+    }
+
+    #endregion
+
     #region AcceptsOnly Tests
 
     [Fact]

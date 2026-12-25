@@ -16,6 +16,7 @@ namespace NCode.Jose;
 /// <param name="encodedToken">Contains the original encoded token value.</param>
 /// <param name="root">Contains the parsed root JSON object of the token.</param>
 /// <param name="header">Contains the primary JOSE header of the token.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed class JsonJoseToken(
     string protectionType,

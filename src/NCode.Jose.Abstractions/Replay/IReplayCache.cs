@@ -12,6 +12,7 @@ namespace NCode.Jose.Replay;
 /// with <c>NX</c> and <c>PXAT</c>. A host that serves several tenants keeps their keys apart with the partitioned
 /// <c>TryAddAsync</c>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1628 and ADR-1716.
 [PublicAPI]
 public interface IReplayCache

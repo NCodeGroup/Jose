@@ -18,6 +18,7 @@ namespace NCode.Cwt.Validation;
 /// <param name="message">The type and headers of the authenticated message of the token.</param>
 /// <param name="cancellationToken">A token to cancel the operation.</param>
 /// <returns>The keys to try.</returns>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveCwtValidationKeysAsync(
     CoseMessageInfo message,

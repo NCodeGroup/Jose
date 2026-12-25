@@ -16,6 +16,7 @@ namespace NCode.Jose;
 /// </summary>
 /// <param name="keyManagementCredentials">The <see cref="JoseKeyManagementCredentials"/> that are used to wrap the
 /// shared content-encryption key (CEK) for this recipient.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class JoseRecipientParameters(JoseKeyManagementCredentials keyManagementCredentials)

@@ -9,6 +9,7 @@ namespace NCode.Jose;
 /// Represents errors that occur when the <c>Jose</c> implementation is unable to locate a signing or encryption
 /// credential.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 [Serializable]
 public sealed class JoseCredentialsNotFoundException : JoseException

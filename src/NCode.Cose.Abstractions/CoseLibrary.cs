@@ -7,7 +7,8 @@ using NCode.Registration;
 namespace NCode.Cose;
 
 /// <summary>
-/// Provides a type discriminator for <see cref="IServiceBuilder{T}"/>.
+/// Provides a type discriminator for <c>IServiceBuilder&lt;T&gt;</c>.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public readonly struct CoseLibrary : IRegistrationMarker<CoseLibrary>;

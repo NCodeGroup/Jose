@@ -10,6 +10,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// caller maps a failure to its own error without matching on the text of the failure reason.
 /// </summary>
 /// <remarks>Codes are compared ordinally.</remarks>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1715.
 [PublicAPI]
 public static class JsonWebKeyImportFailureCodes

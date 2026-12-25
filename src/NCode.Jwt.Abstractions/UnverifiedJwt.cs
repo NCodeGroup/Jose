@@ -13,6 +13,7 @@ namespace NCode.Jwt;
 /// Reads the header parameters and claims of a compact JWT without verifying it, to find the keys or the validator that
 /// verify it. A value these members read is untrusted until the token's signature is verified.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public static class UnverifiedJwt
 {

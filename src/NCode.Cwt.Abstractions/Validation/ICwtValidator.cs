@@ -10,6 +10,7 @@ namespace NCode.Cwt.Validation;
 /// lifetime and the type of the token are all named by the caller, and no claim is read before the COSE layer of the
 /// token verifies.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410.
 [PublicAPI]
 public interface ICwtValidator

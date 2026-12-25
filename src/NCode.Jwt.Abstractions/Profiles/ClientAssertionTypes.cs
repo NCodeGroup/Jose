@@ -9,6 +9,7 @@ namespace NCode.Jwt.Profiles;
 /// The known values of the <c>client_assertion_type</c> parameter, which names the kind of assertion a client
 /// authenticates with (<c>RFC 7521</c> §4.2). Values are compared ordinally.
 /// </summary>
+/// <seealso href="/guides/authenticate-clients-with-jwt-assertions/"/>
 // See ADR-1641 decision 1.
 [PublicAPI]
 public static class ClientAssertionTypes

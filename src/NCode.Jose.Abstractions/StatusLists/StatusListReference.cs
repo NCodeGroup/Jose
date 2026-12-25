@@ -11,6 +11,7 @@ namespace NCode.Jose.StatusLists;
 /// Represents the reference of a token to its status in a Token Status List (draft-ietf-oauth-status-list-21 §6.2):
 /// the index of its status and the URI of the list that holds it.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // A sealed class, not a readonly record struct: a struct's default value would skip the constructor's checks and carry
 // a null Uri.
 [PublicAPI]

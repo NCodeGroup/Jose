@@ -17,6 +17,7 @@ namespace NCode.Jwt.Profiles;
 /// <c>JWT</c>, as JARM defines no other. Signed only, it is a signed response; with <see cref="EncryptionCredentials"/>
 /// it is signed and then encrypted, a nested JWT.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 [PublicAPI]
 public sealed class AuthorizationResponseBuilder : JwtProfileBuilder

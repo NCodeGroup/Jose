@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the security event token profile (<c>RFC 8417</c> §2) for
 /// <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-security-event-tokens/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class SecurityEventTokenProfileExtensions

@@ -15,6 +15,7 @@ namespace NCode.Jose.Discovery;
 /// Provides extension methods for <see cref="JwtValidationParameters"/> that resolve the validation keys from a remote
 /// key set, or from the key set of the configured issuer a token names.
 /// </summary>
+/// <seealso href="/guides/fetch-a-remote-key-set/"/>
 // See ADR-1614, ADR-1618 and ADR-1619.
 [PublicAPI]
 public static class JwtValidationParametersDiscoveryExtensions

@@ -10,6 +10,7 @@ namespace NCode.Jose.DPoP;
 /// Represents the outcome of validating one DPoP proof against the HTTP request it accompanies: the proof when every
 /// check passes, or the code and reason of the first check that failed.
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1690 decision 8.
 [PublicAPI]
 public sealed class DPoPProofValidationResult

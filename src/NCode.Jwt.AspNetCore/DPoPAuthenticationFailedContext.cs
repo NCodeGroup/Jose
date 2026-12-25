@@ -16,10 +16,11 @@ namespace NCode.Jwt.AspNetCore;
 /// token or the request validator refused its proof. The host reads the <see cref="FailureCode"/> and the results, and
 /// the authentication fails whatever the event does.
 /// </summary>
-/// <param name="context">The <see cref="HttpContext"/> of the request.</param>
-/// <param name="scheme">The <see cref="AuthenticationScheme"/> that handles the request.</param>
+/// <param name="context">The <c>HttpContext</c> of the request.</param>
+/// <param name="scheme">The <c>AuthenticationScheme</c> that handles the request.</param>
 /// <param name="options">The <see cref="DPoPAuthenticationOptions"/> of the scheme.</param>
 /// <param name="failureCode">The code of the failure.</param>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public sealed class DPoPAuthenticationFailedContext(
     HttpContext context,

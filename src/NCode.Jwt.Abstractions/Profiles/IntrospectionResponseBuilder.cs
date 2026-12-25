@@ -15,6 +15,7 @@ namespace NCode.Jwt.Profiles;
 /// of <c>token-introspection+jwt</c> with the <c>iss</c>, <c>aud</c>, <c>iat</c> and <c>token_introspection</c>
 /// claims and no <c>exp</c> or <c>nbf</c>, so that it can't pass for an access token.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-access-tokens/"/>
 // See ADR-1643 decision 6.
 [PublicAPI]
 public sealed class IntrospectionResponseBuilder : JwtProfileBuilder

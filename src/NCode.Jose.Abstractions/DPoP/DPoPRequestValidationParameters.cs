@@ -8,6 +8,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Contains the request, the policy and the state-dependent expectations a DPoP proof is validated against.
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1627 decisions 1 to 4.
 [PublicAPI]
 public sealed class DPoPRequestValidationParameters

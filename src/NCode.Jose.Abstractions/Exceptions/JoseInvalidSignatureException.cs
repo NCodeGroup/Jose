@@ -8,6 +8,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Represents errors that occur when the <c>Jose</c> implementation fails to validate a signature.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 [Serializable]
 public sealed class JoseInvalidSignatureException : JoseException

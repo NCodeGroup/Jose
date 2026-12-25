@@ -9,6 +9,7 @@ namespace NCode.Cose.Keys;
 /// Describes a COSE elliptic curve: its IANA value, the key type that uses it and the JSON Web Key curve name it maps
 /// onto. Curves are registered data, so an application adds a curve by registering a descriptor.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseEllipticCurve

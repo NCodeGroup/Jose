@@ -11,6 +11,7 @@ namespace NCode.Cose;
 /// and nothing has authenticated them yet, the unprotected bucket in particular, so a caller uses them, such as
 /// <c>kid</c>, only to choose the keys that verification then tries.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseMessageInfo

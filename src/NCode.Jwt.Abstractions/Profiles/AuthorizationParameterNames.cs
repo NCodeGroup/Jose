@@ -9,6 +9,7 @@ namespace NCode.Jwt.Profiles;
 /// The names of the OAuth 2.0 authorization request and response parameters that a request object (<c>RFC 9101</c>)
 /// and a JWT secured authorization response (JARM) carry as claims. Names are compared ordinally.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1641 decision 1.
 [PublicAPI]
 public static class AuthorizationParameterNames

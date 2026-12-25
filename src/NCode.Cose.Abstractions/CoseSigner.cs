@@ -13,6 +13,7 @@ namespace NCode.Cose;
 /// so a change the caller makes to its own dictionary afterwards changes nothing the serializer checks or writes.
 /// </summary>
 /// <param name="credentials">The credentials of the signer.</param>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1680 decision 6 and ADR-1683.
 [PublicAPI]
 public sealed class CoseSigner(CoseCredentials credentials)

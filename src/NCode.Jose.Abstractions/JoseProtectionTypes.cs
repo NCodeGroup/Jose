@@ -8,6 +8,7 @@ namespace NCode.Jose;
 /// <summary>
 /// Constants for <see cref="CompactJoseToken.ProtectionType"/> that can be used to indicate how the token is protected.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class JoseProtectionTypes
 {

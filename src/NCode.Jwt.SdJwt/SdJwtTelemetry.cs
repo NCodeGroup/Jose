@@ -9,6 +9,7 @@ namespace NCode.Jwt.SdJwt;
 /// Provides the names under which the SD-JWT library records the metrics and traces of its issuance, presentation and
 /// verification, so a host can subscribe to them.
 /// </summary>
+/// <seealso href="/guides/collect-metrics-and-traces/"/>
 [PublicAPI]
 public static class SdJwtTelemetry
 {

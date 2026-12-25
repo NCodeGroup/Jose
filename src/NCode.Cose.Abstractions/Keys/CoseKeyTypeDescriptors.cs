@@ -10,6 +10,7 @@ namespace NCode.Cose.Keys;
 /// Describes the COSE_Key key types this library knows, each mapped onto a JSON Web Key type. The instances are data:
 /// <c>AddCoseLibrary</c> registers them, and an application registers more.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class CoseKeyTypeDescriptors

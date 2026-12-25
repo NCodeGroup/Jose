@@ -11,6 +11,7 @@ namespace NCode.Cose;
 /// Represents one encoded CBOR data item, the value of a header parameter, a COSE_Key parameter or a claim. The value
 /// is kept as its encoded bytes so that a reader decodes only the form it expects and a writer emits the item as given.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public sealed class CoseValue
 {

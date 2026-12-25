@@ -12,6 +12,7 @@ namespace NCode.Jose.DPoP.Http.Nonces;
 /// </summary>
 /// <param name="ClientName">The name of the client.</param>
 /// <param name="Origin">The origin, as <c>scheme://host:port</c> with the port always written.</param>
+/// <seealso href="/guides/send-dpop-proofs/"/>
 [PublicAPI]
 public readonly record struct DPoPNonceKey(string ClientName, string Origin)
 {

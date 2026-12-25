@@ -13,6 +13,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// positive or whose clock skew is negative before it reads the presentation, so a requirement built from a missing
 /// value can never let a captured Key Binding JWT replay.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 // See ADR-1686.
 [PublicAPI]
 public sealed class SdJwtKeyBindingRequirement

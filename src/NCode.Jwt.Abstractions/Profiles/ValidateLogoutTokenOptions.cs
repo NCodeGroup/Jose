@@ -10,6 +10,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the optional values of a logout token's validation: whether a token without the <c>logout+jwt</c> type is
 /// accepted, and the audiences that its <c>aud</c> claim may hold beside the client.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-security-event-tokens/"/>
 // See ADR-1643 decision 2, ADR-1645 decision 4 and ADR-1686.
 [PublicAPI]
 public sealed class ValidateLogoutTokenOptions

@@ -12,6 +12,7 @@ namespace NCode.Jose.Credentials;
 /// Provides the ability to retrieve <see cref="JoseSigningCredentials"/> and <see cref="JoseEncryptionCredentials"/>
 /// instances based on criteria that specify preferred algorithms and secret keys.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public interface ICredentialSelector
 {
@@ -22,7 +23,7 @@ public interface ICredentialSelector
     /// consider.</param>
     /// <param name="preferredSignatureAlgorithms">The ordered collection of signature algorithms that are
     /// preferred.</param>
-    /// <param name="candidateKeys">The ordered composite collection of <see cref="SecretKey"/> instances to
+    /// <param name="candidateKeys">The ordered composite collection of <c>SecretKey</c> instances to
     /// consider.</param>
     /// <param name="credentials">When this method returns, contains the <see cref="JoseSigningCredentials"/> that meet
     /// the specified criteria.</param>
@@ -46,7 +47,7 @@ public interface ICredentialSelector
     /// algorithms that are preferred.</param>
     /// <param name="preferredCompressionAlgorithms">The ordered collection of compression algorithms that are
     /// preferred.</param>
-    /// <param name="candidateKeys">The ordered composite collection of <see cref="SecretKey"/> instances to
+    /// <param name="candidateKeys">The ordered composite collection of <c>SecretKey</c> instances to
     /// consider.</param>
     /// <param name="credentials">When this method returns, contains the <see cref="JoseEncryptionCredentials"/> that
     /// meet the specified criteria.</param>

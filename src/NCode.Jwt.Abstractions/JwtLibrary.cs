@@ -7,7 +7,8 @@ using NCode.Registration;
 namespace NCode.Jwt;
 
 /// <summary>
-/// Provides a type discriminator for <see cref="IServiceBuilder{T}"/>.
+/// Provides a type discriminator for <c>IServiceBuilder&lt;T&gt;</c>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public readonly struct JwtLibrary : IRegistrationMarker<JwtLibrary>;

@@ -8,6 +8,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Common abstraction for all <c>JOSE</c> algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class Algorithm
 {

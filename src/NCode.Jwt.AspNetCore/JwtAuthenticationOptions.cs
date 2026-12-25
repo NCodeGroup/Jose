@@ -10,6 +10,7 @@ namespace NCode.Jwt.AspNetCore;
 /// <summary>
 /// Provides the options of the JWT bearer authentication scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-bearer-tokens/"/>
 [PublicAPI]
 public sealed class JwtAuthenticationOptions : AuthenticationSchemeOptions
 {

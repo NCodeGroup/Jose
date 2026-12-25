@@ -10,6 +10,7 @@ namespace NCode.Jose.StatusLists;
 /// Represents a status list token that has been read, whichever format it came in: its claims and its list
 /// (draft-ietf-oauth-status-list-21 §5 and §6.3).
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 [PublicAPI]
 [Experimental("NCJEXP0002")]
 public sealed class StatusListToken

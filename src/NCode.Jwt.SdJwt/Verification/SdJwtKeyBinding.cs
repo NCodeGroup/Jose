@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// The verified Key Binding JWT of a presentation (RFC 9901 §4.3): the holder key from the <c>cnf</c> claim that signed
 /// it, and the claims the verifier checked.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class SdJwtKeyBinding
 {

@@ -11,6 +11,7 @@ namespace NCode.Cose;
 /// Describes the recipients of a <c>COSE_Mac</c> or <c>COSE_Encrypt</c> message and the algorithm that protects its
 /// content.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public sealed class CoseRecipients

@@ -13,6 +13,7 @@ namespace NCode.Jwt.Validation;
 /// <c>ValidateStatusListToken</c> adds it, and a status list token reader requires it, as the mark that the profile
 /// was applied.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1650 and ADR-1651 decision 3.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

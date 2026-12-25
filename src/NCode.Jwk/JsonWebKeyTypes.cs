@@ -12,6 +12,7 @@ namespace NCode.Jwk;
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7518#section-6.1">RFC 7518 - "kty" (Key Type) Parameter
 /// Values</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 public static class JsonWebKeyTypes
 {

@@ -17,6 +17,7 @@ namespace NCode.Jwt.Profiles;
 /// <c>exp</c>, beside the authorization request parameters it is given. Signed only, it is a signed request object;
 /// with <see cref="EncryptionCredentials"/> it is signed and then encrypted, a nested JWT.
 /// </summary>
+/// <seealso href="/guides/secure-authorization-requests-and-responses/"/>
 // See ADR-1641 decision 1, ADR-1643 decision 6 and ADR-1645.
 [PublicAPI]
 public sealed class RequestObjectBuilder : JwtProfileBuilder

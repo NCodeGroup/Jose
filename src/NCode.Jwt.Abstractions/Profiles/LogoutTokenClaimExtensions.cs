@@ -11,6 +11,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the readers of a validated logout token's (<c>OpenID Connect Back-Channel Logout 1.0</c>) values for
 /// <see cref="DecodedJwt"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-security-event-tokens/"/>
 // See ADR-1643 decision 7.
 [PublicAPI]
 public static class LogoutTokenClaimExtensions

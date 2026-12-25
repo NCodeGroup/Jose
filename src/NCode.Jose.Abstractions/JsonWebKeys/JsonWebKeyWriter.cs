@@ -15,6 +15,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// type: the key's <c>kid</c>, <c>use</c> and <c>alg</c>, and the <c>x5c</c> and <c>x5t#S256</c> of its
 /// certificate. A projection writes its key type's own members, then calls these.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1592 and ADR-1714.
 [PublicAPI]
 public static class JsonWebKeyWriter

@@ -20,6 +20,7 @@ namespace NCode.Jose.JsonWebKeys;
 /// element for private key material, build a <see cref="JsonWebKey"/> from it under the registered projections' rules,
 /// and export the public JSON Web Keys of secret keys.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 // See ADR-1584, ADR-1585, ADR-1592, ADR-1699 and ADR-1715.
 [PublicAPI]
 public static class JsonWebKeyProjectionCatalogExtensions

@@ -13,6 +13,7 @@ namespace NCode.Jose.Discovery;
 /// <remarks>
 /// The kinds are an open vocabulary and are compared ordinally.
 /// </remarks>
+/// <seealso href="/guides/discover-a-provider/"/>
 [PublicAPI]
 public static class ProviderMetadataKinds
 {

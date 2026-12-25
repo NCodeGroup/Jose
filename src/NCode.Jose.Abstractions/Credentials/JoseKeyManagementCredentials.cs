@@ -14,6 +14,7 @@ namespace NCode.Jose.Credentials;
 /// </summary>
 /// <param name="SecretKey">The Key Encryption Key (KEK) to use for this recipient.</param>
 /// <param name="KeyManagementAlgorithm">The <see cref="KeyManagementAlgorithm"/> to use for this recipient.</param>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public sealed record JoseKeyManagementCredentials(
     SecretKey SecretKey,

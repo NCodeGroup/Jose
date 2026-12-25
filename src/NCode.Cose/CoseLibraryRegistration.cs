@@ -8,14 +8,15 @@ using NCode.Registration;
 namespace NCode.Cose;
 
 /// <summary>
-/// Provides extension methods for the <see cref="IServiceBuilder{TMarker}"/> of the <see cref="CoseLibrary"/> to
+/// Provides extension methods for the <c>IServiceBuilder&lt;TMarker&gt;</c> of the <see cref="CoseLibrary"/> to
 /// register further COSE algorithms.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class CoseLibraryRegistration
 {
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="CoseLibrary"/>.</param>
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="CoseLibrary"/>.</param>
     extension(IServiceBuilder<CoseLibrary> builder)
     {
         /// <summary>
@@ -23,7 +24,7 @@ public static class CoseLibraryRegistration
         /// register by default, or an application's own.
         /// </summary>
         /// <param name="algorithm">The algorithm descriptor.</param>
-        /// <returns>The same <see cref="IServiceBuilder{T}"/> so that additional calls can be chained.</returns>
+        /// <returns>The same <c>IServiceBuilder&lt;T&gt;</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="algorithm"/> is <c>null</c>.</exception>
         public IServiceBuilder<CoseLibrary> AddCoseAlgorithm(CoseAlgorithm algorithm)
         {

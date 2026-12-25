@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Issuance;
 /// digest written in its place, decoys are added where asked, the holder key is written to <c>cnf</c>, and the payload
 /// is signed as a compact JWS.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public interface ISdJwtIssuer
 {

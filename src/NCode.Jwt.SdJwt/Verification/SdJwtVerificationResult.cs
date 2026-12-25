@@ -12,6 +12,7 @@ namespace NCode.Jwt.SdJwt.Verification;
 /// The outcome of verifying a presentation of a Selective Disclosure JWT: the disclosed claims with every disclosure
 /// resolved into place, or the code of the rule the presentation failed.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class SdJwtVerificationResult
 {

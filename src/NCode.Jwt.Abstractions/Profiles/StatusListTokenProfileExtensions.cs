@@ -13,6 +13,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the JWT status list token profile (draft-ietf-oauth-status-list-21 §5.1) for
 /// <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1650 decision 6 and ADR-1651 decision 3.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

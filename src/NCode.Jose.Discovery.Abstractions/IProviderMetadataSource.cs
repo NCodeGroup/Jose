@@ -10,6 +10,7 @@ namespace NCode.Jose.Discovery;
 /// Provides the metadata of one configured issuer and the public keys of the key set its <c>jwks_uri</c> names, which
 /// the source fetches, caches and refreshes, or of the <c>jwks</c> its JWT VC Issuer Metadata holds.
 /// </summary>
+/// <seealso href="/guides/discover-a-provider/"/>
 [PublicAPI]
 public interface IProviderMetadataSource
 {

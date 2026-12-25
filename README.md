@@ -107,7 +107,7 @@ var result = await validator.ValidateAsync(token, parameters, CancellationToken.
 
 ## Usage
 
-The [documentation site](https://jose.ncode.io/) has a guide for each task, and an [API map](https://jose.ncode.io/reference/api-map/) of every public type.
+The [documentation site](https://jose.ncode.io/) has a guide for each task, and an [API reference](https://jose.ncode.io/reference/api/) of every public type.
 
 ### Sign and verify a JWS
 

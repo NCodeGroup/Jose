@@ -11,6 +11,7 @@ namespace NCode.Jwt.Claims;
 /// Provides lenient readers of the <c>aud</c>, <c>scope</c> and <c>cnf</c> claims of a JWT payload
 /// <see cref="JsonElement"/>, which never throw for a claim of another type.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-access-tokens/"/>
 // See ADR-1716.
 [PublicAPI]
 public static class JwtPayloadExtensions

@@ -8,6 +8,7 @@ namespace NCode.Cose.Keys;
 /// <summary>
 /// Contains the values of the <c>key_ops</c> parameter of a COSE_Key (RFC 9052 §7.1).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseKeyOperations
 {

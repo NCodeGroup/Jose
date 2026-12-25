@@ -12,6 +12,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the validation method of the JWT access token profile (<c>RFC 9068</c>) for
 /// <see cref="JwtValidationParameters"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-access-tokens/"/>
 // See ADR-1641 to ADR-1646.
 [PublicAPI]
 public static class AccessTokenProfileExtensions

@@ -12,6 +12,7 @@ namespace NCode.Jose.DPoP;
 /// thumbprint (<c>jkt</c>), <c>jti</c>, and <c>nonce</c>. <see cref="IDPoPRequestValidator"/> adds the checks that
 /// need state: the server's nonce, the key the request is bound to, and replay.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public interface IDPoPProofService
 {

@@ -11,6 +11,7 @@ namespace NCode.Jwk;
 /// Provides the <see cref="JsonWebKeyTypeDescriptor"/> of each key type registered in the IANA JSON Web Key Types
 /// registry that this library knows. A contributed key type supplies its own descriptor.
 /// </summary>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 public static class JsonWebKeyTypeDescriptors
 {

@@ -8,6 +8,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Contains the various types of supported cryptographic algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public enum AlgorithmType
 {

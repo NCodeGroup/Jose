@@ -12,6 +12,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="JwtValidationContext.Fail(string, string)"/>. External code contributes custom validators by implementing
 /// this interface (typically via the <c>JwtValidationHandler&lt;TRequirement&gt;</c> base class) and registering it.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public interface IJwtValidationHandler
 {

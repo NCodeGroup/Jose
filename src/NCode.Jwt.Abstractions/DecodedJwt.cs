@@ -14,7 +14,8 @@ namespace NCode.Jwt;
 /// </summary>
 /// <param name="token">The parsed JWS whose signature was verified.</param>
 /// <param name="payload">The deserialized payload (the JWT Claims Set) from the JWS.</param>
-/// <param name="signingKey">The <see cref="SecretKey"/> that verified the signature of the JWS.</param>
+/// <param name="signingKey">The <c>SecretKey</c> that verified the signature of the JWS.</param>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public sealed class DecodedJwt(JoseToken token, JsonElement payload, SecretKey signingKey)
 {
@@ -40,7 +41,7 @@ public sealed class DecodedJwt(JoseToken token, JsonElement payload, SecretKey s
     public JsonElement Payload { get; } = payload;
 
     /// <summary>
-    /// Gets the <see cref="SecretKey"/> that verified the signature of the JWS.
+    /// Gets the <c>SecretKey</c> that verified the signature of the JWS.
     /// </summary>
     public SecretKey SigningKey { get; } = signingKey;
 
@@ -51,7 +52,7 @@ public sealed class DecodedJwt(JoseToken token, JsonElement payload, SecretKey s
     public JsonElement? EncryptionHeader { get; init; }
 
     /// <summary>
-    /// Gets the <see cref="SecretKey"/> that decrypted the enclosing JWE when the token was a Nested JWT, or
+    /// Gets the <c>SecretKey</c> that decrypted the enclosing JWE when the token was a Nested JWT, or
     /// <c>null</c> when the token was not encrypted.
     /// </summary>
     public SecretKey? DecryptionKey { get; init; }

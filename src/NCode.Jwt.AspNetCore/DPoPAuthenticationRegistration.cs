@@ -11,12 +11,13 @@ namespace NCode.Jwt.AspNetCore;
 
 // See ADR-1626 decisions 4 to 6 and ADR-1640 decision 1.
 /// <summary>
-/// Provides extension methods for <see cref="AuthenticationBuilder"/> to register the DPoP authentication scheme.
+/// Provides extension methods for <c>AuthenticationBuilder</c> to register the DPoP authentication scheme.
 /// </summary>
+/// <seealso href="/guides/authenticate-dpop-bound-tokens/"/>
 [PublicAPI]
 public static class DPoPAuthenticationRegistration
 {
-    /// <param name="builder">The <see cref="AuthenticationBuilder"/> to add the scheme to.</param>
+    /// <param name="builder">The <c>AuthenticationBuilder</c> to add the scheme to.</param>
     extension(AuthenticationBuilder builder)
     {
         /// <summary>
@@ -30,10 +31,10 @@ public static class DPoPAuthenticationRegistration
         /// the DPoP request validator are registered.</param>
         /// <param name="configureOptions">The action that states the <see cref="DPoPAuthenticationOptions"/> of the
         /// scheme.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         public AuthenticationBuilder AddDPoPAuthentication(
             IServiceBuilder<JwtLibrary> jwtLibrary,
             Action<DPoPAuthenticationOptions> configureOptions
@@ -55,10 +56,10 @@ public static class DPoPAuthenticationRegistration
         /// <param name="authenticationScheme">The name of the scheme.</param>
         /// <param name="configureOptions">The action that states the <see cref="DPoPAuthenticationOptions"/> of the
         /// scheme.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentNullException"><paramref name="authenticationScheme"/> is
         /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="authenticationScheme"/> is empty.</exception>
@@ -101,10 +102,10 @@ public static class DPoPAuthenticationRegistration
         /// the DPoP request validator are registered.</param>
         /// <param name="configureOptions">The action that states the <see cref="DPoPAuthenticationOptions"/> of the
         /// scheme from the application's services.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         public AuthenticationBuilder AddDPoPAuthentication(
             IServiceBuilder<JwtLibrary> jwtLibrary,
             Action<DPoPAuthenticationOptions, IServiceProvider> configureOptions
@@ -128,10 +129,10 @@ public static class DPoPAuthenticationRegistration
         /// <param name="authenticationScheme">The name of the scheme.</param>
         /// <param name="configureOptions">The action that states the <see cref="DPoPAuthenticationOptions"/> of the
         /// scheme from the application's services.</param>
-        /// <returns>The <see cref="AuthenticationBuilder"/> so that additional calls can be chained.</returns>
+        /// <returns>The <c>AuthenticationBuilder</c> so that additional calls can be chained.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="jwtLibrary"/> or
         /// <paramref name="configureOptions"/> is <see langword="null"/>, or the
-        /// <see cref="AuthenticationBuilder"/> is <see langword="null"/>.</exception>
+        /// <c>AuthenticationBuilder</c> is <see langword="null"/>.</exception>
         /// <exception cref="ArgumentNullException"><paramref name="authenticationScheme"/> is
         /// <see langword="null"/>.</exception>
         /// <exception cref="ArgumentException"><paramref name="authenticationScheme"/> is empty.</exception>

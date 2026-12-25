@@ -12,6 +12,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides methods for all cryptographic key management algorithms.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class KeyManagementAlgorithm : KeyedAlgorithm
 {

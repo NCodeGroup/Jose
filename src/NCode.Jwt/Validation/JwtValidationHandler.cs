@@ -13,6 +13,7 @@ namespace NCode.Jwt.Validation;
 /// registering the handler.
 /// </summary>
 /// <typeparam name="TRequirement">The <see cref="IJwtValidationRequirement"/> type this handler evaluates.</typeparam>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public abstract class JwtValidationHandler<TRequirement> : IJwtValidationHandler
     where TRequirement : IJwtValidationRequirement

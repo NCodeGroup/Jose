@@ -10,6 +10,7 @@ namespace NCode.Jwt.SdJwt.Presentation;
 /// The inputs of the Key Binding JWT of a presentation (RFC 9901 §4.3): the holder's key, whose public half the issuer
 /// wrote to the <c>cnf</c> claim, and the audience and nonce the verifier supplied.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class SdJwtKeyBindingParameters
 {

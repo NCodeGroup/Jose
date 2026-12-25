@@ -10,6 +10,7 @@ namespace NCode.Cose.Algorithms;
 /// </summary>
 /// <param name="algorithm">The COSE algorithm descriptor.</param>
 /// <param name="joseAlgorithm">The JOSE algorithm that implements it.</param>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public sealed class CoseAlgorithmBinding(
     CoseAlgorithm algorithm,

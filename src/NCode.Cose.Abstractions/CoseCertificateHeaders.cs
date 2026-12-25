@@ -9,6 +9,7 @@ namespace NCode.Cose;
 /// Names the X.509 certificate header parameters (RFC 9360) that a signer writes from its key's certificate and the
 /// certificates of its issuers.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1654.
 [PublicAPI]
 public enum CoseCertificateHeaders

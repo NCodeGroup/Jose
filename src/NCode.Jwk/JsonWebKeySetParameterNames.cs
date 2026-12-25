@@ -10,6 +10,7 @@ namespace NCode.Jwk;
 /// constants, not a closed enumeration, so a custom member can be contributed without editing this package.
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517#section-5">RFC 7517 - JWK Set Format</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 public static class JsonWebKeySetParameterNames
 {

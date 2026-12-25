@@ -10,6 +10,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the optional values of an OpenID Connect ID token's validation, such as the <c>nonce</c> the client sent
 /// and the access token and the authorization code whose hashes the token carries.
 /// </summary>
+/// <seealso href="/guides/validate-id-tokens/"/>
 // See ADR-1643 decision 2, ADR-1646 decision 2 and ADR-1686.
 [PublicAPI]
 public sealed class ValidateIdTokenOptions

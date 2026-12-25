@@ -10,6 +10,7 @@ namespace NCode.Jwt.Claims;
 /// Constants for <see cref="Claim.ValueType"/> that can be used to indicate how <see cref="Claim.Value"/> should be
 /// interpreted.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public static class JsonClaimValueTypes
 {

@@ -17,6 +17,7 @@ namespace NCode.Cwt.Validation;
 /// refuses <see langword="null"/>, so a change the caller makes to its own collection afterwards changes nothing the
 /// validator checks or applies.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1410 and ADR-1680 decision 6.
 [PublicAPI]
 public sealed class CwtValidationParameters

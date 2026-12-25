@@ -8,8 +8,9 @@ using NCode.Secrets.Keys;
 namespace NCode.Jose.Algorithms;
 
 /// <summary>
-/// Common abstractions for all <c>JOSE</c> algorithms that use a <see cref="SecretKey"/>.
+/// Common abstractions for all <c>JOSE</c> algorithms that use a <c>SecretKey</c>.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public abstract class KeyedAlgorithm : Algorithm
 {
@@ -52,7 +53,7 @@ public abstract class KeyedAlgorithm : Algorithm
     /// Determines whether every key type the algorithm accepts derives from <typeparamref name="TKey"/>, for example
     /// whether the algorithm is keyed only by asymmetric keys.
     /// </summary>
-    /// <typeparam name="TKey">The base <see cref="SecretKey"/> type.</typeparam>
+    /// <typeparam name="TKey">The base <c>SecretKey</c> type.</typeparam>
     /// <returns><c>true</c> when the algorithm accepts at least one key type and each derives from
     /// <typeparamref name="TKey"/>; otherwise, <c>false</c>.</returns>
     public bool AcceptsOnly<TKey>()
@@ -76,7 +77,7 @@ public abstract class KeyedAlgorithm : Algorithm
     /// size, and for a key type on curves its curve, must be one that key type accepts. An algorithm overrides it only
     /// to add a check its key types cannot express, such as a key agreement that must serve the key.
     /// </summary>
-    /// <param name="secretKey">The <see cref="SecretKey"/> to check.</param>
+    /// <param name="secretKey">The <c>SecretKey</c> to check.</param>
     /// <returns><c>true</c> if the key can be used with this algorithm; otherwise, <c>false</c>.</returns>
     public virtual bool IsKeyCompatible(SecretKey secretKey)
     {

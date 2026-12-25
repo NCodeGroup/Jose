@@ -10,9 +10,10 @@ using NCode.Secrets.Keys;
 namespace NCode.Jwt.Validation;
 
 /// <summary>
-/// Provides the signature for a delegate that returns a collection of <see cref="SecretKey"/> instances that are to be
+/// Provides the signature for a delegate that returns a collection of <c>SecretKey</c> instances that are to be
 /// used to validate a JSON Web Token (JWT).
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 [PublicAPI]
 public delegate ValueTask<IReadOnlyCollection<SecretKey>> ResolveJwtValidationKeysAsync(
     JoseToken token,

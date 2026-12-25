@@ -8,6 +8,7 @@ namespace NCode.Cose;
 /// <summary>
 /// Contains the CBOR tags that identify the COSE message types (RFC 9052 §2).
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 [PublicAPI]
 public static class CoseTags
 {

@@ -13,6 +13,7 @@ namespace NCode.Jwt.Validation;
 /// <see cref="JwtValidationFailureCodes.MissingRequiredClaim"/>, and one whose claim is <c>null</c>, an empty string or,
 /// when <see cref="ValueKind"/> is set, of another JSON kind with <see cref="JwtValidationFailureCodes.InvalidClaim"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1643 decision 5 and ADR-1644.
 [PublicAPI]
 public sealed record AnyRequiredClaimRequirement : IJwtValidationRequirement

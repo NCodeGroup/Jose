@@ -11,6 +11,7 @@ namespace NCode.Jose;
 /// compare <c>typ</c> values using the media-type matching rules from <c>RFC 7515</c> §4.1.9.
 /// https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class JoseTokenTypes
 {

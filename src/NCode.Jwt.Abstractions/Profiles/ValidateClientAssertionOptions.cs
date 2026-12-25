@@ -9,6 +9,7 @@ namespace NCode.Jwt.Profiles;
 /// Provides the optional values of a JWT client assertion's validation: whether a token without the
 /// <c>client-authentication+jwt</c> type is accepted, and the longest lifetime an assertion may have.
 /// </summary>
+/// <seealso href="/guides/authenticate-clients-with-jwt-assertions/"/>
 // See ADR-1643 decision 2 and ADR-1645 decision 4.
 [PublicAPI]
 public sealed class ValidateClientAssertionOptions

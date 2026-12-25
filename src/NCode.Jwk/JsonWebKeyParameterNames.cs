@@ -11,6 +11,7 @@ namespace NCode.Jwk;
 /// without editing this package.
 /// </summary>
 /// <seealso href="https://datatracker.ietf.org/doc/html/rfc7517">RFC 7517 - JSON Web Key (JWK)</seealso>
+/// <seealso href="/guides/keys/"/>
 [PublicAPI]
 public static class JsonWebKeyParameterNames
 {

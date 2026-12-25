@@ -16,6 +16,7 @@ namespace NCode.Jose.DPoP.Http;
 /// Provides extension methods for <see cref="IHttpClientBuilder"/> to add DPoP proofs to the requests a client
 /// sends.
 /// </summary>
+/// <seealso href="/guides/send-dpop-proofs/"/>
 [PublicAPI]
 public static class DPoPProofRegistration
 {

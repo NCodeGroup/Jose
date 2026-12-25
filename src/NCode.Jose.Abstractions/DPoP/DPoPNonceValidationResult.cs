@@ -9,6 +9,7 @@ namespace NCode.Jose.DPoP;
 /// <summary>
 /// Represents the answer of an <see cref="IDPoPNonceService"/> to a proof's <c>nonce</c> claim.
 /// </summary>
+/// <seealso href="/guides/validate-dpop-proofs/"/>
 // See ADR-1631 decision 5.
 [PublicAPI]
 public sealed class DPoPNonceValidationResult

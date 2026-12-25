@@ -9,6 +9,7 @@ namespace NCode.Jwt.Validation;
 /// A requirement that asserts a claim is absent from the JSON Web Token (JWT) payload. A token that carries the claim,
 /// whatever its value, <c>null</c> included, fails with <see cref="JwtValidationFailureCodes.ProhibitedClaim"/>.
 /// </summary>
+/// <seealso href="/guides/issue-and-validate-a-jwt/"/>
 // See ADR-1643 decision 5, ADR-1644 and ADR-1684.
 [PublicAPI]
 public sealed record ProhibitedClaimRequirement : IJwtValidationRequirement

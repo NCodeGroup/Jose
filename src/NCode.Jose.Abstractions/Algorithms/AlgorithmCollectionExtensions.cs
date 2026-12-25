@@ -11,6 +11,7 @@ namespace NCode.Jose.Algorithms;
 /// <summary>
 /// Provides extension members for <see cref="IAlgorithmCollection"/>.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public static class AlgorithmCollectionExtensions
 {

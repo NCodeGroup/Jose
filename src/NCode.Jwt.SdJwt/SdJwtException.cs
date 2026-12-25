@@ -11,6 +11,7 @@ namespace NCode.Jwt.SdJwt;
 /// cannot be read or does not satisfy the rules of RFC 9901. The <see cref="FailureCode"/> names the rule, so a caller
 /// acts on the code and never on the message text.
 /// </summary>
+/// <seealso href="/guides/sd-jwt/"/>
 [PublicAPI]
 public sealed class SdJwtException : JoseException
 {

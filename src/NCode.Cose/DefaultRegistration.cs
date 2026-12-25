@@ -14,9 +14,10 @@ using NCode.Registration;
 namespace NCode.Cose;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceBuilder{TMarker}"/> to register CBOR Object Signing and Encryption
+/// Provides extension methods for <c>IServiceBuilder&lt;TMarker&gt;</c> to register CBOR Object Signing and Encryption
 /// (COSE, RFC 9052 / 9053): the serializer, the algorithms, the key types and curves, and the COSE_Key converter.
 /// </summary>
+/// <seealso href="/guides/cose-and-cwt/"/>
 // See ADR-1409.
 [PublicAPI]
 public static class DefaultRegistration
@@ -78,14 +79,14 @@ public static class DefaultRegistration
         CoseEllipticCurves.Secp256k1,
     ];
 
-    /// <param name="builder">The <see cref="IServiceBuilder{T}"/> of the <see cref="Jose.JoseLibrary"/>, whose
+    /// <param name="builder">The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="Jose.JoseLibrary"/>, whose
     /// algorithms and secret keys serve COSE.</param>
     extension(IServiceBuilder<Jose.JoseLibrary> builder)
     {
         /// <summary>
         /// Registers the COSE services with the default <see cref="CoseOptions"/>.
         /// </summary>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> of the <see cref="CoseLibrary"/>.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="CoseLibrary"/>.</returns>
         public IServiceBuilder<CoseLibrary> AddCoseLibrary() =>
             builder.AddCoseLibrary(static _ => { });
 
@@ -95,7 +96,7 @@ public static class DefaultRegistration
         /// configures, validated when the host starts.
         /// </summary>
         /// <param name="configureOptions">The callback that configures the <see cref="CoseOptions"/>.</param>
-        /// <returns>The <see cref="IServiceBuilder{T}"/> of the <see cref="CoseLibrary"/>.</returns>
+        /// <returns>The <c>IServiceBuilder&lt;T&gt;</c> of the <see cref="CoseLibrary"/>.</returns>
         public IServiceBuilder<CoseLibrary> AddCoseLibrary(Action<CoseOptions> configureOptions)
         {
             ArgumentNullException.ThrowIfNull(configureOptions);

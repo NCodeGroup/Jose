@@ -11,6 +11,7 @@ namespace NCode.Jose.Algorithms;
 /// registered algorithms into a <see cref="ResolvedKeyGeneration"/>, filling in the size and the curve the algorithm
 /// prefers when they are not given.
 /// </summary>
+/// <seealso href="/guides/sign-and-verify-a-jws/"/>
 [PublicAPI]
 public readonly record struct KeyGenerationDeclaration
 {

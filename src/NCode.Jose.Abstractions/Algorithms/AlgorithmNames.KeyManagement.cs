@@ -11,6 +11,7 @@ public static partial class AlgorithmNames
     /// <remarks>
     /// References: https://datatracker.ietf.org/doc/html/rfc7518#section-4
     /// </remarks>
+    /// <seealso href="/guides/sign-and-verify-a-jws/"/>
     public static class KeyManagement
     {
         /// <summary>

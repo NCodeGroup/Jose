@@ -10,6 +10,7 @@ namespace NCode.Jose.Discovery;
 /// The limits and lifetimes of the resolver that <c>AddStatusListTokenResolver()</c> registers, validated when the host
 /// starts. The timeouts and retries of its fetches are those of <see cref="DiscoveryOptions"/>.
 /// </summary>
+/// <seealso href="/guides/token-status-lists/"/>
 // See ADR-1676.
 [PublicAPI]
 [Experimental("NCJEXP0002")]

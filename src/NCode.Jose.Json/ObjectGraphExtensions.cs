@@ -14,7 +14,7 @@ namespace NCode.Jose.Json;
 /// <see cref="string"/> to <see cref="object"/> and JSON numbers box as the narrowest of
 /// <see cref="int"/>/<see cref="long"/>/<see cref="ulong"/>/<see cref="BigInteger"/>.
 /// </summary>
-/// <seealso href="/reference/api-map/"/>
+/// <seealso href="/concepts/how-the-packages-fit-together/"/>
 [PublicAPI]
 public static class ObjectGraphExtensions
 {

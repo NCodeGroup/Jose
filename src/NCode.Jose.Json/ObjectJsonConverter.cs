@@ -42,7 +42,7 @@ namespace NCode.Jose.Json;
 /// </para>
 /// </remarks>
 /// <param name="options">The options that control how JSON scalar values are mapped to CLR types.</param>
-/// <seealso href="/reference/api-map/"/>
+/// <seealso href="/concepts/how-the-packages-fit-together/"/>
 [PublicAPI]
 public sealed class ObjectJsonConverter(ObjectJsonConverterOptions options) : JsonConverter<object>
 {

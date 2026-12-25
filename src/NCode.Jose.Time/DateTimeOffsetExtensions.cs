@@ -8,7 +8,7 @@ namespace NCode.Jose.Time;
 /// <summary>
 /// Provides extension methods for <see cref="DateTimeOffset"/> to truncate to the nearest second.
 /// </summary>
-/// <seealso href="/reference/api-map/"/>
+/// <seealso href="/concepts/how-the-packages-fit-together/"/>
 [PublicAPI]
 public static class DateTimeOffsetExtensions
 {

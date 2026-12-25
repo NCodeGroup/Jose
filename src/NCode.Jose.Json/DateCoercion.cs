@@ -21,7 +21,7 @@ namespace NCode.Jose.Json;
 /// against the current date), so apply it only where the caller has already established that the text is meant to be a
 /// date/time — never to sniff whether an arbitrary string "looks like" one.
 /// </remarks>
-/// <seealso href="/reference/api-map/"/>
+/// <seealso href="/concepts/how-the-packages-fit-together/"/>
 [PublicAPI]
 public static class DateCoercion
 {

@@ -3,7 +3,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
-using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Json;
@@ -148,27 +147,10 @@ public sealed class Disclosure
             return false;
         }
 
-        JsonElement array;
-        try
-        {
-            using var lease = DecodeBase64Url(encoded, out var utf8Json);
-            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a disclosure
-            // that is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
-            if (!Utf8.IsValid(utf8Json) || JsonElements.HasUnpairedSurrogateEscape(utf8Json))
-            {
-                error = NotJsonArrayError;
-                return false;
-            }
-
-            array = JsonElement.Parse(utf8Json);
-        }
-        catch (Exception exception) when (exception is FormatException or JsonException)
-        {
-            error = NotJsonArrayError;
-            return false;
-        }
-
-        if (array.ValueKind != JsonValueKind.Array)
+        if (
+            !JsonElements.TryParseBase64UrlJson(encoded, out var array)
+            || array.ValueKind != JsonValueKind.Array
+        )
         {
             error = NotJsonArrayError;
             return false;
@@ -261,27 +243,5 @@ public sealed class Disclosure
 
         using var lease = buffer.AsReadOnlySequence.GetSpanLease(isSensitive: false);
         return BinaryTextEncoding.EncodeToString(lease.Span, BinaryTextFormat.Base64UrlStrict);
-    }
-
-    /// <summary>
-    /// Decodes the base64url text of a disclosure into pooled memory.
-    /// </summary>
-    /// <param name="chars">The base64url text to decode.</param>
-    /// <param name="bytes">The decoded bytes, which are valid until the returned lease is disposed.</param>
-    /// <returns>The lease that returns the memory to the pool, which the caller disposes.</returns>
-    /// <exception cref="FormatException"><paramref name="chars"/> is not valid base64url text.</exception>
-    private static IDisposable DecodeBase64Url(
-        ReadOnlySpan<char> chars,
-        out ReadOnlySpan<byte> bytes
-    )
-    {
-        var lease = BinaryTextEncoding.RentDecoded(
-            chars,
-            BinaryTextFormat.Base64UrlStrict,
-            isSensitive: false,
-            out Span<byte> decoded
-        );
-        bytes = decoded;
-        return lease;
     }
 }

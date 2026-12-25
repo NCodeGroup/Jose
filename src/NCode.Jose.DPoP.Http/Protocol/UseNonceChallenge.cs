@@ -3,7 +3,6 @@
 
 using System.Net;
 using System.Text.Json;
-using System.Text.Unicode;
 using JetBrains.Annotations;
 using NCode.Buffers;
 using NCode.Jose.Json;
@@ -143,7 +142,7 @@ public static class UseNonceChallenge
     {
         // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a body that is not
         // valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
-        if (!Utf8.IsValid(body) || JsonElements.HasUnpairedSurrogateEscape(body))
+        if (!JsonElements.IsWellFormed(body))
         {
             return false;
         }

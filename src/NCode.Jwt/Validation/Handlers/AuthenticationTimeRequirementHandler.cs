@@ -45,8 +45,8 @@ internal class AuthenticationTimeRequirementHandler
             return ValueTask.CompletedTask;
         }
 
-        var latestAuthTime = ClockSkewBounds.GetLatestEnd(authTime, requirement.MaxAge);
-        var latestAccepted = ClockSkewBounds.GetLatestEnd(latestAuthTime, requirement.ClockSkew);
+        var latestAuthTime = SaturatingTime.Add(authTime, requirement.MaxAge);
+        var latestAccepted = SaturatingTime.Add(latestAuthTime, requirement.ClockSkew);
         if (context.TimeProvider.GetUtcNow() > latestAccepted)
         {
             context.Fail(

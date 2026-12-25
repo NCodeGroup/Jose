@@ -478,6 +478,7 @@ internal class DocumentFetcher(
     {
         using var lease = body.GetSpanLease(isSensitive: true);
         var utf8Json = lease.Span;
+        // The two checks stay separate, not JsonElements.IsWellFormed, because each failure has its own message.
         if (!Utf8.IsValid(utf8Json))
         {
             throw CreateFailure(

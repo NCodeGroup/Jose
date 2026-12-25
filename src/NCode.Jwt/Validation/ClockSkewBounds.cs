@@ -30,13 +30,4 @@ internal static class ClockSkewBounds
     /// <returns>The earliest end.</returns>
     public static DateTimeOffset GetEarliestEnd(DateTimeOffset now, TimeSpan clockSkew) =>
         now - DateTimeOffset.MinValue <= clockSkew ? DateTimeOffset.MinValue : now - clockSkew;
-
-    /// <summary>
-    /// Gets the end plus the clock skew, or <see cref="DateTimeOffset.MaxValue"/> where that sum would pass it.
-    /// </summary>
-    /// <param name="end">The end, such as a token's <c>exp</c>.</param>
-    /// <param name="clockSkew">The clock skew, which is not negative.</param>
-    /// <returns>The latest accepted instant.</returns>
-    public static DateTimeOffset GetLatestEnd(DateTimeOffset end, TimeSpan clockSkew) =>
-        DateTimeOffset.MaxValue - end <= clockSkew ? DateTimeOffset.MaxValue : end + clockSkew;
 }

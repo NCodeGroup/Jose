@@ -545,6 +545,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-certificates-x509leafkey",
+      "group": "ncode-jose-abstractions",
+      "type": "X509LeafKey",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Certificates;",
+        "public static class X509LeafKey"
+      ],
+      "summary": "Creates the key of an end-entity certificate that a sender supplied, such as the first certificate of a JOSE `x5c` or a COSE `x5chain` header parameter, and reports a certificate whose key cannot be read as a failure, not as an exception, so each caller throws its own. It builds no chain: a caller builds the chain first.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-compactjosetoken",
       "group": "ncode-jose-abstractions",
       "type": "CompactJoseToken",
@@ -1182,6 +1195,19 @@
       "package": "NCode.Jose.Abstractions"
     },
     {
+      "id": "ncode-jose-jsonwebkeys-jsonwebkeywriter",
+      "group": "ncode-jose-abstractions",
+      "type": "JsonWebKeyWriter",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.JsonWebKeys;",
+        "public static class JsonWebKeyWriter"
+      ],
+      "summary": "Writes the members that every JSON Web Key projection adds to a public JSON Web Key it exports, whatever its key type: the key's `kid`, `use` and `alg`, and the `x5c` and `x5t#S256` of its certificate. A projection writes its key type's own members, then calls these.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
       "id": "ncode-jose-replay-ireplaycache",
       "group": "ncode-jose-abstractions",
       "type": "IReplayCache",
@@ -1205,6 +1231,32 @@
       ],
       "summary": "Contains the options of the in-memory `IReplayCache` that `AddJoseLibrary` registers.",
       "page": "/guides/issue-and-validate-a-jwt/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-replay-replaykey",
+      "group": "ncode-jose-abstractions",
+      "type": "ReplayKey",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose.Replay;",
+        "public static class ReplayKey"
+      ],
+      "summary": "Builds the keys under which a validator records a token or a proof in an `IReplayCache`: a purpose, such as `jwt` or `dpop`, then a colon and the base64url SHA-256 of two length-prefixed parts. The purpose keeps the keys of each kind apart in a shared cache, and the length prefixes keep a character that moves from one part to the other from giving the same key.",
+      "page": "/guides/sign-and-verify-a-jws/",
+      "package": "NCode.Jose.Abstractions"
+    },
+    {
+      "id": "ncode-jose-saturatingtime",
+      "group": "ncode-jose-abstractions",
+      "type": "SaturatingTime",
+      "member": null,
+      "signatures": [
+        "namespace NCode.Jose;",
+        "public static class SaturatingTime"
+      ],
+      "summary": "Adds a span to an instant without overflowing: a sum that would pass the last instant a `DateTimeOffset` holds is that instant, so a lifetime or a clock skew near `MaxValue` never throws.",
+      "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },
     {

@@ -41,8 +41,8 @@ internal static class StatusListTokenCopy
             lifetime = Bound(stated, options.MinimumLifetime, options.MaximumLifetime);
         }
 
-        var expiresAt = ExpiryTime.Add(now, lifetime);
-        var staleUntil = ExpiryTime.Add(expiresAt, options.StaleLifetime);
+        var expiresAt = SaturatingTime.Add(now, lifetime);
+        var staleUntil = SaturatingTime.Add(expiresAt, options.StaleLifetime);
         if (exp is { } expiry)
         {
             expiresAt = expiresAt > expiry ? expiry : expiresAt;

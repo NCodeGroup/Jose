@@ -3,8 +3,6 @@
 
 using System.Formats.Cbor;
 using System.Text.Json;
-using System.Text.Unicode;
-using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cwt;
 using NCode.Jose.Json;
@@ -77,40 +75,12 @@ internal readonly record struct StatusListCacheHints(
             return false;
         }
 
-        try
+        if (!JsonElements.TryParseBase64UrlJson(payload, out var json))
         {
-            var length = BinaryTextEncoding.GetDecodedLength(
-                payload.Length,
-                BinaryTextFormat.Base64UrlStrict
-            );
-            using var lease = BufferFactory.Rent(length, isSensitive: false, out Span<byte> buffer);
-            if (
-                !BinaryTextEncoding.TryDecodeUtf8(
-                    payload,
-                    BinaryTextFormat.Base64UrlStrict,
-                    buffer,
-                    out _
-                )
-            )
-            {
-                return false;
-            }
-
-            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a payload that
-            // is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
-            if (!Utf8.IsValid(buffer) || JsonElements.HasUnpairedSurrogateEscape(buffer))
-            {
-                return false;
-            }
-
-            var json = JsonElement.Parse(buffer);
-            return TryReadJson(json, out hints);
-        }
-        catch (Exception exception) when (exception is FormatException or JsonException)
-        {
-            hints = default;
             return false;
         }
+
+        return TryReadJson(json, out hints);
     }
 
     /// <summary>

@@ -3,9 +3,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
-using System.Text.Unicode;
 using JetBrains.Annotations;
-using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Json;
 
@@ -165,35 +163,16 @@ public static class UnverifiedJwt
         if (segmentCount != JwsSegmentCount && !(allowJwe && segmentCount == JweSegmentCount))
             return false;
 
-        try
+        if (
+            JsonElements.TryParseBase64UrlJson(span[ranges[segmentIndex]], out var json)
+            && json.ValueKind == JsonValueKind.Object
+            && json.TryGetProperty(memberName, out var element)
+            && element.ValueKind == JsonValueKind.String
+            && element.GetString() is { Length: > 0 } text
+        )
         {
-            var segment = span[ranges[segmentIndex]];
-            using var lease = BinaryTextEncoding.RentDecoded(
-                segment,
-                BinaryTextFormat.Base64UrlStrict,
-                isSensitive: false,
-                out Span<byte> bytes
-            );
-            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a segment
-            // that is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
-            if (!Utf8.IsValid(bytes) || JsonElements.HasUnpairedSurrogateEscape(bytes))
-                return false;
-
-            var json = JsonElement.Parse(bytes);
-            if (
-                json.ValueKind == JsonValueKind.Object
-                && json.TryGetProperty(memberName, out var element)
-                && element.ValueKind == JsonValueKind.String
-                && element.GetString() is { Length: > 0 } text
-            )
-            {
-                value = text;
-                return true;
-            }
-        }
-        catch (Exception exception) when (exception is FormatException or JsonException)
-        {
-            return false;
+            value = text;
+            return true;
         }
 
         return false;

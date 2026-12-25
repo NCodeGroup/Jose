@@ -1,11 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
-using System.Security.Cryptography;
 using System.Text.Json;
-using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Json;
 using NCode.Jose.Replay;
@@ -25,12 +22,7 @@ internal class TokenReplayRequirementHandler(IReplayCache replayCache)
     /// <summary>
     /// The purpose that starts a JWT's replay key, which keeps it apart from a DPoP proof's key in a shared cache.
     /// </summary>
-    private const string KeyPrefix = "jwt:";
-
-    /// <summary>
-    /// The size, in bytes, of the big-endian unsigned length written before each part of the key.
-    /// </summary>
-    private const int LengthPrefixSize = 4;
+    private const string Purpose = "jwt";
 
     /// <summary>
     /// Gets the second added after the clock skew, since the lifetime handler reads the time in whole seconds.
@@ -177,8 +169,8 @@ internal class TokenReplayRequirementHandler(IReplayCache replayCache)
                 clockSkew = lifetime.ClockSkew;
         }
 
-        var skewedEnd = ClockSkewBounds.GetLatestEnd(expires, clockSkew);
-        return ClockSkewBounds.GetLatestEnd(skewedEnd, OneSecond);
+        var skewedEnd = SaturatingTime.Add(expires, clockSkew);
+        return SaturatingTime.Add(skewedEnd, OneSecond);
     }
 
     // See ADR-1629 decision 1.
@@ -188,29 +180,6 @@ internal class TokenReplayRequirementHandler(IReplayCache replayCache)
     /// <param name="issuer">The token's <c>iss</c>.</param>
     /// <param name="jti">The token's <c>jti</c>.</param>
     /// <returns>The replay key.</returns>
-    private static string CreateKey(string issuer, string jti)
-    {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        AppendPart(hash, issuer);
-        AppendPart(hash, jti);
-
-        Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
-        hash.GetHashAndReset(digest);
-        var encoded = BinaryTextEncoding.EncodeToString(digest, BinaryTextFormat.Base64UrlStrict);
-        return KeyPrefix + encoded;
-    }
-
-    /// <summary>
-    /// Appends a part's UTF-8 byte length, as a 4-byte big-endian unsigned integer, then its UTF-8 bytes.
-    /// </summary>
-    /// <param name="hash">The hash being computed.</param>
-    /// <param name="part">The part to append.</param>
-    private static void AppendPart(IncrementalHash hash, string part)
-    {
-        var bytes = SecureEncoding.UTF8.GetBytes(part);
-        Span<byte> lengthPrefix = stackalloc byte[LengthPrefixSize];
-        BinaryPrimitives.WriteUInt32BigEndian(lengthPrefix, (uint)bytes.Length);
-        hash.AppendData(lengthPrefix);
-        hash.AppendData(bytes);
-    }
+    private static string CreateKey(string issuer, string jti) =>
+        ReplayKey.Create(Purpose, issuer, jti);
 }

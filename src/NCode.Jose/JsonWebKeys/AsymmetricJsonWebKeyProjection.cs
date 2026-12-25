@@ -35,23 +35,8 @@ internal abstract class AsymmetricJsonWebKeyProjection : IJsonWebKeyProjection
         if (jwk is null)
             return null;
 
-        var metadata = asymmetricSecretKey.Metadata;
-        JsonWebKeyProjectionSupport.AddIfPresent(
-            jwk,
-            JsonWebKeyParameterNames.KeyId,
-            metadata.KeyId
-        );
-        JsonWebKeyProjectionSupport.AddIfPresent(
-            jwk,
-            JsonWebKeyParameterNames.PublicKeyUse,
-            metadata.Use
-        );
-        JsonWebKeyProjectionSupport.AddIfPresent(
-            jwk,
-            JsonWebKeyParameterNames.Algorithm,
-            metadata.Algorithm
-        );
-        JsonWebKeyProjectionSupport.AddCertificate(jwk, asymmetricSecretKey);
+        JsonWebKeyWriter.AddKeyMetadata(jwk, asymmetricSecretKey);
+        JsonWebKeyWriter.AddCertificate(jwk, asymmetricSecretKey);
 
         return new JsonWebKey(jwk, JwkKeyType);
     }

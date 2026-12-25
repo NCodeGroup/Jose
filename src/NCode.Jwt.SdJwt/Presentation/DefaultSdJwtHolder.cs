@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
-using System.Text.Unicode;
 using Microsoft.Extensions.Options;
-using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
@@ -281,39 +279,18 @@ internal class DefaultSdJwtHolder(
             );
 
         var encodedPayload = compactJwt.Segments[JwsPayloadSegment].Span;
-        try
-        {
-            using var lease = BinaryTextEncoding.RentDecoded(
-                encodedPayload,
-                BinaryTextFormat.Base64UrlStrict,
-                isSensitive: false,
-                out Span<byte> utf8Json
-            );
-
-            // System.Text.Json checks a string's UTF-8 and its escapes only when the string is read, so a payload
-            // that is not valid UTF-8, or that escapes an unpaired surrogate, is refused before it is parsed.
-            if (!Utf8.IsValid(utf8Json) || JsonElements.HasUnpairedSurrogateEscape(utf8Json))
-                throw new SdJwtException(
-                    SdJwtVerificationFailureCodes.InvalidSdJwt,
-                    "The issuer-signed JWT payload must be a base64url-encoded JSON object."
-                );
-
-            var payload = JsonElement.Parse(utf8Json);
-            if (payload.ValueKind != JsonValueKind.Object)
-                throw new SdJwtException(
-                    SdJwtVerificationFailureCodes.InvalidSdJwt,
-                    "The issuer-signed JWT payload must be a JSON object."
-                );
-
-            return payload;
-        }
-        catch (Exception exception) when (exception is FormatException or JsonException)
-        {
+        if (!JsonElements.TryParseBase64UrlJson(encodedPayload, out var payload))
             throw new SdJwtException(
                 SdJwtVerificationFailureCodes.InvalidSdJwt,
-                "The issuer-signed JWT payload must be a base64url-encoded JSON object.",
-                exception
+                "The issuer-signed JWT payload must be a base64url-encoded JSON object."
             );
-        }
+
+        if (payload.ValueKind != JsonValueKind.Object)
+            throw new SdJwtException(
+                SdJwtVerificationFailureCodes.InvalidSdJwt,
+                "The issuer-signed JWT payload must be a JSON object."
+            );
+
+        return payload;
     }
 }

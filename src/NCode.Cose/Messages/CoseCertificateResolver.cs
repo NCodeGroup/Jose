@@ -170,14 +170,7 @@ internal static class CoseCertificateResolver
         ISecretKeyFactory keyFactory
     )
     {
-        var metadata = new KeyMetadata();
-        SecretKey key;
-        try
-        {
-            key = keyFactory.Create(metadata, leaf);
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or CryptographicException or NotSupportedException)
+        if (!X509LeafKey.TryCreate(keyFactory, leaf, out var key, out var exception))
         {
             throw new CoseException(
                 CoseFailureCodes.CertificateKeyMismatch,

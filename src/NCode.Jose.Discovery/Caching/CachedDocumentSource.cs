@@ -134,8 +134,8 @@ internal abstract class CachedDocumentSource<TContent, TValue>(
         DateTimeOffset now
     )
     {
-        var expiresAt = ExpiryTime.Add(now, fetched.Lifetime);
-        var staleUntil = ExpiryTime.Add(expiresAt, StaleLifetime);
+        var expiresAt = SaturatingTime.Add(now, fetched.Lifetime);
+        var staleUntil = SaturatingTime.Add(expiresAt, StaleLifetime);
         return new CachedDocument<TValue>(value, expiresAt, staleUntil, fetched.ETag);
     }
 

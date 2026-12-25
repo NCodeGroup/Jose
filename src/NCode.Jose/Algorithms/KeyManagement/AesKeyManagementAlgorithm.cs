@@ -34,8 +34,6 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string name, in
         ),
     ];
 
-    private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
-
     /// <inheritdoc />
     public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         AesKeyWrap.LegalCekByteSizes;
@@ -52,7 +50,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string name, in
         IBufferWriter<byte> encryptedContentKeyWriter
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
@@ -68,7 +66,7 @@ internal class AesKeyManagementAlgorithm(IAesKeyWrap aesKeyWrap, string name, in
         out int bytesWritten
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         if (contentKey.Length < AesKeyWrap.GetContentKeySizeBytes(encryptedContentKey.Length))
         {

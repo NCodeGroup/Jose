@@ -61,7 +61,7 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
         Span<byte> contentKey
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(StaticKeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
         if (contentKey.Length != validatedSecretKey.KeySizeBytes)
         {
             throw new JoseException(
@@ -114,7 +114,7 @@ internal class DirectKeyManagementAlgorithm : CommonKeyManagementAlgorithm
             );
         }
 
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(StaticKeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
         if (contentKey.Length < validatedSecretKey.KeySizeBytes)
         {
             bytesWritten = 0;

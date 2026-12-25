@@ -1,1 +1,3 @@
 #nullable enable
+NCode.Jose.Replay.ReplayKey
+static NCode.Jose.Replay.ReplayKey.Create(string! purpose, string! firstPart, string! secondPart) -> string!

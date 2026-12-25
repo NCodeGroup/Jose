@@ -54,17 +54,8 @@ internal sealed class AkpJsonWebKeyProjection : IJsonWebKeyProjection
                 BinaryTextFormat.Base64UrlStrict
             ),
         };
-        JsonWebKeyProjectionSupport.AddIfPresent(
-            jwk,
-            JsonWebKeyParameterNames.KeyId,
-            akp.Metadata.KeyId
-        );
-        JsonWebKeyProjectionSupport.AddIfPresent(
-            jwk,
-            JsonWebKeyParameterNames.PublicKeyUse,
-            akp.Metadata.Use
-        );
-        JsonWebKeyProjectionSupport.AddCertificate(jwk, akp);
+        JsonWebKeyWriter.AddKeyMetadata(jwk, akp);
+        JsonWebKeyWriter.AddCertificate(jwk, akp);
 
         return new JsonWebKey(jwk, JsonWebKeyTypeDescriptors.Akp);
     }

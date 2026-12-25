@@ -98,7 +98,7 @@ internal class Pbes2KeyManagementAlgorithm(
         IBufferWriter<byte> encryptedContentKeyWriter
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(StaticKeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         if (!header.TryGetValue<string>(JoseClaimNames.Header.Alg, out var alg))
         {
@@ -176,7 +176,7 @@ internal class Pbes2KeyManagementAlgorithm(
         out int bytesWritten
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(StaticKeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         if (!header.TryGetPropertyValue<string>(JoseClaimNames.Header.Alg, out var alg))
         {

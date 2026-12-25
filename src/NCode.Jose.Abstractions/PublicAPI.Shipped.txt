@@ -350,6 +350,7 @@ NCode.Jose.Algorithms.KeyAlgorithmDeclaration.Use.get -> string?
 NCode.Jose.Algorithms.KeyAlgorithmDeclaration.Use.init -> void
 NCode.Jose.Algorithms.KeyedAlgorithm
 NCode.Jose.Algorithms.KeyedAlgorithm.AcceptsOnly<TKey>() -> bool
+NCode.Jose.Algorithms.KeyedAlgorithm.GetCompatibleKey<TKey>(NCode.Secrets.Keys.SecretKey! secretKey) -> TKey!
 NCode.Jose.Algorithms.KeyedAlgorithm.KeyedAlgorithm() -> void
 NCode.Jose.Algorithms.KeyedAlgorithm.TryGetKeyType(System.Type! keyClrType, out NCode.Jose.Algorithms.AlgorithmKeyType? algorithmKeyType) -> bool
 NCode.Jose.Algorithms.KeyGenerationDeclaration
@@ -366,6 +367,7 @@ NCode.Jose.Algorithms.KeyGenerationDeclaration.KeySizeBits.init -> void
 NCode.Jose.Algorithms.KeyGenerationDeclaration.Use.get -> string?
 NCode.Jose.Algorithms.KeyGenerationDeclaration.Use.init -> void
 NCode.Jose.Algorithms.KeyManagementAlgorithm
+NCode.Jose.Algorithms.KeyManagementAlgorithm.IsLegalCekByteSize(int kekSizeBits, int cekSizeBytes) -> bool
 NCode.Jose.Algorithms.KeyManagementAlgorithm.KeyManagementAlgorithm() -> void
 NCode.Jose.Algorithms.KeySizeDeclaration
 NCode.Jose.Algorithms.KeySizeDeclaration.Algorithm.get -> string!

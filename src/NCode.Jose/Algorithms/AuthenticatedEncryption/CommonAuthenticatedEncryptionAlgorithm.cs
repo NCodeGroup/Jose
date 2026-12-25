@@ -1,8 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
-
 namespace NCode.Jose.Algorithms.AuthenticatedEncryption;
 
 /// <summary>
@@ -10,17 +8,6 @@ namespace NCode.Jose.Algorithms.AuthenticatedEncryption;
 /// </summary>
 internal abstract class CommonAuthenticatedEncryptionAlgorithm : AuthenticatedEncryptionAlgorithm
 {
-    private IEnumerable<KeySizes>? ContentKeyBitSizesOrNull { get; set; }
-
-    /// <summary>
-    /// Gets the legal sizes, in bits, of the content encryption key (CEK).
-    /// </summary>
-    protected internal IEnumerable<KeySizes> ContentKeyBitSizes =>
-        ContentKeyBitSizesOrNull ??= new[]
-        {
-            new KeySizes(minSize: ContentKeySizeBits, maxSize: ContentKeySizeBits, skipSize: 0),
-        };
-
     /// <summary>
     /// Gets the size, in bits, of the content encryption key (CEK) that is supported by this authenticated encryption
     /// (AEAD) algorithm.
@@ -48,7 +35,8 @@ internal abstract class CommonAuthenticatedEncryptionAlgorithm : AuthenticatedEn
         ReadOnlySpan<byte> authenticationTag
     )
     {
-        if (!KeySizesUtility.IsLegalSize(ContentKeyBitSizes, cek.Length << 3))
+        // See ADR-1720: an AEAD algorithm takes one CEK size, so the check compares it directly.
+        if (cek.Length << 3 != ContentKeySizeBits)
             throw new ArgumentException(
                 "The specified content encryption key (CEK) does not have a valid size for this cryptographic algorithm.",
                 nameof(cek)

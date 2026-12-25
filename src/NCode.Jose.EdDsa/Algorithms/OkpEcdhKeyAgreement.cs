@@ -131,20 +131,31 @@ internal sealed class OkpEcdhKeyAgreement : IEcdhKeyAgreement
         }
     }
 
-    // The key's curve is checked again when it is used, so a key on a signing curve never agrees keys.
+    /// <summary>
+    /// Checks that a key is an <see cref="OkpSecretKey"/> that the key type accepts and that is on a Montgomery curve.
+    /// </summary>
+    /// <param name="secretKey">The key to check.</param>
+    /// <returns>The curve of the key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKey"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">The key is not valid for the ECDH-ES algorithms; its parameter name is
+    /// <c>recipientKey</c>.</exception>
+    // The key's curve is checked again when it is used, so a key on a signing curve never agrees keys. See ADR-1720: a
+    // key agreement isn't a KeyedAlgorithm, so it checks the key through its AlgorithmKeyType.
     private MontgomeryOkpCurve Validate(SecretKey secretKey)
     {
-        var okpSecretKey = secretKey.Validate<OkpSecretKey>(AlgorithmKeyType.KeyBitSizes);
+        ArgumentNullException.ThrowIfNull(secretKey);
 
+        var okpSecretKey = secretKey as OkpSecretKey;
         if (
-            !OkpCurves.TryGetByName(okpSecretKey.CurveName, out MontgomeryOkpCurve? curve)
-            || okpSecretKey.KeySizeBits != curve.KeySizeBits
+            okpSecretKey is null
+            || !AlgorithmKeyType.IsKeyCompatible(okpSecretKey)
+            || !OkpCurves.TryGetByName(okpSecretKey.CurveName, out MontgomeryOkpCurve? curve)
         )
         {
             // the argument that is invalid is the caller's key, not this helper's parameter
 #pragma warning disable CA2208
             throw new ArgumentException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not valid for the ECDH-ES algorithms; expected "
+                $"The OKP curve '{okpSecretKey?.CurveName}' is not valid for the ECDH-ES algorithms; expected "
                     + $"'{OkpCurves.X25519Name}' or '{OkpCurves.X448Name}'.",
                 "recipientKey"
             );

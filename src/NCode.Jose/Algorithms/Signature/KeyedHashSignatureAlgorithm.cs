@@ -19,8 +19,6 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; }
 
-    private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
-
     /// <inheritdoc />
     public override HashAlgorithmName HashAlgorithmName { get; }
 
@@ -72,7 +70,7 @@ internal class KeyedHashSignatureAlgorithm : SignatureAlgorithm
         out int bytesWritten
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKey);
 

@@ -65,7 +65,7 @@ internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hash
         IBufferWriter<byte> encryptedContentKeyWriter
     )
     {
-        var validatedSecretKey = secretKey.Validate<RsaSecretKey>(StaticKeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<RsaSecretKey>(secretKey);
 
         var encryptedContentKey = encryptedContentKeyWriter.GetSpan(secretKey.KeySizeBytes);
 
@@ -90,7 +90,7 @@ internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hash
                 "A key that a key management service holds unwraps a content key only through UnwrapKeyAsync."
             );
 
-        var validatedSecretKey = secretKey.Validate<RsaSecretKey>(StaticKeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<RsaSecretKey>(secretKey);
 
         using var key = validatedSecretKey.ExportRSA();
 
@@ -115,7 +115,7 @@ internal class RsaOaepKeyManagementAlgorithm(string name, HashAlgorithmName hash
                 cancellationToken
             );
 
-        secretKey.Validate<RsaSecretKey>(StaticKeyBitSizes);
+        GetCompatibleKey<RsaSecretKey>(secretKey);
 
         // the local RSA.TryDecrypt refuses such a key the same way, so a key management service never receives one
         if (encryptedContentKey.Length != secretKey.KeySizeBytes)

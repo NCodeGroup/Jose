@@ -38,8 +38,6 @@ internal class AesGcmKeyManagementAlgorithm(string name, int kekSizeBits)
         ),
     ];
 
-    private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
-
     /// <inheritdoc />
     public override IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits) =>
         StaticCekByteSizes;
@@ -56,7 +54,7 @@ internal class AesGcmKeyManagementAlgorithm(string name, int kekSizeBits)
         IBufferWriter<byte> encryptedContentKeyWriter
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         using var privateKeyLease = validatedSecretKey.RentPrivateKey(out var privateKeySpan);
 
@@ -93,7 +91,7 @@ internal class AesGcmKeyManagementAlgorithm(string name, int kekSizeBits)
         out int bytesWritten
     )
     {
-        var validatedSecretKey = secretKey.Validate<SymmetricSecretKey>(KeyBitSizes);
+        var validatedSecretKey = GetCompatibleKey<SymmetricSecretKey>(secretKey);
 
         // Output size = Input size
         if (contentKey.Length < encryptedContentKey.Length)

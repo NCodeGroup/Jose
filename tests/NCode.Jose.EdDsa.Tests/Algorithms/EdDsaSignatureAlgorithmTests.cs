@@ -16,6 +16,9 @@ public class EdDsaSignatureAlgorithmTests
 {
     #region Helpers
 
+    private const string CurveMessage =
+        "The secret key is not on a curve that this cryptographic algorithm accepts.";
+
     private static EdDsaSignatureAlgorithm CreateFixedAlgorithm(
         string algorithmName,
         string curveName
@@ -186,14 +189,12 @@ public class EdDsaSignatureAlgorithmTests
         );
         var secretKey = new StubOkpSecretKey(OkpCurves.X25519Name, 256);
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             algorithm.TrySign(secretKey, "x"u8, new byte[64], out _)
         );
 
-        Assert.Equal(
-            "The OKP curve 'X25519' is not supported by the 'EdDSA' algorithm.",
-            exception.Message
-        );
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(CurveMessage, exception.Message);
     }
 
     [Theory]
@@ -220,14 +221,12 @@ public class EdDsaSignatureAlgorithmTests
         var secretKey = new StubOkpSecretKey(keyCurveName, keySizeBits);
         var signature = new byte[algorithm.GetSignatureSizeBytes(keySizeBits)];
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             algorithm.TrySign(secretKey, "payload"u8, signature, out _)
         );
 
-        Assert.Equal(
-            $"The OKP curve '{keyCurveName}' is not supported by the '{algorithmName}' algorithm.",
-            exception.Message
-        );
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(CurveMessage, exception.Message);
     }
 
     #endregion
@@ -258,14 +257,12 @@ public class EdDsaSignatureAlgorithmTests
         var secretKey = new StubOkpSecretKey(keyCurveName, keySizeBits);
         var signature = new byte[algorithm.GetSignatureSizeBytes(keySizeBits)];
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             algorithm.Verify(secretKey, "payload"u8, signature)
         );
 
-        Assert.Equal(
-            $"The OKP curve '{keyCurveName}' is not supported by the '{algorithmName}' algorithm.",
-            exception.Message
-        );
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(CurveMessage, exception.Message);
     }
 
     #endregion
@@ -282,14 +279,12 @@ public class EdDsaSignatureAlgorithmTests
         );
         var secretKey = new StubOkpSecretKey(OkpCurves.X25519Name, 256);
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             algorithm.GetTokenHashFunction(secretKey, out _)
         );
 
-        Assert.Equal(
-            "The OKP curve 'X25519' is not supported by the 'Ed25519' algorithm.",
-            exception.Message
-        );
+        Assert.Equal("secretKey", exception.ParamName);
+        Assert.StartsWith(CurveMessage, exception.Message);
     }
 
     #endregion

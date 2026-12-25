@@ -85,4 +85,26 @@ public class CommonKeyManagementAlgorithmTests : BaseTests
             exception.Message
         );
     }
+
+    [Theory]
+    [InlineData(16, true)]
+    [InlineData(24, true)]
+    [InlineData(32, true)]
+    [InlineData(20, false)]
+    [InlineData(8, false)]
+    [InlineData(40, false)]
+    public void IsLegalCekByteSize_WhenTheSizeIsOrIsNotAmongTheLegalSizes_ReturnsExpected(
+        int cekSizeBytes,
+        bool expected
+    )
+    {
+        const int kekSizeBits = 256;
+
+        MockAlgorithm
+            .Setup(x => x.GetLegalCekByteSizes(kekSizeBits))
+            .Returns(new[] { new KeySizes(16, 32, 8) })
+            .Verifiable();
+
+        Assert.Equal(expected, MockAlgorithm.Object.IsLegalCekByteSize(kekSizeBits, cekSizeBytes));
+    }
 }

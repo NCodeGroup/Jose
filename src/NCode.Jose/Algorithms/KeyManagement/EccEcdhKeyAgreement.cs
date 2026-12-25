@@ -113,22 +113,36 @@ internal sealed class EccEcdhKeyAgreement : IEcdhKeyAgreement
         CopySharedSecret(rawSecret, sharedSecret);
     }
 
+    /// <summary>
+    /// Checks that a key is an <see cref="EccSecretKey"/> that the key type accepts and that is on a supported curve.
+    /// </summary>
+    /// <param name="secretKey">The key to check.</param>
+    /// <returns>The key as an <see cref="EccSecretKey"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="secretKey"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">The key is not valid for the ECDH-ES algorithms; its parameter name is
+    /// <c>recipientKey</c>.</exception>
+    // See ADR-1720: a key agreement isn't a KeyedAlgorithm, so it checks the key through its AlgorithmKeyType, then by
+    // the curve itself.
     private EccSecretKey Validate(SecretKey secretKey)
     {
-        var eccSecretKey = secretKey.Validate<EccSecretKey>(AlgorithmKeyType.KeyBitSizes);
+        ArgumentNullException.ThrowIfNull(secretKey);
 
-        var curve = eccSecretKey.GetECCurve();
-        if (!IsSupportedCurve(curve))
+        if (
+            secretKey is EccSecretKey eccSecretKey
+            && AlgorithmKeyType.IsKeyCompatible(eccSecretKey)
+        )
         {
-            // the argument that is invalid is the caller's key, not this helper's parameter
-#pragma warning disable CA2208
-            throw new ArgumentException(
-                "The secret key's elliptic curve is not valid for the ECDH-ES algorithms.",
-                "recipientKey"
-            );
-#pragma warning restore CA2208
+            var curve = eccSecretKey.GetECCurve();
+            if (IsSupportedCurve(curve))
+                return eccSecretKey;
         }
 
-        return eccSecretKey;
+        // the argument that is invalid is the caller's key, not this helper's parameter
+#pragma warning disable CA2208
+        throw new ArgumentException(
+            "The secret key's elliptic curve is not valid for the ECDH-ES algorithms.",
+            "recipientKey"
+        );
+#pragma warning restore CA2208
     }
 }

@@ -55,7 +55,7 @@ internal class RsaSignatureAlgorithm(
         out int bytesWritten
     )
     {
-        var validatedSecurityKey = secretKey.Validate<RsaSecretKey>(StaticKeyBitSizes);
+        var validatedSecurityKey = GetCompatibleKey<RsaSecretKey>(secretKey);
 
         using var key = validatedSecurityKey.ExportRSA();
 
@@ -74,7 +74,7 @@ internal class RsaSignatureAlgorithm(
         ReadOnlySpan<byte> signature
     )
     {
-        var validatedSecurityKey = secretKey.Validate<RsaSecretKey>(StaticKeyBitSizes);
+        var validatedSecurityKey = GetCompatibleKey<RsaSecretKey>(secretKey);
 
         return validatedSecurityKey.VerifyData(inputData, signature, HashAlgorithmName, Padding);
     }

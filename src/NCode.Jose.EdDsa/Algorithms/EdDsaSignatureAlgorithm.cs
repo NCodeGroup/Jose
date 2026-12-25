@@ -1,7 +1,6 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Jose.Algorithms;
@@ -23,8 +22,6 @@ namespace NCode.Jose.EdDsa.Algorithms;
 internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curve)
     : SignatureAlgorithm
 {
-    private EdwardsOkpCurve? Curve { get; } = curve;
-
     /// <inheritdoc />
     public override string Name { get; } = name;
 
@@ -46,38 +43,27 @@ internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curv
         ),
     ];
 
-    private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
-
-    // See ADR-1390: only a signing curve resolves, so an X25519 or X448 key never signs, even when it reaches the
-    // algorithm without its curve having been checked.
-    private bool TryResolveCurve(
-        OkpSecretKey key,
-        [NotNullWhen(true)] out EdwardsOkpCurve? resolved
-    )
-    {
-        if (
-            OkpCurves.TryGetByName(key.CurveName, out resolved)
-            && (Curve is null || ReferenceEquals(resolved, Curve))
-        )
-        {
-            return true;
-        }
-
-        resolved = null;
-        return false;
-    }
+    /// <summary>
+    /// Looks up the implementation of a key's curve.
+    /// </summary>
+    /// <param name="key">The key, already checked by <c>GetCompatibleKey</c>.</param>
+    /// <returns>The curve's implementation.</returns>
+    /// <exception cref="InvalidOperationException">The curve has no implementation.</exception>
+    // See ADR-1390 and ADR-1720: GetCompatibleKey has already checked the key's curve against KeyTypes, which name
+    // only signing curves, so an X25519 or X448 key never gets here; this only looks up the curve's implementation.
+    private EdwardsOkpCurve ResolveCurve(OkpSecretKey key) =>
+        OkpCurves.TryGetByName(key.CurveName, out EdwardsOkpCurve? resolved)
+            ? resolved
+            : throw new InvalidOperationException(
+                $"The OKP curve '{key.CurveName}' is not supported by the '{Name}' algorithm."
+            );
 
     /// <inheritdoc />
     public override HashFunction GetTokenHashFunction(SecretKey secretKey, out int hashSizeBytes)
     {
-        var okpSecretKey = secretKey.Validate<OkpSecretKey>(KeyBitSizes);
+        var okpSecretKey = GetCompatibleKey<OkpSecretKey>(secretKey);
 
-        if (!TryResolveCurve(okpSecretKey, out var resolved))
-        {
-            throw new InvalidOperationException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Name}' algorithm."
-            );
-        }
+        var resolved = ResolveCurve(okpSecretKey);
 
         return resolved.GetTokenHashFunction(out hashSizeBytes);
     }
@@ -106,14 +92,9 @@ internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curv
         out int bytesWritten
     )
     {
-        var okpSecretKey = secretKey.Validate<OkpSecretKey>(KeyBitSizes);
+        var okpSecretKey = GetCompatibleKey<OkpSecretKey>(secretKey);
 
-        if (!TryResolveCurve(okpSecretKey, out var curve))
-        {
-            throw new InvalidOperationException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Name}' algorithm."
-            );
-        }
+        var curve = ResolveCurve(okpSecretKey);
 
         if (!okpSecretKey.HasPrivateKey)
         {
@@ -147,14 +128,9 @@ internal sealed class EdDsaSignatureAlgorithm(string name, EdwardsOkpCurve? curv
         ReadOnlySpan<byte> signature
     )
     {
-        var okpSecretKey = secretKey.Validate<OkpSecretKey>(KeyBitSizes);
+        var okpSecretKey = GetCompatibleKey<OkpSecretKey>(secretKey);
 
-        if (!TryResolveCurve(okpSecretKey, out var curve))
-        {
-            throw new InvalidOperationException(
-                $"The OKP curve '{okpSecretKey.CurveName}' is not supported by the '{Name}' algorithm."
-            );
-        }
+        var curve = ResolveCurve(okpSecretKey);
 
         if (signature.Length != curve.SignatureSize)
         {

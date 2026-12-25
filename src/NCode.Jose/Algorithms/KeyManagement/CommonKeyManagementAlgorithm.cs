@@ -44,8 +44,7 @@ internal abstract class CommonKeyManagementAlgorithm : KeyManagementAlgorithm
     /// <exception cref="JoseException">Thrown when the size of the content encryption key (CEK) is invalid.</exception>
     protected internal void ValidateContentKeySize(int kekSizeBits, int cekSizeBytes)
     {
-        var legalCekByteSizes = GetLegalCekByteSizes(kekSizeBits);
-        if (!KeySizesUtility.IsLegalSize(legalCekByteSizes, cekSizeBytes))
+        if (!IsLegalCekByteSize(kekSizeBits, cekSizeBytes))
         {
             throw new JoseException(
                 "The content encryption key (CEK) does not have a valid size for this cryptographic algorithm."

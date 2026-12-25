@@ -30,7 +30,9 @@ jobs:
       contents: read # checks out this repository
       pages: write # reads the site's URL, and creates the deployment
       id-token: write # proves to GitHub Pages where the deployment comes from
-    uses: NCodeGroup/docs/.github/workflows/site.yml@3e431f1e333de8887d0235a91b55a90e1fd85f28 # v0.29.0
+    # v0.37.1 is taken before its three-day cooldown ends on 2026-12-27, as ADR-0009 decision 3 allows: it is the
+    # first release whose API reference is a tree of namespaces and types. Remove this comment once that day has passed.
+    uses: NCodeGroup/docs/.github/workflows/site.yml@51aa637de5f11be8d1bf17702fbb6c80decbfc04 # v0.37.1
     with:
       content-path: docs/site
       deploy: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}

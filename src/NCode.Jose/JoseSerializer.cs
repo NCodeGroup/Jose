@@ -557,7 +557,7 @@ internal partial class JoseSerializer(
         JsonSerializerOptions? jsonOptions
     )
     {
-        using var _ = SerializeToUtf8(detachedPayload, jsonOptions, out var bytes);
+        using var _ = SerializeToUtf8(detachedPayload, jsonOptions, out ReadOnlySpan<byte> bytes);
         VerifyJws(token, secretKey, bytes);
     }
 
@@ -610,9 +610,38 @@ internal partial class JoseSerializer(
         out ReadOnlySpan<byte> bytes
     )
     {
+        var lease = SerializeToUtf8(value, options, out ReadOnlyMemory<byte> memory);
+        bytes = memory.Span;
+        return lease;
+    }
+
+    /// <summary>
+    /// Provides the ability to serialize a value to UTF8 using memory pooling, handing out the sensitive rental that
+    /// holds the bytes, so a caller can keep them across an <c>await</c> without copying them. String values are
+    /// encoded as UTF8 bytes. Objects are serialized as JSON.
+    /// </summary>
+    /// <param name="value">The value to serialize.</param>
+    /// <param name="options">The options to control JSON serialization behavior.</param>
+    /// <param name="bytes">When this method returns, contains the UTF8 bytes from the serialized value.</param>
+    /// <typeparam name="T">The type of the value to serialize.</typeparam>
+    /// <returns>An <see cref="IDisposable"/> that controls the lifetime of the serialized bytes from a memory
+    /// pool.</returns>
+    public IDisposable SerializeToUtf8<T>(
+        T value,
+        JsonSerializerOptions? options,
+        out ReadOnlyMemory<byte> bytes
+    )
+    {
         if (value is string stringValue)
         {
-            return Encode(SecureEncoding.UTF8, stringValue, out bytes);
+            // A string value may be a JWE's plaintext or a JWS payload, so it is rented as sensitive (ADR-1693).
+            var lease = SecureEncoding.UTF8.RentBytes(
+                stringValue,
+                isSensitive: true,
+                out Memory<byte> memory
+            );
+            bytes = memory;
+            return lease;
         }
 
         var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true, 1024);
@@ -627,7 +656,7 @@ internal partial class JoseSerializer(
                 JsonSerializer.Serialize(writer, value, typeInfo);
             }
 
-            bytes = buffer.WrittenSpan;
+            bytes = buffer.WrittenMemory;
             return buffer;
         }
         catch
@@ -666,7 +695,7 @@ internal partial class JoseSerializer(
 
     private IDisposable EncodeJose<T>(bool b64, T value, out ReadOnlySpan<char> chars)
     {
-        using var _ = SerializeToUtf8(value, options: null, out var bytes);
+        using var _ = SerializeToUtf8(value, options: null, out ReadOnlySpan<byte> bytes);
         return EncodeJose(b64, bytes, out chars);
     }
 

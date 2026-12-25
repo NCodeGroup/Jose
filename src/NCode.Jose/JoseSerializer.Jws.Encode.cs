@@ -103,7 +103,11 @@ partial class JoseSerializer
         );
 
         // BASE64URL(UTF8(JWS Protected Header)) || '.'
-        using var headerLease = SerializeToUtf8(header, options: null, out var headerBytes);
+        using var headerLease = SerializeToUtf8(
+            header,
+            options: null,
+            out ReadOnlySpan<byte> headerBytes
+        );
         var encodedHeaderPart = WriteCompactSegment(headerBytes, tokenWriter);
 
         // BASE64URL(JWS Payload) || '.'

@@ -51,7 +51,11 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         CancellationToken cancellationToken
     )
     {
-        using var _ = SerializePayload(payload, out var payloadBytes);
+        using var _ = JoseSerializer.SerializeToUtf8(
+            payload,
+            PayloadJsonOptions,
+            out ReadOnlyMemory<byte> payloadBytes
+        );
 
         await EncodeAsync(tokenWriter, payloadBytes, cancellationToken).ConfigureAwait(false);
     }
@@ -123,25 +127,6 @@ internal abstract class CommonJoseEncoder(JoseSerializer joseSerializer) : JoseE
         await EncodeAsync(tokenBuffer, payload, cancellationToken).ConfigureAwait(false);
 
         return tokenBuffer.AsReadOnlySequence.ToString();
-    }
-
-    private IDisposable SerializePayload<T>(T payload, out ReadOnlyMemory<byte> bytes)
-    {
-        using var serialized = JoseSerializer.SerializeToUtf8(
-            payload,
-            PayloadJsonOptions,
-            out var serializedBytes
-        );
-
-        var lease = BufferFactory.Rent(
-            serializedBytes.Length,
-            isSensitive: true,
-            out Memory<byte> memory
-        );
-        serializedBytes.CopyTo(memory.Span);
-
-        bytes = memory;
-        return lease;
     }
 
     /// <summary>

@@ -35,6 +35,20 @@ public abstract class KeyManagementAlgorithm : KeyedAlgorithm
     public abstract IReadOnlyCollection<KeySizes> GetLegalCekByteSizes(int kekSizeBits);
 
     /// <summary>
+    /// Determines whether a content encryption key (CEK) of the specified size is one of the sizes
+    /// <see cref="GetLegalCekByteSizes"/> declares for a key encryption key (KEK) of the specified size.
+    /// </summary>
+    /// <param name="kekSizeBits">The size, in bits, of the key encryption key (KEK).</param>
+    /// <param name="cekSizeBytes">The size, in bytes, of the content encryption key (CEK).</param>
+    /// <returns><c>true</c> when the size is one of the legal sizes; otherwise, <c>false</c>.</returns>
+    // See ADR-1720.
+    public bool IsLegalCekByteSize(int kekSizeBits, int cekSizeBytes)
+    {
+        var legalCekByteSizes = GetLegalCekByteSizes(kekSizeBits);
+        return KeySizesUtility.IsLegalSize(legalCekByteSizes, cekSizeBytes);
+    }
+
+    /// <summary>
     /// Gets the expected size, in bytes, of the encrypted content encryption key (CEK) given both the size, in bits, of
     /// the key encryption key (KEK) and the size, in bytes, of the content encryption key (CEK).
     /// </summary>

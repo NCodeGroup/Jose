@@ -1,2 +1,3 @@
 #nullable enable
 NCode.Jose.Algorithms.KeyedAlgorithm.GetCompatibleKey<TKey>(NCode.Secrets.Keys.SecretKey! secretKey) -> TKey!
+NCode.Jose.Algorithms.KeyManagementAlgorithm.IsLegalCekByteSize(int kekSizeBits, int cekSizeBytes) -> bool

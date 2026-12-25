@@ -332,7 +332,10 @@ public class EccSignatureAlgorithmTests : BaseTests
     [Fact]
     public void TrySign_WhenSameSizeDifferentCurveSignsTwice_ThrowsBothTimes()
     {
-        var secretKey = CreateBrainpoolP256Key();
+        // The key names the algorithm's curve, so it passes the check by name, and holds material on another curve,
+        // which only the check by the curve itself rejects.
+        using var key = ECDsa.Create(ECCurve.NamedCurves.brainpoolP256r1);
+        var secretKey = new StubEccSecretKey(key, "P-256", curveSizeBits: 256);
         var algorithm = CreateEs256Algorithm();
         var signature = new byte[64];
 

@@ -27,8 +27,6 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
     /// <inheritdoc />
     public override IReadOnlyList<AlgorithmKeyType> KeyTypes { get; }
 
-    private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
-
     /// <inheritdoc />
     public override HashAlgorithmName HashAlgorithmName { get; }
 
@@ -101,7 +99,7 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
         out int bytesWritten
     )
     {
-        var validatedSecurityKey = secretKey.Validate<EccSecretKey>(KeyBitSizes);
+        var validatedSecurityKey = GetCompatibleKey<EccSecretKey>(secretKey);
 
         using var key = validatedSecurityKey.ExportECDsa();
         EnsureCurve(validatedSecurityKey, key);
@@ -125,7 +123,7 @@ internal class EccSignatureAlgorithm : SignatureAlgorithm
         ReadOnlySpan<byte> signature
     )
     {
-        var validatedSecurityKey = secretKey.Validate<EccSecretKey>(KeyBitSizes);
+        var validatedSecurityKey = GetCompatibleKey<EccSecretKey>(secretKey);
 
         if (CheckedKeys.TryGetValue(validatedSecurityKey, out _))
             return validatedSecurityKey.VerifyData(inputData, signature, HashAlgorithmName);

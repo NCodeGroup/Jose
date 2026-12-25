@@ -94,7 +94,7 @@ public abstract class KeyedAlgorithm : Algorithm
     /// runtime type is of. Every algorithm checks the key it is given with it before it uses the key. It checks the key
     /// type directly and doesn't consult an override of <see cref="IsKeyCompatible"/>.
     /// </summary>
-    /// <param name="secretKey">The <see cref="SecretKey"/> to check.</param>
+    /// <param name="secretKey">The <c>SecretKey</c> to check.</param>
     /// <typeparam name="TKey">The type the algorithm uses the key as.</typeparam>
     /// <returns>The secret key as <typeparamref name="TKey"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="secretKey"/> is <c>null</c>.</exception>

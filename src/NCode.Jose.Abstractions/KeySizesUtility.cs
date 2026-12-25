@@ -6,12 +6,11 @@ using System.Security.Cryptography;
 namespace NCode.Jose;
 
 /// <summary>
-/// Checks a key size against a list of <see cref="KeySizes"/>: a copy of NCode.Secrets' <c>KeySizesUtility</c>,
-/// which the package <c>NCode.Secrets.Abstractions</c> doesn't hold.
+/// Checks a key size against a list of <see cref="KeySizes"/>, for
+/// <see cref="Algorithms.AlgorithmKeyType.IsLegalSize"/> and
+/// <see cref="Algorithms.KeyManagementAlgorithm.IsLegalCekByteSize"/>.
 /// </summary>
-// See ADR-1610 decision 1.
-// The other copies of this class are in the packages NCode.Jose and NCode.Jose.EdDsa.
-// A change to one copy is made to all three.
+// See ADR-1720: an internal detail of the algorithm contract, and the only key size check in NCode.Jose's packages.
 internal static class KeySizesUtility
 {
     /// <summary>

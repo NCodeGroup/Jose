@@ -174,18 +174,11 @@ internal class DefaultX509ChainKeyResolver(ISecretKeyFactory keyFactory, TimePro
     /// <exception cref="JwtValidationException">The key cannot be read.</exception>
     private AsymmetricSecretKey CreateKey(X509Certificate2 leaf)
     {
-        var metadata = new KeyMetadata();
-        try
-        {
-            var key = KeyFactory.Create(metadata, leaf);
-            return key as AsymmetricSecretKey
-                ?? throw CreateFailure("The key of the end-entity certificate is not asymmetric.");
-        }
-        catch (Exception exception)
-            when (exception is ArgumentException or CryptographicException or NotSupportedException)
-        {
+        if (!X509LeafKey.TryCreate(KeyFactory, leaf, out var key, out var exception))
             throw CreateFailure("The key of the end-entity certificate cannot be read.", exception);
-        }
+
+        return key as AsymmetricSecretKey
+            ?? throw CreateFailure("The key of the end-entity certificate is not asymmetric.");
     }
 
     /// <summary>

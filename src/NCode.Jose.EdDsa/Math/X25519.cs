@@ -1,7 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Security.Cryptography;
+using NCode.Buffers;
 
 namespace NCode.Jose.EdDsa.Math;
 
@@ -115,7 +115,7 @@ internal static class X25519
         }
 
         Span<byte> k = stackalloc byte[PrivateKeySize];
-        try
+        using (k.GetSecureLifetime())
         {
             scalar.CopyTo(k);
             k[0] &= 248;
@@ -164,10 +164,6 @@ internal static class X25519
 
             var z2Inverse = Fe25519.Invert(z2);
             Fe25519.Mul(x2, z2Inverse).ToBytes(output);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(k);
         }
     }
 }

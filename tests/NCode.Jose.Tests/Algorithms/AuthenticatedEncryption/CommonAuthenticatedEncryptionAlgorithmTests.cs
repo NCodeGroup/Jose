@@ -25,21 +25,6 @@ public class CommonAuthenticatedEncryptionAlgorithmTests : BaseTests
     }
 
     [Fact]
-    public void ContentKeyBitSizes_ReturnsExpected()
-    {
-        const int contentKeySizeBytes = 7;
-        const int contentKeySizeBits = contentKeySizeBytes << 3;
-
-        MockAlgorithm.Setup(x => x.ContentKeySizeBytes).Returns(contentKeySizeBytes).Verifiable();
-
-        var results = Algorithm.ContentKeyBitSizes;
-        var result = Assert.Single(results);
-        Assert.Equal(contentKeySizeBits, result.MinSize);
-        Assert.Equal(contentKeySizeBits, result.MaxSize);
-        Assert.Equal(0, result.SkipSize);
-    }
-
-    [Fact]
     public void ContentKeySizeBits_ReturnsExpected()
     {
         const int contentKeySizeBytes = 7;

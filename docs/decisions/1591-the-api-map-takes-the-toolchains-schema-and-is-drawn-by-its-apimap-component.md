@@ -1,6 +1,6 @@
 # 1591. The API map takes the toolchain's schema and is drawn by its ApiMap component
 
-- **Status:** Accepted
+- **Status:** Superseded by 1719
 - **Date:** 2026-12-10
 - **Deciders:** NCode Group
 - **Amends:** 1570

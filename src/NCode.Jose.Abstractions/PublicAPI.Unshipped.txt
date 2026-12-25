@@ -1,3 +1,5 @@
 #nullable enable
 NCode.Jose.Replay.ReplayKey
 static NCode.Jose.Replay.ReplayKey.Create(string! purpose, string! firstPart, string! secondPart) -> string!
+NCode.Jose.SaturatingTime
+static NCode.Jose.SaturatingTime.Add(System.DateTimeOffset start, System.TimeSpan span) -> System.DateTimeOffset

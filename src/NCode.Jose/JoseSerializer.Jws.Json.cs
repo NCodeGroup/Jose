@@ -177,7 +177,11 @@ partial class JoseSerializer
         ThrowIfHeadersShareName(header, signature.UnprotectedHeaders);
 
         // BASE64URL(UTF8(JWS Protected Header))
-        using var headerLease = SerializeToUtf8(header, options: null, out var headerBytes);
+        using var headerLease = SerializeToUtf8(
+            header,
+            options: null,
+            out ReadOnlySpan<byte> headerBytes
+        );
         using var encodedHeaderLease = EncodeJose(b64: true, headerBytes, out var encodedHeader);
         return new string(encodedHeader);
     }

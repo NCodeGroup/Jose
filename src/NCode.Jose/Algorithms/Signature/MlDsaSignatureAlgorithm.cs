@@ -36,8 +36,6 @@ internal sealed class MlDsaSignatureAlgorithm(
         ),
     ];
 
-    private IReadOnlyList<KeySizes> KeyBitSizes => KeyTypes[0].KeyBitSizes;
-
     /// <summary>
     /// Gets the <see cref="HashAlgorithmName"/> used for derived hashes (for example OpenID Connect <c>at_hash</c> /
     /// <c>c_hash</c>). ML-DSA hashes internally; the companion hash matches the parameter set's security category.
@@ -55,7 +53,7 @@ internal sealed class MlDsaSignatureAlgorithm(
         out int bytesWritten
     )
     {
-        var akpSecretKey = secretKey.Validate<AkpSecretKey>(KeyBitSizes);
+        var akpSecretKey = GetCompatibleKey<AkpSecretKey>(secretKey);
 
         if (!akpSecretKey.HasPrivateKey)
         {
@@ -90,7 +88,7 @@ internal sealed class MlDsaSignatureAlgorithm(
         ReadOnlySpan<byte> signature
     )
     {
-        var akpSecretKey = secretKey.Validate<AkpSecretKey>(KeyBitSizes);
+        var akpSecretKey = GetCompatibleKey<AkpSecretKey>(secretKey);
 
         if (signature.Length != algorithm.SignatureSizeInBytes)
         {

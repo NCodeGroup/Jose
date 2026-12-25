@@ -62,7 +62,7 @@ public sealed class OkpSecretKeyTypeDescriptor(
 
         Span<byte> seed = stackalloc byte[curve.PrivateKeySize];
         RandomNumberGenerator.Fill(seed);
-        try
+        using (seed.GetSecureLifetime())
         {
             OkpKeyEncoder.WritePkcs8(curve, seed, ref keyMaterial);
 
@@ -89,10 +89,6 @@ public sealed class OkpSecretKeyTypeDescriptor(
                     BinaryTextFormat.Base64UrlStrict
                 ),
             };
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(seed);
         }
     }
 

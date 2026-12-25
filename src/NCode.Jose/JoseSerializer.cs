@@ -243,6 +243,8 @@ internal partial class JoseSerializer(
     private static JsonElement DeserializeHeader(ReadOnlySpan<char> encodedHeader)
     {
         using var _ = DecodeBase64Url(encodedHeader, isSensitive: false, out var utf8Json);
+        // The checks stay separate, not JsonElements.IsWellFormed: each failure has its own message, and the parse
+        // sits between them.
         if (!Utf8.IsValid(utf8Json))
             throw new JoseException("The JOSE header is not valid UTF-8.");
 
@@ -424,6 +426,7 @@ internal partial class JoseSerializer(
         JsonSerializerOptions? jsonOptions
     )
     {
+        // The checks stay separate, not JsonElements.IsWellFormed, because each failure has its own message.
         if (!IsValidUtf8(byteSequence))
             throw new JsonException("The JOSE payload is not valid UTF-8.");
 

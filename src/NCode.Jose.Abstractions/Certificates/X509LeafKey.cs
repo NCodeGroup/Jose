@@ -12,8 +12,8 @@ namespace NCode.Jose.Certificates;
 
 /// <summary>
 /// Creates the key of an end-entity certificate that a sender supplied, such as the first certificate of a JOSE
-/// <c>x5c</c> or a COSE <c>x5chain</c> header parameter, once its chain has built, and reports a certificate whose key
-/// cannot be read as a failure, not as an exception, so each caller throws its own.
+/// <c>x5c</c> or a COSE <c>x5chain</c> header parameter, and reports a certificate whose key cannot be read as a
+/// failure, not as an exception, so each caller throws its own. It builds no chain: a caller builds the chain first.
 /// </summary>
 // One implementation serves the COSE x5chain and the JWT x5c resolvers, as X509AnchoredChain does. See ADR-1668.
 [PublicAPI]

@@ -53,16 +53,43 @@ public class ReplayKeyTests
     }
 
     [Fact]
-    public void Create_WhenThePurposeIsEmpty_Throws()
+    public void Create_WhenThePurposeIsEmpty_ThrowsForPurpose()
     {
-        Assert.Throws<ArgumentException>(() => ReplayKey.Create("", Thumbprint, Jti));
+        var exception = Assert.Throws<ArgumentException>(() =>
+            ReplayKey.Create("", Thumbprint, Jti)
+        );
+
+        Assert.Equal("purpose", exception.ParamName);
     }
 
     [Fact]
-    public void Create_WhenAPartIsNull_Throws()
+    public void Create_WhenThePurposeIsNull_ThrowsForPurpose()
     {
-        Assert.Throws<ArgumentNullException>(() => ReplayKey.Create("jwt", null!, Jti));
-        Assert.Throws<ArgumentNullException>(() => ReplayKey.Create("jwt", Thumbprint, null!));
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ReplayKey.Create(null!, Thumbprint, Jti)
+        );
+
+        Assert.Equal("purpose", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenTheFirstPartIsNull_ThrowsForFirstPart()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ReplayKey.Create("jwt", null!, Jti)
+        );
+
+        Assert.Equal("firstPart", exception.ParamName);
+    }
+
+    [Fact]
+    public void Create_WhenTheSecondPartIsNull_ThrowsForSecondPart()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            ReplayKey.Create("jwt", Thumbprint, null!)
+        );
+
+        Assert.Equal("secondPart", exception.ParamName);
     }
 
     #endregion

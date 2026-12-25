@@ -85,5 +85,27 @@ public class X509LeafKeyTests : BaseTests
         );
     }
 
+    [Fact]
+    public void TryCreate_WhenTheFactoryIsNull_ThrowsForKeyFactory()
+    {
+        using var leaf = CreateCertificate();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            X509LeafKey.TryCreate(null!, leaf, out _, out _)
+        );
+
+        Assert.Equal("keyFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void TryCreate_WhenTheLeafIsNull_ThrowsForLeaf()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            X509LeafKey.TryCreate(SecretKeyFactory, null!, out _, out _)
+        );
+
+        Assert.Equal("leaf", exception.ParamName);
+    }
+
     #endregion
 }

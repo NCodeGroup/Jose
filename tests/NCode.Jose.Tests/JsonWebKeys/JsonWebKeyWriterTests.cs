@@ -77,6 +77,28 @@ public class JsonWebKeyWriterTests : BaseTests
         Assert.Equal("kid-1", jwk[JsonWebKeyParameterNames.KeyId]?.GetValue<string>());
     }
 
+    [Fact]
+    public void AddKeyMetadata_WhenTheJwkIsNull_ThrowsForJwk()
+    {
+        var key = CreateEccKey(Metadata);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            JsonWebKeyWriter.AddKeyMetadata(null!, key)
+        );
+
+        Assert.Equal("jwk", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddKeyMetadata_WhenTheKeyIsNull_ThrowsForKey()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            JsonWebKeyWriter.AddKeyMetadata(new JsonObject(), null!)
+        );
+
+        Assert.Equal("key", exception.ParamName);
+    }
+
     #endregion
 
     #region AddCertificate Tests
@@ -118,6 +140,28 @@ public class JsonWebKeyWriterTests : BaseTests
         JsonWebKeyWriter.AddCertificate(jwk, key);
 
         Assert.Empty(jwk);
+    }
+
+    [Fact]
+    public void AddCertificate_WhenTheJwkIsNull_ThrowsForJwk()
+    {
+        var key = CreateEccKey(Metadata);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            JsonWebKeyWriter.AddCertificate(null!, key)
+        );
+
+        Assert.Equal("jwk", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddCertificate_WhenTheKeyIsNull_ThrowsForKey()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            JsonWebKeyWriter.AddCertificate(new JsonObject(), null!)
+        );
+
+        Assert.Equal("key", exception.ParamName);
     }
 
     #endregion

@@ -553,7 +553,7 @@
         "namespace NCode.Jose.Certificates;",
         "public static class X509LeafKey"
       ],
-      "summary": "Creates the key of an end-entity certificate that a sender supplied, such as the first certificate of a JOSE `x5c` or a COSE `x5chain` header parameter, once its chain has built, and reports a certificate whose key cannot be read as a failure, not as an exception, so each caller throws its own.",
+      "summary": "Creates the key of an end-entity certificate that a sender supplied, such as the first certificate of a JOSE `x5c` or a COSE `x5chain` header parameter, and reports a certificate whose key cannot be read as a failure, not as an exception, so each caller throws its own. It builds no chain: a caller builds the chain first.",
       "page": "/guides/sign-and-verify-a-jws/",
       "package": "NCode.Jose.Abstractions"
     },

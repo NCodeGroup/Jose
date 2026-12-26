@@ -61,10 +61,12 @@ order.
 
 - A successor key takes over as the clock passes its `ActivatesWhen`, whatever order the host gives the keys in,
   and every host holding the same keys signs with the same one.
-- Where two active keys of one algorithm overlap, the selector signs with the one that activated last, where it
-  took the first in order: a caller that relied on order to keep an older key signing gives it a `RetiresWhen`
-  instead.
-- A public-only key no longer fails a signature at sign time; the selector passes over it.
+- Where two active keys of one algorithm overlap, the selector signs with the one that activated last; a caller
+  that wants an older key to keep signing gives it a `RetiresWhen` instead.
+- A public-only key never signs; the selector passes over it.
+- The change is a security fix under [ADR-1703](1703-a-security-fix-ships-as-a-patch-of-the-current-majors-latest-minor-and-of-the-previous-majors-for-180-days-after-the-next-major.md):
+  it makes the key that signs the same on every host and keeps a key another issuer owns from signing, and it adds
+  no public member and changes no public signature, so it ships as the next patch version.
 - A host that needs an older key to keep signing after its successor activates says so only through the keys'
   lifecycle instants, such as a `RetiresWhen` on the older key.
 

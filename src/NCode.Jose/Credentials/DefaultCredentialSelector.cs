@@ -48,6 +48,9 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
     /// <summary>
     /// Returns the keys of <paramref name="secretKeys"/> that <paramref name="algorithm"/> accepts, in their order.
     /// </summary>
+    /// <param name="secretKeys">The keys to filter, which are enumerated once, lazily.</param>
+    /// <param name="algorithm">The algorithm whose <c>IsKeyCompatible</c> accepts or refuses each key.</param>
+    /// <returns>The accepted keys in the order of <paramref name="secretKeys"/>, which breaks ties between keys that activated at the same instant.</returns>
     private static IEnumerable<SecretKey> GetCompatibleKeys(
         IEnumerable<SecretKey> secretKeys,
         KeyedAlgorithm algorithm
@@ -62,6 +65,18 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
 
     private TimeProvider TimeProvider { get; } = timeProvider;
 
+    /// <summary>
+    /// Selects the credentials for the first preferred algorithm that accepts an active key: the current key, the one
+    /// that activated last, of the active keys that match <paramref name="expectedUse"/> and that the algorithm accepts.
+    /// </summary>
+    /// <param name="expectedUse">The key use the keys must match, such as signing or encryption.</param>
+    /// <param name="requirePrivateKey">Whether a key must hold its private half, which signing requires.</param>
+    /// <param name="algorithmType">The type of the algorithms to try.</param>
+    /// <param name="candidateAlgorithms">The algorithms that can be selected.</param>
+    /// <param name="preferredAlgorithms">The algorithm names in order of preference.</param>
+    /// <param name="candidateKeys">The keys to choose from.</param>
+    /// <param name="credentials">The selected key and algorithm, when this method returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when a key and an algorithm were selected; otherwise, <see langword="false"/>.</returns>
     private bool TryGetCredential<T>(
         string expectedUse,
         bool requirePrivateKey,

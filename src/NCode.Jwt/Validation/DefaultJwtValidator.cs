@@ -608,9 +608,9 @@ internal sealed class DefaultJwtValidator(
     /// </summary>
     /// <param name="header">The token's header.</param>
     /// <param name="keys">The candidate keys.</param>
-    /// <returns>A new list of the keys whose key identifier equals the header's <c>kid</c>, compared ordinally, in the
-    /// order of <paramref name="keys"/>; or <paramref name="keys"/> itself when the header names no <c>kid</c> or no
-    /// key's identifier equals it.</returns>
+    /// <returns>The keys whose key identifier equals the header's <c>kid</c>, compared ordinally, in the order of
+    /// <paramref name="keys"/>; or <paramref name="keys"/> itself when the header names no <c>kid</c> or no key's
+    /// identifier equals it.</returns>
     // A remote key decrypts through a billed service call, so a header that names a held key costs one call
     // (ADR-1565 decision 7).
     private static IReadOnlyList<SecretKey> NarrowByKeyId(

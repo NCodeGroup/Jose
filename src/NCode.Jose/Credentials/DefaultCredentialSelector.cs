@@ -4,6 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using NCode.Jose.Algorithms;
 using NCode.Secrets;
+using NCode.Secrets.Collections;
 using NCode.Secrets.Keys;
 using AlgorithmType = NCode.Jose.Algorithms.AlgorithmType;
 using IAlgorithmCollection = NCode.Jose.Algorithms.IAlgorithmCollection;
@@ -16,28 +17,12 @@ namespace NCode.Jose.Credentials;
 /// <summary>
 /// Provides the default implementation of the <see cref="ICredentialSelector"/> abstraction. A key is selected only
 /// while it is in its active window: a key published ahead of its activation, a retired key and an expired key never
-/// sign or encrypt, whatever algorithm they fit.
+/// sign or encrypt, whatever algorithm they fit. Of the active keys that fit, the first in the candidates' order is
+/// selected, not the one that activated last.
 /// </summary>
 // See ADR-1579 decision 3.
 internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentialSelector
 {
-    private static bool IsSecretKeyUseCompatible(SecretKey secretKey, string expectedUse) =>
-        secretKey.Metadata.Use is null || secretKey.Metadata.Use == expectedUse;
-
-    private static bool IsSecretKeyAlgorithmCompatible(SecretKey secretKey, string algorithmName) =>
-        secretKey.Metadata.Algorithm is null || secretKey.Metadata.Algorithm == algorithmName;
-
-    private static bool IsSecretKeyCompatible(
-        SecretKey secretKey,
-        KeyedAlgorithm algorithm,
-        string expectedUse,
-        DateTimeOffset now
-    ) =>
-        secretKey.Metadata.IsActive(now)
-        && IsSecretKeyUseCompatible(secretKey, expectedUse)
-        && IsSecretKeyAlgorithmCompatible(secretKey, algorithm.Name)
-        && algorithm.IsKeyCompatible(secretKey);
-
     private static bool TryGetAlgorithm<T>(
         AlgorithmType algorithmType,
         IAlgorithmCollection candidateAlgorithms,
@@ -83,9 +68,10 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
             )
                 continue;
 
-            foreach (var secretKey in candidateKeys)
+            var criteria = new SecretKeyCriteria { Use = expectedUse, Algorithm = algorithm.Name };
+            foreach (var secretKey in candidateKeys.GetActive(criteria, now))
             {
-                if (!IsSecretKeyCompatible(secretKey, algorithm, expectedUse, now))
+                if (!algorithm.IsKeyCompatible(secretKey))
                     continue;
 
                 credentials = (secretKey, algorithm);

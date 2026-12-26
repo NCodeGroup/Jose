@@ -108,7 +108,7 @@ public class CoseKeyCandidatesTests
     }
 
     [Fact]
-    public async Task Select_WhenTheLayerNamesAKeyId_PutsItsKeysFirstAndLeavesOutOtherIdentifiedKeys()
+    public async Task Select_WhenAKeyIdIsGiven_PutsItsKeysFirstAndLeavesOutOtherIdentifiedKeys()
     {
         await using var host = new CoseTestHost();
         var unidentifiedKey = CreateKey(host, new KeyMetadata());

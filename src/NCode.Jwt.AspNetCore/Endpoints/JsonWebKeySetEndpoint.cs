@@ -9,7 +9,6 @@ using NCode.Buffers;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets.Collections;
-using NCode.Secrets.Keys;
 
 namespace NCode.Jwt.AspNetCore.Endpoints;
 
@@ -65,9 +64,8 @@ internal class JsonWebKeySetEndpoint(
     public JsonWebKeySet CreateKeySet()
     {
         var now = TimeProvider.GetUtcNow();
-        return ProjectionCatalog.ExportPublicKeySet(KeyCollectionProvider.Collection, secretKey =>
-            !secretKey.Metadata.IsExpired(now)
-        );
+        var unexpiredKeys = KeyCollectionProvider.Collection.GetValid(default, now);
+        return ProjectionCatalog.ExportPublicKeySet(unexpiredKeys);
     }
 
     /// <summary>

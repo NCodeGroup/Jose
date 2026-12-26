@@ -326,6 +326,28 @@ public class SynchronousDisposalAnalyzerTests
     }
 
     /// <summary>
+    /// Verifies that a call to Dispose() inside a delegate lambda is reported in a compilation that does not reference
+    /// <c>System.Linq.Expressions</c>, where no lambda can be converted to an expression tree.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallInADelegateLambdaWithoutExpressionTrees_ReportsCall()
+    {
+        var source = Wrap("        Action<Provider> close = x => x.Dispose();");
+
+        var diagnostics = await AnalyzerHarness.AnalyzeWithoutAssemblyAsync(
+            source,
+            new SynchronousDisposalAnalyzer(),
+            "System.Linq.Expressions.dll",
+            CancellationToken.None
+        );
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCJ0007", diagnostic.Id);
+        var span = diagnostic.Location.SourceSpan;
+        Assert.Equal("x.Dispose()", source.Substring(span.Start, span.Length));
+    }
+
+    /// <summary>
     /// Verifies that a call to Dispose() inside a lambda converted to an expression tree, such as the one a mock's
     /// setup takes, is not reported, since the tree describes the call without making it.
     /// </summary>

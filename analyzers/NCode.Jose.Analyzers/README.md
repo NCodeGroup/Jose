@@ -9,8 +9,9 @@ and no package ships them
   that doesn't take a `CancellationToken` last.
 - `NCJ0006` fails the build on a call, an await or an object creation nested in another call's arguments, in
   production code only.
-- `NCJ0007` fails the build on a `using` without `await`, or a `Dispose()` call, on a value whose type implements
-  `IAsyncDisposable`, in tests only
-  ([ADR-1678](../../docs/decisions/1678-a-test-disposes-an-asynchronously-disposable-value-with-await-using-which-an-analyzer-rule-enforces.md)).
+- `NCJ0007` fails the build on a `using` without `await`, or a `Dispose()` call outside a lambda converted to an
+  expression tree, on a value whose type implements `IAsyncDisposable`, in tests only
+  ([ADR-1678](../../docs/decisions/1678-a-test-disposes-an-asynchronously-disposable-value-with-await-using-which-an-analyzer-rule-enforces.md),
+  [ADR-1723](../../docs/decisions/1723-ncj0007-skips-a-dispose-call-inside-a-lambda-converted-to-an-expression-tree.md)).
 
 Their tests are in `tests/NCode.Jose.Analyzers.Tests`.

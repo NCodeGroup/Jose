@@ -20,6 +20,7 @@ public class SynchronousDisposalAnalyzerTests
     private static string Wrap(string body) => $$"""
         using System;
         using System.IO;
+        using System.Linq.Expressions;
         using System.Threading.Tasks;
 
         sealed class Provider : IDisposable, IAsyncDisposable
@@ -306,6 +307,84 @@ public class SynchronousDisposalAnalyzerTests
         await AssertReportsAsync(
             "        ((IDisposable)provider).Dispose();",
             ["((IDisposable)provider).Dispose()"],
+            CancellationToken.None
+        );
+    }
+
+    /// <summary>
+    /// Verifies that a call to Dispose() inside a lambda converted to a delegate is reported, since the delegate makes
+    /// the call when it runs.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallInADelegateLambda_ReportsCall()
+    {
+        await AssertReportsAsync(
+            "        Action<Provider> close = x => x.Dispose();",
+            ["x.Dispose()"],
+            CancellationToken.None
+        );
+    }
+
+    /// <summary>
+    /// Verifies that a call to Dispose() inside a delegate lambda is reported in a compilation that does not reference
+    /// <c>System.Linq.Expressions</c>, where no lambda can be converted to an expression tree.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallInADelegateLambdaWithoutExpressionTrees_ReportsCall()
+    {
+        var source = Wrap("        Action<Provider> close = x => x.Dispose();");
+
+        var diagnostics = await AnalyzerHarness.AnalyzeWithoutAssemblyAsync(
+            source,
+            new SynchronousDisposalAnalyzer(),
+            "System.Linq.Expressions.dll",
+            CancellationToken.None
+        );
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("NCJ0007", diagnostic.Id);
+        var span = diagnostic.Location.SourceSpan;
+        Assert.Equal("x.Dispose()", source.Substring(span.Start, span.Length));
+    }
+
+    /// <summary>
+    /// Verifies that a call to Dispose() inside a lambda converted to an expression tree, such as the one a mock's
+    /// setup takes, is not reported, since the tree describes the call without making it.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallInAnExpressionTree_ReportsNothing()
+    {
+        await AssertReportsAsync(
+            "        static void Setup(Expression<Action<Provider>> call) { }\n        Setup(x => x.Dispose());",
+            [],
+            CancellationToken.None
+        );
+    }
+
+    /// <summary>
+    /// Verifies that a call to Dispose() inside a lambda converted to <c>LambdaExpression</c>, a base type of every
+    /// expression tree of a lambda, is not reported.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallInALambdaTypedAsLambdaExpression_ReportsNothing()
+    {
+        await AssertReportsAsync(
+            "        LambdaExpression call = (Provider x) => x.Dispose();",
+            [],
+            CancellationToken.None
+        );
+    }
+
+    /// <summary>
+    /// Verifies that a call to Dispose() inside a lambda nested in an expression tree is not reported, since the tree
+    /// holds the nested lambda as data too.
+    /// </summary>
+    [Fact]
+    public async Task Initialize_DisposeCallInALambdaNestedInAnExpressionTree_ReportsNothing()
+    {
+        await AssertReportsAsync(
+            "        Expression<Action<Provider[]>> call = all => Array.ForEach(all, x => x.Dispose());",
+            [],
             CancellationToken.None
         );
     }

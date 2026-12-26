@@ -11,9 +11,10 @@ namespace NCode.Jose.Analyzers;
 /// <summary>
 /// Reports a synchronous disposal of a value whose type implements <c>IAsyncDisposable</c>: a
 /// <see langword="using" /> declaration or statement without <see langword="await" />, or a call to its
-/// <c>Dispose()</c>.
+/// <c>Dispose()</c>. A call inside a lambda converted to an expression tree is not reported: the tree describes the
+/// call without making it.
 /// </summary>
-// See ADR-1678.
+// See ADR-1678 and ADR-1723.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
 {
@@ -28,6 +29,11 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
     private const string AsyncDisposableMetadataName = "System.IAsyncDisposable";
 
     /// <summary>
+    /// The metadata name of <c>Expression</c>, a base type of every expression tree.
+    /// </summary>
+    private const string ExpressionMetadataName = "System.Linq.Expressions.Expression";
+
+    /// <summary>
     /// Gets the descriptor of the diagnostic that reports a synchronous disposal of an asynchronously disposable value.
     /// </summary>
     private static DiagnosticDescriptor Rule { get; } =
@@ -38,13 +44,13 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
             category: "Reliability",
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true,
-            description: "A value whose type implements IAsyncDisposable, such as a ServiceProvider, is disposed with await using or a call to DisposeAsync. The rule reports a using declaration or a using statement without await, and a call to the value's parameterless Dispose(), also through a cast to IDisposable. A ServiceProvider that holds a service which implements only IAsyncDisposable throws from a synchronous Dispose(). Generated code is not analyzed.",
+            description: "A value whose type implements IAsyncDisposable, such as a ServiceProvider, is disposed with await using or a call to DisposeAsync. The rule reports a using declaration or a using statement without await, and a call to the value's parameterless Dispose(), also through a cast to IDisposable. A Dispose() call inside a lambda converted to an expression tree, such as a mock's setup, is not reported, since the tree describes the call without making it. A ServiceProvider that holds a service which implements only IAsyncDisposable throws from a synchronous Dispose(). Generated code is not analyzed.",
             helpLinkUri: "https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1678-a-test-disposes-an-asynchronously-disposable-value-with-await-using-which-an-analyzer-rule-enforces.md"
         );
 
     /// <summary>
     /// Registers the analysis of <see langword="using" /> declarations, <see langword="using" /> statements and calls
-    /// with the symbol of <c>IAsyncDisposable</c> that the compilation resolves.
+    /// with the symbols of <c>IAsyncDisposable</c> and <c>Expression</c> that the compilation resolves.
     /// </summary>
     /// <param name="context">The context of the compilation that starts.</param>
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
@@ -64,8 +70,11 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
             operationContext => AnalyzeUsingDeclaration(operationContext, asyncDisposableType),
             OperationKind.UsingDeclaration
         );
+        // A compilation that references no System.Linq.Expressions holds no expression tree.
+        var expressionType = compilation.GetTypeByMetadataName(ExpressionMetadataName);
         context.RegisterOperationAction(
-            operationContext => AnalyzeInvocation(operationContext, asyncDisposableType),
+            operationContext =>
+                AnalyzeInvocation(operationContext, asyncDisposableType, expressionType),
             OperationKind.Invocation
         );
     }
@@ -152,13 +161,17 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
 
     /// <summary>
     /// Reports a call to the parameterless <c>Dispose()</c> of a value whose type implements
-    /// <c>IAsyncDisposable</c>.
+    /// <c>IAsyncDisposable</c>, unless a lambda around the call is converted to an expression tree.
     /// </summary>
     /// <param name="context">The context of the call.</param>
     /// <param name="asyncDisposableType">The symbol of <c>IAsyncDisposable</c>.</param>
+    /// <param name="expressionType">
+    /// The symbol of <c>Expression</c>, or <see langword="null" /> when the compilation does not reference it.
+    /// </param>
     private static void AnalyzeInvocation(
         OperationAnalysisContext context,
-        INamedTypeSymbol asyncDisposableType
+        INamedTypeSymbol asyncDisposableType,
+        INamedTypeSymbol? expressionType
     )
     {
         var operation = (IInvocationOperation)context.Operation;
@@ -168,6 +181,7 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
             || method.Parameters.Length != 0
             || !method.ReturnsVoid
             || operation.Instance is null
+            || IsInExpressionTree(operation, expressionType)
         )
         {
             return;
@@ -197,6 +211,62 @@ public sealed class SynchronousDisposalAnalyzer : DiagnosticAnalyzer
         }
 
         return current;
+    }
+
+    /// <summary>
+    /// Determines whether an operation lies inside a lambda converted to an expression tree, directly or through a
+    /// lambda nested in it.
+    /// </summary>
+    /// <param name="operation">The operation to inspect.</param>
+    /// <param name="expressionType">
+    /// The symbol of <c>Expression</c>, or <see langword="null" /> when the compilation does not reference it.
+    /// </param>
+    /// <returns>
+    /// <see langword="true" /> when a lambda around the operation is converted to an expression tree; otherwise,
+    /// <see langword="false" />.
+    /// </returns>
+    private static bool IsInExpressionTree(IOperation operation, INamedTypeSymbol? expressionType)
+    {
+        if (expressionType is null)
+        {
+            return false;
+        }
+
+        for (var current = operation.Parent; current is not null; current = current.Parent)
+        {
+            if (
+                current is IAnonymousFunctionOperation
+                && current.Parent?.Type is { } convertedType
+                && IsExpressionType(convertedType, expressionType)
+            )
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Determines whether a type is or derives from <c>Expression</c>, as the type of every expression tree does.
+    /// </summary>
+    /// <param name="type">The type to inspect.</param>
+    /// <param name="expressionType">The symbol of <c>Expression</c>.</param>
+    /// <returns>
+    /// <see langword="true" /> when the type is or derives from <c>Expression</c>; otherwise,
+    /// <see langword="false" />.
+    /// </returns>
+    private static bool IsExpressionType(ITypeSymbol type, INamedTypeSymbol expressionType)
+    {
+        for (ITypeSymbol? current = type; current is not null; current = current.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(current, expressionType))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

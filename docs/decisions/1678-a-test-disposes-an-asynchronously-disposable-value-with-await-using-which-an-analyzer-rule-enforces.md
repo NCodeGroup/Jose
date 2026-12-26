@@ -1,6 +1,6 @@
 # 1678. A test disposes an asynchronously disposable value with await using, which an analyzer rule enforces
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1723)
 - **Date:** 2026-12-14
 - **Deciders:** NCode Group
 - **Amends:** 1549

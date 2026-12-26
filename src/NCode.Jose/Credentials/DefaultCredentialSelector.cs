@@ -17,10 +17,12 @@ namespace NCode.Jose.Credentials;
 /// <summary>
 /// Provides the default implementation of the <see cref="ICredentialSelector"/> abstraction. A key is selected only
 /// while it is in its active window: a key published ahead of its activation, a retired key and an expired key never
-/// sign or encrypt, whatever algorithm they fit. Of the active keys that fit, the first in the candidates' order is
-/// selected, not the one that activated last.
+/// sign or encrypt, whatever algorithm they fit. For the first preferred algorithm that accepts an active key, the
+/// current key of the active keys it accepts is selected: the one that activated last, where a key without an
+/// activation instant counts as the earliest and keys that activated at the same instant go in the candidates'
+/// order. A signing key must hold its private half.
 /// </summary>
-// See ADR-1579 decision 3.
+// See ADR-1579 decision 3, as ADR-1722 amends it.
 internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentialSelector
 {
     private static bool TryGetAlgorithm<T>(
@@ -43,10 +45,26 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
         return false;
     }
 
+    /// <summary>
+    /// Returns the keys of <paramref name="secretKeys"/> that <paramref name="algorithm"/> accepts, in their order.
+    /// </summary>
+    private static IEnumerable<SecretKey> GetCompatibleKeys(
+        IEnumerable<SecretKey> secretKeys,
+        KeyedAlgorithm algorithm
+    )
+    {
+        foreach (var secretKey in secretKeys)
+        {
+            if (algorithm.IsKeyCompatible(secretKey))
+                yield return secretKey;
+        }
+    }
+
     private TimeProvider TimeProvider { get; } = timeProvider;
 
     private bool TryGetCredential<T>(
         string expectedUse,
+        bool requirePrivateKey,
         AlgorithmType algorithmType,
         IAlgorithmCollection candidateAlgorithms,
         IReadOnlyCollection<string> preferredAlgorithms,
@@ -68,15 +86,19 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
             )
                 continue;
 
-            var criteria = new SecretKeyCriteria { Use = expectedUse, Algorithm = algorithm.Name };
-            foreach (var secretKey in candidateKeys.GetActive(criteria, now))
+            var criteria = new SecretKeyCriteria
             {
-                if (!algorithm.IsKeyCompatible(secretKey))
-                    continue;
+                Use = expectedUse,
+                Algorithm = algorithm.Name,
+                RequirePrivateKey = requirePrivateKey,
+            };
+            var activeKeys = candidateKeys.GetActive(criteria, now);
+            var compatibleKeys = GetCompatibleKeys(activeKeys, algorithm);
+            if (!compatibleKeys.TryGetCurrent(criteria, now, out var secretKey))
+                continue;
 
-                credentials = (secretKey, algorithm);
-                return true;
-            }
+            credentials = (secretKey, algorithm);
+            return true;
         }
 
         credentials = default;
@@ -94,6 +116,7 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
         if (
             !TryGetCredential<SignatureAlgorithm>(
                 SecretKeyUses.Signature,
+                requirePrivateKey: true,
                 AlgorithmType.DigitalSignature,
                 candidateAlgorithms,
                 preferredSignatureAlgorithms,
@@ -123,6 +146,7 @@ internal class DefaultCredentialSelector(TimeProvider timeProvider) : ICredentia
         if (
             !TryGetCredential<KeyManagementAlgorithm>(
                 SecretKeyUses.Encryption,
+                requirePrivateKey: false,
                 AlgorithmType.KeyManagement,
                 candidateAlgorithms,
                 preferredKeyManagementAlgorithms,

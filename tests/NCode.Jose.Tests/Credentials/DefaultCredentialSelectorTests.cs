@@ -194,10 +194,10 @@ public class DefaultCredentialSelectorTests : BaseTests
     }
 
     [Fact]
-    public void TryGetSigningCredentials_WhenALaterKeyActivatedLast_SelectsTheFirst()
+    public void TryGetSigningCredentials_WhenALaterKeyActivatedLast_SelectsTheLaterKey()
     {
-        // The selector takes the first active key in the candidates' order, not the key that activated last, which
-        // NCode.Secrets' TryGetCurrent would take.
+        // Of the active keys that fit, the selector takes the current key, the one that activated last, whatever
+        // the candidates' order (ADR-1722).
         var firstKey = CreateKey(
             ECCurve.NamedCurves.nistP256,
             new KeyMetadata { KeyId = "first", ActivatesWhen = Now.AddDays(-2) }
@@ -217,7 +217,146 @@ public class DefaultCredentialSelectorTests : BaseTests
 
         Assert.True(result);
         Assert.NotNull(credentials);
+        Assert.Same(laterKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenTheFirstKeyHasNoActivation_SelectsTheActivatedKey()
+    {
+        // A key without an activation instant counts as the earliest to activate.
+        var undatedKey = CreateKey(ECCurve.NamedCurves.nistP256, "undated");
+        var activatedKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "activated", ActivatesWhen = Now.AddDays(-1) }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [undatedKey, activatedKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(activatedKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenTwoKeysActivatedTogether_SelectsTheFirst()
+    {
+        var activatesWhen = Now.AddDays(-1);
+        var firstKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "first", ActivatesWhen = activatesWhen }
+        );
+        var secondKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "second", ActivatesWhen = activatesWhen }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [firstKey, secondKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
         Assert.Same(firstKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenTheKeyThatActivatedLastHasWrongCurve_SelectsMatchingCurveKey()
+    {
+        var p256Key = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "p256", ActivatesWhen = Now.AddDays(-2) }
+        );
+        var wrongCurveKey = CreateKey(
+            ECCurve.NamedCurves.brainpoolP256r1,
+            new KeyMetadata { KeyId = "brainpool", ActivatesWhen = Now.AddDays(-1) }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [p256Key, wrongCurveKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(p256Key, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenTheKeyThatActivatedLastIsPublicOnly_SelectsThePrivateKey()
+    {
+        // A public-only key, such as another issuer's key held to verify its tokens, never signs (ADR-1722).
+        var privateKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "private", ActivatesWhen = Now.AddDays(-2) }
+        );
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = SecretKeyFactory.CreateEccPublicKey(
+            new KeyMetadata { KeyId = "public", ActivatesWhen = Now.AddDays(-1) },
+            ecdsa
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [publicKey, privateKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(privateKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenAKeyOfALaterPreferredAlgorithmActivatedLast_SelectsTheFirstAlgorithmsKey()
+    {
+        // The caller's algorithm preference outranks how recently a key activated.
+        var collection = new DefaultAlgorithmCollection([
+            EccSignatureAlgorithmFactory.Create(
+                AlgorithmNames.DigitalSignature.EcdsaSha256,
+                ECCurve.NamedCurves.nistP256,
+                HashAlgorithmName.SHA256
+            ),
+            EccSignatureAlgorithmFactory.Create(
+                AlgorithmNames.DigitalSignature.EcdsaSha384,
+                ECCurve.NamedCurves.nistP384,
+                HashAlgorithmName.SHA384
+            ),
+        ]);
+        var es256Key = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "es256", ActivatesWhen = Now.AddDays(-2) }
+        );
+        var es384Key = CreateKey(
+            ECCurve.NamedCurves.nistP384,
+            new KeyMetadata { KeyId = "es384", ActivatesWhen = Now.AddDays(-1) }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                collection,
+                ["ES256", "ES384"],
+                [es384Key, es256Key],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(es256Key, credentials.SecretKey);
     }
 
     [Fact]
@@ -311,6 +450,40 @@ public class DefaultCredentialSelectorTests : BaseTests
         Assert.True(result);
         Assert.NotNull(credentials);
         Assert.Same(activeKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetEncryptionCredentials_WhenALaterKeyActivatedLast_SelectsTheLaterKey()
+    {
+        var firstKey = CreateRsaKey(
+            new KeyMetadata { KeyId = "first", ActivatesWhen = Now.AddDays(-2) }
+        );
+        var laterKey = CreateRsaKey(
+            new KeyMetadata { KeyId = "later", ActivatesWhen = Now.AddDays(-1) }
+        );
+
+        var result = TryGetRsaOaepCredentials([firstKey, laterKey], out var credentials);
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(laterKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetEncryptionCredentials_WhenTheKeyIsPublicOnly_SelectsIt()
+    {
+        // Key management encrypts to the recipient's public key, so encryption needs no private half.
+        using var rsa = RSA.Create(2048);
+        var publicKey = SecretKeyFactory.CreateRsaPublicKey(
+            new KeyMetadata { KeyId = "public" },
+            rsa
+        );
+
+        var result = TryGetRsaOaepCredentials([publicKey], out var credentials);
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(publicKey, credentials.SecretKey);
     }
 
     [Fact]

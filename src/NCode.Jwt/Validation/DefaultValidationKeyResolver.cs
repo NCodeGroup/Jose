@@ -135,19 +135,8 @@ internal static class DefaultValidationKeyResolver
         header.TryGetPropertyValue<string>(JoseClaimNames.Header.Alg, out var algorithm);
         Debug.Assert(algorithm is not null);
 
-        List<SecretKey> keys = new(secretKeys.Count);
-        foreach (var key in secretKeys)
-        {
-            if (
-                (key.Metadata.Use is null || key.Metadata.Use == use)
-                && (key.Metadata.Algorithm is null || key.Metadata.Algorithm == algorithm)
-            )
-            {
-                keys.Add(key);
-            }
-        }
-
-        return keys;
+        var criteria = new SecretKeyCriteria { Use = use, Algorithm = algorithm };
+        return secretKeys.Match(criteria);
     }
 
     // A thumbprint is read from the token's header, so one that does not decode to exactly its digest's size refuses the

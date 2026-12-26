@@ -8,6 +8,7 @@ using NCode.Jose.Algorithms.AuthenticatedEncryption;
 using NCode.Jose.Algorithms.KeyManagement;
 using NCode.Jose.Credentials;
 using NCode.Jose.Tests.Algorithms.Signature;
+using NCode.Secrets;
 using NCode.Secrets.Keys;
 
 namespace NCode.Jose.Tests.Credentials;
@@ -190,6 +191,83 @@ public class DefaultCredentialSelectorTests : BaseTests
 
         Assert.False(result);
         Assert.Null(credentials);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenALaterKeyActivatedLast_SelectsTheFirst()
+    {
+        // The selector takes the first active key in the candidates' order, not the key that activated last, which
+        // NCode.Secrets' TryGetCurrent would take.
+        var firstKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "first", ActivatesWhen = Now.AddDays(-2) }
+        );
+        var laterKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "later", ActivatesWhen = Now.AddDays(-1) }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [firstKey, laterKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(firstKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenTheFirstKeyDeclaresAnotherUse_SelectsTheNext()
+    {
+        var encryptionKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "encryption", Use = SecretKeyUses.Encryption }
+        );
+        var signingKey = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "signing", Use = SecretKeyUses.Signature }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [encryptionKey, signingKey],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(signingKey, credentials.SecretKey);
+    }
+
+    [Fact]
+    public void TryGetSigningCredentials_WhenTheFirstKeyIsRestrictedToAnotherAlgorithm_SelectsTheNext()
+    {
+        var es384Key = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "es384", Algorithm = "ES384" }
+        );
+        var es256Key = CreateKey(
+            ECCurve.NamedCurves.nistP256,
+            new KeyMetadata { KeyId = "es256", Algorithm = "ES256" }
+        );
+
+        var result = CreateSelector()
+            .TryGetSigningCredentials(
+                CreateEs256Collection(),
+                ["ES256"],
+                [es384Key, es256Key],
+                out var credentials
+            );
+
+        Assert.True(result);
+        Assert.NotNull(credentials);
+        Assert.Same(es256Key, credentials.SecretKey);
     }
 
     #endregion

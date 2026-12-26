@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Cose.Keys;
+using NCode.Secrets.Collections;
 using NCode.Secrets.Keys;
 
 namespace NCode.Cose.Messages;
@@ -31,6 +32,7 @@ internal static class CoseKeyCandidates
         // Saturated, so a clock skew near TimeSpan.MaxValue cannot overflow.
         var expiryCutoff =
             now - DateTimeOffset.MinValue <= clockSkew ? DateTimeOffset.MinValue : now - clockSkew;
+        var criteria = new SecretKeyCriteria { Use = use, Algorithm = algorithmName };
         var matching = new List<SecretKey>();
         var unidentified = new List<SecretKey>();
         foreach (var key in keys)
@@ -38,8 +40,7 @@ internal static class CoseKeyCandidates
             if (
                 key is null
                 || key.Metadata.IsExpired(expiryCutoff)
-                || (key.Metadata.Use is not null && key.Metadata.Use != use)
-                || (key.Metadata.Algorithm is not null && key.Metadata.Algorithm != algorithmName)
+                || !key.Matches(criteria)
                 || !isCompatible(key)
             )
                 continue;

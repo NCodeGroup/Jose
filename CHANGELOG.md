@@ -6,6 +6,105 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-26
+
+### Changed
+
+- Package validation compares each package with the published 1.6.1 package.
+- The default credential selector signs and encrypts with the current key: for the first preferred algorithm that accepts an active key, the key of those it accepts that activated last, with keys that activated at the same instant taken in the order given, where it took the first active key in the order given; it signs only with a key that holds its private half. ([#546](https://github.com/NCodeGroup/Jose/issues/546), [ADR-1722](docs/decisions/1722-the-credential-selector-takes-the-current-key-the-algorithm-accepts-and-signs-only-with-a-key-that-holds-its-private-half.md))
+
+## [1.6.1] - 2026-12-26
+
+### Changed
+
+- Package validation compares each package with the published 1.6.0 package.
+- [AGENTS.md](AGENTS.md) says that a pull request that changes a `///` comment or a `cref` lands only once the `site / Build the site` check has passed, since the merge queue doesn't wait for it. ([#542](https://github.com/NCodeGroup/Jose/issues/542))
+- The packages reference NCode.Secrets.Abstractions 1.15.0 and choose keys through its `SecretKeyCriteria` and key selection extensions, `Matches`, `Match`, `GetActive` and `GetValid`, in place of their own filters; the keys each chooses are unchanged. ([#501](https://github.com/NCodeGroup/Jose/issues/501))
+
+## [1.6.0] - 2026-12-25
+
+### Added
+
+- The documentation site has an API reference, generated from the packages' public API and XML documentation, with a page for each type that links to the guide that explains it.
+- `KeyedAlgorithm.GetCompatibleKey<TKey>` returns a key as the type an algorithm takes, or throws `ArgumentException` that names its type, size or curve when `IsKeyCompatible` fails, and `KeyManagementAlgorithm.IsLegalCekByteSize` checks a content encryption key's size against the sizes the algorithm declares ([ADR-1720](docs/decisions/1720-an-algorithm-checks-its-key-through-the-algorithm-contract-and-the-packages-hold-no-copy-of-a-key-model-helper.md)). ([#500](https://github.com/NCodeGroup/Jose/issues/500))
+
+### Changed
+
+- Package validation compares each package with the published 1.5.2 package.
+- The packages reference NCode.Secrets.Abstractions 1.14.0, check each algorithm's key through `GetCompatibleKey` and protect OKP key material with its `SecretKeyMaterialProtectorExtensions`, in place of their own copies of the key model's helpers. ([#500](https://github.com/NCodeGroup/Jose/issues/500))
+- An EdDSA algorithm refuses a key on a curve it doesn't accept with `ArgumentException`, where it threw `InvalidOperationException`. Callers that catch `InvalidOperationException` for that key must catch `ArgumentException` instead. ([#500](https://github.com/NCodeGroup/Jose/issues/500))
+- The ECC and OKP ECDH-ES key agreements refuse a key of the wrong type, size or curve with `ArgumentException` whose `ParamName` is `recipientKey` and whose message names the curve, where they named `secretKey` and the type or size. ([#500](https://github.com/NCodeGroup/Jose/issues/500))
+
+## [1.5.2] - 2026-12-25
+
+### Changed
+
+- Package validation compares each package with the published 1.5.1 package.
+- A JWS or JWE encoder signs or encrypts a typed payload from the sensitive rental its JSON was written into, instead of copying the bytes into a second one first. ([#531](https://github.com/NCodeGroup/Jose/issues/531))
+
+## [1.5.1] - 2026-12-25
+
+### Changed
+
+- Package validation compares each package with the published 1.5.0 package.
+- The packages zero their secret stack buffers through NCode.Buffers' secure span lifetime and generic `ZeroMemory`, compare an SD-JWT Key Binding JWT's `nonce` and `sd_hash` with its generic `FixedTimeEquals`, encode COSE key identifiers with `SecureEncoding.UTF8`, and read a JSON number that spans two buffer segments through a span lease instead of an array copy. ([#503](https://github.com/NCodeGroup/Jose/issues/503))
+
+### Security
+
+- A DPoP proof's `ath` is hashed from a sensitive rental of the access token's bytes, zeroed once hashed, instead of a copy left on the heap. ([#503](https://github.com/NCodeGroup/Jose/issues/503))
+
+## [1.5.0] - 2026-12-25
+
+### Added
+
+- `JsonElements.IsWellFormed` checks that UTF-8 JSON text is valid UTF-8 and escapes no unpaired surrogate, and `JsonElements.TryParseBase64UrlJson` decodes base64url text and parses it as JSON once that check passes. ([#509](https://github.com/NCodeGroup/Jose/issues/509))
+- `ReplayKey.Create` builds a replay cache key from a purpose and two parts, and `SaturatingTime.Add` adds a span to an instant without passing `DateTimeOffset.MaxValue`. ([#509](https://github.com/NCodeGroup/Jose/issues/509))
+- `JsonWebKeyWriter` writes a JSON Web Key's `kid`, `use`, `alg`, `x5c` and `x5t#S256` members for a key type's projection, and `X509LeafKey.TryCreate` creates the key of an end-entity certificate. ([#509](https://github.com/NCodeGroup/Jose/issues/509))
+
+### Changed
+
+- The SD-JWT holder's `SdJwtException` for an issuer-signed JWT payload that is not base64url-encoded JSON carries no inner exception. ([#509](https://github.com/NCodeGroup/Jose/issues/509))
+
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- `IJsonWebKeyProjectionCatalog` exports a key's public JSON Web Key with `TryExportPublicKey` and a collection's JWKS with `ExportPublicKeySet`, and imports a JSON Web Key or a JWK Set to public keys with `ImportPublicKey`, `TryImportPublicKey`, `TryReadJsonWebKeySet` and `TryImportPublicKeys`, which report a `JsonWebKeyImportFailureCodes` code and read a set in `JsonWebKeySetReadMode.Lenient` or `Strict` mode; the JWKS endpoint, DPoP proofs, ECDH-ES, COSE keys, SD-JWT and the JWKS reader use them ([ADR-1715](docs/decisions/1715-the-projection-catalog-exports-and-imports-public-json-web-keys-and-sets-through-public-members.md)). ([#493](https://github.com/NCodeGroup/Jose/issues/493), [#496](https://github.com/NCodeGroup/Jose/issues/496), [#499](https://github.com/NCodeGroup/Jose/issues/499))
+- `UnverifiedJwt` reads a token's `sub`, `alg`, a string claim or a header parameter before it is validated, with `TryReadSubject`, `TryReadAlgorithm`, `TryReadClaim` and `TryReadHeaderParameter`. ([#494](https://github.com/NCodeGroup/Jose/issues/494))
+- `JsonElement` reads a string member with `GetStringOrNull` and a non-empty one with `TryGetNonEmptyString`. ([#510](https://github.com/NCodeGroup/Jose/issues/510))
+- A payload `JsonElement` lists its audiences with `GetAudiences` and its scopes with `GetScopes`, and reads its `cnf.jkt` with `GetConfirmationJwkThumbprint`, in `NCode.Jwt.Claims`. ([#511](https://github.com/NCodeGroup/Jose/issues/511), [#512](https://github.com/NCodeGroup/Jose/issues/512))
+- `IAlgorithmCollection` lists its asymmetric signature algorithms with `GetAsymmetricSignatureAlgorithms`, its symmetric ones with `GetSymmetricSignatureAlgorithms` and its asymmetric key management algorithms with `GetAsymmetricKeyManagementAlgorithms`. ([#495](https://github.com/NCodeGroup/Jose/issues/495))
+- The replay cache and the DPoP nonce service keep a separate state for each partition a caller names, such as a tenant: `DPoPRequestValidationParameters.Partition` and `ValidateTokenReplay(partition)` name it, and a nonce service that keeps no partitions throws `NotSupportedException` for one ([ADR-1716](docs/decisions/1716-a-replay-cache-and-a-dpop-nonce-service-keep-a-separate-state-for-each-partition-a-caller-names.md)). ([#512](https://github.com/NCodeGroup/Jose/issues/512))
+- `AddDPoPProofs` takes a resolver that returns the credentials each request is signed with, and its retry for a nonce reuses them; `DPoPHttpNames`, `DPoPNonceHeader`, `UseNonceChallenge`, `DPoPNonceKey` and `DPoPNonceStore` read nonces and `use_dpop_nonce` challenges for a client that signs proofs itself, and `DPoPNonceStore.SetNonce` refuses a value that is not a nonce ([ADR-1717](docs/decisions/1717-a-dpop-client-can-sign-each-request-with-the-key-a-resolver-returns-and-reuse-the-nonce-challenge-reader-and-store.md)). ([#513](https://github.com/NCodeGroup/Jose/issues/513))
+- `IdTokenBuilder` builds an OpenID Connect ID token, with its `at_hash` and `c_hash`, and `UserInfoResponseBuilder` a signed UserInfo response ([ADR-1718](docs/decisions/1718-an-id-token-and-a-signed-userinfo-response-are-built-by-their-own-encoding-builders.md)). ([#514](https://github.com/NCodeGroup/Jose/issues/514))
+
+### Changed
+
+- Package validation compares each package with the published 1.3.1 package.
+- `UnverifiedJwt.TryReadKeyId` reads the `kid` header of a compact JWE as well as of a JWS. ([#494](https://github.com/NCodeGroup/Jose/issues/494))
+- The SD-JWT issuer imports a holder key through the projection catalog and refuses one that is not a valid public key of a registered asymmetric type with `ArgumentException`, where earlier releases wrote any public member into `cnf.jwk` unchecked; a holder key that is no valid public key is an error that a verifier could not use, so this is a security fix that [ADR-1703](docs/decisions/1703-a-security-fix-ships-as-a-patch-of-the-current-majors-latest-minor-and-of-the-previous-majors-for-180-days-after-the-next-major.md) allows in a patch release, and it follows [ADR-1715](docs/decisions/1715-the-projection-catalog-exports-and-imports-public-json-web-keys-and-sets-through-public-members.md). ([#493](https://github.com/NCodeGroup/Jose/issues/493))
+
+## [1.3.1] - 2026-12-24
+
+### Changed
+
+- Package validation compares each package with the published 1.3.0 package.
+- The packages reference NCode.Secrets.Abstractions 1.13.0 and use its ML-DSA parameter sets and symmetric key lease in place of their own copies. ([#516](https://github.com/NCodeGroup/Jose/issues/516), [#508](https://github.com/NCodeGroup/Jose/issues/508), [#505](https://github.com/NCodeGroup/Jose/issues/505))
+
+## [1.3.0] - 2026-12-24
+
+### Added
+
+- A key that carries a certificate exports its `x5c` chain and `x5t#S256` thumbprint in its public JSON Web Key, so a JWKS that `JsonWebKeySetEndpoint` publishes keeps the certificate ([ADR-1714](docs/decisions/1714-a-keys-exported-public-json-web-key-carries-its-certificate-chain-and-sha-256-thumbprint.md)). ([#498](https://github.com/NCodeGroup/Jose/issues/498))
+
+### Changed
+
+- Package validation compares each package with the published 1.2.0 package.
+- [AGENTS.md](AGENTS.md)'s Site command says that a session runs `pnpm install --frozen-lockfile` in the documentation toolchain's clone, once, as a setup step, where the site build stops because the toolchain's packages are not installed, and leaves the build to the `Documentation site` workflow only where that install fails, naming that in the plan's Decisions. ([#484](https://github.com/NCodeGroup/Jose/issues/484))
+- The agent commands, prompt files, Copilot skills and template scripts come from project-template v0.234.0: a pull request's description names each issue its plan leaves open, `/run-feedback` and `/address-feedback` read every page of a pull request's review threads and comments, and `.template/Publish-Release.ps1` reads the repository's address again after a failure GitHub answers without a 4xx status. ([#481](https://github.com/NCodeGroup/Jose/issues/481))
+- The packages reference NCode.Secrets.Abstractions 1.12.0 and NCode.Buffers 5.10.0, and use their public-key PEM members, certificate chain list and hash, stack-or-rent lease, random text ([ADR-1713](docs/decisions/1713-random-text-comes-from-binarytextencoding-createrandomstring.md)) and length-prefixed writer. ([#507](https://github.com/NCodeGroup/Jose/issues/507), [#504](https://github.com/NCodeGroup/Jose/issues/504), [#506](https://github.com/NCodeGroup/Jose/issues/506), [#497](https://github.com/NCodeGroup/Jose/issues/497), [#515](https://github.com/NCodeGroup/Jose/issues/515))
+- ECDH-ES key agreement refuses an `alg` or `enc` value that is not ASCII with a `JoseException`. ([#515](https://github.com/NCodeGroup/Jose/issues/515))
+
 ## [1.2.0] - 2026-12-21
 
 ### Added
@@ -190,7 +289,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ed25519 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements through a fixed addition chain, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#423](https://github.com/NCodeGroup/Jose/issues/423), [ADR-1704](docs/decisions/1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 - Ed448 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements and takes square roots through fixed addition chains, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#443](https://github.com/NCodeGroup/Jose/issues/443), [ADR-1705](docs/decisions/1705-ed448-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 
-[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.2.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/NCodeGroup/Jose/compare/v1.6.1...v1.6.2
+[1.6.1]: https://github.com/NCodeGroup/Jose/compare/v1.6.0...v1.6.1
+[1.6.0]: https://github.com/NCodeGroup/Jose/compare/v1.5.2...v1.6.0
+[1.5.2]: https://github.com/NCodeGroup/Jose/compare/v1.5.1...v1.5.2
+[1.5.1]: https://github.com/NCodeGroup/Jose/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/NCodeGroup/Jose/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/NCodeGroup/Jose/compare/v1.3.1...v1.4.0
+[1.3.1]: https://github.com/NCodeGroup/Jose/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/NCodeGroup/Jose/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/NCodeGroup/Jose/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/NCodeGroup/Jose/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/NCodeGroup/Jose/compare/v1.0.1...v1.0.2

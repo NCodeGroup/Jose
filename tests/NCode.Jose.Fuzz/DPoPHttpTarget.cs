@@ -46,8 +46,8 @@ internal static class DPoPHttpTarget
     }
 
     /// <summary>
-    /// Writes the seeds: a challenge that asks for a nonce with its error body, and one that names algorithms with
-    /// another error.
+    /// Writes the seeds: a challenge that asks for a nonce with its error body, one that names algorithms with another
+    /// error, and a bare nonce value with an empty JSON body.
     /// </summary>
     /// <param name="seeds">The writer of the target's seed corpus.</param>
     /// <param name="cancellationToken">A token that cancels the writing.</param>

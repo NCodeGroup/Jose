@@ -4,4 +4,5 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("NCode.Jose.Discovery.Tests")]
+[assembly: InternalsVisibleTo("NCode.Jose.Fuzz")]
 [assembly: InternalsVisibleTo("DynamicProxyGenAssembly2")]

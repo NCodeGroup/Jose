@@ -48,12 +48,13 @@ public class X25519PropertyTests
     #region ScalarMult Tests
 
     [Property(Replay = Replay)]
-    public Property ScalarMult_WhenTheUCoordinateIsArbitrary_WritesThirtyTwoBytes() =>
+    public Property ScalarMult_WhenTheUCoordinateIsArbitrary_WritesNothingPastTheSharedSecret() =>
         Prop.ForAll(ThirtyTwoBytes, ThirtyTwoBytes, (scalar, u) =>
         {
             var output = new byte[X25519.SharedSecretSize + 1];
+            output[X25519.SharedSecretSize] = 0xFF;
             X25519.ScalarMult(scalar, u, output);
-            return output[X25519.SharedSecretSize] == 0;
+            return output[X25519.SharedSecretSize] == 0xFF;
         });
 
     #endregion

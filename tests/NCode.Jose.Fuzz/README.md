@@ -22,6 +22,8 @@ it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every
 | `dpop` | A DPoP proof, through `IDPoPProofService.ValidateProof` |
 | `dpop-http` | A response's `WWW-Authenticate` and `DPoP-Nonce` headers and JSON error body, through `UseNonceChallenge` |
 | `status-list` | A Token Status List, its first byte the bits of a status and the rest its zlib stream, through `TokenStatusList.Decompress` |
+| `provider-metadata` | A provider metadata document, its first byte choosing OpenID Connect or JWT VC Issuer Metadata, through the discovery metadata reader |
+| `bearer-token` | The values of an `Authorization` header, one per line, through the token reader of the `Bearer` and `DPoP` schemes |
 
 `KnownFindings.cs` names the exceptions of the findings that issues of their own track, each with the targets whose
 runs showed it: only those targets let it pass, until the fix deletes it there.

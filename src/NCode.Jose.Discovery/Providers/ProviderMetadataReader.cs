@@ -38,6 +38,33 @@ internal static class ProviderMetadataReader
         string issuer,
         string kind,
         JsonWebKeySetReader keySetReader
+    ) => Read(document, address, issuer, kind, keySetReader, allowLoopbackHttp: false);
+
+    /// <summary>
+    /// Reads and checks a provider metadata document, accepting as its addresses an <c>http</c> address on a
+    /// loopback host when <paramref name="allowLoopbackHttp"/> is set.
+    /// </summary>
+    /// <param name="document">The parsed metadata document.</param>
+    /// <param name="address">The address the document was fetched from, for messages.</param>
+    /// <param name="issuer">The configured issuer, which the document's <c>issuer</c> must equal.</param>
+    /// <param name="kind">The kind of the metadata, one of the <see cref="ProviderMetadataKinds"/>, which says whether
+    /// the document's <c>jwks</c> is read.</param>
+    /// <param name="keySetReader">The reader that screens and imports the keys of a <c>jwks</c>.</param>
+    /// <param name="allowLoopbackHttp">
+    /// <see langword="true"/> to accept an <c>http</c> address on a loopback host as an address member.
+    /// </param>
+    /// <returns>The typed metadata.</returns>
+    /// <exception cref="DiscoveryException">
+    /// The document is not acceptable, as the overload without <paramref name="allowLoopbackHttp"/> says.
+    /// </exception>
+    // See ADR-1728 decision 2.
+    public static ProviderMetadata Read(
+        JsonElement document,
+        Uri address,
+        string issuer,
+        string kind,
+        JsonWebKeySetReader keySetReader,
+        bool allowLoopbackHttp
     )
     {
         if (document.ValueKind != JsonValueKind.Object)
@@ -83,17 +110,48 @@ internal static class ProviderMetadataReader
         {
             Issuer = issuer,
             Document = document,
-            JwksUri = ReadAddress(document, "jwks_uri", address),
+            JwksUri = ReadAddress(document, allowLoopbackHttp, "jwks_uri", address),
             Jwks = jwks,
-            AuthorizationEndpoint = ReadAddress(document, "authorization_endpoint", address),
-            TokenEndpoint = ReadAddress(document, "token_endpoint", address),
-            UserInfoEndpoint = ReadAddress(document, "userinfo_endpoint", address),
-            RegistrationEndpoint = ReadAddress(document, "registration_endpoint", address),
-            IntrospectionEndpoint = ReadAddress(document, "introspection_endpoint", address),
-            RevocationEndpoint = ReadAddress(document, "revocation_endpoint", address),
-            EndSessionEndpoint = ReadAddress(document, "end_session_endpoint", address),
+            AuthorizationEndpoint = ReadAddress(
+                document,
+                allowLoopbackHttp,
+                "authorization_endpoint",
+                address
+            ),
+            TokenEndpoint = ReadAddress(document, allowLoopbackHttp, "token_endpoint", address),
+            UserInfoEndpoint = ReadAddress(
+                document,
+                allowLoopbackHttp,
+                "userinfo_endpoint",
+                address
+            ),
+            RegistrationEndpoint = ReadAddress(
+                document,
+                allowLoopbackHttp,
+                "registration_endpoint",
+                address
+            ),
+            IntrospectionEndpoint = ReadAddress(
+                document,
+                allowLoopbackHttp,
+                "introspection_endpoint",
+                address
+            ),
+            RevocationEndpoint = ReadAddress(
+                document,
+                allowLoopbackHttp,
+                "revocation_endpoint",
+                address
+            ),
+            EndSessionEndpoint = ReadAddress(
+                document,
+                allowLoopbackHttp,
+                "end_session_endpoint",
+                address
+            ),
             PushedAuthorizationRequestEndpoint = ReadAddress(
                 document,
+                allowLoopbackHttp,
                 "pushed_authorization_request_endpoint",
                 address
             ),
@@ -179,13 +237,21 @@ internal static class ProviderMetadataReader
     /// Reads a member that is an absolute <c>https</c> address, or <c>null</c> when it is missing.
     /// </summary>
     /// <param name="document">The metadata document.</param>
+    /// <param name="allowLoopbackHttp">
+    /// <see langword="true"/> to accept an <c>http</c> address on a loopback host.
+    /// </param>
     /// <param name="name">The name of the member.</param>
     /// <param name="address">The address the document was fetched from, for messages.</param>
     /// <returns>The member's address, or <see langword="null"/> when the document omits it.</returns>
     /// <exception cref="DiscoveryException">
     /// The member is not a string, or is not an absolute <c>https</c> address without user information or a fragment.
     /// </exception>
-    private static Uri? ReadAddress(JsonElement document, string name, Uri address)
+    private static Uri? ReadAddress(
+        JsonElement document,
+        bool allowLoopbackHttp,
+        string name,
+        Uri address
+    )
     {
         if (!document.TryGetProperty(name, out var member))
         {
@@ -202,7 +268,7 @@ internal static class ProviderMetadataReader
         }
 
         var text = member.GetString();
-        if (!DiscoveryAddress.TryParse(text, out var parsed))
+        if (!DiscoveryAddress.TryParse(text, allowLoopbackHttp, out var parsed))
         {
             throw CreateFailure(
                 address,

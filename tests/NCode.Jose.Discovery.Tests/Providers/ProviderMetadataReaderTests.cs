@@ -255,6 +255,50 @@ public class ProviderMetadataReaderTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Read_WhenLoopbackHttpIsAllowed_ReadsALoopbackHttpJwksUri()
+    {
+        var document = JsonElement.Parse(
+            """{"issuer":"https://issuer.example","jwks_uri":"http://localhost:5000/jwks"}"""
+        );
+
+        var result = ProviderMetadataReader.Read(
+            document,
+            Address,
+            Issuer,
+            ProviderMetadataKinds.OpenIdConfiguration,
+            KeySetReader,
+            allowLoopbackHttp: true
+        );
+
+        Assert.Equal("http://localhost:5000/jwks", result.JwksUri?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("http://keys.example/jwks")]
+    [InlineData("http://10.0.0.1/jwks")]
+    public void Read_WhenLoopbackHttpIsAllowedAndTheHostIsNotLoopback_ThrowsAddressRefused(
+        string jwksUri
+    )
+    {
+        var document = JsonElement.Parse(
+            $$"""{"issuer":"https://issuer.example","jwks_uri":"{{jwksUri}}"}"""
+        );
+
+        var exception = Assert.Throws<DiscoveryException>(() =>
+            ProviderMetadataReader.Read(
+                document,
+                Address,
+                Issuer,
+                ProviderMetadataKinds.OpenIdConfiguration,
+                KeySetReader,
+                allowLoopbackHttp: true
+            )
+        );
+
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+    }
+
+    [Fact]
     public void Read_WhenTheKindIsJwtVcIssuer_ReadsTheKeysOfItsJwks()
     {
         var json = CreateJwtVcIssuerDocument("key-1");

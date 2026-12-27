@@ -23,7 +23,7 @@ public class Ed25519PropertyTests
     private const string Replay = "1594,1597";
 
     /// <summary>
-    /// Gets the generator of 32-byte seeds and of messages up to 256 bytes.
+    /// Gets the generator of 32-byte seeds and of messages whose length FsCheck's size sets, the empty one included.
     /// </summary>
     private static Arbitrary<(byte[] Seed, byte[] Message)> SeedAndMessage { get; } =
         Gen.Zip(

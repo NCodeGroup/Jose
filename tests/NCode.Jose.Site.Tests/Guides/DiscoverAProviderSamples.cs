@@ -64,7 +64,8 @@ public class DiscoverAProviderSamples
         jose.AddDiscoveryLibrary()
             .AddProviderMetadataSource("issuer", options =>
                 options.Issuer = "https://issuer.example"
-            );
+            )
+            .AddProviderMetadataSourceResolver();
         services
             .AddHttpClient(DiscoveryHttpClientNames.Default)
             .ConfigurePrimaryHttpMessageHandler(() =>
@@ -183,6 +184,31 @@ public class DiscoverAProviderSamples
         // end-snippet
 
         Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public async Task SiteProviderRunTimeSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteProviderRunTime
+        var resolver = provider.GetRequiredService<IProviderMetadataSourceResolver>();
+        var source = resolver.GetSource(
+            "https://issuer.example",
+            ProviderMetadataKinds.OpenIdConfiguration
+        );
+        var metadata = await source.GetMetadataAsync(cancellationToken);
+        // end-snippet
+
+        Assert.Same(
+            source,
+            resolver.GetSource(source.Issuer, ProviderMetadataKinds.OpenIdConfiguration)
+        );
+        Assert.Equal(
+            "https://issuer.example/token",
+            metadata.TokenEndpoint?.OriginalString
+        );
     }
 
     [Fact]

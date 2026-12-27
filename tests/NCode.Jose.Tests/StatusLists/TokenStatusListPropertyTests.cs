@@ -28,7 +28,7 @@ public class TokenStatusListPropertyTests
 
     /// <summary>
     /// Gets the generator of one or more statuses, each a byte that a property masks to the list's bits. An empty list
-    /// is left out: it compresses to bytes that decompression refuses, a suspected defect that a follow-up tracks.
+    /// is left out: it compresses to bytes that decompression refuses, a suspected defect that issue #565 tracks.
     /// </summary>
     private static Arbitrary<byte[]> Statuses { get; } =
         Gen.ArrayOf(ArbMap.Default.GeneratorFor<byte>())

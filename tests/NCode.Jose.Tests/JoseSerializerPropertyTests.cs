@@ -120,7 +120,7 @@ public sealed class JoseSerializerPropertyTests : IAsyncLifetime
                 out var deflate
             )
         );
-        // An empty payload is left out: its JWE fails to decrypt, a suspected defect that a follow-up tracks.
+        // An empty payload is left out: its JWE fails to decrypt, a suspected defect that issue #564 tracks.
         var payload = BinaryTextEncoding.EncodeToString(
             payloadBytes.Get,
             BinaryTextFormat.HexLower

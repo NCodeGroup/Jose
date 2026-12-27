@@ -33,7 +33,8 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
         Action<DiscoveryOptions>? configureOptions = null,
         Action<ProviderMetadataSourceOptions>? configureMetadataSource = null,
         Action<StatusListTokenResolverOptions>? configureStatusLists = null,
-        Action<ProviderMetadataSourceResolverOptions>? configureResolver = null
+        Action<ProviderMetadataSourceResolverOptions>? configureResolver = null,
+        bool allowLoopbackHttp = false
     )
     {
         TimeProvider = new FakeTimeProvider(StartTime);
@@ -55,6 +56,7 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
         {
             options.Address = address;
             options.AllowPrivateNetwork = allowPrivateNetwork;
+            options.AllowLoopbackHttp = allowLoopbackHttp;
         });
         if (configureMetadataSource is not null)
         {

@@ -71,8 +71,8 @@ internal static class JwkTarget
     }
 
     /// <summary>
-    /// Writes the seeds: the public JWK of an RSA key, of a P-256 key and, where supported, of an ML-DSA key, and a JWK
-    /// Set of them.
+    /// Writes the seeds: the public JWK of an RSA key, of a P-256 key, where supported of an ML-DSA key, and of the
+    /// harness's Ed25519 and X25519 keys, a JWK Set of them, and the public JWK of a secp256k1 key.
     /// </summary>
     /// <param name="seeds">The writer of the target's seed corpus.</param>
     /// <param name="cancellationToken">A token that cancels the writing.</param>
@@ -99,10 +99,19 @@ internal static class JwkTarget
             jwks.Add(ExportPublicKey(catalog, akpKey));
         }
 
+        jwks.Add(ExportPublicKey(catalog, FuzzServices.Ed25519Key));
+        jwks.Add(ExportPublicKey(catalog, FuzzServices.X25519Key));
+
         foreach (var jwk in jwks)
             seeds.Write($"{jwk.KeyId}.json", jwk.ToJsonString());
 
         seeds.Write("set.json", new JsonWebKeySet(jwks).ToJsonString());
+
+        // A public point generated for the harness, written as text, since not every platform creates a secp256k1 key.
+        seeds.Write(
+            "secp256k1.json",
+            """{"kty":"EC","kid":"secp256k1","crv":"secp256k1","x":"3nxZZErmf1Xiu_0Mhfcs2FGn5nzD-nQ2BNLF9dByOco","y":"HklqUI8Sxqv4BF8tKe63oG6ZHtPqRGB0FEQmWSjqCEA"}"""
+        );
         return ValueTask.CompletedTask;
     }
 

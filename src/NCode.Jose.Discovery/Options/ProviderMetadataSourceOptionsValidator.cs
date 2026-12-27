@@ -22,7 +22,7 @@ internal class ProviderMetadataSourceOptionsValidator
         List<string>? failures = null;
 
         // The messages never hold the issuer or an address, which may carry a secret in its user information or query.
-        if (!ProviderMetadataAddress.IsIssuer(options.Issuer))
+        if (!ProviderMetadataAddress.IsIssuer(options.Issuer, options.AllowLoopbackHttp))
         {
             (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.Issuer)} of the source "
@@ -41,13 +41,22 @@ internal class ProviderMetadataSourceOptionsValidator
 
         if (
             options.MetadataAddress is not null
-            && !DiscoveryAddress.TryParse(options.MetadataAddress, out _)
+            && !DiscoveryAddress.TryParse(options.MetadataAddress, options.AllowLoopbackHttp, out _)
         )
         {
             (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.MetadataAddress)} of the "
                     + $"source '{name}' must be an absolute https URL without user information or fragment "
                     + $"({DiscoveryFailureCodes.AddressRefused})."
+            );
+        }
+
+        // A loopback address is one the floor admits only for the private network (ADR-1728 decision 3).
+        if (options.AllowLoopbackHttp && !options.AllowPrivateNetwork)
+        {
+            (failures ??= []).Add(
+                $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.AllowLoopbackHttp)} of the "
+                    + $"source '{name}' needs {nameof(ProviderMetadataSourceOptions.AllowPrivateNetwork)}."
             );
         }
 

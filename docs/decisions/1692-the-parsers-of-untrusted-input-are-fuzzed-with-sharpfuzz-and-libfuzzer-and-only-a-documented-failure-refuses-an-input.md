@@ -1,6 +1,6 @@
 # 1692. The parsers of untrusted input are fuzzed with SharpFuzz and libFuzzer, and only a documented failure refuses an input
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1724)
 - **Date:** 2026-12-15
 - **Deciders:** NCode Group
 

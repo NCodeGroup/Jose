@@ -459,7 +459,8 @@ public class TokenStatusListTests
     [Fact]
     public void Decompress_WhenTheHeaderAsksForAPresetDictionary_ThrowsInvalidStatusList()
     {
-        // A zlib header with the FDICT bit set (RFC 1950 section 2.2), reduced from a status-list fuzz finding.
+        // A zlib header with the FDICT bit set asks for a preset dictionary, which a status list never has (RFC 1950
+        // section 2.2).
         var compressed = BinaryTextEncoding.DecodeToArray(
             "78200000000000",
             BinaryTextFormat.HexUpper

@@ -16,11 +16,13 @@ namespace NCode.Jose.Discovery;
 public interface IProviderMetadataSourceResolver
 {
     /// <summary>
-    /// Gets the metadata source of an issuer and a kind, making it on first use. Name only an issuer the caller
-    /// trusts, never one a token names: the keys of its <c>jwks_uri</c> verify the tokens that name it.
+    /// Gets the metadata source of an issuer and a kind, making it on first use. The issuer and the kind are checked
+    /// before the source is made, and a kept source is returned without checking them again. Name only an issuer
+    /// the caller trusts, never one a token names: the keys of its <c>jwks_uri</c> verify the tokens that name it.
     /// </summary>
     /// <param name="issuer">The issuer: an absolute <c>https</c> address without user information, a query or a
-    /// fragment, which the document's <c>issuer</c> must equal character for character.</param>
+    /// fragment, of at most 2048 characters, which the document's <c>issuer</c> must equal character for
+    /// character.</param>
     /// <param name="kind">The kind of metadata, the well-known suffix of its address, such as
     /// <see cref="ProviderMetadataKinds.OpenIdConfiguration"/>.</param>
     /// <returns>The metadata source of the issuer and the kind, the same one on each call while the resolver keeps
@@ -29,8 +31,9 @@ public interface IProviderMetadataSourceResolver
     /// <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="kind"/> is not one path segment of ASCII letters,
     /// digits, <c>-</c>, <c>.</c> and <c>_</c>.</exception>
-    /// <exception cref="DiscoveryException">The issuer is not an absolute <c>https</c> address without user
-    /// information, a query or a fragment; its <see cref="DiscoveryException.FailureCode"/> is
-    /// <see cref="DiscoveryFailureCodes.AddressRefused"/>.</exception>
+    /// <exception cref="DiscoveryException">The issuer is longer than 2048 characters, or is not an absolute
+    /// <c>https</c> address without user information, a query or a fragment; its
+    /// <see cref="DiscoveryException.FailureCode"/> is <see cref="DiscoveryFailureCodes.AddressRefused"/>, and its
+    /// message never holds the issuer.</exception>
     IProviderMetadataSource GetSource(string issuer, string kind);
 }

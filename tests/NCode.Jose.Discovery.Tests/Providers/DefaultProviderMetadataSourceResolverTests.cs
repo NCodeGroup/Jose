@@ -115,6 +115,57 @@ public class DefaultProviderMetadataSourceResolverTests
     }
 
     [Fact]
+    public async Task GetSource_WhenTheKindIsNull_ThrowsArgumentNullException()
+    {
+        await using var host = new DiscoveryTestHost(configureResolver: static _ => { });
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            host.Resolver.GetSource(DiscoveryTestHost.Issuer, null!)
+        );
+
+        Assert.Equal("kind", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task GetSource_WhenTheIssuerIsAtTheLengthLimit_ReturnsItsSource()
+    {
+        await using var host = new DiscoveryTestHost(configureResolver: static _ => { });
+        var issuer = CreateIssuer(DefaultProviderMetadataSourceResolver.MaxIssuerLength);
+
+        var source = host.Resolver.GetSource(issuer, ProviderMetadataKinds.OpenIdConfiguration);
+
+        Assert.Equal(2048, issuer.Length);
+        Assert.Equal(issuer, source.Issuer);
+    }
+
+    [Fact]
+    public async Task GetSource_WhenTheIssuerIsPastTheLengthLimit_ThrowsAddressRefusedWithoutTheIssuer()
+    {
+        await using var host = new DiscoveryTestHost(configureResolver: static _ => { });
+        var issuer = CreateIssuer(DefaultProviderMetadataSourceResolver.MaxIssuerLength + 1);
+
+        var exception = Assert.Throws<DiscoveryException>(() =>
+            host.Resolver.GetSource(issuer, ProviderMetadataKinds.OpenIdConfiguration)
+        );
+
+        Assert.Equal(2049, issuer.Length);
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
+        Assert.DoesNotContain(issuer, exception.Message);
+        Assert.Contains("2048", exception.Message);
+    }
+
+    /// <summary>
+    /// Creates an absolute <c>https</c> issuer of a length, its path padded with <c>a</c>.
+    /// </summary>
+    /// <param name="length">The length of the issuer, in characters.</param>
+    /// <returns>The issuer.</returns>
+    private static string CreateIssuer(int length)
+    {
+        const string prefix = "https://issuer.example/";
+        return prefix + new string('a', length - prefix.Length);
+    }
+
+    [Fact]
     public async Task GetSource_WhenTheLimitIsReached_DropsASourceThatHoldsNoCopy()
     {
         await using var host = new DiscoveryTestHost(configureResolver: static options =>

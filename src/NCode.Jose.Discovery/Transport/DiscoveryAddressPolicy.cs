@@ -90,6 +90,20 @@ internal static class DiscoveryAddressPolicy
     }
 
     /// <summary>
+    /// Determines whether an address is a loopback address, the only kind an <c>http</c> fetch connects to. An
+    /// IPv4-mapped address is read as the IPv4 address it carries; a NAT64 address is not, since its traffic leaves
+    /// the host through a gateway.
+    /// </summary>
+    /// <param name="address">The resolved IP address.</param>
+    /// <returns><see langword="true"/> when the address is in <c>127.0.0.0/8</c> or is <c>::1</c>.</returns>
+    // See ADR-1728 decision 4.
+    public static bool IsLoopback(IPAddress address)
+    {
+        var unmapped = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        return IPAddress.IsLoopback(unmapped);
+    }
+
+    /// <summary>
     /// Reads an IPv4-mapped IPv6 address, or one in the NAT64 prefix, as the IPv4 address it carries.
     /// </summary>
     /// <param name="address">The address to unwrap.</param>

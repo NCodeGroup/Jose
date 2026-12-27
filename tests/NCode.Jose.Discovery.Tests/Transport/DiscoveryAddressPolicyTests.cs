@@ -90,4 +90,33 @@ public class DiscoveryAddressPolicyTests
     }
 
     #endregion
+
+    #region IsLoopback Tests
+
+    [Theory]
+    [InlineData("127.0.0.1")]
+    [InlineData("127.1.2.3")]
+    [InlineData("::1")]
+    [InlineData("::ffff:127.0.0.1")]
+    public void IsLoopback_WhenTheAddressIsLoopback_ReturnsTrue(string value)
+    {
+        var address = IPAddress.Parse(value);
+
+        Assert.True(DiscoveryAddressPolicy.IsLoopback(address));
+    }
+
+    [Theory]
+    [InlineData("10.0.0.1")]
+    [InlineData("192.168.1.1")]
+    [InlineData("64:ff9b::7f00:1")]
+    [InlineData("::")]
+    [InlineData("93.184.216.34")]
+    public void IsLoopback_WhenTheAddressIsNotLoopback_ReturnsFalse(string value)
+    {
+        var address = IPAddress.Parse(value);
+
+        Assert.False(DiscoveryAddressPolicy.IsLoopback(address));
+    }
+
+    #endregion
 }

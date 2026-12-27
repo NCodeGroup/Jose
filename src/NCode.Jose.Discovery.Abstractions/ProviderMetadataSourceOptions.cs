@@ -13,8 +13,9 @@ namespace NCode.Jose.Discovery;
 public sealed class ProviderMetadataSourceOptions
 {
     /// <summary>
-    /// Gets or sets the issuer: an absolute <c>https</c> address without user information, a query or a fragment. The
-    /// document's <c>issuer</c> must equal it character for character.
+    /// Gets or sets the issuer: an absolute <c>https</c> address without user information, a query or a fragment, or
+    /// such an <c>http</c> address on a loopback host when <see cref="AllowLoopbackHttp"/> is set. The document's
+    /// <c>issuer</c> must equal it character for character.
     /// </summary>
     public string? Issuer { get; set; }
 
@@ -36,4 +37,13 @@ public sealed class ProviderMetadataSourceOptions
     /// <see langword="false"/>.
     /// </summary>
     public bool AllowPrivateNetwork { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the issuer, the metadata address, and the <c>jwks_uri</c> and
+    /// endpoints the document names may be <c>http</c> addresses on a loopback host: <c>localhost</c>, a
+    /// <c>127.0.0.0/8</c> address or <c>[::1]</c>. Such a fetch connects only to a loopback address, and no
+    /// certificate authenticates its answer. It needs <see cref="AllowPrivateNetwork"/>. The default value is
+    /// <see langword="false"/>.
+    /// </summary>
+    public bool AllowLoopbackHttp { get; set; }
 }

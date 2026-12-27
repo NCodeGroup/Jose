@@ -14,7 +14,7 @@ public sealed class JsonWebKeySetSourceOptions
 {
     /// <summary>
     /// Gets or sets the address of the key set: an absolute <c>https</c> address without user information or a
-    /// fragment.
+    /// fragment, or such an <c>http</c> address on a loopback host when <see cref="AllowLoopbackHttp"/> is set.
     /// </summary>
     public string? Address { get; set; }
 
@@ -23,4 +23,12 @@ public sealed class JsonWebKeySetSourceOptions
     /// address stays refused. The default value is <see langword="false"/>.
     /// </summary>
     public bool AllowPrivateNetwork { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the address may be an <c>http</c> address on a loopback host:
+    /// <c>localhost</c>, a <c>127.0.0.0/8</c> address or <c>[::1]</c>. Such a fetch connects only to a loopback
+    /// address, and no certificate authenticates its answer. It needs <see cref="AllowPrivateNetwork"/>. The default
+    /// value is <see langword="false"/>.
+    /// </summary>
+    public bool AllowLoopbackHttp { get; set; }
 }

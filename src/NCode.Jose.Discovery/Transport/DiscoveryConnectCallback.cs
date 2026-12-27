@@ -22,9 +22,31 @@ internal static class DiscoveryConnectCallback
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The stream of the connected socket, which owns the socket.</returns>
     /// <exception cref="DiscoveryException">The host resolves to no address a fetch may reach.</exception>
+    public static ValueTask<Stream> ConnectAsync(
+        DnsEndPoint endPoint,
+        bool allowPrivateNetwork,
+        CancellationToken cancellationToken
+    ) => ConnectAsync(endPoint, allowPrivateNetwork, loopbackOnly: false, cancellationToken);
+
+    /// <summary>
+    /// Resolves a host, drops the addresses a fetch must not reach and, for a fetch that isn't <c>https</c>, every
+    /// address that isn't loopback, and connects to the first one that answers.
+    /// </summary>
+    /// <param name="endPoint">The host and port to connect to.</param>
+    /// <param name="allowPrivateNetwork">
+    /// <see langword="true"/> to accept loopback and private addresses; special-purpose addresses stay refused.
+    /// </param>
+    /// <param name="loopbackOnly">
+    /// <see langword="true"/> to connect only to a loopback address, as a fetch that isn't <c>https</c> does.
+    /// </param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The stream of the connected socket, which owns the socket.</returns>
+    /// <exception cref="DiscoveryException">The host resolves to no address a fetch may reach.</exception>
+    // See ADR-1728 decision 4.
     public static async ValueTask<Stream> ConnectAsync(
         DnsEndPoint endPoint,
         bool allowPrivateNetwork,
+        bool loopbackOnly,
         CancellationToken cancellationToken
     )
     {
@@ -34,7 +56,10 @@ internal static class DiscoveryConnectCallback
         var allowed = new List<IPAddress>(resolved.Length);
         foreach (var address in resolved)
         {
-            if (!DiscoveryAddressPolicy.IsRefused(address, allowPrivateNetwork))
+            var refused =
+                DiscoveryAddressPolicy.IsRefused(address, allowPrivateNetwork)
+                || (loopbackOnly && !DiscoveryAddressPolicy.IsLoopback(address));
+            if (!refused)
             {
                 allowed.Add(address);
             }

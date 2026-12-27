@@ -38,8 +38,8 @@ $engineSha256 = '90F019E2E9AD3A0B93C7ECC2C5AFB2FBFC8B5AAB6AAC51C7E0D349EC79354F3
 # or the .NET libraries'.
 $instrumented = @(
     'NCode.Cose.dll', 'NCode.Cose.Abstractions.dll', 'NCode.Cwt.dll', 'NCode.Cwt.Abstractions.dll', 'NCode.Jose.dll',
-    'NCode.Jose.Abstractions.dll', 'NCode.Jose.Json.dll', 'NCode.Jwk.dll', 'NCode.Jwt.dll', 'NCode.Jwt.Abstractions.dll',
-    'NCode.Jwt.SdJwt.dll'
+    'NCode.Jose.Abstractions.dll', 'NCode.Jose.DPoP.Http.dll', 'NCode.Jose.EdDsa.dll', 'NCode.Jose.Json.dll',
+    'NCode.Jose.Secp256k1.dll', 'NCode.Jwk.dll', 'NCode.Jwt.dll', 'NCode.Jwt.Abstractions.dll', 'NCode.Jwt.SdJwt.dll'
 )
 
 if (-not $IsLinux) {

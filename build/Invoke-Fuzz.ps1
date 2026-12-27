@@ -65,7 +65,9 @@ try {
     if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) {
         $source = Join-Path $work 'libfuzzer-dotnet.cc'
         $uri = "https://raw.githubusercontent.com/Metalnem/libfuzzer-dotnet/$engineCommit/libfuzzer-dotnet.cc"
-        Invoke-WebRequest -Uri $uri -OutFile $source
+        # raw.githubusercontent.com can refuse a request with a 5xx, such as 503 Backend.max_conn reached: the download
+        # is tried 5 times, 5 seconds apart, and still fails the script when every try fails.
+        Invoke-WebRequest -Uri $uri -OutFile $source -MaximumRetryCount 4 -RetryIntervalSec 5
         $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
         if ($hash -ne $engineSha256) {
             Remove-Item -LiteralPath $source

@@ -24,7 +24,7 @@ them.
 - **R2. Use only the algorithms and keys the caller allows, and only sound ones.** The caller's lists of signature, key
   management, content encryption and compression algorithms are checked against every header before a key is selected or
   a byte is decrypted, and an empty list accepts nothing. An algorithm accepts only its own key types, sizes and curves,
-  and a key it doesn't accept is refused before it is used: an RSA key of 2048 to 16384 bits, an HMAC key at least as
+  and a key it doesn't accept is refused before it is used: an RSA key of 2048 to 16 384 bits, an HMAC key at least as
   long as its hash, an ECDSA key on the algorithm's own curve, and an imported elliptic-curve point only once it is
   checked to lie on its curve. A key's `use` and `alg` narrow what it serves, and decryption keys are never inferred
   from verification keys. A JWK thumbprint refuses MD5, and PBES2 refuses an iteration count below 1000 or above twice
@@ -99,10 +99,10 @@ them.
 - **R7. Keep secrets out of reach in memory and in time.** Every key is an NCode.Secrets key, whose private material
   stays encrypted in memory under AES-256-GCM with a key made at random once per process. While the packages use a key,
   its plaintext, and each password, shared secret, decrypted plaintext and payload, is held in a pinned, pooled rental
-  zeroed when it is returned, or in a small stack buffer zeroed after use. A certificate's `x5t` and `x5t#S256`, an
-  SD-JWT Key Binding JWT's `nonce` and `sd_hash` and an SD-JWT VC's Type Metadata digest are compared in fixed time, and
-  Ed25519 and Ed448 sign in constant time with respect to the private key and the nonce. No project of the product
-  allows `unsafe` code.
+  zeroed when it is returned, or in a small stack buffer zeroed after use. A JWT's `x5t` and `x5t#S256` header
+  parameters are compared with a certificate's hash, an SD-JWT Key Binding JWT's `nonce` and `sd_hash` with their
+  expected values and an SD-JWT VC's Type Metadata digest with its document's, each in fixed time, and Ed25519 and Ed448
+  sign in constant time with respect to the private key and the nonce. No project of the product allows `unsafe` code.
   ([ADR-1592](decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md),
   [NCode.Secrets
   ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md),
@@ -116,8 +116,8 @@ them.
   serialization carries at most 16 signatures or 16 recipients by default, and one with more is refused before any key
   is used. A COSE message is refused above 1 048 576 bytes, a nesting depth of 32 or 16 signatures or recipients by
   default. A status list decompresses only up to its limit, a discovery fetch reads at most 1 MiB and a status list
-  fetch 2 MiB, the in-memory replay cache holds at most 100 000 entries by default, and the DPoP handler reads at most
-  64 KiB of an error body.
+  fetch 2 MiB, each by default, the in-memory replay cache holds at most 100 000 entries by default, and the DPoP
+  handler reads at most 64 KiB of an error body.
   ([ADR-1611](decisions/1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md),
   [ADR-1694](decisions/1694-a-jose-json-message-carries-at-most-a-configured-number-of-signatures-and-recipients-and-one-with-more-is-refused-before-any-key-is-used.md),
   [ADR-1409](decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md),
@@ -129,9 +129,9 @@ them.
 - **R9. Reach only the addresses that are safe to reach.** A discovery fetch is a GET of an absolute `https` address
   that follows no redirect, uses no proxy and connects only to an address its connect callback vetted: never a
   link-local or other special-purpose address, and a loopback or private one only for a source the host's configuration
-  allows it. The status list resolver follows at most 3 redirects, each to an `https` address it vets again. A
-  certificate chain builds without downloading a certificate, and its revocation is checked online only when the caller
-  asks, once the chain has built to the caller's anchors.
+  allows it. The status list resolver follows at most 3 redirects by default, each to an `https` address it vets again.
+  A certificate chain builds without downloading a certificate, and its revocation is checked online only when the
+  caller asks, once the chain has built to the caller's anchors.
   ([ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md),
   [ADR-1676](decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md),
   [ADR-1654](decisions/1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md),
@@ -274,11 +274,12 @@ The design applies Saltzer and Schroeder's principles, each where it says:
   ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
   [ADR-1622](decisions/1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md),
   [ADR-1671](decisions/1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md)).
-- **Complete mediation.** Every header of a token is checked against the caller's lists before the first cryptographic
+- **Complete mediation.** Every header of a JWT is checked against the caller's lists before the first cryptographic
   operation that uses its algorithm, the enclosed JWS's header of a Nested JWT included
   ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
   [ADR-1697](decisions/1697-a-nested-jwts-enclosed-header-is-checked-after-its-jwe-is-decrypted-and-a-discovery-fetch-is-tagged-with-its-document.md)).
-  The serializer asks the algorithm whether it accepts the key before every use of a key
+  The serializer asks the algorithm whether it accepts the key before it uses the key with the algorithm a message's
+  header names
   ([ADR-1700](decisions/1700-a-jose-message-whose-algorithm-doesnt-accept-the-key-is-refused-with-a-joseinvalidalgorithmexception-before-the-key-is-used.md)),
   a CWT's claims are read only after its COSE layer verifies
   ([ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)),

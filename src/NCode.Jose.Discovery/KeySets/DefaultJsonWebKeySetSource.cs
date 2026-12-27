@@ -101,7 +101,7 @@ internal class DefaultJsonWebKeySetSource(
         {
             RecordFailedLookup();
             throw new DiscoveryException(
-                "The address of the key set source is not an absolute https address without user information or a fragment."
+                "The address of the key set source is neither an absolute https address nor an http address on a loopback host that its options allow, without user information or a fragment."
             )
             {
                 FailureCode = DiscoveryFailureCodes.AddressRefused,

@@ -174,7 +174,7 @@ public class DocumentFetcherTests : IAsyncLifetime
 
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
         Assert.Equal(
-            "The document at http://issuer.example/jwks is not an absolute https address without user information or a fragment.",
+            "The document at http://issuer.example/jwks is neither an absolute https address nor an http address on a loopback host that its source allows, without user information or a fragment.",
             exception.Message
         );
         Assert.Empty(DefaultStub.Requests);

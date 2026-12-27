@@ -8,7 +8,195 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
 
 [//]: # "Maintainers: list what the project is expected to do as R1, R2, ..., and what users must not rely on."
 
-Not written yet.
+NCode.Jose's packages read tokens, messages, keys and documents that come from parties the host doesn't control. They
+meet the requirements below, and each names the decision records that decide it. The [Security
+considerations](https://jose.ncode.io/guides/security-considerations/) guide says what an application chooses within
+them.
+
+- **R1. Accept only authenticated tokens.** The JWT validator accepts only a signed JWT: a compact JWS whose `alg` isn't
+  `none`, or a compact JWE whose `cty` is `JWT` that encloses one. No parameter opts into an unsecured JWS, and the
+  validator refuses `none` by name even where a host registers such an algorithm. The JOSE library implements neither
+  `none` nor `RSA1_5`. A CWT must be signed or MACed: one protected only by encryption is refused, and none of its
+  claims is read before its COSE layer verifies.
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
+  [ADR-1282](decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md),
+  [ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md))
+- **R2. Use only the algorithms and keys the caller allows, and only sound ones.** The caller's lists of signature, key
+  management, content encryption and compression algorithms are checked against every header before a key is selected or
+  a byte is decrypted, and an empty list accepts nothing. An algorithm accepts only its own key types, sizes and curves,
+  and a key it doesn't accept is refused before it is used: an RSA key of 2048 to 16384 bits, an HMAC key at least as
+  long as its hash, an ECDSA key on the algorithm's own curve, and an imported elliptic-curve point only once it is
+  checked to lie on its curve. A key's `use` and `alg` narrow what it serves, and decryption keys are never inferred
+  from verification keys. A JWK thumbprint refuses MD5, and PBES2 refuses an iteration count below 1000 or above twice
+  the OWASP count for its hash. Every content encryption key, initialization vector, nonce and salt the packages make
+  comes from .NET's cryptographically secure `RandomNumberGenerator`.
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
+  [ADR-1389](decisions/1389-one-algorithm-name-serves-every-key-type-and-curve-it-declares-and-ecdh-es-agreements-are-registered.md),
+  [ADR-1392](decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
+  [ADR-1700](decisions/1700-a-jose-message-whose-algorithm-doesnt-accept-the-key-is-refused-with-a-joseinvalidalgorithmexception-before-the-key-is-used.md),
+  [ADR-1068](decisions/1068-elliptic-curves-are-one-extensible-catalog-and-an-imported-point-is-checked-against-its-curve.md),
+  [ADR-1571](decisions/1571-a-jwk-thumbprint-refuses-the-hash-names-hashalgorithmnameextensions-refuses.md),
+  [ADR-1695](decisions/1695-a-pbes2-algorithm-writes-owasps-iteration-count-for-its-hash-by-default-and-refuses-a-count-below-1000-or-above-twice-it.md),
+  [ADR-1713](decisions/1713-random-text-comes-from-binarytextencoding-createrandomstring.md))
+- **R3. Trust only the issuers, audiences, keys and certificates the caller names.** Provider metadata is used only when
+  its `issuer` equals the configured issuer character for character, and a token whose `iss` names no configured issuer
+  fails before any request. An `x5c` or `x5chain` builds only to the caller's own trust anchors, never the platform's
+  store, and without downloading a certificate, and a JWT whose key comes from an `x5c` chain has its `iss` bound to the
+  certificate. The claim checks accept a claim only as a JSON string, or as an array of strings where a collection is
+  allowed, and a client assertion counts only when its `aud` is the authorization server's issuer identifier alone.
+  ([#230](https://github.com/NCodeGroup/Jose/issues/230),
+  [ADR-1618](decisions/1618-provider-metadata-comes-from-the-issuers-well-known-address-and-is-used-only-when-its-issuer-equals-the-one-requested.md),
+  [ADR-1668](decisions/1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md),
+  [ADR-1652](decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md),
+  [ADR-1654](decisions/1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md),
+  [ADR-1664](decisions/1664-a-jwt-whose-key-comes-from-an-x5c-chain-has-its-iss-bound-to-the-certificate-by-a-requirement-of-the-jwt-validator.md),
+  [ADR-1641](decisions/1641-the-token-profiles-cover-eight-kinds-of-oauth-and-openid-connect-jwt-and-leave-out-every-endpoint-and-transport.md))
+- **R4. Bound how long a token and a key count, and refuse a replay where the caller asks.** A lifetime requirement,
+  which every token profile adds, checks `exp`, `nbf` and `iat` within one clock skew and can cap a token's lifetime,
+  and a time claim that is present but isn't a valid NumericDate fails the token. A key signs and encrypts only in its
+  active window, and verifies and decrypts only until it expires. A replay requirement refuses a second presentation of
+  a token, and the DPoP request validator refuses a replayed proof.
+  ([ADR-1586](decisions/1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md),
+  [NCode.Secrets
+  ADR-1579](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md),
+  [ADR-1628](decisions/1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md),
+  [ADR-1629](decisions/1629-a-replay-key-is-a-hash-of-the-issuer-and-jti-or-of-the-key-thumbprint-and-jti-kept-until-the-token-or-proof-is-last-accepted.md),
+  [ADR-1627](decisions/1627-the-dpop-request-validator-adds-the-nonce-binding-and-replay-checks-to-the-proof-services-over-state-the-host-can-replace.md))
+- **R5. Fail closed.** A replay cache or DPoP nonce service that can't answer fails the token or proof with its own
+  code, and so does a key source whose first fetch hasn't succeeded and a status list whose refresh fails once its
+  cached copy is no longer fresh, unless the host sets a `StaleLifetime` for it; the `Bearer` and `DPoP` schemes answer
+  each with 503, never with 401. A full in-memory replay cache refuses a new entry rather than evict one that hasn't
+  expired. A policy no token can pass, such as a negative clock skew or an empty set of audiences, is refused by its
+  builder, by the validator before it reads a token, or by the ASP.NET Core schemes at start. Input that names an
+  unregistered algorithm, key type or other member of a vocabulary is refused, not ignored.
+  ([ADR-1630](decisions/1630-a-replay-cache-that-cannot-answer-fails-the-validation-closed-with-the-code-replay-cache-unavailable-answered-with-503.md),
+  [ADR-1624](decisions/1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md),
+  [ADR-1663](decisions/1663-a-status-list-outage-is-answered-with-503-by-the-bearer-and-dpop-schemes.md),
+  [ADR-1676](decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md),
+  [ADR-1628](decisions/1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md),
+  [ADR-1671](decisions/1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md),
+  [ADR-1659](decisions/1659-a-negative-clock-skew-fails-the-aspnet-core-schemes-at-start-and-a-negative-dpop-proof-lifetime-throws-before-a-proof-is-read.md),
+  [ADR-1554](decisions/1554-vocabularies-are-open-unless-provably-closed.md),
+  [ADR-1584](decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md))
+- **R6. Reveal nothing an attacker can use.** Every failure of a JWE decryption that depends on the encrypted key, the
+  ciphertext or the tag is one `JoseEncryptionException` with no cause, and a content key that fails to unwrap is
+  replaced by a random one. No token, claim, key identifier, key material, header value other than `alg` and `enc`,
+  address or exception message reaches a metric or a span, a validation failure's message never holds the token, and the
+  `Bearer` and `DPoP` schemes answer a refused token with its error code alone. The `Bearer` scheme reads a token only
+  from the `Authorization` header, never from a query string or a form body, and a DPoP proof's `htu` never carries a
+  URI's userinfo. A JSON Web Key and a key set hold only public members, a fetched key set that carries a private member
+  is refused whole, and the JWK Set endpoint never lists a symmetric key.
+  ([ADR-1282](decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md),
+  [ADR-1638](decisions/1638-no-token-claim-key-identifier-key-material-header-value-or-exception-message-reaches-telemetry-and-a-failure-is-recorded-as-its-code.md),
+  [ADR-1564](decisions/1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md),
+  [ADR-1622](decisions/1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md),
+  [ADR-1624](decisions/1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md),
+  [ADR-1640](decisions/1640-the-dpop-scheme-validates-the-token-then-its-proof-and-answers-each-failure-code-as-rfc-9449-names-it.md),
+  [ADR-1661](decisions/1661-a-dpop-proofs-htu-carries-no-userinfo-the-dpop-schemes-proof-algorithms-are-registered-asymmetric-ones-and-a-503-carries-no-challenge.md),
+  [ADR-1573](decisions/1573-a-json-web-key-holds-only-public-members-and-a-key-that-carries-a-private-member-is-refused.md),
+  [ADR-1617](decisions/1617-a-fetched-jwk-set-yields-only-public-keys-through-the-projection-catalog-and-a-set-with-a-private-member-is-refused.md),
+  [ADR-1625](decisions/1625-a-jwk-set-is-published-by-an-endpoint-of-the-same-package-with-its-own-media-type-a-configured-max-age-and-an-etag.md))
+- **R7. Keep secrets out of reach in memory and in time.** Every key is an NCode.Secrets key, whose private material
+  stays encrypted in memory under AES-256-GCM with a key made at random once per process. While the packages use a key,
+  its plaintext, and each password, shared secret, decrypted plaintext and payload, is held in a pinned, pooled rental
+  zeroed when it is returned, or in a small stack buffer zeroed after use. A certificate's `x5t` and `x5t#S256`, an
+  SD-JWT Key Binding JWT's `nonce` and `sd_hash` and an SD-JWT VC's Type Metadata digest are compared in fixed time, and
+  Ed25519 and Ed448 sign in constant time with respect to the private key and the nonce. No project of the product
+  allows `unsafe` code.
+  ([ADR-1592](decisions/1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md),
+  [NCode.Secrets
+  ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md),
+  [ADR-1693](decisions/1693-keys-plaintext-and-payloads-are-held-in-sensitive-rentals-or-zeroed-stack-buffers-nonces-and-salts-are-public-and-a-decryption-can-write-to-the-callers-buffer.md),
+  [ADR-1567](decisions/1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md),
+  [ADR-1704](decisions/1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md),
+  [ADR-1705](decisions/1705-ed448-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md),
+  [ADR-1612](decisions/1612-no-project-of-the-product-allows-unsafe-code-and-a-build-guard-refuses-one-that-does.md))
+- **R8. Bound the work and memory an input can demand.** A JWE payload is decompressed only when its protected header
+  names `zip`, and only up to `MaxDecompressedSizeBytes`, 1 048 576 bytes by default. A JOSE message in the JSON
+  serialization carries at most 16 signatures or 16 recipients by default, and one with more is refused before any key
+  is used. A COSE message is refused above 1 048 576 bytes, a nesting depth of 32 or 16 signatures or recipients by
+  default. A status list decompresses only up to its limit, a discovery fetch reads at most 1 MiB and a status list
+  fetch 2 MiB, the in-memory replay cache holds at most 100 000 entries by default, and the DPoP handler reads at most
+  64 KiB of an error body.
+  ([ADR-1611](decisions/1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md),
+  [ADR-1694](decisions/1694-a-jose-json-message-carries-at-most-a-configured-number-of-signatures-and-recipients-and-one-with-more-is-refused-before-any-key-is-used.md),
+  [ADR-1409](decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md),
+  [ADR-1650](decisions/1650-a-status-list-has-1-2-4-or-8-bits-per-token-decompresses-only-up-to-a-stated-limit-requires-exp-and-reads-ttl-as-a-cache-hint.md),
+  [ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md),
+  [ADR-1676](decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md),
+  [ADR-1628](decisions/1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md),
+  [ADR-1633](decisions/1633-dpop-proofs-are-added-to-httpclient-requests-by-a-handler-of-the-opt-in-package-ncode-jose-dpop-http-which-retries-once-for-a-nonce.md))
+- **R9. Reach only the addresses that are safe to reach.** A discovery fetch is a GET of an absolute `https` address
+  that follows no redirect, uses no proxy and connects only to an address its connect callback vetted: never a
+  link-local or other special-purpose address, and a loopback or private one only for a source the host's configuration
+  allows it. The status list resolver follows at most 3 redirects, each to an `https` address it vets again. A
+  certificate chain builds without downloading a certificate, and its revocation is checked online only when the caller
+  asks, once the chain has built to the caller's anchors.
+  ([ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md),
+  [ADR-1676](decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md),
+  [ADR-1654](decisions/1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md),
+  [ADR-1652](decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md))
+- **R10. Read untrusted input strictly.** Every NumericDate and whole number a remote party sends is read through one
+  strict, range-guarded reader, and text goes only through strict encodings. A JWS or JWE in the JSON serialization
+  whose protected and unprotected headers name the same parameter is refused
+  ([#296](https://github.com/NCodeGroup/Jose/issues/296)), `zip` counts only in the protected header, the enclosed JWS's
+  header of a Nested JWT is checked against the caller's lists once its JWE is decrypted and before its key is resolved,
+  and a CWT's registered claims are typed strictly. The parsers of untrusted input are fuzzed every day.
+  ([ADR-1563](decisions/1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md),
+  [ADR-1567](decisions/1567-binary-data-uses-bufferfactory-rentals-with-explicit-sensitivity-and-text-only-strict-encodings.md),
+  [ADR-1611](decisions/1611-a-jwe-payload-decompresses-only-up-to-a-configured-limit-and-a-failed-decompression-is-an-error-of-its-own.md),
+  [ADR-1697](decisions/1697-a-nested-jwts-enclosed-header-is-checked-after-its-jwe-is-decrypted-and-a-discovery-fetch-is-tagged-with-its-document.md),
+  [ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md),
+  [ADR-1692](decisions/1692-the-parsers-of-untrusted-input-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md))
+- **R11. Apply only what was checked.** The parameters and options copy each collection when it is set, and the JWT
+  validator copies its requirements when a validation starts, so a collection the caller changes during a call changes
+  nothing that is checked, applied or written.
+  ([ADR-1686](decisions/1686-the-jose-jwt-and-sd-jwt-parameters-and-options-own-their-collections-and-keep-a-json-dictionarys-order.md),
+  [ADR-1683](decisions/1683-the-cose-and-cwt-parameters-and-options-own-their-collections-and-an-anchored-chain-builds-from-the-policy-it-checks.md),
+  [ADR-1688](decisions/1688-a-jwt-validation-applies-the-requirements-and-clock-skew-it-checked-and-the-jose-serializer-refuses-a-callers-zip.md))
+- **R12. Depend on no package with a known vulnerability.** Each dependency is pinned at one version for every project
+  and moved by reviewed updates, the CI build fails on a NuGet vulnerability warning, and a release that moves a
+  dependency off a vulnerability names its advisory under Security in [CHANGELOG.md](../CHANGELOG.md), as 1.0.0 named
+  GHSA-jhxf-6qff-p2jg (CVE-2026-128145) in `System.Formats.Cbor`.
+  ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md),
+  [ADR-0101](decisions/project-template/0101-central-package-management.md))
+
+Users must not rely on the packages for these:
+
+- **A safe policy by default.** A `null` algorithm list accepts every algorithm the host registers, a JWT validation
+  without `ValidateTokenLifetime()` or a token profile accepts a token that expired long ago, and with neither
+  `ValidationKeys` nor a key resolver the validator trusts every key in the host's own key collection. A host at a trust
+  boundary states its policy.
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
+  [ADR-1586](decisions/1586-a-jwt-time-claim-is-checked-within-the-clock-skew-and-a-maximum-lifetime-runs-from-the-earliest-asserted-start.md))
+- **One-time use.** A token can be presented again until it expires unless the caller adds the replay requirement, which
+  no token profile adds, and the default replay cache serves one process.
+  ([ADR-1646](decisions/1646-a-token-profile-keeps-no-state-and-the-caller-adds-the-replay-requirement-where-one-time-use-is-wanted.md),
+  [ADR-1628](decisions/1628-a-replay-cache-adds-a-key-with-an-expiry-only-if-it-is-absent-in-one-atomic-call-and-its-in-memory-default-is-bounded.md))
+- **Protection from code in the process.** Code that runs in the host's process can use its keys, a native key handle
+  copies key material while an operation runs, and an encrypted CWT's claims set and its inner message are built in
+  plain arrays that nothing zeroes. The protection in memory is defense in depth against what reads the process from
+  outside, such as a memory dump. ([NCode.Secrets
+  ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md),
+  [ADR-1693](decisions/1693-keys-plaintext-and-payloads-are-held-in-sensitive-rentals-or-zeroed-stack-buffers-nonces-and-salts-are-public-and-a-decryption-can-write-to-the-callers-buffer.md))
+- **Forward secrecy or post-quantum encryption.** JWE's ECDH-ES and COSE's ECDH are one-pass agreements to a static
+  recipient key, and no key management algorithm the packages register is post-quantum: ML-DSA makes only signatures
+  post-quantum.
+  ([ADR-1118](decisions/1118-ml-dsa-post-quantum-signatures-ship-in-the-core-libraries-over-the-bcl-mldsa-type.md))
+- **Immediate removal of a remote key.** A key removed from a remote key set stays trusted until each host's cached copy
+  expires, up to `MaximumLifetime`, 24 hours by default, and for up to `StaleLifetime`, 1 hour by default, more while
+  refreshes fail.
+  ([ADR-1616](decisions/1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md))
+- **Key identifiers kept out of logs.** Telemetry never holds a `kid`, but the exception of a failed validation names
+  each key it tried by its `kid`, and the `Bearer` and `DPoP` schemes log that exception.
+  ([ADR-1564](decisions/1564-a-jwt-validation-failure-carries-a-machine-readable-code-set-where-the-failure-is-detected.md),
+  [ADR-1624](decisions/1624-a-failed-bearer-token-is-challenged-with-invalid-token-alone-and-a-key-source-outage-is-answered-with-503.md))
+- **A bounded request.** The limits bound what a token makes the packages produce, not the size of the request body or
+  header that carries it.
+- **An algorithm a host registers itself.** The vocabulary of algorithms stays open, so a host that registers its own
+  algorithm, such as an `RSA1_5`, takes on its risk; the JWT validator still refuses `none` by name.
+  ([ADR-1282](decisions/1282-the-jose-library-implements-neither-none-nor-rsa1-5-and-a-failed-jwe-decryption-reveals-no-cause.md),
+  [ADR-1554](decisions/1554-vocabularies-are-open-unless-provably-closed.md))
 
 ## Threat Model
 

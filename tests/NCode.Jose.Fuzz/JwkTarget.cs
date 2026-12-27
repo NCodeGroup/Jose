@@ -107,7 +107,9 @@ internal static class JwkTarget
 
         seeds.Write("set.json", new JsonWebKeySet(jwks).ToJsonString());
 
-        // A public point generated for the harness, written as text, since not every platform creates a secp256k1 key.
+        // The public point of a secp256k1 key that `openssl ecparam -name secp256k1 -genkey` made once and whose
+        // scalar was discarded: x and y are the two halves of the last 64 bytes of
+        // `openssl ec -pubout -outform DER`. It is text because not every platform creates a secp256k1 key.
         seeds.Write(
             "secp256k1.json",
             """{"kty":"EC","kid":"secp256k1","crv":"secp256k1","x":"3nxZZErmf1Xiu_0Mhfcs2FGn5nzD-nQ2BNLF9dByOco","y":"HklqUI8Sxqv4BF8tKe63oG6ZHtPqRGB0FEQmWSjqCEA"}"""

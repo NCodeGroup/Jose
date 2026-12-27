@@ -17,16 +17,29 @@ internal class JsonWebKeySetSourceOptionsValidator : IValidateOptions<JsonWebKey
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (DiscoveryAddress.TryParse(options.Address, out _))
+        List<string>? failures = null;
+
+        // The messages never hold the address, which may carry a secret in its user information or query.
+        if (!DiscoveryAddress.TryParse(options.Address, options.AllowLoopbackHttp, out _))
         {
-            return ValidateOptionsResult.Success;
+            (failures ??= []).Add(
+                $"{nameof(JsonWebKeySetSourceOptions)}.{nameof(JsonWebKeySetSourceOptions.Address)} of the source '{name}' "
+                    + "must be an absolute https URL without user information or fragment "
+                    + $"({DiscoveryFailureCodes.AddressRefused})."
+            );
         }
 
-        // The message never holds the address, which may carry a secret in its user information or query.
-        return ValidateOptionsResult.Fail(
-            $"{nameof(JsonWebKeySetSourceOptions)}.{nameof(JsonWebKeySetSourceOptions.Address)} of the source '{name}' "
-                + "must be an absolute https URL without user information or fragment "
-                + $"({DiscoveryFailureCodes.AddressRefused})."
-        );
+        // A loopback address is one the floor admits only for the private network (ADR-1728 decision 3).
+        if (options.AllowLoopbackHttp && !options.AllowPrivateNetwork)
+        {
+            (failures ??= []).Add(
+                $"{nameof(JsonWebKeySetSourceOptions)}.{nameof(JsonWebKeySetSourceOptions.AllowLoopbackHttp)} of the "
+                    + $"source '{name}' needs {nameof(JsonWebKeySetSourceOptions.AllowPrivateNetwork)}."
+            );
+        }
+
+        return failures is null
+            ? ValidateOptionsResult.Success
+            : ValidateOptionsResult.Fail(failures);
     }
 }

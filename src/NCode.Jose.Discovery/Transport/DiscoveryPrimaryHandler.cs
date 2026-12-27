@@ -32,8 +32,8 @@ internal static class DiscoveryPrimaryHandler
                 var loopbackOnly = !IsHttps(context.InitialRequestMessage);
                 return DiscoveryConnectCallback.ConnectAsync(
                     context.DnsEndPoint,
-                    allowPrivateNetwork,
-                    loopbackOnly,
+                    allowPrivateNetwork: allowPrivateNetwork,
+                    loopbackOnly: loopbackOnly,
                     cancellationToken
                 );
             },

@@ -20,7 +20,12 @@ public class DiscoveryConnectCallbackTests
         var endPoint = new DnsEndPoint("169.254.169.254", 443);
 
         var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
-            await DiscoveryConnectCallback.ConnectAsync(endPoint, true, CancellationToken.None)
+            await DiscoveryConnectCallback.ConnectAsync(
+                endPoint,
+                allowPrivateNetwork: true,
+                loopbackOnly: false,
+                CancellationToken.None
+            )
         );
 
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
@@ -36,7 +41,12 @@ public class DiscoveryConnectCallbackTests
         var endPoint = new DnsEndPoint(host, 443);
 
         var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
-            await DiscoveryConnectCallback.ConnectAsync(endPoint, false, CancellationToken.None)
+            await DiscoveryConnectCallback.ConnectAsync(
+                endPoint,
+                allowPrivateNetwork: false,
+                loopbackOnly: false,
+                CancellationToken.None
+            )
         );
 
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
@@ -54,7 +64,8 @@ public class DiscoveryConnectCallbackTests
         var accepting = listener.AcceptSocketAsync();
         await using var stream = await DiscoveryConnectCallback.ConnectAsync(
             endPoint,
-            true,
+            allowPrivateNetwork: true,
+            loopbackOnly: false,
             CancellationToken.None
         );
         using var accepted = await accepting;
@@ -75,8 +86,8 @@ public class DiscoveryConnectCallbackTests
         var exception = await Assert.ThrowsAsync<DiscoveryException>(async () =>
             await DiscoveryConnectCallback.ConnectAsync(
                 endPoint,
-                true,
-                true,
+                allowPrivateNetwork: true,
+                loopbackOnly: true,
                 CancellationToken.None
             )
         );
@@ -95,8 +106,8 @@ public class DiscoveryConnectCallbackTests
         var accepting = listener.AcceptSocketAsync();
         await using var stream = await DiscoveryConnectCallback.ConnectAsync(
             endPoint,
-            true,
-            true,
+            allowPrivateNetwork: true,
+            loopbackOnly: true,
             CancellationToken.None
         );
         using var accepted = await accepting;

@@ -13,22 +13,6 @@ namespace NCode.Jose.Discovery.Transport;
 internal static class DiscoveryConnectCallback
 {
     /// <summary>
-    /// Resolves a host, drops the addresses a fetch must not reach, and connects to the first one that answers.
-    /// </summary>
-    /// <param name="endPoint">The host and port to connect to.</param>
-    /// <param name="allowPrivateNetwork">
-    /// <see langword="true"/> to accept loopback and private addresses; special-purpose addresses stay refused.
-    /// </param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The stream of the connected socket, which owns the socket.</returns>
-    /// <exception cref="DiscoveryException">The host resolves to no address a fetch may reach.</exception>
-    public static ValueTask<Stream> ConnectAsync(
-        DnsEndPoint endPoint,
-        bool allowPrivateNetwork,
-        CancellationToken cancellationToken
-    ) => ConnectAsync(endPoint, allowPrivateNetwork, loopbackOnly: false, cancellationToken);
-
-    /// <summary>
     /// Resolves a host, drops the addresses a fetch must not reach and, for a fetch that isn't <c>https</c>, every
     /// address that isn't loopback, and connects to the first one that answers.
     /// </summary>

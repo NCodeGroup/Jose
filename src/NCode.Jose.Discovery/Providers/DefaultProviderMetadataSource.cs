@@ -283,7 +283,7 @@ internal class DefaultProviderMetadataSource(
             Issuer,
             SourceOptions.Kind,
             KeySetReader,
-            SourceOptions.AllowLoopbackHttp
+            allowLoopbackHttp: SourceOptions.AllowLoopbackHttp
         );
     }
 

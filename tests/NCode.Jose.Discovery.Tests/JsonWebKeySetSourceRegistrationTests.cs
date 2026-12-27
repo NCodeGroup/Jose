@@ -81,5 +81,31 @@ public class JsonWebKeySetSourceRegistrationTests
         Assert.Contains(DiscoveryFailureCodes.AddressRefused, exception.Message);
     }
 
+    [Fact]
+    public async Task AddJsonWebKeySetSource_WhenLoopbackHttpIsAllowedWithoutThePrivateNetwork_TheStartFails()
+    {
+        await using var host = new DiscoveryTestHost(
+            "http://localhost:5000/jwks",
+            allowLoopbackHttp: true
+        );
+
+        var exception = Assert.Throws<OptionsValidationException>(host.StartupValidator.Validate);
+
+        Assert.Contains("JsonWebKeySetSourceOptions.AllowLoopbackHttp", exception.Message);
+        Assert.Contains("AllowPrivateNetwork", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddJsonWebKeySetSource_WhenLoopbackHttpIsAllowedWithThePrivateNetwork_TheHostStarts()
+    {
+        await using var host = new DiscoveryTestHost(
+            "http://localhost:5000/jwks",
+            allowPrivateNetwork: true,
+            allowLoopbackHttp: true
+        );
+
+        host.StartupValidator.Validate();
+    }
+
     #endregion
 }

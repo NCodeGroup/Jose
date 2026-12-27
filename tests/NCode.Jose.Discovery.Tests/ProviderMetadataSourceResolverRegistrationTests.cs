@@ -60,11 +60,15 @@ public class ProviderMetadataSourceResolverRegistrationTests
         Assert.Equal(1024, options.Value.MaxSources);
     }
 
-    [Fact]
-    public async Task AddProviderMetadataSourceResolver_WhenMaxSourcesIsZero_FailsWhenTheHostStarts()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task AddProviderMetadataSourceResolver_WhenMaxSourcesIsBelowOne_FailsWhenTheHostStarts(
+        int maxSources
+    )
     {
-        await using var host = new DiscoveryTestHost(configureResolver: static options =>
-            options.MaxSources = 0
+        await using var host = new DiscoveryTestHost(configureResolver: options =>
+            options.MaxSources = maxSources
         );
 
         var exception = Assert.Throws<OptionsValidationException>(() =>
@@ -72,7 +76,17 @@ public class ProviderMetadataSourceResolverRegistrationTests
         );
 
         Assert.Contains("ProviderMetadataSourceResolverOptions.MaxSources", exception.Message);
-        Assert.Contains("it is 0", exception.Message);
+        Assert.Contains($"it is {maxSources}", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddProviderMetadataSourceResolver_WhenMaxSourcesIsOne_TheHostStarts()
+    {
+        await using var host = new DiscoveryTestHost(configureResolver: static options =>
+            options.MaxSources = 1
+        );
+
+        host.StartupValidator.Validate();
     }
 
     #endregion

@@ -59,5 +59,6 @@ corpus and `list` prints the targets.
 4. The fix adds a regression test that reads the reduced input and expects the documented failure, and deletes the
    finding from `KnownFindings.cs`.
 
-A job that failed only while the script downloaded libfuzzer-dotnet's source, such as with `503 Backend.max_conn
-reached` from raw.githubusercontent.com after its retries, is no finding: it passes when it runs again.
+The script tries its download of libfuzzer-dotnet's source five times, five seconds apart, so a job fails there only
+when all five tries fail, such as with `503 Backend.max_conn reached` from raw.githubusercontent.com. Such a job is
+no finding: run it again.

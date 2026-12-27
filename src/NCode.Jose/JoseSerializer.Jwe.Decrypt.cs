@@ -60,9 +60,10 @@ partial class JoseSerializer
 
     /// <summary>
     /// Decrypts the JWE ciphertext and verifies its authentication tag, and reports every failure with one message and
-    /// no inner exception, so the cause of a failure is never observable (RFC 7516 §11.5).
+    /// no inner exception, so the cause of a failure is never observable (RFC 7516 §11.5). An empty plaintext, which
+    /// RFC 7516 allows and the tag authenticates, decrypts to zero bytes.
     /// </summary>
-    /// <returns>The number of plaintext bytes written.</returns>
+    /// <returns>The number of plaintext bytes written, zero for an empty plaintext.</returns>
     private static int DecryptContentOrThrow(
         AuthenticatedEncryptionAlgorithm authenticatedEncryptionAlgorithm,
         ReadOnlySpan<byte> contentKey,
@@ -94,7 +95,7 @@ partial class JoseSerializer
             bytesWritten = 0;
         }
 
-        if (!decrypted || bytesWritten == 0)
+        if (!decrypted)
             throw new JoseEncryptionException(JweDecryptionFailedMessage);
 
         return bytesWritten;

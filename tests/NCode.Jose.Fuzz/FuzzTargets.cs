@@ -25,6 +25,7 @@ internal static class FuzzTargets
             [DPoPTarget.Name] = new(DPoPTarget.Run, DPoPTarget.WriteSeedsAsync),
             [JoseTarget.Name] = new(JoseTarget.Run, JoseTarget.WriteSeedsAsync),
             [JoseAsymTarget.Name] = new(JoseAsymTarget.Run, JoseAsymTarget.WriteSeedsAsync),
+            [JweZipTarget.Name] = new(JweZipTarget.Run, JweZipTarget.WriteSeedsAsync),
             [JwkTarget.Name] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
             [JwtTarget.Name] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),
             [SdJwtTarget.Name] = new(SdJwtTarget.Run, SdJwtTarget.WriteSeedsAsync),

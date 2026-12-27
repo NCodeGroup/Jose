@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NCode.Jose.Discovery.Caching;
 
 namespace NCode.Jose.Discovery.Providers;
 
@@ -39,22 +40,12 @@ internal class DefaultProviderMetadataSourceResolver(
     private IOptions<ProviderMetadataSourceResolverOptions> OptionsAccessor { get; } = options;
 
     /// <summary>
-    /// Gets the clock that decides whether a source's copy can still answer.
-    /// </summary>
-    private TimeProvider TimeProvider { get; } = timeProvider;
-
-    /// <summary>
-    /// Gets the lock that guards <see cref="Sources"/>.
-    /// </summary>
-    private Lock Gate { get; } = new();
-
-    /// <summary>
     /// Gets the source of each issuer and kind that was asked for and is still kept.
     /// </summary>
-    private Dictionary<
+    private BoundedSourceCache<
         (string Issuer, string Kind),
         DefaultProviderMetadataSource
-    > Sources { get; } = [];
+    > Sources { get; } = new(static source => source.StaleUntil, timeProvider);
 
     /// <inheritdoc />
     public IProviderMetadataSource GetSource(string issuer, string kind)
@@ -62,29 +53,29 @@ internal class DefaultProviderMetadataSourceResolver(
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(kind);
 
-        var key = (issuer, kind);
-        lock (Gate)
+        // A kept source's issuer and kind passed the checks when it was made, so a later call is one lookup.
+        var settings = OptionsAccessor.Value;
+        return Sources.GetOrAdd((issuer, kind), settings.MaxSources, CreateSource);
+    }
+
+    /// <summary>
+    /// Checks an issuer and a kind, then makes their source with the public floor alone (ADR-1727 decision 4).
+    /// </summary>
+    /// <param name="key">The issuer and the kind the caller named.</param>
+    /// <returns>The new source, which has not fetched its metadata yet.</returns>
+    private DefaultProviderMetadataSource CreateSource((string Issuer, string Kind) key)
+    {
+        CheckIssuerAndKind(key.Issuer, key.Kind);
+
+        var sourceOptions = new ProviderMetadataSourceOptions
         {
-            // A kept source's issuer and kind passed the checks when it was made, so a later call is one lookup.
-            if (Sources.TryGetValue(key, out var existing))
-            {
-                return existing;
-            }
-
-            CheckIssuerAndKind(issuer, kind);
-
-            var settings = OptionsAccessor.Value;
-            MakeRoom(settings.MaxSources);
-
-            // A source the resolver makes takes the public floor alone (ADR-1727 decision 4).
-            var sourceOptions = new ProviderMetadataSourceOptions { Issuer = issuer, Kind = kind };
-            var created = ActivatorUtilities.CreateInstance<DefaultProviderMetadataSource>(
-                ServiceProvider,
-                sourceOptions
-            );
-            Sources[key] = created;
-            return created;
-        }
+            Issuer = key.Issuer,
+            Kind = key.Kind,
+        };
+        return ActivatorUtilities.CreateInstance<DefaultProviderMetadataSource>(
+            ServiceProvider,
+            sourceOptions
+        );
     }
 
     /// <summary>
@@ -124,41 +115,6 @@ internal class DefaultProviderMetadataSourceResolver(
             {
                 FailureCode = DiscoveryFailureCodes.AddressRefused,
             };
-        }
-    }
-
-    /// <summary>
-    /// Removes the sources that hold no usable copy, then the sources whose copy stops being usable soonest, until
-    /// fewer than the limit remain. The caller holds <see cref="Gate"/>.
-    /// </summary>
-    /// <param name="limit">The number of sources that may be kept once a new one is added.</param>
-    private void MakeRoom(int limit)
-    {
-        if (Sources.Count < limit)
-        {
-            return;
-        }
-
-        var now = TimeProvider.GetUtcNow();
-        var unusable = new List<(string Issuer, string Kind)>();
-        foreach (var entry in Sources)
-        {
-            var staleUntil = entry.Value.StaleUntil;
-            if (staleUntil is null || staleUntil <= now)
-            {
-                unusable.Add(entry.Key);
-            }
-        }
-
-        foreach (var key in unusable)
-        {
-            Sources.Remove(key);
-        }
-
-        while (Sources.Count >= limit && Sources.Count > 0)
-        {
-            var soonest = Sources.MinBy(static entry => entry.Value.StaleUntil);
-            Sources.Remove(soonest.Key);
         }
     }
 }

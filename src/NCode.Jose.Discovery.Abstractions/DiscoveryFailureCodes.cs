@@ -23,8 +23,8 @@ public static class DiscoveryFailureCodes
     public const string FetchFailed = "fetch_failed";
 
     /// <summary>
-    /// The address is not an absolute <c>https</c> address, has user information or a fragment, or its host resolves
-    /// only to refused addresses.
+    /// The address is not an absolute <c>https</c> address, or an <c>http</c> address on a loopback host that its
+    /// source allows, has user information or a fragment, or its host resolves only to refused addresses.
     /// </summary>
     public const string AddressRefused = "address_refused";
 

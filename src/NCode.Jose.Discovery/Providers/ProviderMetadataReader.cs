@@ -12,7 +12,8 @@ namespace NCode.Jose.Discovery.Providers;
 /// <summary>
 /// Reads a fetched provider metadata document into <see cref="ProviderMetadata"/>. The document is used only when its
 /// <c>issuer</c> is the one requested, and a member the library types that is of another JSON type or, for an address,
-/// not an absolute <c>https</c> address refuses the whole document.
+/// neither an absolute <c>https</c> address nor, where its source allows it, an <c>http</c> address on a loopback host
+/// refuses the whole document.
 /// </summary>
 // See ADR-1618 decisions 3 and 4.
 internal static class ProviderMetadataReader
@@ -29,7 +30,8 @@ internal static class ProviderMetadataReader
     /// <returns>The typed metadata.</returns>
     /// <exception cref="DiscoveryException">
     /// The document is not a JSON object, has no <c>issuer</c> string, names another issuer, has a typed member of
-    /// another JSON type or an address that is not an absolute <c>https</c> address, or, for JWT VC Issuer Metadata,
+    /// another JSON type or an address that is neither an absolute <c>https</c> address nor, with
+    /// <c>allowLoopbackHttp</c>, an <c>http</c> address on a loopback host, or, for JWT VC Issuer Metadata,
     /// holds both or neither of <c>jwks_uri</c> and <c>jwks</c> or a <c>jwks</c> the key set reader refuses.
     /// </exception>
     public static ProviderMetadata Read(
@@ -234,7 +236,8 @@ internal static class ProviderMetadataReader
     }
 
     /// <summary>
-    /// Reads a member that is an absolute <c>https</c> address, or <c>null</c> when it is missing.
+    /// Reads a member that is an absolute <c>https</c> address, or, when <paramref name="allowLoopbackHttp"/> is set,
+    /// an <c>http</c> address on a loopback host, or <c>null</c> when it is missing.
     /// </summary>
     /// <param name="document">The metadata document.</param>
     /// <param name="allowLoopbackHttp">
@@ -244,7 +247,9 @@ internal static class ProviderMetadataReader
     /// <param name="address">The address the document was fetched from, for messages.</param>
     /// <returns>The member's address, or <see langword="null"/> when the document omits it.</returns>
     /// <exception cref="DiscoveryException">
-    /// The member is not a string, or is not an absolute <c>https</c> address without user information or a fragment.
+    /// The member is not a string, or is not an address that <c>DiscoveryAddress.TryParse</c> accepts: an absolute
+    /// <c>https</c> address without user information or a fragment, or, when <paramref name="allowLoopbackHttp"/> is
+    /// set, such an <c>http</c> address on a loopback host.
     /// </exception>
     private static Uri? ReadAddress(
         JsonElement document,

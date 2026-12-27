@@ -64,7 +64,8 @@ public class DiscoverAProviderSamples
         jose.AddDiscoveryLibrary()
             .AddProviderMetadataSource("issuer", options =>
                 options.Issuer = "https://issuer.example"
-            );
+            )
+            .AddProviderMetadataSourceResolver();
         services
             .AddHttpClient(DiscoveryHttpClientNames.Default)
             .ConfigurePrimaryHttpMessageHandler(() =>
@@ -186,6 +187,31 @@ public class DiscoverAProviderSamples
     }
 
     [Fact]
+    public async Task SiteProviderRunTimeSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteProviderRunTime
+        var resolver = provider.GetRequiredService<IProviderMetadataSourceResolver>();
+        var source = resolver.GetSource(
+            "https://issuer.example",
+            ProviderMetadataKinds.OpenIdConfiguration
+        );
+        var metadata = await source.GetMetadataAsync(cancellationToken);
+        // end-snippet
+
+        Assert.Same(
+            source,
+            resolver.GetSource(source.Issuer, ProviderMetadataKinds.OpenIdConfiguration)
+        );
+        Assert.Equal(
+            "https://issuer.example/token",
+            metadata.TokenEndpoint?.OriginalString
+        );
+    }
+
+    [Fact]
     public async Task SiteProviderAddressSample_Runs()
     {
         var services = new ServiceCollection();
@@ -212,5 +238,33 @@ public class DiscoverAProviderSamples
         var startupValidator = provider.GetRequiredService<IStartupValidator>();
 
         startupValidator.Validate();
+    }
+
+    [Fact]
+    public async Task SiteProviderLoopbackHttpSample_Runs()
+    {
+        var services = new ServiceCollection();
+        var discovery = services
+            .AddSecretsLibrary()
+            .AddJoseLibrary()
+            .AddDiscoveryLibrary();
+
+        // begin-snippet: SiteProviderLoopbackHttp
+        discovery.AddProviderMetadataSource("test-provider", options =>
+        {
+            options.Issuer = "http://localhost:5000";
+            options.AllowPrivateNetwork = true;
+            options.AllowLoopbackHttp = true;
+        });
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+        var source = provider.GetRequiredKeyedService<IProviderMetadataSource>(
+            "test-provider"
+        );
+
+        startupValidator.Validate();
+        Assert.Equal("http://localhost:5000", source.Issuer);
     }
 }

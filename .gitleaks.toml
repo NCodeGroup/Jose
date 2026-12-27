@@ -73,6 +73,9 @@ regexes = [
     '''^eyJhbGciOiJYUzk5OSJ9\.eyJzdWIiOiJhbGljZSJ9\.c2lnbmF0dXJl$''',
     # The media type a status list test gives as a token's type.
     '''^application/other\+cwt$''',
+    # A JWS whose header names ES256, whose payload is {"sub":"alice"} and whose signature is the text signature, which the
+    # bearer-token fuzz target seeds.
+    '''^eyJhbGciOiJFUzI1NiJ9\.eyJzdWIiOiJhbGljZSJ9\.c2lnbmF0dXJl$''',
 ]
 
 [[allowlists]]

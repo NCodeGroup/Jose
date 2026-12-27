@@ -95,5 +95,56 @@ public class ProviderMetadataSourceOptionsValidatorTests
         Assert.DoesNotContain("http://issuer.example", result.FailureMessage);
     }
 
+    [Fact]
+    public void Validate_WhenALoopbackHttpIssuerIsAllowedWithThePrivateNetwork_Succeeds()
+    {
+        var options = new ProviderMetadataSourceOptions
+        {
+            Issuer = "http://localhost:5000",
+            MetadataAddress = "http://127.0.0.1:5000/.well-known/openid-configuration",
+            AllowPrivateNetwork = true,
+            AllowLoopbackHttp = true,
+        };
+
+        var result = Validator.Validate("provider", options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_WhenLoopbackHttpIsAllowedWithoutThePrivateNetwork_FailsNamingBothOptions()
+    {
+        var options = new ProviderMetadataSourceOptions
+        {
+            Issuer = "http://localhost:5000",
+            AllowLoopbackHttp = true,
+        };
+
+        var result = Validator.Validate("provider", options);
+
+        Assert.True(result.Failed);
+        Assert.NotNull(result.FailureMessage);
+        Assert.Contains("ProviderMetadataSourceOptions.AllowLoopbackHttp", result.FailureMessage);
+        Assert.Contains("AllowPrivateNetwork", result.FailureMessage);
+    }
+
+    [Fact]
+    public void Validate_WhenLoopbackHttpIsAllowedAndTheIssuerIsNotLoopback_FailsWithTheCode()
+    {
+        var options = new ProviderMetadataSourceOptions
+        {
+            Issuer = "http://issuer.example",
+            AllowPrivateNetwork = true,
+            AllowLoopbackHttp = true,
+        };
+
+        var result = Validator.Validate("provider", options);
+
+        Assert.True(result.Failed);
+        Assert.NotNull(result.FailureMessage);
+        Assert.Contains("ProviderMetadataSourceOptions.Issuer", result.FailureMessage);
+        Assert.Contains("address_refused", result.FailureMessage);
+    }
+
     #endregion
 }

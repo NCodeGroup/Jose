@@ -32,7 +32,9 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
         bool useStub = true,
         Action<DiscoveryOptions>? configureOptions = null,
         Action<ProviderMetadataSourceOptions>? configureMetadataSource = null,
-        Action<StatusListTokenResolverOptions>? configureStatusLists = null
+        Action<StatusListTokenResolverOptions>? configureStatusLists = null,
+        Action<ProviderMetadataSourceResolverOptions>? configureResolver = null,
+        bool allowLoopbackHttp = false
     )
     {
         TimeProvider = new FakeTimeProvider(StartTime);
@@ -54,6 +56,7 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
         {
             options.Address = address;
             options.AllowPrivateNetwork = allowPrivateNetwork;
+            options.AllowLoopbackHttp = allowLoopbackHttp;
         });
         if (configureMetadataSource is not null)
         {
@@ -63,6 +66,11 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
         if (configureStatusLists is not null)
         {
             discovery.AddStatusListTokenResolver(configureStatusLists);
+        }
+
+        if (configureResolver is not null)
+        {
+            discovery.AddProviderMetadataSourceResolver(configureResolver);
         }
 
         if (useStub)
@@ -98,6 +106,12 @@ public sealed class DiscoveryTestHost : IAsyncDisposable
     /// </summary>
     public IStatusListTokenResolver StatusListResolver =>
         Services.GetRequiredService<IStatusListTokenResolver>();
+
+    /// <summary>
+    /// Gets the resolver of the metadata sources of issuers named at run time, which the host registered.
+    /// </summary>
+    public IProviderMetadataSourceResolver Resolver =>
+        Services.GetRequiredService<IProviderMetadataSourceResolver>();
 
     public IStartupValidator StartupValidator => Services.GetRequiredService<IStartupValidator>();
 

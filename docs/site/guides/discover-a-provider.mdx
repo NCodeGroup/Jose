@@ -30,6 +30,15 @@ The document is used only when its `issuer` equals the configured issuer charact
 
 A token whose `iss` names no configured issuer fails with `invalid_issuer` before any request, so one issuer's key never verifies a token that names another. A token whose `kid` the cached set lacks refetches the set, never the metadata.
 
+## Name an issuer at run time
+
+`AddProviderMetadataSourceResolver` registers an `IProviderMetadataSourceResolver` for issuers that aren't known when the host starts, such as one a configuration reload adds. `GetSource` gives the source of an issuer and a kind, made on first use with the same fetches, cache and issuer check as a registered source, and the same source on each later call; pass it to `UseProviderMetadataSources` as a registered one. An issuer that isn't an absolute `https` URL without user information, a query or a fragment, or that is longer than 2048 characters, fails with `address_refused` before any request, and a later call for a kept source finds it without checking it again:
+
+```cs snippet=SiteProviderRunTime
+```
+
+The resolver keeps at most `MaxSources` sources, 1 024 by default, and drops first those whose copy can no longer answer. Its sources reach only public `https` addresses: a provider on the host's own network is registered by name ([ADR-1727](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1727-a-host-gets-the-metadata-source-of-an-issuer-named-at-run-time-from-a-resolver-that-keeps-one-source-per-issuer-and-kind.md)).
+
 ## Choose the address
 
 By default the address is the issuer followed by `/.well-known/openid-configuration` (OpenID Connect Discovery 1.0). `ProviderMetadataKinds.OAuthAuthorizationServer` puts `/.well-known/oauth-authorization-server` between the issuer's host and its path instead (RFC 8414), and `MetadataAddress` names any other address, whose document is still checked against the issuer:
@@ -37,9 +46,18 @@ By default the address is the issuer followed by `/.well-known/openid-configurat
 ```cs snippet=SiteProviderAddress
 ```
 
+## Reach a provider over loopback HTTP
+
+A provider that serves plain `http` on the host's own loopback interface, such as one a test starts in the same process, is reached only by a registered source that sets `AllowLoopbackHttp` together with `AllowPrivateNetwork`. Its issuer, its `MetadataAddress`, and the `jwks_uri` and endpoints its document names may then be `http` on `localhost`, a `127.0.0.0/8` address or `[::1]`, and an `http` fetch connects only to a loopback address. Every other source refuses `http`, and the host refuses to start when `AllowLoopbackHttp` is set without `AllowPrivateNetwork` ([ADR-1728](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1728-a-configured-discovery-source-may-fetch-over-http-from-a-loopback-host-when-its-options-opt-in.md)):
+
+```cs snippet=SiteProviderLoopbackHttp
+```
+
 ## Pitfalls
 
 - Configure the issuer exactly as the provider's tokens carry it: `https://issuer.example` and `https://issuer.example/` are two issuers.
 - A document that names a template issuer, such as Microsoft Entra ID's `common` one, fails the check: configure each tenant's issuer.
-- The `jwks_uri` and the endpoints `ProviderMetadata` types must be absolute `https` URLs without user information or a fragment, or the whole document is refused with `address_refused`; other members aren't checked and stay readable through `Document`. `AllowPrivateNetwork` covers both the document and its `jwks_uri`.
+- The `jwks_uri` and the endpoints `ProviderMetadata` types must be absolute `https` URLs without user information or a fragment, or the whole document is refused with `address_refused`; other members aren't checked and stay readable through `Document`. `AllowPrivateNetwork` and `AllowLoopbackHttp` cover both the document and its `jwks_uri`.
+- No certificate authenticates a loopback `http` answer: any process of the host that listens on the port first answers in the provider's place, so set `AllowLoopbackHttp` only where every such process is trusted, such as a test.
+- Pass `GetSource` only an issuer your own configuration names, never one a token names: the keys of its `jwks_uri` verify every token that names it.
 - A source proves only where the keys came from: state the issuer and the algorithms as for any JWT.

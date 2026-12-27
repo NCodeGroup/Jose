@@ -218,10 +218,13 @@ internal class DefaultProviderMetadataSource(
                 return existing;
             }
 
+            // An issuer's AllowPrivateNetwork and AllowLoopbackHttp cover its jwks_uri (ADR-1618 decision 7 and
+            // ADR-1728 decision 2).
             var keySetOptions = new JsonWebKeySetSourceOptions
             {
                 Address = jwksUri.OriginalString,
                 AllowPrivateNetwork = SourceOptions.AllowPrivateNetwork,
+                AllowLoopbackHttp = SourceOptions.AllowLoopbackHttp,
             };
             var created = KeySetSourceFactory.Create(keySetOptions);
             KeySet = created;
@@ -239,13 +242,17 @@ internal class DefaultProviderMetadataSource(
     {
         var issuer = sourceOptions.Issuer;
         var kind = sourceOptions.Kind;
-        if (!ProviderMetadataAddress.IsIssuer(issuer) || !ProviderMetadataAddress.IsKind(kind))
+        var allowLoopbackHttp = sourceOptions.AllowLoopbackHttp;
+        if (
+            !ProviderMetadataAddress.IsIssuer(issuer, allowLoopbackHttp)
+            || !ProviderMetadataAddress.IsKind(kind)
+        )
         {
             return null;
         }
 
         var text = sourceOptions.MetadataAddress ?? ProviderMetadataAddress.Build(issuer, kind);
-        return DiscoveryAddress.TryParse(text, out var parsed) ? parsed : null;
+        return DiscoveryAddress.TryParse(text, allowLoopbackHttp, out var parsed) ? parsed : null;
     }
 
     /// <inheritdoc />
@@ -260,7 +267,10 @@ internal class DefaultProviderMetadataSource(
             SourceOptions.AllowPrivateNetwork,
             MediaTypes,
             etag
-        );
+        )
+        {
+            AllowLoopbackHttp = SourceOptions.AllowLoopbackHttp,
+        };
         return Fetcher.FetchAsync(request, cancellationToken);
     }
 
@@ -272,7 +282,8 @@ internal class DefaultProviderMetadataSource(
             address,
             Issuer,
             SourceOptions.Kind,
-            KeySetReader
+            KeySetReader,
+            allowLoopbackHttp: SourceOptions.AllowLoopbackHttp
         );
     }
 

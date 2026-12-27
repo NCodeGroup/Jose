@@ -49,6 +49,65 @@ public class DiscoveryAddressTests
         Assert.Null(address);
     }
 
+    [Theory]
+    [InlineData("http://localhost:5000/jwks")]
+    [InlineData("http://127.0.0.1:5000/.well-known/openid-configuration")]
+    [InlineData("http://127.1.2.3/jwks")]
+    [InlineData("http://[::1]:5000/jwks")]
+    [InlineData("HTTP://LOCALHOST/jwks")]
+    public void TryParse_WhenLoopbackHttpIsAllowedAndTheHostIsLoopback_ReturnsTrue(string value)
+    {
+        var result = DiscoveryAddress.TryParse(value, allowLoopbackHttp: true, out var address);
+
+        Assert.True(result);
+        Assert.NotNull(address);
+        Assert.Equal(value, address.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("http://issuer.example/jwks")]
+    [InlineData("http://10.0.0.1/jwks")]
+    [InlineData("http://localhost.example/jwks")]
+    [InlineData("http://user@localhost/jwks")]
+    [InlineData("http://localhost/jwks#keys")]
+    [InlineData("http:///jwks")]
+    [InlineData("ftp://localhost/jwks")]
+    public void TryParse_WhenLoopbackHttpIsAllowedAndTheAddressIsNotLoopbackHttp_ReturnsFalse(
+        string value
+    )
+    {
+        var result = DiscoveryAddress.TryParse(value, allowLoopbackHttp: true, out var address);
+
+        Assert.False(result);
+        Assert.Null(address);
+    }
+
+    [Fact]
+    public void TryParse_WhenLoopbackHttpIsNotAllowed_RefusesALoopbackHttpAddress()
+    {
+        var result = DiscoveryAddress.TryParse(
+            "http://localhost:5000/jwks",
+            allowLoopbackHttp: false,
+            out var address
+        );
+
+        Assert.False(result);
+        Assert.Null(address);
+    }
+
+    [Fact]
+    public void TryParse_WhenLoopbackHttpIsAllowed_StillAcceptsHttps()
+    {
+        var result = DiscoveryAddress.TryParse(
+            "https://issuer.example/jwks",
+            allowLoopbackHttp: true,
+            out var address
+        );
+
+        Assert.True(result);
+        Assert.NotNull(address);
+    }
+
     #endregion
 
     #region Redact Tests

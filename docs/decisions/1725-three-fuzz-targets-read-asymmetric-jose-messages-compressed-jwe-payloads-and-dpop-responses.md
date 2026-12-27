@@ -1,6 +1,6 @@
 # 1725. Three fuzz targets read asymmetric JOSE messages, compressed JWE payloads and DPoP responses
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1726)
 - **Date:** 2026-12-27
 - **Deciders:** NCode Group
 - **Amends:** 1724

@@ -19,6 +19,10 @@ internal static class FuzzTargets
     private static FrozenDictionary<string, FuzzTarget> Targets { get; } =
         new Dictionary<string, FuzzTarget>(StringComparer.Ordinal)
         {
+            [BearerTokenTarget.Name] = new(
+                BearerTokenTarget.Run,
+                BearerTokenTarget.WriteSeedsAsync
+            ),
             [CborTarget.Name] = new(CborTarget.Run, CborTarget.WriteSeedsAsync),
             [CoseTarget.Name] = new(CoseTarget.Run, CoseTarget.WriteSeedsAsync),
             [CwtTarget.Name] = new(CwtTarget.Run, CwtTarget.WriteSeedsAsync),
@@ -29,6 +33,10 @@ internal static class FuzzTargets
             [JweZipTarget.Name] = new(JweZipTarget.Run, JweZipTarget.WriteSeedsAsync),
             [JwkTarget.Name] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
             [JwtTarget.Name] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),
+            [ProviderMetadataTarget.Name] = new(
+                ProviderMetadataTarget.Run,
+                ProviderMetadataTarget.WriteSeedsAsync
+            ),
             [SdJwtTarget.Name] = new(SdJwtTarget.Run, SdJwtTarget.WriteSeedsAsync),
             [StatusListTarget.Name] = new(StatusListTarget.Run, StatusListTarget.WriteSeedsAsync),
         }.ToFrozenDictionary(StringComparer.Ordinal);

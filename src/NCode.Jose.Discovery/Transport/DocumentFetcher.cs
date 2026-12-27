@@ -94,11 +94,11 @@ internal class DocumentFetcher(
     )
     {
         var address = request.Address;
-        if (!DiscoveryAddress.TryParse(address.OriginalString, out _))
+        if (!DiscoveryAddress.TryParse(address.OriginalString, request.AllowLoopbackHttp, out _))
         {
             throw CreateFailure(
                 address,
-                "is not an absolute https address without user information or a fragment",
+                "is neither an absolute https address nor an http address on a loopback host that its source allows, without user information or a fragment",
                 DiscoveryFailureCodes.AddressRefused
             );
         }

@@ -38,8 +38,9 @@ $engineSha256 = '90F019E2E9AD3A0B93C7ECC2C5AFB2FBFC8B5AAB6AAC51C7E0D349EC79354F3
 # or the .NET libraries'.
 $instrumented = @(
     'NCode.Cose.dll', 'NCode.Cose.Abstractions.dll', 'NCode.Cwt.dll', 'NCode.Cwt.Abstractions.dll', 'NCode.Jose.dll',
-    'NCode.Jose.Abstractions.dll', 'NCode.Jose.DPoP.Http.dll', 'NCode.Jose.EdDsa.dll', 'NCode.Jose.Json.dll',
-    'NCode.Jose.Secp256k1.dll', 'NCode.Jwk.dll', 'NCode.Jwt.dll', 'NCode.Jwt.Abstractions.dll', 'NCode.Jwt.SdJwt.dll'
+    'NCode.Jose.Abstractions.dll', 'NCode.Jose.Discovery.dll', 'NCode.Jose.DPoP.Http.dll', 'NCode.Jose.EdDsa.dll',
+    'NCode.Jose.Json.dll', 'NCode.Jose.Secp256k1.dll', 'NCode.Jwk.dll', 'NCode.Jwt.dll', 'NCode.Jwt.Abstractions.dll',
+    'NCode.Jwt.AspNetCore.dll', 'NCode.Jwt.SdJwt.dll'
 )
 
 if (-not $IsLinux) {
@@ -64,7 +65,9 @@ try {
     if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) {
         $source = Join-Path $work 'libfuzzer-dotnet.cc'
         $uri = "https://raw.githubusercontent.com/Metalnem/libfuzzer-dotnet/$engineCommit/libfuzzer-dotnet.cc"
-        Invoke-WebRequest -Uri $uri -OutFile $source
+        # raw.githubusercontent.com can refuse a request with a 5xx, such as 503 Backend.max_conn reached: the download
+        # is tried 5 times, 5 seconds apart, and still fails the script when every try fails.
+        Invoke-WebRequest -Uri $uri -OutFile $source -MaximumRetryCount 4 -RetryIntervalSec 5
         $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
         if ($hash -ne $engineSha256) {
             Remove-Item -LiteralPath $source

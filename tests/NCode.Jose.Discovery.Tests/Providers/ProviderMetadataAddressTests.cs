@@ -38,6 +38,25 @@ public class ProviderMetadataAddressTests
         Assert.False(result);
     }
 
+    [Theory]
+    [InlineData("http://localhost:5000")]
+    [InlineData("http://127.0.0.1:5000/tenant")]
+    public void IsIssuer_WhenLoopbackHttpIsAllowedAndTheHostIsLoopback_ReturnsTrue(string issuer)
+    {
+        Assert.True(ProviderMetadataAddress.IsIssuer(issuer, allowLoopbackHttp: true));
+        Assert.False(ProviderMetadataAddress.IsIssuer(issuer, allowLoopbackHttp: false));
+    }
+
+    [Theory]
+    [InlineData("http://issuer.example")]
+    [InlineData("http://localhost:5000/?tenant=1")]
+    public void IsIssuer_WhenLoopbackHttpIsAllowedAndTheIssuerIsNotLoopbackHttp_ReturnsFalse(
+        string issuer
+    )
+    {
+        Assert.False(ProviderMetadataAddress.IsIssuer(issuer, allowLoopbackHttp: true));
+    }
+
     #endregion
 
     #region IsKind Tests
@@ -72,6 +91,28 @@ public class ProviderMetadataAddressTests
     #endregion
 
     #region Build Tests
+
+    [Theory]
+    [InlineData(
+        "http://localhost:5000",
+        "http://localhost:5000/.well-known/oauth-authorization-server"
+    )]
+    [InlineData(
+        "http://127.0.0.1:5000/tenant/",
+        "http://127.0.0.1:5000/.well-known/oauth-authorization-server/tenant"
+    )]
+    public void Build_WhenTheIssuerIsHttpAndTheKindIsInserted_InsertsItAfterTheAuthority(
+        string issuer,
+        string expected
+    )
+    {
+        var result = ProviderMetadataAddress.Build(
+            issuer,
+            ProviderMetadataKinds.OAuthAuthorizationServer
+        );
+
+        Assert.Equal(expected, result);
+    }
 
     [Theory]
     [InlineData(

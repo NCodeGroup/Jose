@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.Options;
+using NCode.Jose.Discovery.Caching;
 using NCode.Jose.Discovery.Telemetry;
 using NCode.Jose.Discovery.Transport;
 using NCode.Jose.StatusLists;
@@ -36,24 +37,18 @@ internal class DefaultStatusListTokenResolver(
     private IOptions<StatusListTokenResolverOptions> OptionsAccessor { get; } = options;
 
     /// <summary>
-    /// Gets the clock that decides when a copy expires.
-    /// </summary>
-    private TimeProvider TimeProvider { get; } = timeProvider;
-
-    /// <summary>
     /// Gets the metrics that count a lookup the resolver refuses.
     /// </summary>
     private DiscoveryMetrics Metrics { get; } = metrics;
 
     /// <summary>
-    /// Gets the lock that guards <see cref="Sources"/>.
+    /// Gets the source of each address and media type that was asked for and is still kept, within the options'
+    /// limit of cached tokens.
     /// </summary>
-    private Lock Gate { get; } = new();
-
-    /// <summary>
-    /// Gets the source of each address and media type that was asked for and is still kept.
-    /// </summary>
-    private Dictionary<(string Uri, string MediaType), StatusListTokenSource> Sources { get; } = [];
+    private BoundedSourceCache<
+        (string Uri, string MediaType),
+        StatusListTokenSource
+    > Sources { get; } = new(static source => source.StaleUntil, timeProvider);
 
     /// <inheritdoc />
     public async ValueTask<ReadOnlyMemory<byte>> ResolveAsync(
@@ -100,7 +95,7 @@ internal class DefaultStatusListTokenResolver(
     }
 
     /// <summary>
-    /// Gets the source of an address and media type, creating it, and first making room for it, when none exists.
+    /// Gets the source of an address and media type, creating it, and then making room for it, when none exists.
     /// </summary>
     /// <param name="uri">The address as the caller wrote it.</param>
     /// <param name="mediaType">The media type to ask for.</param>
@@ -108,55 +103,9 @@ internal class DefaultStatusListTokenResolver(
     /// <returns>The source of the address and media type.</returns>
     private StatusListTokenSource GetOrCreateSource(string uri, string mediaType, Uri address)
     {
-        var key = (uri, mediaType);
-        lock (Gate)
-        {
-            if (Sources.TryGetValue(key, out var existing))
-            {
-                return existing;
-            }
-
-            var settings = OptionsAccessor.Value;
-            MakeRoom(settings.MaxCachedTokens);
-
-            var created = SourceFactory.Create(address, mediaType);
-            Sources[key] = created;
-            return created;
-        }
-    }
-
-    /// <summary>
-    /// Removes the sources that hold no usable copy, then the sources that stop being usable soonest, until fewer
-    /// than the limit remain. The caller holds <see cref="Gate"/>.
-    /// </summary>
-    /// <param name="limit">The number of sources that may be kept once a new one is added.</param>
-    private void MakeRoom(int limit)
-    {
-        if (Sources.Count < limit)
-        {
-            return;
-        }
-
-        var now = TimeProvider.GetUtcNow();
-        var unusable = new List<(string Uri, string MediaType)>();
-        foreach (var entry in Sources)
-        {
-            var staleUntil = entry.Value.StaleUntil;
-            if (staleUntil is null || staleUntil <= now)
-            {
-                unusable.Add(entry.Key);
-            }
-        }
-
-        foreach (var key in unusable)
-        {
-            Sources.Remove(key);
-        }
-
-        while (Sources.Count >= limit && Sources.Count > 0)
-        {
-            var soonest = Sources.MinBy(static entry => entry.Value.StaleUntil);
-            Sources.Remove(soonest.Key);
-        }
+        var settings = OptionsAccessor.Value;
+        return Sources.GetOrAdd((uri, mediaType), settings.MaxCachedTokens, _ =>
+            SourceFactory.Create(address, mediaType)
+        );
     }
 }

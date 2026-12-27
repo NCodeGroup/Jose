@@ -35,4 +35,12 @@ internal readonly record struct DocumentRequest(
     /// Gets the most redirects the fetch follows, each to an address it vets again; zero, the default, follows none.
     /// </summary>
     public int MaxRedirects { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="Address"/> may be an <c>http</c> address on a loopback host, which
+    /// the primary handler connects only to a loopback address; <see langword="false"/>, the default, accepts only
+    /// <c>https</c>.
+    /// </summary>
+    // See ADR-1728.
+    public bool AllowLoopbackHttp { get; init; }
 }

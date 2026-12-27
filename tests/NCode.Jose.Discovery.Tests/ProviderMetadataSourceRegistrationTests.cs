@@ -127,5 +127,33 @@ public class ProviderMetadataSourceRegistrationTests
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, exception.FailureCode);
     }
 
+    [Fact]
+    public async Task AddProviderMetadataSource_WhenLoopbackHttpIsAllowedWithoutThePrivateNetwork_TheStartFails()
+    {
+        await using var host = new DiscoveryTestHost(configureMetadataSource: static options =>
+        {
+            options.Issuer = "http://localhost:5000";
+            options.AllowLoopbackHttp = true;
+        });
+
+        var exception = Assert.Throws<OptionsValidationException>(host.StartupValidator.Validate);
+
+        Assert.Contains("ProviderMetadataSourceOptions.AllowLoopbackHttp", exception.Message);
+        Assert.Contains("AllowPrivateNetwork", exception.Message);
+    }
+
+    [Fact]
+    public async Task AddProviderMetadataSource_WhenLoopbackHttpIsAllowedWithThePrivateNetwork_TheHostStarts()
+    {
+        await using var host = new DiscoveryTestHost(configureMetadataSource: static options =>
+        {
+            options.Issuer = "http://localhost:5000";
+            options.AllowPrivateNetwork = true;
+            options.AllowLoopbackHttp = true;
+        });
+
+        host.StartupValidator.Validate();
+    }
+
     #endregion
 }

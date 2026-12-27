@@ -129,10 +129,12 @@ them.
 - **R9. Reach only the addresses that are safe to reach.** A discovery fetch is a GET of an absolute `https` address
   that follows no redirect, uses no proxy and connects only to an address its connect callback vetted: never a
   link-local or other special-purpose address, and a loopback or private one only for a source the host's configuration
-  allows it. The status list resolver follows at most 3 redirects by default, each to an `https` address it vets again.
-  A certificate chain builds without downloading a certificate, and its revocation is checked online only when the
-  caller asks, once the chain has built to the caller's anchors.
+  allows it. Such a source may also opt into `http` on a loopback host, and its `http` fetch connects only to a
+  loopback address. The status list resolver follows at most 3 redirects by default, each to an `https` address it
+  vets again. A certificate chain builds without downloading a certificate, and its revocation is checked online only
+  when the caller asks, once the chain has built to the caller's anchors.
   ([ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md),
+  [ADR-1728](decisions/1728-a-configured-discovery-source-may-fetch-over-http-from-a-loopback-host-when-its-options-opt-in.md),
   [ADR-1676](decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md),
   [ADR-1654](decisions/1654-a-cose-signers-x5chain-supplies-its-key-only-once-the-callers-x509chainpolicy-builds-it-to-the-callers-own-trust-anchors.md),
   [ADR-1652](decisions/1652-an-sd-jwt-vc-issuers-key-comes-from-an-x5c-chain-to-a-stated-trust-anchor-or-from-its-jwt-vc-issuer-metadata-through-ncode-jose-discovery.md))

@@ -1,1 +1,7 @@
 #nullable enable
+NCode.Jose.Discovery.IProviderMetadataSourceResolver
+NCode.Jose.Discovery.IProviderMetadataSourceResolver.GetSource(string! issuer, string! kind) -> NCode.Jose.Discovery.IProviderMetadataSource!
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions.MaxSources.get -> int
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions.MaxSources.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions.ProviderMetadataSourceResolverOptions() -> void

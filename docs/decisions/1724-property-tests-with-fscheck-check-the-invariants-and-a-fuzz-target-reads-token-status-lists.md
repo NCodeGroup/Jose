@@ -1,6 +1,6 @@
 # 1724. Property tests with FsCheck check the invariants, and a fuzz target reads Token Status Lists
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1725)
 - **Date:** 2026-12-27
 - **Deciders:** NCode Group
 - **Amends:** 1692

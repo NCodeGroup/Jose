@@ -239,4 +239,32 @@ public class DiscoverAProviderSamples
 
         startupValidator.Validate();
     }
+
+    [Fact]
+    public async Task SiteProviderLoopbackHttpSample_Runs()
+    {
+        var services = new ServiceCollection();
+        var discovery = services
+            .AddSecretsLibrary()
+            .AddJoseLibrary()
+            .AddDiscoveryLibrary();
+
+        // begin-snippet: SiteProviderLoopbackHttp
+        discovery.AddProviderMetadataSource("test-provider", options =>
+        {
+            options.Issuer = "http://localhost:5000";
+            options.AllowPrivateNetwork = true;
+            options.AllowLoopbackHttp = true;
+        });
+        // end-snippet
+
+        await using var provider = services.BuildServiceProvider();
+        var startupValidator = provider.GetRequiredService<IStartupValidator>();
+        var source = provider.GetRequiredKeyedService<IProviderMetadataSource>(
+            "test-provider"
+        );
+
+        startupValidator.Validate();
+        Assert.Equal("http://localhost:5000", source.Issuer);
+    }
 }

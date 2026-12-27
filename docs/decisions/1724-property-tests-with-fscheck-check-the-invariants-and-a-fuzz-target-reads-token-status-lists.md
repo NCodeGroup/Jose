@@ -34,8 +34,8 @@ beside the libFuzzer targets, and a `status-list` target reads Token Status List
    supersedes ADR-1692's rejection of property tests: they don't replace the fuzz targets, they check what the targets
    can't. `tests/property-tests.runsettings` keeps FsCheck's and FSharp.Core's modules, which ship their symbols, out
    of those projects' coverage, so the gate's coverage counts only this repository's code.
-2. **The `status-list` target.** ADR-1692 decision 2's targets, and `status-list`, which reads its input's first byte,
-   masked to its low 4 bits, as the bits of a status and the rest as a zlib stream, through
+2. **The `status-list` target.** The targets of ADR-1692 decision 2 gain `status-list`, which reads its input's first
+   byte, masked to its low 4 bits, as the bits of a status and the rest as a zlib stream, through
    `TokenStatusList.Decompress` under its default limit, and reads the list's first and last status. Its seeds are a
    64-status list for each supported number of bits. `NCode.Jose.Abstractions`, which holds `TokenStatusList`, is
    among the assemblies `build/Invoke-Fuzz.ps1` already instruments.

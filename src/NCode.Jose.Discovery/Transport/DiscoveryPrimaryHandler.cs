@@ -27,11 +27,27 @@ internal static class DiscoveryPrimaryHandler
             UseCookies = false,
             AutomaticDecompression = DecompressionMethods.All,
             ConnectCallback = (context, cancellationToken) =>
-                DiscoveryConnectCallback.ConnectAsync(
+            {
+                // A fetch that isn't https connects only to a loopback address (ADR-1728 decision 4).
+                var loopbackOnly = !IsHttps(context.InitialRequestMessage);
+                return DiscoveryConnectCallback.ConnectAsync(
                     context.DnsEndPoint,
                     allowPrivateNetwork,
+                    loopbackOnly,
                     cancellationToken
-                ),
+                );
+            },
         };
+    }
+
+    /// <summary>
+    /// Determines whether a request goes to an <c>https</c> address.
+    /// </summary>
+    /// <param name="request">The request the connection is opened for.</param>
+    /// <returns><see langword="true"/> when the request's address has the <c>https</c> scheme.</returns>
+    private static bool IsHttps(HttpRequestMessage request)
+    {
+        var scheme = request.RequestUri?.Scheme;
+        return string.Equals(scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
     }
 }

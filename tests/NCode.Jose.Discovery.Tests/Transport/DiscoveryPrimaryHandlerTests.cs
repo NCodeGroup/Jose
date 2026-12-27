@@ -39,5 +39,19 @@ public class DiscoveryPrimaryHandlerTests
         Assert.Equal(DiscoveryFailureCodes.AddressRefused, inner.FailureCode);
     }
 
+    [Fact]
+    public async Task Create_WhenAnHttpAddressIsPrivateButNotLoopback_FailsTheRequestAroundTheRefusal()
+    {
+        using var handler = DiscoveryPrimaryHandler.Create(allowPrivateNetwork: true);
+        using var client = new HttpClient(handler);
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(async () =>
+            await client.GetAsync("http://10.0.0.1/jwks", CancellationToken.None)
+        );
+
+        var inner = Assert.IsType<DiscoveryException>(exception.InnerException);
+        Assert.Equal(DiscoveryFailureCodes.AddressRefused, inner.FailureCode);
+    }
+
     #endregion
 }

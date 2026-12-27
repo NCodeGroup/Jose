@@ -26,7 +26,7 @@ internal class ProviderMetadataSourceOptionsValidator
         {
             (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.Issuer)} of the source "
-                    + $"'{name}' must be an absolute https URL without user information, query or fragment "
+                    + $"'{name}' must be an absolute https URL, or an http URL on a loopback host when {nameof(ProviderMetadataSourceOptions.AllowLoopbackHttp)} is set, without user information, query or fragment "
                     + $"({DiscoveryFailureCodes.AddressRefused})."
             );
         }
@@ -46,7 +46,7 @@ internal class ProviderMetadataSourceOptionsValidator
         {
             (failures ??= []).Add(
                 $"{nameof(ProviderMetadataSourceOptions)}.{nameof(ProviderMetadataSourceOptions.MetadataAddress)} of the "
-                    + $"source '{name}' must be an absolute https URL without user information or fragment "
+                    + $"source '{name}' must be an absolute https URL, or an http URL on a loopback host when {nameof(ProviderMetadataSourceOptions.AllowLoopbackHttp)} is set, without user information or fragment "
                     + $"({DiscoveryFailureCodes.AddressRefused})."
             );
         }

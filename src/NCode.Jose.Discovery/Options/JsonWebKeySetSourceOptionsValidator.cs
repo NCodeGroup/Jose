@@ -24,7 +24,7 @@ internal class JsonWebKeySetSourceOptionsValidator : IValidateOptions<JsonWebKey
         {
             (failures ??= []).Add(
                 $"{nameof(JsonWebKeySetSourceOptions)}.{nameof(JsonWebKeySetSourceOptions.Address)} of the source '{name}' "
-                    + "must be an absolute https URL without user information or fragment "
+                    + $"must be an absolute https URL, or an http URL on a loopback host when {nameof(JsonWebKeySetSourceOptions.AllowLoopbackHttp)} is set, without user information or fragment "
                     + $"({DiscoveryFailureCodes.AddressRefused})."
             );
         }

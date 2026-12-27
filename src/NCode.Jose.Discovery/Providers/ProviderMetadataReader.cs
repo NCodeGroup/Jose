@@ -277,7 +277,7 @@ internal static class ProviderMetadataReader
         {
             throw CreateFailure(
                 address,
-                $"has a '{name}' that is not an absolute https address without user information or a fragment",
+                $"has a '{name}' that is neither an absolute https address nor an http address on a loopback host that its source allows, without user information or a fragment",
                 DiscoveryFailureCodes.AddressRefused
             );
         }

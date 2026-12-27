@@ -1,6 +1,6 @@
 # 1615. A discovery fetch is HTTPS only, follows no redirect, reaches only vetted addresses and is bounded by Polly.Core
 
-- **Status:** Accepted (amended by 1676)
+- **Status:** Accepted (amended by 1676 and 1728)
 - **Date:** 2026-12-12
 - **Deciders:** NCode Group
 

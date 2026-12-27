@@ -1,7 +1,1 @@
 #nullable enable
-NCode.Jose.Discovery.ProviderMetadataSourceResolverRegistration
-NCode.Jose.Discovery.ProviderMetadataSourceResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!)
-NCode.Jose.Discovery.ProviderMetadataSourceResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddProviderMetadataSourceResolver() -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
-NCode.Jose.Discovery.ProviderMetadataSourceResolverRegistration.extension(NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!).AddProviderMetadataSourceResolver(System.Action<NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
-static NCode.Jose.Discovery.ProviderMetadataSourceResolverRegistration.AddProviderMetadataSourceResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder, System.Action<NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions!>! configureOptions) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!
-static NCode.Jose.Discovery.ProviderMetadataSourceResolverRegistration.AddProviderMetadataSourceResolver(this NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>! builder) -> NCode.Registration.IServiceBuilder<NCode.Jose.Discovery.DiscoveryLibrary>!

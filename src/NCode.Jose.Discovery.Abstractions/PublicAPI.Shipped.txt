@@ -65,9 +65,13 @@ NCode.Jose.Discovery.IProviderMetadataSource
 NCode.Jose.Discovery.IProviderMetadataSource.GetKeysAsync(string? keyId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!>
 NCode.Jose.Discovery.IProviderMetadataSource.GetMetadataAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Jose.Discovery.ProviderMetadata!>
 NCode.Jose.Discovery.IProviderMetadataSource.Issuer.get -> string!
+NCode.Jose.Discovery.IProviderMetadataSourceResolver
+NCode.Jose.Discovery.IProviderMetadataSourceResolver.GetSource(string! issuer, string! kind) -> NCode.Jose.Discovery.IProviderMetadataSource!
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.get -> string?
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.Address.set -> void
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowLoopbackHttp.get -> bool
+NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowLoopbackHttp.set -> void
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.get -> bool
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.AllowPrivateNetwork.set -> void
 NCode.Jose.Discovery.JsonWebKeySetSourceOptions.JsonWebKeySetSourceOptions() -> void
@@ -119,6 +123,8 @@ NCode.Jose.Discovery.ProviderMetadata.UserInfoEndpoint.get -> System.Uri?
 NCode.Jose.Discovery.ProviderMetadata.UserInfoEndpoint.init -> void
 NCode.Jose.Discovery.ProviderMetadataKinds
 NCode.Jose.Discovery.ProviderMetadataSourceOptions
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowLoopbackHttp.get -> bool
+NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowLoopbackHttp.set -> void
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowPrivateNetwork.get -> bool
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.AllowPrivateNetwork.set -> void
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.Issuer.get -> string?
@@ -128,3 +134,7 @@ NCode.Jose.Discovery.ProviderMetadataSourceOptions.Kind.set -> void
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.get -> string?
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.MetadataAddress.set -> void
 NCode.Jose.Discovery.ProviderMetadataSourceOptions.ProviderMetadataSourceOptions() -> void
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions.MaxSources.get -> int
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions.MaxSources.set -> void
+NCode.Jose.Discovery.ProviderMetadataSourceResolverOptions.ProviderMetadataSourceResolverOptions() -> void

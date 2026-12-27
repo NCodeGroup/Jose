@@ -202,7 +202,37 @@ Users must not rely on the packages for these:
 
 [//]: # "Maintainers: add a table (Threat, In scope, Countered by) and state the trust boundary."
 
-Not written yet.
+The trust boundary is the edge of the host's process. Inside it, and trusted, are the host's code and configuration; the
+parameters, options, keys, key providers and trust anchors it gives the packages; NCode.Secrets; the .NET runtime; and
+the platform's own cryptography libraries, such as OpenSSL on Linux. Outside it, and untrusted, is everything the
+packages read from elsewhere: each token, proof and message (a JWS, a JWE, a JWT, an SD-JWT and its disclosures, a DPoP
+proof, a COSE message or a CWT), each JSON Web Key and key set, each certificate a message carries, each document a
+fetch returns (a key set, provider metadata, JWT VC Issuer Metadata or a status list token), each server a fetch
+reaches, and each HTTP header the ASP.NET Core schemes read. An attacker can craft, alter, replay and resend any of
+these, run a server that a token or a document names, and observe the answers, their timing and the host's telemetry.
+
+| Threat | In scope | Countered by |
+| --- | --- | --- |
+| A forged or unsigned token, such as one whose `alg` is `none` | Yes | R1, R2 |
+| Algorithm confusion: a token that makes a key serve another algorithm, such as an RSA public key used as an HMAC secret | Yes | R2 |
+| A weak algorithm or key: `RSA1_5` padding, a short RSA or HMAC key, a point off its curve, a low PBES2 iteration count or an MD5 thumbprint | Yes | R2 |
+| A token from an issuer, for an audience or under a certificate the caller doesn't trust | Yes | R3 |
+| An expired token, a token signed by an expired key, or a replayed token or DPoP proof | Yes; a replayed token where the caller adds the replay requirement | R4 |
+| A decryption oracle: a JWE whose failures differ by their cause | Yes | R6 |
+| Disclosure of a token, a claim or a key through an error, a response, a log, telemetry or a published key set | Yes | R6 |
+| A timing side channel in a comparison, or in Ed25519 or Ed448 signing | Yes | R7 |
+| Key material read from a memory dump, a crash report or a swap file | Yes, as defense in depth | R7 |
+| Exhaustion of memory or time: a compression bomb, a message with many signatures or recipients, an oversized message or response, or a costly PBES2 iteration count | Yes | R2, R8 |
+| Server-side request forgery through a `jwks_uri`, an issuer, a status list's URI or a certificate's addresses | Yes | R9 |
+| Malformed or ambiguous input: a number sent as a string, an unprotected header parameter beside a protected one, `zip` in an unprotected header, or input that crashes a parser | Yes | R10 |
+| An outage of a replay cache, nonce service, key source or status list taken as an accepted token | Yes | R5 |
+| A policy that no token can pass, such as a negative clock skew or an empty set of audiences | Yes | R5 |
+| A collection the caller changes while a call runs | Yes | R11 |
+| A dependency with a known vulnerability, such as denial of service on crafted CBOR | Yes; a dependency's own flaw is reported to its project, as [SECURITY.md](../SECURITY.md#scope) says | R12 |
+| A tampered package or build | Yes | Release integrity, Review and Dependencies under Evidence |
+| A quantum attacker | Signatures only | ML-DSA signatures ([ADR-1118](decisions/1118-ml-dsa-post-quantum-signatures-ship-in-the-core-libraries-over-the-bcl-mldsa-type.md)) |
+| Code that runs in the host's process, or a compromised host or operating system | No | None |
+| A flaw in the platform's cryptography libraries | No | None |
 
 ## Secure Design Principles Applied
 

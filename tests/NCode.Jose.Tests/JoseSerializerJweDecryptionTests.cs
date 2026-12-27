@@ -246,6 +246,38 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         );
     }
 
+    // RFC 7516 allows an empty plaintext: its authentication tag authenticates the empty ciphertext.
+    [Fact]
+    public async Task Decode_WhenThePlaintextIsEmpty_ReturnsAnEmptyPayload()
+    {
+        var secretKey = CreateSymmetricKey(256);
+        Assert.True(
+            Algorithms.TryGetKeyManagementAlgorithm(
+                AlgorithmNames.KeyManagement.Aes256,
+                out var keyManagement
+            )
+        );
+        Assert.True(
+            Algorithms.TryGetAuthenticatedEncryptionAlgorithm(
+                AlgorithmNames.AuthenticatedEncryption.Aes256Gcm,
+                out var contentEncryption
+            )
+        );
+        var credentials = new JoseEncryptionCredentials(
+            secretKey,
+            keyManagement,
+            contentEncryption,
+            null
+        );
+        var token = await JoseSerializer
+            .CreateEncoder(new JoseEncryptionParameters(credentials))
+            .EncodeAsync(string.Empty, CancellationToken.None);
+
+        var payload = await JoseSerializer.DecodeAsync(token, secretKey, CancellationToken.None);
+
+        Assert.Equal(string.Empty, payload);
+    }
+
     [Fact]
     public async Task Decode_WhenTheRsaEncryptedKeyIsTampered_FailsLikeATamperedTag()
     {

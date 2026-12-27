@@ -133,7 +133,10 @@ public sealed class TokenStatusList
                 output.Advance(read);
             }
         }
-        catch (InvalidDataException exception)
+        // The zlib reader throws an IOException, not an InvalidDataException, for a stream it can't read at all,
+        // such as one whose header asks for a preset dictionary (RFC 1950 FDICT), which a status list never has;
+        // the input is in memory, so no other IOException reaches here.
+        catch (Exception exception) when (exception is InvalidDataException or IOException)
         {
             throw new StatusListException(
                 "The compressed status list is not a valid zlib stream.",

@@ -457,6 +457,26 @@ public class TokenStatusListTests
     }
 
     [Fact]
+    public void Decompress_WhenTheHeaderAsksForAPresetDictionary_ThrowsInvalidStatusList()
+    {
+        // A zlib header with the FDICT bit set (RFC 1950 section 2.2), reduced from a status-list fuzz finding.
+        var compressed = BinaryTextEncoding.DecodeToArray(
+            "78200000000000",
+            BinaryTextFormat.HexUpper
+        );
+
+        var exception = Assert.Throws<StatusListException>(() =>
+            TokenStatusList.Decompress(
+                1,
+                compressed,
+                TokenStatusList.DefaultMaxDecompressedSizeBytes
+            )
+        );
+
+        Assert.Equal(StatusListFailureCodes.InvalidStatusList, exception.FailureCode);
+    }
+
+    [Fact]
     public void Decompress_WhenTheListExceedsTheDefaultLimit_ThrowsStatusListTooLarge()
     {
         const int sixteenMebibytes = 16 * 1024 * 1024;

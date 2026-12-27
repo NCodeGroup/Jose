@@ -32,6 +32,14 @@ public sealed class TokenStatusList
     private const int MinimumCapacityBytes = 16;
 
     /// <summary>
+    /// Gets the zlib stream (RFC 1950) of no data: the header of the smallest size, an empty final fixed-Huffman
+    /// block (RFC 1951) and the Adler-32 of no data, 1. <c>ZLibStream</c> writes no byte at all when no byte was
+    /// written to it, so <see cref="Compress"/> writes this stream for a list of no status.
+    /// </summary>
+    private static ReadOnlySpan<byte> EmptyZlibStream =>
+        [0x78, 0xDA, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01];
+
+    /// <summary>
     /// Determines whether a number of bits per status is one that a status list supports: 1, 2, 4 or 8.
     /// </summary>
     /// <param name="bits">The number of bits to check.</param>
@@ -386,7 +394,8 @@ public sealed class TokenStatusList
     /// <summary>
     /// Compresses the list as a zlib stream (RFC 1950) of DEFLATE (RFC 1951) at the smallest size, the form of the
     /// <c>lst</c> member of draft-ietf-oauth-status-list-21 §4.1, and appends it to <paramref name="destination"/>.
-    /// The stream holds the first <c>ceil(Count * Bits / 8)</c> bytes of the list.
+    /// The stream holds the first <c>ceil(Count * Bits / 8)</c> bytes of the list, and for a list of no status it is
+    /// the complete zlib stream of no data, which <see cref="Decompress"/> reads as a list of no status.
     /// </summary>
     /// <param name="destination">The writer that receives the compressed bytes.</param>
     /// <exception cref="ArgumentNullException"><paramref name="destination"/> is <see langword="null"/>.</exception>
@@ -396,6 +405,11 @@ public sealed class TokenStatusList
         ArgumentNullException.ThrowIfNull(destination);
 
         var byteCount = GetByteCount(Count, Bits);
+        if (byteCount == 0)
+        {
+            destination.Write(EmptyZlibStream);
+            return;
+        }
 
         // A status list holds no secret, so its scratch stream isn't sensitive.
         using var output = BufferFactory.CreatePooledStream(isSensitive: false);

@@ -94,7 +94,7 @@ internal class DocumentFetcher(
     )
     {
         var address = request.Address;
-        if (!DiscoveryAddress.TryParse(address.OriginalString, out _))
+        if (!DiscoveryAddress.TryParse(address.OriginalString, request.AllowLoopbackHttp, out _))
         {
             throw CreateFailure(
                 address,

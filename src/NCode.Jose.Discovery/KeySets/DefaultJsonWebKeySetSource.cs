@@ -57,7 +57,13 @@ internal class DefaultJsonWebKeySetSource(
     /// use.
     /// </summary>
     private Uri? Address { get; } =
-        DiscoveryAddress.TryParse(sourceOptions.Address, out var parsed) ? parsed : null;
+        DiscoveryAddress.TryParse(
+            sourceOptions.Address,
+            sourceOptions.AllowLoopbackHttp,
+            out var parsed
+        )
+            ? parsed
+            : null;
 
     /// <summary>
     /// Gets the fetcher that gets and checks the document.
@@ -117,7 +123,10 @@ internal class DefaultJsonWebKeySetSource(
             SourceOptions.AllowPrivateNetwork,
             MediaTypes,
             etag
-        );
+        )
+        {
+            AllowLoopbackHttp = SourceOptions.AllowLoopbackHttp,
+        };
         return Fetcher.FetchAsync(request, cancellationToken);
     }
 

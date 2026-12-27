@@ -3,6 +3,7 @@
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Mime;
 using NCode.Jose.DPoP.Http.Protocol;
 
 namespace NCode.Jose.Fuzz;
@@ -18,6 +19,11 @@ internal static class DPoPHttpTarget
     /// The name of the target, which keys it in <see cref="FuzzTargets"/> and scopes the known findings it lets pass.
     /// </summary>
     public const string Name = "dpop-http";
+
+    /// <summary>
+    /// The name of the header a challenge carries, which no package this project references declares a constant for.
+    /// </summary>
+    private const string WwwAuthenticateHeader = "WWW-Authenticate";
 
     /// <summary>
     /// Reads the input's first line as the headers of a <c>401</c>, and the rest as the body of a <c>400</c>.
@@ -69,8 +75,8 @@ internal static class DPoPHttpTarget
     private static void ReadHeaders(string value)
     {
         using var response = new HttpResponseMessage(HttpStatusCode.Unauthorized);
-        response.Headers.TryAddWithoutValidation("WWW-Authenticate", value);
-        response.Headers.TryAddWithoutValidation("DPoP-Nonce", value);
+        response.Headers.TryAddWithoutValidation(WwwAuthenticateHeader, value);
+        response.Headers.TryAddWithoutValidation(DPoPHttpNames.NonceHeader, value);
         UseNonceChallenge.IsInChallenge(response);
         DPoPNonceHeader.TryRead(response, out _);
     }
@@ -82,7 +88,7 @@ internal static class DPoPHttpTarget
     private static void ReadBody(byte[] body)
     {
         using var content = new ByteArrayContent(body);
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        content.Headers.ContentType = new MediaTypeHeaderValue(MediaTypeNames.Application.Json);
         using var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
             Content = content,

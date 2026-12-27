@@ -32,7 +32,7 @@ A token whose `iss` names no configured issuer fails with `invalid_issuer` befor
 
 ## Name an issuer at run time
 
-`AddProviderMetadataSourceResolver` registers an `IProviderMetadataSourceResolver` for issuers that aren't known when the host starts, such as one a configuration reload adds. `GetSource` gives the source of an issuer and a kind, made on first use with the same fetches, cache and issuer check as a registered source, and the same source on each later call; pass it to `UseProviderMetadataSources` as a registered one. An issuer that isn't an absolute `https` URL without user information, a query or a fragment fails with `address_refused` before any request:
+`AddProviderMetadataSourceResolver` registers an `IProviderMetadataSourceResolver` for issuers that aren't known when the host starts, such as one a configuration reload adds. `GetSource` gives the source of an issuer and a kind, made on first use with the same fetches, cache and issuer check as a registered source, and the same source on each later call; pass it to `UseProviderMetadataSources` as a registered one. An issuer that isn't an absolute `https` URL without user information, a query or a fragment, or that is longer than 2048 characters, fails with `address_refused` before any request, and a later call for a kept source finds it without checking it again:
 
 ```cs snippet=SiteProviderRunTime
 ```

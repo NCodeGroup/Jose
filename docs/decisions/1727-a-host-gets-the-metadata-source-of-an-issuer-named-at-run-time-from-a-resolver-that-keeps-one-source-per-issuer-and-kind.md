@@ -36,10 +36,12 @@ source, over the public floor, and kept within `MaxSources`.**
    ([ADR-1616](1616-a-fetched-document-is-cached-within-fixed-bounds-of-its-cache-control-lifetime-and-refreshed-once-per-cooldown-for-an-unknown-kid.md)),
    uses the document only when its `issuer` equals the one named (ADR-1618 decision 3), and gives the keys of the
    key set its `jwks_uri` names (ADR-1618 decision 6).
-3. **The issuer is checked when it is named.** An issuer that isn't an absolute `https` address without user
-   information, a query or a fragment fails `GetSource` with a `DiscoveryException` whose code is
-   `address_refused`, and a kind that isn't one path segment of ASCII letters, digits, `-`, `.` and `_` with an
-   `ArgumentException`; neither makes a request.
+3. **The issuer is checked before its source is made.** An issuer that isn't an absolute `https` address without
+   user information, a query or a fragment, or that is longer than 2048 characters, fails `GetSource` with a
+   `DiscoveryException` whose code is `address_refused` and whose message never holds the issuer, and a kind that
+   isn't one path segment of ASCII letters, digits, `-`, `.` and `_` with an `ArgumentException`; neither makes a
+   request. A later call for a kept source finds it by one lookup, without checking it again, and the length
+   bound keeps each kept source's key small.
 4. **The public floor.** A resolver's source never reaches the private network or loopback `http`
    ([ADR-1728](1728-a-configured-discovery-source-may-fetch-over-http-from-a-loopback-host-when-its-options-opt-in.md)),
    and takes no `MetadataAddress`: those are settings of a source the host's configuration names, as ADR-1615

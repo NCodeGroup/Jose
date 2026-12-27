@@ -18,6 +18,7 @@ it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every
 | `cose` | A COSE message, inspected, verified and decrypted, and a COSE_Key or COSE_KeySet |
 | `cwt` | A CWT claims set, authenticated by the harness as a `COSE_Mac0` and validated by `ICwtValidator` |
 | `dpop` | A DPoP proof, through `IDPoPProofService.ValidateProof` |
+| `status-list` | A Token Status List, its first byte the bits of a status and the rest its zlib stream, through `TokenStatusList.Decompress` |
 
 `KnownFindings.cs` names the exceptions of the findings that issues of their own track, each with the targets whose
 runs showed it: only those targets let it pass, until the fix deletes it there.

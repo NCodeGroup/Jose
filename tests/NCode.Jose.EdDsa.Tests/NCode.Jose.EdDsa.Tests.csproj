@@ -2,12 +2,14 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>NCode.Jose.EdDsa.Tests</RootNamespace>
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)../property-tests.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
   <!-- BouncyCastle is a TEST-ONLY differential oracle used to cross-check the clean-room RFC 8032
          implementation against an independent implementation; it is never referenced by shipping code. -->
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="FsCheck.Xunit" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

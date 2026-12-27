@@ -27,6 +27,7 @@ internal static class FuzzTargets
             [JwkTarget.Name] = new(JwkTarget.Run, JwkTarget.WriteSeedsAsync),
             [JwtTarget.Name] = new(JwtTarget.Run, JwtTarget.WriteSeedsAsync),
             [SdJwtTarget.Name] = new(SdJwtTarget.Run, SdJwtTarget.WriteSeedsAsync),
+            [StatusListTarget.Name] = new(StatusListTarget.Run, StatusListTarget.WriteSeedsAsync),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>

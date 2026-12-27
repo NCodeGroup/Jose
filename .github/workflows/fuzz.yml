@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [cbor, cose, cwt, dpop, jose, jwk, jwt, sd-jwt]
+        target: [cbor, cose, cwt, dpop, jose, jwk, jwt, sd-jwt, status-list]
     defaults:
       run:
         shell: pwsh

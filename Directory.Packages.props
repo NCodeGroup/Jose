@@ -106,4 +106,10 @@
   <ItemGroup>
     <PackageVersion Include="SharpFuzz" Version="2.3.0" />
   </ItemGroup>
+
+  <!-- The property tests of tests/NCode.Jose.Tests, tests/NCode.Jose.EdDsa.Tests and tests/NCode.Jose.Json.Tests:
+       FsCheck's package for the xUnit v2 the test projects run on (project-template ADR-0911, ADR-1724). -->
+  <ItemGroup>
+    <PackageVersion Include="FsCheck.Xunit" Version="3.6.0" />
+  </ItemGroup>
 </Project>

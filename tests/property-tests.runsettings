@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The test projects with property tests: their coverage measures no module of FsCheck or FSharp.Core, which ship
+     their symbols, so the gate's coverage counts only this repository's code (ADR-1724). -->
+<RunSettings>
+    <DataCollectionRunSettings>
+        <DataCollectors>
+            <DataCollector friendlyName="Code Coverage">
+                <Configuration>
+                    <CodeCoverage>
+                        <ModulePaths>
+                            <Exclude>
+                                <ModulePath>.*[\\/]FsCheck(\.Xunit)?\.dll$</ModulePath>
+                                <ModulePath>.*[\\/]FSharp\.Core\.dll$</ModulePath>
+                            </Exclude>
+                        </ModulePaths>
+                    </CodeCoverage>
+                </Configuration>
+            </DataCollector>
+        </DataCollectors>
+    </DataCollectionRunSettings>
+</RunSettings>

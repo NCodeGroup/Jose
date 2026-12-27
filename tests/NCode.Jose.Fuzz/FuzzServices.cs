@@ -10,11 +10,15 @@ using NCode.Cose;
 using NCode.Cwt;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.EdDsa;
+using NCode.Jose.EdDsa.Keys;
+using NCode.Jose.Secp256k1;
 using NCode.Jwt;
 using NCode.Jwt.SdJwt;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Jose.Fuzz;
 
@@ -31,9 +35,26 @@ internal static class FuzzServices
     public const string KeyId = "fuzz-key";
 
     /// <summary>
+    /// The last byte of the object identifier of Ed25519, <c>1.3.101.112</c> (RFC 8410 §3).
+    /// </summary>
+    private const byte Ed25519Identifier = 0x70;
+
+    /// <summary>
+    /// The last byte of the object identifier of X25519, <c>1.3.101.110</c> (RFC 8410 §3).
+    /// </summary>
+    private const byte X25519Identifier = 0x6E;
+
+    /// <summary>
     /// Gets the services of the packages, which the targets read through.
     /// </summary>
     private static ServiceProvider Provider { get; } = CreateProvider();
+
+    /// <summary>
+    /// Gets the bytes of the symmetric key, the hash of a fixed label, which encrypt the input of the <c>jwe-zip</c>
+    /// target as its content key.
+    /// </summary>
+    // The hash of a fixed label is no secret: the key signs only the harness's inputs.
+    public static byte[] KeyBytes { get; } = SHA256.HashData("NCode.Jose.Fuzz key"u8);
 
     /// <summary>
     /// Gets the symmetric key that signs, authenticates and encrypts every seed.
@@ -49,6 +70,18 @@ internal static class FuzzServices
     /// Gets the P-256 key that signs the seeds whose issuer refuses a symmetric key.
     /// </summary>
     public static EccSecretKey EcKey { get; } = CreateEcKey();
+
+    /// <summary>
+    /// Gets the Ed25519 key that signs the <c>EdDSA</c> seeds.
+    /// </summary>
+    public static SecretKey Ed25519Key { get; } =
+        CreateOkpKey("fuzz-ed25519", Ed25519Identifier, "NCode.Jose.Fuzz Ed25519 key"u8);
+
+    /// <summary>
+    /// Gets the X25519 key that the <c>ECDH-ES</c> seeds of <c>OKP</c> keys are encrypted to.
+    /// </summary>
+    public static SecretKey X25519Key { get; } =
+        CreateOkpKey("fuzz-x25519", X25519Identifier, "NCode.Jose.Fuzz X25519 key"u8);
 
     /// <summary>
     /// Gets a service of the packages.
@@ -120,6 +153,7 @@ internal static class FuzzServices
     {
         var services = new ServiceCollection();
         var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        jose.AddEdDsa().AddSecp256k1();
         jose.AddJwtLibrary().AddSdJwt();
         jose.AddCoseLibrary().AddCwtLibrary();
         return services.BuildServiceProvider();
@@ -130,12 +164,7 @@ internal static class FuzzServices
     /// </summary>
     /// <returns>The key.</returns>
     private static SymmetricSecretKey CreateKey() =>
-        // The hash of a fixed label is no secret: the key signs only the harness's inputs.
-        Get<ISecretKeyFactory>()
-            .CreateSymmetric(
-                new KeyMetadata { KeyId = KeyId },
-                SHA256.HashData("NCode.Jose.Fuzz key"u8)
-            );
+        Get<ISecretKeyFactory>().CreateSymmetric(new KeyMetadata { KeyId = KeyId }, KeyBytes);
 
     /// <summary>
     /// Creates the credentials that sign with HS256.
@@ -160,5 +189,48 @@ internal static class FuzzServices
             new ECParameters { Curve = ECCurve.NamedCurves.nistP256, D = scalar }
         );
         return Get<ISecretKeyFactory>().CreateEcc(new KeyMetadata { KeyId = "fuzz-ec" }, ecdsa);
+    }
+
+    /// <summary>
+    /// Creates an <c>OKP</c> key from a seed that is the hash of a fixed label, through its PKCS#8 (RFC 8410 §7).
+    /// </summary>
+    /// <param name="keyId">The identifier of the key.</param>
+    /// <param name="curveIdentifier">The last byte of the curve's object identifier, <c>1.3.101.x</c>.</param>
+    /// <param name="label">The label whose SHA-256 hash is the 32-byte seed.</param>
+    /// <returns>The key.</returns>
+    /// <exception cref="InvalidOperationException">The <c>OKP</c> key type is not registered.</exception>
+    private static SecretKey CreateOkpKey(
+        string keyId,
+        byte curveIdentifier,
+        ReadOnlySpan<byte> label
+    )
+    {
+        byte[] pkcs8 =
+        [
+            0x30,
+            0x2E,
+            0x02,
+            0x01,
+            0x00,
+            0x30,
+            0x05,
+            0x06,
+            0x03,
+            0x2B,
+            0x65,
+            curveIdentifier,
+            0x04,
+            0x22,
+            0x04,
+            0x20,
+            .. SHA256.HashData(label),
+        ];
+        return Get<ISecretKeyTypeCatalog>().TryGet(OkpSecretKey.TypeName, out var descriptor)
+            ? descriptor.DeserializeKeyMaterial(
+                new KeyMetadata { KeyId = keyId },
+                SecretEncodings.Pkcs8,
+                pkcs8
+            )
+            : throw new InvalidOperationException("The OKP key type is not registered.");
     }
 }

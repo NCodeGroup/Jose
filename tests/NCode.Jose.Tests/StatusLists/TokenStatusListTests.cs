@@ -306,6 +306,23 @@ public class TokenStatusListTests
         Assert.Equal(TokenStatuses.Invalid, actual.GetStatus(3));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public void Compress_WhenTheListIsEmpty_DecompressesToAnEmptyList(int bits)
+    {
+        var list = new TokenStatusList(bits);
+
+        var compressed = Compress(list);
+        var actual = TokenStatusList.Decompress(
+            bits,
+            compressed,
+            TokenStatusList.DefaultMaxDecompressedSizeBytes
+        );
+
+        Assert.Equal(0, actual.Count);
+    }
+
     [Fact]
     public void Compress_WhenTheDestinationIsNull_ThrowsArgumentNullException()
     {

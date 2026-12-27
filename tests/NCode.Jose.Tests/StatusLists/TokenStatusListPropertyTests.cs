@@ -27,13 +27,19 @@ public class TokenStatusListPropertyTests
     private static Arbitrary<int> SupportedBits { get; } = Gen.Elements(1, 2, 4, 8).ToArbitrary();
 
     /// <summary>
-    /// Gets the generator of one or more statuses, each a byte that the list masks to its bits. An empty list is left
-    /// out: it compresses to bytes that decompression refuses, a suspected defect that a follow-up tracks.
+    /// Gets the generator of one or more statuses, each a byte that a property masks to the list's bits. An empty list
+    /// is left out: it compresses to bytes that decompression refuses, a suspected defect that a follow-up tracks.
     /// </summary>
     private static Arbitrary<byte[]> Statuses { get; } =
         Gen.ArrayOf(ArbMap.Default.GeneratorFor<byte>())
             .Where(statuses => statuses.Length > 0)
             .ToArbitrary();
+
+    /// <summary>
+    /// Gets the generator of byte arrays of any length, the empty one included.
+    /// </summary>
+    private static Arbitrary<byte[]> Bytes { get; } =
+        Gen.ArrayOf(ArbMap.Default.GeneratorFor<byte>()).ToArbitrary();
 
     #region Decompress Tests
 
@@ -62,7 +68,7 @@ public class TokenStatusListPropertyTests
 
     [Property(Replay = Replay)]
     public Property Decompress_WhenTheBytesAreArbitrary_ReturnsAListOrThrowsStatusListException() =>
-        Prop.ForAll(SupportedBits, Statuses, (bits, bytes) =>
+        Prop.ForAll(SupportedBits, Bytes, (bits, bytes) =>
         {
             try
             {

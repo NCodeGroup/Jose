@@ -11,6 +11,8 @@ it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every
 | Target | What it reads |
 | --- | --- |
 | `jose` | A JWS or JWE in the compact or JSON serialization, through `IJoseSerializer.Parse` and `DecodeAsync` |
+| `jose-asym` | The same, decoded with a P-256, an Ed25519 and an X25519 key, so `ES256`, `EdDSA` and `ECDH-ES` read it |
+| `jwe-zip` | The compressed payload of a JWE the harness encrypts under `"zip":"DEF"`, through `DecodeAsync` |
 | `jwt` | A JWT claim set, signed by the harness and validated by `IJwtValidator`, then read as a claims identity |
 | `jwk` | A JWK and a JWK Set, through `JsonWebKey.Parse`, `JsonWebKeySet.Parse` and each key's projection |
 | `sd-jwt` | An SD-JWT or a presentation, through `ISdJwtHolder` and `ISdJwtVerifier` |
@@ -18,6 +20,7 @@ it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every
 | `cose` | A COSE message, inspected, verified and decrypted, and a COSE_Key or COSE_KeySet |
 | `cwt` | A CWT claims set, authenticated by the harness as a `COSE_Mac0` and validated by `ICwtValidator` |
 | `dpop` | A DPoP proof, through `IDPoPProofService.ValidateProof` |
+| `dpop-http` | A response's `WWW-Authenticate` and `DPoP-Nonce` headers and JSON error body, through `UseNonceChallenge` |
 | `status-list` | A Token Status List, its first byte the bits of a status and the rest its zlib stream, through `TokenStatusList.Decompress` |
 
 `KnownFindings.cs` names the exceptions of the findings that issues of their own track, each with the targets whose

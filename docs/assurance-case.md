@@ -337,7 +337,38 @@ The design applies Saltzer and Schroeder's principles, each where it says:
 
 [//]: # "Maintainers: list the CWE ids the design counters, each with the requirement that counters it."
 
-Not written yet.
+The design counters these weaknesses of the [CWE](https://cwe.mitre.org/) list, each through the requirements named:
+
+- **CWE-20**, Improper Input Validation: R2 and R10.
+- **CWE-119**, Improper Restriction of Operations within the Bounds of a Memory Buffer: R7, since no project allows
+  `unsafe` code.
+- **CWE-200**, Exposure of Sensitive Information to an Unauthorized Actor: R6.
+- **CWE-203**, Observable Discrepancy: R6.
+- **CWE-208**, Observable Timing Discrepancy: R7.
+- **CWE-209**, Generation of Error Message Containing Sensitive Information: R6.
+- **CWE-226**, Sensitive Information in Resource Not Removed Before Reuse: R7.
+- **CWE-287**, Improper Authentication: R1 and R3.
+- **CWE-294**, Authentication Bypass by Capture-replay: R4.
+- **CWE-295**, Improper Certificate Validation: R3 and R9.
+- **CWE-316**, Cleartext Storage of Sensitive Information in Memory: R7.
+- **CWE-324**, Use of a Key Past its Expiration Date: R4.
+- **CWE-326**, Inadequate Encryption Strength: R2.
+- **CWE-327**, Use of a Broken or Risky Cryptographic Algorithm: R1 and R2.
+- **CWE-338**, Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG): R2.
+- **CWE-345**, Insufficient Verification of Data Authenticity: R1 and R10.
+- **CWE-347**, Improper Verification of Cryptographic Signature: R1.
+- **CWE-367**, Time-of-check Time-of-use (TOCTOU) Race Condition: R11.
+- **CWE-409**, Improper Handling of Highly Compressed Data (Data Amplification): R8.
+- **CWE-522**, Insufficiently Protected Credentials: R6.
+- **CWE-532**, Insertion of Sensitive Information into Log File: R6.
+- **CWE-598**, Use of GET Request Method With Sensitive Query Strings: R6.
+- **CWE-613**, Insufficient Session Expiration: R4.
+- **CWE-636**, Not Failing Securely ('Failing Open'): R5.
+- **CWE-757**, Selection of Less-Secure Algorithm During Negotiation ('Algorithm Downgrade'): R2.
+- **CWE-770**, Allocation of Resources Without Limits or Throttling: R8.
+- **CWE-916**, Use of Password Hash With Insufficient Computational Effort: R2.
+- **CWE-918**, Server-Side Request Forgery (SSRF): R9.
+- **CWE-1395**, Dependency on Vulnerable Third-Party Component: R12.
 
 ## Evidence
 

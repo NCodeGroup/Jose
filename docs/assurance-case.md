@@ -239,7 +239,99 @@ these, run a server that a token or a document names, and observe the answers, t
 [//]: # "Maintainers: say how the design applies economy of mechanism, fail-safe defaults, complete mediation, least
 privilege and open design."
 
-Not written yet.
+The design applies Saltzer and Schroeder's principles, each where it says:
+
+- **Economy of mechanism.** Each check is one mechanism that every caller reaches. An algorithm's `IsKeyCompatible`
+  decides whether it accepts a key, for the serializer, the credential selector and the DPoP proof service alike
+  ([ADR-1392](decisions/1392-ecdsa-and-eddsa-algorithms-are-fully-specified-and-bound-to-their-curve-and-es256k-is-opt-in.md),
+  [ADR-1700](decisions/1700-a-jose-message-whose-algorithm-doesnt-accept-the-key-is-refused-with-a-joseinvalidalgorithmexception-before-the-key-is-used.md),
+  [ADR-1720](decisions/1720-an-algorithm-checks-its-key-through-the-algorithm-contract-and-the-packages-hold-no-copy-of-a-key-model-helper.md)).
+  `X509AnchoredChain` is the one build of every `x5c` and `x5chain` to the caller's anchors
+  ([ADR-1668](decisions/1668-one-type-of-ncode-jose-abstractions-builds-every-x5c-and-x5chain-to-the-callers-own-trust-anchors-and-states-the-rule-their-policy-obeys.md)),
+  one strict reader reads every NumericDate a remote party sends
+  ([ADR-1563](decisions/1563-a-numericdate-and-a-whole-number-a-remote-party-sends-are-read-strictly-through-the-readers-of-ncode-jose-json.md)),
+  one catalog screens a JSON Web Key for private members
+  ([ADR-1584](decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md)),
+  and one cached document source fetches and caches every discovery document
+  ([ADR-1679](decisions/1679-one-cached-document-source-type-caches-every-discovery-document-and-each-kind-supplies-only-its-fetch-read-and-lifetime.md)).
+  The packages build on .NET's `System.Security.Cryptography` and implement a primitive themselves only where .NET has
+  none, as the opt-in `NCode.Jose.EdDsa` does for Ed25519, Ed448, X25519 and X448
+  ([ADR-1390](decisions/1390-the-opt-in-eddsa-package-implements-ed25519-ed448-x25519-and-x448-clean-room-over-okp-keys.md)).
+- **Fail-safe defaults.** Access is refused unless it is granted. The JWT validator accepts only a signed token and has
+  no parameter that accepts an unsigned one, an empty algorithm list accepts nothing, and a CWT validation requires its
+  algorithms and issuers
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
+  [ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)).
+  Input that names an unregistered algorithm, key type or other member of a vocabulary is refused
+  ([ADR-1554](decisions/1554-vocabularies-are-open-unless-provably-closed.md)), a JSON Web Key whose `kty` no key type
+  registers is screened against every private member name the catalog knows
+  ([ADR-1584](decisions/1584-the-key-type-catalog-screens-a-json-web-key-element-for-private-material-and-one-without-a-registered-kty-fails-closed.md)),
+  a fetch reaches no loopback or private address unless its source allows it
+  ([ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)),
+  and an outage fails a token closed (R5). The one permissive default, a `null` algorithm list that accepts every
+  registered algorithm, stands where the library can't know the caller's policy, and every token profile and both
+  ASP.NET Core schemes require the caller to name its signature algorithms
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
+  [ADR-1622](decisions/1622-the-bearer-scheme-validates-through-ijwtvalidator-under-a-stated-policy-and-reads-its-token-only-from-the-authorization-header.md),
+  [ADR-1671](decisions/1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md)).
+- **Complete mediation.** Every header of a token is checked against the caller's lists before the first cryptographic
+  operation that uses its algorithm, the enclosed JWS's header of a Nested JWT included
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md),
+  [ADR-1697](decisions/1697-a-nested-jwts-enclosed-header-is-checked-after-its-jwe-is-decrypted-and-a-discovery-fetch-is-tagged-with-its-document.md)).
+  The serializer asks the algorithm whether it accepts the key before every use of a key
+  ([ADR-1700](decisions/1700-a-jose-message-whose-algorithm-doesnt-accept-the-key-is-refused-with-a-joseinvalidalgorithmexception-before-the-key-is-used.md)),
+  a CWT's claims are read only after its COSE layer verifies
+  ([ADR-1410](decisions/1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)),
+  the connect callback vets every address a fetch connects to, and the status list resolver vets each redirect again
+  ([ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md),
+  [ADR-1676](decisions/1676-ncode-jose-discovery-ships-an-http-status-list-token-resolver-that-follows-a-bounded-number-of-redirects-and-caches-each-token-within-its-ttl-and-exp.md)).
+  A JWT validation checks and applies only the requirements it copied when it started
+  ([ADR-1688](decisions/1688-a-jwt-validation-applies-the-requirements-and-clock-skew-it-checked-and-the-jose-serializer-refuses-a-callers-zip.md)).
+- **Least privilege.** A key serves only the role it is given: validation keys verify and decryption keys decrypt, a
+  key's `use` and `alg` narrow it further
+  ([ADR-1154](decisions/1154-jwts-are-validated-only-as-signed-tokens-by-requirements-and-handlers-under-the-callers-stated-policy.md)),
+  a key signs and encrypts only in its active window ([NCode.Secrets
+  ADR-1579](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1579-a-key-signs-and-encrypts-only-in-its-active-window-and-verifies-and-decrypts-only-in-its-validity-window.md)),
+  and the credential selector signs only with a key that holds its private half, so another issuer's public key never
+  signs
+  ([ADR-1722](decisions/1722-the-credential-selector-takes-the-current-key-the-algorithm-accepts-and-signs-only-with-a-key-that-holds-its-private-half.md)).
+  A remote key in AWS KMS, Azure Key Vault or Google Cloud KMS never leaves its service, and each signature it returns
+  is checked against its public half ([NCode.Secrets
+  ADR-1575](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1575-a-remote-key-is-an-rsa-or-ecc-key-that-holds-its-public-half-acts-only-as-its-rows-kind-and-has-every-result-checked-locally.md)).
+  No project allows `unsafe` code
+  ([ADR-1612](decisions/1612-no-project-of-the-product-allows-unsafe-code-and-a-build-guard-refuses-one-that-does.md)),
+  and only `NCode.Jwt.AspNetCore` references ASP.NET Core
+  ([ADR-1621](decisions/1621-aspnet-core-support-is-the-opt-in-package-ncode-jwt-aspnetcore-the-only-package-that-references-aspnet-core.md)).
+- **Open design.** Security rests on the keys alone, never on the secrecy of the design. The packages implement
+  published specifications, such as RFC 7515 to RFC 7519, RFC 9052 and FIPS 204; the source and every decision record
+  are public under the Apache-2.0 license; and the algorithms page is written by tests from the algorithms the packages
+  register
+  ([ADR-1691](decisions/1691-the-algorithms-pages-tables-are-written-by-tests-from-the-algorithms-the-packages-register.md)).
+  In memory, the one secret besides the keys is the per-process key that encrypts them, which is made at random and
+  never stored or exported ([NCode.Secrets
+  ADR-1540](https://github.com/NCodeGroup/Secrets/blob/v1.1.0/docs/decisions/1540-a-secret-keys-private-material-stays-encrypted-in-memory-under-a-per-process-aes-gcm-key-behind-the-key-models-seam.md)).
+- **Least common mechanism.** State is kept apart where sharing it would let one party reach another: a source that may
+  reach the private network fetches through a named client of its own, so it never shares a pooled connection with the
+  others
+  ([ADR-1615](decisions/1615-a-discovery-fetch-is-https-only-follows-no-redirect-reaches-only-vetted-addresses-and-is-bounded-by-polly-core.md)),
+  and a replay cache and a DPoP nonce service keep a separate state for each partition a host names, such as one for
+  each tenant
+  ([ADR-1716](decisions/1716-a-replay-cache-and-a-dpop-nonce-service-keep-a-separate-state-for-each-partition-a-caller-names.md)).
+- **Psychological acceptability.** The safe path is the short one. A token profile, such as `ValidateAccessToken` or
+  `ValidateIdToken`, adds its specification's checks in one call
+  ([ADR-1643](decisions/1643-a-token-profile-is-one-validation-extension-method-and-one-encoding-builder-and-adds-a-handler-only-for-a-rule-no-requirement-expresses.md)),
+  the ASP.NET Core schemes refuse to start with a policy that no token can pass or that names no signature algorithm
+  ([ADR-1671](decisions/1671-a-jwt-policy-no-token-can-pass-is-refused-by-its-builders-by-the-validator-before-it-reads-a-token-and-by-the-aspnet-core-schemes-at-start.md)),
+  and the [Security considerations](https://jose.ncode.io/guides/security-considerations/) guide names each choice left
+  to the application and its default.
+- **Defense in depth.** Keys stay encrypted in memory even inside the trusted process, plaintext is zeroed when the
+  operation that needed it ends
+  ([ADR-1693](decisions/1693-keys-plaintext-and-payloads-are-held-in-sensitive-rentals-or-zeroed-stack-buffers-nonces-and-salts-are-public-and-a-decryption-can-write-to-the-callers-buffer.md)),
+  the parsers of untrusted input are fuzzed every day
+  ([ADR-1692](decisions/1692-the-parsers-of-untrusted-input-are-fuzzed-with-sharpfuzz-and-libfuzzer-and-only-a-documented-failure-refuses-an-input.md)),
+  and the build bans the lenient encodings, the bare buffer sources and, in the packages, the throwing Unix-time
+  factories
+  ([ADR-1549](decisions/1549-the-product-carries-identitys-banned-api-lists-four-analyzer-rules-and-allowed-package-check-as-copies-of-its-own.md)).
 
 ## Common Weaknesses Countered
 

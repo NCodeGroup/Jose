@@ -182,13 +182,12 @@ internal partial class DefaultCoseSerializer
         IReadOnlyCollection<SecretKey> keys
     )
     {
-        if (
-            !layer.Protected.TryGetValue(CoseHeaderLabels.X509Thumbprint, out var thumbprint)
-            && !layer.Unprotected.TryGetValue(CoseHeaderLabels.X509Thumbprint, out thumbprint)
-        )
+        var located = CoseX509Headers.FindParameter(layer, CoseHeaderLabels.X509Thumbprint);
+        var thumbprint = located.Value;
+        if (thumbprint is null)
             return keys;
 
-        var namedKeys = new List<SecretKey>();
+        var namedKeys = new List<SecretKey>(keys.Count);
         foreach (var key in keys)
         {
             if (key is not AsymmetricSecretKey { CertificateRawData: { } certificate })

@@ -43,8 +43,8 @@ usage must allow digital signatures.**
 
 ## Consequences
 
-- A message whose end-entity certificate's key usage refuses signatures, which verified before, now fails.
-- A message with an `x5t` alone that verified with a key whose certificate the `x5t` doesn't name now fails.
+- A message whose end-entity certificate's key usage refuses signatures fails verification.
+- A message with an `x5t` alone verifies only with a caller's key whose certificate the `x5t` names, and fails when it names none.
 - Smell: a key taken from `x5bag` without an `x5t` or a policy, or an end-entity key used whose key usage refuses
   signatures.
 

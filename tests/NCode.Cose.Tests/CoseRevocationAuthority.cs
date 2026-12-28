@@ -22,10 +22,10 @@ public sealed class CoseRevocationAuthority : IDisposable
     public CoseRevocationAuthority()
     {
         var start = CoseTestHost.StartTime;
-        using var socket = new TcpListener(IPAddress.Loopback, 0);
-        socket.Start();
-        var prefix = $"http://127.0.0.1:{((IPEndPoint)socket.LocalEndpoint).Port}/";
-        socket.Stop();
+        using var portProbe = new TcpListener(IPAddress.Loopback, 0);
+        portProbe.Start();
+        var prefix = $"http://127.0.0.1:{((IPEndPoint)portProbe.LocalEndpoint).Port}/";
+        portProbe.Stop();
         // A new path for each authority, so no list a run before cached is read.
         var listAddress = $"{prefix}{Guid.NewGuid():N}.crl";
 

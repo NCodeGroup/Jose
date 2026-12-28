@@ -43,19 +43,21 @@ internal static class CoseCertificateResolver
         ISecretKeyFactory keyFactory
     )
     {
-        var chain = FindParameter(layer, CoseHeaderLabels.X509Chain, out var isChainProtected);
-        var bag = FindParameter(layer, CoseHeaderLabels.X509Bag, out var isBagProtected);
-        var thumbprint = FindParameter(
+        var chainParameter = CoseX509Headers.FindParameter(layer, CoseHeaderLabels.X509Chain);
+        var bagParameter = CoseX509Headers.FindParameter(layer, CoseHeaderLabels.X509Bag);
+        var thumbprintParameter = CoseX509Headers.FindParameter(
             layer,
-            CoseHeaderLabels.X509Thumbprint,
-            out var isThumbprintProtected
+            CoseHeaderLabels.X509Thumbprint
         );
+        var chain = chainParameter.Value;
+        var bag = bagParameter.Value;
+        var thumbprint = thumbprintParameter.Value;
 
         // An x5bag without an x5t names no end-entity certificate, so it supplies no key. See ADR-1730.
         if (chain is null && (bag is null || thumbprint is null))
             return null;
 
-        EnsureProtected(chain is not null, isChainProtected, isBagProtected, isThumbprintProtected);
+        EnsureProtected(chainParameter, bagParameter, thumbprintParameter);
 
         var verificationTime = now;
         if (!policy.VerificationTimeIgnored)
@@ -93,36 +95,23 @@ internal static class CoseCertificateResolver
     }
 
     /// <summary>
-    /// Finds a header parameter of a layer, in its protected bucket first.
-    /// </summary>
-    private static CoseValue? FindParameter(
-        ParsedCoseLayer layer,
-        CoseLabel label,
-        out bool isProtected
-    )
-    {
-        isProtected = layer.Protected.TryGetValue(label, out var value);
-        if (isProtected)
-            return value;
-
-        return layer.Unprotected.GetValueOrDefault(label);
-    }
-
-    /// <summary>
     /// Checks that the end-entity certificate is integrity protected, as RFC 9360 §2 requires: its <c>x5chain</c>, or
     /// the <c>x5bag</c> that holds it, is protected, or a protected <c>x5t</c> names it.
     /// </summary>
+    /// <param name="chain">The <c>x5chain</c> parameter, whose value is <c>null</c> when the layer has none.</param>
+    /// <param name="bag">The <c>x5bag</c> parameter.</param>
+    /// <param name="thumbprint">The <c>x5t</c> parameter.</param>
+    /// <exception cref="CoseException">The end-entity certificate is not integrity protected.</exception>
     private static void EnsureProtected(
-        bool hasChain,
-        bool isChainProtected,
-        bool isBagProtected,
-        bool isThumbprintProtected
+        CoseX509Headers.Located chain,
+        CoseX509Headers.Located bag,
+        CoseX509Headers.Located thumbprint
     )
     {
-        if (isThumbprintProtected)
+        if (thumbprint.IsProtected)
             return;
 
-        if (hasChain && !isChainProtected)
+        if (chain.Value is not null && !chain.IsProtected)
         {
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
@@ -130,7 +119,7 @@ internal static class CoseCertificateResolver
             );
         }
 
-        if (!hasChain && !isBagProtected)
+        if (chain.Value is null && !bag.IsProtected)
         {
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
@@ -142,6 +131,10 @@ internal static class CoseCertificateResolver
     /// <summary>
     /// Loads the DER certificates of an <c>x5chain</c> or <c>x5bag</c>, in order, into a list that owns them.
     /// </summary>
+    /// <param name="value">The parameter's value, already checked to have the shape of an <c>x5chain</c>.</param>
+    /// <param name="name">The name of the parameter, for the failure message.</param>
+    /// <param name="certificates">The list the loaded certificates are added to, which the caller disposes.</param>
+    /// <exception cref="CoseException">A certificate is not DER.</exception>
     private static void LoadCertificates(
         CoseValue value,
         string name,
@@ -159,6 +152,10 @@ internal static class CoseCertificateResolver
     /// <summary>
     /// Moves the <c>x5bag</c>'s certificate the <c>x5t</c> names to the front, where the end-entity certificate goes.
     /// </summary>
+    /// <param name="thumbprint">The <c>x5t</c> value.</param>
+    /// <param name="certificates">The bag's certificates, reordered in place.</param>
+    /// <exception cref="CoseException">The <c>x5t</c> names none of the certificates
+    /// (<see cref="CoseFailureCodes.CertificateThumbprintMismatch"/>).</exception>
     private static void MoveNamedCertificateFirst(
         CoseValue thumbprint,
         List<X509Certificate2> certificates
@@ -213,10 +210,10 @@ internal static class CoseCertificateResolver
     /// <exception cref="CoseException">The <c>x5t</c> does not identify the end-entity certificate.</exception>
     private static void EnsureThumbprint(ParsedCoseLayer layer, X509Certificate2 leaf)
     {
-        if (
-            !layer.Protected.TryGetValue(CoseHeaderLabels.X509Thumbprint, out var thumbprint)
-            && !layer.Unprotected.TryGetValue(CoseHeaderLabels.X509Thumbprint, out thumbprint)
-        )
+        var thumbprint = CoseX509Headers
+            .FindParameter(layer, CoseHeaderLabels.X509Thumbprint)
+            .Value;
+        if (thumbprint is null)
             return;
 
         var der = leaf.RawDataMemory;

@@ -62,7 +62,7 @@ public sealed class X509SpecificationExampleTests
     }
 
     [Fact]
-    public async Task Verify_ExampleCertificatesInABagNamedByAThumbprint_ReturnsTheContent()
+    public async Task Verify_ExampleCertificatesInABagNamedByAThumbprint_ReturnsTheContentAndTheNamedKey()
     {
         await using var host = new CoseTestHost();
         var key = SpecificationExampleCertificates.CreateAliceKey(host.KeyFactory);

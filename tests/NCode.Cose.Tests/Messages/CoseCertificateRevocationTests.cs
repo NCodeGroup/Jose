@@ -48,7 +48,7 @@ public sealed class CoseCertificateRevocationTests : IDisposable
     #region Verify Tests
 
     [Fact]
-    public async Task Verify_WhenTheListDoesNotRevokeTheLeaf_ReturnsTheContent()
+    public async Task Verify_WhenTheListDoesNotRevokeTheLeaf_ReturnsTheContentAndTheLeafKey()
     {
         await using var host = new CoseTestHost();
         var message = await SignAsync(host, Authority.Leaf, CancellationToken.None);

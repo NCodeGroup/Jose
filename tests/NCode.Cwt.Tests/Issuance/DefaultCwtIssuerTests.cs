@@ -429,6 +429,61 @@ public class DefaultCwtIssuerTests
         Assert.Equal(CwtValidationFailureCodes.TokenRevoked, result.FailureCode);
     }
 
+    [Fact]
+    public async Task Issue_HeaderClaims_WritesThemInTheProtectedCwtClaimsHeader()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            Issuer = "coap://as.example.com",
+            Subject = "erikw",
+            Audiences = ["coap://light.example.com"],
+            HeaderClaims = [CwtClaimKeys.Issuer, CwtClaimKeys.Subject],
+        };
+
+        var token = await host.Issuer.IssueAsync(parameters, CancellationToken.None);
+
+        var info = host.Serializer.Inspect(token, null);
+        var headerClaims = host.Serializer.DecodeMap(
+            info.ProtectedHeaders[CoseHeaderLabels.CwtClaims].EncodedValue
+        );
+        Assert.Equal(2, headerClaims.Count);
+        Assert.True(headerClaims[CwtClaimKeys.Issuer].TryGetTextString(out var issuer));
+        Assert.Equal("coap://as.example.com", issuer);
+        Assert.True(headerClaims[CwtClaimKeys.Subject].TryGetTextString(out var subject));
+        Assert.Equal("erikw", subject);
+    }
+
+    [Fact]
+    public async Task Issue_NoHeaderClaims_WritesNoCwtClaimsHeader()
+    {
+        await using var host = new CwtTestHost();
+
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+
+        var info = host.Serializer.Inspect(token, null);
+        Assert.False(info.ProtectedHeaders.ContainsKey(CoseHeaderLabels.CwtClaims));
+    }
+
+    [Fact]
+    public async Task Issue_HeaderClaimTheTokenDoesNotCarry_Throws()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            Issuer = "coap://as.example.com",
+            HeaderClaims = [CwtClaimKeys.Scope],
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.IssueAsync(parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     #endregion
 
     #region CountersignAsync Tests

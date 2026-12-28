@@ -6,6 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
+### Added
+
+- `AddProviderMetadataSourceResolver` registers an `IProviderMetadataSourceResolver`, whose `GetSource` gives the provider metadata source of an issuer named at run time: one source per issuer and kind, made on first use for an issuer of at most 2048 characters with the fetches, cache and issuer check of a registered source, over the public floor, and kept within `ProviderMetadataSourceResolverOptions.MaxSources`, 1 024 by default. ([#568](https://github.com/NCodeGroup/Jose/issues/568), [ADR-1727](docs/decisions/1727-a-host-gets-the-metadata-source-of-an-issuer-named-at-run-time-from-a-resolver-that-keeps-one-source-per-issuer-and-kind.md))
+- `AllowLoopbackHttp` on `ProviderMetadataSourceOptions` and `JsonWebKeySetSourceOptions` lets a registered source that also sets `AllowPrivateNetwork` fetch over `http` from `localhost`, a `127.0.0.0/8` address or `[::1]`, connecting only to a loopback address; every other source refuses `http`. ([#569](https://github.com/NCodeGroup/Jose/issues/569), [ADR-1728](docs/decisions/1728-a-configured-discovery-source-may-fetch-over-http-from-a-loopback-host-when-its-options-opt-in.md))
+
+### Changed
+
+- The fuzz harness adds the `jose-asym`, `jwe-zip` and `dpop-http` targets, which decode JOSE messages with P-256, Ed25519 and X25519 keys, inflate the compressed payload of a JWE, and read the `401` headers and `400` error body a DPoP client reads, and its `jwk` seeds add Ed25519, X25519 and secp256k1 keys. ([#562](https://github.com/NCodeGroup/Jose/issues/562), [ADR-1725](docs/decisions/1725-three-fuzz-targets-read-asymmetric-jose-messages-compressed-jwe-payloads-and-dpop-responses.md))
+- Package validation compares each package with the published 1.6.3 package.
+- The fuzz harness adds the `provider-metadata` and `bearer-token` targets, which read a provider metadata document through the discovery metadata reader and the `Authorization` header values through the `Bearer` and `DPoP` schemes' token reader, and `build/Invoke-Fuzz.ps1` instruments `NCode.Jose.Discovery` and `NCode.Jwt.AspNetCore`. ([#566](https://github.com/NCodeGroup/Jose/issues/566), [ADR-1726](docs/decisions/1726-two-fuzz-targets-read-provider-metadata-documents-and-the-authorization-headers-bearer-tokens.md))
+- `build/Invoke-Fuzz.ps1` tries its download of libfuzzer-dotnet's source 5 times, 5 seconds apart, when the server answers with an error, and the fuzz harness's README says that a job fails there only when all five tries fail, and that such a job is no finding but is run again. ([#571](https://github.com/NCodeGroup/Jose/issues/571))
+
+### Fixed
+
+- A JWE whose plaintext is empty decodes to an empty payload, as RFC 7516 allows, where its decoding failed with `Failed to decrypt the JWE.` ([#564](https://github.com/NCodeGroup/Jose/issues/564))
+- `TokenStatusList.Compress` of a list with no status writes the zlib stream of no data, which `TokenStatusList.Decompress` reads as a list with no status, where it wrote no byte and decompression refused it as too short. ([#565](https://github.com/NCodeGroup/Jose/issues/565))
+
+## [1.6.3] - 2026-12-27
+
+### Changed
+
+- Package validation compares each package with the published 1.6.2 package.
+- The agent commands, prompt files, Copilot skills and template scripts come from project-template v0.238.0, updated from v0.234.0: a `Hold:` line holds a pull request for a check a person makes before its merge, the `Code review pin` workflow loads the NCode Review release a pull request pins, and the flag-parameter and nested-call rules of the C# instructions follow the template. ([project-template v0.238.0](https://github.com/NCodeGroup/project-template/releases/tag/v0.238.0))
+- The analyzer rule `NCJ0007` skips a `Dispose()` call inside a lambda converted to an expression tree, such as a mock's `Setup(x => x.Dispose())`, which describes the call and disposes nothing; a call inside a lambda converted to a delegate is reported. ([#552](https://github.com/NCodeGroup/Jose/issues/552), [ADR-1723](docs/decisions/1723-ncj0007-skips-a-dispose-call-inside-a-lambda-converted-to-an-expression-tree.md))
+- `docs/assurance-case.md` states the security requirements, the threat model and its trust boundary, the secure design principles applied and the CWE weaknesses countered, each requirement naming the decision records that decide it.
+- Property tests with FsCheck check the invariants of the Ed25519 and X25519 arithmetic, the NumericDate conversions, the JOSE serializer's round trip and parsing, and the compression of a Token Status List in every build, and the fuzz harness adds a `status-list` target, which reads a Token Status List. ([#561](https://github.com/NCodeGroup/Jose/issues/561), [ADR-1724](docs/decisions/1724-property-tests-with-fscheck-check-the-invariants-and-a-fuzz-target-reads-token-status-lists.md))
+
+### Fixed
+
+- `TokenStatusList.Decompress` throws a `StatusListException` with the `InvalidStatusList` failure code for a zlib stream whose header asks for a preset dictionary, where an `IOException` escaped it to the JWT and CWT status list token readers. ([#561](https://github.com/NCodeGroup/Jose/issues/561), [ADR-1724](docs/decisions/1724-property-tests-with-fscheck-check-the-invariants-and-a-fuzz-target-reads-token-status-lists.md))
+
 ## [1.6.2] - 2026-12-26
 
 ### Changed
@@ -289,7 +322,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ed25519 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements through a fixed addition chain, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#423](https://github.com/NCodeGroup/Jose/issues/423), [ADR-1704](docs/decisions/1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 - Ed448 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements and takes square roots through fixed addition chains, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#443](https://github.com/NCodeGroup/Jose/issues/443), [ADR-1705](docs/decisions/1705-ed448-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 
-[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.6.2...HEAD
+[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/NCodeGroup/Jose/compare/v1.6.3...v1.7.0
+[1.6.3]: https://github.com/NCodeGroup/Jose/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/NCodeGroup/Jose/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/NCodeGroup/Jose/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/NCodeGroup/Jose/compare/v1.5.2...v1.6.0

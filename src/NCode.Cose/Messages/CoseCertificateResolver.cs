@@ -12,27 +12,29 @@ using NCode.Secrets.Keys;
 namespace NCode.Cose.Messages;
 
 /// <summary>
-/// Resolves the key of a COSE layer from its <c>x5chain</c> header parameter: the end-entity certificate's key, once
-/// the chain builds to the anchors of the caller's <see cref="X509ChainPolicy"/>.
+/// Resolves the key of a COSE layer from its X.509 certificate header parameters: the end-entity certificate's key,
+/// once the chain builds to the anchors of the caller's <see cref="X509ChainPolicy"/>. The end-entity certificate is
+/// the first of an <c>x5chain</c>, or the certificate of an <c>x5bag</c> that the <c>x5t</c> names.
 /// </summary>
-// See ADR-1654.
+// See ADR-1654 and ADR-1729.
 internal static class CoseCertificateResolver
 {
     /// <summary>
-    /// Resolves the key of a layer from its <c>x5chain</c> header parameter.
+    /// Resolves the key of a layer from its <c>x5chain</c>, or its <c>x5bag</c> and <c>x5t</c>, header parameters.
     /// </summary>
     /// <param name="layer">The layer.</param>
     /// <param name="binding">The algorithm of the layer.</param>
     /// <param name="policy">The caller's chain policy, which trusts only its own anchors.</param>
     /// <param name="now">The verification time unless <paramref name="policy"/> names one.</param>
     /// <param name="keyFactory">The factory that builds the key of the end-entity certificate.</param>
-    /// <returns>The key of the end-entity certificate, or <c>null</c> when the layer carries no
-    /// <c>x5chain</c>.</returns>
-    /// <exception cref="CoseException">The <c>x5chain</c> is unprotected and no protected <c>x5t</c> names its
-    /// end-entity certificate, a certificate is not DER, the <c>x5t</c> does not identify the end-entity certificate
+    /// <returns>The key of the end-entity certificate, or <c>null</c> when the layer carries neither an
+    /// <c>x5chain</c> nor an <c>x5bag</c> with an <c>x5t</c>.</returns>
+    /// <exception cref="CoseException">The end-entity certificate is not integrity protected, a certificate is not
+    /// DER, the <c>x5t</c> does not identify the end-entity certificate
     /// (<see cref="CoseFailureCodes.CertificateThumbprintMismatch"/>), the end-entity certificate is outside its
-    /// validity period (<see cref="CoseFailureCodes.InvalidCertificate"/>), its key cannot be read or does not suit
-    /// the algorithm, or the chain does not build to a trust anchor.</exception>
+    /// validity period (<see cref="CoseFailureCodes.InvalidCertificate"/>), its key cannot be read, does not suit the
+    /// algorithm or its key usage does not allow signing (<see cref="CoseFailureCodes.CertificateKeyMismatch"/>), or
+    /// the chain does not build to a trust anchor.</exception>
     public static SecretKey? Resolve(
         ParsedCoseLayer layer,
         CoseAlgorithmBinding binding,
@@ -41,21 +43,19 @@ internal static class CoseCertificateResolver
         ISecretKeyFactory keyFactory
     )
     {
-        var isProtected = true;
-        if (!layer.Protected.TryGetValue(CoseHeaderLabels.X509Chain, out var chain))
-        {
-            isProtected = false;
-            if (!layer.Unprotected.TryGetValue(CoseHeaderLabels.X509Chain, out chain))
-                return null;
-        }
+        var chain = FindParameter(layer, CoseHeaderLabels.X509Chain, out var isChainProtected);
+        var bag = FindParameter(layer, CoseHeaderLabels.X509Bag, out var isBagProtected);
+        var thumbprint = FindParameter(
+            layer,
+            CoseHeaderLabels.X509Thumbprint,
+            out var isThumbprintProtected
+        );
 
-        if (!isProtected && !layer.Protected.ContainsKey(CoseHeaderLabels.X509Thumbprint))
-        {
-            throw new CoseException(
-                CoseFailureCodes.InvalidHeader,
-                "The end-entity certificate is not protected: x5chain is unprotected and no protected x5t names it."
-            );
-        }
+        // An x5bag without an x5t names no end-entity certificate, so it supplies no key. See ADR-1729.
+        if (chain is null && (bag is null || thumbprint is null))
+            return null;
+
+        EnsureProtected(chain is not null, isChainProtected, isBagProtected, isThumbprintProtected);
 
         var verificationTime = now;
         if (!policy.VerificationTimeIgnored)
@@ -64,19 +64,23 @@ internal static class CoseCertificateResolver
             verificationTime = new DateTimeOffset(policyTime);
         }
 
-        var encodedCertificates = CoseX509Headers.ReadChain(chain);
-        var certificates = new List<X509Certificate2>(encodedCertificates.Count);
+        var certificates = new List<X509Certificate2>();
         try
         {
-            foreach (var der in encodedCertificates)
-            {
-                var certificate = LoadCertificate(der);
-                certificates.Add(certificate);
-            }
+            if (chain is not null)
+                LoadCertificates(chain, "x5chain", certificates);
+
+            // The bag's certificates are untrusted input that only helps the chain build. See ADR-1729.
+            if (bag is not null)
+                LoadCertificates(bag, "x5bag", certificates);
+
+            if (chain is null && thumbprint is not null)
+                MoveNamedCertificateFirst(thumbprint, certificates);
 
             var leaf = certificates[0];
             EnsureThumbprint(layer, leaf);
             EnsureValidity(leaf, verificationTime);
+            EnsureKeyUsage(leaf);
             var key = CreateKey(leaf, binding, keyFactory);
             BuildChain(certificates, policy, verificationTime);
             return key;
@@ -89,12 +93,103 @@ internal static class CoseCertificateResolver
     }
 
     /// <summary>
-    /// Loads one DER certificate of an <c>x5chain</c> header parameter.
+    /// Finds a header parameter of a layer, in its protected bucket first.
+    /// </summary>
+    private static CoseValue? FindParameter(
+        ParsedCoseLayer layer,
+        CoseLabel label,
+        out bool isProtected
+    )
+    {
+        isProtected = layer.Protected.TryGetValue(label, out var value);
+        if (isProtected)
+            return value;
+
+        return layer.Unprotected.GetValueOrDefault(label);
+    }
+
+    /// <summary>
+    /// Checks that the end-entity certificate is integrity protected, as RFC 9360 §2 requires: its <c>x5chain</c>, or
+    /// the <c>x5bag</c> that holds it, is protected, or a protected <c>x5t</c> names it.
+    /// </summary>
+    private static void EnsureProtected(
+        bool hasChain,
+        bool isChainProtected,
+        bool isBagProtected,
+        bool isThumbprintProtected
+    )
+    {
+        if (isThumbprintProtected)
+            return;
+
+        if (hasChain && !isChainProtected)
+        {
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "The end-entity certificate is not protected: x5chain is unprotected and no protected x5t names it."
+            );
+        }
+
+        if (!hasChain && !isBagProtected)
+        {
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "The end-entity certificate is not protected: x5bag and x5t are both unprotected."
+            );
+        }
+    }
+
+    /// <summary>
+    /// Loads the DER certificates of an <c>x5chain</c> or <c>x5bag</c>, in order, into a list that owns them.
+    /// </summary>
+    private static void LoadCertificates(
+        CoseValue value,
+        string name,
+        List<X509Certificate2> certificates
+    )
+    {
+        var encodedCertificates = CoseX509Headers.ReadChain(value);
+        foreach (var der in encodedCertificates)
+        {
+            var certificate = LoadCertificate(der, name);
+            certificates.Add(certificate);
+        }
+    }
+
+    /// <summary>
+    /// Moves the <c>x5bag</c>'s certificate the <c>x5t</c> names to the front, where the end-entity certificate goes.
+    /// </summary>
+    private static void MoveNamedCertificateFirst(
+        CoseValue thumbprint,
+        List<X509Certificate2> certificates
+    )
+    {
+        for (var index = 0; index < certificates.Count; index++)
+        {
+            var certificate = certificates[index];
+            var der = certificate.RawDataMemory;
+            if (!CoseX509Headers.MatchesThumbprint(thumbprint, der.Span))
+                continue;
+
+            certificates.RemoveAt(index);
+            certificates.Insert(0, certificate);
+            return;
+        }
+
+        throw new CoseException(
+            CoseFailureCodes.CertificateThumbprintMismatch,
+            "The x5t parameter names no certificate of the x5bag parameter."
+        );
+    }
+
+    /// <summary>
+    /// Loads one DER certificate of an <c>x5chain</c> or <c>x5bag</c> header parameter.
     /// </summary>
     /// <param name="der">The DER certificate.</param>
+    /// <param name="name">The name of the parameter, for the failure message.</param>
     /// <returns>The certificate.</returns>
     /// <exception cref="CoseException">The bytes are not a DER certificate.</exception>
-    private static X509Certificate2 LoadCertificate(ReadOnlyMemory<byte> der)
+    private static X509Certificate2 LoadCertificate(ReadOnlyMemory<byte> der, string name)
     {
         try
         {
@@ -104,7 +199,7 @@ internal static class CoseCertificateResolver
         {
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
-                "A certificate of the x5chain parameter is not a DER certificate.",
+                $"A certificate of the {name} parameter is not a DER certificate.",
                 exception
             );
         }
@@ -157,6 +252,31 @@ internal static class CoseCertificateResolver
     }
 
     /// <summary>
+    /// Checks that the key usage extension of the end-entity certificate, when it has one, allows digital signatures,
+    /// as RFC 5280 §4.2.1.3 asks of a key that verifies a signature on anything but a certificate or a CRL.
+    /// </summary>
+    /// <param name="leaf">The end-entity certificate.</param>
+    /// <exception cref="CoseException">The key usage does not allow digital signatures.</exception>
+    // A certificate without the extension restricts no use; the extended key usage is the policy's ApplicationPolicy.
+    // See ADR-1729.
+    private static void EnsureKeyUsage(X509Certificate2 leaf)
+    {
+        foreach (var extension in leaf.Extensions)
+        {
+            if (extension is not X509KeyUsageExtension keyUsage)
+                continue;
+
+            if ((keyUsage.KeyUsages & X509KeyUsageFlags.DigitalSignature) == 0)
+            {
+                throw new CoseException(
+                    CoseFailureCodes.CertificateKeyMismatch,
+                    "The key usage of the end-entity certificate does not allow digital signatures."
+                );
+            }
+        }
+    }
+
+    /// <summary>
     /// Creates the key of the end-entity certificate and checks it against the algorithm of the layer.
     /// </summary>
     /// <param name="leaf">The end-entity certificate.</param>
@@ -193,8 +313,8 @@ internal static class CoseCertificateResolver
     /// <summary>
     /// Builds the chain of the end-entity certificate to the anchors of the caller's policy.
     /// </summary>
-    /// <param name="certificates">The certificates of the <c>x5chain</c> header parameter, the end-entity certificate
-    /// first.</param>
+    /// <param name="certificates">The certificates of the <c>x5chain</c> and <c>x5bag</c> header parameters, the
+    /// end-entity certificate first.</param>
     /// <param name="policy">The caller's chain policy, which the method leaves unchanged.</param>
     /// <param name="verificationTime">The time to build the chain at.</param>
     /// <exception cref="CoseException">The chain does not build to a trust anchor.</exception>

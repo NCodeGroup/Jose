@@ -335,5 +335,97 @@ public sealed class CoseCertificateResolverTests : IDisposable
         Assert.Equal(CoseFailureCodes.InvalidCertificate, code);
     }
 
+    [Fact]
+    public async Task Resolve_WhenTheBagHoldsTheIntermediateTheChainLacks_ReturnsTheLeafKey()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map((CoseHeaderLabels.X509Chain, Chain(Certificates.Leaf))),
+            Map((CoseHeaderLabels.X509Bag, Chain(Certificates.Intermediate)))
+        );
+
+        var key = Resolve(host, layer, Certificates.CreatePolicy());
+
+        var asymmetricKey = Assert.IsAssignableFrom<AsymmetricSecretKey>(key);
+        Assert.Equal(Certificates.Leaf.RawData, asymmetricKey.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public async Task Resolve_WhenAProtectedThumbprintNamesACertificateOfTheBag_ReturnsItsKey()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map((CoseHeaderLabels.X509Thumbprint, Thumbprint(Certificates.Leaf))),
+            Map((CoseHeaderLabels.X509Bag, Chain(Certificates.Intermediate, Certificates.Leaf)))
+        );
+
+        var key = Resolve(host, layer, Certificates.CreatePolicy());
+
+        var asymmetricKey = Assert.IsAssignableFrom<AsymmetricSecretKey>(key);
+        Assert.Equal(Certificates.Leaf.RawData, asymmetricKey.CertificateRawData?.ToArray());
+    }
+
+    [Fact]
+    public async Task Resolve_WhenTheBagAndTheThumbprintAreUnprotected_ThrowsInvalidHeader()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Empty,
+            Map(
+                (CoseHeaderLabels.X509Bag, Chain(Certificates.Intermediate, Certificates.Leaf)),
+                (CoseHeaderLabels.X509Thumbprint, Thumbprint(Certificates.Leaf))
+            )
+        );
+
+        var code = FailureCode(host, layer, Certificates.CreatePolicy());
+
+        Assert.Equal(CoseFailureCodes.InvalidHeader, code);
+    }
+
+    [Fact]
+    public async Task Resolve_WhenTheBagHasNoThumbprint_ReturnsNull()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map((CoseHeaderLabels.X509Bag, Chain(Certificates.Leaf, Certificates.Intermediate)))
+        );
+
+        var key = Resolve(host, layer, Certificates.CreatePolicy());
+
+        Assert.Null(key);
+    }
+
+    [Fact]
+    public async Task Resolve_WhenTheThumbprintNamesNoCertificateOfTheBag_ThrowsCertificateThumbprintMismatch()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map((CoseHeaderLabels.X509Thumbprint, Thumbprint(Certificates.RsaLeaf))),
+            Map((CoseHeaderLabels.X509Bag, Chain(Certificates.Leaf, Certificates.Intermediate)))
+        );
+
+        var code = FailureCode(host, layer, Certificates.CreatePolicy());
+
+        Assert.Equal(CoseFailureCodes.CertificateThumbprintMismatch, code);
+    }
+
+    [Fact]
+    public async Task Resolve_WhenTheLeafsKeyUsageExcludesSignatures_ThrowsCertificateKeyMismatch()
+    {
+        await using var host = new CoseTestHost();
+        var layer = Layer(
+            Map(
+                (
+                    CoseHeaderLabels.X509Chain,
+                    Chain(Certificates.NonRepudiationLeaf, Certificates.Intermediate)
+                )
+            )
+        );
+
+        var code = FailureCode(host, layer, Certificates.CreatePolicy());
+
+        Assert.Equal(CoseFailureCodes.CertificateKeyMismatch, code);
+    }
+
     #endregion
 }

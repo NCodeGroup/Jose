@@ -25,7 +25,8 @@ SD-JWT VC and the Token Status List follow Internet-Drafts, so their APIs here c
 `CredentialTypeAliases` and `IssuerCertificateSubject` of `SdJwtVerificationResult` and the `Success` overload that
 takes them, and the failure codes `InvalidCredentialType`, `InvalidVctIntegrity` and `VctIntegrityMismatch` of
 `SdJwtVerificationFailureCodes` carry `[Experimental("NCJEXP0001")]`, and `SdJwtIssuanceParameters.StatusListReference`
-carries `[Experimental("NCJEXP0002")]`. The rest of SD-JWT, RFC 9901, is stable.
+carries `[Experimental("NCJEXP0002")]`, as do `SdJwtVerificationParameters.StatusCheck`, `SdJwtStatusCheck`,
+`ISdJwtStatusResolver` and `SdJwtStatusListResolver`. The rest of SD-JWT, RFC 9901, is stable.
 
 The compiler reports an error where code uses an experimental API until that code's project suppresses its ID, such as
 with `<NoWarn>$(NoWarn);NCJEXP0001;NCJEXP0002</NoWarn>` in the project file, and a minor release may change or

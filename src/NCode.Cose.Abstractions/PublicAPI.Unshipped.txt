@@ -1,1 +1,3 @@
 #nullable enable
+NCode.Cose.ICoseSerializer.DecryptAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, System.Buffers.IBufferWriter<byte>! plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Cose.CoseDecryptedMessage!>
+NCode.Cose.ICoseSerializer.DecryptAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Cose.CoseVerifiedMessage!>

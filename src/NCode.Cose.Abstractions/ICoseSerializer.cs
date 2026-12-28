@@ -169,6 +169,55 @@ public interface ICoseSerializer
         where TWriter : IBufferWriter<byte>, allows ref struct;
 
     /// <summary>
+    /// Decrypts an encrypted message as <see cref="Decrypt(ReadOnlyMemory{byte}, CoseDecryptionParameters)"/> does,
+    /// but unwraps a <c>COSE_Encrypt</c> recipient's content key asynchronously, so a remote recipient key unwraps it.
+    /// The default implementation calls the synchronous overload, which uses local keys only.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="cancellationToken">A token to cancel the decryption.</param>
+    /// <returns>The decrypted message.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid.</exception>
+    /// <exception cref="CoseException">The message is malformed, exceeds a limit, or does not decrypt.</exception>
+    // See ADR-1733.
+    ValueTask<CoseVerifiedMessage> DecryptAsync(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var decrypted = Decrypt(message, parameters);
+        return ValueTask.FromResult(decrypted);
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted message to a writer the caller owns as the synchronous overload that takes a writer does,
+    /// but unwraps a <c>COSE_Encrypt</c> recipient's content key asynchronously, so a remote recipient key unwraps it.
+    /// The default implementation calls the synchronous overload, which uses local keys only.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="plaintext">The writer that receives the plaintext; a key that fails writes nothing.</param>
+    /// <param name="cancellationToken">A token to cancel the decryption.</param>
+    /// <returns>What decrypted the message.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid.</exception>
+    /// <exception cref="CoseException">The message is malformed, exceeds a limit, or does not decrypt.</exception>
+    // See ADR-1733.
+    ValueTask<CoseDecryptedMessage> DecryptAsync(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        IBufferWriter<byte> plaintext,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var writer = plaintext;
+        var decrypted = Decrypt(message, parameters, ref writer);
+        return ValueTask.FromResult(decrypted);
+    }
+
+    /// <summary>
     /// Verifies each version 2 countersignature (RFC 9338) of the body, of each signature and of each full
     /// countersignature of a message of any type, and reports each as verified or failed. It verifies neither the
     /// message nor its recipients' countersignatures.

@@ -1,11 +1,13 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Credentials;
+using NCode.Jose.StatusLists;
 using NCode.Jwt.Issuance;
 using NCode.Jwt.Profiles;
 using NCode.Jwt.Tests.Validation;
@@ -255,6 +257,33 @@ public sealed class AccessTokenBuilderTests
 
     #endregion
 
+    #region TokenType Property Tests
+
+    [Fact]
+    public async Task TokenType_WhenEmpty_ThrowsArgumentException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                [Audience],
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+            {
+                TokenType = "",
+            }
+        );
+    }
+
+    #endregion
+
     #region Build Tests
 
     [Fact]
@@ -395,13 +424,7 @@ public sealed class AccessTokenBuilderTests
     [InlineData(JoseClaimNames.Payload.Exp)]
     [InlineData(JoseClaimNames.Payload.Jti)]
     [InlineData(JoseClaimNames.Payload.ClientId)]
-    [InlineData(JoseClaimNames.Payload.Scope)]
-    [InlineData(JoseClaimNames.Payload.AuthTime)]
-    [InlineData(JoseClaimNames.Payload.Acr)]
-    [InlineData(JoseClaimNames.Payload.Amr)]
-    [InlineData(JoseClaimNames.Payload.Roles)]
-    [InlineData(JoseClaimNames.Payload.Groups)]
-    [InlineData(JoseClaimNames.Payload.Entitlements)]
+    [InlineData(JoseClaimNames.Payload.Nbf)]
     public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
         string claimName
     )
@@ -460,6 +483,189 @@ public sealed class AccessTokenBuilderTests
 
         Assert.NotNull(parameters.ExtraPayloadClaims);
         Assert.Same(confirmation, parameters.ExtraPayloadClaims[JoseClaimNames.Payload.Cnf]);
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsOneASetPropertyWrites_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            Roles = ["reader"],
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Roles] = "writer",
+            },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The extra payload claims hold the 'roles' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAnExtraClaimIsOneAnUnsetPropertyWrites_WritesIt()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                [JoseClaimNames.Payload.Scope] = "orders.read",
+            },
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal("orders.read", parameters.ExtraPayloadClaims[JoseClaimNames.Payload.Scope]);
+    }
+
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Nbf)]
+    [InlineData(JoseClaimNames.Payload.ClientId)]
+    [InlineData(JoseClaimNames.Payload.Scope)]
+    public async Task Build_WhenASubjectClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+        string claimType
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            Scopes = ["orders.read"],
+            SubjectClaims = [new Claim(claimType, "other-value")],
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The subject claims hold the '{claimType}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAStatusIsSetAndASubjectClaimIsStatus_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            StatusListReference = new StatusListReference(7, "https://status.example/lists/1"),
+            SubjectClaims = [new Claim(JoseClaimNames.Payload.Status, "active")],
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The claims hold the 'status' claim, which StatusListReference writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenCalled_SetsNotBeforeToTheIssueTime()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials).Build();
+
+        Assert.False(parameters.EnsureTokenLifetime);
+        Assert.Equal(UtcNow, parameters.NotBefore);
+    }
+
+    [Fact]
+    public async Task Build_WhenNotBeforeIsNull_SetsNoNotBefore()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            NotBefore = null,
+        };
+
+        var parameters = builder.Build();
+
+        Assert.False(parameters.EnsureTokenLifetime);
+        Assert.Null(parameters.NotBefore);
+    }
+
+    [Fact]
+    public async Task Build_WhenNotBeforeIsNotBeforeTheExpiry_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            NotBefore = UtcNow.AddMinutes(5),
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("The token must expire after it becomes valid.", exception.Message);
     }
 
     [Fact]

@@ -36,7 +36,7 @@ OpenTelemetry takes them with `AddMeter("NCode.*")` and `AddSource("NCode.*")`, 
 | `ncode.cose.mac.duration` | `ICoseSerializer.EncodeMac0` and `EncodeMac` | `ncode.cose.algorithm`, `ncode.cose.message_type` |
 | `ncode.cose.encrypt.duration` | `ICoseSerializer.EncodeEncrypt0` and `EncodeEncrypt` | `ncode.cose.algorithm`, `ncode.cose.message_type` |
 | `ncode.cose.verify.duration` | `ICoseSerializer.Verify` | `ncode.cose.algorithm`, `ncode.cose.message_type` |
-| `ncode.cose.decrypt.duration` | `ICoseSerializer.Decrypt` | `ncode.cose.algorithm`, `ncode.cose.message_type` |
+| `ncode.cose.decrypt.duration` | `ICoseSerializer.Decrypt` and `DecryptAsync` | `ncode.cose.algorithm`, `ncode.cose.message_type` |
 | `ncode.cwt.issue.duration` | `ICwtIssuer.IssueAsync` | `ncode.cose.algorithm` |
 | `ncode.cwt.validate.duration` | `ICwtValidator.ValidateAsync` | `ncode.cose.algorithm` |
 | `ncode.jose.discovery.fetch.duration` | One fetch of a key set, provider metadata document or status list token, its retries included | `ncode.jose.discovery.document` |

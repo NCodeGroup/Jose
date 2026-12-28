@@ -43,6 +43,21 @@ public sealed class CoseTestCertificatesTests : IDisposable
 
     #endregion
 
+    #region NonRepudiationLeaf Property Tests
+
+    [Fact]
+    public void NonRepudiationLeaf_WhenRead_AllowsNonRepudiationAlone()
+    {
+        var leaf = Certificates.NonRepudiationLeaf;
+
+        var keyUsage = Assert.Single(leaf.Extensions.OfType<X509KeyUsageExtension>());
+        Assert.Equal(X509KeyUsageFlags.NonRepudiation, keyUsage.KeyUsages);
+        Assert.True(keyUsage.Critical);
+        Assert.True(leaf.HasPrivateKey);
+    }
+
+    #endregion
+
     #region CreateSigningKey Tests
 
     [Fact]

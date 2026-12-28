@@ -91,8 +91,9 @@ public static class CoseFailureCodes
     public const string UnsupportedKeyType = "unsupported_key_type";
 
     /// <summary>
-    /// The certificates of an <c>x5chain</c> header parameter do not build a chain to a trust anchor of the caller's
-    /// certificate chain policy.
+    /// The certificates of an <c>x5chain</c> or <c>x5bag</c> header parameter do not build a chain to a trust anchor of
+    /// the caller's certificate chain policy, or a certificate of that chain is revoked as the policy's revocation mode
+    /// checks.
     /// </summary>
     public const string UntrustedCertificate = "untrusted_certificate";
 
@@ -103,14 +104,16 @@ public static class CoseFailureCodes
     public const string InvalidCertificate = "invalid_certificate";
 
     /// <summary>
-    /// The key of the end-entity certificate of an <c>x5chain</c> header parameter cannot be read or does not suit the
-    /// algorithm of its layer.
+    /// The key of the end-entity certificate of an <c>x5chain</c> header parameter, or of the one an <c>x5t</c> header
+    /// parameter names in an <c>x5bag</c>, cannot be read or does not suit the algorithm of its layer, or that
+    /// certificate's key usage extension doesn't allow digital signatures.
     /// </summary>
     public const string CertificateKeyMismatch = "certificate_key_mismatch";
 
     /// <summary>
     /// The <c>x5t</c> header parameter is not the SHA-256, SHA-384 or SHA-512 hash of the end-entity certificate of the
-    /// <c>x5chain</c> header parameter.
+    /// <c>x5chain</c> header parameter or of a certificate of the <c>x5bag</c> header parameter, or, on a layer with
+    /// neither, of the certificate of one of the caller's keys.
     /// </summary>
     public const string CertificateThumbprintMismatch = "certificate_thumbprint_mismatch";
 }

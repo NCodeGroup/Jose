@@ -28,7 +28,9 @@ A `COSE_Sign1` message, or a `COSE_Sign` signer, carries its key's certificate a
 ```cs snippet=SiteCoseX509Sign1
 ```
 
-A chain that doesn't build fails with `untrusted_certificate`, a certificate outside its validity with `invalid_certificate`, a key that doesn't suit the algorithm with `certificate_key_mismatch`, and an `x5t` that doesn't match with `certificate_thumbprint_mismatch`. `CwtIssuanceParameters.CertificateHeaders` and `CwtValidationParameters.CertificateChainPolicy` do the same for a CWT. An `x5u` header parameter is read and never fetched.
+A message may also carry certificates in `x5bag` through `UnprotectedHeaders` or `ProtectedHeaders`: beside an `x5chain` they only help the chain build, and without one the bag's certificate that the `x5t` names is the signer's, as long as the `x5t` or the bag is protected. An `x5t` with neither verifies only with the `Keys` whose certificate it names.
+
+A chain that doesn't build, or holds a certificate the policy's `RevocationMode` finds revoked, fails with `untrusted_certificate`, a certificate outside its validity with `invalid_certificate`, a key that doesn't suit the algorithm, or whose certificate's key usage doesn't allow digital signatures, with `certificate_key_mismatch`, and an `x5t` that doesn't match with `certificate_thumbprint_mismatch`. `CwtIssuanceParameters.CertificateHeaders` and `CwtValidationParameters.CertificateChainPolicy` do the same for a CWT. An `x5u` header parameter is read and never fetched.
 
 ## MAC a message
 
@@ -88,7 +90,7 @@ A countersignature over an encrypted token would cover its ciphertext, so a toke
 - `RequireExpirationTime` is on by default, and `MaxLifetime` caps how long a token may live.
 - COSE identifies algorithms by numbers, such as `-7` for `ES256`; use the constants of `CoseAlgorithmIdentifiers` rather than literal numbers.
 - `CertificateChainPolicy` trusts only its own `CustomTrustStore`: its `TrustMode` must be `CustomRootTrust`, the store must hold an anchor, and its `VerificationFlags` must not contain `AllowUnknownCertificateAuthority`, `IgnoreInvalidBasicConstraints`, `IgnoreNotTimeValid` or `IgnoreInvalidPolicy`; any other policy makes `Verify` throw an `ArgumentException` before it reads the message. `X509AnchoredChain.ThrowIfUnsafe`, in `NCode.Jose.Abstractions`, states this rule for any `ICoseSerializer`, and `X509AnchoredChain.TryBuild` builds a chain the way `Verify` does. The chain builds without downloading a certificate, so the message's `x5chain` or the policy's `ExtraStore` must hold every intermediate, and its revocation is checked as the policy's `RevocationMode` says only once it has built to an anchor: a new `X509ChainPolicy` checks revocation online, within its `UrlRetrievalTimeout`, and fetches only the revocation addresses of certificates your anchors vouch for.
-- With a `CertificateChainPolicy`, a layer that carries `x5chain` verifies only with its certificate's key, never one of `Keys`, and an unprotected `x5chain` needs a protected `x5t`.
+- With a `CertificateChainPolicy`, a layer that carries `x5chain`, or `x5bag` and an `x5t` that names one of its certificates, verifies only with its certificate's key, never one of `Keys`, and an unprotected `x5chain` needs a protected `x5t`.
 - `Verify` and `Decrypt` don't check countersignatures, and `CountersignAsync` doesn't verify the message it countersigns: verify the message first when you hold its key, and call `VerifyCountersignatures` for its countersignatures.
 - A message with more countersignatures than `CoseOptions.MaxCountersignatures`, 16 by default, is refused with `limit_exceeded` before any is verified. Only version 2 countersignatures, labels 11 and 12, are verified; RFC 8152's labels 7 and 9 are ignored.
 - A standalone countersignature verifies only against the layer you name, and is read only under CBOR tag 19: without it, it is refused with `untagged_message`.

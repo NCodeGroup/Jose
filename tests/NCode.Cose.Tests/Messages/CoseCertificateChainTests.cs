@@ -703,5 +703,57 @@ public sealed class CoseCertificateChainTests : IDisposable
         Assert.Equal(CoseFailureCodes.InvalidSignature, code);
     }
 
+    [Fact]
+    public async Task Verify_WhenAThumbprintAloneNamesACallersKey_VerifiesWithTheNamedKeyNotAnotherKeyOfTheSameSigner()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.Thumbprint,
+            CancellationToken.None
+        );
+        // The same signing key under another certificate, which the x5t doesn't name, so it verifies the signature too.
+        using var signingKey = Certificates.Leaf.GetECDsaPrivateKey()!;
+        var sameKeyRequest = new CertificateRequest(
+            "CN=Test Same Key",
+            signingKey,
+            HashAlgorithmName.SHA256
+        );
+        using var sameKeyCertificate = sameKeyRequest.CreateSelfSigned(
+            Certificates.Leaf.NotBefore,
+            Certificates.Leaf.NotAfter
+        );
+        var otherKey = host.KeyFactory.Create(new KeyMetadata(), sameKeyCertificate);
+        var leafKey = Certificates.CreateSigningKey(host.KeyFactory, Certificates.Leaf);
+
+        var verified = host.Serializer.Verify(
+            message,
+            Trusting(Certificates.CreatePolicy(), otherKey, leafKey)
+        );
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Same(leafKey, verified.Key);
+    }
+
+    [Fact]
+    public async Task Verify_WhenAThumbprintAloneNamesNoCallersKey_ThrowsCertificateThumbprintMismatch()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(
+            host,
+            Certificates.Leaf,
+            CoseCertificateHeaders.Thumbprint,
+            CancellationToken.None
+        );
+        var otherKey = host.KeyFactory.Create(new KeyMetadata(), Certificates.SelfIssuedLeaf);
+
+        var code = FailureCode(() =>
+            host.Serializer.Verify(message, Trusting(Certificates.CreatePolicy(), otherKey))
+        );
+
+        Assert.Equal(CoseFailureCodes.CertificateThumbprintMismatch, code);
+    }
+
     #endregion
 }

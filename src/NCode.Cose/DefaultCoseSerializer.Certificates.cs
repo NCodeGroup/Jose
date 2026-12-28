@@ -159,8 +159,50 @@ internal partial class DefaultCoseSerializer
             );
             if (certificateKey is not null)
                 return [certificateKey];
+
+            var namedKeys = SelectThumbprintKeys(layer, keys);
+            return SelectKeys(layer, binding, namedKeys, SecretKeyUses.Signature, clockSkew);
         }
 
         return SelectKeys(layer, binding, keys, SecretKeyUses.Signature, clockSkew);
+    }
+
+    /// <summary>
+    /// Narrows the caller's keys to those whose certificate the <c>x5t</c> header parameter of a layer names, when the
+    /// layer carries an <c>x5t</c> but neither an <c>x5chain</c> nor an <c>x5bag</c>.
+    /// </summary>
+    /// <param name="layer">The signature layer, whose certificates supplied no key.</param>
+    /// <param name="keys">The keys the verifier trusts.</param>
+    /// <returns>The keys whose certificate the <c>x5t</c> names, or <paramref name="keys"/> when the layer carries no
+    /// <c>x5t</c>.</returns>
+    /// <exception cref="CoseException">The <c>x5t</c> names the certificate of none of the keys.</exception>
+    // The keys are the caller's own, so no chain is built for them. See ADR-1730 decision 6.
+    private static IEnumerable<SecretKey> SelectThumbprintKeys(
+        ParsedCoseLayer layer,
+        IReadOnlyCollection<SecretKey> keys
+    )
+    {
+        var located = CoseX509Headers.FindParameter(layer, CoseHeaderLabels.X509Thumbprint);
+        var thumbprint = located.Value;
+        if (thumbprint is null)
+            return keys;
+
+        var namedKeys = new List<SecretKey>(keys.Count);
+        foreach (var key in keys)
+        {
+            if (key is not AsymmetricSecretKey { CertificateRawData: { } certificate })
+                continue;
+
+            if (CoseX509Headers.MatchesThumbprint(thumbprint, certificate.Span))
+                namedKeys.Add(key);
+        }
+
+        if (namedKeys.Count == 0)
+            throw new CoseException(
+                CoseFailureCodes.CertificateThumbprintMismatch,
+                "The x5t parameter names the certificate of none of the caller's keys."
+            );
+
+        return namedKeys;
     }
 }

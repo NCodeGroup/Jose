@@ -7,13 +7,36 @@ using System.Security.Cryptography;
 namespace NCode.Cose.Messages;
 
 /// <summary>
-/// Reads and writes the values of the X.509 header parameters of RFC 9360 §2: <c>x5chain</c>, one DER certificate as a
-/// byte string or two or more in an array, and <c>x5t</c>, an array of a hash algorithm and the hash of a DER
-/// certificate.
+/// Reads and writes the values of the X.509 header parameters of RFC 9360 §2: <c>x5chain</c> and <c>x5bag</c>, each one
+/// DER certificate as a byte string or two or more in an array, and <c>x5t</c>, an array of a hash algorithm and the
+/// hash of a DER certificate.
 /// </summary>
-// See ADR-1654.
+// See ADR-1654 and ADR-1730.
 internal static class CoseX509Headers
 {
+    /// <summary>
+    /// A header parameter found in a layer, with the bucket that held it.
+    /// </summary>
+    /// <param name="Value">The value, or <c>null</c> when the layer has no such parameter.</param>
+    /// <param name="IsProtected">Whether the protected bucket held the parameter.</param>
+    public readonly record struct Located(CoseValue? Value, bool IsProtected);
+
+    /// <summary>
+    /// Finds a header parameter of a layer, in its protected bucket first.
+    /// </summary>
+    /// <param name="layer">The layer.</param>
+    /// <param name="label">The label of the parameter.</param>
+    /// <returns>The parameter's value and whether it is protected; the value is <c>null</c> when the layer has no
+    /// such parameter.</returns>
+    public static Located FindParameter(ParsedCoseLayer layer, CoseLabel label)
+    {
+        if (layer.Protected.TryGetValue(label, out var value))
+            return new Located(value, true);
+
+        var unprotected = layer.Unprotected.GetValueOrDefault(label);
+        return new Located(unprotected, false);
+    }
+
     /// <summary>
     /// The COSE hash algorithm identifier of SHA-256.
     /// </summary>

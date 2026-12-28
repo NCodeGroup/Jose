@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose.Algorithms;
@@ -106,6 +107,48 @@ public class IssueAndValidateAccessTokensSamples
         {
             Scopes = ["openid", "orders.read"],
             Roles = ["reader"],
+        };
+        var token = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
+        // end-snippet
+
+        var parts = token.Split('.');
+
+        Assert.Equal(3, parts.Length);
+    }
+
+    [Fact]
+    public async Task SiteAccessTokenShapedSample_Runs()
+    {
+        await using var provider = CreateProvider();
+        var jwtIssuer = provider.GetRequiredService<IJwtIssuer>();
+        var (_, credentials) = CreateSigning(provider);
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteAccessTokenShaped
+        var now = TimeProvider.System.GetUtcNow();
+        var builder = new AccessTokenBuilder(
+            credentials,
+            issuer: "https://issuer.example",
+            audiences: ["https://api.example"],
+            subject: "alice",
+            clientId: "s6BhdRkqt3",
+            tokenId: Guid.NewGuid().ToString("N"),
+            issuedAt: now,
+            expires: now.AddMinutes(5)
+        )
+        {
+            TokenType = "JWT",
+            NotBefore = null,
+            ExtraSignatureHeaderClaims = new Dictionary<string, object>
+            {
+                ["tenant"] = "contoso",
+            },
+            SubjectClaims =
+            [
+                new Claim("scope", "openid orders.read"),
+                new Claim("role", "reader"),
+                new Claim("role", "writer"),
+            ],
         };
         var token = await jwtIssuer.IssueAsync(builder.Build(), cancellationToken);
         // end-snippet

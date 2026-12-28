@@ -112,7 +112,8 @@ public static class CoseFailureCodes
 
     /// <summary>
     /// The <c>x5t</c> header parameter is not the SHA-256, SHA-384 or SHA-512 hash of the end-entity certificate of the
-    /// <c>x5chain</c> header parameter or of a certificate of the <c>x5bag</c> header parameter.
+    /// <c>x5chain</c> header parameter or of a certificate of the <c>x5bag</c> header parameter, or, on a layer with
+    /// neither, of the certificate of one of the caller's keys.
     /// </summary>
     public const string CertificateThumbprintMismatch = "certificate_thumbprint_mismatch";
 }

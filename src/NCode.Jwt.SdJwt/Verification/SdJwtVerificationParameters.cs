@@ -47,4 +47,13 @@ public sealed class SdJwtVerificationParameters
     // See ADR-1653 decision 4.
     [Experimental("NCJEXP0001")]
     public ReadOnlyMemory<byte>? TypeMetadataDocument { get; init; }
+
+    /// <summary>
+    /// Gets how the verifier checks the credential's status in a Token Status List, after every other rule passes,
+    /// or <c>null</c> when it checks none. A <c>TokenStatusRequirement</c> in <see cref="IssuerJwtParameters"/>
+    /// checks a status too, but can't accept a list that can't be fetched.
+    /// </summary>
+    // See ADR-1732.
+    [Experimental("NCJEXP0002")]
+    public SdJwtStatusCheck? StatusCheck { get; init; }
 }

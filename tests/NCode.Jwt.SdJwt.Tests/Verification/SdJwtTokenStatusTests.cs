@@ -41,8 +41,9 @@ public sealed class SdJwtTokenStatusTests : BaseTests
 
     private async ValueTask<string> EncodeListTokenAsync(CancellationToken cancellationToken)
     {
-        var list = new TokenStatusList(1, 8);
+        var list = new TokenStatusList(2, 8);
         list.SetStatus(1, TokenStatuses.Invalid);
+        list.SetStatus(2, TokenStatuses.Suspended);
         var issuedAt = Host.TimeProvider.GetUtcNow();
         var builder = new StatusListTokenBuilder(
             Host.IssuerCredentials,
@@ -83,16 +84,33 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             .UseValidationKeys([Host.IssuerKey])
             .ValidateStatusListToken(Issuer);
 
+        var presentation = await CreatePresentationAsync(index, cancellationToken);
+        var parameters = new SdJwtVerificationParameters
+        {
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters()
+                .ValidateTokenStatus(resolver.Object, listParameters),
+        };
+
+        return await Host.Verifier.VerifyAsync(presentation, parameters, cancellationToken);
+    }
+
+    private async ValueTask<string> CreatePresentationAsync(
+        long? index,
+        CancellationToken cancellationToken
+    )
+    {
         var issued = await Host.Issuer.IssueAsync(
             new SdJwtIssuanceParameters
             {
                 SigningCredentials = Host.IssuerCredentials,
                 Claims = JsonElement.Parse(ClaimsJson),
-                StatusListReference = new StatusListReference(index, StatusListUri),
+                StatusListReference = index.HasValue
+                    ? new StatusListReference(index.Value, StatusListUri)
+                    : null,
             },
             cancellationToken
         );
-        var presentation = await Host.Holder.CreatePresentationAsync(
+        return await Host.Holder.CreatePresentationAsync(
             new SdJwtPresentationParameters
             {
                 SdJwt = issued,
@@ -100,10 +118,61 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             },
             cancellationToken
         );
+    }
+
+    private async ValueTask<SdJwtVerificationResult> VerifyWithStatusCheckAsync(
+        long? index,
+        bool isReachable,
+        bool acceptUnavailableStatus,
+        CancellationToken cancellationToken
+    )
+    {
+        var resolver = CreateStrictMock<IStatusListTokenResolver>();
+        if (index.HasValue)
+        {
+            var setup = resolver.Setup(x =>
+                x.ResolveAsync(
+                    StatusListUri,
+                    StatusListToken.JwtMediaType,
+                    It.IsAny<CancellationToken>()
+                )
+            );
+            if (isReachable)
+            {
+                var listToken = await EncodeListTokenAsync(cancellationToken);
+                setup
+                    .ReturnsAsync(new ReadOnlyMemory<byte>(SecureEncoding.UTF8.GetBytes(listToken)))
+                    .Verifiable();
+            }
+            else
+            {
+                setup
+                    .ThrowsAsync(new HttpRequestException("The status list host is unreachable."))
+                    .Verifiable();
+            }
+        }
+
+        var listParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [SdJwtTestHost.Es256],
+        }
+            .UseValidationKeys([Host.IssuerKey])
+            .ValidateStatusListToken(Issuer);
+
+        var presentation = await CreatePresentationAsync(index, cancellationToken);
         var parameters = new SdJwtVerificationParameters
         {
-            IssuerJwtParameters = Host.CreateIssuerJwtParameters()
-                .ValidateTokenStatus(resolver.Object, listParameters),
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+            StatusCheck = new SdJwtStatusCheck(
+                new SdJwtStatusListResolver(
+                    resolver.Object,
+                    Host.ServiceProvider.GetRequiredService<IJwtStatusListTokenReader>(),
+                    listParameters
+                )
+            )
+            {
+                AcceptUnavailableStatus = acceptUnavailableStatus,
+            },
         };
 
         return await Host.Verifier.VerifyAsync(presentation, parameters, cancellationToken);
@@ -126,6 +195,116 @@ public sealed class SdJwtTokenStatusTests : BaseTests
 
         Assert.False(result.IsValid);
         Assert.Equal(JwtValidationFailureCodes.TokenRevoked, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheStatusIsValid_Succeeds()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            0,
+            isReachable: true,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheCredentialIsRevoked_FailsWithTokenRevoked()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            1,
+            isReachable: true,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.TokenRevoked, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheCredentialIsSuspended_FailsWithTokenSuspended()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            2,
+            isReachable: true,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.TokenSuspended, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheListIsUnreachable_FailsWithStatusListUnavailable()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            0,
+            isReachable: false,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.StatusListUnavailable, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckThatAcceptsAnUnreachableList_Succeeds()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            0,
+            isReachable: false,
+            acceptUnavailableStatus: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckThatAcceptsAnUnreachableListWhenRevoked_FailsWithTokenRevoked()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            1,
+            isReachable: true,
+            acceptUnavailableStatus: true,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.TokenRevoked, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheIndexIsPastTheEnd_FailsWithStatusIndexOutOfRange()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            9,
+            isReachable: true,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.StatusIndexOutOfRange, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheCredentialHasNoStatus_FailsWithInvalidStatusReference()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            null,
+            isReachable: true,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidStatusReference, result.FailureCode);
     }
 
     #endregion

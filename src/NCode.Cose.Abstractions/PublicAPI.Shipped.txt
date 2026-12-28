@@ -368,6 +368,8 @@ NCode.Cose.ICoseSerializer.CountersignStandaloneAsync(System.ReadOnlyMemory<byte
 NCode.Cose.ICoseSerializer.DecodeMap(System.ReadOnlyMemory<byte> encodedMap) -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.ICoseSerializer.Decrypt(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters) -> NCode.Cose.CoseVerifiedMessage!
 NCode.Cose.ICoseSerializer.Decrypt<TWriter>(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, ref TWriter plaintext) -> NCode.Cose.CoseDecryptedMessage!
+NCode.Cose.ICoseSerializer.DecryptAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, System.Buffers.IBufferWriter<byte>! plaintext, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Cose.CoseDecryptedMessage!>
+NCode.Cose.ICoseSerializer.DecryptAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseDecryptionParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Cose.CoseVerifiedMessage!>
 NCode.Cose.ICoseSerializer.EncodeEncrypt(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
 NCode.Cose.ICoseSerializer.EncodeEncrypt0(System.ReadOnlySpan<byte> content, NCode.Cose.CoseCredentials! credentials, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!
 NCode.Cose.ICoseSerializer.EncodeMac(System.ReadOnlySpan<byte> content, NCode.Cose.CoseRecipients! recipients, NCode.Cose.CoseEncodingParameters! parameters) -> byte[]!

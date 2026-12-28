@@ -182,6 +182,59 @@ public class CoseHeaderPolicyTests
 
     #endregion
 
+    #region ValidateRead CWT Claims Tests
+
+    [Theory]
+    [InlineData("01")]
+    [InlineData("80")]
+    [InlineData("A14001")]
+    [InlineData("A1F601")]
+    public void ValidateRead_CwtClaimsOfTheWrongShape_ThrowsInvalidHeader(string hex)
+    {
+        var protectedHeaders = Map((CoseHeaderLabels.CwtClaims, Value(hex)));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => CoseHeaderPolicy.ValidateRead(protectedHeaders, Empty))
+        );
+    }
+
+    [Theory]
+    [InlineData("A0")]
+    [InlineData("A101656572696B77")]
+    [InlineData("A1617801")]
+    public void ValidateRead_CwtClaimsOfAnAllowedShape_IsAccepted(string hex)
+    {
+        var protectedHeaders = Map((CoseHeaderLabels.CwtClaims, Value(hex)));
+
+        CoseHeaderPolicy.ValidateRead(protectedHeaders, Empty);
+    }
+
+    [Fact]
+    public void ValidateRead_UnprotectedCwtClaims_IsAccepted()
+    {
+        var unprotectedHeaders = Map((CoseHeaderLabels.CwtClaims, Value("A1617801")));
+
+        CoseHeaderPolicy.ValidateRead(Empty, unprotectedHeaders);
+    }
+
+    [Fact]
+    public void ValidateWrite_CwtClaimsNotAMap_ThrowsWrappingTheRule()
+    {
+        var protectedHeaders = Map((CoseHeaderLabels.CwtClaims, CoseValue.FromInt64(1)));
+        var headers = new CoseHeaderArgument(protectedHeaders, Empty, "options");
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CoseHeaderPolicy.ValidateWrite(headers, 32)
+        );
+
+        var inner = Assert.IsType<CoseException>(exception.InnerException);
+        Assert.Equal(CoseFailureCodes.InvalidHeader, inner.FailureCode);
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    #endregion
+
     #region EnsureCriticalUnderstood Tests
 
     [Fact]

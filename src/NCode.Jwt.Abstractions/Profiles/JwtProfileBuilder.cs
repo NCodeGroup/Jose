@@ -83,7 +83,25 @@ public abstract class JwtProfileBuilder
     // See ADR-1685 decision 3.
     private protected void ThrowIfStatusClaimIsHeld(IReadOnlyDictionary<string, object> claims)
     {
-        if (StatusListReference is not null && claims.ContainsKey(JoseClaimNames.Payload.Status))
+        if (claims.ContainsKey(JoseClaimNames.Payload.Status))
+            ThrowIfStatusClaimIsHeld(JoseClaimNames.Payload.Status);
+    }
+
+    /// <summary>
+    /// Refuses a claim of type <paramref name="claimType"/> while <see cref="StatusListReference"/> is set and the
+    /// type is <c>status</c>, since the reference would replace it.
+    /// </summary>
+    /// <param name="claimType">The type of a claim the builder writes from the caller's claims.</param>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="StatusListReference"/> is set and <paramref name="claimType"/> is <c>status</c>.
+    /// </exception>
+    // See ADR-1685 decision 3.
+    private protected void ThrowIfStatusClaimIsHeld(string claimType)
+    {
+        if (
+            StatusListReference is not null
+            && string.Equals(claimType, JoseClaimNames.Payload.Status, StringComparison.Ordinal)
+        )
             throw new InvalidOperationException(
                 "The claims hold the 'status' claim, which StatusListReference writes."
             );

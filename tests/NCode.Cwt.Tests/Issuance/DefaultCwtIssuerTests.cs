@@ -456,6 +456,28 @@ public class DefaultCwtIssuerTests
     }
 
     [Fact]
+    public async Task Issue_HeaderClaimsWithMacCredentials_WritesThemInTheProtectedCwtClaimsHeader()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.Hmac(), CoseAlgorithms.HmacSha256),
+            Issuer = "coap://as.example.com",
+            HeaderClaims = [CwtClaimKeys.Issuer],
+        };
+
+        var token = await host.Issuer.IssueAsync(parameters, CancellationToken.None);
+
+        var info = host.Serializer.Inspect(token, null);
+        Assert.Equal(CoseMessageType.Mac0, info.MessageType);
+        var headerClaims = host.Serializer.DecodeMap(
+            info.ProtectedHeaders[CoseHeaderLabels.CwtClaims].EncodedValue
+        );
+        Assert.True(headerClaims[CwtClaimKeys.Issuer].TryGetTextString(out var issuer));
+        Assert.Equal("coap://as.example.com", issuer);
+    }
+
+    [Fact]
     public async Task Issue_NoHeaderClaims_WritesNoCwtClaimsHeader()
     {
         await using var host = new CwtTestHost();

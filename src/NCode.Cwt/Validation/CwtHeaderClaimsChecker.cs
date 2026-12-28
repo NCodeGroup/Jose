@@ -12,7 +12,7 @@ namespace NCode.Cwt.Validation;
 internal static class CwtHeaderClaimsChecker
 {
     /// <summary>
-    /// Checks each layer the validator read: a <c>CWT Claims</c> parameter must be protected, and each of its claims must
+    /// Checks each layer the validator read, the signer and recipient layers included: a <c>CWT Claims</c> parameter must be protected, and each of its claims must
     /// be in the claims set with the same encoded value.
     /// </summary>
     /// <param name="serializer">The serializer that decodes the parameter's map.</param>
@@ -33,16 +33,35 @@ internal static class CwtHeaderClaimsChecker
             verified.ProtectedHeaders,
             verified.UnprotectedHeaders
         );
+        failure ??= CheckLayer(serializer, claimMap, verified.Signature);
+        failure ??= CheckLayer(serializer, claimMap, verified.Recipient);
         if (failure is not null || decryption is null)
             return failure;
 
-        return CheckLayer(
+        failure = CheckLayer(
             serializer,
             claimMap,
             decryption.ProtectedHeaders,
             decryption.UnprotectedHeaders
         );
+        return failure ?? CheckLayer(serializer, claimMap, decryption.Recipient);
     }
+
+    /// <summary>
+    /// Checks the header buckets of a signer or recipient layer, when the verified message has one.
+    /// </summary>
+    /// <param name="serializer">The serializer that decodes the parameter's map.</param>
+    /// <param name="claimMap">The claims set of the token.</param>
+    /// <param name="layer">The headers of the layer, or <see langword="null"/> when there is none.</param>
+    /// <returns>The result that refuses the token, or <see langword="null"/> when the layer is accepted.</returns>
+    private static CwtValidationResult? CheckLayer(
+        ICoseSerializer serializer,
+        IReadOnlyDictionary<CoseLabel, CoseValue> claimMap,
+        CoseLayerHeaders? layer
+    ) =>
+        layer is null
+            ? null
+            : CheckLayer(serializer, claimMap, layer.ProtectedHeaders, layer.UnprotectedHeaders);
 
     /// <summary>
     /// Checks the header buckets of one layer.

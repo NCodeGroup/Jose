@@ -374,6 +374,7 @@ internal static class CoseHeaderPolicy
         var reader = CborGuard.NewReader(value.EncodedValue);
         try
         {
+            // Called only for its CoseException on a label that is neither an integer nor text, or that repeats.
             _ = CborGuard.ReadMap(reader, int.MaxValue);
             return true;
         }

@@ -27,7 +27,8 @@ same value; a token that breaks either rule is refused.**
    `CWT Claims` parameter of its signed or authenticated layer. The issuer copies each from the claims set it built, so
    the two match, and refuses with `ArgumentException` a name the claims set doesn't hold. An encryption layer carries
    none.
-3. **Validation.** After the token's COSE layers verify and its claims set is read, a layer the validator read whose
+3. **Validation.** After the token's COSE layers verify and its claims set is read, a layer the validator read, the signer
+   layers of a COSE_Sign message and the recipient layers included, whose
    `CWT Claims` parameter is unprotected, or whose header claim is not in the claims set with the same encoded bytes,
    fails with `invalid_header_claims`. The validator checks the parameter itself, so a layer may list it in `crit`.
    The policy's checks read the claims set alone, and a validated token's header claims are in its `Message` headers.

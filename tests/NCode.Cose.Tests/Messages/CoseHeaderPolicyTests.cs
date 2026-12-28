@@ -184,6 +184,8 @@ public class CoseHeaderPolicyTests
 
     #region ValidateRead CWT Claims Tests
 
+    // Hand-built CBOR: 01 is an integer, 80 an empty array, A14001 a map with a byte string label (40) and A1F601 a map
+    // with a null label (F6).
     [Theory]
     [InlineData("01")]
     [InlineData("80")]
@@ -199,6 +201,7 @@ public class CoseHeaderPolicyTests
         );
     }
 
+    // Hand-built CBOR: A0 is an empty map, A101656572696B77 is {1: "erikw"} and A1617801 is {"x": 1}.
     [Theory]
     [InlineData("A0")]
     [InlineData("A101656572696B77")]

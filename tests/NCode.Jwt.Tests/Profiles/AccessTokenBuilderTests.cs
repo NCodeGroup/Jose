@@ -728,5 +728,88 @@ public sealed class AccessTokenBuilderTests
         Assert.Equal(["reader", "writer"], roles.EnumerateArray().Select(x => x.GetString()));
     }
 
+    // The acceptance of issue #576: a caller shapes the header, the timing claims and the claims, and the token holds
+    // exactly those beside the claims the builder always writes.
+    [Fact]
+    public async Task Build_WhenTheCallerShapesTheToken_IssuesExactlyThatToken()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var encryptionKey = ProfileTestKeys.CreateEncryptionKey(provider);
+        var builder = new AccessTokenBuilder(
+            ProfileTestKeys.CreateSigningCredentials(provider, key),
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            TokenType = "JWT",
+            NotBefore = null,
+            AddKeyIdHeader = false,
+            EncryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(
+                provider,
+                encryptionKey
+            ),
+            ExtraSignatureHeaderClaims = new Dictionary<string, object> { ["tenant"] = "contoso" },
+            ExtraEncryptionHeaderClaims = new Dictionary<string, object> { ["zone"] = "eu" },
+            SubjectClaims =
+            [
+                new Claim(JoseClaimNames.Payload.Scope, "orders.read"),
+                new Claim("name", "Alice"),
+                new Claim("role", "reader"),
+                new Claim("role", "writer"),
+            ],
+        };
+        var token = await provider
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
+        }
+            .UseValidationKeys([key])
+            .UseDecryptionKeys([encryptionKey]);
+
+        var result = await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(token, validationParameters, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+        Assert.Equal(
+            ["alg", "tenant", "typ"],
+            result
+                .DecodedJwt.Header.EnumerateObject()
+                .Select(x => x.Name)
+                .Order(StringComparer.Ordinal)
+        );
+        Assert.Equal("JWT", result.DecodedJwt.Header.GetProperty("typ").GetString());
+        Assert.Equal("contoso", result.DecodedJwt.Header.GetProperty("tenant").GetString());
+        Assert.NotNull(result.DecodedJwt.EncryptionHeader);
+        Assert.Equal(
+            "eu",
+            result.DecodedJwt.EncryptionHeader.Value.GetProperty("zone").GetString()
+        );
+        Assert.Equal(
+            ["aud", "client_id", "exp", "iat", "iss", "jti", "name", "role", "scope", "sub"],
+            result
+                .DecodedJwt.Payload.EnumerateObject()
+                .Select(x => x.Name)
+                .Order(StringComparer.Ordinal)
+        );
+        Assert.Equal("orders.read", result.DecodedJwt.Payload.GetProperty("scope").GetString());
+        Assert.Equal("Alice", result.DecodedJwt.Payload.GetProperty("name").GetString());
+        Assert.Equal(
+            ["reader", "writer"],
+            result
+                .DecodedJwt.Payload.GetProperty("role")
+                .EnumerateArray()
+                .Select(x => x.GetString())
+        );
+    }
+
     #endregion
 }

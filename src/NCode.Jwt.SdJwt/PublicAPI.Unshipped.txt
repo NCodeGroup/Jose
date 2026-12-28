@@ -1,19 +1,1 @@
 #nullable enable
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.ISdJwtStatusResolver
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.ISdJwtStatusResolver.ResolveStatusAsync(NCode.Jose.StatusLists.StatusListReference! reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte>
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck.AcceptedStatuses.get -> System.Collections.Generic.IReadOnlyCollection<byte>!
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck.AcceptedStatuses.init -> void
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck.AcceptUnavailableStatus.get -> bool
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck.AcceptUnavailableStatus.init -> void
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck.Resolver.get -> NCode.Jwt.SdJwt.Verification.ISdJwtStatusResolver!
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck.SdJwtStatusCheck(NCode.Jwt.SdJwt.Verification.ISdJwtStatusResolver! resolver) -> void
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.MaxDecompressedSizeBytes.get -> int
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.MaxDecompressedSizeBytes.init -> void
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.Resolver.get -> NCode.Jose.StatusLists.IStatusListTokenResolver!
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.ResolveStatusAsync(NCode.Jose.StatusLists.StatusListReference! reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte>
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.SdJwtStatusListResolver(NCode.Jose.StatusLists.IStatusListTokenResolver! resolver, NCode.Jwt.Profiles.IJwtStatusListTokenReader! reader, NCode.Jwt.Validation.JwtValidationParameters! statusListTokenParameters) -> void
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.StatusListTokenParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.StatusCheck.get -> NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck?
-[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.StatusCheck.init -> void

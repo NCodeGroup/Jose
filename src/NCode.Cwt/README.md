@@ -13,6 +13,10 @@ A second party countersigns a token with an RFC 9338 countersignature, carried i
 validator whose policy names the countersigners refuses a token that none of them countersigned. `ICwtIssuer.Encrypt`
 encrypts a token after it is countersigned, keeping its CWT tag.
 
+A token also carries the claims its issuer names in a protected `CWT Claims` header parameter (RFC 9597), which a
+recipient can read before it verifies the token, and the validator refuses a token whose header claims are unprotected
+or differ from its claims set.
+
 `AddCwtLibrary()` also registers `ICwtStatusListTokenService`, which issues and reads a Token Status List's token in CWT
 form, typed `application/statuslist+cwt`, and the validator checks a token's own status in such a list when its
 parameters set `TokenStatusCheck`.
@@ -43,6 +47,8 @@ services.AddSecretsLibrary().AddJoseLibrary().AddCoseLibrary().AddCwtLibrary();
   through NCode.Cwt.
 - [ADR-1680](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1680-a-cwt-is-encrypted-after-issuance-through-icwtissuer-encrypt-and-the-cwt-parameters-own-their-collections.md):
   a CWT is encrypted after issuance through `ICwtIssuer.Encrypt`, and the CWT parameters own their collections.
+- [ADR-1731](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1731-a-cwts-claims-in-a-cose-header-are-protected-and-must-match-its-claims-set.md):
+  a CWT's claims in a COSE header are protected and must match its claims set.
 - [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
   which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
   removed.

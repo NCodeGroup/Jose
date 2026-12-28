@@ -74,6 +74,8 @@ A notary that returns its countersignature alone, in RFC 9338's standalone form 
 ```cs snippet=SiteCwtFailureCode
 ```
 
+`CwtIssuanceParameters.HeaderClaims` names claims, such as `CwtClaimKeys.Issuer`, that a token also carries in the protected `CWT Claims` header parameter of RFC 9597, so a recipient can read them with `Inspect` before it verifies the token, such as to choose its key. The issuer copies each from the claims set, and `ValidateAsync` fails a token with `invalid_header_claims` when its `CWT Claims` parameter is unprotected or holds a claim that isn't in the claims set with the same value ([ADR-1731](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1731-a-cwts-claims-in-a-cose-header-are-protected-and-must-match-its-claims-set.md)).
+
 ## Countersign a CWT
 
 `ICwtIssuer.CountersignAsync` countersigns a token's `COSE_Sign1` or `COSE_Mac0` body and keeps its CWT tag, and `CountersignStandaloneAsync` returns the countersignature alone. `CwtValidationParameters.Countersignatures` names the countersigners a validator trusts: a token passes only when one of their countersignatures of its body verifies, carried or given in `StandaloneCountersignatures`, and fails with `invalid_countersignature` otherwise:
@@ -87,6 +89,7 @@ A countersignature over an encrypted token would cover its ciphertext, so a toke
 
 - `ValidAlgorithms` and `ValidIssuers` are required, and `ValidateAsync` throws `ArgumentException` when either is empty: a CWT policy always names the algorithms and issuers it accepts.
 - A failed result has no claims: `result.Claims` is `null` unless `IsValid` is `true`.
+- A header claim read with `Inspect` is unverified: trust it only once `ValidateAsync` has checked it against the claims set, and read the policy's claims from `result.Claims`.
 - `RequireExpirationTime` is on by default, and `MaxLifetime` caps how long a token may live.
 - COSE identifies algorithms by numbers, such as `-7` for `ES256`; use the constants of `CoseAlgorithmIdentifiers` rather than literal numbers.
 - `CertificateChainPolicy` trusts only its own `CustomTrustStore`: its `TrustMode` must be `CustomRootTrust`, the store must hold an anchor, and its `VerificationFlags` must not contain `AllowUnknownCertificateAuthority`, `IgnoreInvalidBasicConstraints`, `IgnoreNotTimeValid` or `IgnoreInvalidPolicy`; any other policy makes `Verify` throw an `ArgumentException` before it reads the message. `X509AnchoredChain.ThrowIfUnsafe`, in `NCode.Jose.Abstractions`, states this rule for any `ICoseSerializer`, and `X509AnchoredChain.TryBuild` builds a chain the way `Verify` does. The chain builds without downloading a certificate, so the message's `x5chain` or the policy's `ExtraStore` must hold every intermediate, and its revocation is checked as the policy's `RevocationMode` says only once it has built to an anchor: a new `X509ChainPolicy` checks revocation online, within its `UrlRetrievalTimeout`, and fetches only the revocation addresses of certificates your anchors vouch for.

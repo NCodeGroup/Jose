@@ -180,6 +180,44 @@ internal partial class DefaultCoseSerializer
         if (plaintext is null)
             throw new ArgumentNullException(nameof(plaintext));
 
+        var encrypted = ReadEncryptedMessage(message, parameters);
+        if (encrypted.Parsed.MessageType == CoseMessageType.Encrypt0)
+            return DecryptEncrypt0(
+                encrypted.Parsed,
+                parameters,
+                encrypted.Binding,
+                encrypted.Algorithm,
+                encrypted.Nonce,
+                encrypted.Ciphertext,
+                encrypted.Structure,
+                ref plaintext
+            );
+
+        return DecryptEncrypt(
+            encrypted.Parsed,
+            parameters,
+            encrypted.Binding,
+            encrypted.Algorithm,
+            encrypted.Nonce,
+            encrypted.Ciphertext,
+            encrypted.Structure,
+            ref plaintext
+        );
+    }
+
+    /// <summary>
+    /// Reads an encrypted message and resolves what each way of decrypting it shares: its content encryption algorithm,
+    /// its initialization vector, its ciphertext and its <c>Enc_structure</c>.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <returns>The message, read and resolved.</returns>
+    // See ADR-1733.
+    private EncryptedMessage ReadEncryptedMessage(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters
+    )
+    {
         if (parameters.ValidAlgorithms.Count == 0)
             throw new ArgumentException(
                 "At least one valid algorithm must be named.",
@@ -222,29 +260,7 @@ internal partial class DefaultCoseSerializer
             parsed.Body.EffectiveProtected.Span,
             parameters.ExternalAad.Span
         );
-
-        if (isEncrypt0)
-            return DecryptEncrypt0(
-                parsed,
-                parameters,
-                binding,
-                algorithm,
-                nonce,
-                ciphertext,
-                structure,
-                ref plaintext
-            );
-
-        return DecryptEncrypt(
-            parsed,
-            parameters,
-            binding,
-            algorithm,
-            nonce,
-            ciphertext,
-            structure,
-            ref plaintext
-        );
+        return new EncryptedMessage(parsed, binding, algorithm, nonce, ciphertext, structure);
     }
 
     /// <summary>
@@ -360,29 +376,7 @@ internal partial class DefaultCoseSerializer
         foreach (var (recipient, recipientBinding) in eligible)
         {
             var keyDistribution = (KeyManagementAlgorithm)recipientBinding.JoseAlgorithm;
-            var isDirect = !keyDistribution.SupportsKeyWrapping;
-            if (isDirect && recipient.Third.Length != 0)
-                throw CborGuard.Invalid("A direct recipient carries ciphertext.");
-
-            var candidates = isDirect
-                ? SelectKeys(
-                    recipient,
-                    algorithm.Name,
-                    key =>
-                        key is SymmetricSecretKey
-                        && key.KeySizeBytes == algorithm.ContentKeySizeBytes,
-                    parameters.Keys,
-                    SecretKeyUses.Encryption,
-                    parameters.ClockSkew
-                )
-                : SelectKeys(
-                    recipient,
-                    keyDistribution.Name,
-                    keyDistribution.IsKeyCompatible,
-                    parameters.Keys,
-                    SecretKeyUses.Encryption,
-                    parameters.ClockSkew
-                );
+            var candidates = SelectRecipientKeys(recipient, keyDistribution, algorithm, parameters);
             sawCandidate |= candidates.Count > 0;
 
             foreach (var candidate in candidates)
@@ -439,6 +433,66 @@ internal partial class DefaultCoseSerializer
             sawCandidate ? "The message does not decrypt." : "No key can decrypt the message."
         );
     }
+
+    /// <summary>
+    /// Selects the caller's keys that may yield the content key of a <c>COSE_Encrypt</c> recipient: a symmetric key of
+    /// the content key's size for a direct recipient, and a key its key distribution algorithm accepts otherwise.
+    /// </summary>
+    /// <param name="recipient">The recipient.</param>
+    /// <param name="keyDistribution">The recipient's key distribution algorithm.</param>
+    /// <param name="algorithm">The content encryption algorithm of the message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <returns>The candidate keys.</returns>
+    /// <exception cref="CoseException">A direct recipient carries ciphertext.</exception>
+    // See ADR-1733.
+    private List<SecretKey> SelectRecipientKeys(
+        ParsedCoseLayer recipient,
+        KeyManagementAlgorithm keyDistribution,
+        AuthenticatedEncryptionAlgorithm algorithm,
+        CoseDecryptionParameters parameters
+    )
+    {
+        if (keyDistribution.SupportsKeyWrapping)
+            return SelectKeys(
+                recipient,
+                keyDistribution.Name,
+                keyDistribution.IsKeyCompatible,
+                parameters.Keys,
+                SecretKeyUses.Encryption,
+                parameters.ClockSkew
+            );
+
+        if (recipient.Third.Length != 0)
+            throw CborGuard.Invalid("A direct recipient carries ciphertext.");
+
+        return SelectKeys(
+            recipient,
+            algorithm.Name,
+            key => key is SymmetricSecretKey && key.KeySizeBytes == algorithm.ContentKeySizeBytes,
+            parameters.Keys,
+            SecretKeyUses.Encryption,
+            parameters.ClockSkew
+        );
+    }
+
+    /// <summary>
+    /// An encrypted message, read and resolved for decryption.
+    /// </summary>
+    /// <param name="Parsed">The parsed message.</param>
+    /// <param name="Binding">The content encryption algorithm of the message.</param>
+    /// <param name="Algorithm">The implementation of the content encryption algorithm.</param>
+    /// <param name="Nonce">The initialization vector.</param>
+    /// <param name="Ciphertext">The ciphertext, followed by its authentication tag.</param>
+    /// <param name="Structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
+    // See ADR-1733.
+    private sealed record EncryptedMessage(
+        ParsedCoseMessage Parsed,
+        CoseAlgorithmBinding Binding,
+        AuthenticatedEncryptionAlgorithm Algorithm,
+        ReadOnlyMemory<byte> Nonce,
+        ReadOnlyMemory<byte> Ciphertext,
+        byte[] Structure
+    );
 
     /// <summary>
     /// Finds the registered COSE content encryption algorithm.

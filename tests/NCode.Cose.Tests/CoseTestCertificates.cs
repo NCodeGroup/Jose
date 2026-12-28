@@ -47,6 +47,14 @@ public sealed class CoseTestCertificates : IDisposable
             start + TimeSpan.FromDays(1)
         );
 
+        NonRepudiationLeaf = IssueEc(
+            "CN=Test Non-Repudiation Leaf",
+            intermediateWithKey,
+            start - TimeSpan.FromDays(1),
+            start + TimeSpan.FromDays(1),
+            X509KeyUsageFlags.NonRepudiation
+        );
+
         UnreadableKeyLeaf = IssueUnreadable(
             "CN=Test Unreadable Leaf",
             intermediateWithKey,
@@ -91,6 +99,12 @@ public sealed class CoseTestCertificates : IDisposable
     /// Gets an RSA 2048 end-entity certificate the intermediate issued, with its private key.
     /// </summary>
     public X509Certificate2 RsaLeaf { get; }
+
+    /// <summary>
+    /// Gets a P-256 end-entity certificate the intermediate issued, with its private key, whose key usage allows
+    /// non-repudiation alone, not digital signatures.
+    /// </summary>
+    public X509Certificate2 NonRepudiationLeaf { get; }
 
     /// <summary>
     /// Gets an end-entity certificate the intermediate issued, without a private key, whose public key has an algorithm
@@ -146,6 +160,7 @@ public sealed class CoseTestCertificates : IDisposable
         Leaf.Dispose();
         ExpiredLeaf.Dispose();
         RsaLeaf.Dispose();
+        NonRepudiationLeaf.Dispose();
         UnreadableKeyLeaf.Dispose();
         SelfIssuedLeaf.Dispose();
     }
@@ -189,17 +204,22 @@ public sealed class CoseTestCertificates : IDisposable
     }
 
     /// <summary>
-    /// Creates a P-256 end-entity certificate that <paramref name="issuer"/> issued, with its private key.
+    /// Creates a P-256 end-entity certificate that <paramref name="issuer"/> issued, with its private key, and with a
+    /// critical key usage extension when <paramref name="keyUsage"/> is given.
     /// </summary>
     private static X509Certificate2 IssueEc(
         string subject,
         X509Certificate2 issuer,
         DateTimeOffset notBefore,
-        DateTimeOffset notAfter
+        DateTimeOffset notAfter,
+        X509KeyUsageFlags? keyUsage = null
     )
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest(subject, key, HashAlgorithmName.SHA256);
+        if (keyUsage is { } usage)
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(usage, true));
+
         var serialNumber = RandomNumberGenerator.GetBytes(8);
         using var issued = request.Create(issuer, notBefore, notAfter, serialNumber);
         return issued.CopyWithPrivateKey(key);

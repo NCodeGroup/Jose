@@ -60,6 +60,7 @@ const NCode.Cwt.Validation.CwtValidationFailureCodes.Expired = "expired" -> stri
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidAudience = "invalid_audience" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidClaim = "invalid_claim" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidCountersignature = "invalid_countersignature" -> string!
+const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidHeaderClaims = "invalid_header_claims" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidIssuer = "invalid_issuer" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidLifetime = "invalid_lifetime" -> string!
 const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidSubject = "invalid_subject" -> string!
@@ -126,6 +127,8 @@ NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionRecipients.get -> NCode.Cose.
 NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionRecipients.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.ExpiresAt.get -> System.DateTimeOffset?
 NCode.Cwt.Issuance.CwtIssuanceParameters.ExpiresAt.init -> void
+NCode.Cwt.Issuance.CwtIssuanceParameters.HeaderClaims.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
+NCode.Cwt.Issuance.CwtIssuanceParameters.HeaderClaims.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.IssuedAt.get -> System.DateTimeOffset?
 NCode.Cwt.Issuance.CwtIssuanceParameters.IssuedAt.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.Issuer.get -> string?

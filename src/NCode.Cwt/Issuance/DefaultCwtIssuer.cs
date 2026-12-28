@@ -115,14 +115,34 @@ internal class DefaultCwtIssuer(
         var claims = CwtClaimsWriter.Build(parameters, now, Serializer, KeyConverter);
         var claimsSet = Serializer.EncodeMap(claims);
 
+        var protectedHeaders = new Dictionary<CoseLabel, CoseValue>();
+        if (parameters.TokenType is { } tokenType)
+            protectedHeaders[CoseHeaderLabels.Type] = CoseValue.FromTextString(tokenType);
+
+        // RFC 9597 §2; see ADR-1731 decision 2: the named claims are copied from the claims set, so they match it.
+        if (parameters.HeaderClaims.Count != 0)
+        {
+            var headerClaims = new Dictionary<CoseLabel, CoseValue>(parameters.HeaderClaims.Count);
+            foreach (var label in parameters.HeaderClaims)
+            {
+                if (!claims.TryGetValue(label, out var value))
+                    throw new ArgumentException(
+                        "A header claim names a claim the token does not carry.",
+                        nameof(parameters)
+                    );
+
+                headerClaims[label] = value;
+            }
+
+            var encodedHeaderClaims = Serializer.EncodeMap(headerClaims);
+            protectedHeaders[CoseHeaderLabels.CwtClaims] = CoseValue.FromEncodedValue(
+                encodedHeaderClaims
+            );
+        }
+
         var encodingParameters = new CoseEncodingParameters
         {
-            ProtectedHeaders = parameters.TokenType is { } tokenType
-                ? new Dictionary<CoseLabel, CoseValue>
-                {
-                    [CoseHeaderLabels.Type] = CoseValue.FromTextString(tokenType),
-                }
-                : new Dictionary<CoseLabel, CoseValue>(),
+            ProtectedHeaders = protectedHeaders,
             CertificateHeaders = parameters.CertificateHeaders,
         };
         var authenticated =

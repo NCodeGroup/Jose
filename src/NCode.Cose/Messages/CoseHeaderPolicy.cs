@@ -347,6 +347,40 @@ internal static class CoseHeaderPolicy
                     throw Invalid("The x5u parameter is not text.");
 
                 break;
+            // RFC 9597 §2; see ADR-1731 decision 1.
+            case CoseHeaderLabels.CwtClaims:
+                if (!IsClaimsMap(value))
+                    throw Invalid(
+                        "The CWT Claims parameter is not a map whose labels are integers or text."
+                    );
+
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Tells whether a header value is a map whose labels are integers or text strings, as the <c>CWT Claims</c>
+    /// parameter must be (RFC 9597 §2).
+    /// </summary>
+    /// <param name="value">The value of the parameter.</param>
+    /// <returns><see langword="true"/> when <paramref name="value"/> is such a map; otherwise,
+    /// <see langword="false"/>.</returns>
+    private static bool IsClaimsMap(CoseValue value)
+    {
+        if (!value.IsMap)
+            return false;
+
+        // The value was read within the nesting limit with its header bucket, so its map is not limited again.
+        var reader = CborGuard.NewReader(value.EncodedValue);
+        try
+        {
+            // Called only for its CoseException on a label that is neither an integer nor text, or that repeats.
+            _ = CborGuard.ReadMap(reader, int.MaxValue);
+            return true;
+        }
+        catch (CoseException)
+        {
+            return false;
         }
     }
 }

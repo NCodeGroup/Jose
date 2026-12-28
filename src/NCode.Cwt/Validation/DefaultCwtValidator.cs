@@ -160,6 +160,13 @@ internal class DefaultCwtValidator(
         var message = CwtTagging.RemoveTag(token);
         var info = Serializer.Inspect(message, parameters.UntaggedMessageType);
 
+        // The validator checks the CWT Claims parameter itself, so it may be critical; see ADR-1731 decision 3.
+        IReadOnlyCollection<CoseLabel> headerUnderstood =
+        [
+            .. parameters.UnderstoodCriticalHeaders,
+            new CoseLabel(CoseHeaderLabels.CwtClaims),
+        ];
+
         CoseVerifiedMessage? decryption = null;
         var isEncrypted = info.MessageType is CoseMessageType.Encrypt0 or CoseMessageType.Encrypt;
         if (isEncrypted)
@@ -175,7 +182,7 @@ internal class DefaultCwtValidator(
                 ValidAlgorithms = parameters.ValidContentEncryptionAlgorithms,
                 Keys = decryptionKeys,
                 ValidKeyDistributionAlgorithms = parameters.ValidKeyDistributionAlgorithms,
-                UnderstoodCriticalHeaders = parameters.UnderstoodCriticalHeaders,
+                UnderstoodCriticalHeaders = headerUnderstood,
                 UntaggedMessageType = parameters.UntaggedMessageType,
                 ClockSkew = parameters.ClockSkew,
             };
@@ -208,7 +215,7 @@ internal class DefaultCwtValidator(
             keys = await ResolveKeysAsync(parameters, info, cancellationToken)
                 .ConfigureAwait(false);
 
-        var understood = parameters.UnderstoodCriticalHeaders;
+        var understood = headerUnderstood;
         if (parameters.TokenType is not null)
             understood = [.. understood, new CoseLabel(CoseHeaderLabels.Type)];
 
@@ -270,6 +277,15 @@ internal class DefaultCwtValidator(
                 "The CWT claims set is not a valid CBOR map."
             );
         }
+
+        var headerClaimsFailure = CwtHeaderClaimsChecker.Check(
+            Serializer,
+            claimMap,
+            verified,
+            decryption
+        );
+        if (headerClaimsFailure is not null)
+            return headerClaimsFailure;
 
         var claims = CwtClaimsReader.Read(claimMap, Serializer);
 

@@ -124,4 +124,21 @@ public sealed class CwtIssuanceParameters
     /// <see cref="CoseCertificateHeaders.None"/>.
     /// </summary>
     public CoseCertificateHeaders CertificateHeaders { get; init; }
+
+    /// <summary>
+    /// Gets the keys of the claims that the token also carries in the protected <c>CWT Claims</c> header parameter
+    /// (RFC 9597) of its signed or authenticated layer, each with the same value as in its claims set. Each key must name
+    /// a claim the token carries; none, the default, writes no such parameter.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    // See ADR-1731 decision 2.
+    public IReadOnlyCollection<CoseLabel> HeaderClaims
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
 }

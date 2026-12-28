@@ -169,19 +169,27 @@ NCode.Jwt.Profiles.AccessTokenBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Entitlements.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.AccessTokenBuilder.Entitlements.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Expires.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.AccessTokenBuilder.ExtraEncryptionHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.ExtraEncryptionHeaderClaims.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jwt.Profiles.AccessTokenBuilder.ExtraPayloadClaims.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Groups.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.AccessTokenBuilder.Groups.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.IssuedAt.get -> System.DateTimeOffset
 NCode.Jwt.Profiles.AccessTokenBuilder.Issuer.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.NotBefore.get -> System.DateTimeOffset?
+NCode.Jwt.Profiles.AccessTokenBuilder.NotBefore.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Roles.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.AccessTokenBuilder.Roles.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.Scopes.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
 NCode.Jwt.Profiles.AccessTokenBuilder.Scopes.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jwt.Profiles.AccessTokenBuilder.Subject.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.SubjectClaims.get -> System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.SubjectClaims.init -> void
 NCode.Jwt.Profiles.AccessTokenBuilder.TokenId.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.TokenType.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.TokenType.init -> void
 NCode.Jwt.Profiles.AccessTokenClaimExtensions
 NCode.Jwt.Profiles.AccessTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!)
 NCode.Jwt.Profiles.AccessTokenClaimExtensions.extension(NCode.Jwt.DecodedJwt!).GetScopes() -> System.Collections.Generic.IReadOnlyList<string!>!

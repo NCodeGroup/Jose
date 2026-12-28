@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -10,6 +11,7 @@ using NCode.Buffers;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
 using NCode.Jose.Json;
+using NCode.Jose.StatusLists;
 using NCode.Jwt.SdJwt.Digests;
 using NCode.Jwt.SdJwt.Processing;
 using NCode.Jwt.SdJwt.Profiles;
@@ -368,6 +370,15 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             keyBinding = keyBindingResult.KeyBinding;
         }
 
+        // The status is checked after every other rule, so a refused presentation fetches no list (ADR-1732).
+        if (parameters.StatusCheck is { } statusCheck)
+        {
+            var statusFailure = await CheckStatusAsync(payload, statusCheck, cancellationToken)
+                .ConfigureAwait(false);
+            if (statusFailure is not null)
+                return statusFailure;
+        }
+
         var claims = JsonSerializer.SerializeToElement(
             processed.Claims,
             SdJwtJsonSerializerContext.Default.JsonObject
@@ -382,6 +393,117 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             credentialTypeAliases,
             issuerCertificateSubject
         );
+    }
+
+    /// <summary>
+    /// Checks the status of a credential whose other rules have passed: reads the <c>status.status_list</c> reference of
+    /// its issuer-signed payload, asks the resolver of <paramref name="check"/> for the status at its index and accepts
+    /// the credential only when that status is one the check accepts.
+    /// </summary>
+    /// <param name="payload">The issuer-signed payload.</param>
+    /// <param name="check">The check to apply.</param>
+    /// <param name="cancellationToken">A token that cancels the check.</param>
+    /// <returns>The failed result, or <c>null</c> when the status is accepted.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled.</exception>
+    // See ADR-1732 decisions 1, 2 and 4.
+    private static async ValueTask<SdJwtVerificationResult?> CheckStatusAsync(
+        JsonElement payload,
+        SdJwtStatusCheck check,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!TryReadStatusReference(payload, out var reference))
+        {
+            return SdJwtVerificationResult.Fail(
+                JwtValidationFailureCodes.InvalidStatusReference,
+                "The issuer-signed JWT has no valid 'status.status_list' reference with an 'idx' and a 'uri'."
+            );
+        }
+
+        byte status;
+        try
+        {
+            status = await check
+                .Resolver.ResolveStatusAsync(reference, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (StatusListException exception)
+        {
+            var failureCode = string.Equals(
+                exception.FailureCode,
+                StatusListFailureCodes.StatusIndexOutOfRange,
+                StringComparison.Ordinal
+            )
+                ? JwtValidationFailureCodes.StatusIndexOutOfRange
+                : JwtValidationFailureCodes.StatusListRejected;
+            return SdJwtVerificationResult.Fail(
+                failureCode,
+                $"The status list was refused ({exception.FailureCode}), so the credential's status was not accepted."
+            );
+        }
+        catch (Exception exception)
+            when (exception is not OperationCanceledException
+                || !cancellationToken.IsCancellationRequested
+            )
+        {
+            if (check.AcceptUnavailableStatus)
+                return null;
+
+            return SdJwtVerificationResult.Fail(
+                JwtValidationFailureCodes.StatusListUnavailable,
+                "The resolver could not get the status list, so the credential's status was not checked."
+            );
+        }
+
+        if (check.AcceptedStatuses.Contains(status))
+            return null;
+
+        var statusFailureCode = status switch
+        {
+            TokenStatuses.Invalid => JwtValidationFailureCodes.TokenRevoked,
+            TokenStatuses.Suspended => JwtValidationFailureCodes.TokenSuspended,
+            _ => JwtValidationFailureCodes.TokenStatusRefused,
+        };
+        return SdJwtVerificationResult.Fail(
+            statusFailureCode,
+            $"The status of the credential is 0x{status:X2}."
+        );
+    }
+
+    /// <summary>
+    /// Reads the <c>status.status_list</c> reference of an issuer-signed payload (draft-ietf-oauth-status-list-21 §6.2).
+    /// </summary>
+    /// <param name="payload">The issuer-signed payload.</param>
+    /// <param name="reference">The reference, when the method returns <see langword="true"/>.</param>
+    /// <returns>Whether the payload holds a reference with a non-negative whole-number <c>idx</c> and a non-empty
+    /// string <c>uri</c>.</returns>
+    private static bool TryReadStatusReference(
+        JsonElement payload,
+        [NotNullWhen(true)] out StatusListReference? reference
+    )
+    {
+        reference = null;
+
+        if (
+            !payload.TryGetProperty(JoseClaimNames.Payload.Status, out var status)
+            || status.ValueKind != JsonValueKind.Object
+            || !status.TryGetProperty(StatusListMemberNames.StatusList, out var list)
+            || list.ValueKind != JsonValueKind.Object
+        )
+            return false;
+
+        if (!list.TryGetPropertyWholeInt64(StatusListMemberNames.Idx, out var index) || index < 0)
+            return false;
+
+        if (
+            !list.TryGetProperty(StatusListMemberNames.Uri, out var uriElement)
+            || uriElement.ValueKind != JsonValueKind.String
+            || uriElement.GetString() is not { Length: > 0 } uriValue
+        )
+            return false;
+
+        reference = new StatusListReference(index, uriValue);
+        return true;
     }
 
     /// <summary>

@@ -1,1 +1,9 @@
 #nullable enable
+NCode.Jwt.Profiles.AccessTokenBuilder.ExtraEncryptionHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.ExtraEncryptionHeaderClaims.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.NotBefore.get -> System.DateTimeOffset?
+NCode.Jwt.Profiles.AccessTokenBuilder.NotBefore.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.SubjectClaims.get -> System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>?
+NCode.Jwt.Profiles.AccessTokenBuilder.SubjectClaims.init -> void
+NCode.Jwt.Profiles.AccessTokenBuilder.TokenType.get -> string!
+NCode.Jwt.Profiles.AccessTokenBuilder.TokenType.init -> void

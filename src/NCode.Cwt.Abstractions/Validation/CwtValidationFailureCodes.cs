@@ -68,6 +68,13 @@ public static class CwtValidationFailureCodes
     public const string InvalidCountersignature = "invalid_countersignature";
 
     /// <summary>
+    /// A layer of the token carries the <c>CWT Claims</c> header parameter (RFC 9597) unprotected, or one of its claims
+    /// is not in the claims set or differs from it.
+    /// </summary>
+    // See ADR-1731 decision 3.
+    public const string InvalidHeaderClaims = "invalid_header_claims";
+
+    /// <summary>
     /// The <c>sub</c> claim is not the expected value, such as a status list token's that is not the URI the
     /// referencing token names.
     /// </summary>

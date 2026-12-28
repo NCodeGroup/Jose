@@ -1,4 +1,1 @@
 #nullable enable
-const NCode.Cwt.Validation.CwtValidationFailureCodes.InvalidHeaderClaims = "invalid_header_claims" -> string!
-NCode.Cwt.Issuance.CwtIssuanceParameters.HeaderClaims.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
-NCode.Cwt.Issuance.CwtIssuanceParameters.HeaderClaims.init -> void

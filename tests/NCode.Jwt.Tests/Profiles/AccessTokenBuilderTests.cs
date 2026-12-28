@@ -284,6 +284,35 @@ public sealed class AccessTokenBuilderTests
 
     #endregion
 
+    #region SubjectClaims Property Tests
+
+    [Fact]
+    public async Task SubjectClaims_WhenAClaimIsNull_ThrowsArgumentException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new AccessTokenBuilder(
+                credentials,
+                Issuer,
+                [Audience],
+                Subject,
+                ClientId,
+                TokenId,
+                UtcNow,
+                UtcNow.AddMinutes(5)
+            )
+            {
+                SubjectClaims = [null!],
+            }
+        );
+
+        Assert.Equal("SubjectClaims", exception.ParamName);
+    }
+
+    #endregion
+
     #region Build Tests
 
     [Fact]
@@ -424,7 +453,6 @@ public sealed class AccessTokenBuilderTests
     [InlineData(JoseClaimNames.Payload.Exp)]
     [InlineData(JoseClaimNames.Payload.Jti)]
     [InlineData(JoseClaimNames.Payload.ClientId)]
-    [InlineData(JoseClaimNames.Payload.Nbf)]
     public async Task Build_WhenAnExtraClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
         string claimName
     )
@@ -547,7 +575,6 @@ public sealed class AccessTokenBuilderTests
     [Theory]
     [InlineData(JoseClaimNames.Payload.Iss)]
     [InlineData(JoseClaimNames.Payload.Sub)]
-    [InlineData(JoseClaimNames.Payload.Nbf)]
     [InlineData(JoseClaimNames.Payload.ClientId)]
     [InlineData(JoseClaimNames.Payload.Scope)]
     public async Task Build_WhenASubjectClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
@@ -597,6 +624,141 @@ public sealed class AccessTokenBuilderTests
         {
             StatusListReference = new StatusListReference(7, "https://status.example/lists/1"),
             SubjectClaims = [new Claim(JoseClaimNames.Payload.Status, "active")],
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The claims hold the 'status' claim, which StatusListReference writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenNotBeforeIsSetAndAnExtraClaimIsNbf_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraPayloadClaims = new Dictionary<string, object> { ["nbf"] = 0L },
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The extra payload claims hold the 'nbf' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenNotBeforeIsNullAndAnExtraClaimIsNbf_WritesIt()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            NotBefore = null,
+            ExtraPayloadClaims = new Dictionary<string, object> { ["nbf"] = 0L },
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraPayloadClaims);
+        Assert.Equal(0L, parameters.ExtraPayloadClaims["nbf"]);
+        Assert.Null(parameters.NotBefore);
+    }
+
+    [Fact]
+    public async Task Build_WhenNotBeforeIsSetAndASubjectClaimIsNbf_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            SubjectClaims = [new Claim("nbf", "0")],
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The subject claims hold the 'nbf' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenNotBeforeIsNullAndASubjectClaimIsNbf_ReturnsIt()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            NotBefore = null,
+            SubjectClaims = [new Claim("nbf", "0")],
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.SubjectClaims);
+        Assert.Contains(parameters.SubjectClaims, x => x.Type == "nbf");
+    }
+
+    [Fact]
+    public async Task Build_WhenAStatusIsSetAndAnExtraClaimIsStatus_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new AccessTokenBuilder(
+            credentials,
+            Issuer,
+            [Audience],
+            Subject,
+            ClientId,
+            TokenId,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            StatusListReference = new StatusListReference(7, "https://status.example/lists/1"),
+            ExtraPayloadClaims = new Dictionary<string, object> { ["status"] = "active" },
         };
 
         var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());

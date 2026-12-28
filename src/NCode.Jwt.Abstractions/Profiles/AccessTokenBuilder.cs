@@ -21,18 +21,23 @@ namespace NCode.Jwt.Profiles;
 public sealed class AccessTokenBuilder : JwtProfileBuilder
 {
     /// <summary>
-    /// Gets the names of the claims that the issuer writes from the parameters this builder returns, or that this
-    /// builder takes through <see cref="NotBefore"/> alone, which <see cref="SubjectClaims"/> and
-    /// <see cref="ExtraPayloadClaims"/> must not hold.
+    /// Gets the names of the claims that the issuer writes from the parameters this builder returns, which
+    /// <see cref="SubjectClaims"/> and <see cref="ExtraPayloadClaims"/> must not hold.
     /// </summary>
     private static ImmutableArray<string> IssuerClaimNames { get; } =
     [
         JoseClaimNames.Payload.Iss,
         JoseClaimNames.Payload.Aud,
         JoseClaimNames.Payload.Iat,
-        JoseClaimNames.Payload.Nbf,
         JoseClaimNames.Payload.Exp,
     ];
+
+    /// <summary>
+    /// Gets the names of <see cref="IssuerClaimNames"/> and <c>nbf</c>, which is refused while
+    /// <see cref="NotBefore"/> is set, since the issuer then writes it.
+    /// </summary>
+    private static ImmutableArray<string> IssuerAndNotBeforeClaimNames { get; } =
+    [.. IssuerClaimNames, JoseClaimNames.Payload.Nbf];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AccessTokenBuilder"/> class with the credentials and the seven
@@ -159,7 +164,8 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// <summary>
     /// Gets other parameters of the encryption header, or <see langword="null"/> (the default) for none, as
     /// <see cref="JwtIssuanceParameters.ExtraEncryptionHeaderClaims"/> takes them. The builder copies them, in their
-    /// order, when they are set, so a later change to the caller's dictionary doesn't reach the token.
+    /// order, when they are set, so a later change to the caller's dictionary doesn't reach the token. The issuer
+    /// ignores them when <see cref="EncryptionCredentials"/> is <see langword="null"/>.
     /// </summary>
     public IReadOnlyDictionary<string, object>? ExtraEncryptionHeaderClaims
     {
@@ -214,18 +220,38 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// two claims of one type become one claim whose value is an array. The builder copies them when they are set.
     /// They must not hold a claim of a type that the builder writes, as <see cref="ExtraPayloadClaims"/> must not.
     /// </summary>
+    /// <exception cref="ArgumentException">The value holds a null claim.</exception>
     public IReadOnlyCollection<Claim>? SubjectClaims
     {
         get;
-        init => field = value?.ToImmutableArray();
+        init
+        {
+            if (value is not null)
+            {
+                foreach (var claim in value)
+                {
+                    if (claim is null)
+                        throw new ArgumentException(
+                            "The subject claims hold a null claim.",
+                            nameof(SubjectClaims)
+                        );
+                }
+
+                field = value.ToImmutableArray();
+            }
+            else
+            {
+                field = null;
+            }
+        }
     }
 
     /// <summary>
     /// Gets other claims to write, such as <c>cnf</c>, or <see langword="null"/> (the default) for none; one replaces
     /// a claim of <see cref="SubjectClaims"/> of the same name. They must not hold a claim that this builder always
-    /// writes, <c>iss</c>, <c>sub</c>, <c>aud</c>, <c>iat</c>, <c>exp</c>, <c>jti</c> or <c>client_id</c>, or
-    /// <c>nbf</c>, which <see cref="NotBefore"/> alone sets, or a claim that a property which is set writes:
-    /// <c>scope</c>, <c>auth_time</c>, <c>acr</c>, <c>amr</c>, <c>roles</c>, <c>groups</c> or <c>entitlements</c>.
+    /// writes, <c>iss</c>, <c>sub</c>, <c>aud</c>, <c>iat</c>, <c>exp</c>, <c>jti</c> or <c>client_id</c>, or a claim
+    /// that a property which is set writes: <c>nbf</c> while <see cref="NotBefore"/> is set, <c>scope</c>,
+    /// <c>auth_time</c>, <c>acr</c>, <c>amr</c>, <c>roles</c>, <c>groups</c> or <c>entitlements</c>.
     /// </summary>
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
@@ -236,13 +262,15 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// <exception cref="InvalidOperationException">
     /// <see cref="NotBefore"/> is not before <see cref="Expires"/>, <see cref="Scopes"/> holds an empty scope or one
     /// with a space, <see cref="SubjectClaims"/> or <see cref="ExtraPayloadClaims"/> holds a claim that this builder
-    /// writes, or <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c>
-    /// claim.
+    /// writes (<c>nbf</c> only while <see cref="NotBefore"/> is set), or
+    /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
     public override JwtIssuanceParameters Build()
     {
         if (NotBefore >= Expires)
             throw new InvalidOperationException("The token must expire after it becomes valid.");
+
+        var issuerClaimNames = NotBefore is null ? IssuerClaimNames : IssuerAndNotBeforeClaimNames;
 
         var builderClaims = new Dictionary<string, object>(StringComparer.Ordinal);
         AddOptionalClaims(builderClaims);
@@ -250,9 +278,9 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
         builderClaims[JoseClaimNames.Payload.ClientId] = ClientId;
         builderClaims[JoseClaimNames.Payload.Jti] = TokenId;
 
-        ThrowIfSubjectClaimIsHeld(builderClaims);
+        ThrowIfSubjectClaimIsHeld(issuerClaimNames, builderClaims);
 
-        var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, IssuerClaimNames);
+        var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, issuerClaimNames);
         foreach (var (claimName, value) in builderClaims)
         {
             if (!claims.TryAdd(claimName, value))
@@ -288,33 +316,27 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     /// Refuses a subject claim of a type that the issuer or this builder writes, or a <c>status</c> claim while
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set.
     /// </summary>
+    /// <param name="issuerClaimNames">The names of the claims that the issuer writes.</param>
     /// <param name="builderClaims">The claims this builder writes.</param>
     /// <exception cref="InvalidOperationException">
     /// <see cref="SubjectClaims"/> holds a claim of such a type.
     /// </exception>
-    private void ThrowIfSubjectClaimIsHeld(Dictionary<string, object> builderClaims)
+    private void ThrowIfSubjectClaimIsHeld(
+        ImmutableArray<string> issuerClaimNames,
+        Dictionary<string, object> builderClaims
+    )
     {
         if (SubjectClaims is null)
             return;
 
         foreach (var claim in SubjectClaims)
         {
-            if (IssuerClaimNames.Contains(claim.Type) || builderClaims.ContainsKey(claim.Type))
+            if (issuerClaimNames.Contains(claim.Type) || builderClaims.ContainsKey(claim.Type))
                 throw new InvalidOperationException(
                     $"The subject claims hold the '{claim.Type}' claim, which the builder writes."
                 );
 
-            if (
-                StatusListReference is not null
-                && string.Equals(
-                    claim.Type,
-                    JoseClaimNames.Payload.Status,
-                    StringComparison.Ordinal
-                )
-            )
-                throw new InvalidOperationException(
-                    "The claims hold the 'status' claim, which StatusListReference writes."
-                );
+            ThrowIfStatusClaimIsHeld(claim.Type);
         }
     }
 

@@ -135,4 +135,38 @@ public class CwtIssuanceParametersTests
     }
 
     #endregion
+
+    #region HeaderClaims Property Tests
+
+    [Fact]
+    public async Task HeaderClaims_WhenTheCallersListChanges_KeepsTheListItWasGiven()
+    {
+        await using var host = new CwtTestHost();
+        List<CoseLabel> headerClaims = [CwtClaimKeys.Issuer];
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = Credentials(host),
+            HeaderClaims = headerClaims,
+        };
+
+        headerClaims.Add(CwtClaimKeys.Subject);
+
+        Assert.Equal(new CoseLabel(CwtClaimKeys.Issuer), Assert.Single(parameters.HeaderClaims));
+    }
+
+    [Fact]
+    public async Task HeaderClaims_WhenNull_ThrowsArgumentNullException()
+    {
+        await using var host = new CwtTestHost();
+        var credentials = Credentials(host);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtIssuanceParameters { Credentials = credentials, HeaderClaims = null! }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
+    #endregion
 }

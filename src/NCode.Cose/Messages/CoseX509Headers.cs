@@ -7,11 +7,11 @@ using System.Security.Cryptography;
 namespace NCode.Cose.Messages;
 
 /// <summary>
-/// Reads and writes the values of the X.509 header parameters of RFC 9360 §2: <c>x5chain</c>, one DER certificate as a
-/// byte string or two or more in an array, and <c>x5t</c>, an array of a hash algorithm and the hash of a DER
-/// certificate.
+/// Reads and writes the values of the X.509 header parameters of RFC 9360 §2: <c>x5chain</c> and <c>x5bag</c>, each one
+/// DER certificate as a byte string or two or more in an array, and <c>x5t</c>, an array of a hash algorithm and the
+/// hash of a DER certificate.
 /// </summary>
-// See ADR-1654.
+// See ADR-1654 and ADR-1729.
 internal static class CoseX509Headers
 {
     /// <summary>

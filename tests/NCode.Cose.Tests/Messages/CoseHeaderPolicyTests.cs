@@ -77,6 +77,9 @@ public class CoseHeaderPolicyTests
     }
 
     [Theory]
+    [InlineData(32, "01")]
+    [InlineData(32, "80")]
+    [InlineData(32, "814101")]
     [InlineData(33, "01")]
     [InlineData(33, "80")]
     [InlineData(33, "814101")]
@@ -94,6 +97,8 @@ public class CoseHeaderPolicyTests
     }
 
     [Theory]
+    [InlineData(32, "4101")]
+    [InlineData(32, "8241014102")]
     [InlineData(33, "4101")]
     [InlineData(33, "8241014102")]
     [InlineData(34, "82204101")]

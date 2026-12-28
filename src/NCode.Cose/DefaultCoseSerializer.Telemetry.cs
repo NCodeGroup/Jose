@@ -314,6 +314,80 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <inheritdoc />
+    // The plaintext goes to a sensitive buffer, as the synchronous overload's does (ADR-1693). See ADR-1733.
+    public async ValueTask<CoseVerifiedMessage> DecryptAsync(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+        var decrypted = await DecryptAsync(message, parameters, buffer, cancellationToken)
+            .ConfigureAwait(false);
+        return new CoseVerifiedMessage
+        {
+            MessageType = decrypted.MessageType,
+            Content = buffer.WrittenSpan.ToArray(),
+            ProtectedHeaders = decrypted.ProtectedHeaders,
+            UnprotectedHeaders = decrypted.UnprotectedHeaders,
+            Algorithm = decrypted.Algorithm,
+            Key = decrypted.Key,
+            Recipient = decrypted.Recipient,
+        };
+    }
+
+    /// <inheritdoc />
+    // See ADR-1733.
+    public ValueTask<CoseDecryptedMessage> DecryptAsync(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        IBufferWriter<byte> plaintext,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Decrypt.IsEnabled)
+            return DecryptMessageAsync(message, parameters, plaintext, cancellationToken);
+
+        return DecryptMeasuredAsync(message, parameters, plaintext, cancellationToken);
+    }
+
+    /// <summary>
+    /// Decrypts an encrypted message and records the decryption's duration and span inside this asynchronous method,
+    /// so the caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="plaintext">The writer that receives the plaintext.</param>
+    /// <param name="cancellationToken">A token to cancel the decryption.</param>
+    /// <returns>What decrypted the message.</returns>
+    // See ADR-1733.
+    private async ValueTask<CoseDecryptedMessage> DecryptMeasuredAsync(
+        ReadOnlyMemory<byte> message,
+        CoseDecryptionParameters parameters,
+        IBufferWriter<byte> plaintext,
+        CancellationToken cancellationToken
+    )
+    {
+        var (algorithm, messageType) = GetMessageTags(message, parameters);
+        var measurement = Metrics.Decrypt.Start(algorithm, messageType);
+        CoseDecryptedMessage decrypted;
+        try
+        {
+            decrypted = await DecryptMessageAsync(message, parameters, plaintext, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return decrypted;
+    }
+
+    /// <inheritdoc />
     public ValueTask<byte[]> CountersignAsync(
         ReadOnlyMemory<byte> message,
         CoseSigner countersigner,

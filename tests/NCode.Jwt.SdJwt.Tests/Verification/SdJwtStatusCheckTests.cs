@@ -13,7 +13,9 @@ public sealed class SdJwtStatusCheckTests : BaseTests
     [Fact]
     public void Constructor_WhenTheResolverIsNull_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => new SdJwtStatusCheck(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => new SdJwtStatusCheck(null!));
+
+        Assert.Equal("resolver", exception.ParamName);
     }
 
     [Fact]
@@ -37,9 +39,23 @@ public sealed class SdJwtStatusCheckTests : BaseTests
     {
         var resolver = CreateStrictMock<ISdJwtStatusResolver>();
 
-        Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<ArgumentException>(() =>
             new SdJwtStatusCheck(resolver.Object) { AcceptedStatuses = [] }
         );
+
+        Assert.Equal("value", exception.ParamName);
+    }
+
+    [Fact]
+    public void AcceptedStatuses_WhenNull_ThrowsArgumentNullException()
+    {
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new SdJwtStatusCheck(resolver.Object) { AcceptedStatuses = null! }
+        );
+
+        Assert.Equal("value", exception.ParamName);
     }
 
     [Fact]

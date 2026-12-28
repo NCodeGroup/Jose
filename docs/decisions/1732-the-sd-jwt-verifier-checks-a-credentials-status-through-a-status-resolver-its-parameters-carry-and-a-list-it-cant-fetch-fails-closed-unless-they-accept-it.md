@@ -62,7 +62,8 @@ and decision 7 for the SD-JWT verifier, whose caller may now accept an outage.
 - **Keep the requirement on `IssuerJwtParameters` alone.** Rejected: a verifier of credentials then resolves no
   status unless its caller knows to add a JWT requirement, and the requirement can't accept an outage.
 - **Let `TokenStatusRequirement` accept an outage too.** Rejected here: it changes every JWT's status check and the
-  503 answer of ADR-1663, which this decision doesn't need.
+  503 answer of [ADR-1663](1663-a-status-list-outage-is-answered-with-503-by-the-bearer-and-dpop-schemes.md),
+  which this decision doesn't need.
 - **Check status by default under the SD-JWT VC profile.** Rejected: the verifier would need a resolver and
   list-token keys its parameters don't carry.
 - **An HTTP client of its own in `NCode.Jwt.SdJwt`.** Rejected: it would repeat ADR-1676's address checks, redirect

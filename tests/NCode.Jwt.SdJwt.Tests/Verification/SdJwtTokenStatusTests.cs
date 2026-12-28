@@ -178,6 +178,50 @@ public sealed class SdJwtTokenStatusTests : BaseTests
         return await Host.Verifier.VerifyAsync(presentation, parameters, cancellationToken);
     }
 
+    private async ValueTask<SdJwtVerificationResult> VerifyWithResolverAsync(
+        Mock<ISdJwtStatusResolver> resolver,
+        SdJwtStatusCheck check,
+        string claimsJson,
+        long? index,
+        CancellationToken cancellationToken
+    )
+    {
+        var issued = await Host.Issuer.IssueAsync(
+            new SdJwtIssuanceParameters
+            {
+                SigningCredentials = Host.IssuerCredentials,
+                Claims = JsonElement.Parse(claimsJson),
+                StatusListReference = index.HasValue
+                    ? new StatusListReference(index.Value, StatusListUri)
+                    : null,
+            },
+            cancellationToken
+        );
+        var presentation = await Host.Holder.CreatePresentationAsync(
+            new SdJwtPresentationParameters
+            {
+                SdJwt = issued,
+                Disclosures = [.. issued.Disclosures],
+            },
+            cancellationToken
+        );
+        var parameters = new SdJwtVerificationParameters
+        {
+            IssuerJwtParameters = Host.CreateIssuerJwtParameters(),
+            StatusCheck = check,
+        };
+
+        return await Host.Verifier.VerifyAsync(presentation, parameters, cancellationToken);
+    }
+
+    private static string CreateClaimsJsonWithStatus(string statusListJson) => $$"""
+        {
+          "iss": "{{Issuer}}",
+          "given_name": "John",
+          "status": { "status_list": {{statusListJson}} }
+        }
+        """;
+
     #region VerifyAsync Tests
 
     [Fact]
@@ -300,6 +344,147 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             null,
             isReachable: true,
             acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.InvalidStatusReference, result.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(0x03, JwtValidationFailureCodes.TokenStatusRefused)]
+    [InlineData(TokenStatuses.Invalid, JwtValidationFailureCodes.TokenRevoked)]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheStatusIsNotAccepted_FailsWithTheStatusCode(
+        byte status,
+        string expectedFailureCode
+    )
+    {
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+        resolver
+            .Setup(x =>
+                x.ResolveStatusAsync(It.IsAny<StatusListReference>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(status);
+
+        var result = await VerifyWithResolverAsync(
+            resolver,
+            new SdJwtStatusCheck(resolver.Object),
+            ClaimsJson,
+            0,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(expectedFailureCode, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheStatusIsInAcceptedStatuses_Succeeds()
+    {
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+        resolver
+            .Setup(x =>
+                x.ResolveStatusAsync(It.IsAny<StatusListReference>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(TokenStatuses.Suspended);
+
+        var result = await VerifyWithResolverAsync(
+            resolver,
+            new SdJwtStatusCheck(resolver.Object)
+            {
+                AcceptedStatuses = [TokenStatuses.Valid, TokenStatuses.Suspended],
+            },
+            ClaimsJson,
+            0,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheListIsRefused_FailsWithStatusListRejected(
+        bool acceptUnavailableStatus
+    )
+    {
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+        resolver
+            .Setup(x =>
+                x.ResolveStatusAsync(It.IsAny<StatusListReference>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(
+                new StatusListException("The status list is invalid.")
+                {
+                    FailureCode = StatusListFailureCodes.InvalidStatusList,
+                }
+            );
+
+        var result = await VerifyWithResolverAsync(
+            resolver,
+            new SdJwtStatusCheck(resolver.Object)
+            {
+                AcceptUnavailableStatus = acceptUnavailableStatus,
+            },
+            ClaimsJson,
+            0,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(JwtValidationFailureCodes.StatusListRejected, result.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheCallerCancelsDuringTheCheck_ThrowsOperationCanceledException(
+        bool acceptUnavailableStatus
+    )
+    {
+        using var cancellation = new CancellationTokenSource();
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+        resolver
+            .Setup(x =>
+                x.ResolveStatusAsync(It.IsAny<StatusListReference>(), It.IsAny<CancellationToken>())
+            )
+            .Callback(() => cancellation.Cancel())
+            .ThrowsAsync(new OperationCanceledException(cancellation.Token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await VerifyWithResolverAsync(
+                resolver,
+                new SdJwtStatusCheck(resolver.Object)
+                {
+                    AcceptUnavailableStatus = acceptUnavailableStatus,
+                },
+                ClaimsJson,
+                0,
+                cancellation.Token
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("""{ "idx": -1, "uri": "https://issuer.example/statuslists/1" }""")]
+    [InlineData("""{ "idx": 1.5, "uri": "https://issuer.example/statuslists/1" }""")]
+    [InlineData("""{ "idx": 0, "uri": "" }""")]
+    [InlineData("""{ "idx": 0, "uri": 7 }""")]
+    [InlineData("""{ "idx": 0 }""")]
+    [InlineData("""{ "uri": "https://issuer.example/statuslists/1" }""")]
+    [InlineData("\"text\"")]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheStatusReferenceIsMalformed_FailsWithInvalidStatusReference(
+        string statusListJson
+    )
+    {
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+
+        var result = await VerifyWithResolverAsync(
+            resolver,
+            new SdJwtStatusCheck(resolver.Object),
+            CreateClaimsJsonWithStatus(statusListJson),
+            null,
             CancellationToken.None
         );
 

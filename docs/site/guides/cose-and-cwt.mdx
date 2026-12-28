@@ -28,7 +28,7 @@ A `COSE_Sign1` message, or a `COSE_Sign` signer, carries its key's certificate a
 ```cs snippet=SiteCoseX509Sign1
 ```
 
-A message may also carry certificates in `x5bag` through `UnprotectedHeaders` or `ProtectedHeaders`: beside an `x5chain` they only help the chain build, and without one the bag's certificate that the `x5t` names is the signer's, as long as the `x5t` or the bag is protected.
+A message may also carry certificates in `x5bag` through `UnprotectedHeaders` or `ProtectedHeaders`: beside an `x5chain` they only help the chain build, and without one the bag's certificate that the `x5t` names is the signer's, as long as the `x5t` or the bag is protected. An `x5t` with neither verifies only with the `Keys` whose certificate it names.
 
 A chain that doesn't build, or holds a certificate the policy's `RevocationMode` finds revoked, fails with `untrusted_certificate`, a certificate outside its validity with `invalid_certificate`, a key that doesn't suit the algorithm, or whose certificate's key usage doesn't allow digital signatures, with `certificate_key_mismatch`, and an `x5t` that doesn't match with `certificate_thumbprint_mismatch`. `CwtIssuanceParameters.CertificateHeaders` and `CwtValidationParameters.CertificateChainPolicy` do the same for a CWT. An `x5u` header parameter is read and never fetched.
 

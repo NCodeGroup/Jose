@@ -30,6 +30,9 @@ usage must allow digital signatures.**
    An extended key usage stays with the policy's `ApplicationPolicy`.
 5. **Revocation** stays the policy's `RevocationMode`, checked once the chain builds (ADR-1654 decision 3); a revoked
    certificate is `untrusted_certificate`. No public type or code is added.
+6. **An `x5t` alone, amends ADR-1654 decision 4 and its option (e).** A layer with an `x5t` but neither an `x5chain`
+   nor an `x5bag` verifies only with the `Keys` whose certificate the `x5t` hashes, or else
+   `certificate_thumbprint_mismatch`; those keys are the caller's own, so no chain is built for them.
 
 ## Options considered
 
@@ -41,6 +44,7 @@ usage must allow digital signatures.**
 ## Consequences
 
 - A message whose end-entity certificate's key usage refuses signatures, which verified before, now fails.
+- A message with an `x5t` alone that verified with a key whose certificate the `x5t` doesn't name now fails.
 - Smell: a key taken from `x5bag` without an `x5t` or a policy, or an end-entity key used whose key usage refuses
   signatures.
 

@@ -1969,6 +1969,226 @@ public class DefaultCwtValidatorTests
     #endregion
 
     /// <summary>
+    /// Creates the claims of a token that <see cref="Parameters"/> accepts.
+    /// </summary>
+    /// <returns>The claims.</returns>
+    private static Dictionary<CoseLabel, CoseValue> AcceptedClaims() =>
+        new()
+        {
+            [CwtClaimKeys.Issuer] = CoseValue.FromTextString(Issuer),
+            [CwtClaimKeys.Audience] = CoseValue.FromTextString(Audience),
+            [CwtClaimKeys.ExpirationTime] = NumericDate(
+                CwtTestHost.StartTime + TimeSpan.FromHours(1)
+            ),
+        };
+
+    /// <summary>
+    /// Creates the value of a <c>CWT Claims</c> header parameter that holds one claim.
+    /// </summary>
+    /// <param name="host">The test host whose serializer encodes the map.</param>
+    /// <param name="label">The key of the claim.</param>
+    /// <param name="value">The value of the claim.</param>
+    /// <returns>The encoded map.</returns>
+    private static CoseValue HeaderClaim(CwtTestHost host, CoseLabel label, CoseValue value) =>
+        CoseValue.FromEncodedValue(
+            host.Serializer.EncodeMap(new Dictionary<CoseLabel, CoseValue> { [label] = value })
+        );
+
+    /// <summary>
+    /// Signs the claims of <see cref="AcceptedClaims"/> with an ES256 key and the given header parameters.
+    /// </summary>
+    /// <param name="host">The test host.</param>
+    /// <param name="encodingParameters">The header parameters of the signed layer.</param>
+    /// <param name="cancellationToken">A token that cancels the signing.</param>
+    /// <returns>The encoded token.</returns>
+    private static ValueTask<byte[]> SignWithHeadersAsync(
+        CwtTestHost host,
+        CoseEncodingParameters encodingParameters,
+        CancellationToken cancellationToken
+    ) =>
+        host.Serializer.EncodeSign1Async(
+            host.Serializer.EncodeMap(AcceptedClaims()),
+            new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            encodingParameters,
+            cancellationToken
+        );
+
+    #region ValidateAsync Header Claims Tests
+
+    [Fact]
+    public async Task ValidateAsync_IssuedHeaderClaims_IsValid()
+    {
+        await using var host = new CwtTestHost();
+        var issuance = Issuance(host, CwtTestHost.StartTime);
+        var token = await host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = issuance.Credentials,
+                Issuer = Issuer,
+                Audiences = [Audience],
+                ExpiresAt = issuance.ExpiresAt,
+                HeaderClaims = [CwtClaimKeys.Issuer, CwtClaimKeys.Audience],
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.NotNull(result.Message);
+        Assert.True(result.Message.ProtectedHeaders.ContainsKey(CoseHeaderLabels.CwtClaims));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CriticalHeaderClaims_IsValid()
+    {
+        await using var host = new CwtTestHost();
+        var token = await SignWithHeadersAsync(
+            host,
+            new CoseEncodingParameters
+            {
+                ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CoseHeaderLabels.Critical] = CoseValue.FromLabels([
+                        CoseHeaderLabels.CwtClaims,
+                    ]),
+                    [CoseHeaderLabels.CwtClaims] = HeaderClaim(
+                        host,
+                        CwtClaimKeys.Issuer,
+                        CoseValue.FromTextString(Issuer)
+                    ),
+                },
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_HeaderClaimOfAnotherValue_ReportsInvalidHeaderClaims()
+    {
+        await using var host = new CwtTestHost();
+        var token = await SignWithHeadersAsync(
+            host,
+            new CoseEncodingParameters
+            {
+                ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CoseHeaderLabels.CwtClaims] = HeaderClaim(
+                        host,
+                        CwtClaimKeys.Issuer,
+                        CoseValue.FromTextString("coap://other.example.com")
+                    ),
+                },
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.Equal(CwtValidationFailureCodes.InvalidHeaderClaims, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_HeaderClaimNotInTheClaimsSet_ReportsInvalidHeaderClaims()
+    {
+        await using var host = new CwtTestHost();
+        var token = await SignWithHeadersAsync(
+            host,
+            new CoseEncodingParameters
+            {
+                ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CoseHeaderLabels.CwtClaims] = HeaderClaim(
+                        host,
+                        CwtClaimKeys.Subject,
+                        CoseValue.FromTextString("erikw")
+                    ),
+                },
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.Equal(CwtValidationFailureCodes.InvalidHeaderClaims, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_UnprotectedHeaderClaims_ReportsInvalidHeaderClaims()
+    {
+        await using var host = new CwtTestHost();
+        var token = await SignWithHeadersAsync(
+            host,
+            new CoseEncodingParameters
+            {
+                UnprotectedHeaders = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CoseHeaderLabels.CwtClaims] = HeaderClaim(
+                        host,
+                        CwtClaimKeys.Issuer,
+                        CoseValue.FromTextString(Issuer)
+                    ),
+                },
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(host, token, Parameters(host), CancellationToken.None);
+
+        Assert.Equal(CwtValidationFailureCodes.InvalidHeaderClaims, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_HeaderClaimOfAnotherValueOnTheEncryptionLayer_ReportsInvalidHeaderClaims()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var signed = await SignWithHeadersAsync(
+            host,
+            new CoseEncodingParameters(),
+            CancellationToken.None
+        );
+        var token = host.Serializer.EncodeEncrypt0(
+            signed,
+            new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+            new CoseEncodingParameters
+            {
+                ProtectedHeaders = new Dictionary<CoseLabel, CoseValue>
+                {
+                    [CoseHeaderLabels.CwtClaims] = HeaderClaim(
+                        host,
+                        CwtClaimKeys.Issuer,
+                        CoseValue.FromTextString("coap://other.example.com")
+                    ),
+                },
+            }
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [key],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            }),
+            CancellationToken.None
+        );
+
+        Assert.Equal(CwtValidationFailureCodes.InvalidHeaderClaims, result.FailureCode);
+    }
+
+    #endregion
+
+    /// <summary>
     /// A resolver that answers one status list token and counts how often it is asked.
     /// </summary>
     /// <param name="token">The bytes to answer.</param>

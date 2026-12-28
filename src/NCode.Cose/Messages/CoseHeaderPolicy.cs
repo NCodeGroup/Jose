@@ -327,7 +327,7 @@ internal static class CoseHeaderPolicy
                     );
 
                 break;
-            // An x5bag has the shape of an x5chain, RFC 9360's COSE_X509; see ADR-1729.
+            // An x5bag has the shape of an x5chain, RFC 9360's COSE_X509; see ADR-1730.
             case CoseHeaderLabels.X509Bag:
                 if (!CoseX509Headers.IsChain(value))
                     throw Invalid(

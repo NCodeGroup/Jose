@@ -176,7 +176,7 @@ internal partial class DefaultCoseSerializer
     /// <returns>The keys whose certificate the <c>x5t</c> names, or <paramref name="keys"/> when the layer carries no
     /// <c>x5t</c>.</returns>
     /// <exception cref="CoseException">The <c>x5t</c> names the certificate of none of the keys.</exception>
-    // The keys are the caller's own, so no chain is built for them. See ADR-1729 decision 6.
+    // The keys are the caller's own, so no chain is built for them. See ADR-1730 decision 6.
     private static IEnumerable<SecretKey> SelectThumbprintKeys(
         ParsedCoseLayer layer,
         IReadOnlyCollection<SecretKey> keys

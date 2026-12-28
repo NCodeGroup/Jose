@@ -11,7 +11,7 @@ namespace NCode.Cose.Messages;
 /// DER certificate as a byte string or two or more in an array, and <c>x5t</c>, an array of a hash algorithm and the
 /// hash of a DER certificate.
 /// </summary>
-// See ADR-1654 and ADR-1729.
+// See ADR-1654 and ADR-1730.
 internal static class CoseX509Headers
 {
     /// <summary>

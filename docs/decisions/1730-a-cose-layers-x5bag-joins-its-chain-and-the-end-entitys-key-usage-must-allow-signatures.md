@@ -1,4 +1,4 @@
-# 1729. A COSE layer's x5bag joins its chain, and the end-entity's key usage must allow signatures
+# 1730. A COSE layer's x5bag joins its chain, and the end-entity's key usage must allow signatures
 
 - **Status:** Accepted
 - **Date:** 2026-12-28

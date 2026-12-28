@@ -16,7 +16,7 @@ namespace NCode.Cose.Messages;
 /// once the chain builds to the anchors of the caller's <see cref="X509ChainPolicy"/>. The end-entity certificate is
 /// the first of an <c>x5chain</c>, or the certificate of an <c>x5bag</c> that the <c>x5t</c> names.
 /// </summary>
-// See ADR-1654 and ADR-1729.
+// See ADR-1654 and ADR-1730.
 internal static class CoseCertificateResolver
 {
     /// <summary>
@@ -51,7 +51,7 @@ internal static class CoseCertificateResolver
             out var isThumbprintProtected
         );
 
-        // An x5bag without an x5t names no end-entity certificate, so it supplies no key. See ADR-1729.
+        // An x5bag without an x5t names no end-entity certificate, so it supplies no key. See ADR-1730.
         if (chain is null && (bag is null || thumbprint is null))
             return null;
 
@@ -70,7 +70,7 @@ internal static class CoseCertificateResolver
             if (chain is not null)
                 LoadCertificates(chain, "x5chain", certificates);
 
-            // The bag's certificates are untrusted input that only helps the chain build. See ADR-1729.
+            // The bag's certificates are untrusted input that only helps the chain build. See ADR-1730.
             if (bag is not null)
                 LoadCertificates(bag, "x5bag", certificates);
 
@@ -258,7 +258,7 @@ internal static class CoseCertificateResolver
     /// <param name="leaf">The end-entity certificate.</param>
     /// <exception cref="CoseException">The key usage does not allow digital signatures.</exception>
     // A certificate without the extension restricts no use; the extended key usage is the policy's ApplicationPolicy.
-    // See ADR-1729.
+    // See ADR-1730.
     private static void EnsureKeyUsage(X509Certificate2 leaf)
     {
         foreach (var extension in leaf.Extensions)

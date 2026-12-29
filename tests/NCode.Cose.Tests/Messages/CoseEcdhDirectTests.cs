@@ -79,12 +79,12 @@ public sealed class CoseEcdhDirectTests
     #region EncodeEncrypt Tests
 
     [Theory]
-    [InlineData(-25, "P-256", CoseAlgorithmIdentifiers.A128Gcm)]
-    [InlineData(-26, "P-256", CoseAlgorithmIdentifiers.A256Gcm)]
-    [InlineData(-25, "P-521", CoseAlgorithmIdentifiers.A256Gcm)]
-    [InlineData(-26, "P-521", CoseAlgorithmIdentifiers.A128Gcm)]
-    [InlineData(-25, "X25519", CoseAlgorithmIdentifiers.A128Gcm)]
-    [InlineData(-26, "X25519", CoseAlgorithmIdentifiers.A256Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsHkdf256, "P-256", CoseAlgorithmIdentifiers.A128Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsHkdf512, "P-256", CoseAlgorithmIdentifiers.A256Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsHkdf256, "P-521", CoseAlgorithmIdentifiers.A256Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsHkdf512, "P-521", CoseAlgorithmIdentifiers.A128Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsHkdf256, "X25519", CoseAlgorithmIdentifiers.A128Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsHkdf512, "X25519", CoseAlgorithmIdentifiers.A256Gcm)]
     public async Task EncodeEncrypt_EcdhEsRecipient_RoundTrips(
         int algorithm,
         string curve,
@@ -93,8 +93,14 @@ public sealed class CoseEcdhDirectTests
     {
         await using var host = new CoseTestHost();
         var (privateKey, publicKey) = CreateKeys(host, curve);
-        var content = contentAlgorithm == 1 ? CoseAlgorithms.A128Gcm : CoseAlgorithms.A256Gcm;
-        var ecdh = algorithm == -25 ? CoseAlgorithms.EcdhEsHkdf256 : CoseAlgorithms.EcdhEsHkdf512;
+        var content =
+            contentAlgorithm == CoseAlgorithmIdentifiers.A128Gcm
+                ? CoseAlgorithms.A128Gcm
+                : CoseAlgorithms.A256Gcm;
+        var ecdh =
+            algorithm == CoseAlgorithmIdentifiers.EcdhEsHkdf256
+                ? CoseAlgorithms.EcdhEsHkdf256
+                : CoseAlgorithms.EcdhEsHkdf512;
 
         var encoded = host.Serializer.EncodeEncrypt(
             Content,

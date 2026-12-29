@@ -17,17 +17,39 @@ namespace NCode.Cose;
 
 internal partial class DefaultCoseSerializer
 {
-    // The labels of an EC2 COSE_Key (RFC 9053 §7.1.1).
-    private const long KeyTypeLabel = 1;
+    /// <summary>
+    /// The label of the curve of an EC2 COSE_Key (RFC 9053 §7.1.1).
+    /// </summary>
     private const long Ec2CurveLabel = -1;
+
+    /// <summary>
+    /// The label of the x-coordinate of an EC2 COSE_Key (RFC 9053 §7.1.1).
+    /// </summary>
     private const long Ec2XLabel = -2;
+
+    /// <summary>
+    /// The label of the y-coordinate of an EC2 COSE_Key (RFC 9053 §7.1.1).
+    /// </summary>
     private const long Ec2YLabel = -3;
 
-    // The CBOR simple values false and true, the sign bit of a compressed point.
+    /// <summary>
+    /// The CBOR simple value false, the sign bit of a compressed point that is even.
+    /// </summary>
     private const byte CborFalse = 0xF4;
+
+    /// <summary>
+    /// The CBOR simple value true, the sign bit of a compressed point that is odd.
+    /// </summary>
     private const byte CborTrue = 0xF5;
 
-    // Builds a direct ECDH-ES recipient (RFC 9053 §6.3.1) and derives the content key into it. See ADR-1735.
+    /// <summary>
+    /// The number of bits in a byte, to state a content key's size in bits.
+    /// </summary>
+    private const int BitsPerByte = 8;
+
+    /// <summary>
+    /// Builds a direct ECDH-ES recipient (RFC 9053 §6.3.1) and derives the content key into it. See ADR-1735.
+    /// </summary>
     private CoseLayerEntry NewEcdhRecipientEntry(
         CoseRecipient recipient,
         CoseEcdhAlgorithm ecdh,
@@ -79,7 +101,7 @@ internal partial class DefaultCoseSerializer
             salt = CoseKdfContext.ReadSalt(protectedHeaders, unprotectedHeaders);
             context = CoseKdfContext.Encode(
                 contentAlgorithm,
-                contentKey.Length * 8,
+                contentKey.Length * BitsPerByte,
                 protectedBytes,
                 protectedHeaders,
                 unprotectedHeaders
@@ -109,7 +131,9 @@ internal partial class DefaultCoseSerializer
         return new CoseLayerEntry(protectedBytes, unprotectedHeaders, []);
     }
 
-    // Agrees a shared secret with a new ephemeral key and returns its public half as a COSE_Key. See ADR-1735.
+    /// <summary>
+    /// Agrees a shared secret with a new ephemeral key and returns its public half as a COSE_Key. See ADR-1735.
+    /// </summary>
     private CoseValue AgreeEphemeral(
         IEcdhKeyAgreement keyAgreement,
         SecretKey recipientKey,
@@ -132,7 +156,9 @@ internal partial class DefaultCoseSerializer
         return CoseValue.FromEncodedValue(encoded);
     }
 
-    // Selects the caller's keys that may agree a shared secret with a direct ECDH recipient. See ADR-1735.
+    /// <summary>
+    /// Selects the caller's keys that may agree a shared secret with a direct ECDH recipient. See ADR-1735.
+    /// </summary>
     private List<SecretKey> SelectEcdhKeys(
         ParsedCoseLayer recipient,
         CoseEcdhAlgorithm ecdh,
@@ -153,7 +179,9 @@ internal partial class DefaultCoseSerializer
         );
     }
 
-    // Derives the content key of a direct ECDH-ES recipient with one of the caller's keys. See ADR-1735.
+    /// <summary>
+    /// Derives the content key of a direct ECDH-ES recipient with one of the caller's keys. See ADR-1735.
+    /// </summary>
     private bool TryDeriveEcdhKey(
         CoseEcdhAlgorithm ecdh,
         ParsedCoseLayer recipient,
@@ -175,7 +203,7 @@ internal partial class DefaultCoseSerializer
         var salt = CoseKdfContext.ReadSalt(recipient.Protected, recipient.Unprotected);
         var context = CoseKdfContext.Encode(
             contentAlgorithm,
-            contentKey.Length * 8,
+            contentKey.Length * BitsPerByte,
             recipient.EffectiveProtected.Span,
             recipient.Protected,
             recipient.Unprotected
@@ -207,7 +235,9 @@ internal partial class DefaultCoseSerializer
         }
     }
 
-    // Reads the ephemeral public key of a recipient, an EC2 key's compressed point included. See ADR-1735.
+    /// <summary>
+    /// Reads the ephemeral public key of a recipient, an EC2 key's compressed point included. See ADR-1735.
+    /// </summary>
     private SecretKey ReadEcdhPublicKey(CoseValue value)
     {
         try
@@ -215,7 +245,7 @@ internal partial class DefaultCoseSerializer
             var map = CborGuard.ReadRootMap(value.EncodedValue, Options);
             var encoded = value.EncodedValue;
             if (
-                map.TryGetValue(KeyTypeLabel, out var keyType)
+                map.TryGetValue(CoseKeyParameterLabels.KeyType, out var keyType)
                 && keyType.TryGetInt64(out var keyTypeValue)
                 && keyTypeValue == CoseKeyTypeIdentifiers.Ec2
                 && map.TryGetValue(Ec2YLabel, out var y)
@@ -235,7 +265,9 @@ internal partial class DefaultCoseSerializer
         }
     }
 
-    // Re-encodes an EC2 COSE_Key whose y is a sign bit with its full y (RFC 9053 §7.1.1). See ADR-1735.
+    /// <summary>
+    /// Re-encodes an EC2 COSE_Key whose y is a sign bit with its full y (RFC 9053 §7.1.1). See ADR-1735.
+    /// </summary>
     private static byte[] DecompressPoint(
         IReadOnlyDictionary<CoseLabel, CoseValue> map,
         bool yIsOdd

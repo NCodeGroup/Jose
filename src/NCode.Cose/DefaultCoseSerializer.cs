@@ -43,8 +43,14 @@ internal partial class DefaultCoseSerializer(
     /// </summary>
     private CoseMetrics Metrics { get; } = metrics;
 
+    /// <summary>
+    /// Gets the <see cref="ICoseKeyConverter"/> that reads and writes the public keys of ECDH-ES recipients.
+    /// </summary>
     private ICoseKeyConverter KeyConverter { get; } = keyConverter;
 
+    /// <summary>
+    /// Gets the <c>ISecretKeyTypeCatalog</c> that describes the key type of an ephemeral key.
+    /// </summary>
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
 
     /// <inheritdoc />

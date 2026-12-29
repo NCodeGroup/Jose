@@ -88,23 +88,37 @@ public sealed class AeadSpecificationExampleTests
             }
         );
 
+    #region Decrypt Tests
+
     [Theory]
     [MemberData(nameof(Examples))]
-    public async Task Decrypt_PublishedExample_ReturnsThePlaintextUnlessTampered(
+    public async Task Decrypt_PublishedExample_ReturnsThePlaintext(string message, int algorithm)
+    {
+        await using var host = CreateHost();
+        var key = KeyOf(host, algorithm);
+
+        var decrypted = Decrypt(host, message, key, algorithm);
+
+        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
+        Assert.Equal(algorithm, decrypted.Algorithm.Identifier);
+    }
+
+    [Theory]
+    [MemberData(nameof(Examples))]
+    public async Task Decrypt_WhenTheTagIsTampered_FailsWithDecryptionFailed(
         string message,
         int algorithm
     )
     {
         await using var host = CreateHost();
+        var key = KeyOf(host, algorithm);
+        var lastByte = message[^2..] == "00" ? "01" : "00";
+        var tampered = message[..^2] + lastByte;
 
-        var decrypted = Decrypt(host, message, KeyOf(host, algorithm), algorithm);
+        var exception = Assert.Throws<CoseException>(() => Decrypt(host, tampered, key, algorithm));
 
-        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
-        Assert.Equal(algorithm, decrypted.Algorithm.Identifier);
-        var tampered = message[..^2] + (message[^2..] == "00" ? "01" : "00");
-        var exception = Assert.Throws<CoseException>(() =>
-            Decrypt(host, tampered, KeyOf(host, algorithm), algorithm)
-        );
         Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
     }
+
+    #endregion
 }

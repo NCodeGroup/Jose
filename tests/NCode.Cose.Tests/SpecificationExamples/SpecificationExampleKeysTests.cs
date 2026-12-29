@@ -24,6 +24,11 @@ public sealed class SpecificationExampleKeysTests
     [InlineData(SpecificationExampleKeys.Hmac256)]
     [InlineData(SpecificationExampleKeys.Hmac384)]
     [InlineData(SpecificationExampleKeys.Hmac512)]
+    [InlineData(SpecificationExampleKeys.Meriadoc)]
+    [InlineData(SpecificationExampleKeys.Bilbo)]
+    [InlineData(SpecificationExampleKeys.X25519One)]
+    [InlineData(SpecificationExampleKeys.X25519Bob)]
+    [InlineData(SpecificationExampleKeys.X25519Alice)]
     public async Task Create_ExampleKeyName_SetsTheKeyId(string name)
     {
         await using var host = new CoseTestHost();

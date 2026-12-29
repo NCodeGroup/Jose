@@ -77,6 +77,81 @@ internal static class SpecificationExampleKeys
     public const string Hmac512 = "HMAC-512";
 
     /// <summary>
+    /// The private P-256 key <c>meriadoc.brandybuck@buckland.example</c> of the ECDH examples.
+    /// </summary>
+    public const string Meriadoc = "Meriadoc";
+
+    /// <summary>
+    /// The private P-521 key <c>bilbo.baggins@hobbiton.example</c> of the ECDH examples.
+    /// </summary>
+    public const string Bilbo = "Bilbo";
+
+    /// <summary>
+    /// The private X25519 key <c>X25519-1</c> of the X25519 examples.
+    /// </summary>
+    public const string X25519One = "X25519-1";
+
+    /// <summary>
+    /// The private X25519 key <c>X25519-bob</c> of the X25519 examples, the recipient of their ECDH-SS example.
+    /// </summary>
+    public const string X25519Bob = "X25519-bob";
+
+    /// <summary>
+    /// The private X25519 key <c>X25519-alice</c> of the X25519 examples, the sender of their ECDH-SS example.
+    /// </summary>
+    public const string X25519Alice = "X25519-alice";
+
+    /// <summary>
+    /// The prefix of a PKCS #8 X25519 private key (RFC 8410) ahead of its 32-byte private key.
+    /// </summary>
+    private const string X25519Pkcs8Prefix = "302E020100300506032B656E04220420";
+
+    /// <summary>
+    /// The <c>x</c> coordinate of the P-256 key <c>meriadoc.brandybuck@buckland.example</c>, which the RFC 9052 C.5.2
+    /// tests also name for its public key.
+    /// </summary>
+    public const string MeriadocX =
+        "65EDA5A12577C2BAE829437FE338701A10AAA375E1BB5B5DE108DE439C08551D";
+
+    /// <summary>
+    /// The <c>y</c> coordinate of the P-256 key <c>meriadoc.brandybuck@buckland.example</c>, which the RFC 9052 C.5.2
+    /// tests also name for its public key.
+    /// </summary>
+    public const string MeriadocY =
+        "1E52ED75701163F7F9E40DDF9F341B3DC9BA860AF7E0CA7CA7E9EECD0084D19C";
+
+    /// <summary>
+    /// The private key of the P-256 key <c>meriadoc.brandybuck@buckland.example</c>.
+    /// </summary>
+    private const string MeriadocD =
+        "AFF907C99F9AD3AAE6C4CDF21122BCE2BD68B5283E6907154AD911840FA208CF";
+
+    /// <summary>
+    /// The private key of the P-521 key <c>bilbo.baggins@hobbiton.example</c>, whose coordinates are
+    /// <see cref="CoseTestKeys.EcP521X"/> and <see cref="CoseTestKeys.EcP521Y"/>.
+    /// </summary>
+    private const string BilboD =
+        "00085138DDABF5CA975F5860F91A08E91D6D5F9A76AD4018766A476680B55CD339E8AB6C72B5FACDB2A2A50AC25BD086647DD3E2E6E99E84CA2C3609FDF177FEB26D";
+
+    /// <summary>
+    /// The private key of the X25519 key <c>X25519-1</c>.
+    /// </summary>
+    private const string X25519OneD =
+        "00A943DAA2E38B2EDBF0DA0434EAAEC6016FE25DCD5ECACBC07DC30300567655";
+
+    /// <summary>
+    /// The private key of the X25519 key <c>X25519-bob</c>.
+    /// </summary>
+    private const string X25519BobD =
+        "58AB087E624A8A4B79E17F8B83800EE66F3BB1292618B6FD1C2F8B27FF88E06B";
+
+    /// <summary>
+    /// The private key of the X25519 key <c>X25519-alice</c>.
+    /// </summary>
+    private const string X25519AliceD =
+        "70076D0A7318A57D3C16C17251B26645DF4C2F87EBC0992AB177FBA51DB92C6A";
+
+    /// <summary>
     /// The prefix of a PKCS #8 Ed448 private key (RFC 8410) ahead of its 57-byte private key.
     /// </summary>
     private const string Ed448Pkcs8Prefix = "3047020100300506032B6571043B0439";
@@ -201,6 +276,11 @@ internal static class SpecificationExampleKeys
             Hmac256 => CoseTestKeys.CreateSymmetric(factory, CoseTestKeys.HmacKey, keyId),
             Hmac384 => CoseTestKeys.CreateSymmetric(factory, Hmac384Value, keyId),
             Hmac512 => CoseTestKeys.CreateSymmetric(factory, Hmac512Value, keyId),
+            Meriadoc => CoseTestKeys.CreateEcP256(factory, MeriadocX, MeriadocY, MeriadocD, keyId),
+            Bilbo => CreateEcP521Private(factory, keyId),
+            X25519One => CreateX25519(host, X25519OneD, keyId),
+            X25519Bob => CreateX25519(host, X25519BobD, keyId),
+            X25519Alice => CreateX25519(host, X25519AliceD, keyId),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(name),
                 name,
@@ -234,6 +314,46 @@ internal static class SpecificationExampleKeys
             }
         );
         return factory.CreateEccPublicKey(new KeyMetadata { KeyId = keyId }, key);
+    }
+
+    /// <summary>
+    /// Creates the private P-521 key <c>bilbo.baggins@hobbiton.example</c>.
+    /// </summary>
+    /// <param name="factory">The key factory.</param>
+    /// <param name="keyId">The key identifier, or <c>null</c>.</param>
+    /// <returns>The key.</returns>
+    private static EccSecretKey CreateEcP521Private(ISecretKeyFactory factory, string? keyId)
+    {
+        using var key = ECDsa.Create(
+            new ECParameters
+            {
+                Curve = ECCurve.NamedCurves.nistP521,
+                Q = new ECPoint
+                {
+                    X = CoseTestKeys.Hex(CoseTestKeys.EcP521X),
+                    Y = CoseTestKeys.Hex(CoseTestKeys.EcP521Y),
+                },
+                D = CoseTestKeys.Hex(BilboD),
+            }
+        );
+        return factory.CreateEcc(new KeyMetadata { KeyId = keyId }, key);
+    }
+
+    /// <summary>
+    /// Creates a private X25519 key through the <c>okp</c> key type, from its PKCS #8 encoding.
+    /// </summary>
+    /// <param name="host">The test host whose key types create the key.</param>
+    /// <param name="d">The 32-byte private key, in hexadecimal.</param>
+    /// <param name="keyId">The key identifier, or <c>null</c>.</param>
+    /// <returns>The key.</returns>
+    private static SecretKey CreateX25519(CoseTestHost host, string d, string? keyId)
+    {
+        Assert.True(host.SecretKeyTypes.TryGet("okp", out var descriptor));
+        return descriptor.DeserializeKeyMaterial(
+            new KeyMetadata { KeyId = keyId },
+            SecretEncodings.Pkcs8,
+            CoseTestKeys.Hex(X25519Pkcs8Prefix + d)
+        );
     }
 
     /// <summary>

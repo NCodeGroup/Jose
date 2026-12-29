@@ -10,6 +10,7 @@ using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Cose.Randomness;
 using NCode.Cose.Telemetry;
+using NCode.Jose.Algorithms;
 using NCode.Registration;
 
 namespace NCode.Cose;
@@ -66,14 +67,41 @@ public static class DefaultRegistration
     ];
 
     /// <summary>
-    /// The ECDH algorithms with HKDF that the COSE package implements itself, which the catalog binds to the
-    /// descriptors that name them.
+    /// Gets the AES-128 key wrap that the ECDH algorithms with HKDF use to wrap the content key.
     /// </summary>
-    // See ADR-1735.
+    // See ADR-1736.
+    private static CoseEcdhKeyWrap A128KeyWrap { get; } =
+        new(CoseAlgorithmIdentifiers.A128Kw, AlgorithmNames.KeyManagement.Aes128, 128);
+
+    /// <summary>
+    /// Gets the AES-192 key wrap that the ECDH algorithms with HKDF use to wrap the content key.
+    /// </summary>
+    // See ADR-1736.
+    private static CoseEcdhKeyWrap A192KeyWrap { get; } =
+        new(CoseAlgorithmIdentifiers.A192Kw, AlgorithmNames.KeyManagement.Aes192, 192);
+
+    /// <summary>
+    /// Gets the AES-256 key wrap that the ECDH algorithms with HKDF use to wrap the content key.
+    /// </summary>
+    // See ADR-1736.
+    private static CoseEcdhKeyWrap A256KeyWrap { get; } =
+        new(CoseAlgorithmIdentifiers.A256Kw, AlgorithmNames.KeyManagement.Aes256, 256);
+
+    /// <summary>
+    /// The ECDH algorithms with HKDF that the COSE package implements itself, which the catalog binds to the
+    /// descriptors that name them: those of RFC 9053 §6.3.1, and those of §6.4.1 whose derived key wraps the content key.
+    /// </summary>
+    // See ADR-1735 and ADR-1736.
     private static CoseEcdhHkdf[] DefaultEcdhHkdfs { get; } =
     [
         new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256),
         new("ECDH-ES+HKDF-512", HashAlgorithmName.SHA512),
+        new("ECDH-ES+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap),
+        new("ECDH-ES+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap),
+        new("ECDH-ES+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap),
+        new("ECDH-SS+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap),
+        new("ECDH-SS+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap),
+        new("ECDH-SS+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap),
     ];
 
     private static CoseKeyTypeDescriptor[] DefaultKeyTypes { get; } =

@@ -524,4 +524,30 @@ public static class CoseAlgorithms
             Kind = CoseAlgorithmKind.KeyDistribution,
             JoseAlgorithmName = AlgorithmNames.KeyManagement.RsaOaep512,
         };
+
+    /// <summary>
+    /// Gets the descriptor of ECDH-ES with HKDF and SHA-256, whose derived key is the content key (RFC 9053 §6.3.1).
+    /// </summary>
+    // See ADR-1735.
+    public static CoseAlgorithm EcdhEsHkdf256 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsHkdf256,
+            Name = "ECDH-ES + HKDF-256",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-256",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of ECDH-ES with HKDF and SHA-512, whose derived key is the content key (RFC 9053 §6.3.1).
+    /// </summary>
+    // See ADR-1735.
+    public static CoseAlgorithm EcdhEsHkdf512 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+            Name = "ECDH-ES + HKDF-512",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-512",
+        };
 }

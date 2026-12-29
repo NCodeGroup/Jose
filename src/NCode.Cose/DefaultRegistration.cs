@@ -64,6 +64,8 @@ public static class DefaultRegistration
         CoseAlgorithms.A256Kw,
         CoseAlgorithms.RsaesOaepSha256,
         CoseAlgorithms.RsaesOaepSha512,
+        CoseAlgorithms.EcdhEsHkdf256,
+        CoseAlgorithms.EcdhEsHkdf512,
     ];
 
     /// <summary>

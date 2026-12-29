@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Security.Cryptography;
+using NCode.Cose.Algorithms;
 using NCode.Jose.Algorithms;
 using NCode.Jose.EdDsa.Keys;
 using NCode.Secrets.Keys;
@@ -74,6 +75,40 @@ internal static class AlgorithmCells
             );
             var keyPackage = RegisteredAlgorithms.Packages[index].Name;
             return keyPackage == package ? text : $"{text},<br />with {keyPackage}";
+        });
+        return string.Join("<br />", keyTypes);
+    }
+
+    /// <summary>
+    /// Writes the keys a COSE algorithm accepts as <see cref="KeyOf"/> does, but for a keyed
+    /// algorithm the COSE package implements itself, such as ECDH with HKDF (ADR-1735), each
+    /// key type names the first package whose binding of the algorithm accepts it.
+    /// </summary>
+    public static string CoseKeyOf(
+        RegisteredAlgorithms[] eachPackage,
+        CoseAlgorithm descriptor,
+        Algorithm algorithm
+    )
+    {
+        if (
+            algorithm is not KeyedAlgorithm keyed
+            || eachPackage[^1].Find(algorithm.Type, algorithm.Name) is not null
+        )
+            return KeyOf(eachPackage, algorithm);
+
+        var keyTypes = keyed.KeyTypes.Select(keyType =>
+        {
+            var text = FormatKeyType(keyType);
+            var index = Array.FindIndex(eachPackage, registered =>
+                registered.CoseBindings.Any(binding =>
+                    binding.Algorithm.Identifier == descriptor.Identifier
+                    && binding.JoseAlgorithm is KeyedAlgorithm found
+                    && found.KeyTypes.Any(x => x.KeyClrType == keyType.KeyClrType)
+                )
+            );
+            return index == 0
+                ? text
+                : $"{text},<br />with {RegisteredAlgorithms.Packages[index].Name}";
         });
         return string.Join("<br />", keyTypes);
     }

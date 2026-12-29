@@ -123,7 +123,7 @@ internal static class AlgorithmTables
                         x.Identifier
                     ),
                     packages,
-                    AlgorithmCells.KeyOf(eachPackage, jose),
+                    AlgorithmCells.CoseKeyOf(eachPackage, x, jose),
                 };
             });
         return MarkdownTable.Write(Headings, rows);

@@ -7,11 +7,53 @@ using NCode.Cose.Algorithms;
 using NCode.Cwt.Issuance;
 using NCode.Cwt.Validation;
 using NCode.Jose.StatusLists;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests.Issuance;
 
 public class DefaultCwtIssuerTests
 {
+    /// <summary>
+    /// The Base IV of the Partial IV tests: the 12-byte nonce size of <c>A128GCM</c>.
+    /// </summary>
+    private const string BaseIv = "89F52F65A1C5809300000000";
+
+    /// <summary>
+    /// The Partial IV of the Partial IV tests.
+    /// </summary>
+    private const string PartialIv = "61A7";
+
+    /// <summary>
+    /// Asserts that an encrypted token carries <see cref="PartialIv"/> and no <c>IV</c>, and that it decrypts with a
+    /// key and <see cref="BaseIv"/>.
+    /// </summary>
+    /// <returns>The decrypted content.</returns>
+    private static CoseVerifiedMessage AssertPartialIvDecrypts(
+        CwtTestHost host,
+        byte[] token,
+        SecretKey key,
+        IReadOnlyCollection<int> keyDistributionAlgorithms
+    )
+    {
+        var info = host.Serializer.Inspect(token, null);
+        Assert.False(info.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.InitializationVector));
+        Assert.True(
+            info.UnprotectedHeaders[CoseHeaderLabels.PartialInitializationVector]
+                .TryGetByteString(out var partialIv)
+        );
+        Assert.Equal(CwtTestHost.Hex(PartialIv), partialIv.ToArray());
+        return host.Serializer.Decrypt(
+            token,
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = keyDistributionAlgorithms,
+                Keys = [key],
+                BaseIv = CwtTestHost.Hex(BaseIv),
+            }
+        );
+    }
+
     private static CwtIssuanceParameters ExampleParameters(
         CwtTestHost host,
         CoseCredentials? credentials = null
@@ -325,6 +367,100 @@ public class DefaultCwtIssuerTests
         var claims = host.Serializer.DecodeMap(VerifyEc(host, token).Content);
         Assert.True(claims[CwtClaimKeys.Scope].TryGetTextString(out var scope));
         Assert.Equal("read", scope);
+    }
+
+    [Fact]
+    public async Task Issue_EncryptionCredentialsWithBaseIvAndPartialIv_EncryptsUnderThePartialIv()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            EncryptionCredentials = new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+            EncryptionBaseIv = CwtTestHost.Hex(BaseIv),
+            EncryptionPartialIv = CwtTestHost.Hex(PartialIv),
+        };
+
+        var token = await host.Issuer.IssueAsync(parameters, CancellationToken.None);
+
+        var decrypted = AssertPartialIvDecrypts(host, token, key, []);
+        var inner = host.Serializer.Inspect(decrypted.Content, null);
+        Assert.Equal(CoseMessageType.Sign1, inner.MessageType);
+        Assert.False(
+            inner.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.PartialInitializationVector)
+        );
+    }
+
+    [Fact]
+    public async Task Issue_EncryptionRecipientsWithBaseIvAndPartialIv_EncryptsUnderThePartialIv()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            EncryptionRecipients = new CoseRecipients(
+                CoseAlgorithms.A128Gcm,
+                [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.A128Kw))]
+            ),
+            EncryptionBaseIv = CwtTestHost.Hex(BaseIv),
+            EncryptionPartialIv = CwtTestHost.Hex(PartialIv),
+        };
+
+        var token = await host.Issuer.IssueAsync(parameters, CancellationToken.None);
+
+        Assert.Equal(CoseMessageType.Encrypt, host.Serializer.Inspect(token, null).MessageType);
+        var decrypted = AssertPartialIvDecrypts(
+            host,
+            token,
+            key,
+            [CoseAlgorithmIdentifiers.A128Kw]
+        );
+        Assert.Equal(
+            CoseMessageType.Sign1,
+            host.Serializer.Inspect(decrypted.Content, null).MessageType
+        );
+    }
+
+    [Fact]
+    public async Task Issue_PartialIvWithoutEncryption_Throws()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            EncryptionBaseIv = CwtTestHost.Hex(BaseIv),
+            EncryptionPartialIv = CwtTestHost.Hex(PartialIv),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.IssueAsync(parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+        Assert.StartsWith(
+            "A Base IV or a Partial IV is given to a token that is not encrypted.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Issue_EncryptionPartialIvWithoutBaseIv_Throws()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtIssuanceParameters
+        {
+            Credentials = new CoseCredentials(host.EcPrivateKey(), CoseAlgorithms.Es256),
+            EncryptionCredentials = new CoseCredentials(host.Aes("enc"), CoseAlgorithms.A128Gcm),
+            EncryptionPartialIv = CwtTestHost.Hex(PartialIv),
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Issuer.IssueAsync(parameters, CancellationToken.None)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -869,6 +1005,48 @@ public class DefaultCwtIssuerTests
             }
         );
         Assert.Equal(token, decrypted.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task Encrypt_BaseIvAndPartialIv_EncryptsUnderThePartialIv()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+
+        var encrypted = host.Issuer.Encrypt(
+            token,
+            new CwtEncryptionParameters
+            {
+                Credentials = new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+                BaseIv = CwtTestHost.Hex(BaseIv),
+                PartialIv = CwtTestHost.Hex(PartialIv),
+            }
+        );
+
+        var decrypted = AssertPartialIvDecrypts(host, encrypted, key, []);
+        Assert.Equal(token, decrypted.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task Encrypt_PartialIvWithoutBaseIv_ThrowsArgumentException()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Issuer.Encrypt(
+                token,
+                new CwtEncryptionParameters
+                {
+                    Credentials = new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+                    PartialIv = CwtTestHost.Hex(PartialIv),
+                }
+            )
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]

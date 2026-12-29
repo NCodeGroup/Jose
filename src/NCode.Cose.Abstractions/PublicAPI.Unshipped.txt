@@ -1,1 +1,7 @@
 #nullable enable
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhEsA128Kw = -29 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhEsA192Kw = -30 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhEsA256Kw = -31 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsA128Kw = -32 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsA192Kw = -33 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsA256Kw = -34 -> int

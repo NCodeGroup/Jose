@@ -236,4 +236,40 @@ public static class CoseAlgorithmIdentifiers
     /// The identifier of ECDH-ES with HKDF and SHA-512, whose derived key is the content key (RFC 9053 §6.3.1).
     /// </summary>
     public const int EcdhEsHkdf512 = -26;
+
+    /// <summary>
+    /// The identifier of ECDH-ES with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
+    /// 128-bit key (RFC 9053 §6.4.1).
+    /// </summary>
+    public const int EcdhEsA128Kw = -29;
+
+    /// <summary>
+    /// The identifier of ECDH-ES with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
+    /// 192-bit key (RFC 9053 §6.4.1).
+    /// </summary>
+    public const int EcdhEsA192Kw = -30;
+
+    /// <summary>
+    /// The identifier of ECDH-ES with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
+    /// 256-bit key (RFC 9053 §6.4.1).
+    /// </summary>
+    public const int EcdhEsA256Kw = -31;
+
+    /// <summary>
+    /// The identifier of ECDH-SS with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
+    /// 128-bit key (RFC 9053 §6.4.1).
+    /// </summary>
+    public const int EcdhSsA128Kw = -32;
+
+    /// <summary>
+    /// The identifier of ECDH-SS with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
+    /// 192-bit key (RFC 9053 §6.4.1).
+    /// </summary>
+    public const int EcdhSsA192Kw = -33;
+
+    /// <summary>
+    /// The identifier of ECDH-SS with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
+    /// 256-bit key (RFC 9053 §6.4.1).
+    /// </summary>
+    public const int EcdhSsA256Kw = -34;
 }

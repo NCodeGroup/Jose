@@ -442,5 +442,66 @@ public class CoseRemoteKeyTests : IDisposable
         Assert.Same(working.Key, verified.Key);
     }
 
+    [Fact]
+    public async Task VerifyAsync_Canceled_Throws()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        var encoded = EncodeMac(host, remote.Key);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                new CancellationToken(canceled: true)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ServiceReturnsAKeyTheMacAlgorithmRejects_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptLength(8);
+        var encoded = EncodeMac(host, remote.Key);
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_Mac0_VerifiesWithTheSynchronousCode()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey, "our-secret");
+        var encoded = host.Serializer.EncodeMac0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+            new CoseEncodingParameters()
+        );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            Keys = [key],
+        };
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            parameters,
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseMessageType.Mac0, verified.MessageType);
+        Assert.Equal(Content, verified.Content.ToArray());
+    }
+
     #endregion
 }

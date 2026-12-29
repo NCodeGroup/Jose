@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Immutable;
+using System.Security.Claims;
 using JetBrains.Annotations;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -17,7 +18,7 @@ namespace NCode.Jwt.Profiles;
 /// that are set.
 /// </summary>
 /// <seealso href="/guides/validate-id-tokens/"/>
-// See ADR-1643 decision 6 and ADR-1718.
+// See ADR-1643 decision 6, ADR-1718 and ADR-1746.
 [PublicAPI]
 public sealed class IdTokenBuilder : JwtProfileBuilder
 {
@@ -28,7 +29,7 @@ public sealed class IdTokenBuilder : JwtProfileBuilder
 
     /// <summary>
     /// Gets the names of the claims that this builder writes or has a property for, which
-    /// <see cref="ExtraPayloadClaims"/> must not hold.
+    /// <see cref="SubjectClaims"/> and <see cref="ExtraPayloadClaims"/> must not hold.
     /// </summary>
     private static ImmutableArray<string> BuilderClaimNames { get; } =
     [
@@ -131,6 +132,18 @@ public sealed class IdTokenBuilder : JwtProfileBuilder
     public JoseEncryptionCredentials? EncryptionCredentials { get; init; }
 
     /// <summary>
+    /// Gets other parameters of the encryption header, or <see langword="null"/> (the default) for none, as
+    /// <see cref="JwtIssuanceParameters.ExtraEncryptionHeaderClaims"/> takes them. The builder copies them, in their
+    /// order, when they are set, so a later change to the caller's dictionary doesn't reach the token. The issuer
+    /// ignores them when <see cref="EncryptionCredentials"/> is <see langword="null"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, object>? ExtraEncryptionHeaderClaims
+    {
+        get;
+        init => field = ClaimDictionaries.CopyInOrder(value);
+    }
+
+    /// <summary>
     /// Gets the value of the <c>nonce</c> claim, the <c>nonce</c> of the authentication request, or
     /// <see langword="null"/> (the default) for no <c>nonce</c> claim. Set it whenever the request carried one.
     /// </summary>
@@ -180,11 +193,25 @@ public sealed class IdTokenBuilder : JwtProfileBuilder
     public string? AuthorizationCode { get; init; }
 
     /// <summary>
+    /// Gets the end-user's claims to write, such as the claims an OpenID provider's own claim mapping produces, or
+    /// <see langword="null"/> (the default) for none, as <see cref="JwtIssuanceParameters.SubjectClaims"/> takes them:
+    /// two claims of one type become one claim whose value is an array. The builder copies them when they are set.
+    /// They must not hold a claim that this builder writes or has a property for, as
+    /// <see cref="ExtraPayloadClaims"/> must not.
+    /// </summary>
+    /// <exception cref="ArgumentException">The value holds a null claim.</exception>
+    public IReadOnlyCollection<Claim>? SubjectClaims
+    {
+        get;
+        init => field = TokenProfileClaims.CopySubjectClaims(value, nameof(SubjectClaims));
+    }
+
+    /// <summary>
     /// Gets other claims to write, such as the end-user's <c>name</c> or <c>email</c>, or <see langword="null"/>
-    /// (the default) for none. They must not hold a claim that this builder writes or has a property for, whether
-    /// that property is set or not: <c>iss</c>, <c>sub</c>, <c>aud</c>, <c>iat</c>, <c>nbf</c>, <c>exp</c>,
-    /// <c>nonce</c>, <c>auth_time</c>, <c>acr</c>, <c>amr</c>, <c>azp</c>, <c>sid</c>, <c>at_hash</c> or
-    /// <c>c_hash</c>.
+    /// (the default) for none; one replaces a claim of <see cref="SubjectClaims"/> of the same name. They must not
+    /// hold a claim that this builder writes or has a property for, whether that property is set or not:
+    /// <c>iss</c>, <c>sub</c>, <c>aud</c>, <c>iat</c>, <c>nbf</c>, <c>exp</c>, <c>nonce</c>, <c>auth_time</c>,
+    /// <c>acr</c>, <c>amr</c>, <c>azp</c>, <c>sid</c>, <c>at_hash</c> or <c>c_hash</c>.
     /// </summary>
     public IReadOnlyDictionary<string, object>? ExtraPayloadClaims { get; init; }
 
@@ -193,8 +220,8 @@ public sealed class IdTokenBuilder : JwtProfileBuilder
     /// </summary>
     /// <returns>The parameters that issue the token with <c>IJwtIssuer</c>.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or has a property for,
-    /// <see cref="AuthenticationMethods"/> holds an empty value, or
+    /// <see cref="SubjectClaims"/> or <see cref="ExtraPayloadClaims"/> holds a claim that this builder writes or has
+    /// a property for, <see cref="AuthenticationMethods"/> holds an empty value, or
     /// <see cref="JwtProfileBuilder.StatusListReference"/> is set and the claims hold a <c>status</c> claim.
     /// </exception>
     /// <exception cref="ArgumentException">
@@ -202,6 +229,8 @@ public sealed class IdTokenBuilder : JwtProfileBuilder
     /// </exception>
     public override JwtIssuanceParameters Build()
     {
+        ThrowIfSubjectClaimIsHeld();
+
         var claims = TokenProfileClaims.CopyExtraClaims(ExtraPayloadClaims, BuilderClaimNames);
 
         claims[JoseClaimNames.Payload.Sub] = Subject;
@@ -219,13 +248,39 @@ public sealed class IdTokenBuilder : JwtProfileBuilder
             ExtraSignatureHeaderClaims = ExtraSignatureHeaderClaims,
             StatusListReference = StatusListReference,
             EncryptionCredentials = EncryptionCredentials,
+            ExtraEncryptionHeaderClaims = ExtraEncryptionHeaderClaims,
             Issuer = Issuer,
             Audiences = [ClientId],
             IssuedAt = IssuedAt,
             NotBefore = IssuedAt,
             Expires = Expires,
+            SubjectClaims = SubjectClaims,
             ExtraPayloadClaims = claims,
         };
+    }
+
+    /// <summary>
+    /// Refuses a subject claim of a type that this builder writes or has a property for, or a <c>status</c> claim
+    /// while <see cref="JwtProfileBuilder.StatusListReference"/> is set.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="SubjectClaims"/> holds a claim of such a type.
+    /// </exception>
+    // See ADR-1746 decision 3.
+    private void ThrowIfSubjectClaimIsHeld()
+    {
+        if (SubjectClaims is null)
+            return;
+
+        foreach (var claim in SubjectClaims)
+        {
+            if (BuilderClaimNames.Contains(claim.Type))
+                throw new InvalidOperationException(
+                    $"The subject claims hold the '{claim.Type}' claim, which the builder writes."
+                );
+
+            ThrowIfStatusClaimIsHeld(claim.Type);
+        }
     }
 
     /// <summary>

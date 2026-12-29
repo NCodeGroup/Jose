@@ -257,6 +257,8 @@ NCode.Jwt.Profiles.IdTokenBuilder.ClientId.get -> string!
 NCode.Jwt.Profiles.IdTokenBuilder.EncryptionCredentials.get -> NCode.Jose.Credentials.JoseEncryptionCredentials?
 NCode.Jwt.Profiles.IdTokenBuilder.EncryptionCredentials.init -> void
 NCode.Jwt.Profiles.IdTokenBuilder.Expires.get -> System.DateTimeOffset
+NCode.Jwt.Profiles.IdTokenBuilder.ExtraEncryptionHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.IdTokenBuilder.ExtraEncryptionHeaderClaims.init -> void
 NCode.Jwt.Profiles.IdTokenBuilder.ExtraPayloadClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 NCode.Jwt.Profiles.IdTokenBuilder.ExtraPayloadClaims.init -> void
 NCode.Jwt.Profiles.IdTokenBuilder.IdTokenBuilder(NCode.Jose.Credentials.JoseSigningCredentials! signingCredentials, string! issuer, string! clientId, string! subject, System.DateTimeOffset issuedAt, System.DateTimeOffset expires) -> void
@@ -268,6 +270,8 @@ NCode.Jwt.Profiles.IdTokenBuilder.SessionId.get -> string?
 NCode.Jwt.Profiles.IdTokenBuilder.SessionId.init -> void
 NCode.Jwt.Profiles.IdTokenBuilder.SigningCredentials.get -> NCode.Jose.Credentials.JoseSigningCredentials!
 NCode.Jwt.Profiles.IdTokenBuilder.Subject.get -> string!
+NCode.Jwt.Profiles.IdTokenBuilder.SubjectClaims.get -> System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>?
+NCode.Jwt.Profiles.IdTokenBuilder.SubjectClaims.init -> void
 NCode.Jwt.Profiles.IdTokenProfileExtensions
 NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!)
 NCode.Jwt.Profiles.IdTokenProfileExtensions.extension(NCode.Jwt.Validation.JwtValidationParameters!).ValidateIdToken(string! issuer, string! clientId, System.Action<NCode.Jwt.Profiles.ValidateIdTokenOptions!>! configureOptions) -> NCode.Jwt.Validation.JwtValidationParameters!

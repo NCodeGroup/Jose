@@ -80,6 +80,53 @@ public class CoseVerificationParametersTests
 
     #endregion
 
+    #region SenderKeys Property Tests
+
+    [Fact]
+    public async Task SenderKeys_WhenSet_HoldsAnImmutableArray()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y
+        );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [Es256],
+            Keys = [],
+            SenderKeys = [key],
+        };
+
+        Assert.IsType<ImmutableArray<SecretKey>>(parameters.SenderKeys);
+    }
+
+    [Fact]
+    public void SenderKeys_WhenNotSet_IsEmpty()
+    {
+        var parameters = new CoseVerificationParameters { ValidAlgorithms = [Es256], Keys = [] };
+
+        Assert.Empty(parameters.SenderKeys);
+    }
+
+    [Fact]
+    public void SenderKeys_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CoseVerificationParameters
+            {
+                ValidAlgorithms = [Es256],
+                Keys = [],
+                SenderKeys = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
+    #endregion
+
     #region ValidKeyDistributionAlgorithms Property Tests
 
     [Fact]

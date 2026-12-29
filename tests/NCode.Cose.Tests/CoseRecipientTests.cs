@@ -64,4 +64,31 @@ public class CoseRecipientTests
     }
 
     #endregion
+
+    #region SenderKey Property Tests
+
+    [Fact]
+    public async Task SenderKey_WhenNotSet_IsNull()
+    {
+        await using var host = new CoseTestHost();
+        var recipient = new CoseRecipient(Credentials(host));
+
+        Assert.Null(recipient.SenderKey);
+    }
+
+    [Fact]
+    public async Task SenderKey_WhenSet_HoldsTheKey()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            CoseTestKeys.EcP256X,
+            CoseTestKeys.EcP256Y
+        );
+        var recipient = new CoseRecipient(Credentials(host)) { SenderKey = key };
+
+        Assert.Same(key, recipient.SenderKey);
+    }
+
+    #endregion
 }

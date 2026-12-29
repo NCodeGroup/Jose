@@ -476,7 +476,7 @@ public sealed class EcdhWrapSpecificationExampleTests
 
     [Theory]
     [MemberData(nameof(StaticExamples))]
-    public async Task Encode_StaticExample_DiffersOnlyInTheNonceAndTheWrappedKey(
+    public async Task Encode_StaticExample_DiffersOnlyInTheNonceAndTheWrappedKeyAndDecryptsOrVerifies(
         string name,
         string contentKey
     )
@@ -549,10 +549,16 @@ public sealed class EcdhWrapSpecificationExampleTests
         );
         Assert.NotEqual(published, expected);
         var actual = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
-        var wrappedKeyLength = contentKey.Length + 16;
+        // The wrapped content key is the content key plus the 8-byte integrity block of the key wrap, in hex characters.
+        const int keyWrapIntegrityHexLength = 16;
+        var wrappedKeyLength = contentKey.Length + keyWrapIntegrityHexLength;
+        var expectedHead = expected[..^wrappedKeyLength];
+        var actualHead = actual[..^wrappedKeyLength];
+        var expectedWrappedKey = expected[^wrappedKeyLength..];
+        var actualWrappedKey = actual[^wrappedKeyLength..];
         Assert.Equal(expected.Length, actual.Length);
-        Assert.Equal(expected[..^wrappedKeyLength], actual[..^wrappedKeyLength]);
-        Assert.NotEqual(expected[^wrappedKeyLength..], actual[^wrappedKeyLength..]);
+        Assert.Equal(expectedHead, actualHead);
+        Assert.NotEqual(expectedWrappedKey, actualWrappedKey);
         Assert.Equal(0, random.Remaining);
 
         // The message the writer wrote decrypts or verifies with the recipient's key alone, as the files do.

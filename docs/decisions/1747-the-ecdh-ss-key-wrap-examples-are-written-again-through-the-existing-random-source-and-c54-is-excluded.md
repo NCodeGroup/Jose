@@ -62,14 +62,16 @@ not written again.**
 - The ECDH-SS wrap files gain an encoder check beside the ECDH-ES one: a change to the static-key encoding, the nonce
   entry or the order the writer draws its random values in fails a test, and the message the writer wrote must decrypt
   or verify.
-- The files can't be matched byte for byte, since the nonce changes the wrapped content key. Planning #635 confirmed
+- The files can't be matched byte for byte, since the nonce changes the wrapped content key. Planning [#635](https://github.com/NCodeGroup/Jose/issues/635) confirmed
   that the 18 files differ from the package output only in order, the nonce entry and the wrapped content key, so none
   is excluded under decision 2.
 - C.5.4 stays excluded until the packages write a compressed ephemeral point, which no decision asks for.
 
 ## References
 
-- [ADR-1742](1742-cose-ecdh-ss-names-its-senders-static-key-and-a-cose-mac-takes-ecdh-recipients.md) and
-  [ADR-1743](1743-cose-ecdh-with-aes-key-wrap-is-a-recipient-of-cose-encrypt-and-cose-mac-beside-others.md)
+- [ADR-1742](1742-cose-ecdh-ss-names-its-senders-static-key-and-a-cose-mac-takes-ecdh-recipients.md): COSE ECDH-SS
+  names its sender's static key, and a COSE_Mac takes ECDH recipients
+- [ADR-1743](1743-cose-ecdh-with-aes-key-wrap-is-a-recipient-of-cose-encrypt-and-cose-mac-beside-others.md): COSE
+  ECDH with AES key wrap is a recipient of COSE_Encrypt and COSE_Mac beside others
 - [#635](https://github.com/NCodeGroup/Jose/issues/635)
 - `tests/NCode.Cose.Tests/SpecificationExamples/EcdhWrapSpecificationExampleTests.cs`

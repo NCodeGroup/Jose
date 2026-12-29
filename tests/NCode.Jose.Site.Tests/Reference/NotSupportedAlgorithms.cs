@@ -46,12 +46,12 @@ internal static class NotSupportedAlgorithms
             []
         ),
         new(
-            "COSE `-27` to `-34`, ECDH-SS and ECDH with AES key wrap",
+            "COSE `-29` to `-34`, ECDH with AES key wrap",
             "RFC 9053 §6.3, RFC 9053 §6.4",
             NotInCose,
             AlgorithmType.Unspecified,
             null,
-            [.. Enumerable.Range(-34, 8)]
+            [.. Enumerable.Range(-34, 6)]
         ),
         new(
             "COSE `-10` to `-13`, direct key with HKDF",

@@ -107,16 +107,32 @@ internal partial class DefaultCoseSerializer
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 
-        // See ADR-1735 decision 4.
-        if (algorithms[0] is CoseEcdhAlgorithm)
-            throw new ArgumentException(
-                "An ECDH recipient of a COSE_Mac message is not supported.",
-                nameof(recipients)
-            );
-
         SecretKey macKey;
         List<CoseLayerEntry> entries;
-        if (!algorithms[0].SupportsKeyWrapping)
+        // See ADR-1742.
+        if (algorithms[0] is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+        {
+            var macKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() / BitsPerByte;
+            using var lease = BufferFactory.Rent(
+                macKeySize,
+                isSensitive: true,
+                out Span<byte> derivedKey
+            );
+            var entry = NewEcdhRecipientEntry(
+                recipients.Recipients[0],
+                ecdh,
+                recipients.ContentAlgorithm.Identifier,
+                derivedKey,
+                nameof(recipients)
+            );
+            macKey = CreateMacKey(macAlgorithm, derivedKey)
+                ?? throw new ArgumentException(
+                    "The message authentication code algorithm does not accept a key of the size its hash needs.",
+                    nameof(recipients)
+                );
+            entries = [entry];
+        }
+        else if (!algorithms[0].SupportsKeyWrapping)
         {
             macKey = recipients.Recipients[0].Credentials.SecretKey;
             if (macKey is not SymmetricSecretKey || !macAlgorithm.IsKeyCompatible(macKey))
@@ -129,7 +145,7 @@ internal partial class DefaultCoseSerializer
         }
         else
         {
-            var contentKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() >> 3;
+            var contentKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() / BitsPerByte;
             using var lease = BufferFactory.Rent(
                 contentKeySize,
                 isSensitive: true,
@@ -237,10 +253,11 @@ internal partial class DefaultCoseSerializer
             {
                 if (
                     TryGetMacKey(
-                        mac.Algorithm,
+                        mac,
                         keyDistribution,
                         candidate,
                         recipient,
+                        parameters.SenderKeys,
                         out var macKey
                     ) && TagMatches(mac.Binding, macKey, mac.Structure, parsed.Authenticator.Span)
                 )
@@ -304,9 +321,9 @@ internal partial class DefaultCoseSerializer
         CoseVerificationParameters parameters
     )
     {
-        // See ADR-1735 decision 4: an ECDH recipient of a COSE_Mac is unsupported, so it yields no key.
-        if (keyDistribution is CoseEcdhAlgorithm)
-            return [];
+        // See ADR-1742.
+        if (keyDistribution is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+            return SelectEcdhKeys(recipient, ecdh, parameters.Keys, parameters.ClockSkew);
 
         if (keyDistribution.SupportsKeyWrapping)
             return SelectKeys(
@@ -373,15 +390,38 @@ internal partial class DefaultCoseSerializer
                 : "No key can verify the message."
         );
 
+    /// <summary>
+    /// Gets the MAC key a candidate key yields for a <c>COSE_Mac</c> recipient: the candidate itself for a direct
+    /// recipient, the key an ECDH recipient derives with it, or the content key it unwraps.
+    /// </summary>
+    /// <param name="mac">The message.</param>
+    /// <param name="keyDistribution">The recipient's key distribution algorithm.</param>
+    /// <param name="candidate">The candidate key.</param>
+    /// <param name="recipient">The recipient.</param>
+    /// <param name="senderKeys">The sender keys the verifier accepts for an ECDH-SS recipient.</param>
+    /// <param name="macKey">The MAC key the candidate yields.</param>
+    /// <returns><see langword="true"/> when the candidate yields a MAC key; otherwise, <see langword="false"/>.</returns>
+    // See ADR-1739 and ADR-1742.
     private bool TryGetMacKey(
-        SignatureAlgorithm macAlgorithm,
+        MacMessage mac,
         KeyManagementAlgorithm keyDistribution,
         SecretKey candidate,
         ParsedCoseLayer recipient,
+        IReadOnlyCollection<SecretKey> senderKeys,
         out SecretKey macKey
     )
     {
         macKey = candidate;
+        if (keyDistribution is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+        {
+            var derived = DeriveEcdhMacKey(mac, ecdh, candidate, recipient, senderKeys);
+            if (derived is null)
+                return false;
+
+            macKey = derived;
+            return true;
+        }
+
         if (!keyDistribution.SupportsKeyWrapping)
             return true;
 
@@ -403,12 +443,45 @@ internal partial class DefaultCoseSerializer
         )
             return false;
 
-        var created = CreateMacKey(macAlgorithm, contentKey[..written]);
+        var created = CreateMacKey(mac.Algorithm, contentKey[..written]);
         if (created is null)
             return false;
 
         macKey = created;
         return true;
+    }
+
+    /// <summary>
+    /// Derives the MAC key of a direct ECDH recipient of a <c>COSE_Mac</c> with a candidate key: a key of the size of
+    /// the hash of the message authentication code algorithm, which the <c>COSE_KDF_Context</c> binds to that
+    /// algorithm (RFC 9053 §6.3.1).
+    /// </summary>
+    /// <param name="mac">The message.</param>
+    /// <param name="ecdh">The recipient's ECDH algorithm.</param>
+    /// <param name="candidate">The candidate key.</param>
+    /// <param name="recipient">The recipient.</param>
+    /// <param name="senderKeys">The sender keys the verifier accepts for an ECDH-SS recipient.</param>
+    /// <returns>The MAC key, or <see langword="null"/> when the candidate yields none.</returns>
+    // See ADR-1742.
+    private SymmetricSecretKey? DeriveEcdhMacKey(
+        MacMessage mac,
+        CoseEcdhAlgorithm ecdh,
+        SecretKey candidate,
+        ParsedCoseLayer recipient,
+        IReadOnlyCollection<SecretKey> senderKeys
+    )
+    {
+        var macKeySize = mac.Algorithm.HashAlgorithmName.GetHashSizeBits() / BitsPerByte;
+        using var lease = BufferFactory.Rent(
+            macKeySize,
+            isSensitive: true,
+            out Span<byte> derivedKey
+        );
+        var identifier = mac.Binding.Algorithm.Identifier;
+        if (!TryDeriveEcdhKey(ecdh, recipient, candidate, senderKeys, identifier, derivedKey))
+            return null;
+
+        return CreateMacKey(mac.Algorithm, derivedKey);
     }
 
     /// <summary>
@@ -494,6 +567,13 @@ internal partial class DefaultCoseSerializer
         return binding;
     }
 
+    /// <summary>
+    /// Resolves the key distribution algorithm of each recipient of a message that is written, and checks that a direct
+    /// recipient is the only one and that only an ECDH-SS recipient has a sender key.
+    /// </summary>
+    /// <param name="recipients">The recipients of the message.</param>
+    /// <returns>The key distribution algorithm of each recipient, in order.</returns>
+    /// <exception cref="ArgumentException">A recipient or the set of recipients is not valid for the message.</exception>
     private List<KeyManagementAlgorithm> GetRecipientAlgorithms(CoseRecipients recipients)
     {
         if (recipients.Recipients.Length > Options.MaxRecipients)
@@ -514,6 +594,16 @@ internal partial class DefaultCoseSerializer
             )
                 throw new ArgumentException(
                     "A recipient algorithm is not a registered key distribution algorithm that suits its key.",
+                    nameof(recipients)
+                );
+
+            // See ADR-1742.
+            if (
+                recipient.SenderKey is not null
+                && algorithm is not CoseEcdhAlgorithm { IsStatic: true, SupportsKeyWrapping: false }
+            )
+                throw new ArgumentException(
+                    "Only an ECDH-SS recipient takes a sender key.",
                     nameof(recipients)
                 );
 

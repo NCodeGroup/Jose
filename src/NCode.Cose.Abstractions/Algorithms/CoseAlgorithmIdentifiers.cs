@@ -238,6 +238,16 @@ public static class CoseAlgorithmIdentifiers
     public const int EcdhEsHkdf512 = -26;
 
     /// <summary>
+    /// The identifier of ECDH-SS with HKDF and SHA-256, whose derived key is the content key (RFC 9053 §6.3.1).
+    /// </summary>
+    public const int EcdhSsHkdf256 = -27;
+
+    /// <summary>
+    /// The identifier of ECDH-SS with HKDF and SHA-512, whose derived key is the content key (RFC 9053 §6.3.1).
+    /// </summary>
+    public const int EcdhSsHkdf512 = -28;
+
+    /// <summary>
     /// The identifier of ECDH-ES with HKDF and SHA-256, whose derived key wraps the content key with AES key wrap and a
     /// 128-bit key (RFC 9053 §6.4.1).
     /// </summary>

@@ -120,7 +120,7 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
     /// <returns>The algorithms by name.</returns>
     /// <exception cref="InvalidOperationException">An ECDH algorithm with HKDF is null, has an empty name or shares its
     /// name with another.</exception>
-    // See ADR-1735 and ADR-1736.
+    // See ADR-1735, ADR-1736 and ADR-1742.
     private static Dictionary<string, CoseEcdhAlgorithm> NewEcdhAlgorithms(
         IReadOnlyCollection<CoseEcdhHkdf> ecdhHkdfs,
         IReadOnlyCollection<IEcdhKeyAgreement> keyAgreements,
@@ -159,7 +159,8 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
                 hkdf.HashAlgorithmName,
                 keyAgreements,
                 hkdf.KeyWrap,
-                keyWrapAlgorithm
+                keyWrapAlgorithm,
+                hkdf.IsStatic
             );
             ecdhAlgorithms.Add(hkdf.Name, algorithm);
         }

@@ -386,6 +386,7 @@ internal partial class DefaultCoseSerializer
                             ecdh,
                             recipient,
                             candidate,
+                            parameters.SenderKeys,
                             binding.Algorithm.Identifier,
                             contentKey[..written]
                         )

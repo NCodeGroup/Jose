@@ -10,8 +10,8 @@ using NCode.Secrets.Keys;
 namespace NCode.Cose.Tests.Messages;
 
 /// <summary>
-/// Proves the direct ECDH-ES + HKDF recipients of RFC 9053 §6.3.1 on <c>COSE_Encrypt</c>, and that a <c>COSE_Mac</c>
-/// takes none (ADR-1735).
+/// Proves the direct ECDH-ES and ECDH-SS + HKDF recipients of RFC 9053 §6.3.1 on <c>COSE_Encrypt</c> and
+/// <c>COSE_Mac</c>.
 /// </summary>
 public sealed class CoseEcdhDirectTests
 {
@@ -21,6 +21,14 @@ public sealed class CoseEcdhDirectTests
     private const string P256Key =
         "A401022001215820" + CoseTestKeys.EcP256X + "225820" + CoseTestKeys.EcP256Y;
     private const string PartyU = "A1A2A3A4A5A6A7A8A9AAABACADAEAFB0";
+
+    // The private X25519 key X25519-alice of the cose-wg X25519-tests, in PKCS #8.
+    private const string X25519SenderPkcs8 =
+        "302E020100300506032B656E0422042070076D0A7318A57D3C16C17251B26645DF4C2F87EBC0992AB177FBA51DB92C6A";
+
+    // The static key id (-3) "sender", and a 64-byte PartyU nonce (-22), as they open in a recipient header map.
+    private const string SenderKeyIdEntry = "224673656E646572";
+    private const string NonceEntryStart = "355840";
 
     private static byte[] Content { get; } = CoseTestKeys.Hex(CoseTestKeys.Content);
 
@@ -72,9 +80,76 @@ public sealed class CoseEcdhDirectTests
             [
                 CoseAlgorithmIdentifiers.EcdhEsHkdf256,
                 CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+                CoseAlgorithmIdentifiers.EcdhSsHkdf256,
+                CoseAlgorithmIdentifiers.EcdhSsHkdf512,
             ],
             Keys = keys,
         };
+
+    /// <summary>Creates parameters that decrypt an ECDH-SS recipient with one key and one accepted sender key.</summary>
+    private static CoseDecryptionParameters SenderDecryptionParameters(
+        SecretKey key,
+        SecretKey senderKey
+    ) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm, CoseAlgorithmIdentifiers.A256Gcm],
+            ValidKeyDistributionAlgorithms =
+            [
+                CoseAlgorithmIdentifiers.EcdhSsHkdf256,
+                CoseAlgorithmIdentifiers.EcdhSsHkdf512,
+            ],
+            Keys = [key],
+            SenderKeys = [senderKey],
+        };
+
+    /// <summary>Creates a sender's private key and its public half on a curve, under a key id.</summary>
+    private static (SecretKey Private, SecretKey Public) CreateSenderKeys(
+        CoseTestHost host,
+        string curve,
+        string? keyId = "sender"
+    )
+    {
+        var metadata = new KeyMetadata { KeyId = keyId };
+        if (curve == "X25519")
+        {
+            Assert.True(host.SecretKeyTypes.TryGet("okp", out var okp));
+            var key = okp.DeserializeKeyMaterial(
+                metadata,
+                SecretEncodings.Pkcs8,
+                CoseTestKeys.Hex(X25519SenderPkcs8)
+            );
+            return (key, key);
+        }
+
+        var ecdsa = ECDsa.Create(
+            curve == "P-256" ? ECCurve.NamedCurves.nistP256 : ECCurve.NamedCurves.nistP521
+        );
+        var publicKey = ECDsa.Create(ecdsa.ExportParameters(includePrivateParameters: false));
+        return (
+            host.KeyFactory.CreateEcc(metadata, ecdsa),
+            host.KeyFactory.CreateEccPublicKey(metadata, publicKey)
+        );
+    }
+
+    /// <summary>Creates one ECDH-SS recipient, ECDH-SS + HKDF-256 unless an algorithm is given.</summary>
+    private static CoseRecipients StaticRecipients(
+        CoseAlgorithm content,
+        SecretKey key,
+        SecretKey? senderKey,
+        Dictionary<CoseLabel, CoseValue>? headers = null,
+        CoseAlgorithm? algorithm = null
+    ) =>
+        new(
+            content,
+            [
+                new CoseRecipient(new(key, algorithm ?? CoseAlgorithms.EcdhSsHkdf256))
+                {
+                    UnprotectedHeaders = headers ?? [],
+                    SenderKey = senderKey,
+                },
+            ]
+        );
 
     #region EncodeEncrypt Tests
 
@@ -177,6 +252,8 @@ public sealed class CoseEcdhDirectTests
         -21,
         "The salt, or a PartyU or PartyV header parameter, of the recipient has a type it may not have."
     )] // a text PartyU identity
+    [InlineData(-2, "The static key and static key id header parameters are set by the library.")] // a static key
+    [InlineData(-3, "The static key and static key id header parameters are set by the library.")] // a static key id
     public async Task EncodeEncrypt_InvalidEcdhRecipientHeader_Throws(int label, string message)
     {
         await using var host = new CoseTestHost();
@@ -216,6 +293,169 @@ public sealed class CoseEcdhDirectTests
         Assert.Equal("recipients", exception.ParamName);
         Assert.StartsWith(
             "A direct recipient must be the only recipient of a message.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsHkdf256, "P-256", CoseAlgorithmIdentifiers.A128Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsHkdf512, "P-256", CoseAlgorithmIdentifiers.A256Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsHkdf256, "P-521", CoseAlgorithmIdentifiers.A256Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsHkdf512, "P-521", CoseAlgorithmIdentifiers.A128Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsHkdf256, "X25519", CoseAlgorithmIdentifiers.A128Gcm)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsHkdf512, "X25519", CoseAlgorithmIdentifiers.A256Gcm)]
+    public async Task EncodeEncrypt_EcdhSsRecipient_RoundTrips(
+        int algorithm,
+        string curve,
+        int contentAlgorithm
+    )
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, curve);
+        var (senderPrivate, senderPublic) = CreateSenderKeys(host, curve);
+        var content =
+            contentAlgorithm == CoseAlgorithmIdentifiers.A128Gcm
+                ? CoseAlgorithms.A128Gcm
+                : CoseAlgorithms.A256Gcm;
+        var ecdh =
+            algorithm == CoseAlgorithmIdentifiers.EcdhSsHkdf256
+                ? CoseAlgorithms.EcdhSsHkdf256
+                : CoseAlgorithms.EcdhSsHkdf512;
+
+        var encoded = host.Serializer.EncodeEncrypt(
+            Content,
+            StaticRecipients(content, publicKey, senderPrivate, algorithm: ecdh),
+            new CoseEncodingParameters()
+        );
+
+        // One recipient: alg in its protected bucket, the sender's key id, a nonce and a kid, and no ciphertext.
+        var hex = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
+        Assert.Contains($"818344A10138{-1 - algorithm:X2}A3", hex, StringComparison.Ordinal);
+        Assert.Contains(SenderKeyIdEntry, hex, StringComparison.Ordinal);
+        Assert.Contains(NonceEntryStart, hex, StringComparison.Ordinal);
+        Assert.EndsWith("40", hex, StringComparison.Ordinal);
+        var decrypted = await host.Serializer.DecryptAsync(
+            encoded,
+            SenderDecryptionParameters(privateKey, senderPublic),
+            CancellationToken.None
+        );
+        Assert.Equal(Content, decrypted.Content.ToArray());
+        Assert.Equal(contentAlgorithm, decrypted.Algorithm.Identifier);
+        Assert.Same(privateKey, decrypted.Key);
+    }
+
+    [Fact]
+    public async Task EncodeEncrypt_EcdhSsSenderKeyWithoutKeyId_CarriesTheStaticKey()
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "P-256");
+        var senderKey = CreateSenderKeys(host, "P-256", keyId: null).Private;
+
+        var encoded = host.Serializer.EncodeEncrypt(
+            Content,
+            StaticRecipients(CoseAlgorithms.A128Gcm, publicKey, senderKey),
+            new CoseEncodingParameters()
+        );
+
+        var hex = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
+        Assert.Contains("818344A101381AA3", hex, StringComparison.Ordinal);
+        Assert.Contains("21A40102200121", hex, StringComparison.Ordinal);
+        var decrypted = host.Serializer.Decrypt(encoded, DecryptionParameters(privateKey));
+        Assert.Equal(Content, decrypted.Content.ToArray());
+    }
+
+    [Theory]
+    [InlineData("none", "An ECDH-SS recipient needs a sender key.")]
+    [InlineData(
+        "aes",
+        "The key agreement that accepts the recipient key does not accept the sender key."
+    )]
+    [InlineData(
+        "X25519",
+        "The key agreement that accepts the recipient key does not accept the sender key."
+    )]
+    [InlineData("P-521", "The sender key agrees no shared secret with the recipient key.")]
+    public async Task EncodeEncrypt_InvalidEcdhSsSenderKey_Throws(string sender, string message)
+    {
+        await using var host = new CoseTestHost();
+        var publicKey = CreateKeys(host, "P-256").Public;
+        var senderKey = sender switch
+        {
+            "none" => null,
+            "aes" => CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes"),
+            _ => CreateSenderKeys(host, sender).Private,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt(
+                Content,
+                StaticRecipients(CoseAlgorithms.A128Gcm, publicKey, senderKey),
+                new CoseEncodingParameters()
+            )
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+        Assert.StartsWith(message, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-20)]
+    [InlineData(-22)]
+    public async Task EncodeEncrypt_EcdhSsCallerSaltOrNonce_DrawsNoNonce(int label)
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "P-256");
+        var (senderPrivate, senderPublic) = CreateSenderKeys(host, "P-256");
+        var headers = new Dictionary<CoseLabel, CoseValue>
+        {
+            [label] = CoseValue.FromByteString(CoseTestKeys.Hex(PartyU)),
+        };
+
+        var encoded = host.Serializer.EncodeEncrypt(
+            Content,
+            StaticRecipients(CoseAlgorithms.A128Gcm, publicKey, senderPrivate, headers),
+            new CoseEncodingParameters()
+        );
+
+        var hex = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
+        Assert.DoesNotContain(NonceEntryStart, hex, StringComparison.Ordinal);
+        Assert.Contains("50" + PartyU, hex, StringComparison.Ordinal);
+        var decrypted = host.Serializer.Decrypt(
+            encoded,
+            SenderDecryptionParameters(privateKey, senderPublic)
+        );
+        Assert.Equal(Content, decrypted.Content.ToArray());
+    }
+
+    [Theory]
+    [InlineData("ecdh-es")]
+    [InlineData("a128kw")]
+    public async Task EncodeEncrypt_SenderKeyOnAnotherRecipient_Throws(string kind)
+    {
+        await using var host = new CoseTestHost();
+        var credentials =
+            kind == "ecdh-es"
+                ? new CoseCredentials(
+                    CreateKeys(host, "P-256").Public,
+                    CoseAlgorithms.EcdhEsHkdf256
+                )
+                : new CoseCredentials(
+                    CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes"),
+                    CoseAlgorithms.A128Kw
+                );
+        var recipients = new CoseRecipients(
+            CoseAlgorithms.A128Gcm,
+            [new CoseRecipient(credentials) { SenderKey = CreateSenderKeys(host, "P-256").Private }]
+        );
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt(Content, recipients, new CoseEncodingParameters())
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+        Assert.StartsWith(
+            "Only an ECDH-SS recipient takes a sender key.",
             exception.Message,
             StringComparison.Ordinal
         );
@@ -322,6 +562,109 @@ public sealed class CoseEcdhDirectTests
         Assert.Equal(innerMessage, exception.InnerException?.Message);
     }
 
+    // A hand-built message with one ECDH-SS + HKDF-256 recipient: the protected bucket {1: -27}, and the row's
+    // unprotected bucket; 3541AA is a one-byte PartyU nonce and 3341AA a one-byte salt.
+    [Theory]
+    [InlineData(
+        "A13541AA",
+        "invalid_header",
+        "An ECDH-SS recipient carries not exactly one of a static key and a static key id.",
+        null
+    )] // neither
+    [InlineData(
+        "A321" + P256Key + "22417A3541AA",
+        "invalid_header",
+        "An ECDH-SS recipient carries not exactly one of a static key and a static key id.",
+        null
+    )] // both
+    [InlineData(
+        "A121" + P256Key,
+        "invalid_header",
+        "An ECDH-SS recipient carries neither a salt nor a PartyU nonce.",
+        null
+    )] // no salt and no nonce
+    [InlineData(
+        "A222617A3541AA",
+        "invalid_header",
+        "The static key id of a recipient is not a byte string.",
+        null
+    )] // a text static key id
+    [InlineData(
+        "A221430102033541AA",
+        "invalid_header",
+        "The static key of a recipient is not a public key the package reads.",
+        "The CBOR data item is not a map."
+    )] // a byte string static key
+    [InlineData(
+        "A221" + P256Key + "3341AA",
+        "decryption_failed",
+        "The message does not decrypt.",
+        null
+    )] // a salt and another message's static key
+    [InlineData(
+        "A221" + P256Key + "3541AA",
+        "decryption_failed",
+        "The message does not decrypt.",
+        null
+    )] // a nonce and another message's static key
+    [InlineData("A222417A3541AA", "decryption_failed", "The message does not decrypt.", null)] // a static key id no sender key has
+    public async Task Decrypt_EcdhSsRecipient_FailsWithItsCode(
+        string unprotected,
+        string failureCode,
+        string message,
+        string? innerMessage
+    )
+    {
+        await using var host = new CoseTestHost();
+        var encoded =
+            "D8608443A10101A1054C02D1F7E6F26C43D4868D87CE5824"
+            + new string('0', 72)
+            + "818344A101381A"
+            + unprotected
+            + "40";
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(
+                CoseTestKeys.Hex(encoded),
+                SenderDecryptionParameters(
+                    CreateKeys(host, "P-256").Private,
+                    CreateSenderKeys(host, "P-256").Public
+                )
+            )
+        );
+
+        Assert.Equal(failureCode, exception.FailureCode);
+        Assert.Equal(message, exception.Message);
+        Assert.Equal(innerMessage, exception.InnerException?.Message);
+    }
+
+    [Fact]
+    public async Task Decrypt_EcdhSsSenderKeyOfIncompatibleType_FailsDecryption()
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "P-256");
+        var senderPrivate = CreateSenderKeys(host, "P-256").Private;
+        var encoded = host.Serializer.EncodeEncrypt(
+            Content,
+            StaticRecipients(CoseAlgorithms.A128Gcm, publicKey, senderPrivate),
+            new CoseEncodingParameters()
+        );
+        var symmetricSender = CoseTestKeys.CreateSymmetric(
+            host.KeyFactory,
+            CoseTestKeys.AesKey,
+            "sender"
+        );
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(
+                encoded,
+                SenderDecryptionParameters(privateKey, symmetricSender)
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
     [Fact]
     public async Task Decrypt_KeyAgreementThrowsForOneKey_TriesTheNextKey()
     {
@@ -364,37 +707,164 @@ public sealed class CoseEcdhDirectTests
 
     #region Mac Tests
 
-    [Fact]
-    public async Task EncodeMac_EcdhEsRecipient_Throws()
+    [Theory]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsHkdf256,
+        "P-256",
+        CoseAlgorithmIdentifiers.HmacSha256
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+        "P-521",
+        CoseAlgorithmIdentifiers.HmacSha512
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsHkdf256,
+        "X25519",
+        CoseAlgorithmIdentifiers.HmacSha384
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsHkdf256,
+        "P-256",
+        CoseAlgorithmIdentifiers.HmacSha384
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsHkdf512,
+        "P-521",
+        CoseAlgorithmIdentifiers.HmacSha256
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsHkdf512,
+        "X25519",
+        CoseAlgorithmIdentifiers.HmacSha512
+    )]
+    public async Task EncodeMac_EcdhRecipient_RoundTrips(
+        int algorithm,
+        string curve,
+        int macAlgorithm
+    )
     {
         await using var host = new CoseTestHost();
-        var recipients = Recipients(CoseAlgorithms.HmacSha256, CreateKeys(host, "P-256").Public);
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            host.Serializer.EncodeMac(Content, recipients, new CoseEncodingParameters())
+        var (privateKey, publicKey) = CreateKeys(host, curve);
+        var (senderPrivate, senderPublic) = CreateSenderKeys(host, curve);
+        Assert.True(host.Algorithms.TryGet(algorithm, out var ecdh));
+        Assert.True(host.Algorithms.TryGet(macAlgorithm, out var mac));
+        var isStatic = algorithm <= CoseAlgorithmIdentifiers.EcdhSsHkdf256;
+        var recipients = new CoseRecipients(
+            mac.Algorithm,
+            [
+                new CoseRecipient(new(publicKey, ecdh.Algorithm))
+                {
+                    SenderKey = isStatic ? senderPrivate : null,
+                },
+            ]
         );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [macAlgorithm],
+            ValidKeyDistributionAlgorithms = [algorithm],
+            Keys = [privateKey],
+            SenderKeys = [senderPublic],
+        };
 
-        Assert.Equal("recipients", exception.ParamName);
+        var encoded = host.Serializer.EncodeMac(Content, recipients, new CoseEncodingParameters());
+
+        // One recipient: alg in its protected bucket, and no ciphertext.
+        var hex = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
+        Assert.Contains($"818344A10138{-1 - algorithm:X2}", hex, StringComparison.Ordinal);
+        Assert.EndsWith("40", hex, StringComparison.Ordinal);
+        var verified = host.Serializer.Verify(encoded, parameters);
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Equal(macAlgorithm, verified.Algorithm.Identifier);
+        Assert.Same(privateKey, verified.Key);
+        var verifiedAsync = await host.Serializer.VerifyAsync(
+            encoded,
+            parameters,
+            CancellationToken.None
+        );
+        Assert.Equal(Content, verifiedAsync.Content.ToArray());
+        Assert.Same(privateKey, verifiedAsync.Key);
     }
 
     [Fact]
-    public async Task Verify_MacWithEcdhEsRecipient_FindsNoKey()
+    public async Task Verify_MacWithChangedContent_FailsWithInvalidSignature()
     {
         await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "P-256");
+        var encoded = host.Serializer.EncodeMac(
+            Content,
+            Recipients(CoseAlgorithms.HmacSha256, publicKey),
+            new CoseEncodingParameters()
+        );
+        var hex = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
+        var changedHex = hex.Replace(
+            CoseTestKeys.Content,
+            "00" + CoseTestKeys.Content[2..],
+            StringComparison.Ordinal
+        );
+        Assert.NotEqual(hex, changedHex);
         var parameters = new CoseVerificationParameters
         {
             ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
             ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhEsHkdf256],
-            Keys = [CreateKeys(host, "P-256").Private],
+            Keys = [privateKey],
         };
-        // HMAC 256/256, an empty payload and tag, and one ECDH-ES + HKDF-256 recipient.
-        var message = CoseTestKeys.Hex("D8618543A10105A04040818344A1013818A120" + P256Key + "40");
 
         var exception = Assert.Throws<CoseException>(() =>
-            host.Serializer.Verify(message, parameters)
+            host.Serializer.Verify(CoseTestKeys.Hex(changedHex), parameters)
         );
 
-        Assert.Equal(CoseFailureCodes.KeyNotFound, exception.FailureCode);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task Verify_MacEcdhSsWithUnknownSender_FailsWithInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "P-256");
+        var encoded = host.Serializer.EncodeMac(
+            Content,
+            StaticRecipients(
+                CoseAlgorithms.HmacSha256,
+                publicKey,
+                CreateSenderKeys(host, "P-256").Private
+            ),
+            new CoseEncodingParameters()
+        );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhSsHkdf256],
+            Keys = [privateKey],
+        };
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(encoded, parameters, CancellationToken.None)
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task EncodeMac_EcdhSsRecipientWithoutSenderKey_Throws()
+    {
+        await using var host = new CoseTestHost();
+        var publicKey = CreateKeys(host, "P-256").Public;
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac(
+                Content,
+                StaticRecipients(CoseAlgorithms.HmacSha256, publicKey, null),
+                new CoseEncodingParameters()
+            )
+        );
+
+        Assert.Equal("recipients", exception.ParamName);
+        Assert.StartsWith(
+            "An ECDH-SS recipient needs a sender key.",
+            exception.Message,
+            StringComparison.Ordinal
+        );
     }
 
     #endregion

@@ -66,6 +66,8 @@ public static class DefaultRegistration
         CoseAlgorithms.RsaesOaepSha512,
         CoseAlgorithms.EcdhEsHkdf256,
         CoseAlgorithms.EcdhEsHkdf512,
+        CoseAlgorithms.EcdhSsHkdf256,
+        CoseAlgorithms.EcdhSsHkdf512,
     ];
 
     /// <summary>
@@ -93,17 +95,19 @@ public static class DefaultRegistration
     /// The ECDH algorithms with HKDF that the COSE package implements itself, which the catalog binds to the
     /// descriptors that name them: those of RFC 9053 §6.3.1, and those of §6.4.1 whose derived key wraps the content key.
     /// </summary>
-    // See ADR-1735 and ADR-1736.
+    // See ADR-1735, ADR-1736 and ADR-1742.
     private static CoseEcdhHkdf[] DefaultEcdhHkdfs { get; } =
     [
         new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256),
         new("ECDH-ES+HKDF-512", HashAlgorithmName.SHA512),
+        new("ECDH-SS+HKDF-256", HashAlgorithmName.SHA256, IsStatic: true),
+        new("ECDH-SS+HKDF-512", HashAlgorithmName.SHA512, IsStatic: true),
         new("ECDH-ES+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap),
         new("ECDH-ES+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap),
         new("ECDH-ES+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap),
-        new("ECDH-SS+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap),
-        new("ECDH-SS+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap),
-        new("ECDH-SS+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap),
+        new("ECDH-SS+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap, IsStatic: true),
+        new("ECDH-SS+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap, IsStatic: true),
+        new("ECDH-SS+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap, IsStatic: true),
     ];
 
     private static CoseKeyTypeDescriptor[] DefaultKeyTypes { get; } =

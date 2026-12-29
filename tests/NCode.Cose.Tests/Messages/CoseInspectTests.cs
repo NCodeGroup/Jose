@@ -236,6 +236,8 @@ public class CoseInspectTests
     [Theory]
     [InlineData("8344A1013818A040")]
     [InlineData("8343A10440A1013818" + "40")]
+    [InlineData("8344A101381AA040")]
+    [InlineData("8344A101381BA040")]
     public async Task Inspect_EcdhRecipientWithProtectedHeaders_ReadsTheMessage(string recipient)
     {
         await using var host = new CoseTestHost();
@@ -246,7 +248,7 @@ public class CoseInspectTests
     }
 
     [Theory]
-    [InlineData("8344A101381AA040")]
+    [InlineData("8344A101381CA040")]
     [InlineData("8343A10440A10125" + "40")]
     public async Task Inspect_NonEcdhRecipientWithProtectedHeaders_ThrowsInvalidHeader(
         string recipient

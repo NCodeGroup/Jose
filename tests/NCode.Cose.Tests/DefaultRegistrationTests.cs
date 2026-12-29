@@ -42,12 +42,26 @@ public class DefaultRegistrationTests
     {
         await using var host = new CoseTestHost();
 
-        var names = host.Services.GetServices<CoseEcdhHkdf>().Select(hkdf => hkdf.Name);
+        var hkdfs = host.Services.GetServices<CoseEcdhHkdf>().ToList();
+        var names = hkdfs.Select(hkdf => hkdf.Name);
+        var staticNames = hkdfs.Where(hkdf => hkdf.IsStatic).Select(hkdf => hkdf.Name);
 
+        Assert.Equal(
+            [
+                "ECDH-SS+HKDF-256",
+                "ECDH-SS+HKDF-512",
+                "ECDH-SS+HKDF-256+A128KW",
+                "ECDH-SS+HKDF-256+A192KW",
+                "ECDH-SS+HKDF-256+A256KW",
+            ],
+            staticNames
+        );
         Assert.Equal(
             [
                 "ECDH-ES+HKDF-256",
                 "ECDH-ES+HKDF-512",
+                "ECDH-SS+HKDF-256",
+                "ECDH-SS+HKDF-512",
                 "ECDH-ES+HKDF-256+A128KW",
                 "ECDH-ES+HKDF-256+A192KW",
                 "ECDH-ES+HKDF-256+A256KW",

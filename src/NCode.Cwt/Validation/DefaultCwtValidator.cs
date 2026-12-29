@@ -182,6 +182,8 @@ internal class DefaultCwtValidator(
                 ValidAlgorithms = parameters.ValidContentEncryptionAlgorithms,
                 Keys = decryptionKeys,
                 ValidKeyDistributionAlgorithms = parameters.ValidKeyDistributionAlgorithms,
+                // A Partial IV makes its nonce with the caller's Base IV; see ADR-1741 decision 1.
+                BaseIv = parameters.DecryptionBaseIv,
                 UnderstoodCriticalHeaders = headerUnderstood,
                 UntaggedMessageType = parameters.UntaggedMessageType,
                 ClockSkew = parameters.ClockSkew,

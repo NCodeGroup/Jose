@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
-- **Amends:** 1409
+- **Amends:** 1409, 1735
 
 ## Context
 
@@ -54,7 +54,7 @@ key, and the registered JOSE AES key wrap of that size wraps and unwraps the con
 
 ## Consequences
 
-- #588 lands the identifiers `-29` to `-34`, `CoseEcdhKeyWrap`, the key wrap in `CoseEcdhAlgorithm`, and its binding
+- [#588](https://github.com/NCodeGroup/Jose/issues/588) lands the identifiers `-29` to `-34`, `CoseEcdhKeyWrap`, the key wrap in `CoseEcdhAlgorithm`, and its binding
   and registration, checked against the published intermediates of RFC 9052 Appendices C.3.4 and C.5.4 and the
   cose-wg `ecdh-wrap-examples`.
 - No release offers a descriptor for `-29` to `-34` until a recipient uses them.

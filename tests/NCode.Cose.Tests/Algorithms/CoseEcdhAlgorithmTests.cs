@@ -484,6 +484,69 @@ public class CoseEcdhAlgorithmTests
 
     #endregion
 
+    #region Constructor Tests
+
+    [Fact]
+    public async Task Constructor_KeyWrapWithoutItsAlgorithm_ThrowsArgumentException()
+    {
+        await using var host = new CoseTestHost();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new CoseEcdhAlgorithm(
+                "ECDH-ES+HKDF-256+A128KW",
+                HashAlgorithmName.SHA256,
+                [],
+                new CoseEcdhKeyWrap(
+                    CoseAlgorithmIdentifiers.A128Kw,
+                    AlgorithmNames.KeyManagement.Aes128,
+                    128
+                )
+            )
+        );
+
+        Assert.Equal("keyWrapAlgorithm", exception.ParamName);
+    }
+
+    #endregion
+
+    #region GetLegalCekByteSizes Tests
+
+    [Fact]
+    public void GetLegalCekByteSizes_Direct_ReturnsOneToSixtyFourBytes()
+    {
+        var algorithm = new CoseEcdhAlgorithm("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256, []);
+
+        var sizes = Assert.Single(algorithm.GetLegalCekByteSizes(128));
+
+        Assert.Equal(1, sizes.MinSize);
+        Assert.Equal(64, sizes.MaxSize);
+        Assert.Equal(1, sizes.SkipSize);
+    }
+
+    [Fact]
+    public async Task GetLegalCekByteSizes_KeyWrap_ReturnsTheAesKeyWrapSizes()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateKeyWrapAlgorithm(host, 128);
+        Assert.True(
+            host.Services.GetRequiredService<IAlgorithmCollectionProvider>()
+                .Collection.TryGetAlgorithm<KeyManagementAlgorithm>(
+                    AlgorithmType.KeyManagement,
+                    AlgorithmNames.KeyManagement.Aes128,
+                    out var aesKeyWrap
+                )
+        );
+
+        var sizes = Assert.Single(algorithm.GetLegalCekByteSizes(128));
+        var expected = Assert.Single(aesKeyWrap.GetLegalCekByteSizes(128));
+
+        Assert.Equal(expected.MinSize, sizes.MinSize);
+        Assert.Equal(expected.MaxSize, sizes.MaxSize);
+        Assert.Equal(expected.SkipSize, sizes.SkipSize);
+    }
+
+    #endregion
+
     #region GetEncryptedContentKeySizeBytes Tests
 
     [Fact]
@@ -686,7 +749,7 @@ public class CoseEcdhAlgorithmTests
     }
 
     [Fact]
-    public async Task TryUnwrapContentKey_TamperedContentKey_ThrowsJoseException()
+    public async Task TryUnwrapContentKey_TamperedContentKey_ThrowsJoseEncryptionException()
     {
         await using var host = new CoseTestHost();
         var algorithm = CreateKeyWrapAlgorithm(host, 128);
@@ -694,7 +757,7 @@ public class CoseEcdhAlgorithmTests
         wrapped[^1] ^= 0x01;
         var contentKey = new byte[16];
 
-        Assert.ThrowsAny<JoseException>(() =>
+        Assert.Throws<JoseEncryptionException>(() =>
             algorithm.TryUnwrapContentKey(
                 host.KeyFactory,
                 CoseTestKeys.Hex(C34Kek),
@@ -703,6 +766,25 @@ public class CoseEcdhAlgorithmTests
                 out _
             )
         );
+    }
+
+    [Fact]
+    public async Task TryUnwrapContentKey_DestinationTooSmall_ReturnsFalse()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateKeyWrapAlgorithm(host, 128);
+        var contentKey = new byte[8];
+
+        var unwrapped = algorithm.TryUnwrapContentKey(
+            host.KeyFactory,
+            CoseTestKeys.Hex(C34Kek),
+            CoseTestKeys.Hex(C34Wrapped),
+            contentKey,
+            out var bytesWritten
+        );
+
+        Assert.False(unwrapped);
+        Assert.Equal(0, bytesWritten);
     }
 
     [Fact]

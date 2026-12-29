@@ -57,7 +57,13 @@ internal sealed class CoseEcdhAlgorithm(
     /// Gets the AES key wrap that encrypts the content key under the derived key, or <c>null</c> when the derived key is
     /// the content key.
     /// </summary>
-    public CoseEcdhKeyWrap? KeyWrap { get; } = keyWrap;
+    public CoseEcdhKeyWrap? KeyWrap { get; } =
+        keyWrap is null == keyWrapAlgorithm is null
+            ? keyWrap
+            : throw new ArgumentException(
+                "The key wrap and its JOSE algorithm are given together or not at all.",
+                nameof(keyWrapAlgorithm)
+            );
 
     /// <summary>
     /// Gets the JOSE algorithm that wraps the content key, or <c>null</c> without a key wrap.
@@ -137,6 +143,7 @@ internal sealed class CoseEcdhAlgorithm(
         ArgumentNullException.ThrowIfNull(encryptedContentKeyWriter);
         var keyWrapAlgorithm = GetKeyWrapAlgorithm();
         var keyMetadata = new KeyMetadata();
+        // SymmetricSecretKey is not disposable: it keeps the key-encryption key encrypted in memory.
         var key = keyFactory.CreateSymmetric(keyMetadata, keyEncryptionKey);
         var header = new Dictionary<string, object>();
         keyWrapAlgorithm.WrapKey(key, header, contentKey, encryptedContentKeyWriter);
@@ -167,6 +174,7 @@ internal sealed class CoseEcdhAlgorithm(
         ArgumentNullException.ThrowIfNull(keyFactory);
         var keyWrapAlgorithm = GetKeyWrapAlgorithm();
         var keyMetadata = new KeyMetadata();
+        // SymmetricSecretKey is not disposable: it keeps the key-encryption key encrypted in memory.
         var key = keyFactory.CreateSymmetric(keyMetadata, keyEncryptionKey);
         return keyWrapAlgorithm.TryUnwrapKey(
             key,

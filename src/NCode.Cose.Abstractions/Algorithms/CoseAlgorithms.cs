@@ -535,7 +535,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhEsHkdf256,
             Name = "ECDH-ES + HKDF-256",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-ES+HKDF-256",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhEsHkdf256,
         };
 
     /// <summary>
@@ -548,7 +548,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhEsHkdf512,
             Name = "ECDH-ES + HKDF-512",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-ES+HKDF-512",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhEsHkdf512,
         };
 
     /// <summary>
@@ -561,7 +561,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhSsHkdf256,
             Name = "ECDH-SS + HKDF-256",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-SS+HKDF-256",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhSsHkdf256,
         };
 
     /// <summary>
@@ -574,7 +574,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhSsHkdf512,
             Name = "ECDH-SS + HKDF-512",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-SS+HKDF-512",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhSsHkdf512,
         };
 
     /// <summary>Gets the descriptor of ECDH-ES with HKDF-256 and A128KW (RFC 9053 §6.4.1).</summary>
@@ -585,7 +585,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhEsA128Kw,
             Name = "ECDH-ES + A128KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-ES+HKDF-256+A128KW",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes128,
         };
 
     /// <summary>Gets the descriptor of ECDH-ES with HKDF-256 and A192KW (RFC 9053 §6.4.1).</summary>
@@ -596,7 +596,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhEsA192Kw,
             Name = "ECDH-ES + A192KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-ES+HKDF-256+A192KW",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes192,
         };
 
     /// <summary>Gets the descriptor of ECDH-ES with HKDF-256 and A256KW (RFC 9053 §6.4.1).</summary>
@@ -607,7 +607,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhEsA256Kw,
             Name = "ECDH-ES + A256KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-ES+HKDF-256+A256KW",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes256,
         };
 
     /// <summary>Gets the descriptor of ECDH-SS with HKDF-256 and A128KW (RFC 9053 §6.4.1).</summary>
@@ -618,7 +618,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhSsA128Kw,
             Name = "ECDH-SS + A128KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-SS+HKDF-256+A128KW",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes128,
         };
 
     /// <summary>Gets the descriptor of ECDH-SS with HKDF-256 and A192KW (RFC 9053 §6.4.1).</summary>
@@ -629,7 +629,7 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhSsA192Kw,
             Name = "ECDH-SS + A192KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-SS+HKDF-256+A192KW",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes192,
         };
 
     /// <summary>Gets the descriptor of ECDH-SS with HKDF-256 and A256KW (RFC 9053 §6.4.1).</summary>
@@ -640,6 +640,6 @@ public static class CoseAlgorithms
             Identifier = CoseAlgorithmIdentifiers.EcdhSsA256Kw,
             Name = "ECDH-SS + A256KW",
             Kind = CoseAlgorithmKind.KeyDistribution,
-            JoseAlgorithmName = "ECDH-SS+HKDF-256+A256KW",
+            JoseAlgorithmName = AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes256,
         };
 }

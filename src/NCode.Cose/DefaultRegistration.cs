@@ -104,16 +104,43 @@ public static class DefaultRegistration
     // See ADR-1735, ADR-1736 and ADR-1742.
     private static CoseEcdhHkdf[] DefaultEcdhHkdfs { get; } =
     [
-        new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256),
-        new("ECDH-ES+HKDF-512", HashAlgorithmName.SHA512),
-        new("ECDH-SS+HKDF-256", HashAlgorithmName.SHA256, IsStatic: true),
-        new("ECDH-SS+HKDF-512", HashAlgorithmName.SHA512, IsStatic: true),
-        new("ECDH-ES+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap),
-        new("ECDH-ES+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap),
-        new("ECDH-ES+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap),
-        new("ECDH-SS+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap, IsStatic: true),
-        new("ECDH-SS+HKDF-256+A192KW", HashAlgorithmName.SHA256, A192KeyWrap, IsStatic: true),
-        new("ECDH-SS+HKDF-256+A256KW", HashAlgorithmName.SHA256, A256KeyWrap, IsStatic: true),
+        new(AlgorithmNames.KeyManagement.EcdhEsHkdf256, HashAlgorithmName.SHA256),
+        new(AlgorithmNames.KeyManagement.EcdhEsHkdf512, HashAlgorithmName.SHA512),
+        new(AlgorithmNames.KeyManagement.EcdhSsHkdf256, HashAlgorithmName.SHA256, IsStatic: true),
+        new(AlgorithmNames.KeyManagement.EcdhSsHkdf512, HashAlgorithmName.SHA512, IsStatic: true),
+        new(
+            AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes128,
+            HashAlgorithmName.SHA256,
+            A128KeyWrap
+        ),
+        new(
+            AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes192,
+            HashAlgorithmName.SHA256,
+            A192KeyWrap
+        ),
+        new(
+            AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes256,
+            HashAlgorithmName.SHA256,
+            A256KeyWrap
+        ),
+        new(
+            AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes128,
+            HashAlgorithmName.SHA256,
+            A128KeyWrap,
+            IsStatic: true
+        ),
+        new(
+            AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes192,
+            HashAlgorithmName.SHA256,
+            A192KeyWrap,
+            IsStatic: true
+        ),
+        new(
+            AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes256,
+            HashAlgorithmName.SHA256,
+            A256KeyWrap,
+            IsStatic: true
+        ),
     ];
 
     private static CoseKeyTypeDescriptor[] DefaultKeyTypes { get; } =

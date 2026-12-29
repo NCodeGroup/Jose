@@ -211,6 +211,50 @@ internal partial class DefaultCoseSerializer
         CoseVerificationParameters parameters
     )
     {
+        var mac = ReadMacMessage(parsed, parameters);
+        var eligible = GetEligibleRecipients(parsed, parameters.ValidKeyDistributionAlgorithms);
+
+        var sawCandidate = false;
+        foreach (var (recipient, recipientBinding) in eligible)
+        {
+            var keyDistribution = (KeyManagementAlgorithm)recipientBinding.JoseAlgorithm;
+            var candidates = SelectMacRecipientKeys(
+                recipient,
+                keyDistribution,
+                mac.Algorithm,
+                parameters
+            );
+            sawCandidate |= candidates.Count > 0;
+
+            foreach (var candidate in candidates)
+            {
+                if (
+                    TryGetMacKey(
+                        mac.Algorithm,
+                        keyDistribution,
+                        candidate,
+                        recipient,
+                        out var macKey
+                    ) && TagMatches(mac.Binding, macKey, mac.Structure, parsed.Authenticator.Span)
+                )
+                    return CreateMacVerifiedMessage(mac, recipient, candidate);
+            }
+        }
+
+        throw CreateMacRecipientFailure(sawCandidate);
+    }
+
+    /// <summary>
+    /// Resolves what each way of verifying a <c>COSE_Mac</c> message shares: its content, its message authentication
+    /// code algorithm and its <c>MAC_structure</c>.
+    /// </summary>
+    /// <returns>The message, resolved.</returns>
+    // See ADR-1739.
+    private MacMessage ReadMacMessage(
+        ParsedCoseMessage parsed,
+        CoseVerificationParameters parameters
+    )
+    {
         var payload = ResolveContent(parsed, parameters.DetachedContent);
         CoseHeaderPolicy.EnsureCriticalUnderstood(
             parsed.Body.Protected,
@@ -229,82 +273,84 @@ internal partial class DefaultCoseSerializer
             parameters.ExternalAad.Span,
             payload.Span
         );
+        return new MacMessage(parsed, binding, macAlgorithm, payload, structure);
+    }
 
-        var eligible = ResolveEligibleRecipients(
-            parsed.Recipients,
-            parameters.ValidKeyDistributionAlgorithms,
-            out var skipped
-        );
-        if (eligible.Count == 0)
-            throw new CoseException(
-                skipped == CoseRecipientSkip.NotPermitted
-                    ? CoseFailureCodes.AlgorithmNotPermitted
-                    : CoseFailureCodes.UnsupportedAlgorithm,
-                "No recipient of the message uses a permitted algorithm."
+    /// <summary>
+    /// Selects the caller's keys that may yield the MAC key of a <c>COSE_Mac</c> recipient: a symmetric key the
+    /// message authentication code algorithm accepts for a direct recipient, and a key its key distribution algorithm
+    /// accepts otherwise.
+    /// </summary>
+    /// <returns>The candidate keys.</returns>
+    /// <exception cref="CoseException">A direct recipient carries ciphertext.</exception>
+    // See ADR-1739.
+    private List<SecretKey> SelectMacRecipientKeys(
+        ParsedCoseLayer recipient,
+        KeyManagementAlgorithm keyDistribution,
+        SignatureAlgorithm macAlgorithm,
+        CoseVerificationParameters parameters
+    )
+    {
+        if (keyDistribution.SupportsKeyWrapping)
+            return SelectKeys(
+                recipient,
+                keyDistribution.Name,
+                keyDistribution.IsKeyCompatible,
+                parameters.Keys,
+                SecretKeyUses.Encryption,
+                parameters.ClockSkew
             );
 
-        var sawCandidate = false;
-        foreach (var (recipient, recipientBinding) in eligible)
+        if (recipient.Third.Length != 0)
+            throw CborGuard.Invalid("A direct recipient carries ciphertext.");
+
+        return SelectKeys(
+            recipient,
+            macAlgorithm.Name,
+            key => key is SymmetricSecretKey && macAlgorithm.IsKeyCompatible(key),
+            parameters.Keys,
+            SecretKeyUses.Signature,
+            parameters.ClockSkew
+        );
+    }
+
+    /// <summary>
+    /// Describes a <c>COSE_Mac</c> message that a recipient's key verified.
+    /// </summary>
+    /// <returns>The verified message, the recipient included.</returns>
+    // See ADR-1739.
+    private static CoseVerifiedMessage CreateMacVerifiedMessage(
+        MacMessage mac,
+        ParsedCoseLayer recipient,
+        SecretKey key
+    ) =>
+        new()
         {
-            var keyDistribution = (KeyManagementAlgorithm)recipientBinding.JoseAlgorithm;
-            var isDirect = !keyDistribution.SupportsKeyWrapping;
-            if (isDirect && recipient.Third.Length != 0)
-                throw CborGuard.Invalid("A direct recipient carries ciphertext.");
-
-            var candidates = isDirect
-                ? SelectKeys(
-                    recipient,
-                    macAlgorithm.Name,
-                    key => key is SymmetricSecretKey && macAlgorithm.IsKeyCompatible(key),
-                    parameters.Keys,
-                    SecretKeyUses.Signature,
-                    parameters.ClockSkew
-                )
-                : SelectKeys(
-                    recipient,
-                    keyDistribution.Name,
-                    keyDistribution.IsKeyCompatible,
-                    parameters.Keys,
-                    SecretKeyUses.Encryption,
-                    parameters.ClockSkew
-                );
-            sawCandidate |= candidates.Count > 0;
-
-            foreach (var candidate in candidates)
+            MessageType = CoseMessageType.Mac,
+            Content = mac.Content,
+            ProtectedHeaders = mac.Parsed.Body.Protected,
+            UnprotectedHeaders = mac.Parsed.Body.Unprotected,
+            Algorithm = mac.Binding.Algorithm,
+            Key = key,
+            Recipient = new CoseLayerHeaders
             {
-                if (
-                    TryGetMacKey(
-                        macAlgorithm,
-                        keyDistribution,
-                        candidate,
-                        recipient,
-                        out var macKey
-                    ) && TagMatches(binding, macKey, structure, parsed.Authenticator.Span)
-                )
-                    return new CoseVerifiedMessage
-                    {
-                        MessageType = CoseMessageType.Mac,
-                        Content = payload,
-                        ProtectedHeaders = parsed.Body.Protected,
-                        UnprotectedHeaders = parsed.Body.Unprotected,
-                        Algorithm = binding.Algorithm,
-                        Key = candidate,
-                        Recipient = new CoseLayerHeaders
-                        {
-                            ProtectedHeaders = recipient.Protected,
-                            UnprotectedHeaders = recipient.Unprotected,
-                        },
-                    };
-            }
-        }
+                ProtectedHeaders = recipient.Protected,
+                UnprotectedHeaders = recipient.Unprotected,
+            },
+        };
 
-        throw new CoseException(
+    /// <summary>
+    /// Creates the failure of a <c>COSE_Mac</c> message that no recipient's key verified.
+    /// </summary>
+    /// <returns>The exception to throw.</returns>
+    // See ADR-1739.
+    private static CoseException CreateMacRecipientFailure(bool sawCandidate) =>
+        new(
             sawCandidate ? CoseFailureCodes.InvalidSignature : CoseFailureCodes.KeyNotFound,
             sawCandidate
                 ? "The message authentication code does not verify."
                 : "No key can verify the message."
         );
-    }
 
     private bool TryGetMacKey(
         SignatureAlgorithm macAlgorithm,
@@ -336,9 +382,28 @@ internal partial class DefaultCoseSerializer
         )
             return false;
 
+        var created = CreateMacKey(macAlgorithm, contentKey[..written]);
+        if (created is null)
+            return false;
+
+        macKey = created;
+        return true;
+    }
+
+    /// <summary>
+    /// Creates the MAC key from a recipient's unwrapped content key, when the message authentication code algorithm
+    /// accepts it.
+    /// </summary>
+    /// <returns>The MAC key, or <see langword="null"/> when the algorithm doesn't accept it.</returns>
+    // See ADR-1739.
+    private SymmetricSecretKey? CreateMacKey(
+        SignatureAlgorithm macAlgorithm,
+        ReadOnlySpan<byte> contentKey
+    )
+    {
         var keyMetadata = new KeyMetadata();
-        macKey = SecretKeyFactory.CreateSymmetric(keyMetadata, contentKey[..written]);
-        return macAlgorithm.IsKeyCompatible(macKey);
+        var macKey = SecretKeyFactory.CreateSymmetric(keyMetadata, contentKey);
+        return macAlgorithm.IsKeyCompatible(macKey) ? macKey : null;
     }
 
     private List<(

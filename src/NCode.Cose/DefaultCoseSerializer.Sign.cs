@@ -182,6 +182,21 @@ internal partial class DefaultCoseSerializer
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
+        var parsed = ReadVerifiableMessage(message, parameters);
+        return VerifyParsedMessage(parsed, parameters);
+    }
+
+    /// <summary>
+    /// Checks the verifier's parameters and reads a message to verify.
+    /// </summary>
+    /// <returns>The parsed message.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid.</exception>
+    // See ADR-1739.
+    private ParsedCoseMessage ReadVerifiableMessage(
+        ReadOnlyMemory<byte> message,
+        CoseVerificationParameters parameters
+    )
+    {
         if (parameters.ValidAlgorithms.Count == 0)
             throw new ArgumentException(
                 "At least one valid algorithm must be named.",
@@ -193,8 +208,20 @@ internal partial class DefaultCoseSerializer
 
         X509AnchoredChain.ThrowIfUnsafe(parameters.CertificateChainPolicy, nameof(parameters));
 
-        var parsed = CoseMessageReader.Read(message, parameters.UntaggedMessageType, Options);
-        return parsed.MessageType switch
+        return CoseMessageReader.Read(message, parameters.UntaggedMessageType, Options);
+    }
+
+    /// <summary>
+    /// Verifies a parsed signed or authenticated message with the synchronous path of its type.
+    /// </summary>
+    /// <returns>The verified message.</returns>
+    /// <exception cref="CoseException">The message is not a type that can be verified, or does not verify.</exception>
+    // See ADR-1739.
+    private CoseVerifiedMessage VerifyParsedMessage(
+        ParsedCoseMessage parsed,
+        CoseVerificationParameters parameters
+    ) =>
+        parsed.MessageType switch
         {
             CoseMessageType.Sign1 => VerifySign1(parsed, parameters),
             CoseMessageType.Sign => VerifySign(parsed, parameters),
@@ -205,7 +232,6 @@ internal partial class DefaultCoseSerializer
                 "The message is not a type that can be verified."
             ),
         };
-    }
 
     private CoseVerifiedMessage VerifySign1(
         ParsedCoseMessage parsed,

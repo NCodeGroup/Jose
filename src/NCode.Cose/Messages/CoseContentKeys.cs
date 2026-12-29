@@ -128,6 +128,8 @@ internal static class CoseContentKeys
                 .UnwrapKeyAsync(key, EmptyJoseHeader, ciphertext, destination, cancellationToken)
                 .ConfigureAwait(false);
         }
+        // A local algorithm throws InvalidOperationException for a malformed wrapped key, such as AES key wrap for a
+        // ciphertext that is too short, so it means the key does not yield the content key.
         catch (Exception exception)
             when (exception
                     is JoseException

@@ -11,8 +11,9 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 /// <c>aes-gcm-examples/aes-gcm-05.json</c>, a <c>COSE_Encrypt</c> with A128GCM, and RFC 9052 Appendix C.4.2, a
 /// <c>COSE_Encrypt0</c> with AES-CCM-16-64-128. Each decrypts as published with the Base IV its unsent IV holds,
 /// and encrypting the published plaintext again with that Base IV and the published Partial IV produces the
-/// published bytes. The tests register AES-CCM with a 64-bit tag, which <c>AddCoseLibrary()</c> leaves to the
-/// application (ADR-1734).
+/// published bytes. <c>aes-gcm-05.json</c> also decrypts with a symmetric COSE_Key that carries its key and Base IV,
+/// read by <c>ICoseKeyConverter.ReadSymmetricKey</c>. The tests register AES-CCM with a 64-bit tag, which
+/// <c>AddCoseLibrary()</c> leaves to the application (ADR-1734).
 /// </summary>
 public sealed class PartialIvSpecificationExampleTests
 {
@@ -35,6 +36,17 @@ public sealed class PartialIvSpecificationExampleTests
     /// The key <c>our-secret2</c> of RFC 9052 Appendix C.4.
     /// </summary>
     private const string OurSecret2 = "849B5786457C1491BE3A76DCEA6C4271";
+
+    /// <summary>
+    /// A symmetric COSE_Key of the key <c>our-secret</c> of <c>aes-gcm-05.json</c>: <c>kty</c> 4 (Symmetric), the
+    /// <c>kid</c> <c>our-secret</c>, the key value <c>k</c> and <c>Base IV</c> <see cref="AesGcmBaseIv"/>.
+    /// </summary>
+    private const string OurSecretCoseKey =
+        "A4"
+        + "0104"
+        + "024A6F75722D736563726574"
+        + "2050849B57219DAE48DE646D07DBB533566E"
+        + "054C89F52F65A1C5809300000000";
 
     /// <summary>
     /// Creates a test host that also registers AES-CCM-16-64-128 and draws from <paramref name="random"/>.
@@ -91,6 +103,26 @@ public sealed class PartialIvSpecificationExampleTests
         );
 
         Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task Decrypt_AesGcmExampleWithItsCoseKey_ReturnsThePlaintext()
+    {
+        await using var host = CreateHost();
+        var symmetricKey = host.KeyConverter.ReadSymmetricKey(CoseTestKeys.Hex(OurSecretCoseKey));
+
+        var decrypted = host.Serializer.Decrypt(
+            CoseTestKeys.Hex(CoseVectors.CoseWgAesGcm05),
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.Direct],
+                Keys = [symmetricKey.SecretKey],
+                BaseIv = symmetricKey.BaseIv,
+            }
+        );
+
+        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
     }
 
     [AesCcmFact]

@@ -174,6 +174,99 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
+    /// Builds an ECDH recipient with AES key wrap (RFC 9053 §6.4): derives a key-encryption key over a context that
+    /// names the key wrap, and wraps the content key under it.
+    /// </summary>
+    /// <param name="recipient">The recipient to encrypt to.</param>
+    /// <param name="ecdh">The ECDH algorithm of the recipient, which names a key wrap.</param>
+    /// <param name="contentKey">The content key to wrap.</param>
+    /// <param name="parameterName">The name of the parameter that an <see cref="ArgumentException"/> reports.</param>
+    /// <returns>The recipient's layer entry, whose ciphertext is the wrapped content key.</returns>
+    // See ADR-1736 and ADR-1743.
+    private CoseLayerEntry NewEcdhKeyWrapRecipientEntry(
+        CoseRecipient recipient,
+        CoseEcdhAlgorithm ecdh,
+        ReadOnlySpan<byte> contentKey,
+        string parameterName
+    )
+    {
+        var keyWrap = ecdh.KeyWrap
+            ?? throw new InvalidOperationException("The ECDH algorithm wraps no key.");
+        using var keyEncryptionKeyLease = BufferFactory.Rent(
+            keyWrap.KeySizeBits / BitsPerByte,
+            isSensitive: true,
+            out Span<byte> keyEncryptionKey
+        );
+        var entry = NewEcdhRecipientEntry(
+            recipient,
+            ecdh,
+            keyWrap.Identifier,
+            keyEncryptionKey,
+            parameterName
+        );
+        using var writer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
+        ecdh.WrapContentKey(SecretKeyFactory, keyEncryptionKey, contentKey, writer);
+        return entry with { Third = writer.WrittenSpan.ToArray() };
+    }
+
+    /// <summary>
+    /// Derives an ECDH recipient's key-encryption key with a candidate key and unwraps the content key; returns its
+    /// size in bytes, or 0 when the candidate yields none.
+    /// </summary>
+    /// <param name="ecdh">The ECDH algorithm of the recipient, which names a key wrap.</param>
+    /// <param name="recipient">The recipient layer to read.</param>
+    /// <param name="candidate">The candidate key of the recipient.</param>
+    /// <param name="senderKeys">The sender keys the caller accepts for an ECDH-SS recipient.</param>
+    /// <param name="contentKey">The buffer that receives the unwrapped content key.</param>
+    /// <returns>The content key size in bytes, or 0 when the candidate yields none.</returns>
+    // See ADR-1736 and ADR-1743.
+    private int UnwrapEcdhKey(
+        CoseEcdhAlgorithm ecdh,
+        ParsedCoseLayer recipient,
+        SecretKey candidate,
+        IReadOnlyCollection<SecretKey> senderKeys,
+        Span<byte> contentKey
+    )
+    {
+        if (ecdh.KeyWrap is not { } keyWrap)
+            return 0;
+
+        using var keyEncryptionKeyLease = BufferFactory.Rent(
+            keyWrap.KeySizeBits / BitsPerByte,
+            isSensitive: true,
+            out Span<byte> keyEncryptionKey
+        );
+        if (
+            !TryDeriveEcdhKey(
+                ecdh,
+                recipient,
+                candidate,
+                senderKeys,
+                keyWrap.Identifier,
+                keyEncryptionKey
+            )
+        )
+            return 0;
+
+        try
+        {
+            return ecdh.TryUnwrapContentKey(
+                SecretKeyFactory,
+                keyEncryptionKey,
+                recipient.Third.Span,
+                contentKey,
+                out var written
+            )
+                ? written
+                : 0;
+        }
+        catch (Exception exception) when (exception is JoseException or CryptographicException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
     /// Checks the sender key of an ECDH-SS recipient and adds the headers that name it, and a PartyU nonce when the
     /// caller gave no salt and no nonce.
     /// </summary>
@@ -435,8 +528,10 @@ internal partial class DefaultCoseSerializer
                 "An ECDH-SS recipient carries not exactly one of a static key and a static key id."
             );
 
+        // See ADR-1743 decision 5: a key-encryption key only wraps a random content key, so it may repeat.
         if (
-            !TryGetRecipientHeader(recipient, CoseHeaderLabels.Salt, out _)
+            !ecdh.SupportsKeyWrapping
+            && !TryGetRecipientHeader(recipient, CoseHeaderLabels.Salt, out _)
             && !TryGetRecipientHeader(recipient, CoseHeaderLabels.PartyUNonce, out _)
         )
             throw new CoseException(

@@ -1,6 +1,6 @@
 # 1736. COSE ECDH with key wrap derives a key-encryption key with HKDF and wraps with the JOSE AES key wrap
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1743)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1409, 1735

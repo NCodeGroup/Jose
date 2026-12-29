@@ -101,6 +101,19 @@ internal partial class DefaultCoseSerializer
                     )
                         continue;
                 }
+                else if (keyDistribution is CoseEcdhAlgorithm ecdhWrap)
+                {
+                    // See ADR-1743: the key agreement is local, as a direct ECDH recipient's is.
+                    written = UnwrapEcdhKey(
+                        ecdhWrap,
+                        recipient,
+                        candidate,
+                        parameters.SenderKeys,
+                        contentKey.Span
+                    );
+                    if (written != algorithm.ContentKeySizeBytes)
+                        continue;
+                }
                 else
                 {
                     written = await CoseContentKeys

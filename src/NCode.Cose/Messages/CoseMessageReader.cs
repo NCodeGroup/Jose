@@ -247,14 +247,14 @@ internal static class CoseMessageReader
     }
 
     /// <summary>
-    /// Determines whether a recipient's algorithm, from either bucket, is ECDH-ES or ECDH-SS with HKDF, the only
-    /// recipients whose protected bucket may hold a parameter. The reader has no catalog, so it names the registered
-    /// ECDH algorithms.
+    /// Determines whether a recipient's algorithm, from either bucket, is ECDH-ES or ECDH-SS with HKDF, directly or
+    /// with AES key wrap, the only recipients whose protected bucket may hold a parameter. The reader has no catalog,
+    /// so it names the registered ECDH algorithms.
     /// </summary>
     /// <param name="protectedHeaders">The recipient's protected bucket.</param>
     /// <param name="unprotectedHeaders">The recipient's unprotected bucket.</param>
     /// <returns><see langword="true"/> when the recipient's algorithm is ECDH-ES or ECDH-SS with HKDF.</returns>
-    // See ADR-1735 decision 3 and ADR-1742.
+    // See ADR-1735 decision 3, ADR-1742 and ADR-1743 decision 3.
     private static bool IsDirectKeyAgreement(
         IReadOnlyDictionary<CoseLabel, CoseValue> protectedHeaders,
         IReadOnlyDictionary<CoseLabel, CoseValue> unprotectedHeaders
@@ -271,7 +271,13 @@ internal static class CoseMessageReader
                 is CoseAlgorithmIdentifiers.EcdhEsHkdf256
                     or CoseAlgorithmIdentifiers.EcdhEsHkdf512
                     or CoseAlgorithmIdentifiers.EcdhSsHkdf256
-                    or CoseAlgorithmIdentifiers.EcdhSsHkdf512;
+                    or CoseAlgorithmIdentifiers.EcdhSsHkdf512
+                    or CoseAlgorithmIdentifiers.EcdhEsA128Kw
+                    or CoseAlgorithmIdentifiers.EcdhEsA192Kw
+                    or CoseAlgorithmIdentifiers.EcdhEsA256Kw
+                    or CoseAlgorithmIdentifiers.EcdhSsA128Kw
+                    or CoseAlgorithmIdentifiers.EcdhSsA192Kw
+                    or CoseAlgorithmIdentifiers.EcdhSsA256Kw;
     }
 
     private static ParsedCoseLayer ReadLayer(

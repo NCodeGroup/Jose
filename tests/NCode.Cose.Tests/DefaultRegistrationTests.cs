@@ -37,6 +37,26 @@ public class DefaultRegistrationTests
         Assert.True(host.Algorithms.TryGet(CoseAlgorithmIdentifiers.Ed25519, out _));
     }
 
+    [Theory]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsA128Kw, false)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsA192Kw, false)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsA256Kw, false)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsA128Kw, true)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsA192Kw, true)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsA256Kw, true)]
+    public async Task AddCoseLibrary_EcdhKeyWrapDescriptor_BindsTheEcdhAlgorithmWithItsKeyWrap(
+        int identifier,
+        bool isStatic
+    )
+    {
+        await using var host = new CoseTestHost();
+
+        Assert.True(host.Algorithms.TryGet(identifier, out var binding));
+        var algorithm = Assert.IsType<CoseEcdhAlgorithm>(binding.JoseAlgorithm);
+        Assert.True(algorithm.SupportsKeyWrapping);
+        Assert.Equal(isStatic, algorithm.IsStatic);
+    }
+
     [Fact]
     public async Task AddCoseLibrary_Registered_RegistersTheEcdhHkdfAlgorithms()
     {

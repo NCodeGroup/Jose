@@ -127,22 +127,25 @@ public sealed class MacSpecificationExampleTests
         Assert.Equal(failureCode, exception.FailureCode);
     }
 
+    /// <summary>
+    /// Proves that RFC 9052 Appendix C.5.4, whose first recipient is ECDH-ES + A128KW with a protected bucket,
+    /// verifies through its second, A256KW, recipient (ADR-1743 decision 3).
+    /// </summary>
     [Fact]
-    public async Task Verify_MultiRecipientExample_ThrowsInvalidHeader()
+    public async Task Verify_MultiRecipientExample_VerifiesThroughTheKeyWrapRecipient()
     {
         await using var host = new CoseTestHost();
 
-        var exception = Assert.Throws<CoseException>(() =>
-            Verify(
-                host,
-                CoseVectors.Rfc9052C54MultiRecipientMac,
-                SpecificationExampleKeys.Hmac256,
-                "018c0ae5-4d9b-471b-bfd6-eef314bc7037",
-                CoseAlgorithmIdentifiers.HmacSha256
-            )
+        var verified = Verify(
+            host,
+            CoseVectors.Rfc9052C54MultiRecipientMac,
+            SpecificationExampleKeys.Hmac256,
+            "018c0ae5-4d9b-471b-bfd6-eef314bc7037",
+            CoseAlgorithmIdentifiers.HmacSha256
         );
 
-        Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
+        Assert.Equal(CoseAlgorithmIdentifiers.HmacSha256, verified.Algorithm.Identifier);
     }
 
     #endregion

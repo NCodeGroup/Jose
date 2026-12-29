@@ -68,6 +68,12 @@ public static class DefaultRegistration
         CoseAlgorithms.EcdhEsHkdf512,
         CoseAlgorithms.EcdhSsHkdf256,
         CoseAlgorithms.EcdhSsHkdf512,
+        CoseAlgorithms.EcdhEsA128Kw,
+        CoseAlgorithms.EcdhEsA192Kw,
+        CoseAlgorithms.EcdhEsA256Kw,
+        CoseAlgorithms.EcdhSsA128Kw,
+        CoseAlgorithms.EcdhSsA192Kw,
+        CoseAlgorithms.EcdhSsA256Kw,
     ];
 
     /// <summary>

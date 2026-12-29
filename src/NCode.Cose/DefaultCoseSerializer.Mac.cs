@@ -431,16 +431,22 @@ internal partial class DefaultCoseSerializer
             isSensitive: true,
             out Span<byte> contentKey
         );
-        if (
+        int written;
+        // See ADR-1743.
+        if (keyDistribution is CoseEcdhAlgorithm ecdhWrap)
+            written = UnwrapEcdhKey(ecdhWrap, recipient, candidate, senderKeys, contentKey);
+        else if (
             !CoseContentKeys.TryUnwrap(
                 keyDistribution,
                 candidate,
                 recipient.Third.Span,
                 contentKey,
-                out var written
+                out written
             )
-            || written == 0
         )
+            written = 0;
+
+        if (written == 0)
             return false;
 
         var created = CreateMacKey(mac.Algorithm, contentKey[..written]);
@@ -597,10 +603,10 @@ internal partial class DefaultCoseSerializer
                     nameof(recipients)
                 );
 
-            // See ADR-1742.
+            // See ADR-1742 and ADR-1743.
             if (
                 recipient.SenderKey is not null
-                && algorithm is not CoseEcdhAlgorithm { IsStatic: true, SupportsKeyWrapping: false }
+                && algorithm is not CoseEcdhAlgorithm { IsStatic: true }
             )
                 throw new ArgumentException(
                     "Only an ECDH-SS recipient takes a sender key.",
@@ -635,6 +641,19 @@ internal partial class DefaultCoseSerializer
         for (var index = 0; index < algorithms.Count; index++)
         {
             var recipient = recipients.Recipients[index];
+            // See ADR-1743.
+            if (algorithms[index] is CoseEcdhAlgorithm { SupportsKeyWrapping: true } ecdhWrap)
+            {
+                var ecdhEntry = NewEcdhKeyWrapRecipientEntry(
+                    recipient,
+                    ecdhWrap,
+                    contentKey,
+                    nameof(recipients)
+                );
+                entries.Add(ecdhEntry);
+                continue;
+            }
+
             using var writer = BufferFactory.CreateContiguousBufferWriter(isSensitive: false);
             var wrapHeaders = new Dictionary<string, object>();
             algorithms[index]

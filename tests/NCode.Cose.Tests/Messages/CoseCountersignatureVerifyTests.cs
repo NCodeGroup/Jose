@@ -163,21 +163,18 @@ public class CoseCountersignatureVerifyTests
     }
 
     [Fact]
-    public async Task VerifyCountersignatures_RfcEncrypt_RefusesItsProtectedRecipient()
+    public async Task VerifyCountersignatures_RfcEncrypt_VerifiesTheBodyCountersignature()
     {
         await using var host = new CoseTestHost();
         var key = CoseTestKeys.CreateEcP521Public(host.KeyFactory, Es512KeyId);
         var parameters = Parameters(CoseAlgorithmIdentifiers.Es512, key);
 
-        var exception = Assert.Throws<CoseException>(() =>
-            host.Serializer.VerifyCountersignatures(
-                Hex(CoseVectors.CountersignedEncrypt),
-                parameters
-            )
+        var results = host.Serializer.VerifyCountersignatures(
+            Hex(CoseVectors.CountersignedEncrypt),
+            parameters
         );
 
-        Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
-        Assert.Equal("The protected header bucket of a recipient is not empty.", exception.Message);
+        AssertVerifiedOnTheBody(results, CoseAlgorithmIdentifiers.Es512);
     }
 
     [Fact]

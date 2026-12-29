@@ -3,6 +3,7 @@
 
 using System.Collections.Frozen;
 using System.Formats.Cbor;
+using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
 
 namespace NCode.Cose.Messages;
@@ -245,6 +246,28 @@ internal static class CoseMessageReader
         return layers;
     }
 
+    /// <summary>
+    /// Determines whether a recipient's algorithm, from either bucket, is ECDH-ES with HKDF, the only recipient whose
+    /// protected bucket may hold a parameter. The reader has no catalog, so it names the registered ECDH algorithms.
+    /// </summary>
+    // See ADR-1735 decision 3.
+    private static bool IsDirectKeyAgreement(
+        IReadOnlyDictionary<CoseLabel, CoseValue> protectedHeaders,
+        IReadOnlyDictionary<CoseLabel, CoseValue> unprotectedHeaders
+    )
+    {
+        if (
+            !protectedHeaders.TryGetValue(CoseHeaderLabels.Algorithm, out var value)
+            && !unprotectedHeaders.TryGetValue(CoseHeaderLabels.Algorithm, out value)
+        )
+            return false;
+
+        return value.TryGetInt64(out var identifier)
+            && identifier
+                is CoseAlgorithmIdentifiers.EcdhEsHkdf256
+                    or CoseAlgorithmIdentifiers.EcdhEsHkdf512;
+    }
+
     private static ParsedCoseLayer ReadLayer(
         CborReader reader,
         CoseLayerKind kind,
@@ -276,10 +299,15 @@ internal static class CoseMessageReader
                 "The body of a COSE_Sign message carries an algorithm; the algorithm belongs to each signature."
             );
 
-        if (kind == CoseLayerKind.Recipient && protectedHeaders.Count != 0)
+        // See ADR-1735 decision 3.
+        if (
+            kind == CoseLayerKind.Recipient
+            && protectedHeaders.Count != 0
+            && !IsDirectKeyAgreement(protectedHeaders, unprotectedHeaders)
+        )
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
-                "The protected header bucket of a recipient is not empty."
+                "The protected header bucket of a recipient is not empty, and its algorithm is not ECDH with HKDF."
             );
 
         return new ParsedCoseLayer

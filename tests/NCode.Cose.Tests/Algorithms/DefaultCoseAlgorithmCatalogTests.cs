@@ -56,10 +56,23 @@ public class DefaultCoseAlgorithmCatalogTests
             JoseAlgorithmName = "ECDH-ES+HKDF-512",
         };
 
+    private static CoseAlgorithm EcdhEsA128Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsA128Kw,
+            Name = "ECDH-ES + A128KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-256+A128KW",
+        };
+
+    private static CoseEcdhKeyWrap A128KeyWrap { get; } =
+        new(CoseAlgorithmIdentifiers.A128Kw, AlgorithmNames.KeyManagement.Aes128, 128);
+
     private static CoseEcdhHkdf[] EcdhHkdfs { get; } =
     [
         new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256),
         new("ECDH-ES+HKDF-512", HashAlgorithmName.SHA512),
+        new("ECDH-ES+HKDF-256+A128KW", HashAlgorithmName.SHA256, A128KeyWrap),
     ];
 
     private static ServiceProvider CreateProvider(bool withEdDsa = false)
@@ -136,6 +149,30 @@ public class DefaultCoseAlgorithmCatalogTests
         Assert.False(algorithm.SupportsKeyWrapping);
         Assert.Equal(2, algorithm.KeyTypes.Count);
         Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.EcdhEsHkdf512, out _));
+    }
+
+    [Fact]
+    public void Constructor_EcdhKeyWrap_BindsAKeyWrapAlgorithmOverTheJoseKeyWrap()
+    {
+        var catalog = CreateCatalog([EcdhEsA128Kw], withEdDsa: true);
+
+        Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.EcdhEsA128Kw, out var binding));
+        var algorithm = Assert.IsType<CoseEcdhAlgorithm>(binding.JoseAlgorithm);
+        Assert.Equal("ECDH-ES+HKDF-256+A128KW", algorithm.Name);
+        Assert.True(algorithm.SupportsKeyWrapping);
+        Assert.Equal(A128KeyWrap, algorithm.KeyWrap);
+        Assert.Equal(2, algorithm.KeyTypes.Count);
+    }
+
+    [Fact]
+    public void Constructor_EcdhKeyWrapNotRegistered_LeavesTheDescriptorOut()
+    {
+        var keyWrap = new CoseEcdhKeyWrap(CoseAlgorithmIdentifiers.A128Kw, "A999KW", 128);
+        CoseEcdhHkdf[] hkdfs = [new("ECDH-ES+HKDF-256+A128KW", HashAlgorithmName.SHA256, keyWrap)];
+
+        var catalog = CreateCatalog([EcdhEsA128Kw], hkdfs);
+
+        Assert.False(catalog.TryGet(CoseAlgorithmIdentifiers.EcdhEsA128Kw, out _));
     }
 
     [Fact]

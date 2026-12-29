@@ -1,1 +1,5 @@
 #nullable enable
+NCode.Jwt.Profiles.IdTokenBuilder.ExtraEncryptionHeaderClaims.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+NCode.Jwt.Profiles.IdTokenBuilder.ExtraEncryptionHeaderClaims.init -> void
+NCode.Jwt.Profiles.IdTokenBuilder.SubjectClaims.get -> System.Collections.Generic.IReadOnlyCollection<System.Security.Claims.Claim!>?
+NCode.Jwt.Profiles.IdTokenBuilder.SubjectClaims.init -> void

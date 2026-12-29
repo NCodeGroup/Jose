@@ -48,8 +48,15 @@ internal partial class DefaultCoseSerializer
     private const int BitsPerByte = 8;
 
     /// <summary>
-    /// Builds a direct ECDH-ES recipient (RFC 9053 §6.3.1) and derives the content key into it. See ADR-1735.
+    /// Builds a direct ECDH-ES recipient (RFC 9053 §6.3.1) and derives the content key into it.
     /// </summary>
+    /// <param name="recipient">The recipient to encrypt to.</param>
+    /// <param name="ecdh">The ECDH-ES algorithm of the recipient.</param>
+    /// <param name="contentAlgorithm">The identifier of the content algorithm, which the key derivation binds.</param>
+    /// <param name="contentKey">The span that receives the derived content key; its length sets the key size.</param>
+    /// <param name="parameterName">The name of the parameter that an <see cref="ArgumentException"/> reports.</param>
+    /// <returns>The recipient's layer entry, with its ephemeral key and an empty ciphertext.</returns>
+    // See ADR-1735.
     private CoseLayerEntry NewEcdhRecipientEntry(
         CoseRecipient recipient,
         CoseEcdhAlgorithm ecdh,
@@ -132,8 +139,13 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Agrees a shared secret with a new ephemeral key and returns its public half as a COSE_Key. See ADR-1735.
+    /// Agrees a shared secret with a new ephemeral key and returns its public half as a COSE_Key.
     /// </summary>
+    /// <param name="keyAgreement">The key agreement that accepts the recipient's key.</param>
+    /// <param name="recipientKey">The recipient's key.</param>
+    /// <param name="sharedSecret">The span that receives the shared secret.</param>
+    /// <returns>The ephemeral public key as an encoded COSE_Key.</returns>
+    // See ADR-1735.
     private CoseValue AgreeEphemeral(
         IEcdhKeyAgreement keyAgreement,
         SecretKey recipientKey,
@@ -157,8 +169,14 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Selects the caller's keys that may agree a shared secret with a direct ECDH recipient. See ADR-1735.
+    /// Selects the caller's keys that may agree a shared secret with a direct ECDH recipient.
     /// </summary>
+    /// <param name="recipient">The parsed recipient.</param>
+    /// <param name="ecdh">The ECDH-ES algorithm of the recipient.</param>
+    /// <param name="keys">The caller's keys.</param>
+    /// <param name="clockSkew">The tolerance applied to the validity period of a key.</param>
+    /// <returns>The keys that may be tried, in the caller's order.</returns>
+    // See ADR-1735.
     private List<SecretKey> SelectEcdhKeys(
         ParsedCoseLayer recipient,
         CoseEcdhAlgorithm ecdh,
@@ -180,8 +198,15 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Derives the content key of a direct ECDH-ES recipient with one of the caller's keys. See ADR-1735.
+    /// Derives the content key of a direct ECDH-ES recipient with one of the caller's keys.
     /// </summary>
+    /// <param name="ecdh">The ECDH-ES algorithm of the recipient.</param>
+    /// <param name="recipient">The parsed recipient.</param>
+    /// <param name="candidate">The caller's key to try.</param>
+    /// <param name="contentAlgorithm">The identifier of the content algorithm, which the key derivation binds.</param>
+    /// <param name="contentKey">The span that receives the derived content key; its length sets the key size.</param>
+    /// <returns><see langword="true"/> when the key derived a content key; <see langword="false"/> when the candidate yields no content key.</returns>
+    // See ADR-1735.
     private bool TryDeriveEcdhKey(
         CoseEcdhAlgorithm ecdh,
         ParsedCoseLayer recipient,
@@ -200,6 +225,9 @@ internal partial class DefaultCoseSerializer
             );
 
         var peerKey = ReadEcdhPublicKey(value);
+        if (!ecdh.TryGetKeyAgreement(candidate, out var keyAgreement))
+            return false;
+
         var salt = CoseKdfContext.ReadSalt(recipient.Protected, recipient.Unprotected);
         var context = CoseKdfContext.Encode(
             contentAlgorithm,
@@ -208,8 +236,6 @@ internal partial class DefaultCoseSerializer
             recipient.Protected,
             recipient.Unprotected
         );
-        if (!ecdh.TryGetKeyAgreement(candidate, out var keyAgreement))
-            return false;
 
         try
         {
@@ -236,8 +262,11 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Reads the ephemeral public key of a recipient, an EC2 key's compressed point included. See ADR-1735.
+    /// Reads the ephemeral public key of a recipient, an EC2 key's compressed point included.
     /// </summary>
+    /// <param name="value">The value of the ephemeral key header parameter.</param>
+    /// <returns>The ephemeral public key.</returns>
+    // See ADR-1735.
     private SecretKey ReadEcdhPublicKey(CoseValue value)
     {
         try
@@ -266,8 +295,12 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Re-encodes an EC2 COSE_Key whose y is a sign bit with its full y (RFC 9053 §7.1.1). See ADR-1735.
+    /// Re-encodes an EC2 COSE_Key whose y is a sign bit with its full y (RFC 9053 §7.1.1).
     /// </summary>
+    /// <param name="map">The members of the compressed COSE_Key.</param>
+    /// <param name="yIsOdd">Whether the sign bit says the y-coordinate is odd.</param>
+    /// <returns>The encoded COSE_Key with the full y-coordinate.</returns>
+    // See ADR-1735.
     private static byte[] DecompressPoint(
         IReadOnlyDictionary<CoseLabel, CoseValue> map,
         bool yIsOdd

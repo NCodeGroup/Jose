@@ -1,6 +1,6 @@
 # 1718. An ID token and a signed UserInfo response are built by their own encoding builders
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1746)
 - **Date:** 2026-12-24
 - **Deciders:** NCode Group
 - **Amends:** 1643

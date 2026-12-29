@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Jose;
 using NCode.Jose.Algorithms;
@@ -80,6 +81,78 @@ public sealed class IdTokenBuilderTests
         );
 
         Assert.Equal("expires", exception.ParamName);
+    }
+
+    #endregion
+
+    #region SubjectClaims Property Tests
+
+    [Fact]
+    public async Task SubjectClaims_WhenAClaimIsNull_ThrowsArgumentException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new IdTokenBuilder(credentials, Issuer, ClientId, Subject, UtcNow, UtcNow.AddMinutes(5))
+            {
+                SubjectClaims = [null!],
+            }
+        );
+
+        Assert.Equal("SubjectClaims", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task SubjectClaims_WhenTheCallersCollectionChanges_KeepsItsCopy()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var claims = new List<Claim> { new("name", "Jane Doe") };
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            SubjectClaims = claims,
+        };
+
+        claims.Add(new Claim("email", "janedoe@example.com"));
+
+        Assert.NotNull(builder.SubjectClaims);
+        Assert.Equal(["name"], builder.SubjectClaims.Select(x => x.Type));
+    }
+
+    #endregion
+
+    #region ExtraEncryptionHeaderClaims Property Tests
+
+    [Fact]
+    public async Task ExtraEncryptionHeaderClaims_WhenTheCallersDictionaryChanges_KeepsItsCopyInOrder()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var parameters = new Dictionary<string, object> { ["zone"] = "eu", ["tier"] = "gold" };
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            ExtraEncryptionHeaderClaims = parameters,
+        };
+
+        parameters["late"] = "value";
+
+        Assert.NotNull(builder.ExtraEncryptionHeaderClaims);
+        Assert.Equal(["zone", "tier"], builder.ExtraEncryptionHeaderClaims.Keys);
     }
 
     #endregion
@@ -345,6 +418,190 @@ public sealed class IdTokenBuilderTests
             .ValidateAsync(token, validationParameters, CancellationToken.None);
 
         Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    // See ADR-1746 decision 3: the subject claims refuse the names that ExtraPayloadClaims refuses.
+    [Theory]
+    [InlineData(JoseClaimNames.Payload.Iss)]
+    [InlineData(JoseClaimNames.Payload.Sub)]
+    [InlineData(JoseClaimNames.Payload.Aud)]
+    [InlineData(JoseClaimNames.Payload.Iat)]
+    [InlineData(JoseClaimNames.Payload.Nbf)]
+    [InlineData(JoseClaimNames.Payload.Exp)]
+    [InlineData(JoseClaimNames.Payload.Nonce)]
+    [InlineData(JoseClaimNames.Payload.AuthTime)]
+    [InlineData(JoseClaimNames.Payload.Acr)]
+    [InlineData(JoseClaimNames.Payload.Amr)]
+    [InlineData(JoseClaimNames.Payload.Azp)]
+    [InlineData(JoseClaimNames.Payload.Sid)]
+    [InlineData(JoseClaimNames.Payload.AtHash)]
+    [InlineData(JoseClaimNames.Payload.CHash)]
+    public async Task Build_WhenASubjectClaimIsOneTheBuilderWrites_ThrowsInvalidOperationException(
+        string claimType
+    )
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            SubjectClaims = [new Claim(claimType, "other-value")],
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            $"The subject claims hold the '{claimType}' claim, which the builder writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenAStatusIsSetAndASubjectClaimIsStatus_ThrowsInvalidOperationException()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            StatusListReference = new StatusListReference(7, "https://status.example/lists/1"),
+            SubjectClaims = [new Claim(JoseClaimNames.Payload.Status, "active")],
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal(
+            "The claims hold the 'status' claim, which StatusListReference writes.",
+            exception.Message
+        );
+    }
+
+    [Fact]
+    public async Task Build_WhenSubjectClaimsAndEncryptionHeaderClaimsAreSet_PassesThemToTheParameters()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+        var builder = new IdTokenBuilder(
+            credentials,
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            EncryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(provider),
+            ExtraEncryptionHeaderClaims = new Dictionary<string, object> { ["zone"] = "eu" },
+            SubjectClaims = [new Claim("name", "Jane Doe"), new Claim("role", "reader")],
+        };
+
+        var parameters = builder.Build();
+
+        Assert.NotNull(parameters.ExtraEncryptionHeaderClaims);
+        Assert.Equal("eu", parameters.ExtraEncryptionHeaderClaims["zone"]);
+        Assert.NotNull(parameters.SubjectClaims);
+        Assert.Equal(["name", "role"], parameters.SubjectClaims.Select(x => x.Type));
+        Assert.Equal(["Jane Doe", "reader"], parameters.SubjectClaims.Select(x => x.Value));
+    }
+
+    [Fact]
+    public async Task Build_WhenSubjectClaimsAreUnset_PassesNoneToTheParameters()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var credentials = ProfileTestKeys.CreateSigningCredentials(provider);
+
+        var parameters = CreateBuilder(credentials).Build();
+
+        Assert.Null(parameters.SubjectClaims);
+        Assert.Null(parameters.ExtraEncryptionHeaderClaims);
+    }
+
+    // See ADR-1746: an encrypted ID token carries the caller's encryption header parameters and subject claims,
+    // and an extra payload claim replaces a subject claim of the same name.
+    [Fact]
+    public async Task Build_WhenEncryptedWithSubjectClaims_PassesTheIdTokenProfileWithThem()
+    {
+        await using var provider = ValidationContexts.CreateProvider();
+        var key = ProfileTestKeys.CreateSigningKey(provider);
+        var encryptionKey = ProfileTestKeys.CreateEncryptionKey(provider);
+        var builder = new IdTokenBuilder(
+            ProfileTestKeys.CreateSigningCredentials(provider, key),
+            Issuer,
+            ClientId,
+            Subject,
+            UtcNow,
+            UtcNow.AddMinutes(5)
+        )
+        {
+            EncryptionCredentials = ProfileTestKeys.CreateEncryptionCredentials(
+                provider,
+                encryptionKey
+            ),
+            ExtraEncryptionHeaderClaims = new Dictionary<string, object> { ["zone"] = "eu" },
+            SubjectClaims =
+            [
+                new Claim("name", "Jane Doe"),
+                new Claim("email", "old@example.com"),
+                new Claim("role", "reader"),
+                new Claim("role", "writer"),
+            ],
+            ExtraPayloadClaims = new Dictionary<string, object>
+            {
+                ["email"] = "janedoe@example.com",
+            },
+        };
+        var token = await provider
+            .GetRequiredService<IJwtIssuer>()
+            .IssueAsync(builder.Build(), CancellationToken.None);
+        var validationParameters = new JwtValidationParameters
+        {
+            ValidSignatureAlgorithms = [AlgorithmNames.DigitalSignature.HmacSha256],
+        }
+            .UseValidationKeys([key])
+            .UseDecryptionKeys([encryptionKey])
+            .ValidateIdToken(Issuer, ClientId);
+
+        var result = await provider
+            .GetRequiredService<IJwtValidator>()
+            .ValidateAsync(token, validationParameters, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.Exception?.Message);
+        Assert.NotNull(result.DecodedJwt.EncryptionHeader);
+        Assert.Equal(
+            "eu",
+            result.DecodedJwt.EncryptionHeader.Value.GetProperty("zone").GetString()
+        );
+        Assert.Equal(
+            ["aud", "email", "exp", "iat", "iss", "name", "nbf", "role", "sub"],
+            result
+                .DecodedJwt.Payload.EnumerateObject()
+                .Select(x => x.Name)
+                .Order(StringComparer.Ordinal)
+        );
+        Assert.Equal("Jane Doe", result.DecodedJwt.Payload.GetProperty("name").GetString());
+        Assert.Equal(
+            "janedoe@example.com",
+            result.DecodedJwt.Payload.GetProperty("email").GetString()
+        );
+        Assert.Equal(
+            ["reader", "writer"],
+            result
+                .DecodedJwt.Payload.GetProperty("role")
+                .EnumerateArray()
+                .Select(x => x.GetString())
+        );
     }
 
     #endregion

@@ -1,1 +1,8 @@
 #nullable enable
+NCode.Cose.Keys.CoseSymmetricKey
+NCode.Cose.Keys.CoseSymmetricKey.BaseIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cose.Keys.CoseSymmetricKey.BaseIv.init -> void
+NCode.Cose.Keys.CoseSymmetricKey.CoseSymmetricKey() -> void
+NCode.Cose.Keys.CoseSymmetricKey.SecretKey.get -> NCode.Secrets.Keys.SymmetricSecretKey!
+NCode.Cose.Keys.CoseSymmetricKey.SecretKey.init -> void
+NCode.Cose.Keys.ICoseKeyConverter.ReadSymmetricKey(System.ReadOnlyMemory<byte> encodedKey) -> NCode.Cose.Keys.CoseSymmetricKey!

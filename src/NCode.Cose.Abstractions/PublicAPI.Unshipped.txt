@@ -1,1 +1,7 @@
 #nullable enable
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsHkdf256 = -27 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsHkdf512 = -28 -> int
+const NCode.Cose.CoseHeaderLabels.StaticKey = -2 -> long
+const NCode.Cose.CoseHeaderLabels.StaticKeyId = -3 -> long
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsHkdf256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsHkdf512.get -> NCode.Cose.Algorithms.CoseAlgorithm!

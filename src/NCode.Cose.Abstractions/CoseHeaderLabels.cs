@@ -92,6 +92,18 @@ public static class CoseHeaderLabels
     public const long EphemeralKey = -1;
 
     /// <summary>
+    /// The <c>static key</c> parameter of an ECDH-SS recipient, the sender's static public key as a COSE_Key (RFC 9053
+    /// §6.3.1). The library writes it.
+    /// </summary>
+    public const long StaticKey = -2;
+
+    /// <summary>
+    /// The <c>static key id</c> parameter of an ECDH-SS recipient, the key identifier of the sender's static key (RFC
+    /// 9053 §6.3.1). The library writes it.
+    /// </summary>
+    public const long StaticKeyId = -3;
+
+    /// <summary>
     /// The <c>salt</c> parameter of a recipient, the salt of its key derivation (RFC 9053 §5.1).
     /// </summary>
     public const long Salt = -20;

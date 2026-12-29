@@ -773,6 +773,89 @@ public class CoseSerializerTelemetryTests : IDisposable
 
     #endregion
 
+    #region DecryptAsync Tests
+
+    [Fact]
+    public async Task DecryptAsync_WhenTheMessageDecrypts_RecordsTheDecryptDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, CoseTestKeys.AesKey);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        await host.Serializer.DecryptAsync(message, parameters, CancellationToken.None);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.decrypt");
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("encrypt0", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("encrypt0", span.GetTagItem("ncode.cose.message_type"));
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenTheKeyIsWrong_RecordsTheFailureCode()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, "000102030405060708090A0B0C0D0E0F");
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var exception = await Assert.ThrowsAsync<CoseException>(() =>
+            host.Serializer.DecryptAsync(message, parameters, CancellationToken.None).AsTask()
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.decrypt");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(exception.FailureCode, tags["error.type"]);
+        Assert.Equal(exception.FailureCode, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenTheMessageDecryptsIntoAWriter_RecordsTheDecryptDuration()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, CoseTestKeys.AesKey);
+        using var buffer = BufferFactory.CreateContiguousBufferWriter(isSensitive: true);
+
+        await host.Serializer.DecryptAsync(message, parameters, buffer, CancellationToken.None);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        Assert.Equal("A128GCM", tags["ncode.cose.algorithm"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WhenTheCallersTokenIsCanceled_RecordsCanceled()
+    {
+        await using var host = new CoseTestHost();
+        var message = Encrypt(host);
+        using var collector = CreateCollector(host, "ncode.cose.decrypt.duration");
+        var parameters = CreateDecryption(host, CoseTestKeys.AesKey);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+        using var canceled = new CancellationTokenSource();
+        await canceled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            host.Serializer.DecryptAsync(message, parameters, canceled.Token).AsTask()
+        );
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.decrypt");
+        Assert.Equal("canceled", tags["ncode.jose.outcome"]);
+        Assert.Equal("canceled", span.GetTagItem("ncode.jose.outcome"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    #endregion
+
     #region CountersignAsync Tests
 
     [Fact]

@@ -324,6 +324,81 @@ public sealed class SdJwtTokenStatusTests : BaseTests
     }
 
     [Fact]
+    public async Task VerifyAsync_WithAStatusCheckThatAcceptsAnUnreachableList_ReportsTheStatusUnavailable()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            0,
+            isReachable: false,
+            acceptUnavailableStatus: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.True(result.IsStatusUnavailable);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckThatAcceptsUnavailableStatusWhenTheListIsReachable_ReportsTheStatusRead()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            0,
+            isReachable: true,
+            acceptUnavailableStatus: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.False(result.IsStatusUnavailable);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckWhenTheListIsUnreachable_DoesNotReportTheStatusUnavailable()
+    {
+        var result = await VerifyWithStatusCheckAsync(
+            0,
+            isReachable: false,
+            acceptUnavailableStatus: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.False(result.IsStatusUnavailable);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithAStatusCheckThatAcceptsAFailingResolver_ReportsTheStatusUnavailable()
+    {
+        var resolver = CreateStrictMock<ISdJwtStatusResolver>();
+        resolver
+            .Setup(x =>
+                x.ResolveStatusAsync(It.IsAny<StatusListReference>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new InvalidOperationException("The status store is offline."))
+            .Verifiable();
+
+        var result = await VerifyWithResolverAsync(
+            resolver,
+            new SdJwtStatusCheck(resolver.Object) { AcceptUnavailableStatus = true },
+            ClaimsJson,
+            0,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.True(result.IsStatusUnavailable);
+        resolver.Verify();
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WithoutAStatusCheck_DoesNotReportTheStatusUnavailable()
+    {
+        var result = await IssueAndVerifyAsync(0, CancellationToken.None);
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.False(result.IsStatusUnavailable);
+    }
+
+    [Fact]
     public async Task VerifyAsync_WithAStatusCheckWhenTheIndexIsPastTheEnd_FailsWithStatusIndexOutOfRange()
     {
         var result = await VerifyWithStatusCheckAsync(

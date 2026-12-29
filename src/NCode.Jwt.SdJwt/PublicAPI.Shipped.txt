@@ -29,6 +29,7 @@
 [NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtStatusListResolver.StatusListTokenParameters.get -> NCode.Jwt.Validation.JwtValidationParameters!
 [NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.StatusCheck.get -> NCode.Jwt.SdJwt.Verification.SdJwtStatusCheck?
 [NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtVerificationParameters.StatusCheck.init -> void
+[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.IsStatusUnavailable.get -> bool
 const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.DefaultName = "sha-256" -> string!
 const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha256Name = "sha-256" -> string!
 const NCode.Jwt.SdJwt.Digests.SdJwtDigestAlgorithms.Sha384Name = "sha-384" -> string!

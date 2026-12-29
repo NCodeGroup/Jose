@@ -143,6 +143,7 @@ public class ExperimentalApisTests
                 "NCJEXP0001 P:SdJwtVerificationResult.IssuerCertificateSubject",
                 "NCJEXP0002 P:SdJwtIssuanceParameters.StatusListReference",
                 "NCJEXP0002 P:SdJwtVerificationParameters.StatusCheck",
+                "NCJEXP0002 P:SdJwtVerificationResult.IsStatusUnavailable",
                 "NCJEXP0002 T:ISdJwtStatusResolver",
                 "NCJEXP0002 T:SdJwtStatusCheck",
                 "NCJEXP0002 T:SdJwtStatusListResolver",

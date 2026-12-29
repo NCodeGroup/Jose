@@ -146,7 +146,7 @@ These examples run, and fail with the failure code their test names, because the
   - Direct with HKDF: every file of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
   - HSS-LMS: every file of `hashsig`.
 - AES-CCM and ChaCha20/Poly1305 as `COSE_Encrypt`, `aes-ccm-01.json` to `aes-ccm-08.json` and `chacha-poly-01.json`,
-  re-encoding their examples, and RFC 9052 Appendix C.4.1 and C.4.2, which #598 adds.
+  re-encoding their examples, and RFC 9052 Appendix C.4.1 and C.4.2, which [#598](https://github.com/NCodeGroup/Jose/issues/598) adds.
 - The cose-wg `CWT/A_5.json` and `CWT/A_6.json`: they encrypt without the `kid` and with other nonces than RFC 8392
   Appendix A.5 and A.6, which the tests check as the RFC gives them.
 - RFC 9052 Appendix B, the `RFC8152/Appendix_B.json` file: a recipient with recipients of its own, which the package

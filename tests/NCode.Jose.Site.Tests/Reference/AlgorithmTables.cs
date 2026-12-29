@@ -100,6 +100,8 @@ internal static class AlgorithmTables
         IEnumerable<CoseAlgorithm> algorithms
     )
     {
+        // The first package is NCode.Jose, which owns every algorithm that no other package registers.
+        var baseJosePackage = RegisteredAlgorithms.Packages[0].Name;
         var rows = algorithms
             .OrderBy(x => x.Kind)
             .ThenBy(x => x.Name, StringComparer.Ordinal)
@@ -107,10 +109,10 @@ internal static class AlgorithmTables
             {
                 var jose = eachPackage[^1].FindImplementation(x);
                 var package = eachPackage[^1].Find(jose.Type, jose.Name) is null
-                    ? RegisteredAlgorithms.Packages[0].Name
+                    ? baseJosePackage
                     : AlgorithmCells.PackageOf(eachPackage, jose);
                 var packages =
-                    package == RegisteredAlgorithms.Packages[0].Name
+                    package == baseJosePackage
                         ? CosePackage
                         : $"{CosePackage}, with {package}";
                 return new[]

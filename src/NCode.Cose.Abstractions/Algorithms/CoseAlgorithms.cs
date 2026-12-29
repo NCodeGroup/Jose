@@ -576,4 +576,70 @@ public static class CoseAlgorithms
             Kind = CoseAlgorithmKind.KeyDistribution,
             JoseAlgorithmName = "ECDH-SS+HKDF-512",
         };
+
+    /// <summary>Gets the descriptor of ECDH-ES with HKDF-256 and A128KW (RFC 9053 §6.4.1).</summary>
+    // See ADR-1743.
+    public static CoseAlgorithm EcdhEsA128Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsA128Kw,
+            Name = "ECDH-ES + A128KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-256+A128KW",
+        };
+
+    /// <summary>Gets the descriptor of ECDH-ES with HKDF-256 and A192KW (RFC 9053 §6.4.1).</summary>
+    // See ADR-1743.
+    public static CoseAlgorithm EcdhEsA192Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsA192Kw,
+            Name = "ECDH-ES + A192KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-256+A192KW",
+        };
+
+    /// <summary>Gets the descriptor of ECDH-ES with HKDF-256 and A256KW (RFC 9053 §6.4.1).</summary>
+    // See ADR-1743.
+    public static CoseAlgorithm EcdhEsA256Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsA256Kw,
+            Name = "ECDH-ES + A256KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-256+A256KW",
+        };
+
+    /// <summary>Gets the descriptor of ECDH-SS with HKDF-256 and A128KW (RFC 9053 §6.4.1).</summary>
+    // See ADR-1743.
+    public static CoseAlgorithm EcdhSsA128Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhSsA128Kw,
+            Name = "ECDH-SS + A128KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-SS+HKDF-256+A128KW",
+        };
+
+    /// <summary>Gets the descriptor of ECDH-SS with HKDF-256 and A192KW (RFC 9053 §6.4.1).</summary>
+    // See ADR-1743.
+    public static CoseAlgorithm EcdhSsA192Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhSsA192Kw,
+            Name = "ECDH-SS + A192KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-SS+HKDF-256+A192KW",
+        };
+
+    /// <summary>Gets the descriptor of ECDH-SS with HKDF-256 and A256KW (RFC 9053 §6.4.1).</summary>
+    // See ADR-1743.
+    public static CoseAlgorithm EcdhSsA256Kw { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhSsA256Kw,
+            Name = "ECDH-SS + A256KW",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-SS+HKDF-256+A256KW",
+        };
 }

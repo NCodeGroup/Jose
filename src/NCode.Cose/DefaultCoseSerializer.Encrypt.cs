@@ -182,16 +182,7 @@ internal partial class DefaultCoseSerializer
 
         var encrypted = ReadEncryptedMessage(message, parameters);
         if (encrypted.Parsed.MessageType == CoseMessageType.Encrypt0)
-            return DecryptEncrypt0(
-                encrypted.Parsed,
-                parameters,
-                encrypted.Binding,
-                encrypted.Algorithm,
-                encrypted.Nonce,
-                encrypted.Ciphertext,
-                encrypted.Structure,
-                ref plaintext
-            );
+            return DecryptEncrypt0(encrypted, parameters, ref plaintext);
 
         return DecryptEncrypt(
             encrypted.Parsed,
@@ -359,18 +350,7 @@ internal partial class DefaultCoseSerializer
     )
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var eligible = ResolveEligibleRecipients(
-            parsed.Recipients,
-            parameters.ValidKeyDistributionAlgorithms,
-            out var skipped
-        );
-        if (eligible.Count == 0)
-            throw new CoseException(
-                skipped == CoseRecipientSkip.NotPermitted
-                    ? CoseFailureCodes.AlgorithmNotPermitted
-                    : CoseFailureCodes.UnsupportedAlgorithm,
-                "No recipient of the message uses a permitted algorithm."
-            );
+        var eligible = GetEligibleRecipients(parsed, parameters);
 
         var sawCandidate = false;
         foreach (var (recipient, recipientBinding) in eligible)
@@ -412,27 +392,109 @@ internal partial class DefaultCoseSerializer
                         ref plaintext
                     )
                 )
-                    return new CoseDecryptedMessage
-                    {
-                        MessageType = CoseMessageType.Encrypt,
-                        ProtectedHeaders = parsed.Body.Protected,
-                        UnprotectedHeaders = parsed.Body.Unprotected,
-                        Algorithm = binding.Algorithm,
-                        Key = candidate,
-                        Recipient = new CoseLayerHeaders
-                        {
-                            ProtectedHeaders = recipient.Protected,
-                            UnprotectedHeaders = recipient.Unprotected,
-                        },
-                    };
+                    return CreateDecryptedMessage(parsed, binding, recipient, candidate);
             }
         }
 
-        throw new CoseException(
+        throw CreateRecipientFailure(sawCandidate);
+    }
+
+    /// <summary>
+    /// Decrypts a <c>COSE_Encrypt0</c> message, which has no recipient to unwrap, so both ways of decrypting run the
+    /// same code.
+    /// </summary>
+    /// <param name="encrypted">The message, read and resolved.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="plaintext">The writer that receives the plaintext.</param>
+    /// <typeparam name="TWriter">The type of the writer.</typeparam>
+    /// <returns>What decrypted the message.</returns>
+    // See ADR-1733.
+    private CoseDecryptedMessage DecryptEncrypt0<TWriter>(
+        EncryptedMessage encrypted,
+        CoseDecryptionParameters parameters,
+        ref TWriter plaintext
+    )
+        where TWriter : IBufferWriter<byte>, allows ref struct =>
+        DecryptEncrypt0(
+            encrypted.Parsed,
+            parameters,
+            encrypted.Binding,
+            encrypted.Algorithm,
+            encrypted.Nonce,
+            encrypted.Ciphertext,
+            encrypted.Structure,
+            ref plaintext
+        );
+
+    /// <summary>
+    /// Finds the recipients of a <c>COSE_Encrypt</c> message that use a permitted key distribution algorithm.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <returns>The eligible recipients, each with its key distribution algorithm.</returns>
+    /// <exception cref="CoseException">No recipient uses a permitted algorithm.</exception>
+    // See ADR-1733.
+    private List<(ParsedCoseLayer Recipient, CoseAlgorithmBinding Binding)> GetEligibleRecipients(
+        ParsedCoseMessage parsed,
+        CoseDecryptionParameters parameters
+    )
+    {
+        var eligible = ResolveEligibleRecipients(
+            parsed.Recipients,
+            parameters.ValidKeyDistributionAlgorithms,
+            out var skipped
+        );
+        if (eligible.Count == 0)
+            throw new CoseException(
+                skipped == CoseRecipientSkip.NotPermitted
+                    ? CoseFailureCodes.AlgorithmNotPermitted
+                    : CoseFailureCodes.UnsupportedAlgorithm,
+                "No recipient of the message uses a permitted algorithm."
+            );
+
+        return eligible;
+    }
+
+    /// <summary>
+    /// Describes a <c>COSE_Encrypt</c> message that a recipient's key decrypted.
+    /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="binding">The content encryption algorithm of the message.</param>
+    /// <param name="recipient">The recipient whose content key decrypted the message.</param>
+    /// <param name="key">The caller's key that unwrapped the content key.</param>
+    /// <returns>What decrypted the message, the recipient included.</returns>
+    // See ADR-1733.
+    private static CoseDecryptedMessage CreateDecryptedMessage(
+        ParsedCoseMessage parsed,
+        CoseAlgorithmBinding binding,
+        ParsedCoseLayer recipient,
+        SecretKey key
+    ) =>
+        new()
+        {
+            MessageType = CoseMessageType.Encrypt,
+            ProtectedHeaders = parsed.Body.Protected,
+            UnprotectedHeaders = parsed.Body.Unprotected,
+            Algorithm = binding.Algorithm,
+            Key = key,
+            Recipient = new CoseLayerHeaders
+            {
+                ProtectedHeaders = recipient.Protected,
+                UnprotectedHeaders = recipient.Unprotected,
+            },
+        };
+
+    /// <summary>
+    /// Creates the failure of a <c>COSE_Encrypt</c> message that no recipient's key decrypted.
+    /// </summary>
+    /// <param name="sawCandidate">Whether any of the caller's keys fit a recipient.</param>
+    /// <returns>The exception to throw.</returns>
+    // See ADR-1733.
+    private static CoseException CreateRecipientFailure(bool sawCandidate) =>
+        new(
             sawCandidate ? CoseFailureCodes.DecryptionFailed : CoseFailureCodes.KeyNotFound,
             sawCandidate ? "The message does not decrypt." : "No key can decrypt the message."
         );
-    }
 
     /// <summary>
     /// Selects the caller's keys that may yield the content key of a <c>COSE_Encrypt</c> recipient: a symmetric key of
@@ -474,25 +536,6 @@ internal partial class DefaultCoseSerializer
             parameters.ClockSkew
         );
     }
-
-    /// <summary>
-    /// An encrypted message, read and resolved for decryption.
-    /// </summary>
-    /// <param name="Parsed">The parsed message.</param>
-    /// <param name="Binding">The content encryption algorithm of the message.</param>
-    /// <param name="Algorithm">The implementation of the content encryption algorithm.</param>
-    /// <param name="Nonce">The initialization vector.</param>
-    /// <param name="Ciphertext">The ciphertext, followed by its authentication tag.</param>
-    /// <param name="Structure">The encoded <c>Enc_structure</c>, the additional authenticated data.</param>
-    // See ADR-1733.
-    private sealed record EncryptedMessage(
-        ParsedCoseMessage Parsed,
-        CoseAlgorithmBinding Binding,
-        AuthenticatedEncryptionAlgorithm Algorithm,
-        ReadOnlyMemory<byte> Nonce,
-        ReadOnlyMemory<byte> Ciphertext,
-        byte[] Structure
-    );
 
     /// <summary>
     /// Finds the registered COSE content encryption algorithm.

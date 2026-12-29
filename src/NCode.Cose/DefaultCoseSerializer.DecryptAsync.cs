@@ -35,16 +35,7 @@ internal partial class DefaultCoseSerializer
 
         var encrypted = ReadEncryptedMessage(message, parameters);
         if (encrypted.Parsed.MessageType == CoseMessageType.Encrypt0)
-            return DecryptEncrypt0(
-                encrypted.Parsed,
-                parameters,
-                encrypted.Binding,
-                encrypted.Algorithm,
-                encrypted.Nonce,
-                encrypted.Ciphertext,
-                encrypted.Structure,
-                ref plaintext
-            );
+            return DecryptEncrypt0(encrypted, parameters, ref plaintext);
 
         return await DecryptEncryptAsync(encrypted, parameters, plaintext, cancellationToken)
             .ConfigureAwait(false);
@@ -70,18 +61,7 @@ internal partial class DefaultCoseSerializer
     )
     {
         var algorithm = encrypted.Algorithm;
-        var eligible = ResolveEligibleRecipients(
-            encrypted.Parsed.Recipients,
-            parameters.ValidKeyDistributionAlgorithms,
-            out var skipped
-        );
-        if (eligible.Count == 0)
-            throw new CoseException(
-                skipped == CoseRecipientSkip.NotPermitted
-                    ? CoseFailureCodes.AlgorithmNotPermitted
-                    : CoseFailureCodes.UnsupportedAlgorithm,
-                "No recipient of the message uses a permitted algorithm."
-            );
+        var eligible = GetEligibleRecipients(encrypted.Parsed, parameters);
 
         var sawCandidate = false;
         foreach (var (recipient, recipientBinding) in eligible)
@@ -123,25 +103,15 @@ internal partial class DefaultCoseSerializer
                         ref plaintext
                     )
                 )
-                    return new CoseDecryptedMessage
-                    {
-                        MessageType = CoseMessageType.Encrypt,
-                        ProtectedHeaders = encrypted.Parsed.Body.Protected,
-                        UnprotectedHeaders = encrypted.Parsed.Body.Unprotected,
-                        Algorithm = encrypted.Binding.Algorithm,
-                        Key = candidate,
-                        Recipient = new CoseLayerHeaders
-                        {
-                            ProtectedHeaders = recipient.Protected,
-                            UnprotectedHeaders = recipient.Unprotected,
-                        },
-                    };
+                    return CreateDecryptedMessage(
+                        encrypted.Parsed,
+                        encrypted.Binding,
+                        recipient,
+                        candidate
+                    );
             }
         }
 
-        throw new CoseException(
-            sawCandidate ? CoseFailureCodes.DecryptionFailed : CoseFailureCodes.KeyNotFound,
-            sawCandidate ? "The message does not decrypt." : "No key can decrypt the message."
-        );
+        throw CreateRecipientFailure(sawCandidate);
     }
 }

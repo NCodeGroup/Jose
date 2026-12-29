@@ -12,14 +12,6 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 /// </summary>
 public sealed class EcdhSpecificationExampleTests
 {
-    // The P-256 key meriadoc.brandybuck@buckland.example of the cose-wg KeySet.txt.
-    private const string MeriadocX =
-        "65EDA5A12577C2BAE829437FE338701A10AAA375E1BB5B5DE108DE439C08551D";
-    private const string MeriadocY =
-        "1E52ED75701163F7F9E40DDF9F341B3DC9BA860AF7E0CA7CA7E9EECD0084D19C";
-    private const string MeriadocD =
-        "AFF907C99F9AD3AAE6C4CDF21122BCE2BD68B5283E6907154AD911840FA208CF";
-
     // The P-256 key peregrin.took@tuckborough.example of the cose-wg KeySet.txt.
     private const string PeregrinX =
         "98F50A4FF6C05861C8860D13A638EA56C3F5AD7590BBFBF054E1C7B4D91D6280";
@@ -41,22 +33,52 @@ public sealed class EcdhSpecificationExampleTests
     private const string Meriadoc = "meriadoc.brandybuck@buckland.example";
     private const string Peregrin = "peregrin.took@tuckborough.example";
 
+    /// <summary>
+    /// The content encryption algorithm AES-GCM with a 128-bit key, which the <c>-01</c> examples name.
+    /// </summary>
+    private const int A128 = CoseAlgorithmIdentifiers.A128Gcm;
+
+    /// <summary>
+    /// The content encryption algorithm AES-GCM with a 256-bit key, which the <c>-02</c> examples name.
+    /// </summary>
+    private const int A256 = CoseAlgorithmIdentifiers.A256Gcm;
+
     #region Decrypt Tests
 
+    /// <summary>
+    /// Proves that each published direct ECDH <c>COSE_Encrypt</c> over P-256 or P-521 decrypts with its recipient's
+    /// private key under the key identifier the message names.
+    /// </summary>
+    /// <param name="message">The published message, in hexadecimal.</param>
+    /// <param name="keyName">The recipient's key, a name of <see cref="SpecificationExampleKeys"/>.</param>
+    /// <param name="algorithm">The content encryption algorithm the message names.</param>
     [Theory]
-    [InlineData(CoseVectors.Rfc9052C31Encrypt, CoseAlgorithmIdentifiers.A128Gcm)]
-    [InlineData(CoseVectors.CountersignedEncrypt, CoseAlgorithmIdentifiers.A128Gcm)]
-    [InlineData(CoseVectors.CoseWgP256Hkdf51202, CoseAlgorithmIdentifiers.A256Gcm)]
-    public async Task Decrypt_PublishedExample_ReturnsThePlaintext(string message, int algorithm)
+    [InlineData(CoseVectors.Rfc9052C31Encrypt, SpecificationExampleKeys.Meriadoc, A128)]
+    [InlineData(CoseVectors.CountersignedEncrypt, SpecificationExampleKeys.Meriadoc, A128)]
+    [InlineData(CoseVectors.CoseWgP256Hkdf25601, SpecificationExampleKeys.Meriadoc, A128)]
+    [InlineData(CoseVectors.CoseWgP256Hkdf25602, SpecificationExampleKeys.Meriadoc, A256)]
+    [InlineData(CoseVectors.CoseWgP256Hkdf51201, SpecificationExampleKeys.Meriadoc, A128)]
+    [InlineData(CoseVectors.CoseWgP256Hkdf51202, SpecificationExampleKeys.Meriadoc, A256)]
+    [InlineData(CoseVectors.CoseWgP256SsHkdf25601, SpecificationExampleKeys.Meriadoc, A128)]
+    [InlineData(CoseVectors.CoseWgP256SsHkdf25602, SpecificationExampleKeys.Meriadoc, A256)]
+    [InlineData(CoseVectors.CoseWgP256SsHkdf51201, SpecificationExampleKeys.Meriadoc, A128)]
+    [InlineData(CoseVectors.CoseWgP256SsHkdf51202, SpecificationExampleKeys.Meriadoc, A256)]
+    [InlineData(CoseVectors.CoseWgP521Hkdf25601, SpecificationExampleKeys.Bilbo, A128)]
+    [InlineData(CoseVectors.CoseWgP521Hkdf25602, SpecificationExampleKeys.Bilbo, A256)]
+    [InlineData(CoseVectors.CoseWgP521Hkdf51201, SpecificationExampleKeys.Bilbo, A128)]
+    [InlineData(CoseVectors.CoseWgP521Hkdf51202, SpecificationExampleKeys.Bilbo, A256)]
+    [InlineData(CoseVectors.CoseWgP521SsHkdf25601, SpecificationExampleKeys.Bilbo, A128)]
+    [InlineData(CoseVectors.CoseWgP521SsHkdf25602, SpecificationExampleKeys.Bilbo, A256)]
+    [InlineData(CoseVectors.CoseWgP521SsHkdf51201, SpecificationExampleKeys.Bilbo, A128)]
+    [InlineData(CoseVectors.CoseWgP521SsHkdf51202, SpecificationExampleKeys.Bilbo, A256)]
+    public async Task Decrypt_PublishedExample_ReturnsThePlaintext(
+        string message,
+        string keyName,
+        int algorithm
+    )
     {
         await using var host = new CoseTestHost();
-        var key = CoseTestKeys.CreateEcP256(
-            host.KeyFactory,
-            MeriadocX,
-            MeriadocY,
-            MeriadocD,
-            "meriadoc.brandybuck@buckland.example"
-        );
+        var key = SpecificationExampleKeys.Create(host, keyName, Meriadoc);
 
         var decrypted = host.Serializer.Decrypt(
             CoseTestKeys.Hex(message),
@@ -67,6 +89,8 @@ public sealed class EcdhSpecificationExampleTests
                 [
                     CoseAlgorithmIdentifiers.EcdhEsHkdf256,
                     CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+                    CoseAlgorithmIdentifiers.EcdhSsHkdf256,
+                    CoseAlgorithmIdentifiers.EcdhSsHkdf512,
                 ],
                 Keys = [key],
             }
@@ -76,19 +100,147 @@ public sealed class EcdhSpecificationExampleTests
         Assert.Equal(algorithm, decrypted.Algorithm.Identifier);
     }
 
+    /// <summary>
+    /// Proves that the cose-wg X25519 ECDH-ES example decrypts with the private key <c>X25519-1</c>.
+    /// </summary>
+    [Fact]
+    public async Task Decrypt_X25519Ephemeral_ReturnsThePlaintext()
+    {
+        await using var host = new CoseTestHost();
+        var key = SpecificationExampleKeys.Create(
+            host,
+            SpecificationExampleKeys.X25519One,
+            "X25519-1"
+        );
+
+        var decrypted = host.Serializer.Decrypt(
+            CoseTestKeys.Hex(CoseVectors.CoseWgX25519HkdfDirect),
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [A128],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhEsHkdf256],
+                Keys = [key],
+            }
+        );
+
+        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
+        Assert.Equal(A128, decrypted.Algorithm.Identifier);
+    }
+
+    /// <summary>
+    /// Proves that the cose-wg X25519 ECDH-SS example, which names its sender's static key by the key id
+    /// <c>X25519-alice</c>, decrypts with the private key <c>X25519-bob</c> and that sender key.
+    /// </summary>
+    [Fact]
+    public async Task Decrypt_X25519StaticKeyId_ReturnsThePlaintext()
+    {
+        await using var host = new CoseTestHost();
+        var key = SpecificationExampleKeys.Create(
+            host,
+            SpecificationExampleKeys.X25519Bob,
+            "X25519-bob"
+        );
+        var senderKey = SpecificationExampleKeys.Create(
+            host,
+            SpecificationExampleKeys.X25519Alice,
+            "X25519-alice"
+        );
+
+        var decrypted = host.Serializer.Decrypt(
+            CoseTestKeys.Hex(CoseVectors.CoseWgX25519SsHkdfDirect),
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [A128],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhSsHkdf256],
+                Keys = [key],
+                SenderKeys = [senderKey],
+            }
+        );
+
+        Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
+        Assert.Equal(A128, decrypted.Algorithm.Identifier);
+    }
+
+    /// <summary>
+    /// Proves that the cose-wg X25519 ECDH-SS example fails with <c>decryption_failed</c> when the parameters accept no
+    /// sender key with the key id it names, as an ECDH-SS recipient from an unknown sender does.
+    /// </summary>
+    [Fact]
+    public async Task Decrypt_X25519StaticKeyIdWithoutSenderKey_FailsDecryption()
+    {
+        await using var host = new CoseTestHost();
+        var key = SpecificationExampleKeys.Create(
+            host,
+            SpecificationExampleKeys.X25519Bob,
+            "X25519-bob"
+        );
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(
+                CoseTestKeys.Hex(CoseVectors.CoseWgX25519SsHkdfDirect),
+                new CoseDecryptionParameters
+                {
+                    ValidAlgorithms = [A128],
+                    ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhSsHkdf256],
+                    Keys = [key],
+                }
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
     #endregion
 
     #region Verify Tests
+
+    /// <summary>
+    /// Proves that each published direct ECDH <c>COSE_Mac</c>, the <c>-03</c> examples, verifies with its recipient's
+    /// private key under the key identifier the message names.
+    /// </summary>
+    /// <param name="message">The published message, in hexadecimal.</param>
+    /// <param name="keyName">The recipient's key, a name of <see cref="SpecificationExampleKeys"/>.</param>
+    [Theory]
+    [InlineData(CoseVectors.CoseWgP256Hkdf25603, SpecificationExampleKeys.Meriadoc)]
+    [InlineData(CoseVectors.CoseWgP256Hkdf51203, SpecificationExampleKeys.Meriadoc)]
+    [InlineData(CoseVectors.CoseWgP256SsHkdf25603, SpecificationExampleKeys.Meriadoc)]
+    [InlineData(CoseVectors.CoseWgP256SsHkdf51203, SpecificationExampleKeys.Meriadoc)]
+    [InlineData(CoseVectors.CoseWgP521Hkdf25603, SpecificationExampleKeys.Bilbo)]
+    [InlineData(CoseVectors.CoseWgP521Hkdf51203, SpecificationExampleKeys.Bilbo)]
+    [InlineData(CoseVectors.CoseWgP521SsHkdf25603, SpecificationExampleKeys.Bilbo)]
+    [InlineData(CoseVectors.CoseWgP521SsHkdf51203, SpecificationExampleKeys.Bilbo)]
+    public async Task Verify_PublishedExample_ReturnsTheContent(string message, string keyName)
+    {
+        await using var host = new CoseTestHost();
+        var key = SpecificationExampleKeys.Create(host, keyName, Meriadoc);
+
+        var verified = host.Serializer.Verify(
+            CoseTestKeys.Hex(message),
+            new CoseVerificationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha512],
+                ValidKeyDistributionAlgorithms =
+                [
+                    CoseAlgorithmIdentifiers.EcdhEsHkdf256,
+                    CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+                    CoseAlgorithmIdentifiers.EcdhSsHkdf256,
+                    CoseAlgorithmIdentifiers.EcdhSsHkdf512,
+                ],
+                Keys = [key],
+            }
+        );
+
+        Assert.Equal(SpecificationExampleContent.Create(), verified.Content.ToArray());
+        Assert.Equal(CoseAlgorithmIdentifiers.HmacSha512, verified.Algorithm.Identifier);
+    }
 
     [Fact]
     public async Task Verify_C52_ReturnsTheContent()
     {
         await using var host = new CoseTestHost();
-        var recipientKey = CoseTestKeys.CreateEcP256(
-            host.KeyFactory,
-            MeriadocX,
-            MeriadocY,
-            MeriadocD,
+        var recipientKey = SpecificationExampleKeys.Create(
+            host,
+            SpecificationExampleKeys.Meriadoc,
             Meriadoc
         );
         var senderKey = CoseTestKeys.CreateEcP256(
@@ -125,8 +277,8 @@ public sealed class EcdhSpecificationExampleTests
         await using var host = new CoseTestHost(randomSource: random);
         var recipientKey = CoseTestKeys.CreateEcP256(
             host.KeyFactory,
-            MeriadocX,
-            MeriadocY,
+            SpecificationExampleKeys.MeriadocX,
+            SpecificationExampleKeys.MeriadocY,
             keyId: Meriadoc
         );
         var senderKey = CoseTestKeys.CreateEcP256(

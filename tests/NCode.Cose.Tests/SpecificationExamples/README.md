@@ -118,7 +118,16 @@ examples only verify or decrypt.
     `CoseWgChaChaPoly01`, in `AeadSpecificationExampleTests`. `aes-ccm-05.json` to `aes-ccm-08.json` name the
     recipient key `our-secret` while their files give the key `sec-256`, so the tests give it the identifier its
     message names, and a key of the other AES size fails with `key_not_found`.
-  - `ecdh-direct-examples`: `p256-hkdf-512-02.json` as `CoseWgP256Hkdf51202`, in `EcdhSpecificationExampleTests`.
+  - `ecdh-direct-examples`: every file, `p256-hkdf-256-01.json` to `p521-ss-hkdf-512-03.json`, as
+    `CoseWgP256Hkdf25601` to `CoseWgP521SsHkdf51203`, in `EcdhSpecificationExampleTests`. The `-01` and `-02` files
+    are `COSE_Encrypt` and decrypt; the `-03` files are `COSE_Mac` and verify. Each ECDH-SS file carries its sender's
+    static key whole, so it decrypts or verifies with no sender key, and `p256-ss-hkdf-512-02.json` names ECDH-SS +
+    HKDF-256, not HKDF-512. The P-521 files name the recipient key `meriadoc.brandybuck@buckland.example` while their
+    files give the P-521 key `bilbo.baggins@hobbiton.example`, so the tests give that key the identifier its message
+    names.
+  - `X25519-tests`: `x25519-hkdf-256-direct.json` and `x25519-ss-hkdf-256-direct.json` as `CoseWgX25519HkdfDirect`
+    and `CoseWgX25519SsHkdfDirect`, in `EcdhSpecificationExampleTests`. The second names its sender's static key
+    `X25519-alice` by its key id, so it decrypts with that sender key and fails with `decryption_failed` without it.
   - `CWT`: `A_3.json`, `A_4.json` and `A_7.json`, the RFC 8392 examples above.
 
 ## Refused
@@ -156,8 +165,7 @@ These examples run, and fail with the failure code their test names, because the
   - AES-CBC-MAC: every file of `cbc-mac-examples`, `aes-wrap-examples/aes-wrap-128-01.json`, `aes-wrap-128-02.json`,
     `aes-wrap-192-01.json`, `aes-wrap-192-02.json`, `aes-wrap-256-01.json` and `aes-wrap-256-02.json`, and RFC 9052
     Appendix C.5.1, C.5.3 and C.6.1.
-  - ECDH-ES and ECDH-SS, with or without AES key wrap: every other file of `ecdh-direct-examples`, every file of
-    `ecdh-wrap-examples` and `X25519-tests`, and RFC 9052 Appendix C.3.3.
+  - ECDH-ES and ECDH-SS with AES key wrap: every file of `ecdh-wrap-examples`, and RFC 9052 Appendix C.3.3.
   - Direct with HKDF: every file of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
   - HSS-LMS: every file of `hashsig`.
 - The cose-wg `CWT/A_5.json` and `CWT/A_6.json`: they encrypt without the `kid` and with other nonces than RFC 8392

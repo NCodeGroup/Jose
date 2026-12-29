@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using NCode.Buffers;
+using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
 using NCode.Jose.Algorithms;
 
@@ -84,17 +85,35 @@ internal partial class DefaultCoseSerializer
                     isSensitive: true,
                     out Memory<byte> contentKey
                 );
-                var written = await CoseContentKeys
-                    .TryUnwrapAsync(
-                        keyDistribution,
-                        candidate,
-                        recipient.Third,
-                        contentKey,
-                        cancellationToken
+                int written;
+                if (keyDistribution is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+                {
+                    written = algorithm.ContentKeySizeBytes;
+                    if (
+                        !TryDeriveEcdhKey(
+                            ecdh,
+                            recipient,
+                            candidate,
+                            encrypted.Binding.Algorithm.Identifier,
+                            contentKey.Span[..written]
+                        )
                     )
-                    .ConfigureAwait(false);
-                if (written != algorithm.ContentKeySizeBytes)
-                    continue;
+                        continue;
+                }
+                else
+                {
+                    written = await CoseContentKeys
+                        .TryUnwrapAsync(
+                            keyDistribution,
+                            candidate,
+                            recipient.Third,
+                            contentKey,
+                            cancellationToken
+                        )
+                        .ConfigureAwait(false);
+                    if (written != algorithm.ContentKeySizeBytes)
+                        continue;
+                }
 
                 if (
                     TryDecrypt(

@@ -24,7 +24,8 @@ public static class DefaultRegistration
 {
     /// <summary>
     /// The algorithms that <c>AddCoseLibrary</c> registers. Those that need weaker primitives or serve interoperability
-    /// only, HMAC 256/64, RSAES-OAEP with SHA-1 and RSASSA-PKCS1-v1_5, are offered for an application to register.
+    /// only, HMAC 256/64, AES-CCM with a 64-bit tag, RSAES-OAEP with SHA-1 and RSASSA-PKCS1-v1_5, are offered for an
+    /// application to register.
     /// </summary>
     private static CoseAlgorithm[] DefaultAlgorithms { get; } =
     [
@@ -50,6 +51,11 @@ public static class DefaultRegistration
         CoseAlgorithms.A128Gcm,
         CoseAlgorithms.A192Gcm,
         CoseAlgorithms.A256Gcm,
+        CoseAlgorithms.AesCcm16Tag128Key128,
+        CoseAlgorithms.AesCcm16Tag128Key256,
+        CoseAlgorithms.AesCcm64Tag128Key128,
+        CoseAlgorithms.AesCcm64Tag128Key256,
+        CoseAlgorithms.ChaCha20Poly1305,
         CoseAlgorithms.Direct,
         CoseAlgorithms.A128Kw,
         CoseAlgorithms.A192Kw,

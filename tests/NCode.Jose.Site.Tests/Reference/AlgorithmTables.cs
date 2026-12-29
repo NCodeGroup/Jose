@@ -89,7 +89,8 @@ internal static class AlgorithmTables
 
     /// <summary>
     /// Writes the table of some COSE algorithms, ordered by their class and name, each with
-    /// the keys of the JOSE algorithm that implements it.
+    /// the keys of the algorithm that implements it: a JOSE algorithm, or the COSE package's
+    /// own AES-CCM or ChaCha20/Poly1305, which needs no other package.
     /// </summary>
     /// <param name="eachPackage">The algorithms of each composition of the packages.</param>
     /// <param name="algorithms">The COSE algorithms.</param>
@@ -99,15 +100,19 @@ internal static class AlgorithmTables
         IEnumerable<CoseAlgorithm> algorithms
     )
     {
+        // The first package is NCode.Jose, which owns every algorithm that no other package registers.
+        var baseJosePackage = RegisteredAlgorithms.Packages[0].Name;
         var rows = algorithms
             .OrderBy(x => x.Kind)
             .ThenBy(x => x.Name, StringComparer.Ordinal)
             .Select(x =>
             {
                 var jose = eachPackage[^1].FindImplementation(x);
-                var package = AlgorithmCells.PackageOf(eachPackage, jose);
+                var package = eachPackage[^1].Find(jose.Type, jose.Name) is null
+                    ? baseJosePackage
+                    : AlgorithmCells.PackageOf(eachPackage, jose);
                 var packages =
-                    package == RegisteredAlgorithms.Packages[0].Name
+                    package == baseJosePackage
                         ? CosePackage
                         : $"{CosePackage}, with {package}";
                 return new[]

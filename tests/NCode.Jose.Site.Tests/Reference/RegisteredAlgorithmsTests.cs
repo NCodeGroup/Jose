@@ -49,5 +49,19 @@ public class RegisteredAlgorithmsTests
         Assert.Equal("HS256", found.Name);
     }
 
+    [Fact]
+    public async Task FindImplementation_WhenGivenAesCcm_FindsTheCoseOnlyAlgorithm()
+    {
+        var eachPackage = await RegisteredAlgorithms.ReadEachPackageAsync(
+            CancellationToken.None
+        );
+
+        var found = eachPackage[^1]
+            .FindImplementation(CoseAlgorithms.AesCcm16Tag64Key128);
+
+        Assert.Equal("AES-CCM-16-64-128", found.Name);
+        Assert.Null(eachPackage[^1].Find(found.Type, found.Name));
+    }
+
     #endregion
 }

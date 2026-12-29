@@ -1,6 +1,6 @@
 # 1691. The algorithms page's tables are written by tests from the algorithms the packages register
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1734)
 - **Date:** 2026-12-15
 - **Deciders:** NCode Group
 

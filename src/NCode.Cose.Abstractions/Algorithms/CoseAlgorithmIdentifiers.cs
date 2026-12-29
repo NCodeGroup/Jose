@@ -148,6 +148,51 @@ public static class CoseAlgorithmIdentifiers
     public const int A256Gcm = 3;
 
     /// <summary>
+    /// The identifier of AES-CCM-16-64-128 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public const int AesCcm16Tag64Key128 = 10;
+
+    /// <summary>
+    /// The identifier of AES-CCM-16-64-256 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public const int AesCcm16Tag64Key256 = 11;
+
+    /// <summary>
+    /// The identifier of AES-CCM-64-64-128 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public const int AesCcm64Tag64Key128 = 12;
+
+    /// <summary>
+    /// The identifier of AES-CCM-64-64-256 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public const int AesCcm64Tag64Key256 = 13;
+
+    /// <summary>
+    /// The identifier of AES-CCM-16-128-128 (RFC 9053 §4.2).
+    /// </summary>
+    public const int AesCcm16Tag128Key128 = 30;
+
+    /// <summary>
+    /// The identifier of AES-CCM-16-128-256 (RFC 9053 §4.2).
+    /// </summary>
+    public const int AesCcm16Tag128Key256 = 31;
+
+    /// <summary>
+    /// The identifier of AES-CCM-64-128-128 (RFC 9053 §4.2).
+    /// </summary>
+    public const int AesCcm64Tag128Key128 = 32;
+
+    /// <summary>
+    /// The identifier of AES-CCM-64-128-256 (RFC 9053 §4.2).
+    /// </summary>
+    public const int AesCcm64Tag128Key256 = 33;
+
+    /// <summary>
+    /// The identifier of ChaCha20/Poly1305 (RFC 9053 §4.3).
+    /// </summary>
+    public const int ChaCha20Poly1305 = 24;
+
+    /// <summary>
     /// The identifier of Direct use of the recipient key as the content key (RFC 9053 §6.1.1).
     /// </summary>
     public const int Direct = -6;

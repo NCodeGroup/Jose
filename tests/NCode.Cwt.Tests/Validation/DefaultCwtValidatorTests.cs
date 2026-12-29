@@ -3,14 +3,17 @@
 
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Moq;
 using NCode.Buffers;
 using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Issuance;
 using NCode.Cwt.Validation;
 using NCode.Jose.StatusLists;
+using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
+using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Cwt.Tests.Validation;
 
@@ -1289,6 +1292,92 @@ public class DefaultCwtValidatorTests
 
         Assert.True(result.IsValid, result.FailureReason);
         Assert.Equal(CoseMessageType.Encrypt, result.Decryption?.MessageType);
+    }
+
+    [Fact]
+    // See ADR-1733.
+    public async Task ValidateAsync_EncryptedToARemoteKey_DecryptsThroughTheService()
+    {
+        await using var host = new CwtTestHost();
+        using var heldRsa = RSA.Create(2048);
+        var provider = new Mock<IRemoteKeyProvider>(MockBehavior.Strict);
+        provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (RemoteDecryptionRequest request, Memory<byte> plaintext, CancellationToken _) =>
+                {
+                    var bytes = heldRsa.Decrypt(
+                        request.Ciphertext.ToArray(),
+                        RSAEncryptionPadding.OaepSHA256
+                    );
+                    bytes.CopyTo(plaintext);
+                    return ValueTask.FromResult(bytes.Length);
+                }
+            )
+            .Verifiable(Times.Once());
+        var remoteKey = host.KeyFactory.CreateRsaRemote(
+            new KeyMetadata { KeyId = "remote-rsa", Use = SecretKeyUses.Encryption },
+            heldRsa.ExportSubjectPublicKeyInfo(),
+            new RemoteKeyBinding
+            {
+                Provider = provider.Object,
+                Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
+                Algorithm = new RemoteDecryptionAlgorithm
+                {
+                    Provider = RemoteKeyProviderNames.AwsKms,
+                    Algorithm = "RSA-OAEP-256",
+                    SecretType = "rsa",
+                    KeySizeBits = 2048,
+                    KeySpec = "RSA_2048",
+                    EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
+                },
+            }
+        );
+        var issuance = Issuance(host, CwtTestHost.StartTime);
+        var token = await host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = issuance.Credentials,
+                Issuer = Issuer,
+                Audiences = [Audience],
+                ExpiresAt = issuance.ExpiresAt,
+                EncryptionRecipients = new CoseRecipients(
+                    CoseAlgorithms.A128Gcm,
+                    [
+                        new CoseRecipient(
+                            new CoseCredentials(remoteKey, CoseAlgorithms.RsaesOaepSha256)
+                        ),
+                    ]
+                ),
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [remoteKey],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.RsaesOaepSha256],
+            }),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.Same(remoteKey, result.Decryption?.Key);
+        provider.Verify();
     }
 
     [Fact]

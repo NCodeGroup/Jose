@@ -107,6 +107,42 @@ internal static class CoseContentKeys
     }
 
     /// <summary>
+    /// Unwraps a content key with a candidate recipient key through the key distribution algorithm's asynchronous seam,
+    /// so a remote key unwraps it in its key management service. A failure of the algorithm or of the key means that the
+    /// key does not yield the content key; cancellation and any other exception, such as a transport failure of the
+    /// service, propagate.
+    /// </summary>
+    /// <returns>The size of the content key, or 0 when the key does not yield one.</returns>
+    // See ADR-1733.
+    public static async ValueTask<int> TryUnwrapAsync(
+        KeyManagementAlgorithm algorithm,
+        SecretKey key,
+        ReadOnlyMemory<byte> ciphertext,
+        Memory<byte> destination,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await algorithm
+                .UnwrapKeyAsync(key, EmptyJoseHeader, ciphertext, destination, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        // A local algorithm throws InvalidOperationException for a malformed wrapped key, such as AES key wrap for a
+        // ciphertext that is too short, so it means the key does not yield the content key.
+        catch (Exception exception)
+            when (exception
+                    is JoseException
+                        or CryptographicException
+                        or ArgumentException
+                        or InvalidOperationException
+            )
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
     /// Finds the key distribution algorithm of a recipient, ensuring that it is a registered key distribution algorithm
     /// that suits the key.
     /// </summary>

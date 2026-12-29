@@ -186,7 +186,9 @@ internal class DefaultCwtValidator(
                 UntaggedMessageType = parameters.UntaggedMessageType,
                 ClockSkew = parameters.ClockSkew,
             };
-            decryption = Serializer.Decrypt(message, decryptionParameters);
+            decryption = await Serializer
+                .DecryptAsync(message, decryptionParameters, cancellationToken)
+                .ConfigureAwait(false);
             message = decryption.Content;
 
             // The enclosed message must authenticate the issuer: an encryption layer does not.

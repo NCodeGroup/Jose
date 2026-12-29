@@ -17,8 +17,9 @@ places in the public domain; `SpecificationExampleKeys` creates their keys from 
 Each message whose algorithms the packages implement verifies or decrypts as published with the key it names. Each
 example the packages refuse, a failure example the repository marks `"fail": true` or one whose shape the packages don't
 accept, fails with the failure code the tests name. Where the algorithm is deterministic, producing the message again
-gives the published bytes: HMAC, EdDSA, AES-GCM with the published nonce and AES key wrap with the published content
-key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so their examples only verify or decrypt.
+gives the published bytes: HMAC, EdDSA, AES-GCM, AES-CCM and ChaCha20/Poly1305 with the published nonce and AES key
+wrap with the published content key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so their
+examples only verify or decrypt.
 
 ## Sources
 
@@ -29,6 +30,8 @@ key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so th
     `SignSpecificationExampleTests`, from `RFC8152/Appendix_C_1_1.json`, `Appendix_C_1_2.json` and
     `Appendix_C_1_4.json`.
   - C.2.1: `Rfc9052C21Sign1`, in `Sign1SpecificationExampleTests`, from `RFC8152/Appendix_C_2_1.json`.
+  - C.4.1: `Rfc9052C41Encrypt0`, in `AeadSpecificationExampleTests`, from `RFC8152/Appendix_C_4_1.json`, with the key
+    `our-secret2`.
   - C.4.2: `Rfc9052C42Encrypt0`, in `PartialIvSpecificationExampleTests`, from `RFC8152/Appendix_C_4_2.json`, with
     the Base IV its unsent IV holds.
   - C.5.4: `Rfc9052C54MultiRecipientMac`, in `MacSpecificationExampleTests`, from `RFC8152/Appendix_C_5_4.json`,
@@ -106,8 +109,11 @@ key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so th
   - `rsa-oaep-examples`: `ps-128gcm-01.json`, `ps256-128gcm-01.json` and `ps512-256gcm-01.json` as
     `CoseWgRsaOaepSha1`, `CoseWgRsaOaepSha256` and `CoseWgRsaOaepSha512`, in `EncryptSpecificationExampleTests`.
   - `aes-ccm-examples` and `chacha-poly-examples`: `aes-ccm-enc-01.json` to `aes-ccm-enc-08.json` and
-    `chacha-poly-enc-01.json` as `CoseWgAesCcmEnc01` to `CoseWgAesCcmEnc08` and `CoseWgChaChaPolyEnc01`, in
-    `AeadSpecificationExampleTests`.
+    `chacha-poly-enc-01.json` as `CoseWgAesCcmEnc01` to `CoseWgAesCcmEnc08` and `CoseWgChaChaPolyEnc01`, and
+    `aes-ccm-01.json` to `aes-ccm-08.json` and `chacha-poly-01.json` as `CoseWgAesCcm01` to `CoseWgAesCcm08` and
+    `CoseWgChaChaPoly01`, in `AeadSpecificationExampleTests`. `aes-ccm-05.json` to `aes-ccm-08.json` name the
+    recipient key `our-secret` while their files give the key `sec-256`, so the tests give it the identifier its
+    message names, and a key of the other AES size fails with `key_not_found`.
   - `CWT`: `A_3.json`, `A_4.json` and `A_7.json`, the RFC 8392 examples above.
 
 ## Refused
@@ -148,8 +154,6 @@ These examples run, and fail with the failure code their test names, because the
     `X25519-tests`, and RFC 9052 Appendix C.3.1, C.3.3 and C.5.2.
   - Direct with HKDF: every file of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
   - HSS-LMS: every file of `hashsig`.
-- AES-CCM and ChaCha20/Poly1305 as `COSE_Encrypt`, `aes-ccm-01.json` to `aes-ccm-08.json` and `chacha-poly-01.json`,
-  re-encoding their examples, and RFC 9052 Appendix C.4.1, which [#598](https://github.com/NCodeGroup/Jose/issues/598) adds.
 - The cose-wg `CWT/A_5.json` and `CWT/A_6.json`: they encrypt without the `kid` and with other nonces than RFC 8392
   Appendix A.5 and A.6, which the tests check as the RFC gives them.
 - RFC 9052 Appendix B, the `RFC8152/Appendix_B.json` file: a recipient with recipients of its own, which the package

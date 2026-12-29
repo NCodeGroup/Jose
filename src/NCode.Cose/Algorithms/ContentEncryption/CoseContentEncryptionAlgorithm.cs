@@ -20,18 +20,69 @@ namespace NCode.Cose.Algorithms.ContentEncryption;
 /// <param name="keySizeBits">The key size, in bits.</param>
 /// <param name="nonceSizeBytes">The nonce size, in bytes.</param>
 /// <param name="tagSizeBits">The authentication tag size, in bits.</param>
+/// <param name="primitive">The cryptographic primitive that does the work.</param>
 // See ADR-1734.
 internal sealed class CoseContentEncryptionAlgorithm(
     string name,
     int keySizeBits,
     int nonceSizeBytes,
-    int tagSizeBits
+    int tagSizeBits,
+    CoseContentEncryptionAlgorithm.Primitive primitive
 ) : AuthenticatedEncryptionAlgorithm
 {
+    /// <summary>
+    /// Identifies the cryptographic primitive that an algorithm uses.
+    /// </summary>
+    internal enum Primitive
+    {
+        /// <summary>
+        /// AES-CCM, over <see cref="AesCcm"/>.
+        /// </summary>
+        AesCcm,
+
+        /// <summary>
+        /// ChaCha20/Poly1305, over <see cref="ChaCha20Poly1305"/>.
+        /// </summary>
+        ChaCha20Poly1305,
+    }
+
+    /// <summary>
+    /// The size of the nonce, in bytes, of the AES-CCM algorithms whose length field has two bytes (L = 2).
+    /// </summary>
+    private const int CcmLongNonceSizeBytes = 13;
+
+    /// <summary>
+    /// The size of the nonce, in bytes, of the AES-CCM algorithms whose length field has eight bytes (L = 8).
+    /// </summary>
+    private const int CcmShortNonceSizeBytes = 7;
+
+    /// <summary>
+    /// The size of the nonce, in bytes, of ChaCha20/Poly1305.
+    /// </summary>
+    private const int ChaCha20Poly1305NonceSizeBytes = 12;
+
+    /// <summary>
+    /// The size of the AES block, in bytes, which holds the CCM flags, the nonce and the length field.
+    /// </summary>
+    private const int CcmBlockSizeBytes = 16;
+
+    /// <summary>
+    /// Gets the supported algorithms by their names.
+    /// </summary>
     private static FrozenDictionary<string, CoseContentEncryptionAlgorithm> ByName { get; } =
         CreateSupported().ToFrozenDictionary(x => x.Name, StringComparer.Ordinal);
 
-    private bool IsChaCha20Poly1305 => Name == CoseAlgorithms.ChaCha20Poly1305.JoseAlgorithmName;
+    /// <summary>
+    /// Gets the cryptographic primitive that does the work.
+    /// </summary>
+    private Primitive Kind { get; } = primitive;
+
+    /// <summary>
+    /// Gets the longest plain text, in bytes, that the nonce size allows: CCM's length field has 15 minus the nonce
+    /// size bytes, which limits the plain text to 2^(8 * (15 - nonce size)) - 1 bytes.
+    /// </summary>
+    private long MaxPlainTextLength { get; } =
+        primitive == Primitive.AesCcm ? GetMaxCcmPlainTextLength(nonceSizeBytes) : long.MaxValue;
 
     /// <inheritdoc />
     public override string Name { get; } = name;
@@ -74,14 +125,13 @@ internal sealed class CoseContentEncryptionAlgorithm(
     {
         ValidateSizes(cek, nonce, authenticationTag);
         Require(cipherText.Length == plainText.Length, "cipher text", nameof(cipherText));
-        // CCM's length field has 15 minus the nonce size bytes: a 13-byte nonce allows 65,535 bytes.
-        if (!IsChaCha20Poly1305 && NonceSizeBytes == 13 && plainText.Length > ushort.MaxValue)
+        if (plainText.Length > MaxPlainTextLength)
             throw new ArgumentException(
                 "The specified plain text is too long for the nonce size of this cryptographic algorithm.",
                 nameof(plainText)
             );
 
-        if (IsChaCha20Poly1305)
+        if (Kind == Primitive.ChaCha20Poly1305)
         {
             using var chaCha = new ChaCha20Poly1305(cek);
             chaCha.Encrypt(nonce, plainText, cipherText, authenticationTag, associatedData);
@@ -111,7 +161,7 @@ internal sealed class CoseContentEncryptionAlgorithm(
         ValidateSizes(cek, nonce, authenticationTag);
         try
         {
-            if (IsChaCha20Poly1305)
+            if (Kind == Primitive.ChaCha20Poly1305)
             {
                 using var chaCha = new ChaCha20Poly1305(cek);
                 chaCha.Decrypt(nonce, cipherText, authenticationTag, plainText, associatedData);
@@ -139,18 +189,83 @@ internal sealed class CoseContentEncryptionAlgorithm(
     {
         if (AesCcm.IsSupported)
         {
-            yield return new(CoseAlgorithms.AesCcm16Tag64Key128.JoseAlgorithmName, 128, 13, 64);
-            yield return new(CoseAlgorithms.AesCcm16Tag64Key256.JoseAlgorithmName, 256, 13, 64);
-            yield return new(CoseAlgorithms.AesCcm64Tag64Key128.JoseAlgorithmName, 128, 7, 64);
-            yield return new(CoseAlgorithms.AesCcm64Tag64Key256.JoseAlgorithmName, 256, 7, 64);
-            yield return new(CoseAlgorithms.AesCcm16Tag128Key128.JoseAlgorithmName, 128, 13, 128);
-            yield return new(CoseAlgorithms.AesCcm16Tag128Key256.JoseAlgorithmName, 256, 13, 128);
-            yield return new(CoseAlgorithms.AesCcm64Tag128Key128.JoseAlgorithmName, 128, 7, 128);
-            yield return new(CoseAlgorithms.AesCcm64Tag128Key256.JoseAlgorithmName, 256, 7, 128);
+            yield return new(
+                CoseAlgorithms.AesCcm16Tag64Key128.JoseAlgorithmName,
+                128,
+                CcmLongNonceSizeBytes,
+                64,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm16Tag64Key256.JoseAlgorithmName,
+                256,
+                CcmLongNonceSizeBytes,
+                64,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm64Tag64Key128.JoseAlgorithmName,
+                128,
+                CcmShortNonceSizeBytes,
+                64,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm64Tag64Key256.JoseAlgorithmName,
+                256,
+                CcmShortNonceSizeBytes,
+                64,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm16Tag128Key128.JoseAlgorithmName,
+                128,
+                CcmLongNonceSizeBytes,
+                128,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm16Tag128Key256.JoseAlgorithmName,
+                256,
+                CcmLongNonceSizeBytes,
+                128,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm64Tag128Key128.JoseAlgorithmName,
+                128,
+                CcmShortNonceSizeBytes,
+                128,
+                Primitive.AesCcm
+            );
+            yield return new(
+                CoseAlgorithms.AesCcm64Tag128Key256.JoseAlgorithmName,
+                256,
+                CcmShortNonceSizeBytes,
+                128,
+                Primitive.AesCcm
+            );
         }
 
         if (ChaCha20Poly1305.IsSupported)
-            yield return new(CoseAlgorithms.ChaCha20Poly1305.JoseAlgorithmName, 256, 12, 128);
+            yield return new(
+                CoseAlgorithms.ChaCha20Poly1305.JoseAlgorithmName,
+                256,
+                ChaCha20Poly1305NonceSizeBytes,
+                128,
+                Primitive.ChaCha20Poly1305
+            );
+    }
+
+    /// <summary>
+    /// Gets the longest plain text that AES-CCM accepts with a nonce size.
+    /// </summary>
+    /// <param name="nonceSizeBytes">The nonce size, in bytes.</param>
+    /// <returns>The longest plain text, in bytes, which is <see cref="long.MaxValue"/> when the length field has eight or more bytes.</returns>
+    private static long GetMaxCcmPlainTextLength(int nonceSizeBytes)
+    {
+        var lengthFieldBits = 8 * (CcmBlockSizeBytes - 1 - nonceSizeBytes);
+        return lengthFieldBits >= 63 ? long.MaxValue : (1L << lengthFieldBits) - 1;
     }
 
     /// <summary>

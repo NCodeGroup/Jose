@@ -1,6 +1,6 @@
 # 1735. COSE ECDH-ES derives its content key with HKDF over the registered key agreements
 
-- **Status:** Accepted (amended by 1736, 1742)
+- **Status:** Accepted (amended by 1736, 1742, 1743)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1409

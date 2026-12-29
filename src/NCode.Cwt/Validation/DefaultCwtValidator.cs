@@ -182,6 +182,7 @@ internal class DefaultCwtValidator(
                 ValidAlgorithms = parameters.ValidContentEncryptionAlgorithms,
                 Keys = decryptionKeys,
                 ValidKeyDistributionAlgorithms = parameters.ValidKeyDistributionAlgorithms,
+                SenderKeys = parameters.SenderKeys,
                 // A Partial IV makes its nonce with the caller's Base IV; see ADR-1741 decision 1.
                 BaseIv = parameters.DecryptionBaseIv,
                 UnderstoodCriticalHeaders = headerUnderstood,
@@ -228,6 +229,7 @@ internal class DefaultCwtValidator(
             ValidAlgorithms = parameters.ValidAlgorithms,
             Keys = keys,
             ValidKeyDistributionAlgorithms = parameters.ValidKeyDistributionAlgorithms,
+            SenderKeys = parameters.SenderKeys,
             ExternalAad = parameters.ExternalAad,
             UnderstoodCriticalHeaders = understood,
             ClockSkew = parameters.ClockSkew,

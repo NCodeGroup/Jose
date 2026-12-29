@@ -1,6 +1,6 @@
 # 1742. COSE ECDH-SS names its sender's static key, and a COSE_Mac takes ECDH recipients
 
-- **Status:** Accepted (amended by 1743)
+- **Status:** Accepted (amended by 1743, 1745)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1735

@@ -54,7 +54,9 @@ public class DefaultCoseKeyConverterTests
                     CoseAlgorithms.MlDsa44,
                     CoseAlgorithms.Ps256,
                 ],
-            Provider.GetRequiredService<IAlgorithmCollectionProvider>()
+            Provider.GetRequiredService<IAlgorithmCollectionProvider>(),
+            [],
+            []
         );
         return new DefaultCoseKeyConverter(
             new DefaultCoseKeyTypeCatalog(

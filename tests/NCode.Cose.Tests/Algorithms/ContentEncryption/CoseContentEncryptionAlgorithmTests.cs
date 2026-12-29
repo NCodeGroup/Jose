@@ -45,6 +45,45 @@ public class CoseContentEncryptionAlgorithmTests
             out _
         );
 
+    private static void AssertRoundTrips(string name, int key, int nonce, int tag)
+    {
+        var algorithm = Get(name);
+        var authenticationTag = new byte[tag];
+        var cipherText = Encrypt(algorithm, key, nonce, [4, 5, 6], authenticationTag);
+        var plainText = new byte[3];
+
+        var decrypted = Decrypt(algorithm, cipherText, authenticationTag, plainText);
+
+        Assert.True(decrypted);
+        Assert.Equal([4, 5, 6], plainText);
+    }
+
+    private static void AssertTamperedTagThrows(string name, int key, int nonce, int tag)
+    {
+        var algorithm = Get(name);
+        var authenticationTag = new byte[tag];
+        var cipherText = Encrypt(algorithm, key, nonce, [4, 5, 6], authenticationTag);
+        authenticationTag[0] ^= 1;
+
+        var exception = Assert.Throws<JoseEncryptionException>(() =>
+            Decrypt(algorithm, cipherText, authenticationTag, new byte[3])
+        );
+
+        Assert.IsType<CryptographicException>(exception.InnerException, exactMatch: false);
+    }
+
+    [AesCcmFact]
+    public void TryDecrypt_WhenPlainTextHasAnotherSize_ReturnsFalse()
+    {
+        var algorithm = Get("AES-CCM-16-128-128");
+        var authenticationTag = new byte[16];
+        var cipherText = Encrypt(algorithm, 16, 13, [4, 5, 6], authenticationTag);
+
+        var decrypted = Decrypt(algorithm, cipherText, authenticationTag, new byte[4]);
+
+        Assert.False(decrypted);
+    }
+
     #region TryGet Tests
 
     [Fact]
@@ -60,7 +99,7 @@ public class CoseContentEncryptionAlgorithmTests
 
     #region Encrypt Tests
 
-    [Theory]
+    [AesCcmTheory]
     [InlineData("AES-CCM-16-64-128", 16, 13, 8)]
     [InlineData("AES-CCM-16-64-256", 32, 13, 8)]
     [InlineData("AES-CCM-64-64-128", 16, 7, 8)]
@@ -69,21 +108,14 @@ public class CoseContentEncryptionAlgorithmTests
     [InlineData("AES-CCM-16-128-256", 32, 13, 16)]
     [InlineData("AES-CCM-64-128-128", 16, 7, 16)]
     [InlineData("AES-CCM-64-128-256", 32, 7, 16)]
-    [InlineData("ChaCha20/Poly1305", 32, 12, 16)]
-    public void Encrypt_EachName_RoundTrips(string name, int key, int nonce, int tag)
-    {
-        var algorithm = Get(name);
-        var authenticationTag = new byte[tag];
-        var cipherText = Encrypt(algorithm, key, nonce, [4, 5, 6], authenticationTag);
-        var plainText = new byte[3];
+    public void Encrypt_EachAesCcmName_RoundTrips(string name, int key, int nonce, int tag) =>
+        AssertRoundTrips(name, key, nonce, tag);
 
-        var decrypted = Decrypt(algorithm, cipherText, authenticationTag, plainText);
+    [ChaCha20Poly1305Fact]
+    public void Encrypt_ChaCha20Poly1305_RoundTrips() =>
+        AssertRoundTrips("ChaCha20/Poly1305", 32, 12, 16);
 
-        Assert.True(decrypted);
-        Assert.Equal([4, 5, 6], plainText);
-    }
-
-    [Theory]
+    [AesCcmTheory]
     [InlineData(32, 13, 16, 1, "cek")]
     [InlineData(16, 12, 16, 1, "nonce")]
     [InlineData(16, 13, 8, 1, "authenticationTag")]
@@ -105,7 +137,7 @@ public class CoseContentEncryptionAlgorithmTests
         Assert.Equal(parameter, exception.ParamName);
     }
 
-    [Fact]
+    [AesCcmFact]
     public void Encrypt_WhenPlainTextHas65535BytesWithA13ByteNonce_ReturnsTheCipherText()
     {
         var algorithm = Get("AES-CCM-16-128-128");
@@ -120,39 +152,46 @@ public class CoseContentEncryptionAlgorithmTests
 
     #region TryDecrypt Tests
 
-    [Theory]
+    [AesCcmTheory]
     [InlineData("AES-CCM-16-64-128", 16, 13, 8)]
     [InlineData("AES-CCM-64-128-256", 32, 7, 16)]
-    [InlineData("ChaCha20/Poly1305", 32, 12, 16)]
-    public void TryDecrypt_WhenTheTagIsTampered_ThrowsJoseEncryptionException(
+    public void TryDecrypt_AesCcmWhenTheTagIsTampered_ThrowsJoseEncryptionException(
         string name,
         int key,
         int nonce,
         int tag
+    ) => AssertTamperedTagThrows(name, key, nonce, tag);
+
+    [ChaCha20Poly1305Fact]
+    public void TryDecrypt_ChaCha20Poly1305WhenTheTagIsTampered_ThrowsJoseEncryptionException() =>
+        AssertTamperedTagThrows("ChaCha20/Poly1305", 32, 12, 16);
+
+    [AesCcmTheory]
+    [InlineData(32, 13, 16, "cek")]
+    [InlineData(16, 12, 16, "nonce")]
+    [InlineData(16, 13, 8, "authenticationTag")]
+    public void TryDecrypt_SizeTheAlgorithmRefuses_ThrowsArgumentException(
+        int key,
+        int nonce,
+        int tag,
+        string parameter
     )
     {
-        var algorithm = Get(name);
-        var authenticationTag = new byte[tag];
-        var cipherText = Encrypt(algorithm, key, nonce, [4, 5, 6], authenticationTag);
-        authenticationTag[0] ^= 1;
+        var algorithm = Get("AES-CCM-16-128-128");
 
-        var exception = Assert.Throws<JoseEncryptionException>(() =>
-            Decrypt(algorithm, cipherText, authenticationTag, new byte[3])
+        var exception = Assert.Throws<ArgumentException>(() =>
+            algorithm.TryDecrypt(
+                new byte[key],
+                new byte[nonce],
+                new byte[3],
+                [1],
+                new byte[tag],
+                new byte[3],
+                out _
+            )
         );
 
-        Assert.IsType<CryptographicException>(exception.InnerException, exactMatch: false);
-    }
-
-    [Fact]
-    public void TryDecrypt_WhenPlainTextHasAnotherSize_ReturnsFalse()
-    {
-        var algorithm = Get("AES-CCM-16-128-128");
-        var authenticationTag = new byte[16];
-        var cipherText = Encrypt(algorithm, 16, 13, [4, 5, 6], authenticationTag);
-
-        var decrypted = Decrypt(algorithm, cipherText, authenticationTag, new byte[4]);
-
-        Assert.False(decrypted);
+        Assert.Equal(parameter, exception.ParamName);
     }
 
     #endregion

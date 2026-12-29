@@ -150,7 +150,7 @@ public sealed class CwtSpecificationExampleTests
         Assert.Equal(CwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
     }
 
-    [Fact]
+    [AesCcmFact]
     public async Task ValidateAsync_SignedEncryptedExample_IsValid()
     {
         await using var host = CreateHost();
@@ -178,7 +178,7 @@ public sealed class CwtSpecificationExampleTests
 
     #region Decrypt Tests
 
-    [Theory]
+    [AesCcmTheory]
     [InlineData(CwtVectors.Rfc8392A5EncryptedCwt, CwtTestHost.ClaimsA1)]
     [InlineData(CwtVectors.Rfc8392A6SignedEncryptedCwt, CwtVectors.Rfc8392A3SignedCwt)]
     public async Task Decrypt_EncryptedExample_ReturnsTheEnclosedContent(

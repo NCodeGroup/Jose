@@ -27,8 +27,13 @@ public sealed class AeadSpecificationExampleTests
             { CoseVectors.CoseWgAesCcmEnc06, CoseAlgorithmIdentifiers.AesCcm16Tag128Key256 },
             { CoseVectors.CoseWgAesCcmEnc07, CoseAlgorithmIdentifiers.AesCcm64Tag64Key256 },
             { CoseVectors.CoseWgAesCcmEnc08, CoseAlgorithmIdentifiers.AesCcm64Tag128Key256 },
-            { CoseVectors.CoseWgChaChaPolyEnc01, CoseAlgorithmIdentifiers.ChaCha20Poly1305 },
         };
+
+    /// <summary>
+    /// Gets the ChaCha20/Poly1305 example: the message and its algorithm.
+    /// </summary>
+    public static TheoryData<string, int> ChaChaExamples { get; } =
+        new() { { CoseVectors.CoseWgChaChaPolyEnc01, CoseAlgorithmIdentifiers.ChaCha20Poly1305 } };
 
     /// <summary>
     /// Creates a test host that also registers AES-CCM with a 64-bit tag.
@@ -88,13 +93,8 @@ public sealed class AeadSpecificationExampleTests
             }
         );
 
-    #region Decrypt Tests
-
-    [Theory]
-    [MemberData(nameof(Examples))]
-    public async Task Decrypt_PublishedExample_ReturnsThePlaintext(string message, int algorithm)
+    private static void AssertDecrypts(CoseTestHost host, string message, int algorithm)
     {
-        await using var host = CreateHost();
         var key = KeyOf(host, algorithm);
 
         var decrypted = Decrypt(host, message, key, algorithm);
@@ -103,14 +103,8 @@ public sealed class AeadSpecificationExampleTests
         Assert.Equal(algorithm, decrypted.Algorithm.Identifier);
     }
 
-    [Theory]
-    [MemberData(nameof(Examples))]
-    public async Task Decrypt_WhenTheTagIsTampered_FailsWithDecryptionFailed(
-        string message,
-        int algorithm
-    )
+    private static void AssertTamperedFails(CoseTestHost host, string message, int algorithm)
     {
-        await using var host = CreateHost();
         var key = KeyOf(host, algorithm);
         var lastByte = message[^2..] == "00" ? "01" : "00";
         var tampered = message[..^2] + lastByte;
@@ -118,6 +112,56 @@ public sealed class AeadSpecificationExampleTests
         var exception = Assert.Throws<CoseException>(() => Decrypt(host, tampered, key, algorithm));
 
         Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
+    #region Decrypt Tests
+
+    [AesCcmTheory]
+    [MemberData(nameof(Examples))]
+    public async Task Decrypt_PublishedAesCcmExample_ReturnsThePlaintext(
+        string message,
+        int algorithm
+    )
+    {
+        await using var host = CreateHost();
+
+        AssertDecrypts(host, message, algorithm);
+    }
+
+    [ChaCha20Poly1305Theory]
+    [MemberData(nameof(ChaChaExamples))]
+    public async Task Decrypt_PublishedChaCha20Poly1305Example_ReturnsThePlaintext(
+        string message,
+        int algorithm
+    )
+    {
+        await using var host = CreateHost();
+
+        AssertDecrypts(host, message, algorithm);
+    }
+
+    [AesCcmTheory]
+    [MemberData(nameof(Examples))]
+    public async Task Decrypt_AesCcmWhenTheTagIsTampered_FailsWithDecryptionFailed(
+        string message,
+        int algorithm
+    )
+    {
+        await using var host = CreateHost();
+
+        AssertTamperedFails(host, message, algorithm);
+    }
+
+    [ChaCha20Poly1305Theory]
+    [MemberData(nameof(ChaChaExamples))]
+    public async Task Decrypt_ChaCha20Poly1305WhenTheTagIsTampered_FailsWithDecryptionFailed(
+        string message,
+        int algorithm
+    )
+    {
+        await using var host = CreateHost();
+
+        AssertTamperedFails(host, message, algorithm);
     }
 
     #endregion

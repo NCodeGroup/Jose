@@ -20,6 +20,16 @@ namespace NCode.Cose.Tests.Keys;
 
 public class DefaultCoseKeyConverterTests
 {
+    /// <summary>
+    /// The Base IV of the symmetric COSE_Key the tests read.
+    /// </summary>
+    private const string SymmetricBaseIv = "89F52F65A1C5809300000000";
+
+    /// <summary>
+    /// The label of the <c>k</c> parameter, which holds the key value of a symmetric COSE_Key (RFC 9053 §6.1).
+    /// </summary>
+    private const int SymmetricKeyValueLabel = -1;
+
     private static ServiceProvider Provider { get; } = CreateProvider();
 
     private static ServiceProvider CreateProvider()
@@ -66,6 +76,7 @@ public class DefaultCoseKeyConverterTests
             catalog,
             KeyTypeCatalog,
             ProjectionCatalog,
+            Factory,
             Microsoft.Extensions.Options.Options.Create(options ?? new CoseOptions())
         );
     }
@@ -764,6 +775,259 @@ public class DefaultCoseKeyConverterTests
             CoseFailureCodes.InvalidKey,
             FailureCodeOf(() => converter.ReadPublicKeySet(set))
         );
+    }
+
+    #endregion
+
+    #region ReadSymmetricKey Tests
+
+    /// <summary>
+    /// Encodes a symmetric COSE_Key that holds <see cref="CoseTestKeys.AesKey"/>, the <c>kid</c> <c>11</c> and
+    /// <see cref="SymmetricBaseIv"/>, after <paramref name="customize"/> changes its parameters.
+    /// </summary>
+    /// <param name="customize">Changes the parameters before they are encoded, or <c>null</c>.</param>
+    /// <returns>The encoded COSE_Key.</returns>
+    private static byte[] SymmetricMap(Action<Dictionary<CoseLabel, CoseValue>>? customize = null)
+    {
+        var map = new Dictionary<CoseLabel, CoseValue>
+        {
+            [CoseKeyParameterLabels.KeyType] = CoseValue.FromInt64(
+                CoseKeyTypeIdentifiers.Symmetric
+            ),
+            [CoseKeyParameterLabels.KeyId] = Bstr("3131"),
+            [SymmetricKeyValueLabel] = Bstr(CoseTestKeys.AesKey),
+            [CoseKeyParameterLabels.BaseIv] = Bstr(SymmetricBaseIv),
+        };
+        customize?.Invoke(map);
+        return CborMapWriter.EncodeMap(map);
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_KeyWithBaseIv_ReturnsKeyAndBaseIv()
+    {
+        var converter = CreateConverter();
+
+        var symmetricKey = converter.ReadSymmetricKey(SymmetricMap());
+        var secretKey = symmetricKey.SecretKey;
+
+        Assert.Equal("11", secretKey.KeyId);
+        Assert.Equal(Bytes(CoseTestKeys.AesKey).Length, secretKey.KeySizeBytes);
+        Assert.NotNull(symmetricKey.BaseIv);
+        Assert.Equal(Bytes(SymmetricBaseIv), symmetricKey.BaseIv.Value.ToArray());
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_NoBaseIv_ReturnsNullBaseIv()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map => map.Remove(CoseKeyParameterLabels.BaseIv));
+
+        var symmetricKey = converter.ReadSymmetricKey(encoded);
+
+        Assert.Null(symmetricKey.BaseIv);
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_InputChangedAfterRead_KeepsBaseIv()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap();
+
+        var symmetricKey = converter.ReadSymmetricKey(encoded);
+        Array.Clear(encoded);
+
+        Assert.NotNull(symmetricKey.BaseIv);
+        Assert.Equal(Bytes(SymmetricBaseIv), symmetricKey.BaseIv.Value.ToArray());
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_NoKeyOperations_LeavesUseNull()
+    {
+        var converter = CreateConverter();
+
+        var symmetricKey = converter.ReadSymmetricKey(SymmetricMap());
+
+        Assert.Null(symmetricKey.SecretKey.Metadata.Use);
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_RegisteredAlgorithm_SetsAlgorithm()
+    {
+        var converter = CreateConverter(algorithms: [CoseAlgorithms.A128Gcm]);
+        var encoded = SymmetricMap(map =>
+            map[CoseKeyParameterLabels.Algorithm] = CoseValue.FromInt64(
+                CoseAlgorithmIdentifiers.A128Gcm
+            )
+        );
+
+        var symmetricKey = converter.ReadSymmetricKey(encoded);
+        var secretKey = symmetricKey.SecretKey;
+
+        Assert.Equal(CoseAlgorithms.A128Gcm.JoseAlgorithmName, secretKey.Metadata.Algorithm);
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_UnregisteredAlgorithm_ThrowsUnsupportedAlgorithm()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[CoseKeyParameterLabels.Algorithm] = CoseValue.FromInt64(
+                CoseAlgorithmIdentifiers.A128Gcm
+            )
+        );
+
+        Assert.Equal(
+            CoseFailureCodes.UnsupportedAlgorithm,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_MacOperations_SetsSignatureUse()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[CoseKeyParameterLabels.KeyOperations] = CoseValue.FromEncodedValue(Bytes("82090A"))
+        );
+
+        var symmetricKey = converter.ReadSymmetricKey(encoded);
+        var secretKey = symmetricKey.SecretKey;
+
+        Assert.Equal(SecretKeyUses.Signature, secretKey.Metadata.Use);
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_EncryptOperations_SetsEncryptionUse()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[CoseKeyParameterLabels.KeyOperations] = CoseValue.FromEncodedValue(Bytes("820304"))
+        );
+
+        var symmetricKey = converter.ReadSymmetricKey(encoded);
+        var secretKey = symmetricKey.SecretKey;
+
+        Assert.Equal(SecretKeyUses.Encryption, secretKey.Metadata.Use);
+    }
+
+    [Theory]
+    [InlineData("820903")]
+    [InlineData("80")]
+    [InlineData("811863")]
+    [InlineData("816161")]
+    [InlineData("09")]
+    public void ReadSymmetricKey_InvalidOperations_ThrowsInvalidKey(string operations)
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[CoseKeyParameterLabels.KeyOperations] = CoseValue.FromEncodedValue(
+                Bytes(operations)
+            )
+        );
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_Ec2KeyType_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(EcMap()))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_NoKeyType_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map => map.Remove(CoseKeyParameterLabels.KeyType));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_NoKeyValue_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map => map.Remove(SymmetricKeyValueLabel));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_EmptyKeyValue_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map => map[SymmetricKeyValueLabel] = Bstr(""));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_TextKeyValue_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[SymmetricKeyValueLabel] = CoseValue.FromTextString("secret")
+        );
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_EmptyBaseIv_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map => map[CoseKeyParameterLabels.BaseIv] = Bstr(""));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_TextBaseIv_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[CoseKeyParameterLabels.BaseIv] = CoseValue.FromTextString("iv")
+        );
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_UnknownLabel_ReturnsKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map => map[-70000] = CoseValue.FromInt64(1));
+
+        var symmetricKey = converter.ReadSymmetricKey(encoded);
+        var secretKey = symmetricKey.SecretKey;
+
+        Assert.Equal("11", secretKey.KeyId);
     }
 
     #endregion

@@ -6,9 +6,10 @@
 
 Opt-in CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053) for NCode.Jose over `System.Formats.Cbor`:
 `COSE_Sign1`, `COSE_Sign`, `COSE_Mac0`, `COSE_Mac`, `COSE_Encrypt0` and `COSE_Encrypt` with the family's JOSE algorithms
-and secret keys, AES-CCM and ChaCha20/Poly1305 among them, ECDH-ES with HKDF recipients of `COSE_Encrypt`, and public
-`COSE_Key` and `COSE_KeySet` conversion. Its signatures include post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and
-`ML-DSA-87`, FIPS 204, RFC 9964) with `AKP` keys, wherever the platform supports ML-DSA.
+and secret keys, AES-CCM and ChaCha20/Poly1305 among them, ECDH-ES with HKDF recipients of `COSE_Encrypt`, public
+`COSE_Key` and `COSE_KeySet` conversion, and symmetric `COSE_Key` reading with the key's Base IV. Its signatures
+include post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) with `AKP` keys, wherever
+the platform supports ML-DSA.
 
 A signer carries its key's X.509 certificate chain in the `x5chain` header parameter (RFC 9360), and a verifier that
 sets an `X509ChainPolicy` builds that chain to its own trust anchors, through any certificates of `x5bag` too, without

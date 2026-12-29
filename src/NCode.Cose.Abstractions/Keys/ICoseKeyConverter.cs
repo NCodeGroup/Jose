@@ -7,13 +7,14 @@ using NCode.Secrets.Keys;
 namespace NCode.Cose.Keys;
 
 /// <summary>
-/// Reads and writes public COSE_Key and COSE_KeySet structures (RFC 9052 §7) through the registered secret key types.
-/// The converter handles public keys only: a COSE_Key that carries private key material is refused, and a key with no
-/// public form is never written. The <c>kid</c> of a COSE_Key becomes the key's <c>KeyId</c> through
-/// <see cref="CoseKeyIdentifiers"/>, and a key's <c>KeyId</c> is written the same way.
+/// Reads and writes public COSE_Key and COSE_KeySet structures (RFC 9052 §7) through the registered secret key types,
+/// and reads symmetric COSE_Key structures with their Base IV. The public key members handle public keys only: a
+/// COSE_Key that carries private key material is refused, and a key with no public form is never written. The
+/// <c>kid</c> of a COSE_Key becomes the key's <c>KeyId</c> through <see cref="CoseKeyIdentifiers"/>, and a key's
+/// <c>KeyId</c> is written the same way.
 /// </summary>
 /// <seealso href="/guides/cose-and-cwt/"/>
-// See ADR-1409.
+// See ADR-1409 and ADR-1740.
 [PublicAPI]
 public interface ICoseKeyConverter
 {
@@ -34,6 +35,16 @@ public interface ICoseKeyConverter
     /// <returns>The keys that can be used.</returns>
     /// <exception cref="CoseException">The key set or one of its keys is malformed.</exception>
     IReadOnlyList<SecretKey> ReadPublicKeySet(ReadOnlyMemory<byte> encodedKeySet);
+
+    /// <summary>
+    /// Reads one symmetric COSE_Key (RFC 9053 §6.1) with the Base IV (RFC 9052 §3.1) it carries. Its <c>kid</c>,
+    /// <c>alg</c> and <c>key_ops</c> become the key's metadata, and a parameter of another label is ignored.
+    /// </summary>
+    /// <param name="encodedKey">The encoded COSE_Key map.</param>
+    /// <returns>The secret key and its Base IV.</returns>
+    /// <exception cref="CoseException">The key is malformed, is not of the <c>Symmetric</c> key type, carries no key
+    /// value, or names an unregistered algorithm or an unknown key operation.</exception>
+    CoseSymmetricKey ReadSymmetricKey(ReadOnlyMemory<byte> encodedKey);
 
     /// <summary>
     /// Writes the public half of a key as a COSE_Key.

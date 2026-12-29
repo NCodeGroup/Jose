@@ -847,6 +847,31 @@ public class DefaultCwtIssuerTests
     }
 
     [Fact]
+    public async Task Encrypt_EcdhEsRecipient_TheRecipientKeyDecrypts()
+    {
+        await using var host = new CwtTestHost();
+        var token = await host.Issuer.IssueAsync(ExampleParameters(host), CancellationToken.None);
+        var recipient = new CoseCredentials(host.EcPublicKey(), CoseAlgorithms.EcdhEsHkdf256);
+        var parameters = new CwtEncryptionParameters
+        {
+            Recipients = new(CoseAlgorithms.A128Gcm, [new CoseRecipient(recipient)]),
+        };
+
+        var encrypted = host.Issuer.Encrypt(token, parameters);
+
+        var decrypted = host.Serializer.Decrypt(
+            encrypted,
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhEsHkdf256],
+                Keys = [host.EcPrivateKey()],
+            }
+        );
+        Assert.Equal(token, decrypted.Content.ToArray());
+    }
+
+    [Fact]
     public async Task Encrypt_NullParameters_ThrowsArgumentNullException()
     {
         await using var host = new CwtTestHost();

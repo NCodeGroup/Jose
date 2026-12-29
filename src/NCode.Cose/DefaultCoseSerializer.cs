@@ -4,10 +4,12 @@
 using Microsoft.Extensions.Options;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Cbor;
+using NCode.Cose.Keys;
 using NCode.Cose.Messages;
 using NCode.Cose.Randomness;
 using NCode.Cose.Telemetry;
 using NCode.Secrets.KeyMaterial;
+using NCode.Secrets.KeyTypes;
 
 namespace NCode.Cose;
 
@@ -21,7 +23,9 @@ internal partial class DefaultCoseSerializer(
     ICoseRandomSource randomSource,
     IOptions<CoseOptions> options,
     TimeProvider timeProvider,
-    CoseMetrics metrics
+    CoseMetrics metrics,
+    ICoseKeyConverter keyConverter,
+    ISecretKeyTypeCatalog secretKeyTypeCatalog
 ) : ICoseSerializer
 {
     private ICoseAlgorithmCatalog AlgorithmCatalog { get; } = algorithmCatalog;
@@ -38,6 +42,16 @@ internal partial class DefaultCoseSerializer(
     /// Gets the <see cref="CoseMetrics"/> that records each operation's duration and span.
     /// </summary>
     private CoseMetrics Metrics { get; } = metrics;
+
+    /// <summary>
+    /// Gets the <see cref="ICoseKeyConverter"/> that reads and writes the public keys of ECDH-ES recipients.
+    /// </summary>
+    private ICoseKeyConverter KeyConverter { get; } = keyConverter;
+
+    /// <summary>
+    /// Gets the <c>ISecretKeyTypeCatalog</c> that describes the key type of an ephemeral key.
+    /// </summary>
+    private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
 
     /// <inheritdoc />
     public CoseMessageInfo Inspect(

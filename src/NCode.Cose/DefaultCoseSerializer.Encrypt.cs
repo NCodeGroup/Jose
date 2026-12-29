@@ -113,7 +113,18 @@ internal partial class DefaultCoseSerializer
             out Span<byte> contentKey
         );
         List<CoseLayerEntry> entries;
-        if (!algorithms[0].SupportsKeyWrapping)
+        if (algorithms[0] is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+        {
+            var entry = NewEcdhRecipientEntry(
+                recipients.Recipients[0],
+                ecdh,
+                recipients.ContentAlgorithm.Identifier,
+                contentKey,
+                nameof(recipients)
+            );
+            entries = [entry];
+        }
+        else if (!algorithms[0].SupportsKeyWrapping)
         {
             var recipient = recipients.Recipients[0];
             if (
@@ -366,13 +377,28 @@ internal partial class DefaultCoseSerializer
                     isSensitive: true,
                     out Span<byte> contentKey
                 );
-                if (
+                int written;
+                if (keyDistribution is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+                {
+                    written = algorithm.ContentKeySizeBytes;
+                    if (
+                        !TryDeriveEcdhKey(
+                            ecdh,
+                            recipient,
+                            candidate,
+                            binding.Algorithm.Identifier,
+                            contentKey[..written]
+                        )
+                    )
+                        continue;
+                }
+                else if (
                     !CoseContentKeys.TryUnwrap(
                         keyDistribution,
                         candidate,
                         recipient.Third.Span,
                         contentKey,
-                        out var written
+                        out written
                     )
                     || written != algorithm.ContentKeySizeBytes
                 )
@@ -507,6 +533,9 @@ internal partial class DefaultCoseSerializer
         CoseDecryptionParameters parameters
     )
     {
+        if (keyDistribution is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+            return SelectEcdhKeys(recipient, ecdh, parameters.Keys, parameters.ClockSkew);
+
         if (keyDistribution.SupportsKeyWrapping)
             return SelectKeys(
                 recipient,

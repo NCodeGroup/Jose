@@ -107,6 +107,13 @@ internal partial class DefaultCoseSerializer
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 
+        // See ADR-1735 decision 4.
+        if (algorithms[0] is CoseEcdhAlgorithm)
+            throw new ArgumentException(
+                "An ECDH recipient of a COSE_Mac message is not supported.",
+                nameof(recipients)
+            );
+
         SecretKey macKey;
         List<CoseLayerEntry> entries;
         if (!algorithms[0].SupportsKeyWrapping)
@@ -297,6 +304,10 @@ internal partial class DefaultCoseSerializer
         CoseVerificationParameters parameters
     )
     {
+        // See ADR-1735 decision 4: an ECDH recipient of a COSE_Mac is unsupported, so it yields no key.
+        if (keyDistribution is CoseEcdhAlgorithm)
+            return [];
+
         if (keyDistribution.SupportsKeyWrapping)
             return SelectKeys(
                 recipient,

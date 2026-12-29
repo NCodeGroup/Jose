@@ -52,6 +52,8 @@ internal static class CoseAlgorithmSpecifications
             [33] = "RFC 9053 §4.2",
             [24] = "RFC 9053 §4.3",
             [-6] = "RFC 9053 §6.1.1",
+            [-25] = "RFC 9053 §6.3.1",
+            [-26] = "RFC 9053 §6.3.1",
             [-3] = "RFC 9053 §6.2.1",
             [-4] = "RFC 9053 §6.2.1",
             [-5] = "RFC 9053 §6.2.1",

@@ -25,7 +25,7 @@ internal static class CoseContentKeys
     public static JsonElement EmptyJoseHeader { get; } = JsonElement.Parse("{}");
 
     /// <summary>
-    /// Resolves the key distribution algorithm of a recipient, which is in its unprotected bucket.
+    /// Resolves the key distribution algorithm of a recipient, from its protected bucket or else its unprotected one.
     /// </summary>
     /// <returns>The binding, or <c>null</c> with the reason the recipient is skipped.</returns>
     /// <exception cref="CoseException">The recipient names no algorithm.</exception>
@@ -37,7 +37,11 @@ internal static class CoseContentKeys
     )
     {
         skip = CoseRecipientSkip.None;
-        if (!recipient.Unprotected.TryGetValue(CoseHeaderLabels.Algorithm, out var value))
+        // See ADR-1735 decision 3: an ECDH recipient carries its algorithm in its protected bucket.
+        if (
+            !recipient.Protected.TryGetValue(CoseHeaderLabels.Algorithm, out var value)
+            && !recipient.Unprotected.TryGetValue(CoseHeaderLabels.Algorithm, out value)
+        )
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
                 "A recipient names no algorithm."

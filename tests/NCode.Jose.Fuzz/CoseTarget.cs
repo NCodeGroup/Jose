@@ -12,7 +12,7 @@ namespace NCode.Jose.Fuzz;
 
 /// <summary>
 /// Provides the <c>cose</c> target: a COSE message, inspected, verified, decrypted and its countersignatures verified
-/// with the fuzz key, and a COSE_Key or COSE_KeySet, read as public keys.
+/// with the fuzz key, and a COSE_Key or COSE_KeySet, read as public keys and as a symmetric key.
 /// </summary>
 // See ADR-1692 decision 3: a COSE message or key that fails throws a CoseException.
 internal static class CoseTarget
@@ -49,7 +49,7 @@ internal static class CoseTarget
         new() { ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256], Keys = [FuzzServices.Key] };
 
     /// <summary>
-    /// Reads the input as a COSE message and as a COSE_Key or COSE_KeySet.
+    /// Reads the input as a COSE message, as a public COSE_Key or COSE_KeySet, and as a symmetric COSE_Key.
     /// </summary>
     /// <param name="input">The fuzz input.</param>
     public static void Run(ReadOnlySpan<byte> input)
@@ -67,6 +67,7 @@ internal static class CoseTarget
         );
         FuzzServices.Attempt(Name, () => keyConverter.ReadPublicKey(message), IsDocumented);
         FuzzServices.Attempt(Name, () => keyConverter.ReadPublicKeySet(message), IsDocumented);
+        FuzzServices.Attempt(Name, () => keyConverter.ReadSymmetricKey(message), IsDocumented);
     }
 
     /// <summary>

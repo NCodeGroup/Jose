@@ -11,6 +11,7 @@ using NCode.Cose.Cbor;
 using NCode.Jose.JsonWebKeys;
 using NCode.Jwk;
 using NCode.Secrets;
+using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
 using NCode.Secrets.KeyTypes;
 
@@ -19,22 +20,34 @@ namespace NCode.Cose.Keys;
 /// <summary>
 /// Provides the default implementation of <see cref="ICoseKeyConverter"/>: a COSE_Key is mapped onto a JSON Web Key,
 /// read by its key type's JSON Web Key projection and imported through the registered secret key types, so every
-/// asymmetric key type the JOSE stack serves can be read.
+/// asymmetric key type the JOSE stack serves can be read. A symmetric COSE_Key is read on its own into a secret key
+/// that the registered secret key factory creates, with the Base IV it carries.
 /// </summary>
-// See ADR-1409.
+// See ADR-1409 and ADR-1740.
 internal class DefaultCoseKeyConverter(
     ICoseKeyTypeCatalog keyTypeCatalog,
     ICoseAlgorithmCatalog algorithmCatalog,
     ISecretKeyTypeCatalog secretKeyTypeCatalog,
     IJsonWebKeyProjectionCatalog jsonWebKeyProjectionCatalog,
+    ISecretKeyFactory secretKeyFactory,
     IOptions<CoseOptions> options
 ) : ICoseKeyConverter
 {
+    /// <summary>
+    /// The label of the <c>k</c> parameter, which holds the key value of a <c>Symmetric</c> COSE_Key (RFC 9053 §6.1).
+    /// </summary>
+    private const int SymmetricKeyValueLabel = -1;
+
     private ICoseKeyTypeCatalog KeyTypeCatalog { get; } = keyTypeCatalog;
     private ICoseAlgorithmCatalog AlgorithmCatalog { get; } = algorithmCatalog;
     private ISecretKeyTypeCatalog SecretKeyTypeCatalog { get; } = secretKeyTypeCatalog;
     private IJsonWebKeyProjectionCatalog JsonWebKeyProjectionCatalog { get; } =
         jsonWebKeyProjectionCatalog;
+
+    /// <summary>
+    /// Gets the factory that creates the secret key of a symmetric COSE_Key.
+    /// </summary>
+    private ISecretKeyFactory SecretKeyFactory { get; } = secretKeyFactory;
     private CoseOptions Options { get; } = options.Value;
 
     private static CoseException InvalidKey(string message, Exception? inner = null) =>
@@ -108,6 +121,113 @@ internal class DefaultCoseKeyConverter(
         }
 
         return keys;
+    }
+
+    /// <inheritdoc />
+    public CoseSymmetricKey ReadSymmetricKey(ReadOnlyMemory<byte> encodedKey)
+    {
+        var map = CborGuard.ReadRootMap(encodedKey, Options);
+
+        if (!map.TryGetValue(CoseKeyParameterLabels.KeyType, out var ktyValue))
+            throw InvalidKey("The COSE_Key has no key type.");
+
+        if (!ktyValue.TryGetInt64(out var ktyLong) || ktyLong != CoseKeyTypeIdentifiers.Symmetric)
+            throw InvalidKey("The key type of the COSE_Key is not Symmetric.");
+
+        if (
+            !map.TryGetValue(SymmetricKeyValueLabel, out var keyValue)
+            || !keyValue.TryGetByteString(out var keyBytes)
+            || keyBytes.IsEmpty
+        )
+            throw InvalidKey(
+                "The COSE_Key does not carry its key value as a non-empty byte string."
+            );
+
+        var keyId = ReadKeyId(map);
+        var joseAlgorithm = ReadJoseAlgorithm(map);
+        var use = ReadSymmetricUse(map);
+        var baseIv = ReadBaseIv(map);
+
+        var keyMetadata = new KeyMetadata
+        {
+            KeyId = keyId,
+            Algorithm = joseAlgorithm,
+            Use = use,
+        };
+        var secretKey = SecretKeyFactory.CreateSymmetric(keyMetadata, keyBytes.Span);
+        return new CoseSymmetricKey { SecretKey = secretKey, BaseIv = baseIv };
+    }
+
+    /// <summary>
+    /// Reads the <c>key_ops</c> of a symmetric COSE_Key as the key's use: <c>sig</c> for the sign, verify and MAC
+    /// operations, and <c>enc</c> for the encrypt, wrap and derive operations (RFC 9052 §7.1).
+    /// </summary>
+    /// <param name="map">The COSE_Key map.</param>
+    /// <returns>The key's use, or <c>null</c> when the map has no <c>key_ops</c>.</returns>
+    /// <exception cref="CoseException">The <c>key_ops</c> are not an array of known operations of one use.</exception>
+    private static string? ReadSymmetricUse(IReadOnlyDictionary<CoseLabel, CoseValue> map)
+    {
+        if (!map.TryGetValue(CoseKeyParameterLabels.KeyOperations, out var operationsValue))
+            return null;
+
+        if (!operationsValue.TryGetArray(out var elements))
+            throw InvalidKey("The key operations of the COSE_Key are not an array.");
+
+        if (elements.Count == 0)
+            throw InvalidKey("The key operations of the COSE_Key name no operation.");
+
+        var usesSignature = false;
+        var usesEncryption = false;
+        foreach (var element in elements)
+        {
+            if (!element.TryGetInt64(out var operation))
+                throw InvalidKey("A key operation of the COSE_Key is not an integer.");
+
+            switch (operation)
+            {
+                case CoseKeyOperations.Sign
+                or CoseKeyOperations.Verify
+                or CoseKeyOperations.MacCreate
+                or CoseKeyOperations.MacVerify:
+                    usesSignature = true;
+                    break;
+                case CoseKeyOperations.Encrypt
+                or CoseKeyOperations.Decrypt
+                or CoseKeyOperations.WrapKey
+                or CoseKeyOperations.UnwrapKey
+                or CoseKeyOperations.DeriveKey
+                or CoseKeyOperations.DeriveBits:
+                    usesEncryption = true;
+                    break;
+                default:
+                    throw InvalidKey("A key operation of the COSE_Key is not registered.");
+            }
+        }
+
+        if (usesSignature && usesEncryption)
+            throw InvalidKey(
+                "The key operations of the COSE_Key combine signature and encryption operations."
+            );
+
+        return usesSignature ? SecretKeyUses.Signature : SecretKeyUses.Encryption;
+    }
+
+    /// <summary>
+    /// Reads and copies the <c>Base IV</c> of a COSE_Key. Its size is checked when a message's nonce is made with it.
+    /// </summary>
+    /// <param name="map">The COSE_Key map.</param>
+    /// <returns>The Base IV, or <c>null</c> when the map has none.</returns>
+    /// <exception cref="CoseException">The <c>Base IV</c> is not a non-empty byte string.</exception>
+    // See ADR-1737 decision 2 and ADR-1740.
+    private static ReadOnlyMemory<byte>? ReadBaseIv(IReadOnlyDictionary<CoseLabel, CoseValue> map)
+    {
+        if (!map.TryGetValue(CoseKeyParameterLabels.BaseIv, out var baseIvValue))
+            return null;
+
+        if (!baseIvValue.TryGetByteString(out var baseIvBytes) || baseIvBytes.IsEmpty)
+            throw InvalidKey("The Base IV of the COSE_Key is not a non-empty byte string.");
+
+        return baseIvBytes.ToArray();
     }
 
     /// <inheritdoc />
@@ -246,6 +366,47 @@ internal class DefaultCoseKeyConverter(
         return map;
     }
 
+    /// <summary>
+    /// Reads the <c>kid</c> of a COSE_Key as a key identifier.
+    /// </summary>
+    /// <param name="map">The COSE_Key map.</param>
+    /// <returns>The key identifier, or <c>null</c> when the map has no <c>kid</c>.</returns>
+    /// <exception cref="CoseException">The <c>kid</c> is not a byte string.</exception>
+    private static string? ReadKeyId(IReadOnlyDictionary<CoseLabel, CoseValue> map)
+    {
+        if (!map.TryGetValue(CoseKeyParameterLabels.KeyId, out var kidValue))
+            return null;
+
+        if (!kidValue.TryGetByteString(out var kidBytes))
+            throw InvalidKey("The key identifier of the COSE_Key is not a byte string.");
+
+        return CoseKeyIdentifiers.GetKeyId(kidBytes.Span);
+    }
+
+    /// <summary>
+    /// Reads the <c>alg</c> of a COSE_Key as the name of its registered JOSE algorithm.
+    /// </summary>
+    /// <param name="map">The COSE_Key map.</param>
+    /// <returns>The JOSE algorithm name, or <c>null</c> when the map has no <c>alg</c>.</returns>
+    /// <exception cref="CoseException">The <c>alg</c> names no registered algorithm.</exception>
+    private string? ReadJoseAlgorithm(IReadOnlyDictionary<CoseLabel, CoseValue> map)
+    {
+        if (!map.TryGetValue(CoseKeyParameterLabels.Algorithm, out var algValue))
+            return null;
+
+        if (
+            !algValue.TryGetInt64(out var algLong)
+            || algLong is < int.MinValue or > int.MaxValue
+            || !AlgorithmCatalog.TryGet((int)algLong, out var binding)
+        )
+            throw Unsupported(
+                CoseFailureCodes.UnsupportedAlgorithm,
+                "The algorithm of the COSE_Key is not registered."
+            );
+
+        return binding.Algorithm.JoseAlgorithmName;
+    }
+
     private SecretKey ConvertMap(IReadOnlyDictionary<CoseLabel, CoseValue> map)
     {
         if (!map.TryGetValue(CoseKeyParameterLabels.KeyType, out var ktyValue))
@@ -269,30 +430,8 @@ internal class DefaultCoseKeyConverter(
                 "The key type of the COSE_Key is not registered."
             );
 
-        string? keyId = null;
-        if (map.TryGetValue(CoseKeyParameterLabels.KeyId, out var kidValue))
-        {
-            if (!kidValue.TryGetByteString(out var kidBytes))
-                throw InvalidKey("The key identifier of the COSE_Key is not a byte string.");
-
-            keyId = CoseKeyIdentifiers.GetKeyId(kidBytes.Span);
-        }
-
-        string? joseAlgorithm = null;
-        if (map.TryGetValue(CoseKeyParameterLabels.Algorithm, out var algValue))
-        {
-            if (
-                !algValue.TryGetInt64(out var algLong)
-                || algLong is < int.MinValue or > int.MaxValue
-                || !AlgorithmCatalog.TryGet((int)algLong, out var binding)
-            )
-                throw Unsupported(
-                    CoseFailureCodes.UnsupportedAlgorithm,
-                    "The algorithm of the COSE_Key is not registered."
-                );
-
-            joseAlgorithm = binding.Algorithm.JoseAlgorithmName;
-        }
+        var keyId = ReadKeyId(map);
+        var joseAlgorithm = ReadJoseAlgorithm(map);
 
         string[]? keyOperations = null;
         string? use = null;

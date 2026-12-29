@@ -66,6 +66,7 @@ public class DefaultCoseKeyConverterTests
             catalog,
             KeyTypeCatalog,
             ProjectionCatalog,
+            Factory,
             Microsoft.Extensions.Options.Options.Create(options ?? new CoseOptions())
         );
     }

@@ -248,6 +248,8 @@ internal partial class DefaultCoseSerializer
     /// Resolves what each way of verifying a <c>COSE_Mac</c> message shares: its content, its message authentication
     /// code algorithm and its <c>MAC_structure</c>.
     /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
     /// <returns>The message, resolved.</returns>
     // See ADR-1739.
     private MacMessage ReadMacMessage(
@@ -281,6 +283,10 @@ internal partial class DefaultCoseSerializer
     /// message authentication code algorithm accepts for a direct recipient, and a key its key distribution algorithm
     /// accepts otherwise.
     /// </summary>
+    /// <param name="recipient">The recipient.</param>
+    /// <param name="keyDistribution">The recipient's key distribution algorithm.</param>
+    /// <param name="macAlgorithm">The message authentication code algorithm.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
     /// <returns>The candidate keys.</returns>
     /// <exception cref="CoseException">A direct recipient carries ciphertext.</exception>
     // See ADR-1739.
@@ -317,6 +323,9 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Describes a <c>COSE_Mac</c> message that a recipient's key verified.
     /// </summary>
+    /// <param name="mac">The message.</param>
+    /// <param name="recipient">The recipient whose key verified it.</param>
+    /// <param name="key">The key that verified it.</param>
     /// <returns>The verified message, the recipient included.</returns>
     // See ADR-1739.
     private static CoseVerifiedMessage CreateMacVerifiedMessage(
@@ -342,6 +351,7 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Creates the failure of a <c>COSE_Mac</c> message that no recipient's key verified.
     /// </summary>
+    /// <param name="sawCandidate">Whether any recipient had a candidate key.</param>
     /// <returns>The exception to throw.</returns>
     // See ADR-1739.
     private static CoseException CreateMacRecipientFailure(bool sawCandidate) =>
@@ -394,6 +404,8 @@ internal partial class DefaultCoseSerializer
     /// Creates the MAC key from a recipient's unwrapped content key, when the message authentication code algorithm
     /// accepts it.
     /// </summary>
+    /// <param name="macAlgorithm">The message authentication code algorithm.</param>
+    /// <param name="contentKey">The unwrapped content key.</param>
     /// <returns>The MAC key, or <see langword="null"/> when the algorithm doesn't accept it.</returns>
     // See ADR-1739.
     private SymmetricSecretKey? CreateMacKey(

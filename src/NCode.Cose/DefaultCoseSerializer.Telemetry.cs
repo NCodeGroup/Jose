@@ -162,6 +162,9 @@ internal partial class DefaultCoseSerializer
     /// Verifies a signed or authenticated message and records the verification's duration and span inside this
     /// asynchronous method, so the caller's current activity is unchanged.
     /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <param name="cancellationToken">A token passed to the key service that unwraps a recipient's MAC key.</param>
     /// <returns>The verified message.</returns>
     // See ADR-1739.
     private async ValueTask<CoseVerifiedMessage> VerifyMeasuredAsync(

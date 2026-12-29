@@ -189,6 +189,8 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Checks the verifier's parameters and reads a message to verify.
     /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
     /// <returns>The parsed message.</returns>
     /// <exception cref="ArgumentException">A parameter is invalid.</exception>
     // See ADR-1739.
@@ -214,6 +216,8 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Verifies a parsed signed or authenticated message with the synchronous path of its type.
     /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
     /// <returns>The verified message.</returns>
     /// <exception cref="CoseException">The message is not a type that can be verified, or does not verify.</exception>
     // See ADR-1739.

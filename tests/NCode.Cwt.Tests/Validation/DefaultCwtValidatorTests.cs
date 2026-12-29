@@ -1395,7 +1395,7 @@ public class DefaultCwtValidatorTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .Returns(
+            .ReturnsAsync(
                 (RemoteDecryptionRequest request, Memory<byte> plaintext, CancellationToken _) =>
                 {
                     var bytes = heldRsa.Decrypt(
@@ -1403,7 +1403,7 @@ public class DefaultCwtValidatorTests
                         RSAEncryptionPadding.OaepSHA256
                     );
                     bytes.CopyTo(plaintext);
-                    return ValueTask.FromResult(bytes.Length);
+                    return bytes.Length;
                 }
             )
             .Verifiable(Times.Once());

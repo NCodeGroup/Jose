@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 using Moq;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
+using NCode.Cose.Cbor;
+using NCode.Cose.Messages;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -463,8 +465,31 @@ public class CoseRemoteKeyTests : IDisposable
     {
         await using var host = new CoseTestHost();
         using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
-        remote.SetupDecryptLength(8);
-        var encoded = EncodeMac(host, remote.Key);
+        remote.SetupDecrypt();
+        var shortMacKey = CoseTestKeys.Hex(CoseTestKeys.AesKey);
+        var protectedHeaders = CborMapWriter.EncodeProtected(
+            new Dictionary<CoseLabel, CoseValue> { [1] = CoseValue.FromInt64(5) }
+        );
+        var structure = CoseStructures.Mac("MAC", protectedHeaders, [], Content);
+        using var hmac = new HMACSHA256(shortMacKey);
+        var encoded = CoseMessageWriter.Mac(
+            CoseTags.Mac,
+            protectedHeaders,
+            new Dictionary<CoseLabel, CoseValue>(),
+            Content,
+            hmac.ComputeHash(structure),
+            [
+                new CoseLayerEntry(
+                    [],
+                    new Dictionary<CoseLabel, CoseValue>
+                    {
+                        [1] = CoseValue.FromInt64(CoseAlgorithmIdentifiers.RsaesOaepSha256),
+                        [4] = CoseValue.FromByteString("remote-rsa"u8),
+                    },
+                    remote.HeldRsa.Encrypt(shortMacKey, RSAEncryptionPadding.OaepSHA256)
+                ),
+            ]
+        );
 
         var exception = await Assert.ThrowsAsync<CoseException>(async () =>
             await host.Serializer.VerifyAsync(

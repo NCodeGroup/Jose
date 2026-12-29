@@ -14,6 +14,9 @@ internal partial class DefaultCoseSerializer
     /// Verifies a message as <see cref="VerifyMessage"/> does, but unwraps a <c>COSE_Mac</c> recipient's MAC key
     /// asynchronously.
     /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <param name="cancellationToken">A token passed to the key service that unwraps a recipient's MAC key.</param>
     /// <returns>The verified message.</returns>
     // See ADR-1739.
     private async ValueTask<CoseVerifiedMessage> VerifyMessageAsync(
@@ -35,6 +38,9 @@ internal partial class DefaultCoseSerializer
     /// <summary>
     /// Verifies a <c>COSE_Mac</c> message as <see cref="VerifyMac"/> does, but unwraps each MAC key asynchronously.
     /// </summary>
+    /// <param name="parsed">The parsed message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <param name="cancellationToken">A token passed to the key service that unwraps a recipient's MAC key.</param>
     /// <returns>The verified message, the recipient included.</returns>
     // See ADR-1739.
     private async ValueTask<CoseVerifiedMessage> VerifyMacAsync(
@@ -83,6 +89,11 @@ internal partial class DefaultCoseSerializer
     /// Gets the MAC key a candidate key yields for a <c>COSE_Mac</c> recipient as <see cref="TryGetMacKey"/> does, but
     /// unwraps it asynchronously.
     /// </summary>
+    /// <param name="macAlgorithm">The message authentication code algorithm.</param>
+    /// <param name="keyDistribution">The recipient's key distribution algorithm.</param>
+    /// <param name="candidate">The candidate key.</param>
+    /// <param name="recipient">The recipient.</param>
+    /// <param name="cancellationToken">A token passed to the key service that unwraps the MAC key.</param>
     /// <returns>The MAC key, or <see langword="null"/> when the candidate yields none.</returns>
     // See ADR-1739.
     private async ValueTask<SecretKey?> GetMacKeyAsync(

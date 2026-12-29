@@ -23,6 +23,8 @@ internal sealed class CoseTestHost : IAsyncDisposable
 {
     /// <summary>
     /// The name of the library's internal key agreement over the NIST curves, which a fixed ephemeral key replaces.
+    /// It is the name of <c>EccEcdhKeyAgreement</c> in NCode.Jose, an internal type that this project can't reference,
+    /// so a rename of that type must change this constant too.
     /// </summary>
     private const string NistKeyAgreementName = "EccEcdhKeyAgreement";
 

@@ -1,1 +1,11 @@
 #nullable enable
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhEsHkdf256 = -25 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhEsHkdf512 = -26 -> int
+const NCode.Cose.CoseHeaderLabels.EphemeralKey = -1 -> long
+const NCode.Cose.CoseHeaderLabels.PartyUIdentity = -21 -> long
+const NCode.Cose.CoseHeaderLabels.PartyUNonce = -22 -> long
+const NCode.Cose.CoseHeaderLabels.PartyUOther = -23 -> long
+const NCode.Cose.CoseHeaderLabels.PartyVIdentity = -24 -> long
+const NCode.Cose.CoseHeaderLabels.PartyVNonce = -25 -> long
+const NCode.Cose.CoseHeaderLabels.PartyVOther = -26 -> long
+const NCode.Cose.CoseHeaderLabels.Salt = -20 -> long

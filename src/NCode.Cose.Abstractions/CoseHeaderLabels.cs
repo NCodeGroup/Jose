@@ -84,4 +84,45 @@ public static class CoseHeaderLabels
     /// The <c>x5u</c> parameter, a URI that refers to an X.509 certificate (RFC 9360).
     /// </summary>
     public const long X509Url = 35;
+
+    /// <summary>
+    /// The <c>ephemeral key</c> parameter of a recipient, the sender's ephemeral public key as a COSE_Key (RFC 9053
+    /// §6.3.1). The library writes it.
+    /// </summary>
+    public const long EphemeralKey = -1;
+
+    /// <summary>
+    /// The <c>salt</c> parameter of a recipient, the salt of its key derivation (RFC 9053 §5.1).
+    /// </summary>
+    public const long Salt = -20;
+
+    /// <summary>
+    /// The <c>PartyU identity</c> parameter of a recipient (RFC 9053 §5.2).
+    /// </summary>
+    public const long PartyUIdentity = -21;
+
+    /// <summary>
+    /// The <c>PartyU nonce</c> parameter of a recipient (RFC 9053 §5.2).
+    /// </summary>
+    public const long PartyUNonce = -22;
+
+    /// <summary>
+    /// The <c>PartyU other</c> parameter of a recipient (RFC 9053 §5.2).
+    /// </summary>
+    public const long PartyUOther = -23;
+
+    /// <summary>
+    /// The <c>PartyV identity</c> parameter of a recipient (RFC 9053 §5.2).
+    /// </summary>
+    public const long PartyVIdentity = -24;
+
+    /// <summary>
+    /// The <c>PartyV nonce</c> parameter of a recipient (RFC 9053 §5.2).
+    /// </summary>
+    public const long PartyVNonce = -25;
+
+    /// <summary>
+    /// The <c>PartyV other</c> parameter of a recipient (RFC 9053 §5.2).
+    /// </summary>
+    public const long PartyVOther = -26;
 }

@@ -226,4 +226,14 @@ public static class CoseAlgorithmIdentifiers
     /// The identifier of RSAES-OAEP with SHA-512 (RFC 8230).
     /// </summary>
     public const int RsaesOaepSha512 = -42;
+
+    /// <summary>
+    /// The identifier of ECDH-ES with HKDF and SHA-256, whose derived key is the content key (RFC 9053 §6.3.1).
+    /// </summary>
+    public const int EcdhEsHkdf256 = -25;
+
+    /// <summary>
+    /// The identifier of ECDH-ES with HKDF and SHA-512, whose derived key is the content key (RFC 9053 §6.3.1).
+    /// </summary>
+    public const int EcdhEsHkdf512 = -26;
 }

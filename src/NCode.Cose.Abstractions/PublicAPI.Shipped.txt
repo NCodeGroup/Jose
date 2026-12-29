@@ -501,8 +501,14 @@ static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm64Tag64Key128.get -> NCode.Cos
 static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm64Tag64Key256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.ChaCha20Poly1305.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Direct.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsA128Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsA192Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsA256Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsHkdf256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsHkdf512.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsA128Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsA192Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsA256Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsHkdf256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsHkdf512.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Ed25519.get -> NCode.Cose.Algorithms.CoseAlgorithm!

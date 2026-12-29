@@ -1,7 +1,1 @@
 #nullable enable
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsA128Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsA192Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsA256Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsA128Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsA192Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsA256Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!

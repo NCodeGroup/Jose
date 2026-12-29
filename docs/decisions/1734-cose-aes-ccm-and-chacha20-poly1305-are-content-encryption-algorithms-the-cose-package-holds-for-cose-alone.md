@@ -26,6 +26,11 @@ collection, and binds a COSE descriptor to one when no JOSE algorithm has its na
 3. **Defaults.** `AddCoseLibrary()` registers `30` to `33` and `24`. AES-CCM with a 64-bit tag, `10` to `13`, is
    registered by an application with `AddCoseAlgorithm`, as HMAC 256/64 is.
 4. **Limits.** AES-CCM with a 13-byte nonce encrypts at most 65,535 bytes (RFC 9053 §4.2).
+   The serializer fills each message's nonce with random bytes, as it does for AES-GCM. The AES-CCM algorithms with a
+   7-byte nonce, `12`, `13`, `32` and `33`, keep their defaults, but their 56-bit nonce makes a collision under one key
+   likely after about 2^28 messages and as probable as 2^-32 after about 2^12: `COSE_Encrypt0` under a long-lived key
+   stays under that count, and `COSE_Encrypt` makes a fresh content key for each message. The guide and the
+   algorithm's documentation say so.
 5. **Implemented, amends ADR-1409 decision 10.** AES-CCM and ChaCha20/Poly1305 leave its list.
 6. **Not on the page's list, amends ADR-1691 decision 5.** The tests' list of what the packages leave out no longer
    names AES-CCM or ChaCha20/Poly1305; the algorithms page lists AES-CCM with a 64-bit tag under "Registered by an

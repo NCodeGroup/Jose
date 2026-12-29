@@ -15,6 +15,9 @@ namespace NCode.Cose.Algorithms.ContentEncryption;
 /// <c>JoseAlgorithmName</c>. It checks the sizes and turns a tag that doesn't verify into a
 /// <see cref="JoseEncryptionException"/>, as the JOSE AES-GCM does. These algorithms are never in the JOSE algorithm
 /// collection, so a JWE never accepts them.
+/// The serializer fills each nonce with random bytes, so the AES-CCM algorithms with a 7-byte nonce, whose 56 bits
+/// make a collision likely after about 2^28 messages under one key, suit only a key that encrypts far fewer, such as
+/// the fresh content key of each <c>COSE_Encrypt</c>.
 /// </summary>
 /// <param name="name">The algorithm's name.</param>
 /// <param name="keySizeBits">The key size, in bits.</param>

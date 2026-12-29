@@ -31,7 +31,7 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
     /// <param name="keyAgreements">The registered ECDH key agreements, which those algorithms use.</param>
     /// <exception cref="InvalidOperationException">A descriptor is <c>null</c>, has an empty name or JOSE algorithm
     /// code, repeats an identifier, has a tag size it may not have, or is bound to a JOSE algorithm of another
-    /// class.</exception>
+    /// class, or an ECDH algorithm with HKDF is <c>null</c>, has an empty name or repeats a name.</exception>
     public DefaultCoseAlgorithmCatalog(
         IEnumerable<CoseAlgorithm> algorithms,
         IAlgorithmCollectionProvider algorithmCollectionProvider,
@@ -44,7 +44,7 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
         ArgumentNullException.ThrowIfNull(ecdhHkdfs);
         ArgumentNullException.ThrowIfNull(keyAgreements);
 
-        var ecdhAlgorithms = NewEcdhAlgorithms(ecdhHkdfs, keyAgreements);
+        var ecdhAlgorithms = NewEcdhAlgorithms([.. ecdhHkdfs], [.. keyAgreements]);
 
         var joseAlgorithms = algorithmCollectionProvider.Collection;
         var seen = new HashSet<int>();
@@ -113,26 +113,40 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
     /// Builds the COSE package's own ECDH algorithms with HKDF by name, over the registered key agreements, or none when
     /// no key agreement is registered.
     /// </summary>
+    /// <param name="ecdhHkdfs">The registered ECDH algorithms with HKDF; none may be null, unnamed or share a name.</param>
+    /// <param name="keyAgreements">The registered ECDH key agreements.</param>
+    /// <returns>The algorithms by name.</returns>
+    /// <exception cref="InvalidOperationException">An ECDH algorithm with HKDF is null, has an empty name or shares its
+    /// name with another.</exception>
     // See ADR-1735.
     private static Dictionary<string, CoseEcdhAlgorithm> NewEcdhAlgorithms(
-        IEnumerable<CoseEcdhHkdf> ecdhHkdfs,
-        IEnumerable<IEcdhKeyAgreement> keyAgreements
+        IReadOnlyCollection<CoseEcdhHkdf> ecdhHkdfs,
+        IReadOnlyCollection<IEcdhKeyAgreement> keyAgreements
     )
     {
-        IEcdhKeyAgreement[] agreements = [.. keyAgreements];
         var ecdhAlgorithms = new Dictionary<string, CoseEcdhAlgorithm>(StringComparer.Ordinal);
-        if (agreements.Length == 0)
-            return ecdhAlgorithms;
-
         foreach (var hkdf in ecdhHkdfs)
         {
-            var ecdhAlgorithm = new CoseEcdhAlgorithm(
-                hkdf.Name,
-                hkdf.HashAlgorithmName,
-                agreements
-            );
-            ecdhAlgorithms.TryAdd(hkdf.Name, ecdhAlgorithm);
+            if (hkdf is null)
+                throw new InvalidOperationException("A registered COSE ECDH algorithm is null.");
+
+            if (string.IsNullOrWhiteSpace(hkdf.Name))
+                throw new InvalidOperationException(
+                    "A registered COSE ECDH algorithm has an empty name."
+                );
+
+            if (ecdhAlgorithms.ContainsKey(hkdf.Name))
+                throw new InvalidOperationException(
+                    $"The COSE ECDH algorithm '{hkdf.Name}' is registered more than once."
+                );
+
+            var algorithm = new CoseEcdhAlgorithm(hkdf.Name, hkdf.HashAlgorithmName, keyAgreements);
+            ecdhAlgorithms.Add(hkdf.Name, algorithm);
         }
+
+        // Without a key agreement no ECDH algorithm has an implementation to bind.
+        if (keyAgreements.Count == 0)
+            ecdhAlgorithms.Clear();
 
         return ecdhAlgorithms;
     }
@@ -141,6 +155,11 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
     /// Finds the algorithm that implements a descriptor: the JOSE algorithm it names, or else the COSE package's own
     /// ECDH algorithm of that name for a key distribution descriptor.
     /// </summary>
+    /// <param name="joseAlgorithms">The registered JOSE algorithms.</param>
+    /// <param name="algorithmType">The type of algorithm the descriptor's kind needs.</param>
+    /// <param name="algorithm">The COSE descriptor.</param>
+    /// <param name="ecdhAlgorithms">The COSE package's own ECDH algorithms by name.</param>
+    /// <returns>The implementation, or <c>null</c> when none is registered.</returns>
     // See ADR-1735.
     private static Algorithm? FindImplementation(
         IAlgorithmCollection joseAlgorithms,

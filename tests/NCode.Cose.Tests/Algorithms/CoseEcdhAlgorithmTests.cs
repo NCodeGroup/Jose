@@ -1,7 +1,9 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
@@ -36,6 +38,9 @@ public class CoseEcdhAlgorithmTests
 
     private const string P521Secret512 =
         "0160609877A8E8E9DED36EF765FD42D1F75AFF205585F0D9EE756CE26ED61C965FD4253025AB54650B1F81D88B331BE6264034EA1B3BCC7F041685CE095936674DF5";
+
+    private const string NotJoseMessage =
+        "The 'ECDH-ES+HKDF-256' algorithm runs only through a COSE recipient.";
 
     private static CoseEcdhAlgorithm CreateAlgorithm(CoseTestHost host)
     {
@@ -193,6 +198,18 @@ public class CoseEcdhAlgorithmTests
         Assert.False(found);
     }
 
+    [Fact]
+    public void TryGetKeyAgreement_NullKey_Throws()
+    {
+        var algorithm = new CoseEcdhAlgorithm("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256, []);
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            algorithm.TryGetKeyAgreement(null!, out _)
+        );
+
+        Assert.Equal("secretKey", exception.ParamName);
+    }
+
     #endregion
 
     #region IsKeyCompatible Tests
@@ -234,7 +251,70 @@ public class CoseEcdhAlgorithmTests
         var header = new Dictionary<string, object>();
         var contentKey = new byte[16];
 
-        Assert.Throws<JoseException>(() => algorithm.NewKey(key, header, contentKey));
+        var exception = Assert.Throws<JoseException>(() =>
+            algorithm.NewKey(key, header, contentKey)
+        );
+
+        Assert.Equal(NotJoseMessage, exception.Message);
+    }
+
+    #endregion
+
+    #region WrapKey Tests
+
+    [Fact]
+    public async Task WrapKey_JoseCaller_ThrowsJoseException()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateAlgorithm(host);
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
+        var header = new Dictionary<string, object>();
+        var writer = new ArrayBufferWriter<byte>();
+
+        var exception = Assert.Throws<JoseException>(() =>
+            algorithm.WrapKey(key, header, new byte[16], writer)
+        );
+
+        Assert.Equal(NotJoseMessage, exception.Message);
+    }
+
+    #endregion
+
+    #region WrapNewKey Tests
+
+    [Fact]
+    public async Task WrapNewKey_JoseCaller_ThrowsJoseException()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateAlgorithm(host);
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
+        var header = new Dictionary<string, object>();
+        var writer = new ArrayBufferWriter<byte>();
+
+        var exception = Assert.Throws<JoseException>(() =>
+            algorithm.WrapNewKey(key, header, new byte[16], writer)
+        );
+
+        Assert.Equal(NotJoseMessage, exception.Message);
+    }
+
+    #endregion
+
+    #region TryUnwrapKey Tests
+
+    [Fact]
+    public async Task TryUnwrapKey_JoseCaller_ThrowsJoseException()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateAlgorithm(host);
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
+        var header = JsonElement.Parse("{}");
+
+        var exception = Assert.Throws<JoseException>(() =>
+            algorithm.TryUnwrapKey(key, header, new byte[16], new byte[16], out _)
+        );
+
+        Assert.Equal(NotJoseMessage, exception.Message);
     }
 
     #endregion

@@ -15,6 +15,11 @@ namespace NCode.Cose.Messages;
 internal static class CoseEcPoint
 {
     /// <summary>
+    /// The reason of a compressed point whose x-coordinate has no y-coordinate on its curve.
+    /// </summary>
+    private const string NotOnCurve = "The x-coordinate of a compressed point is not on its curve.";
+
+    /// <summary>
     /// Gets the prime of the field of P-256.
     /// </summary>
     private static BigInteger P256 { get; } =
@@ -79,12 +84,12 @@ internal static class CoseEcPoint
 
         var xValue = new BigInteger(x, isUnsigned: true, isBigEndian: true);
         if (xValue >= p)
-            throw Invalid("The x-coordinate of a compressed point is not on its curve.");
+            throw Invalid(NotOnCurve);
 
         var rightSide = ((BigInteger.ModPow(xValue, 3, p) - 3 * xValue + b) % p + p) % p;
         var y = BigInteger.ModPow(rightSide, (p + 1) / 4, p);
         if (y * y % p != rightSide)
-            throw Invalid("The x-coordinate of a compressed point is not on its curve.");
+            throw Invalid(NotOnCurve);
 
         if (!y.IsEven != yIsOdd)
             y = (p - y) % p;
@@ -92,7 +97,8 @@ internal static class CoseEcPoint
         var bytes = new byte[size];
         var length = y.GetByteCount(isUnsigned: true);
         var destination = bytes.AsSpan(size - length);
-        y.TryWriteBytes(destination, out _, isUnsigned: true, isBigEndian: true);
+        if (!y.TryWriteBytes(destination, out _, isUnsigned: true, isBigEndian: true))
+            throw Invalid(NotOnCurve);
         return bytes;
     }
 

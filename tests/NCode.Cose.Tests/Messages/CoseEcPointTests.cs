@@ -38,7 +38,7 @@ public class CoseEcPointTests
         {
             using var key = ECDiffieHellman.Create(namedCurve);
             var point = key.ExportParameters(includePrivateParameters: false).Q;
-            var y = point.Y!;
+            var y = point.Y ?? throw new InvalidOperationException("The key has no y-coordinate.");
             var yIsOdd = (y[^1] & 1) == 1;
 
             var decompressed = CoseEcPoint.Decompress(curve, point.X, yIsOdd);
@@ -66,6 +66,10 @@ public class CoseEcPointTests
         );
 
         Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(
+            "The curve of a compressed point is not P-256, P-384 or P-521.",
+            exception.Message
+        );
     }
 
     [Fact]
@@ -76,6 +80,10 @@ public class CoseEcPointTests
         );
 
         Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(
+            "The x-coordinate of a compressed point is not the size of its curve.",
+            exception.Message
+        );
     }
 
     [Fact]
@@ -89,6 +97,10 @@ public class CoseEcPointTests
         );
 
         Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(
+            "The x-coordinate of a compressed point is not on its curve.",
+            exception.Message
+        );
     }
 
     [Fact]
@@ -101,6 +113,10 @@ public class CoseEcPointTests
         );
 
         Assert.Equal(CoseFailureCodes.InvalidHeader, exception.FailureCode);
+        Assert.Equal(
+            "The x-coordinate of a compressed point is not on its curve.",
+            exception.Message
+        );
     }
 
     #endregion

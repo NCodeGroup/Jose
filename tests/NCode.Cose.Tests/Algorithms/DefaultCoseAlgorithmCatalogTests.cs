@@ -75,6 +75,7 @@ public class DefaultCoseAlgorithmCatalogTests
 
     private static DefaultCoseAlgorithmCatalog CreateCatalog(
         IEnumerable<CoseAlgorithm> algorithms,
+        IEnumerable<CoseEcdhHkdf>? ecdhHkdfs = null,
         bool withEdDsa = false
     )
     {
@@ -82,7 +83,7 @@ public class DefaultCoseAlgorithmCatalogTests
         return new(
             algorithms,
             provider.GetRequiredService<IAlgorithmCollectionProvider>(),
-            EcdhHkdfs,
+            ecdhHkdfs ?? EcdhHkdfs,
             provider.GetServices<IEcdhKeyAgreement>()
         );
     }
@@ -229,6 +230,60 @@ public class DefaultCoseAlgorithmCatalogTests
             catalog.TryGet(CoseAlgorithmIdentifiers.HmacSha256Truncated64, out var binding)
         );
         Assert.Equal(8, binding.Algorithm.TagSizeBytes);
+    }
+
+    [Fact]
+    public void Constructor_NullEcdhHkdfs_Throws()
+    {
+        var provider = CreateProvider();
+        var collectionProvider = provider.GetRequiredService<IAlgorithmCollectionProvider>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new DefaultCoseAlgorithmCatalog([], collectionProvider, null!, [])
+        );
+
+        Assert.Equal("ecdhHkdfs", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullKeyAgreements_Throws()
+    {
+        var provider = CreateProvider();
+        var collectionProvider = provider.GetRequiredService<IAlgorithmCollectionProvider>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new DefaultCoseAlgorithmCatalog([], collectionProvider, [], null!)
+        );
+
+        Assert.Equal("keyAgreements", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_DuplicateEcdhHkdfName_Throws()
+    {
+        CoseEcdhHkdf[] hkdfs = [EcdhHkdfs[0], EcdhHkdfs[0]];
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            CreateCatalog([EcdhEsHkdf256], hkdfs)
+        );
+
+        Assert.Contains("ECDH-ES+HKDF-256", exception.Message);
+    }
+
+    [Fact]
+    public void Constructor_EmptyEcdhHkdfName_Throws()
+    {
+        CoseEcdhHkdf[] hkdfs = [new(" ", HashAlgorithmName.SHA256)];
+
+        Assert.Throws<InvalidOperationException>(() => CreateCatalog([EcdhEsHkdf256], hkdfs));
+    }
+
+    [Fact]
+    public void Constructor_NullEcdhHkdf_Throws()
+    {
+        CoseEcdhHkdf[] hkdfs = [null!];
+
+        Assert.Throws<InvalidOperationException>(() => CreateCatalog([EcdhEsHkdf256], hkdfs));
     }
 
     [Fact]

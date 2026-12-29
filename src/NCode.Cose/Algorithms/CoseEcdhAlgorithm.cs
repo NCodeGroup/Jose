@@ -27,7 +27,7 @@ internal sealed class CoseEcdhAlgorithm(
     /// <summary>
     /// Gets the registered ECDH key agreements.
     /// </summary>
-    private IReadOnlyCollection<IEcdhKeyAgreement> KeyAgreements { get; } = keyAgreements;
+    private IReadOnlyCollection<IEcdhKeyAgreement> KeyAgreements { get; } = [.. keyAgreements];
 
     /// <inheritdoc />
     public override string Name { get; } = name;

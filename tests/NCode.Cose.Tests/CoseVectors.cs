@@ -770,6 +770,14 @@ public static class CoseVectors
         "D8608443A10101A1064261A75824D3D893DFF22BDCF09A58CBBE701371AEE31EE0AA3C1C8A6CE8409D5E5E81A6B5C355A644818340A20125044A6F75722D73656372657440";
 
     /// <summary>
+    /// A <c>COSE_Encrypt0</c> of <see cref="CoseTestKeys.Content"/> encrypted with A128GCM by
+    /// <see cref="CoseTestKeys.AesKey"/>, whose nonce is the Partial IV <c>61A7</c> with the Base IV
+    /// <c>89F52F65A1C5809300000000</c>, made for these tests with Python's <c>cryptography</c> package.
+    /// </summary>
+    public const string PartialIvEncrypt0 =
+        "D08343A10101A1064261A75824D3D893DFF22BDCF09A58CBBE701371AEE31EE0AA1FB354A7BEF25EC872041D38623DC1B2";
+
+    /// <summary>
     /// The cose-wg Examples <c>aes-wrap-examples/aes-wrap-128-05.json</c> message: a <c>COSE_Encrypt</c> encrypted with
     /// A192GCM, whose key is wrapped with A128KW by key <c>our-secret</c>.
     /// </summary>

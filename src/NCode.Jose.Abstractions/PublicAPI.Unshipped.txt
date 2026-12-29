@@ -1,1 +1,11 @@
 #nullable enable
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsHkdf256 = "ECDH-ES+HKDF-256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes128 = "ECDH-ES+HKDF-256+A128KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes192 = "ECDH-ES+HKDF-256+A192KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes256 = "ECDH-ES+HKDF-256+A256KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhEsHkdf512 = "ECDH-ES+HKDF-512" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhSsHkdf256 = "ECDH-SS+HKDF-256" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes128 = "ECDH-SS+HKDF-256+A128KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes192 = "ECDH-SS+HKDF-256+A192KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes256 = "ECDH-SS+HKDF-256+A256KW" -> string!
+const NCode.Jose.Algorithms.AlgorithmNames.KeyManagement.EcdhSsHkdf512 = "ECDH-SS+HKDF-512" -> string!

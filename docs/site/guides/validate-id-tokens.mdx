@@ -12,7 +12,7 @@ A relying party validates the ID token it receives from an OpenID provider with 
 ```cs snippet=SiteIdTokenIssue
 ```
 
-The builder writes `iss`, `sub`, `aud`, `iat`, `nbf`, `exp`, `nonce`, `auth_time`, `acr`, `amr`, `azp`, `sid`, `at_hash` and `c_hash` itself. `Build` throws `InvalidOperationException` when `ExtraPayloadClaims` holds one of them, or when an entry in `AuthenticationMethods` is empty. `AuthorizedParty` sets `azp`, and `SessionId` sets `sid` for front-channel or back-channel logout. To encrypt the token, set `EncryptionCredentials`.
+The builder writes `iss`, `sub`, `aud`, `iat`, `nbf`, `exp`, `nonce`, `auth_time`, `acr`, `amr`, `azp`, `sid`, `at_hash` and `c_hash` itself. `Build` throws `InvalidOperationException` when `SubjectClaims` or `ExtraPayloadClaims` holds one of them, or when an entry in `AuthenticationMethods` is empty. `SubjectClaims` takes the End-User's claims as `Claim` values, such as those your claim mapping produces, and writes two claims of one type as a JSON array; an `ExtraPayloadClaims` entry replaces a subject claim of the same name. `AuthorizedParty` sets `azp`, and `SessionId` sets `sid` for front-channel or back-channel logout. To encrypt the token, set `EncryptionCredentials`, and add parameters to its encryption header with `ExtraEncryptionHeaderClaims`.
 
 ## Sign a UserInfo response
 

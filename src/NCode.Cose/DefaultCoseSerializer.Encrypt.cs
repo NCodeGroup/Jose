@@ -393,6 +393,19 @@ internal partial class DefaultCoseSerializer
                     )
                         continue;
                 }
+                else if (keyDistribution is CoseEcdhAlgorithm ecdhWrap)
+                {
+                    // See ADR-1743.
+                    written = UnwrapEcdhKey(
+                        ecdhWrap,
+                        recipient,
+                        candidate,
+                        parameters.SenderKeys,
+                        contentKey
+                    );
+                    if (written != algorithm.ContentKeySizeBytes)
+                        continue;
+                }
                 else if (
                     !CoseContentKeys.TryUnwrap(
                         keyDistribution,

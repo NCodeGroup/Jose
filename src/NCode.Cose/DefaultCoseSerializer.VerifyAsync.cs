@@ -120,6 +120,19 @@ internal partial class DefaultCoseSerializer
             isSensitive: true,
             out Memory<byte> contentKey
         );
+        // See ADR-1743: the key agreement is local, as a direct ECDH recipient's is.
+        if (keyDistribution is CoseEcdhAlgorithm ecdhWrap)
+        {
+            var unwrapped = UnwrapEcdhKey(
+                ecdhWrap,
+                recipient,
+                candidate,
+                senderKeys,
+                contentKey.Span
+            );
+            return unwrapped == 0 ? null : CreateMacKey(mac.Algorithm, contentKey.Span[..unwrapped]);
+        }
+
         var written = await CoseContentKeys
             .TryUnwrapAsync(
                 keyDistribution,

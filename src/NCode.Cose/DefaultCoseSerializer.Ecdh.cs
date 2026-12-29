@@ -517,8 +517,10 @@ internal partial class DefaultCoseSerializer
                 "An ECDH-SS recipient carries not exactly one of a static key and a static key id."
             );
 
+        // See ADR-1743 decision 5: a key-encryption key only wraps a random content key, so it may repeat.
         if (
-            !TryGetRecipientHeader(recipient, CoseHeaderLabels.Salt, out _)
+            !ecdh.SupportsKeyWrapping
+            && !TryGetRecipientHeader(recipient, CoseHeaderLabels.Salt, out _)
             && !TryGetRecipientHeader(recipient, CoseHeaderLabels.PartyUNonce, out _)
         )
             throw new CoseException(
